@@ -168,6 +168,8 @@ export const queryKeys = {
      */
     list: (filters: Record<string, unknown> = {}) => ['activities', 'list', filters] as const,
     details: () => ['activities', 'detail'] as const,
+    /** Every simplified track of the viewer's own activities, drawn by the global map. */
+    tracks: () => ['activities', 'tracks'] as const,
     /**
      * @param id - Activity identifier.
      * @returns A detail query key for a single activity.
