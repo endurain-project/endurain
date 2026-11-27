@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_22_activity_likes_and_comments_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["4dd2f2f9eaa0"]
+def test_the_head_is_the_v0_22_activity_track_overview_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["3f6b2d8a9c41"]
 
 
-def test_the_history_is_the_baseline_and_the_twenty_three_v0_22_revisions() -> None:
+def test_the_history_is_the_baseline_and_the_twenty_four_v0_22_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "3f6b2d8a9c41",
         "4dd2f2f9eaa0",
         "c3d8f1a6b2e9",
         "e6b3f9a1c4d7",
@@ -93,6 +94,7 @@ def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
     assert script.get_revision("e6b3f9a1c4d7").down_revision == "a47c3e9b1f62"
     assert script.get_revision("c3d8f1a6b2e9").down_revision == "e6b3f9a1c4d7"
     assert script.get_revision("4dd2f2f9eaa0").down_revision == "c3d8f1a6b2e9"
+    assert script.get_revision("3f6b2d8a9c41").down_revision == "4dd2f2f9eaa0"
 
 
 def test_the_baseline_is_the_only_revision_without_a_parent() -> None:

@@ -3,7 +3,7 @@
 import uuid
 from dataclasses import asdict
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -11,6 +11,7 @@ import modules.activities.activity_streams.contracts as activity_streams_contrac
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.serializers as activity_streams_serializers
+import modules.activities.activity_streams.track_overview as activity_streams_track_overview
 
 
 def get_activity_streams(
@@ -57,7 +58,7 @@ def create_activity_samples(
     samples: activity_streams_contracts.ParsedSamples,
     db: Session,
 ) -> activity_streams_models.ActivitySamples:
-    """Stage the columnar samples of an activity and flush; the caller commits.
+    """Stage the columnar samples of an activity and their track overview, and flush; the caller commits.
 
     Args:
         activity_id: The activity the samples belong to.
@@ -72,7 +73,11 @@ def create_activity_samples(
     for name in activity_streams_constants.SAMPLE_CHANNELS:
         if values[name] is not None:
             values[name] = [None if value is None else float(value) for value in values[name]]
-    row = activity_streams_models.ActivitySamples(activity_id=activity_id, **values)
+    row = activity_streams_models.ActivitySamples(
+        activity_id=activity_id,
+        track_overview=activity_streams_track_overview.overview_of(samples.latitude, samples.longitude),
+        **values,
+    )
     db.add(row)
     db.flush()
     return row
@@ -157,3 +162,77 @@ def get_activities_positions(
         model.activity_id.in_(activity_ids), model.latitude.is_not(None)
     )
     return {row.activity_id: (row.latitude, row.longitude) for row in db.execute(stmt)}
+
+
+def get_track_overviews(activity_ids: list[uuid.UUID], db: Session) -> list[activity_streams_contracts.TrackOverview]:
+    """Return the drawable track overviews of the given activities.
+
+    Performs no access check: which activities the caller may read is decided before this is reached. An activity
+    without samples, or whose overview is not computed yet or has no line to draw, is left out.
+
+    Args:
+        activity_ids: The activities to read, one slice already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        One overview per activity that has one, in no particular order.
+    """
+    if not activity_ids:
+        return []
+    model = activity_streams_models.ActivitySamples
+    stmt = select(model.activity_id, model.track_overview).where(
+        model.activity_id.in_(activity_ids),
+        model.track_overview.is_not(None),
+        model.track_overview != "",
+    )
+    return [
+        activity_streams_contracts.TrackOverview(activity_id=activity_id, track=track)
+        for activity_id, track in db.execute(stmt).all()
+        if track
+    ]
+
+
+def get_samples_without_overview(db: Session, *, limit: int) -> list[activity_streams_contracts.SamplesPositions]:
+    """Return a bounded batch of the samples whose track overview is not computed yet, ordered by activity.
+
+    Args:
+        db: Database session.
+        limit: Maximum number of samples rows to return.
+
+    Returns:
+        The positions of each samples row.
+    """
+    model = activity_streams_models.ActivitySamples
+    stmt = (
+        select(model.activity_id, model.latitude, model.longitude)
+        .where(model.track_overview.is_(None))
+        .order_by(model.activity_id)
+        .limit(limit)
+    )
+    return [
+        activity_streams_contracts.SamplesPositions(
+            activity_id=row.activity_id, latitude=row.latitude, longitude=row.longitude
+        )
+        for row in db.execute(stmt)
+    ]
+
+
+def set_track_overviews(samples: list[activity_streams_contracts.SamplesPositions], db: Session) -> None:
+    """Compute and stage the track overview of each samples row (flushed, not committed).
+
+    The overview is computed as :func:`create_activity_samples` computes it for new samples, so a row it finds no line
+    in gets the empty overview and is not read again. A row stored again since its positions were read already has the
+    overview of its new positions and is left alone.
+
+    Args:
+        samples: The positions of the samples rows.
+        db: Database session.
+    """
+    model = activity_streams_models.ActivitySamples
+    for positions in samples:
+        db.execute(
+            update(model)
+            .where(model.activity_id == positions.activity_id, model.track_overview.is_(None))
+            .values(track_overview=activity_streams_track_overview.overview_of(positions.latitude, positions.longitude))
+        )
+    db.flush()

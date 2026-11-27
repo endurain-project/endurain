@@ -1,0 +1,92 @@
+"""The global map's tracks route, through the production application."""
+
+import uuid
+from datetime import UTC, datetime
+
+import pytest
+
+import core.config as core_config
+from tests._factories.activities import make_activity_at, make_samples
+from tests._factories.users import make_user
+
+_URL = f"{core_config.ROOT_PATH}/activities/tracks"
+
+
+@pytest.fixture
+def owner(committed_sessions):
+    with committed_sessions() as db:
+        user = make_user(db)
+        db.commit()
+    return user
+
+
+def _commit_tracks(committed_sessions, user_id: uuid.UUID, count: int) -> list[str]:
+    """Commit ``count`` activities of a user, one a day from 1 July 2026, each with a drawable track.
+
+    Returns:
+        Their ids, newest first.
+    """
+    ids = []
+    with committed_sessions() as db:
+        for day in range(1, count + 1):
+            activity = make_activity_at(db, user_id, datetime(2026, 7, day, 9, tzinfo=UTC))
+            make_samples(db, activity, [0, 1000], latitude=[45.0, 45.01], longitude=[6.0, 6.01])
+            ids.append(str(activity.id))
+        db.commit()
+    return ids[::-1]
+
+
+class TestListActivityTracks:
+    def test_the_owner_reads_a_slice_of_their_tracks_at_the_default_size(self, sign_in, owner, committed_sessions):
+        (activity_id,) = _commit_tracks(committed_sessions, owner.id, 1)
+
+        response = sign_in(owner).client.get(_URL)
+
+        assert response.status_code == 200
+        body = response.json()
+        assert (body["num_records"], body["next_cursor"]) == (25, None)
+        assert body["items"] == [
+            {
+                "activity_id": activity_id,
+                "activity_type": "run",
+                "started_at": "2026-07-01T09:00:00Z",
+                "ended_at": "2026-07-01T10:00:00Z",
+                "start_date": "2026-07-01",
+                "end_date": "2026-07-01",
+                "track": "_atqG_{rc@o}@o}@",
+            }
+        ]
+
+    def test_the_next_cursor_leads_to_the_following_slice(self, sign_in, owner, committed_sessions):
+        newest, oldest = _commit_tracks(committed_sessions, owner.id, 2)
+        client = sign_in(owner).client
+
+        first = client.get(_URL, params={"num_records": 1}).json()
+        second = client.get(_URL, params={"num_records": 1, "cursor": first["next_cursor"]}).json()
+
+        assert [item["activity_id"] for item in first["items"] + second["items"]] == [newest, oldest]
+        assert second["next_cursor"] is None
+
+    def test_another_users_tracks_are_never_listed(self, sign_in, owner, committed_sessions):
+        _commit_tracks(committed_sessions, owner.id, 1)
+        with committed_sessions() as db:
+            stranger = make_user(db)
+            db.commit()
+
+        response = sign_in(stranger).client.get(_URL)
+
+        assert response.status_code == 200
+        assert response.json()["items"] == []
+
+    def test_a_slice_above_the_page_cap_is_refused(self, sign_in, owner):
+        response = sign_in(owner).client.get(_URL, params={"num_records": 201})
+
+        assert response.status_code == 422
+
+    def test_a_cursor_the_server_did_not_issue_is_refused(self, sign_in, owner):
+        response = sign_in(owner).client.get(_URL, params={"cursor": "not-a-cursor"})
+
+        assert response.status_code == 400
+
+    def test_an_anonymous_request_is_refused(self, client):
+        assert client.get(_URL).status_code == 401

@@ -133,7 +133,7 @@ def local_start_time_expression() -> ColumnElement[datetime]:
     """
     # ``timezone(zone, timestamptz) -> timestamp`` is Postgres' AT TIME ZONE.
     return func.timezone(
-        func.coalesce(activity_models.Activity.timezone, "UTC"),
+        func.coalesce(activity_models.Activity.timezone, activity_constants.FALLBACK_TIMEZONE),
         activity_models.Activity.start_time,
     )
 

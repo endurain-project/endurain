@@ -48,6 +48,7 @@ import modules.activities.activity_sets.integration_service as activity_sets_int
 import modules.activities.activity_social.audit_actions as activity_social_audit_actions
 import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_streams.integration_service as activity_streams_integration
+import modules.activities.activity_streams.scheduled_jobs as activity_streams_scheduled_jobs
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.integration_service as activity_thumbnail_integration
 import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnail_scheduled_jobs
@@ -279,6 +280,17 @@ MODULES: tuple[RuntimeModule, ...] = (
         recurring_jobs=activity_scheduled_jobs.recurring_jobs,
         audit_actions=activity_audit_actions.ACTIONS,
         shutdown=activity_integration.shutdown_bulk_edit_pool,
+    ),
+    RuntimeModule(
+        name="activity_streams",
+        recurring_jobs=activity_streams_scheduled_jobs.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "fill_missing_track_overviews",
+                "Scheduling missing activity track overview computation",
+                activity_streams_scheduled_jobs.schedule_missing_track_overviews,
+            ),
+        ),
     ),
     RuntimeModule(
         name="activity_thumbnail",

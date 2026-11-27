@@ -65,3 +65,22 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **An activity with no samples** answers `200` with an empty `offsets_ms` and every channel `null`. An activity that does not exist, or that you may not read, is `404` with `urn:endurain:error:not-found`, the same answer for both.
 - **`max_points` reduces a long activity.** An integer from 2 to 10000. When the activity has more samples, its time from the first to the last sample is split into `max_points` equal buckets, and each bucket that holds a sample becomes one: its offset is the mean of the offsets (a whole number of milliseconds) and a channel is the mean of its values that exist (`null` when none does). A pause leaves empty buckets, so fewer samples can come back. The position is averaged over the samples that have both coordinates, and `pace` comes from the bucket's mean speed. Omitted, every sample is returned, except on `GET /public/activities/{activity_id}/streams`, where an omitted `max_points` is 2000. A value out of range is `422`.
 - **`heart_rate_zones` always counts every sample**, whatever `max_points` says, and is computed from the owner's current thresholds. Each zone has `time_seconds`, the time spent in the zone, and `percent`, its share of the recorded heart-rate time. A sample counts the time it holds until the next one, at most the pause threshold, so a pause does not inflate a zone; a heart rate of `0` is a dropout and adds no time. It is `null` when no zone holds any time, when the owner's maximum heart rate is unknown, and when the heart rate is hidden from you.
+
+## Activity tracks
+
+`GET /activities/tracks` lists the caller's own activity tracks, newest first, simplified for drawing many on one map, as `{"items": [...], "num_records": <int>, "next_cursor": <string or null>}`. Send the `next_cursor` of a slice as `cursor` to get the following one, and read on until it is `null` to draw them all. The cursor is opaque and names the last activity a slice covered, so a track computed or an activity recorded between two requests does not shift or repeat any track, and the response has no total. Each item has:
+
+| Field | Meaning |
+| ----- | ------- |
+| `activity_id` | The activity the track belongs to. |
+| `activity_type` | The activity's type, as in [Supported types](supported-types.md). |
+| `started_at`, `ended_at` | When the activity started and ended, UTC instants. |
+| `start_date`, `end_date` | The local dates it started and ended on, in the activity's own timezone. |
+| `track` | The GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals. |
+
+- **Only your own activities.** The route needs `activities:read`, and no other user's track is ever listed.
+- **Simplified to within 10 metres.** The track keeps only the points it needs to stay within 10 metres of the recorded route, so it suits an overview, not a measurement. Read the activity's streams for every recorded position.
+- **Some activities have no track.** An activity without GPS and a virtual activity (its positions describe a platform's synthetic route) are left out. An activity you hide from others is listed, since the tracks are yours alone.
+- **A multisport activity is drawn by its legs.** It holds no samples of its own, so it has no item; each of its legs has one, with the leg's own type.
+- **A slice counts activities, not tracks.** `num_records` (1 to 200, default 25) is how many of your activities a slice covers, and one without a track has no item, so a slice can hold fewer tracks than that, even none, and still carry a `next_cursor`. Keep following it.
+- **Existing activities fill in after an upgrade.** An activity stored before v0.22 gets its track when the upgrade's reprocess reaches it, and the tracks of other activities stored before this route existed are computed in the background, so they can appear over the first minutes after an upgrade.
