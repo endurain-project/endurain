@@ -1,4 +1,4 @@
-"""Pure maths on an activity's columnar samples: conversion of stored waypoint streams, downsampling and pace.
+"""Pure maths on an activity's columnar samples: conversion of stored waypoint streams, route, downsampling and pace.
 
 No session, no ORM and no other module: every function takes values and returns values.
 """
@@ -155,6 +155,23 @@ def pace_from_speed(speed: Sequence[float | None]) -> list[float | None]:
         Pace per sample, in s/m; ``None`` where the speed is missing or not above 0.
     """
     return [1 / value if value is not None and value > 0 else None for value in speed]
+
+
+def route_of(
+    latitudes: Sequence[float | None] | None, longitudes: Sequence[float | None] | None
+) -> list[tuple[float, float]]:
+    """Return the ``(latitude, longitude)`` of the samples that have a position, in order.
+
+    Args:
+        latitudes: Latitude per sample, or ``None`` when there is none.
+        longitudes: Longitude per sample, or ``None`` when there is none.
+
+    Returns:
+        The route points.
+    """
+    if latitudes is None or longitudes is None:
+        return []
+    return [(lat, lon) for lat, lon in zip(latitudes, longitudes, strict=True) if lat is not None and lon is not None]
 
 
 def _mean(values: Sequence[float | None]) -> float | None:

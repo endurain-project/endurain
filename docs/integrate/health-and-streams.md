@@ -99,3 +99,22 @@ The answer:
 - **A view is at most 8192 by 8192 screen pixels at its zoom.** A larger view, edges in the wrong order, or a value out of range is `422`.
 - **It is limited to 60 requests per minute**, a [rate limit](errors-and-limits.md) of its own. Fetch a view larger than the screen, fetch again only when the map leaves it, and wait for `Retry-After` on a `429`.
 - **The heatmap is complete when the API opens after an upgrade from v0.21**, as the recompute of the stored activities builds it (see [Changes from v0.21 to v0.22](changes-v0.21-to-v0.22.md)). On an install that ran a v0.22 beta, a background data migration builds what the activities stored by the beta add to the heatmap; until it has visited an activity, that activity adds nothing.
+
+## Activity tracks
+
+`GET /activities/tracks` lists the caller's own activity tracks, newest first, simplified for drawing many on one map, as `{"items": [...], "num_records": <int>, "next_cursor": <string or null>}`. Send the `next_cursor` of a slice as `cursor` to get the following one, and read on until it is `null` to draw them all. The cursor is opaque and names the last activity a slice covered, so a track computed or an activity recorded between two requests does not shift or repeat any track, and the response has no total. Each item has:
+
+| Field | Meaning |
+| ----- | ------- |
+| `activity_id` | The activity the track belongs to. |
+| `activity_type` | The activity's type, as in [Supported types](supported-types.md). |
+| `started_at`, `ended_at` | When the activity started and ended, UTC instants. |
+| `start_date`, `end_date` | The local dates it started and ended on, in the activity's own timezone. |
+| `track` | The GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals. |
+
+- **Only your own activities.** The route needs `activities:read`, and no other user's track is ever listed.
+- **Simplified to within 10 metres.** The track keeps only the points it needs to stay within 10 metres of the recorded route, so it suits an overview, not a measurement. Read the activity's streams for every recorded position.
+- **Some activities have no track.** An activity without GPS and a virtual activity (its positions describe a platform's synthetic route) are left out. An activity you hide from others is listed, since the tracks are yours alone.
+- **A multisport activity is drawn by its legs.** It holds no samples of its own, so it has no item; each of its legs has one, with the leg's own type.
+- **A slice counts activities, not tracks.** `num_records` (1 to 200, default 25) is how many of your activities a slice covers, and one without a track has no item, so a slice can hold fewer tracks than that, even none, and still carry a `next_cursor`. Keep following it.
+- **Existing activities fill in after an upgrade.** An activity stored before v0.22 gets its track when the upgrade's reprocess reaches it, and the tracks of other activities stored before this route existed are computed in the background, so they can appear over the first minutes after an upgrade.
