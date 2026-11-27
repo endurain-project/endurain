@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Saltar cuerda",
     "multisport": "Multideporte"
+  },
+  "globalMap": {
+    "title": "Mapa",
+    "label": "Mapa de los recorridos de tus actividades",
+    "keyboardHint": "Mueve el mapa con las flechas y haz zoom con más y menos. Pulsa Intro para ver las actividades de su centro.",
+    "recenter": "Ajustar el mapa a los recorridos",
+    "cluster": "{count} actividad aquí | {count} actividades aquí",
+    "periodSize": "Agrupar por",
+    "periodSizes": {
+      "all": "Todos",
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año"
+    },
+    "period": "Período",
+    "previous": "Período anterior con actividades",
+    "next": "Período siguiente con actividades",
+    "allTime": "Siempre",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} actividad | {count} actividades",
+    "journeyCount": "{count} travesía | {count} travesías",
+    "hint": "Haz clic en un recorrido para ver sus actividades. Una burbuja cuenta las actividades demasiado pequeñas para verse con este zoom: haz clic en ella para acercarte.",
+    "error": "No se pudieron cargar tus recorridos.",
+    "refreshError": "No se pudieron actualizar tus recorridos. El mapa los muestra tal como se leyeron la última vez.",
+    "empty": {
+      "title": "Todavía no hay recorridos",
+      "description": "Las actividades registradas con GPS aparecen en este mapa."
+    },
+    "legend": {
+      "label": "Actividades por deporte",
+      "running": "Carrera",
+      "cycling": "Ciclismo",
+      "swimming": "Natación",
+      "hiking": "Caminata y senderismo",
+      "multisport": "Multideporte",
+      "other": "Otros"
+    },
+    "panel": {
+      "label": "Detalles del mapa",
+      "selection": "Actividades seleccionadas",
+      "selected": "{count} seleccionadas",
+      "clear": "Borrar la selección",
+      "journey": "Travesía",
+      "journeyActivities": "{count} actividades",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostrar más",
+      "loadFailed": "No se pudo cargar esta actividad."
+    }
   }
 }

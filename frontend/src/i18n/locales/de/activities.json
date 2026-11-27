@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Springseil",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Karte",
+    "label": "Karte der Strecken deiner Aktivitäten",
+    "keyboardHint": "Verschiebe die Karte mit den Pfeiltasten und zoome mit Plus und Minus. Drücke die Eingabetaste, um die Aktivitäten in ihrer Mitte aufzulisten.",
+    "recenter": "Karte an Strecken anpassen",
+    "cluster": "{count} Aktivität hier | {count} Aktivitäten hier",
+    "periodSize": "Gruppieren nach",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Woche",
+      "month": "Monat",
+      "year": "Jahr"
+    },
+    "period": "Zeitraum",
+    "previous": "Vorheriger Zeitraum mit Aktivitäten",
+    "next": "Nächster Zeitraum mit Aktivitäten",
+    "allTime": "Gesamte Zeit",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} Aktivität | {count} Aktivitäten",
+    "journeyCount": "{count} Reise | {count} Reisen",
+    "hint": "Klicke auf eine Strecke, um ihre Aktivitäten aufzulisten. Eine Blase zählt die Aktivitäten, die bei diesem Zoom zu klein sind: Klicke darauf, um hineinzuzoomen.",
+    "error": "Deine Strecken konnten nicht geladen werden.",
+    "refreshError": "Deine Strecken konnten nicht aktualisiert werden. Die Karte zeigt sie so, wie sie zuletzt gelesen wurden.",
+    "empty": {
+      "title": "Noch keine Strecken",
+      "description": "Mit GPS aufgezeichnete Aktivitäten erscheinen auf dieser Karte."
+    },
+    "legend": {
+      "label": "Aktivitäten pro Sportart",
+      "running": "Laufen",
+      "cycling": "Radfahren",
+      "swimming": "Schwimmen",
+      "hiking": "Gehen und Wandern",
+      "multisport": "Multisport",
+      "other": "Sonstige"
+    },
+    "panel": {
+      "label": "Kartendetails",
+      "selection": "Ausgewählte Aktivitäten",
+      "selected": "{count} ausgewählt",
+      "clear": "Auswahl aufheben",
+      "journey": "Reise",
+      "journeyActivities": "{count} Aktivitäten",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mehr anzeigen",
+      "loadFailed": "Diese Aktivität konnte nicht geladen werden."
+    }
   }
 }

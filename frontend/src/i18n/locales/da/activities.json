@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Sjipning",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Kort",
+    "label": "Kort over dine aktiviteters ruter",
+    "keyboardHint": "Flyt kortet med piletasterne, og zoom med plus og minus. Tryk på Enter for at se aktiviteterne i midten.",
+    "recenter": "Tilpas kortet til ruterne",
+    "cluster": "{count} aktivitet her | {count} aktiviteter her",
+    "periodSize": "Gruppér efter",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Uge",
+      "month": "Måned",
+      "year": "År"
+    },
+    "period": "Periode",
+    "previous": "Forrige periode med aktiviteter",
+    "next": "Næste periode med aktiviteter",
+    "allTime": "Hele perioden",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} aktivitet | {count} aktiviteter",
+    "journeyCount": "{count} rejse | {count} rejser",
+    "hint": "Klik på en rute for at se dens aktiviteter. En boble tæller de aktiviteter, der er for små til at ses ved denne zoom: klik på den for at zoome ind.",
+    "error": "Dine ruter kunne ikke indlæses.",
+    "refreshError": "Dine ruter kunne ikke opdateres. Kortet viser dem, som de sidst blev læst.",
+    "empty": {
+      "title": "Ingen ruter endnu",
+      "description": "Aktiviteter optaget med GPS vises på dette kort."
+    },
+    "legend": {
+      "label": "Aktiviteter pr. sport",
+      "running": "Løb",
+      "cycling": "Cykling",
+      "swimming": "Svømning",
+      "hiking": "Gåtur og vandring",
+      "multisport": "Multisport",
+      "other": "Andre"
+    },
+    "panel": {
+      "label": "Kortdetaljer",
+      "selection": "Valgte aktiviteter",
+      "selected": "{count} valgt",
+      "clear": "Ryd valg",
+      "journey": "Rejse",
+      "journeyActivities": "{count} aktiviteter",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Vis flere",
+      "loadFailed": "Aktiviteten kunne ikke indlæses."
+    }
   }
 }

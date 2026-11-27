@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Saltar corda",
     "multisport": "Multiesport"
+  },
+  "globalMap": {
+    "title": "Mapa",
+    "label": "Mapa dels recorreguts de les teves activitats",
+    "keyboardHint": "Mou el mapa amb les fletxes i fes zoom amb més i menys. Prem Retorn per llistar les activitats del centre.",
+    "recenter": "Ajusta el mapa als recorreguts",
+    "cluster": "{count} activitat aquí | {count} activitats aquí",
+    "periodSize": "Agrupa per",
+    "periodSizes": {
+      "all": "Tots",
+      "week": "Setmana",
+      "month": "Mes",
+      "year": "Any"
+    },
+    "period": "Període",
+    "previous": "Període anterior amb activitats",
+    "next": "Període següent amb activitats",
+    "allTime": "Sempre",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} activitat | {count} activitats",
+    "journeyCount": "{count} viatge | {count} viatges",
+    "hint": "Fes clic en un recorregut per llistar-ne les activitats. Una bombolla compta les activitats massa petites per veure-les amb aquest zoom: fes-hi clic per apropar-te.",
+    "error": "No s'han pogut carregar els teus recorreguts.",
+    "refreshError": "No s'han pogut actualitzar els teus recorreguts. El mapa els mostra tal com es van llegir l'última vegada.",
+    "empty": {
+      "title": "Encara no hi ha recorreguts",
+      "description": "Les activitats enregistrades amb GPS apareixen en aquest mapa."
+    },
+    "legend": {
+      "label": "Activitats per esport",
+      "running": "Cursa",
+      "cycling": "Ciclisme",
+      "swimming": "Natació",
+      "hiking": "Caminada i senderisme",
+      "multisport": "Multiesport",
+      "other": "Altres"
+    },
+    "panel": {
+      "label": "Detalls del mapa",
+      "selection": "Activitats seleccionades",
+      "selected": "{count} seleccionades",
+      "clear": "Esborra la selecció",
+      "journey": "Viatge",
+      "journeyActivities": "{count} activitats",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostra'n més",
+      "loadFailed": "No s'ha pogut carregar aquesta activitat."
+    }
   }
 }

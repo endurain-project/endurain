@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Skakanka",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Mapa",
+    "label": "Mapa tras twoich aktywności",
+    "keyboardHint": "Przesuwaj mapę strzałkami i przybliżaj klawiszami plus i minus. Naciśnij Enter, aby wyświetlić aktywności w jej środku.",
+    "recenter": "Dopasuj mapę do tras",
+    "cluster": "{count} aktywność tutaj | {count} aktywności tutaj | {count} aktywności tutaj",
+    "periodSize": "Grupuj według",
+    "periodSizes": {
+      "all": "Wszystkie",
+      "week": "Tydzień",
+      "month": "Miesiąc",
+      "year": "Rok"
+    },
+    "period": "Okres",
+    "previous": "Poprzedni okres z aktywnościami",
+    "next": "Następny okres z aktywnościami",
+    "allTime": "Cały okres",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} aktywność | {count} aktywności | {count} aktywności",
+    "journeyCount": "{count} wyprawa | {count} wyprawy | {count} wypraw",
+    "hint": "Kliknij trasę, aby wyświetlić jej aktywności. Bąbelek liczy aktywności zbyt małe, by je zobaczyć przy tym przybliżeniu: kliknij go, aby przybliżyć.",
+    "error": "Nie udało się wczytać twoich tras.",
+    "refreshError": "Nie udało się odświeżyć twoich tras. Mapa pokazuje je tak, jak zostały ostatnio wczytane.",
+    "empty": {
+      "title": "Brak tras",
+      "description": "Aktywności zarejestrowane z GPS pojawiają się na tej mapie."
+    },
+    "legend": {
+      "label": "Aktywności według sportu",
+      "running": "Bieg",
+      "cycling": "Jazda na rowerze",
+      "swimming": "Pływanie",
+      "hiking": "Spacery i wędrówki",
+      "multisport": "Multisport",
+      "other": "Inne"
+    },
+    "panel": {
+      "label": "Szczegóły mapy",
+      "selection": "Wybrane aktywności",
+      "selected": "Wybrano: {count}",
+      "clear": "Wyczyść wybór",
+      "journey": "Wyprawa",
+      "journeyActivities": "Aktywności: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Pokaż więcej",
+      "loadFailed": "Nie udało się wczytać tej aktywności."
+    }
   }
 }

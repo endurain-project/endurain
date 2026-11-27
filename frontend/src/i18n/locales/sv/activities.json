@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Hopprep",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Karta",
+    "label": "Karta över dina aktiviteters rutter",
+    "keyboardHint": "Flytta kartan med piltangenterna och zooma med plus och minus. Tryck på Enter för att visa aktiviteterna i dess mitt.",
+    "recenter": "Anpassa kartan till rutterna",
+    "cluster": "{count} aktivitet här | {count} aktiviteter här",
+    "periodSize": "Gruppera efter",
+    "periodSizes": {
+      "all": "Alla",
+      "week": "Vecka",
+      "month": "Månad",
+      "year": "År"
+    },
+    "period": "Period",
+    "previous": "Föregående period med aktiviteter",
+    "next": "Nästa period med aktiviteter",
+    "allTime": "Hela tiden",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} aktivitet | {count} aktiviteter",
+    "journeyCount": "{count} resa | {count} resor",
+    "hint": "Klicka på en rutt för att visa dess aktiviteter. En bubbla räknar aktiviteterna som är för små för att synas vid denna zoom: klicka på den för att zooma in.",
+    "error": "Dina rutter kunde inte läsas in.",
+    "refreshError": "Dina rutter kunde inte uppdateras. Kartan visar dem som de senast lästes.",
+    "empty": {
+      "title": "Inga rutter än",
+      "description": "Aktiviteter som spelats in med GPS visas på den här kartan."
+    },
+    "legend": {
+      "label": "Aktiviteter per sport",
+      "running": "Löpning",
+      "cycling": "Cykling",
+      "swimming": "Simning",
+      "hiking": "Promenad och vandring",
+      "multisport": "Multisport",
+      "other": "Övrigt"
+    },
+    "panel": {
+      "label": "Kartdetaljer",
+      "selection": "Valda aktiviteter",
+      "selected": "{count} valda",
+      "clear": "Rensa urvalet",
+      "journey": "Resa",
+      "journeyActivities": "{count} aktiviteter",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Visa fler",
+      "loadFailed": "Aktiviteten kunde inte läsas in."
+    }
   }
 }

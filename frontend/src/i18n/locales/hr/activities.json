@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Preskakanje užeta",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Karta",
+    "label": "Karta ruta vaših aktivnosti",
+    "keyboardHint": "Pomičite kartu strelicama i zumirajte tipkama plus i minus. Pritisnite Enter za popis aktivnosti u njezinom središtu.",
+    "recenter": "Prilagodi kartu rutama",
+    "cluster": "{count} aktivnost ovdje | {count} aktivnosti ovdje | {count} aktivnosti ovdje",
+    "periodSize": "Grupiraj po",
+    "periodSizes": {
+      "all": "Svi",
+      "week": "Tjedan",
+      "month": "Mjesec",
+      "year": "Godina"
+    },
+    "period": "Razdoblje",
+    "previous": "Prethodno razdoblje s aktivnostima",
+    "next": "Sljedeće razdoblje s aktivnostima",
+    "allTime": "Sva vremena",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} aktivnost | {count} aktivnosti | {count} aktivnosti",
+    "journeyCount": "{count} putovanje | {count} putovanja | {count} putovanja",
+    "hint": "Kliknite rutu za popis njezinih aktivnosti. Mjehurić broji aktivnosti premale za prikaz pri ovom zumu: kliknite ga za približavanje.",
+    "error": "Vaše rute nije bilo moguće učitati.",
+    "refreshError": "Vaše rute nije bilo moguće osvježiti. Karta ih prikazuje onakvima kakve su posljednji put učitane.",
+    "empty": {
+      "title": "Još nema ruta",
+      "description": "Aktivnosti snimljene s GPS-om prikazuju se na ovoj karti."
+    },
+    "legend": {
+      "label": "Aktivnosti po sportu",
+      "running": "Trčanje",
+      "cycling": "Vožnja",
+      "swimming": "Plivanje",
+      "hiking": "Hodanje i planinarenje",
+      "multisport": "Multisport",
+      "other": "Ostalo"
+    },
+    "panel": {
+      "label": "Pojedinosti karte",
+      "selection": "Odabrane aktivnosti",
+      "selected": "Odabrano: {count}",
+      "clear": "Poništi odabir",
+      "journey": "Putovanje",
+      "journeyActivities": "Aktivnosti: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Prikaži više",
+      "loadFailed": "Ovu aktivnost nije bilo moguće učitati."
+    }
   }
 }

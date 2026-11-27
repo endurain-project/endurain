@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Salto con la corda",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Mappa",
+    "label": "Mappa delle tracce delle tue attività",
+    "keyboardHint": "Sposta la mappa con le frecce e ingrandisci con più e meno. Premi Invio per elencare le attività al suo centro.",
+    "recenter": "Adatta la mappa alle tracce",
+    "cluster": "{count} attività qui | {count} attività qui",
+    "periodSize": "Raggruppa per",
+    "periodSizes": {
+      "all": "Tutti",
+      "week": "Settimana",
+      "month": "Mese",
+      "year": "Anno"
+    },
+    "period": "Periodo",
+    "previous": "Periodo precedente con attività",
+    "next": "Periodo successivo con attività",
+    "allTime": "Da sempre",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} attività | {count} attività",
+    "journeyCount": "{count} viaggio | {count} viaggi",
+    "hint": "Fai clic su una traccia per elencarne le attività. Una bolla conta le attività troppo piccole per essere viste a questo zoom: fai clic per ingrandire.",
+    "error": "Impossibile caricare le tue tracce.",
+    "refreshError": "Impossibile aggiornare le tue tracce. La mappa le mostra come sono state lette l'ultima volta.",
+    "empty": {
+      "title": "Ancora nessuna traccia",
+      "description": "Le attività registrate con il GPS compaiono su questa mappa."
+    },
+    "legend": {
+      "label": "Attività per sport",
+      "running": "Corsa",
+      "cycling": "Bicicletta",
+      "swimming": "Nuoto",
+      "hiking": "Camminata ed escursione",
+      "multisport": "Multisport",
+      "other": "Altro"
+    },
+    "panel": {
+      "label": "Dettagli della mappa",
+      "selection": "Attività selezionate",
+      "selected": "{count} selezionate",
+      "clear": "Cancella selezione",
+      "journey": "Viaggio",
+      "journeyActivities": "{count} attività",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostra altro",
+      "loadFailed": "Impossibile caricare questa attività."
+    }
   }
 }

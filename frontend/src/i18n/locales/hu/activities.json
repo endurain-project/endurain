@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Ugrókötél",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Térkép",
+    "label": "Tevékenységeid útvonalainak térképe",
+    "keyboardHint": "A térképet a nyílbillentyűkkel mozgathatod, a plusz és mínusz billentyűkkel nagyíthatsz. Nyomd meg az Entert a középpontjában lévő tevékenységek listázásához.",
+    "recenter": "Térkép igazítása az útvonalakhoz",
+    "cluster": "{count} tevékenység itt | {count} tevékenység itt",
+    "periodSize": "Csoportosítás",
+    "periodSizes": {
+      "all": "Mind",
+      "week": "Hét",
+      "month": "Hónap",
+      "year": "Év"
+    },
+    "period": "Időszak",
+    "previous": "Előző időszak tevékenységekkel",
+    "next": "Következő időszak tevékenységekkel",
+    "allTime": "Teljes időszak",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} tevékenység | {count} tevékenység",
+    "journeyCount": "{count} túra | {count} túra",
+    "hint": "Kattints egy útvonalra a tevékenységei listázásához. Egy buborék megszámolja az ezen a nagyításon túl kicsi tevékenységeket: kattints rá a nagyításhoz.",
+    "error": "Nem sikerült betölteni az útvonalaidat.",
+    "refreshError": "Nem sikerült frissíteni az útvonalaidat. A térkép úgy mutatja őket, ahogy legutóbb be lettek olvasva.",
+    "empty": {
+      "title": "Még nincs útvonal",
+      "description": "A GPS-szel rögzített tevékenységek ezen a térképen jelennek meg."
+    },
+    "legend": {
+      "label": "Tevékenységek sportáganként",
+      "running": "Futás",
+      "cycling": "Kerékpározás",
+      "swimming": "Úszás",
+      "hiking": "Gyaloglás és túrázás",
+      "multisport": "Multisport",
+      "other": "Egyéb"
+    },
+    "panel": {
+      "label": "Térkép részletei",
+      "selection": "Kijelölt tevékenységek",
+      "selected": "{count} kijelölve",
+      "clear": "Kijelölés törlése",
+      "journey": "Túra",
+      "journeyActivities": "{count} tevékenység",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Több megjelenítése",
+      "loadFailed": "Nem sikerült betölteni ezt a tevékenységet."
+    }
   }
 }

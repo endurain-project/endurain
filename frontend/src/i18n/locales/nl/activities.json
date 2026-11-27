@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Springtouw",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Kaart",
+    "label": "Kaart van de routes van je activiteiten",
+    "keyboardHint": "Verplaats de kaart met de pijltjestoetsen en zoom met plus en min. Druk op Enter om de activiteiten in het midden te tonen.",
+    "recenter": "Kaart aan routes aanpassen",
+    "cluster": "{count} activiteit hier | {count} activiteiten hier",
+    "periodSize": "Groeperen per",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Week",
+      "month": "Maand",
+      "year": "Jaar"
+    },
+    "period": "Periode",
+    "previous": "Vorige periode met activiteiten",
+    "next": "Volgende periode met activiteiten",
+    "allTime": "Altijd",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} activiteit | {count} activiteiten",
+    "journeyCount": "{count} tocht | {count} tochten",
+    "hint": "Klik op een route om de activiteiten ervan te tonen. Een bel telt de activiteiten die bij deze zoom te klein zijn: klik erop om in te zoomen.",
+    "error": "Je routes konden niet worden geladen.",
+    "refreshError": "Je routes konden niet worden vernieuwd. De kaart toont ze zoals ze het laatst zijn gelezen.",
+    "empty": {
+      "title": "Nog geen routes",
+      "description": "Activiteiten die met gps zijn opgenomen, verschijnen op deze kaart."
+    },
+    "legend": {
+      "label": "Activiteiten per sport",
+      "running": "Hardlopen",
+      "cycling": "Fietsen",
+      "swimming": "Zwemmen",
+      "hiking": "Wandelen en wandeltochten",
+      "multisport": "Multisport",
+      "other": "Overig"
+    },
+    "panel": {
+      "label": "Kaartdetails",
+      "selection": "Geselecteerde activiteiten",
+      "selected": "{count} geselecteerd",
+      "clear": "Selectie wissen",
+      "journey": "Tocht",
+      "journeyActivities": "{count} activiteiten",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Meer tonen",
+      "loadFailed": "Deze activiteit kon niet worden geladen."
+    }
   }
 }

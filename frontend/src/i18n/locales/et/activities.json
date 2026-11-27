@@ -394,5 +394,53 @@
     "hiit": "HIIT",
     "jumpRope": "Nööri hüpamine",
     "multisport": "Mitmeala"
+  },
+  "globalMap": {
+    "title": "Kaart",
+    "label": "Sinu tegevuste radade kaart",
+    "keyboardHint": "Liiguta kaarti nooleklahvidega ja suumi pluss- ja miinusklahviga. Vajuta Enter, et näha kaardi keskel olevaid tegevusi.",
+    "recenter": "Sobita kaart radadega",
+    "cluster": "{count} tegevus siin | {count} tegevust siin",
+    "periodSize": "Rühmita",
+    "periodSizes": {
+      "all": "Kõik",
+      "week": "Nädal",
+      "month": "Kuu",
+      "year": "Aasta"
+    },
+    "period": "Periood",
+    "previous": "Eelmine periood tegevustega",
+    "next": "Järgmine periood tegevustega",
+    "allTime": "Kogu aeg",
+    "weekRange": "{start} – {end}",
+    "activityCount": "{count} tegevus | {count} tegevust",
+    "journeyCount": "{count} retk | {count} retke",
+    "hint": "Klõpsa rajal, et näha selle tegevusi. Mull loeb kokku tegevused, mis on selle suumi juures nägemiseks liiga väikesed: klõpsa sellel, et sisse suumida.",
+    "error": "Sinu radu ei saanud laadida.",
+    "refreshError": "Sinu radu ei saanud värskendada. Kaart näitab neid nii, nagu need viimati loeti.",
+    "empty": {
+      "title": "Veel pole radu",
+      "description": "GPS-iga salvestatud tegevused ilmuvad sellele kaardile."
+    },
+    "legend": {
+      "label": "Tegevused spordiala järgi",
+      "running": "Jooks",
+      "cycling": "Rattasõit",
+      "swimming": "Ujumine",
+      "hiking": "Jalutuskäik ja matk",
+      "multisport": "Mitmeala",
+      "other": "Muu"
+    },
+    "panel": {
+      "label": "Kaardi üksikasjad",
+      "selection": "Valitud tegevused",
+      "selected": "Valitud: {count}",
+      "clear": "Tühjenda valik",
+      "journey": "Retk",
+      "journeyActivities": "{count} tegevust",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Näita rohkem",
+      "loadFailed": "Seda tegevust ei saanud laadida."
+    }
   }
 }
