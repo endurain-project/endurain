@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kaartdetails",
-      "selection": "Geselecteerde activiteiten",
+      "show": "Tonen",
+      "activities": "Activiteiten",
+      "journeys": "Tochten",
+      "noJourneys": "Geen tocht in deze periode. Een tocht bestaat uit twee of meer activiteiten over meerdere dagen, die elk beginnen waar de vorige eindigde.",
       "selected": "{count} geselecteerd",
       "clear": "Selectie wissen",
       "journey": "Tocht",

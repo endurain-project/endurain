@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Détails de la carte",
-      "selection": "Activités sélectionnées",
+      "show": "Afficher",
+      "activities": "Activités",
+      "journeys": "Périples",
+      "noJourneys": "Aucun périple sur cette période. Un périple regroupe au moins deux activités sur plusieurs jours, chacune partant de là où la précédente s'est terminée.",
       "selected": "Sélection : {count}",
       "clear": "Effacer la sélection",
       "journey": "Périple",

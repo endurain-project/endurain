@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Žemėlapio informacija",
-      "selection": "Pasirinktos veiklos",
+      "show": "Rodyti",
+      "activities": "Veiklos",
+      "journeys": "Kelionės",
+      "noJourneys": "Šiuo laikotarpiu kelionių nėra. Kelionė – tai dvi ar daugiau veiklų per kelias dienas, kurių kiekviena prasideda ten, kur baigėsi ankstesnė.",
       "selected": "Pasirinkta: {count}",
       "clear": "Išvalyti pasirinkimą",
       "journey": "Kelionė",

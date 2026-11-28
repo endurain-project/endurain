@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kartendetails",
-      "selection": "Ausgewählte Aktivitäten",
+      "show": "Anzeigen",
+      "activities": "Aktivitäten",
+      "journeys": "Reisen",
+      "noJourneys": "Keine Reise in diesem Zeitraum. Eine Reise besteht aus zwei oder mehr Aktivitäten über mehrere Tage, von denen jede dort beginnt, wo die vorherige endete.",
       "selected": "{count} ausgewählt",
       "clear": "Auswahl aufheben",
       "journey": "Reise",

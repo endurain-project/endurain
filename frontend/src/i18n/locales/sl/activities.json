@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Podrobnosti zemljevida",
-      "selection": "Izbrane aktivnosti",
+      "show": "Prikaži",
+      "activities": "Aktivnosti",
+      "journeys": "Potovanja",
+      "noJourneys": "V tem obdobju ni potovanja. Potovanje sta dve ali več aktivnosti v več dneh, od katerih se vsaka začne tam, kjer se je prejšnja končala.",
       "selected": "Izbrano: {count}",
       "clear": "Počisti izbor",
       "journey": "Potovanje",

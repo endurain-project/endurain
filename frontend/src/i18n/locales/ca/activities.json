@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Detalls del mapa",
-      "selection": "Activitats seleccionades",
+      "show": "Mostra",
+      "activities": "Activitats",
+      "journeys": "Viatges",
+      "noJourneys": "Cap viatge en aquest període. Un viatge són dues o més activitats al llarg de diversos dies, cadascuna començant on va acabar l'anterior.",
       "selected": "{count} seleccionades",
       "clear": "Esborra la selecció",
       "journey": "Viatge",

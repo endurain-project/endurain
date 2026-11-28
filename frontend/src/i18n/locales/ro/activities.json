@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Detaliile hărții",
-      "selection": "Activități selectate",
+      "show": "Arată",
+      "activities": "Activități",
+      "journeys": "Călătorii",
+      "noJourneys": "Nicio călătorie în această perioadă. O călătorie înseamnă două sau mai multe activități pe parcursul mai multor zile, fiecare începând de unde s-a încheiat cea anterioară.",
       "selected": "Selectate: {count}",
       "clear": "Șterge selecția",
       "journey": "Călătorie",

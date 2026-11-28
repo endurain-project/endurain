@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kartes informācija",
-      "selection": "Atlasītās aktivitātes",
+      "show": "Rādīt",
+      "activities": "Aktivitātes",
+      "journeys": "Ceļojumi",
+      "noJourneys": "Šajā periodā nav ceļojumu. Ceļojums ir divas vai vairāk aktivitātes vairāku dienu garumā, un katra no tām sākas tur, kur beidzās iepriekšējā.",
       "selected": "Atlasītas: {count}",
       "clear": "Notīrīt atlasi",
       "journey": "Ceļojums",

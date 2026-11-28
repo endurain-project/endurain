@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "地图详情",
-      "selection": "已选活动",
+      "show": "显示",
+      "activities": "活动",
+      "journeys": "旅程",
+      "noJourneys": "此周期内没有旅程。旅程是跨越数天的两个或更多活动，每个活动都从上一个活动结束的地方开始。",
       "selected": "已选 {count} 个",
       "clear": "清除选择",
       "journey": "旅程",

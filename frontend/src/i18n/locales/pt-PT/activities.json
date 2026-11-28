@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Detalhes do mapa",
-      "selection": "Atividades selecionadas",
+      "show": "Mostrar",
+      "activities": "Atividades",
+      "journeys": "Viagens",
+      "noJourneys": "Nenhuma viagem neste período. Uma viagem são duas ou mais atividades ao longo de vários dias, cada uma a começar onde a anterior terminou.",
       "selected": "{count} selecionadas",
       "clear": "Limpar seleção",
       "journey": "Viagem",

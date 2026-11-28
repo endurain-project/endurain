@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kartdetaljer",
-      "selection": "Valda aktiviteter",
+      "show": "Visa",
+      "activities": "Aktiviteter",
+      "journeys": "Resor",
+      "noJourneys": "Ingen resa under den här perioden. En resa är två eller fler aktiviteter under flera dagar, där var och en börjar där den föregående slutade.",
       "selected": "{count} valda",
       "clear": "Rensa urvalet",
       "journey": "Resa",

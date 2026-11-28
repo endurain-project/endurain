@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Térkép részletei",
-      "selection": "Kijelölt tevékenységek",
+      "show": "Megjelenítés",
+      "activities": "Tevékenységek",
+      "journeys": "Túrák",
+      "noJourneys": "Ebben az időszakban nincs túra. A túra két vagy több tevékenység több napon át, amelyek mindegyike ott kezdődik, ahol az előző véget ért.",
       "selected": "{count} kijelölve",
       "clear": "Kijelölés törlése",
       "journey": "Túra",

@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kaardi üksikasjad",
-      "selection": "Valitud tegevused",
+      "show": "Näita",
+      "activities": "Tegevused",
+      "journeys": "Retked",
+      "noJourneys": "Selles perioodis pole ühtegi retke. Retk on kaks või enam tegevust mitme päeva jooksul, millest igaüks algab sealt, kus eelmine lõppes.",
       "selected": "Valitud: {count}",
       "clear": "Tühjenda valik",
       "journey": "Retk",

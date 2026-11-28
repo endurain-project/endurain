@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Szczegóły mapy",
-      "selection": "Wybrane aktywności",
+      "show": "Pokaż",
+      "activities": "Aktywności",
+      "journeys": "Wyprawy",
+      "noJourneys": "Brak wypraw w tym okresie. Wyprawa to co najmniej dwie aktywności na przestrzeni kilku dni, z których każda zaczyna się tam, gdzie skończyła się poprzednia.",
       "selected": "Wybrano: {count}",
       "clear": "Wyczyść wybór",
       "journey": "Wyprawa",

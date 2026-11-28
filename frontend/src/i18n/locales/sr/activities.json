@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Detalji mape",
-      "selection": "Izabrane aktivnosti",
+      "show": "Prikaži",
+      "activities": "Aktivnosti",
+      "journeys": "Putovanja",
+      "noJourneys": "Nema putovanja u ovom periodu. Putovanje su dve ili više aktivnosti tokom nekoliko dana, od kojih svaka počinje tamo gde se prethodna završila.",
       "selected": "Izabrano: {count}",
       "clear": "Poništi izbor",
       "journey": "Putovanje",

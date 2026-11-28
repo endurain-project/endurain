@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "地圖詳細資料",
-      "selection": "已選活動",
+      "show": "顯示",
+      "activities": "活動",
+      "journeys": "旅程",
+      "noJourneys": "此週期內沒有旅程。旅程是橫跨數天的兩筆或更多活動，每筆活動都從上一筆結束的地方開始。",
       "selected": "已選 {count} 筆",
       "clear": "清除選取",
       "journey": "旅程",

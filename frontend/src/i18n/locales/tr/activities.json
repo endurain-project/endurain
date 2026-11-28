@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Harita ayrıntıları",
-      "selection": "Seçilen etkinlikler",
+      "show": "Göster",
+      "activities": "Etkinlikler",
+      "journeys": "Yolculuklar",
+      "noJourneys": "Bu dönemde yolculuk yok. Yolculuk, her biri bir öncekinin bittiği yerden başlayan, birkaç güne yayılmış iki veya daha fazla etkinliktir.",
       "selected": "{count} seçildi",
       "clear": "Seçimi temizle",
       "journey": "Yolculuk",

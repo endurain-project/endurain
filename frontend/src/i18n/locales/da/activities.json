@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kortdetaljer",
-      "selection": "Valgte aktiviteter",
+      "show": "Vis",
+      "activities": "Aktiviteter",
+      "journeys": "Rejser",
+      "noJourneys": "Ingen rejse i denne periode. En rejse er to eller flere aktiviteter over flere dage, der hver starter, hvor den forrige sluttede.",
       "selected": "{count} valgt",
       "clear": "Ryd valg",
       "journey": "Rejse",

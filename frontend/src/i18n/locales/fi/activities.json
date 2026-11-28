@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Kartan tiedot",
-      "selection": "Valitut aktiviteetit",
+      "show": "Näytä",
+      "activities": "Aktiviteetit",
+      "journeys": "Retket",
+      "noJourneys": "Tällä jaksolla ei ole retkiä. Retki on kaksi tai useampi aktiviteetti usean päivän aikana, ja kukin alkaa siitä, mihin edellinen päättyi.",
       "selected": "{count} valittu",
       "clear": "Tyhjennä valinta",
       "journey": "Retki",

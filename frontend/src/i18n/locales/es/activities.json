@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Detalles del mapa",
-      "selection": "Actividades seleccionadas",
+      "show": "Mostrar",
+      "activities": "Actividades",
+      "journeys": "Travesías",
+      "noJourneys": "No hay ninguna travesía en este período. Una travesía son dos o más actividades a lo largo de varios días, cada una empezando donde terminó la anterior.",
       "selected": "{count} seleccionadas",
       "clear": "Borrar la selección",
       "journey": "Travesía",

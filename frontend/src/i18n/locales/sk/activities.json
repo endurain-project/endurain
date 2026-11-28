@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Podrobnosti mapy",
-      "selection": "Vybrané aktivity",
+      "show": "Zobraziť",
+      "activities": "Aktivity",
+      "journeys": "Výpravy",
+      "noJourneys": "V tomto období nie je žiadna výprava. Výprava sú dve alebo viac aktivít počas niekoľkých dní, z ktorých každá začína tam, kde skončila predchádzajúca.",
       "selected": "Vybrané: {count}",
       "clear": "Zrušiť výber",
       "journey": "Výprava",

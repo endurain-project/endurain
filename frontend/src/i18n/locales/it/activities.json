@@ -433,7 +433,10 @@
     },
     "panel": {
       "label": "Dettagli della mappa",
-      "selection": "Attività selezionate",
+      "show": "Mostra",
+      "activities": "Attività",
+      "journeys": "Viaggi",
+      "noJourneys": "Nessun viaggio in questo periodo. Un viaggio è composto da due o più attività in più giorni, ognuna delle quali inizia dove è finita la precedente.",
       "selected": "{count} selezionate",
       "clear": "Cancella selezione",
       "journey": "Viaggio",
