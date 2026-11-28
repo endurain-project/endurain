@@ -144,6 +144,32 @@ class TestIntegrationReads:
         assert server_settings_integration.get_read_notification_retention_days(db) == 30
 
 
+class TestActivityFileRetention:
+    def test_original_files_are_kept_forever_by_default(self, db):
+        policy = server_settings_integration.get_activity_file_retention(db)
+
+        assert policy.mode is server_settings_contracts.ActivityFileRetention.FOREVER
+        assert policy.days == 365
+        assert policy.keeps_files is True
+        assert policy.expiry_age() is None
+
+    def test_the_stored_retention_is_what_the_policy_carries(self, db):
+        edit_server_settings(db, activity_file_retention="days", activity_file_retention_days=30)
+
+        policy = server_settings_integration.get_activity_file_retention(db)
+
+        assert policy.expiry_age() == timedelta(days=30)
+        assert policy.keeps_files is True
+
+    def test_no_retention_keeps_no_file_and_expires_every_stored_one(self, db):
+        edit_server_settings(db, activity_file_retention="none")
+
+        policy = server_settings_integration.get_activity_file_retention(db)
+
+        assert policy.keeps_files is False
+        assert policy.expiry_age() == timedelta(0)
+
+
 class TestGeocodingConfig:
     def test_the_config_has_the_key_decrypted(self, db):
         edit_server_settings(

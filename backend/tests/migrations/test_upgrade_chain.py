@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "2b7e5f0c9d31"
+_HEAD_REVISION = "4c9e1a7d3b68"
 _REPROCESS_MIGRATION = {15: False}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
@@ -53,6 +53,11 @@ _SERVER_SETTINGS_SEED = {
     "password_breach_check_enabled": False,
     "signup_sso_enabled": False,
     "require_mfa": "off",
+}
+#: The same row at the head: a fresh install keeps the original activity files forever.
+_HEAD_SERVER_SETTINGS_SEED = _SERVER_SETTINGS_SEED | {
+    "activity_file_retention": "forever",
+    "activity_file_retention_days": 365,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -155,14 +160,18 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "uq_activity_sources_file"),
         ("add_index", "ix_activity_sources_activity_id_kind"),
         ("add_index", "ix_activities_user_id_start_time"),
+        ("add_index", "ix_activity_files_attached_created_at"),
     }
-    # The baseline has no multisport parent column, nor the key on it, no analysis version and no retained files.
+    # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files and no
+    # retention setting for them.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
         ("add_column", "activities", "start_latitude"),
         ("add_column", "activities", "start_longitude"),
         ("add_column", "activities", "file_id"),
+        ("add_column", "server_settings", "activity_file_retention"),
+        ("add_column", "server_settings", "activity_file_retention_days"),
     }
     assert foreign_keys == ["add_fk", "add_fk"]
     assert columns == [
@@ -200,7 +209,7 @@ def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
 
     counts = {name: count for name, count in alembic_chain.row_counts(upgrade_db).items() if count}
     assert counts == {"mail_settings": 1, "migrations": 1, "server_settings": 1}
-    assert _row(upgrade_db, "server_settings") == _SERVER_SETTINGS_SEED
+    assert _row(upgrade_db, "server_settings") == _HEAD_SERVER_SETTINGS_SEED
     assert _row(upgrade_db, "mail_settings") == _MAIL_SETTINGS_SEED
     assert _migrations_state(upgrade_db) == _REPROCESS_MIGRATION
 

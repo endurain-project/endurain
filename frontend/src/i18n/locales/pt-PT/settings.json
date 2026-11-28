@@ -407,7 +407,20 @@
     "retention": {
       "title": "Retenção de dados",
       "readNotifications": "Eliminar notificações lidas após (dias)",
-      "readNotificationsHint": "0 mantém as notificações lidas para sempre. As notificações não lidas nunca são eliminadas."
+      "readNotificationsHint": "0 mantém as notificações lidas para sempre. As notificações não lidas nunca são eliminadas.",
+      "activityFiles": "Ficheiros originais das atividades",
+      "activityFilesHint": "Os ficheiros originais permitem recalcular uma atividade após uma alteração nos cálculos e são incluídos nas exportações do perfil. Sem eles, nenhuma das duas coisas é possível, e voltar a carregar o mesmo ficheiro é reconhecido como a mesma atividade e não o recupera. Um ficheiro cuja atividade ainda aguarda recálculo após uma atualização é mantido até lá.",
+      "activityFilesOptions": {
+        "forever": "Manter para sempre",
+        "days": "Manter durante um número de dias",
+        "none": "Não manter"
+      },
+      "activityFilesDays": "Eliminar ficheiros originais após (dias)",
+      "activityFilesDaysHint": "De 1 a 3650, contados desde que o ficheiro foi guardado. Aplica-se quando os ficheiros originais são mantidos durante um número de dias.",
+      "activityFilesWarning": {
+        "days": "Um ficheiro guardado há mais tempo é eliminado na próxima execução diária, incluindo os ficheiros já guardados. A eliminação não pode ser anulada.",
+        "none": "Nenhum ficheiro original é mantido. Os ficheiros já guardados são eliminados na próxima execução diária e a eliminação não pode ser anulada."
+      }
     },
     "signup": {
       "title": "Registo",

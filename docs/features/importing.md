@@ -40,6 +40,8 @@ Files with the extensions .fit, .tcx, .gpx and .gz are imported; other files are
 
 .fit files are preferred. Strava and Garmin Connect's conversion of .fit to .gpx introduces additional data into the file, leading to minor variances such as extra meters of distance and elevation gain.
 
+If an administrator keeps no original files, or removes them after a number of days, an import still stores the activity; only its original file is not kept. Importing the same file again later is recognised as the same activity and does not bring the file back; see [Data retention](server-settings.md#data-retention).
+
 **There is currently no mechanism to undo or revert an import.** Back up your database before importing if you have any doubts about the process or whether duplicates exist.
 
 A file that could not be imported does not stop the others: it is counted as failed, and its bytes are kept in the `bulk_import_errors` storage area under `<user id>/<import id>/<file name>`. They are deleted after the job retention (`JOBS_RETENTION_DAYS`, 90 days by default). A finished import with failed files still shows as completed, with the failure count.

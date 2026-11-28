@@ -407,7 +407,20 @@
     "retention": {
       "title": "Conservazione dei dati",
       "readNotifications": "Elimina le notifiche lette dopo (giorni)",
-      "readNotificationsHint": "0 conserva le notifiche lette per sempre. Le notifiche non lette non vengono mai eliminate."
+      "readNotificationsHint": "0 conserva le notifiche lette per sempre. Le notifiche non lette non vengono mai eliminate.",
+      "activityFiles": "File originali delle attività",
+      "activityFilesHint": "I file originali permettono di ricalcolare un'attività dopo una modifica dei calcoli e sono inclusi nelle esportazioni del profilo. Senza di essi nessuna delle due cose è possibile, e ricaricare lo stesso file viene riconosciuto come la stessa attività e non lo riporta indietro. Un file la cui attività attende ancora di essere ricalcolata dopo un aggiornamento viene conservato fino ad allora.",
+      "activityFilesOptions": {
+        "forever": "Conserva per sempre",
+        "days": "Conserva per un numero di giorni",
+        "none": "Non conservare"
+      },
+      "activityFilesDays": "Elimina i file originali dopo (giorni)",
+      "activityFilesDaysHint": "Da 1 a 3650, a partire dal salvataggio del file. Vale quando i file originali vengono conservati per un numero di giorni.",
+      "activityFilesWarning": {
+        "days": "Un file salvato da più tempo viene eliminato alla prossima esecuzione giornaliera, compresi i file già salvati. L'eliminazione non può essere annullata.",
+        "none": "Nessun file originale viene conservato. I file già salvati vengono eliminati alla prossima esecuzione giornaliera e l'eliminazione non può essere annullata."
+      }
     },
     "signup": {
       "title": "Registrazione",

@@ -407,7 +407,20 @@
     "retention": {
       "title": "Gegevensbewaring",
       "readNotifications": "Gelezen meldingen verwijderen na (dagen)",
-      "readNotificationsHint": "Bij 0 blijven gelezen meldingen voor altijd bewaard. Ongelezen meldingen worden nooit verwijderd."
+      "readNotificationsHint": "Bij 0 blijven gelezen meldingen voor altijd bewaard. Ongelezen meldingen worden nooit verwijderd.",
+      "activityFiles": "Originele activiteitsbestanden",
+      "activityFilesHint": "Met de originele bestanden kan een activiteit opnieuw worden berekend na een wijziging in de berekeningen, en ze zitten in profielexports. Zonder deze is geen van beide mogelijk, en hetzelfde bestand opnieuw uploaden wordt herkend als dezelfde activiteit en brengt het bestand niet terug. Een bestand waarvan de activiteit na een upgrade nog op herberekening wacht, blijft tot die tijd bewaard.",
+      "activityFilesOptions": {
+        "forever": "Voor altijd bewaren",
+        "days": "Een aantal dagen bewaren",
+        "none": "Niet bewaren"
+      },
+      "activityFilesDays": "Originele bestanden verwijderen na (dagen)",
+      "activityFilesDaysHint": "Van 1 tot 3650, geteld vanaf het opslaan van het bestand. Geldt wanneer originele bestanden een aantal dagen worden bewaard.",
+      "activityFilesWarning": {
+        "days": "Een bestand dat langer dan dit is opgeslagen, wordt bij de volgende dagelijkse run verwijderd, ook de al opgeslagen bestanden. Het verwijderen kan niet ongedaan worden gemaakt.",
+        "none": "Er wordt geen origineel bestand bewaard. De al opgeslagen bestanden worden bij de volgende dagelijkse run verwijderd en het verwijderen kan niet ongedaan worden gemaakt."
+      }
     },
     "signup": {
       "title": "Registratie",

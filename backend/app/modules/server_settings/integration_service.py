@@ -184,3 +184,22 @@ def get_read_notification_retention_days(db: Session) -> int:
         ServiceUnavailableError: If the settings row does not exist.
     """
     return server_settings_service.get_server_settings(db).read_notification_retention_days
+
+
+def get_activity_file_retention(db: Session) -> server_settings_contracts.ActivityFileRetentionPolicy:
+    """Return how long the original activity files are kept.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The retention policy.
+
+    Raises:
+        ServiceUnavailableError: If the settings row does not exist.
+    """
+    settings = server_settings_service.get_server_settings(db)
+    return server_settings_contracts.ActivityFileRetentionPolicy(
+        mode=server_settings_contracts.ActivityFileRetention(settings.activity_file_retention),
+        days=settings.activity_file_retention_days,
+    )

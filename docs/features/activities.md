@@ -44,7 +44,7 @@ What the device recorded wins: distance, timer time, ascent and descent, average
 - **Elevation.** The elevation chart shows the recorded elevation smoothed over 10 seconds (at least ten samples on a sparse recording), and Endurain's gain and loss count only climbs and descents of at least 3 m on that series, so a flat route gains nothing from barometer or GPS noise. A device's own totals are kept and can differ from the chart.
 - **Laps.** The device's laps when it recorded any; otherwise one lap per kilometre (per mile when you use imperial units) of moving distance, over the whole activity, so the laps add up to the activity.
 
-Activities imported before v0.22 are recomputed from their original file after the upgrade; see [Changes from v0.21 to v0.22](../integrate/changes-v0.21-to-v0.22.md#before-you-upgrade).
+Activities imported before v0.22 are recomputed from their original file after the upgrade; see [Changes from v0.21 to v0.22](../integrate/changes-v0.21-to-v0.22.md#before-you-upgrade). An activity whose original file was removed by the [retention setting](server-settings.md#data-retention) keeps its values and is not recomputed by later versions.
 
 ### Heart-rate zones
 

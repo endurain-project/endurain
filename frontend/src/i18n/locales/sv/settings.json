@@ -407,7 +407,20 @@
     "retention": {
       "title": "Lagring av data",
       "readNotifications": "Ta bort lästa aviseringar efter (dagar)",
-      "readNotificationsHint": "0 sparar lästa aviseringar för alltid. Olästa aviseringar tas aldrig bort."
+      "readNotificationsHint": "0 sparar lästa aviseringar för alltid. Olästa aviseringar tas aldrig bort.",
+      "activityFiles": "Originalfiler för aktiviteter",
+      "activityFilesHint": "Originalfilerna gör det möjligt att räkna om en aktivitet efter en ändring i beräkningarna och ingår i profilexporter. Utan dem är inget av detta möjligt, och om samma fil laddas upp igen känns den igen som samma aktivitet och kommer inte tillbaka. En fil vars aktivitet fortfarande väntar på omräkning efter en uppgradering sparas tills dess.",
+      "activityFilesOptions": {
+        "forever": "Spara för alltid",
+        "days": "Spara i ett antal dagar",
+        "none": "Spara inte"
+      },
+      "activityFilesDays": "Ta bort originalfiler efter (dagar)",
+      "activityFilesDaysHint": "Från 1 till 3650, räknat från när filen sparades. Gäller när originalfiler sparas i ett antal dagar.",
+      "activityFilesWarning": {
+        "days": "En fil som har sparats längre än detta tas bort vid nästa dagliga körning, även de filer som redan har sparats. Borttagningen kan inte ångras.",
+        "none": "Inga originalfiler sparas. De filer som redan har sparats tas bort vid nästa dagliga körning, och borttagningen kan inte ångras."
+      }
     },
     "signup": {
       "title": "Registrering",

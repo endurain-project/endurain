@@ -3607,7 +3607,8 @@ export interface paths {
          * @description Update server settings.
          *
          *     Requires admin authentication with server-settings:write scope. A change to a setting that governs
-         *     sign-up, sign-in, sessions, the audit trail or the owner info on public links also needs the administrator's
+         *     sign-up, sign-in, sessions, the audit trail, the owner info on public links or the retention of the original
+         *     activity files also needs the administrator's
          *     own step-up verification in `step_up`; any other change needs none. The body replaces
          *     the whole configuration; only the API keys may be omitted, which keeps the stored
          *     ones. ``If-Match`` with the ETag from the read is required: a request without it is
@@ -4905,6 +4906,17 @@ export interface components {
                 [key: string]: components["schemas"]["UserPublicRead"];
             };
         };
+        /**
+         * ActivityFileRetention
+         * @description How long the original activity files are kept.
+         *
+         *     Attributes:
+         *         FOREVER: Every file is kept until its activity is deleted.
+         *         DAYS: A file is removed once it has been stored for the configured number of days.
+         *         NONE: No file is kept after its import.
+         * @enum {string}
+         */
+        ActivityFileRetention: "forever" | "days" | "none";
         /**
          * ActivityIngestionJobRead
          * @description An accepted ingestion request and the current state of its import.
@@ -11467,6 +11479,13 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
+            activity_file_retention: components["schemas"]["ActivityFileRetention"];
+            /**
+             * Activity File Retention Days
+             * @description Days after which an original activity file is removed, counted from when it was stored; applies when the retention is days
+             */
+            activity_file_retention_days: number;
             /**
              * Api Key Max Lifetime Days
              * @description Longest lifetime of a new API key, and its default, in days
@@ -11655,6 +11674,13 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
+            activity_file_retention: components["schemas"]["ActivityFileRetention"];
+            /**
+             * Activity File Retention Days
+             * @description Days after which an original activity file is removed, counted from when it was stored; applies when the retention is days
+             */
+            activity_file_retention_days: number;
             /**
              * Api Key Max Lifetime Days
              * @description Longest lifetime of a new API key, and its default, in days

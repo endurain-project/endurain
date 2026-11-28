@@ -407,7 +407,20 @@
     "retention": {
       "title": "Adatmegőrzés",
       "readNotifications": "Olvasott értesítések törlése ennyi nap után",
-      "readNotificationsHint": "A 0 az olvasott értesítéseket örökre megőrzi. Az olvasatlan értesítések soha nem törlődnek."
+      "readNotificationsHint": "A 0 az olvasott értesítéseket örökre megőrzi. Az olvasatlan értesítések soha nem törlődnek.",
+      "activityFiles": "A tevékenységek eredeti fájljai",
+      "activityFilesHint": "Az eredeti fájlok lehetővé teszik egy tevékenység újraszámítását a számítások módosítása után, és szerepelnek a profilexportban. Nélkülük egyik sem lehetséges, és ugyanannak a fájlnak az újbóli feltöltését ugyanazon tevékenységként ismeri fel a rendszer, és nem hozza vissza a fájlt. Az a fájl, amelynek tevékenysége egy frissítés után még újraszámításra vár, addig megmarad.",
+      "activityFilesOptions": {
+        "forever": "Megőrzés örökre",
+        "days": "Megőrzés meghatározott számú napig",
+        "none": "Ne őrizze meg"
+      },
+      "activityFilesDays": "Eredeti fájlok törlése ennyi nap után",
+      "activityFilesDaysHint": "1 és 3650 között, a fájl mentésétől számítva. Akkor érvényes, ha az eredeti fájlokat meghatározott számú napig őrzi meg a rendszer.",
+      "activityFilesWarning": {
+        "days": "Az ennél régebben mentett fájl a következő napi futáskor törlődik, a már mentett fájlokkal együtt. A törlés nem vonható vissza.",
+        "none": "Egyetlen eredeti fájlt sem őriz meg a rendszer. A már mentett fájlok a következő napi futáskor törlődnek, és a törlés nem vonható vissza."
+      }
     },
     "signup": {
       "title": "Regisztráció",

@@ -7,7 +7,7 @@ session open: a short transaction decides, the blob call follows, and a second s
 
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -268,6 +268,43 @@ def sweep(storage: platform_providers.StorageProvider) -> int:
     removed = _delete_deleting_files(storage)
     logger.debug("Swept the retained activity source files", extra=core_logger.context(removed=removed))
     return removed
+
+
+def expire_files(max_age: timedelta, analysis_version: int) -> int:
+    """Move the retained files stored for longer than ``max_age`` to ``deleting``, after clearing their activities.
+
+    A file is aged from the creation of its row. One short transaction per page: the rows are locked first, in the
+    order an import takes them, so an import that is attaching to one finishes before its references are read; the
+    activities that reference them then drop the reference, except those of a file an activity still below
+    ``analysis_version`` references, which the reprocess needs; and the files no activity references move to
+    ``deleting``. No storage is called, so the caller deletes the blobs afterwards (:func:`sweep`).
+
+    Args:
+        max_age: How old a file must be to expire; zero expires every stored file.
+        analysis_version: The current analysis version.
+
+    Returns:
+        How many files were marked.
+    """
+    cutoff = datetime.now(UTC) - max_age
+    batch = activity_file_storage_constants.BATCH_SIZE
+    marked = 0
+    after: tuple[datetime, uuid.UUID] | None = None
+    while True:
+        with core_database.SessionLocal() as db:
+            page = activity_file_storage_crud.list_attached_created_before(cutoff, after, batch, db)
+            attached = activity_file_storage_crud.lock_attached([file_id for _created_at, file_id in page], db)
+            released = activity_integration.release_file_references(attached, analysis_version, db)
+            referenced = activity_integration.filter_referenced_file_ids(list(released), db)
+            marked += activity_file_storage_crud.mark_deleting(
+                [file_id for file_id in released if file_id not in referenced], _State.ATTACHED, db
+            )
+            db.commit()
+        if len(page) < batch:
+            break
+        after = page[-1]
+    logger.debug("Expired the retained activity source files", extra=core_logger.context(marked=marked))
+    return marked
 
 
 def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:

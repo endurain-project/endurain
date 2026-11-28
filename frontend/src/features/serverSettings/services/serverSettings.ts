@@ -65,6 +65,8 @@ export function mapServerSettings(dto: ServerSettingsDto): ServerSettings {
     refreshTokenExpireDays: dto.refresh_token_expire_days,
     apiKeyMaxLifetimeDays: dto.api_key_max_lifetime_days,
     readNotificationRetentionDays: dto.read_notification_retention_days,
+    activityFileRetention: dto.activity_file_retention,
+    activityFileRetentionDays: dto.activity_file_retention_days,
     geocodingApiKeySet: dto.geocoding_api_key_set,
     logsViewerEnabled: dto.logs_viewer_enabled,
   }
@@ -142,6 +144,8 @@ export function toServerSettingsWire(
     refresh_token_expire_days: settings.refreshTokenExpireDays,
     api_key_max_lifetime_days: settings.apiKeyMaxLifetimeDays,
     read_notification_retention_days: settings.readNotificationRetentionDays,
+    activity_file_retention: settings.activityFileRetention,
+    activity_file_retention_days: settings.activityFileRetentionDays,
     // Omitted keeps the stored key; the backend never returns it, so it cannot round-trip.
     ...(settings.tileserverApiKey !== undefined && {
       tileserver_api_key: settings.tileserverApiKey,

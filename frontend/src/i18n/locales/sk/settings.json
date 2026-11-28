@@ -407,7 +407,20 @@
     "retention": {
       "title": "Uchovávanie údajov",
       "readNotifications": "Odstrániť prečítané upozornenia po (dňoch)",
-      "readNotificationsHint": "0 uchováva prečítané upozornenia navždy. Neprečítané upozornenia sa nikdy neodstraňujú."
+      "readNotificationsHint": "0 uchováva prečítané upozornenia navždy. Neprečítané upozornenia sa nikdy neodstraňujú.",
+      "activityFiles": "Pôvodné súbory aktivít",
+      "activityFilesHint": "Pôvodné súbory umožňujú aktivitu po zmene výpočtov prepočítať znova a sú súčasťou exportu profilu. Bez nich nie je možné ani jedno, a opätovné nahratie rovnakého súboru sa rozpozná ako rovnaká aktivita a súbor nevráti. Súbor, ktorého aktivita po aktualizácii ešte čaká na prepočet, sa dovtedy uchováva.",
+      "activityFilesOptions": {
+        "forever": "Uchovávať navždy",
+        "days": "Uchovávať určitý počet dní",
+        "none": "Neuchovávať"
+      },
+      "activityFilesDays": "Odstrániť pôvodné súbory po (dňoch)",
+      "activityFilesDaysHint": "Od 1 do 3650, počítané od uloženia súboru. Platí, keď sa pôvodné súbory uchovávajú určitý počet dní.",
+      "activityFilesWarning": {
+        "days": "Súbor uložený dlhšie, ako je táto doba, sa odstráni pri ďalšom dennom spustení, vrátane už uložených súborov. Odstránenie sa nedá vrátiť späť.",
+        "none": "Žiadny pôvodný súbor sa neuchováva. Už uložené súbory sa odstránia pri ďalšom dennom spustení a odstránenie sa nedá vrátiť späť."
+      }
     },
     "signup": {
       "title": "Registrácia",

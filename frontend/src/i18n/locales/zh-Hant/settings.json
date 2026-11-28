@@ -407,7 +407,20 @@
     "retention": {
       "title": "資料保留",
       "readNotifications": "已讀通知保留天數",
-      "readNotificationsHint": "0 表示永久保留已讀通知。未讀通知永遠不會被刪除。"
+      "readNotificationsHint": "0 表示永久保留已讀通知。未讀通知永遠不會被刪除。",
+      "activityFiles": "活動原始檔案",
+      "activityFilesHint": "原始檔案可在計算方式變更後重新計算活動，並包含在個人資料匯出中。沒有原始檔案，這兩項都無法進行；再次上傳相同檔案會被識別為同一活動，且不會恢復該檔案。升級後其活動仍等待重新計算的檔案會保留到重新計算完成。",
+      "activityFilesOptions": {
+        "forever": "永久保留",
+        "days": "保留指定天數",
+        "none": "不保留"
+      },
+      "activityFilesDays": "原始檔案保留天數",
+      "activityFilesDaysHint": "1 到 3650，從檔案儲存時開始計算。僅在原始檔案保留指定天數時適用。",
+      "activityFilesWarning": {
+        "days": "儲存時間超過此天數的檔案（包括已儲存的檔案）將在下一次每日執行時刪除。刪除後無法復原。",
+        "none": "不保留任何原始檔案。已儲存的檔案將在下一次每日執行時刪除，刪除後無法復原。"
+      }
     },
     "signup": {
       "title": "註冊",

@@ -407,7 +407,20 @@
     "retention": {
       "title": "Conservation des données",
       "readNotifications": "Supprimer les notifications lues après (jours)",
-      "readNotificationsHint": "0 conserve les notifications lues indéfiniment. Les notifications non lues ne sont jamais supprimées."
+      "readNotificationsHint": "0 conserve les notifications lues indéfiniment. Les notifications non lues ne sont jamais supprimées.",
+      "activityFiles": "Fichiers d'origine des activités",
+      "activityFilesHint": "Les fichiers d'origine permettent de recalculer une activité après un changement de calcul et sont inclus dans les exports de profil. Sans eux, ni l'un ni l'autre n'est possible, et renvoyer le même fichier est reconnu comme la même activité et ne le ramène pas. Un fichier dont l'activité attend encore d'être recalculée après une mise à niveau est conservé jusque-là.",
+      "activityFilesOptions": {
+        "forever": "Conserver indéfiniment",
+        "days": "Conserver un nombre de jours",
+        "none": "Ne pas conserver"
+      },
+      "activityFilesDays": "Supprimer les fichiers d'origine après (jours)",
+      "activityFilesDaysHint": "De 1 à 3650, à compter de l'enregistrement du fichier. S'applique lorsque les fichiers d'origine sont conservés un nombre de jours.",
+      "activityFilesWarning": {
+        "days": "Un fichier enregistré depuis plus longtemps est supprimé lors de la prochaine exécution quotidienne, y compris les fichiers déjà enregistrés. La suppression est irréversible.",
+        "none": "Aucun fichier d'origine n'est conservé. Les fichiers déjà enregistrés sont supprimés lors de la prochaine exécution quotidienne, et la suppression est irréversible."
+      }
     },
     "signup": {
       "title": "Inscription",

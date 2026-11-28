@@ -407,7 +407,20 @@
     "retention": {
       "title": "Datalagring",
       "readNotifications": "Slett leste varsler etter (dager)",
-      "readNotificationsHint": "0 beholder leste varsler for alltid. Uleste varsler slettes aldri."
+      "readNotificationsHint": "0 beholder leste varsler for alltid. Uleste varsler slettes aldri.",
+      "activityFiles": "Originale aktivitetsfiler",
+      "activityFilesHint": "Originalfilene gjør det mulig å beregne en aktivitet på nytt etter en endring i beregningene, og de er med i profileksporter. Uten dem er ingen av delene mulig, og å laste opp den samme filen på nytt gjenkjennes som den samme aktiviteten og bringer ikke filen tilbake. En fil der aktiviteten fortsatt venter på ny beregning etter en oppgradering, beholdes til da.",
+      "activityFilesOptions": {
+        "forever": "Behold for alltid",
+        "days": "Behold i et antall dager",
+        "none": "Ikke behold"
+      },
+      "activityFilesDays": "Slett originalfiler etter (dager)",
+      "activityFilesDaysHint": "Fra 1 til 3650, regnet fra filen ble lagret. Gjelder når originalfiler beholdes i et antall dager.",
+      "activityFilesWarning": {
+        "days": "En fil som har vært lagret lenger enn dette, slettes ved neste daglige kjøring, også filene som allerede er lagret. Slettingen kan ikke angres.",
+        "none": "Ingen originalfiler beholdes. Filene som allerede er lagret, slettes ved neste daglige kjøring, og slettingen kan ikke angres."
+      }
     },
     "signup": {
       "title": "Registrering",

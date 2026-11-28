@@ -23,6 +23,7 @@ import modules.activities.activity_media.integration_service as activity_media_i
 import modules.activities.activity_profile_transfer.constants as constants
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.gears.gear.constants as gear_constants
+import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
@@ -53,9 +54,11 @@ def restore_profile(ctx: users_profile_contracts.ProfileImportContext) -> users_
     if not any(name.startswith(folders) for name in ctx.archive.names):
         return None
 
+    keeps_files = server_settings_integration.get_activity_file_retention(ctx.db).keeps_files
+
     def restore_files() -> None:
         """Write the archived activity files and media under the restored activity ids."""
-        _restore_activity_files(ctx, activities_id_mapping)
+        _restore_activity_files(ctx, activities_id_mapping, keep=keeps_files)
         _restore_activity_media(ctx, activities_id_mapping)
 
     return restore_files
@@ -423,13 +426,18 @@ def _load_components_for_batch(
 
 
 def _restore_activity_files(
-    ctx: users_profile_contracts.ProfileImportContext, activities_id_mapping: dict[uuid.UUID, uuid.UUID]
+    ctx: users_profile_contracts.ProfileImportContext,
+    activities_id_mapping: dict[uuid.UUID, uuid.UUID],
+    *,
+    keep: bool,
 ) -> None:
     """Extract and store the archived activity files under the restored ids.
 
     Args:
         ctx: The import context.
         activities_id_mapping: Mapping of old to new IDs.
+        keep: Whether the server keeps original files; when it does not, the files are checked and identify their
+            activity but are not stored.
     """
     ctx.check_memory("activity files import")
 
@@ -464,11 +472,16 @@ def _restore_activity_files(
                     extra=core_logger.context(file_name=new_file_name, detail=err.detail),
                 )
                 continue
-            _attach_activity_file(ctx, new_id, ext, file_bytes)
+            _attach_activity_file(ctx, new_id, ext, file_bytes, keep=keep)
 
 
 def _attach_activity_file(
-    ctx: users_profile_contracts.ProfileImportContext, activity_id: uuid.UUID, extension: str, file_bytes: bytes
+    ctx: users_profile_contracts.ProfileImportContext,
+    activity_id: uuid.UUID,
+    extension: str,
+    file_bytes: bytes,
+    *,
+    keep: bool,
 ) -> None:
     """Retain a restored activity's file and attach it to the activity in its own short transaction.
 
@@ -481,8 +494,17 @@ def _attach_activity_file(
         activity_id: The restored activity.
         extension: The file's extension.
         file_bytes: The file's bytes.
+        keep: Whether the server keeps original files; when it does not, the file only identifies the activity.
     """
     sha256 = hashlib.sha256(file_bytes).hexdigest()
+    if not keep:
+        with core_database.SessionLocal() as db:
+            activity_integration.add_restored_file_source(activity_id, extension, sha256, db)
+            db.commit()
+        logger.debug(
+            "Did not retain the source file of a restored activity", extra=core_logger.context(activity_id=activity_id)
+        )
+        return
     staged = activity_file_storage_integration.stage_file(ctx.user_id, sha256, extension, file_bytes, ctx.storage)
     with core_database.SessionLocal() as db:
         attached = activity_integration.set_file_id(activity_id, staged.ref.file_id, db)

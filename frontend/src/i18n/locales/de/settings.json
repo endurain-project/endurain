@@ -407,7 +407,20 @@
     "retention": {
       "title": "Datenaufbewahrung",
       "readNotifications": "Gelesene Benachrichtigungen löschen nach (Tage)",
-      "readNotificationsHint": "Bei 0 bleiben gelesene Benachrichtigungen für immer erhalten. Ungelesene Benachrichtigungen werden nie gelöscht."
+      "readNotificationsHint": "Bei 0 bleiben gelesene Benachrichtigungen für immer erhalten. Ungelesene Benachrichtigungen werden nie gelöscht.",
+      "activityFiles": "Original-Aktivitätsdateien",
+      "activityFilesHint": "Mit den Originaldateien lässt sich eine Aktivität nach einer Änderung der Berechnung neu berechnen, und sie sind in Profilexporten enthalten. Ohne sie ist beides nicht möglich, und ein erneutes Hochladen derselben Datei wird als dieselbe Aktivität erkannt und bringt die Datei nicht zurück. Eine Datei, deren Aktivität nach einem Upgrade noch auf die Neuberechnung wartet, bleibt bis dahin erhalten.",
+      "activityFilesOptions": {
+        "forever": "Für immer behalten",
+        "days": "Eine Anzahl Tage behalten",
+        "none": "Nicht behalten"
+      },
+      "activityFilesDays": "Originaldateien löschen nach (Tage)",
+      "activityFilesDaysHint": "Von 1 bis 3650, gezählt ab dem Speichern der Datei. Gilt, wenn Originaldateien eine Anzahl Tage behalten werden.",
+      "activityFilesWarning": {
+        "days": "Eine Datei, die länger als diese Zeit gespeichert ist, wird beim nächsten täglichen Lauf gelöscht, auch die bereits gespeicherten. Das Löschen lässt sich nicht rückgängig machen.",
+        "none": "Es wird keine Originaldatei behalten. Die bereits gespeicherten Dateien werden beim nächsten täglichen Lauf gelöscht, und das Löschen lässt sich nicht rückgängig machen."
+      }
     },
     "signup": {
       "title": "Registrierung",

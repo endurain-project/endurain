@@ -1501,7 +1501,7 @@ def lock_file_id(activity_id: uuid.UUID, db: Session) -> tuple[bool, uuid.UUID |
 
 
 def replace_file_id(
-    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, file_id: uuid.UUID, db: Session
+    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, file_id: uuid.UUID | None, db: Session
 ) -> bool:
     """Stage the retained file row an activity references, while it references the one the caller expects.
 
@@ -1510,7 +1510,7 @@ def replace_file_id(
     Args:
         activity_id: Target activity ID.
         expected_file_id: The row it must reference now; ``None`` for an activity with no file row.
-        file_id: The row it references from now on.
+        file_id: The row it references from now on; ``None`` when it keeps no file.
         db: Database session.
 
     Returns:
@@ -1527,6 +1527,36 @@ def replace_file_id(
     )
     db.flush()
     return matched == 1
+
+
+def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int, db: Session) -> set[uuid.UUID]:
+    """Stage the clearing of the file reference of every activity that references one of the given file rows.
+
+    A file is left alone when any activity referencing it is below ``analysis_version``: the reprocess still needs it.
+    A Core ``UPDATE`` that leaves ``version`` and ``updated_at`` alone, as the file reference is not something a
+    client reads, so no syncing client refetches the activities.
+
+    Args:
+        file_ids: The retained file rows.
+        analysis_version: The current analysis version.
+        db: Database session.
+
+    Returns:
+        The file rows no activity references any more, those that had no reference included.
+    """
+    if not file_ids:
+        return set()
+    model = activity_models.Activity
+    blocked = set(
+        db.scalars(select(model.file_id).where(model.file_id.in_(file_ids), model.analysis_version < analysis_version))
+    )
+    releasable = [file_id for file_id in file_ids if file_id not in blocked]
+    if releasable:
+        db.execute(
+            sa_update(model).where(model.file_id.in_(releasable)).values(file_id=None, updated_at=model.updated_at)
+        )
+        db.flush()
+    return set(releasable)
 
 
 def attach_source(

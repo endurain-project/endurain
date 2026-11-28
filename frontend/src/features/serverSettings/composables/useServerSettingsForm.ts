@@ -41,6 +41,7 @@ const ACCESS_MINUTES_RANGE = { min: 1, max: 1440 } as const
 const REFRESH_DAYS_RANGE = { min: 1, max: 365 } as const
 const API_KEY_DAYS_RANGE = { min: 1, max: 3650 } as const
 const RETENTION_DAYS_RANGE = { min: 0, max: 3650 } as const
+const ACTIVITY_FILE_DAYS_RANGE = { min: 1, max: 3650 } as const
 /** The write-only API key fields; a draft kept across the identity-provider sign-in never holds them. */
 const SECRET_FIELDS = ['tileserverApiKey', 'geocodingApiKey'] as const
 /** The fields whose server refusal shows beside them; the form shows an error under each. */
@@ -48,6 +49,7 @@ const FIELD_ERROR_KEYS = [
   'tileserverUrl',
   'geocodingRateLimit',
   'readNotificationRetentionDays',
+  'activityFileRetentionDays',
   'sessionIdleTimeoutHours',
   'sessionAbsoluteTimeoutHours',
   'accessTokenExpireMinutes',
@@ -103,6 +105,8 @@ function toFormValues(settings: ServerSettings): ServerSettingsFormValues {
     refreshTokenExpireDays: String(settings.refreshTokenExpireDays),
     apiKeyMaxLifetimeDays: String(settings.apiKeyMaxLifetimeDays),
     readNotificationRetentionDays: String(settings.readNotificationRetentionDays),
+    activityFileRetention: settings.activityFileRetention,
+    activityFileRetentionDays: String(settings.activityFileRetentionDays),
   }
 }
 
@@ -270,6 +274,7 @@ export function useServerSettingsForm(props: {
       refreshTokenExpireDays,
       apiKeyMaxLifetimeDays,
       readNotificationRetentionDays,
+      activityFileRetentionDays,
       ...editable
     } = formValues
     // undefined keeps the stored key, null removes it, a string replaces it.
@@ -288,6 +293,7 @@ export function useServerSettingsForm(props: {
           refreshTokenExpireDays: Number(refreshTokenExpireDays.trim()),
           apiKeyMaxLifetimeDays: Number(apiKeyMaxLifetimeDays.trim()),
           readNotificationRetentionDays: Number(readNotificationRetentionDays.trim()),
+          activityFileRetentionDays: Number(activityFileRetentionDays.trim()),
           tileserverApiKey: apiKey,
           geocodingApiKey: geocodingKey,
         },
@@ -418,6 +424,10 @@ export function useServerSettingsForm(props: {
       readNotificationRetentionDays: integerRangeValidator(
         RETENTION_DAYS_RANGE,
         rangeMessage(RETENTION_DAYS_RANGE),
+      ),
+      activityFileRetentionDays: integerRangeValidator(
+        ACTIVITY_FILE_DAYS_RANGE,
+        rangeMessage(ACTIVITY_FILE_DAYS_RANGE),
       ),
     },
     onSubmit: submitForm,

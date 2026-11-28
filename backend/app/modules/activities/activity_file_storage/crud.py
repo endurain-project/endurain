@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, tuple_
 from sqlalchemy import update as sa_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -258,6 +258,26 @@ def list_attached_before(before: datetime, after_id: uuid.UUID | None, limit: in
     if after_id is not None:
         stmt = stmt.where(_Model.id > after_id)
     return list(db.scalars(stmt.order_by(_Model.id).limit(limit)).all())
+
+
+def list_attached_created_before(
+    before: datetime, after: tuple[datetime, uuid.UUID] | None, limit: int, db: Session
+) -> list[tuple[datetime, uuid.UUID]]:
+    """Return the ``attached`` rows created before ``before``, oldest first.
+
+    Args:
+        before: Rows created before this instant qualify.
+        after: The ``(created_at, id)`` of the last row of the previous page, or ``None`` for the first.
+        limit: The most rows to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ``(created_at, id)`` pairs in that order.
+    """
+    stmt = select(_Model.created_at, _Model.id).where(_Model.state == _State.ATTACHED, _Model.created_at < before)
+    if after is not None:
+        stmt = stmt.where(tuple_(_Model.created_at, _Model.id) > tuple_(*after))
+    return [(row.created_at, row.id) for row in db.execute(stmt.order_by(_Model.created_at, _Model.id).limit(limit))]
 
 
 def list_deleting(

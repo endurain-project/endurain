@@ -407,7 +407,20 @@
     "retention": {
       "title": "Uchovávání dat",
       "readNotifications": "Smazat přečtená oznámení po (dnech)",
-      "readNotificationsHint": "0 uchovává přečtená oznámení navždy. Nepřečtená oznámení se nikdy nemažou."
+      "readNotificationsHint": "0 uchovává přečtená oznámení navždy. Nepřečtená oznámení se nikdy nemažou.",
+      "activityFiles": "Původní soubory aktivit",
+      "activityFilesHint": "Původní soubory umožňují aktivitu znovu přepočítat po změně výpočtů a jsou součástí exportu profilu. Bez nich není možné ani jedno, a opětovné nahrání stejného souboru se rozpozná jako stejná aktivita a soubor nevrátí. Soubor, jehož aktivita po aktualizaci ještě čeká na přepočet, se do té doby uchovává.",
+      "activityFilesOptions": {
+        "forever": "Uchovávat navždy",
+        "days": "Uchovávat určitý počet dnů",
+        "none": "Neuchovávat"
+      },
+      "activityFilesDays": "Smazat původní soubory po (dnech)",
+      "activityFilesDaysHint": "Od 1 do 3650, počítáno od uložení souboru. Platí, když se původní soubory uchovávají určitý počet dnů.",
+      "activityFilesWarning": {
+        "days": "Soubor uložený déle než tato doba se smaže při dalším denním běhu, včetně souborů již uložených. Smazání nelze vrátit zpět.",
+        "none": "Žádný původní soubor se neuchovává. Již uložené soubory se smažou při dalším denním běhu a smazání nelze vrátit zpět."
+      }
     },
     "signup": {
       "title": "Registrace",

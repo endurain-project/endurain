@@ -43,6 +43,7 @@ import modules.activities.activity_ingestion.contracts as activity_ingestion_con
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
 import modules.activities.activity_ingestion.recompute_service as activity_ingestion_recompute_service
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.schema as server_settings_schema
 import modules.users.users.integration_service as users_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
@@ -128,7 +129,8 @@ class _RetainedFile:
     """The source file of one ingestion, staged as a retained file row when the first activity is about to be stored.
 
     Staging waits for the first activity that will be stored, so a file that yields nothing, or whose activities a
-    bulk source skips, leaves no row. One row serves every activity of a multi-activity file.
+    bulk source skips, leaves no row. One row serves every activity of a multi-activity file. When the server keeps
+    no original files, nothing is staged and the activity references no file.
 
     Attributes:
         file_id: The staged row's id, ``None`` until :meth:`stage` ran.
@@ -143,6 +145,8 @@ class _RetainedFile:
         file_extension: str,
         sha256: str,
         storage: platform_providers.StorageProvider,
+        *,
+        keep: bool,
     ) -> None:
         """Describe the file to stage.
 
@@ -152,7 +156,9 @@ class _RetainedFile:
             file_extension: The file's extension, e.g. ``".fit"``.
             sha256: Hex SHA-256 of the file.
             storage: The blob-storage provider.
+            keep: Whether the server keeps original files; when it does not, :meth:`stage` stages nothing.
         """
+        self._keep = keep
         self._user_id = user_id
         self._file_path = file_path
         self._file_extension = file_extension
@@ -162,15 +168,17 @@ class _RetainedFile:
         self.created = False
         self.attached = False
 
-    def stage(self, db: Session) -> uuid.UUID:
+    def stage(self, db: Session) -> uuid.UUID | None:
         """Return the file row's id, staging the row and storing the blob on the first call.
 
         Args:
             db: The ingestion's session; its open transaction ends first, so no session is open across the blob write.
 
         Returns:
-            The file row's id.
+            The file row's id, or ``None`` when the server keeps no original files.
         """
+        if not self._keep:
+            return None
         if self.file_id is None:
             db.commit()
             with open(self._file_path, "rb") as source_file:
@@ -268,6 +276,7 @@ def store_activities_from_file(
     user_privacy_settings = users_privacy_settings_integration.get_privacy_settings(user.id, db)
     if user_privacy_settings is None:
         raise core_exceptions.NotFoundError("User privacy settings not found")
+    keeps_files = server_settings_integration.get_activity_file_retention(db).keeps_files
 
     garmin_source = source if isinstance(source, activity_ingestion_contracts.GarminSource) else None
     bulk_source = source if isinstance(source, activity_ingestion_contracts.BulkImportSource) else None
@@ -339,7 +348,7 @@ def store_activities_from_file(
         content_hash=None if garmin_source else file_sha256,
         precedence=activity_constants.file_source_precedence(file_extension),
     )
-    retained = _RetainedFile(token_user_id, file_path, file_extension, file_sha256, storage)
+    retained = _RetainedFile(token_user_id, file_path, file_extension, file_sha256, storage, keep=keeps_files)
     garmin_activity_id = garmin_source.activity_id if garmin_source else None
 
     def enrich(

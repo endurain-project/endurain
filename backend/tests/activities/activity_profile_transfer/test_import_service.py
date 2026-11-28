@@ -1,5 +1,6 @@
 """The activities' section of the profile import, on the real database and the platform's storage."""
 
+import hashlib
 import uuid
 from typing import Any
 
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_exercise_titles.models as titles_models
 import modules.activities.activity_file_storage.models as file_models
@@ -22,6 +24,7 @@ import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
 from tests._factories.gears import make_gear
 from tests._factories.ingestion import retain_file, retained_file
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
 
@@ -495,6 +498,24 @@ class TestRestoredFiles:
 
         assert retained_file(activity_id, storage) == (extension, support.GPX)
         assert restored.counts["activity_files"] == 1
+
+    def test_no_file_is_stored_when_the_server_keeps_none_and_the_file_still_identifies_the_activity(
+        self, db: Session, storage
+    ) -> None:
+        edit_server_settings(db, activity_file_retention="none")
+        db.commit()
+
+        restored, activity_id = self._import_file(db, storage, f"activity_files/{_ARCHIVED_ACTIVITY}.gpx", support.GPX)
+
+        assert retained_file(activity_id, storage) is None
+        assert restored.counts["activity_files"] == 0
+        assert db.scalars(select(file_models.ActivityFile)).all() == []
+        hashes = db.scalars(
+            select(activity_models.ActivitySource.file_sha256).where(
+                activity_models.ActivitySource.activity_id == activity_id
+            )
+        ).all()
+        assert hashes == [hashlib.sha256(support.GPX).hexdigest()]
 
     def test_an_invalid_file_is_dropped(self, db: Session, storage) -> None:
         restored, activity_id = self._import_file(

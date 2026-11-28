@@ -407,7 +407,20 @@
     "retention": {
       "title": "Duomenų saugojimas",
       "readNotifications": "Ištrinti perskaitytus pranešimus po (dienų)",
-      "readNotificationsHint": "0 perskaitytus pranešimus saugo amžinai. Neperskaityti pranešimai niekada netrinami."
+      "readNotificationsHint": "0 perskaitytus pranešimus saugo amžinai. Neperskaityti pranešimai niekada netrinami.",
+      "activityFiles": "Pirminiai veiklų failai",
+      "activityFilesHint": "Pirminiai failai leidžia iš naujo apskaičiuoti veiklą pakeitus skaičiavimus ir įtraukiami į profilio eksportą. Be jų nė vienas iš šių dalykų neįmanomas, o to paties failo įkėlimas iš naujo atpažįstamas kaip ta pati veikla ir failo negrąžina. Failas, kurio veikla po atnaujinimo dar laukia perskaičiavimo, saugomas iki tol.",
+      "activityFilesOptions": {
+        "forever": "Saugoti amžinai",
+        "days": "Saugoti tam tikrą dienų skaičių",
+        "none": "Nesaugoti"
+      },
+      "activityFilesDays": "Ištrinti pirminius failus po (dienų)",
+      "activityFilesDaysHint": "Nuo 1 iki 3650, skaičiuojant nuo failo išsaugojimo. Taikoma, kai pirminiai failai saugomi tam tikrą dienų skaičių.",
+      "activityFilesWarning": {
+        "days": "Ilgiau nei šis laikas išsaugotas failas ištrinamas per kitą kasdienį paleidimą, įskaitant jau išsaugotus failus. Ištrynimo atšaukti negalima.",
+        "none": "Jokie pirminiai failai nesaugomi. Jau išsaugoti failai ištrinami per kitą kasdienį paleidimą, o ištrynimo atšaukti negalima."
+      }
     },
     "signup": {
       "title": "Registracija",

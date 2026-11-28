@@ -384,20 +384,37 @@ def apply_recomputed_analysis(
 
 
 def replace_file_id(
-    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, file_id: uuid.UUID, db: Session
+    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, file_id: uuid.UUID | None, db: Session
 ) -> bool:
     """Stage the retained file row an activity references, while it references the expected one; the caller commits.
 
     Args:
         activity_id: The activity.
         expected_file_id: The row it must reference now.
-        file_id: The row it references from now on.
+        file_id: The row it references from now on; ``None`` when it keeps no file.
         db: Database session.
 
     Returns:
         ``True`` when it did and was updated.
     """
     return activity_crud.replace_file_id(activity_id, expected_file_id, file_id, db)
+
+
+def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int, db: Session) -> set[uuid.UUID]:
+    """Stage the clearing of the file reference of the activities that reference the given file rows, to expire them.
+
+    A file stays referenced when any activity referencing it is below ``analysis_version``. ``version`` and
+    ``updated_at`` do not change. The caller commits.
+
+    Args:
+        file_ids: The retained file rows.
+        analysis_version: The current analysis version.
+        db: Database session.
+
+    Returns:
+        The file rows no activity references any more.
+    """
+    return activity_crud.release_file_references(file_ids, analysis_version, db)
 
 
 def lock_user_matching(user_id: uuid.UUID, db: Session) -> None:

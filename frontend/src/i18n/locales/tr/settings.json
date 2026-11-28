@@ -407,7 +407,20 @@
     "retention": {
       "title": "Veri saklama",
       "readNotifications": "Okunmuş bildirimleri şu süre sonra sil (gün)",
-      "readNotificationsHint": "0 değeri okunmuş bildirimleri süresiz saklar. Okunmamış bildirimler hiçbir zaman silinmez."
+      "readNotificationsHint": "0 değeri okunmuş bildirimleri süresiz saklar. Okunmamış bildirimler hiçbir zaman silinmez.",
+      "activityFiles": "Etkinliklerin özgün dosyaları",
+      "activityFilesHint": "Özgün dosyalar, hesaplamalardaki bir değişiklikten sonra bir etkinliğin yeniden hesaplanmasını sağlar ve profil dışa aktarımlarına dahil edilir. Bunlar olmadan ikisi de mümkün olmaz; aynı dosyanın yeniden yüklenmesi aynı etkinlik olarak tanınır ve dosyayı geri getirmez. Bir yükseltmeden sonra etkinliği hâlâ yeniden hesaplanmayı bekleyen bir dosya o zamana kadar saklanır.",
+      "activityFilesOptions": {
+        "forever": "Süresiz sakla",
+        "days": "Belirli sayıda gün sakla",
+        "none": "Saklama"
+      },
+      "activityFilesDays": "Özgün dosyaları şu süre sonra sil (gün)",
+      "activityFilesDaysHint": "1 ile 3650 arasında, dosyanın kaydedildiği andan itibaren sayılır. Özgün dosyalar belirli sayıda gün saklandığında geçerlidir.",
+      "activityFilesWarning": {
+        "days": "Bundan daha uzun süredir kayıtlı olan bir dosya, önceden kaydedilmiş dosyalar dahil, bir sonraki günlük çalıştırmada silinir. Silme işlemi geri alınamaz.",
+        "none": "Hiçbir özgün dosya saklanmaz. Önceden kaydedilmiş dosyalar bir sonraki günlük çalıştırmada silinir ve silme işlemi geri alınamaz."
+      }
     },
     "signup": {
       "title": "Kayıt",

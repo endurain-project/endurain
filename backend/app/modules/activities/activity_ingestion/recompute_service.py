@@ -273,7 +273,7 @@ def stage_recompute(
     the file row the match saw and hold no source as good as this one; otherwise nothing is staged and the caller
     attaches the source instead. Then:
 
-    - the activity references the new file row, which is marked attached;
+    - the activity references the new file row, which is marked attached, or none when the source retains none;
     - every derived column and the start take the source's values, an empty one included;
     - the components are cleared and stored again, and a thumbnail whose route changed is cleared;
     - an activity whose only sources are Strava's also takes the source's name and description, and its ``version``
@@ -306,9 +306,11 @@ def stage_recompute(
     if pairs is None:
         return False
     work, _file_work = plan(pairs, parsed_file)
+    # An activity recomputed from a source that retains no file drops the old file too: the retained file would
+    # no longer be the record its values come from, and a later analysis would write them back from it.
+    if not activity_integration.replace_file_id(activity_id, expected_file_id, new_file_id, db):
+        return False
     if new_file_id is not None:
-        if not activity_integration.replace_file_id(activity_id, expected_file_id, new_file_id, db):
-            return False
         activity_file_storage_integration.mark_attached(new_file_id, db)
     # Read before the source is added: the question is what the activity was.
     take_text = activity_integration.is_live_strava_activity(activity_id, db)

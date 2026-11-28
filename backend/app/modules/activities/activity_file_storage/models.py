@@ -20,7 +20,7 @@ class ActivityFile(Base):
         extension: The file's extension with its dot, such as ``.fit``.
         size_bytes: The file's size.
         state: ``pending``, ``attached`` or ``deleting``.
-        created_at: When the row was created.
+        created_at: When the row was created; the retention counts a file's age from it.
         updated_at: When the row last changed state or was taken again by an upload; the sweep ages rows by it.
     """
 
@@ -40,6 +40,13 @@ class ActivityFile(Base):
         # The daily sweep reads the rows that are not attached.
         Index(
             "ix_activity_files_state_updated_at", "state", "updated_at", postgresql_where=text("state <> 'attached'")
+        ),
+        # The daily expiry reads the attached rows old enough to expire, oldest first.
+        Index(
+            "ix_activity_files_attached_created_at",
+            "created_at",
+            "id",
+            postgresql_where=text("state = 'attached'"),
         ),
         CheckConstraint("state IN ('pending', 'attached', 'deleting')", name="ck_activity_files_state"),
     )
