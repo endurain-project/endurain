@@ -7,12 +7,13 @@ once like any other and recovered through the lease when its claimer dies.
 
 import threading
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import text
 
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
+from tests._factories.ingestion import database_now
 from tests._factories.users import make_user
 
 _LEASE = timedelta(seconds=300)
@@ -35,7 +36,7 @@ def _deferred_job(factory, user_id: uuid.UUID, *, due_in: timedelta) -> uuid.UUI
         db.commit()
     with factory() as db:
         assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
-        ingestion_crud.mark_deferred(job_id, datetime.now(UTC) + due_in, db)
+        ingestion_crud.mark_deferred(job_id, database_now(db) + due_in, db)
         db.commit()
     return job_id
 

@@ -19,7 +19,7 @@ from pathlib import Path
 import jasil.jobs.models as jobs_models
 import jasil.providers as platform_providers
 from jasil.events import Event
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
@@ -257,6 +257,22 @@ def activity_tcx(*, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morni
         f"<Calories>60</Calories><Track>{points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>"
     )
     return tcx.encode()
+
+
+def database_now(db: Session) -> datetime:
+    """Return the database clock's current time.
+
+    The ingestion queries decide what is due, expired or claimable by the database clock, so a test that arranges a
+    time those queries compare against takes it from the same clock, not from the test process's, which differs from
+    the database's by the skew of the host and the database's machine.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The time ``now()`` returns on the database, timezone-aware.
+    """
+    return db.scalar(select(func.now()))
 
 
 def stage_job(

@@ -28,6 +28,7 @@ from tests._factories.garmin import EMPTY_GPX, activity_gpx
 from tests._factories.ingestion import (
     activities_of,
     all_jobs,
+    database_now,
     queued_events,
     read_job,
     retained_file,
@@ -273,7 +274,7 @@ class TestScheduledWork:
                 me.user.id,
                 kind=_Kind.REFRESH,
                 status="deferred",
-                retry_after=datetime.now(UTC) - timedelta(minutes=1),
+                retry_after=database_now(db) - timedelta(minutes=1),
             )
             db.commit()
 

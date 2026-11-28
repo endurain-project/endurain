@@ -32,6 +32,7 @@ from tests._factories.ingestion import (
     ConnectionProbe,
     activities_of,
     age_stored_objects,
+    database_now,
     find_job,
     read_job,
     stage_blob,
@@ -494,7 +495,9 @@ class TestScheduledEntryPoints:
     ):
         stub_provider.link(owner.id)
         with committed_sessions() as db:
-            due = stage_job(db, owner.id, kind=_Kind.REFRESH, status="deferred", retry_after=_ago(minutes=1))
+            due = stage_job(
+                db, owner.id, kind=_Kind.REFRESH, status="deferred", retry_after=database_now(db) - timedelta(minutes=1)
+            )
             db.commit()
 
         scheduled_jobs.redispatch_deferred_refreshes()
