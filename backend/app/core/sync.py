@@ -8,7 +8,7 @@ here, in ``(stamp, id)`` order.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -82,7 +82,13 @@ class Deletion:
 
 
 def record_deletions(
-    db: Session, model: type[TombstoneMixin], user_id: uuid.UUID, record_ids: Sequence[uuid.UUID], **columns: Any
+    db: Session,
+    model: type[TombstoneMixin],
+    user_id: uuid.UUID,
+    record_ids: Sequence[uuid.UUID],
+    *,
+    record_columns: Mapping[uuid.UUID, Mapping[str, Any]] | None = None,
+    **columns: Any,
 ) -> None:
     """Stage a tombstone for each deleted record, in the transaction that deletes them.
 
@@ -91,10 +97,19 @@ def record_deletions(
         model: The owning module's tombstone table.
         user_id: The owner of the records.
         record_ids: The ids of the deleted records.
+        record_columns: Further columns that differ per record, by record id; every record of the call names the same
+            columns.
         **columns: Further columns the table has, such as the record type of a shared table.
     """
     if record_ids:
-        db.execute(insert(model), [{"user_id": user_id, "record_id": record_id, **columns} for record_id in record_ids])
+        per_record = record_columns or {}
+        db.execute(
+            insert(model),
+            [
+                {"user_id": user_id, "record_id": record_id, **columns, **per_record.get(record_id, {})}
+                for record_id in record_ids
+            ],
+        )
 
 
 def _after(

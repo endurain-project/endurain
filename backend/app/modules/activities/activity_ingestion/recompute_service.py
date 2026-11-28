@@ -273,7 +273,8 @@ def stage_recompute(
     the file row the match saw and hold no source as good as this one; otherwise nothing is staged and the caller
     attaches the source instead. Then:
 
-    - the activity references the new file row, which is marked attached, or none when the source retains none;
+    - the activity references the new file row, which is marked attached, or none when the source retains none; the
+      old file row is marked ``deleting`` unless another activity references it;
     - every derived column and the start take the source's values, an empty one included;
     - the components are cleared and stored again, and a thumbnail whose route changed is cleared;
     - an activity whose only sources are Strava's also takes the source's name and description, and its ``version``
@@ -289,7 +290,7 @@ def stage_recompute(
         source: The better source, as the recording identifies.
         expected_file_id: The file row the activity referenced when matched.
         new_file_id: The file row the better source's file was retained as, or ``None`` when it retains none.
-        db: Database session; the caller commits, then releases the replaced file.
+        db: Database session; the caller commits, then deletes the replaced file's blob and row.
 
     Returns:
         ``True`` when staged, ``False`` when the activity changed since it was matched or its structure differs.
@@ -312,6 +313,10 @@ def stage_recompute(
         return False
     if new_file_id is not None:
         activity_file_storage_integration.mark_attached(new_file_id, db)
+    if expected_file_id is not None:
+        # The old file leaves the activity in this transaction, so it leaves the row ``deleting`` when no activity
+        # references it: a crash after the commit then leaves nothing the sweep cannot finish.
+        activity_file_storage_integration.mark_unreferenced(expected_file_id, db)
     # Read before the source is added: the question is what the activity was.
     take_text = activity_integration.is_live_strava_activity(activity_id, db)
 

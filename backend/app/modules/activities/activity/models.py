@@ -471,13 +471,27 @@ class ActivityDeletion(TombstoneMixin, Base):
         user_id: Owner of the deleted activity.
         record_id: The id the activity had.
         deleted_at: When the activity was deleted.
+        file_id: The retained source file row the activity referenced, null for a leg and an activity with no file
+            row. Not a foreign key: the tombstone outlives the file row.
     """
 
     __tablename__ = "activity_deletions"
 
-    __table_args__ = (Index("ix_activity_deletions_user_id_deleted_at_id", "user_id", "deleted_at", "id"),)
+    __table_args__ = (
+        Index("ix_activity_deletions_user_id_deleted_at_id", "user_id", "deleted_at", "id"),
+        Index(
+            "ix_activity_deletions_with_file_deleted_at_id",
+            "deleted_at",
+            "id",
+            postgresql_where=text("file_id IS NOT NULL"),
+        ),
+    )
 
     record_id: Mapped[uuid.UUID] = mapped_column(nullable=False, comment="The id the deleted record had")
+    file_id: Mapped[uuid.UUID | None] = mapped_column(
+        nullable=True,
+        comment="Retained source file row the deleted activity referenced; no foreign key",
+    )
 
 
 class ActivitySource(Base):

@@ -21,8 +21,8 @@ def sweep_orphaned_activity_files() -> None:
     """Resolve the retained source files a crash or a lost event left behind.
 
     The net for the cleanup subscriber. Files past the configured retention are first marked ``deleting``. The row
-    sweep is a database query: it deletes the files of crashed uploads and of activities whose deletion event was
-    lost, and finishes the deletions that failed. A second pass lists the
+    sweep is a database query: it deletes the files of crashed uploads and, through the recent deletion tombstones,
+    of activities whose deletion event was lost, and finishes the deletions that failed. A second pass lists the
     ``processed/`` prefix, the files stored before rows existed, and deletes those no row names and whose activity is
     gone or has a file row of its own.
     Scheduler-invoked, with no request to carry the provider, so this entry point resolves it; the scheduler's lock

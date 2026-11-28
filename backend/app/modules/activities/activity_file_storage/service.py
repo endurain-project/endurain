@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.sync as core_sync
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_file_storage.contracts as activity_file_storage_contracts
@@ -175,6 +176,20 @@ def release_unattached(file_id: uuid.UUID, storage: platform_providers.StoragePr
     delete_deleting_file(file_id, storage)
 
 
+def mark_unreferenced(file_id: uuid.UUID, db: Session) -> None:
+    """Stage ``deleting`` for a file no activity references now, in the transaction that dropped the reference.
+
+    A crash after the caller commits leaves a ``deleting`` row the sweep finishes, where the removal that follows
+    the commit (:func:`delete_deleting_file`) would leave an ``attached`` row nothing names. A file another activity
+    still references stays ``attached``. The caller commits.
+
+    Args:
+        file_id: The file row the caller's transaction stopped referencing.
+        db: Database session, in that transaction.
+    """
+    _mark_unreferenced([file_id], db)
+
+
 def release_unreferenced(file_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
     """Remove a file whose activity was deleted, unless another activity still references it.
 
@@ -236,9 +251,11 @@ def _mark_unreferenced(file_ids: Sequence[uuid.UUID], db: Session) -> list[uuid.
 def sweep(storage: platform_providers.StorageProvider) -> int:
     """Resolve the rows a crash or a lost event left behind, with no storage listing.
 
-    Moves ``pending`` rows and unreferenced ``attached`` rows older than a day to ``deleting``, then deletes the blob
-    and the row of every ``deleting`` row. A blob the storage cannot delete is logged and its row stays for the
-    next run.
+    Moves ``pending`` rows older than a day to ``deleting``, and the ``attached`` rows no activity references among
+    the files of the activities deleted within :data:`~activity_file_storage_constants.DELETION_WINDOW`, whose
+    tombstones name them. Then deletes the blob and the row of every ``deleting`` row. The work is proportional to the
+    pending rows and the recent deletions, not to the files kept. A blob the storage cannot delete is logged and its
+    row stays for the next run.
 
     Args:
         storage: The blob-storage provider.
@@ -254,17 +271,19 @@ def sweep(storage: platform_providers.StorageProvider) -> int:
             db.commit()
         if moved < batch:
             break
-    after_id: uuid.UUID | None = None
+    deleted_since = datetime.now(UTC) - activity_file_storage_constants.DELETION_WINDOW
+    after: core_sync.Position | None = None
     while True:
         with core_database.SessionLocal() as db:
-            page = activity_file_storage_crud.list_attached_before(cutoff, after_id, batch, db)
+            page = activity_integration.list_deleted_file_ids(deleted_since, after, batch, db)
+            file_ids = list(dict.fromkeys(file_id for _position, file_id in page))
             # Only the rows no activity references are locked, and their references read again under the lock.
-            referenced = activity_integration.filter_referenced_file_ids(page, db)
-            _mark_unreferenced([file_id for file_id in page if file_id not in referenced], db)
+            referenced = activity_integration.filter_referenced_file_ids(file_ids, db)
+            _mark_unreferenced([file_id for file_id in file_ids if file_id not in referenced], db)
             db.commit()
         if len(page) < batch:
             break
-        after_id = page[-1]
+        after = page[-1][0]
     removed = _delete_deleting_files(storage)
     logger.debug("Swept the retained activity source files", extra=core_logger.context(removed=removed))
     return removed

@@ -242,7 +242,9 @@ Each section says what triggers the work, what happens locally and when distribu
 | Trigger | `activity.deleted`, which names the file row the activity referenced |
 | Local | The handler locks the file row, asks whether another activity still references it and, if none does, marks it `deleting`, deletes the blob and then the row, on the subscriber pool |
 | Distributed | Durable job. A storage failure raises, so the runner retries; the retry finishes the removal |
-| If dropped | The daily sweep finds the unreferenced file or the `deleting` row in the database and removes it |
+| If dropped | The daily sweep reads the deletion records of the last 7 days (each names the file its activity referenced), and removes the files no activity references any more; it also finishes every `deleting` row. Its cost follows the deletions of that window, not the number of files kept. A sweep skipped for up to a week still finds them |
+
+A recompute from a better source drops the old file from the activity and marks the file `deleting` in the same transaction when no other activity references it, and deletes its blob and row after the commit. A crash in between leaves a `deleting` row, which the sweep finishes. Retention does the same.
 
 Retention follows the same path. The daily job, when files are not kept forever, reads the `attached` rows older than the retention (by `created_at`, through a partial index), locks them, clears the file of each activity that references them without touching its `version` or `updated_at`, and marks the files `deleting` in one short transaction per page of 500; the sweep then deletes the blobs and rows with no session open. The first run after a shorter retention is set deletes every file past it, so it can take long on object storage. An import with *Do not keep* stages no row, so there is nothing to release.
 

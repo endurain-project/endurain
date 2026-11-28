@@ -13,7 +13,9 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.ingestion_service as ingestion_service
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_file_storage.models as file_models
+import modules.activities.activity_file_storage.scheduled_jobs as file_jobs
 import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_streams.models as stream_models
@@ -188,6 +190,32 @@ class TestABetterSourceArrivingLater:
             select(stream_models.ActivitySamples).where(stream_models.ActivitySamples.activity_id == tcx.id)
         ).all()
         assert len(samples) == 1
+
+    def test_a_crash_after_the_recompute_commits_leaves_the_replaced_file_deleting_for_the_sweep(
+        self, db, owner, tmp_path, storage, monkeypatch
+    ):
+        [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage)
+        old_file = _row(db, tcx.id).file_id
+        [old_ref] = file_storage_integration.resolve_refs([old_file], db).values()
+
+        def crash(file_id: uuid.UUID, storage_provider) -> None:
+            raise RuntimeError("the process died after the commit")
+
+        monkeypatch.setattr(file_storage_integration, "delete_deleting_file", crash)
+        with pytest.raises(RuntimeError):
+            _import(db, owner.id, RUN, tmp_path, storage)
+
+        db.expire_all()
+        states = {file.id: file.state for file in _file_rows(db)}
+        assert states[old_file] == "deleting", "the reference went in the commit, so the row is no longer attached"
+        assert storage.get("activity_files", old_ref.storage_key) is not None
+        assert _row(db, tcx.id).file_id != old_file
+
+        file_jobs.sweep_orphaned_activity_files()
+
+        db.expire_all()
+        assert old_file not in {file.id for file in _file_rows(db)}
+        assert storage.get("activity_files", old_ref.storage_key) is None
 
     def test_the_recomputed_activity_is_found_again_by_either_file(self, db, owner, tmp_path, storage):
         [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage)

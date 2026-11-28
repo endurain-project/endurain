@@ -2,12 +2,14 @@
 
 import hashlib
 import uuid
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
 from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import delete, select, text
 
+import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
@@ -15,11 +17,13 @@ import modules.activities.activity_file_storage.integration_service as file_stor
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_file_storage.scheduled_jobs as file_jobs
 import modules.activities.activity_file_storage.service as file_storage_service
-from tests._factories.activities import make_activity
+from tests._factories.activities import make_activity, make_activity_at
 from tests._factories.ingestion import age_stored_objects, retain_file, store_legacy_file
 from tests._factories.users import make_user
 from tests._helpers.concurrency import Worker
+from tests.performance import _support as support
 
+_NOW = datetime(2026, 1, 1, tzinfo=UTC)
 AREA = activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
 _State = activity_file_storage_constants.ActivityFileState
 
@@ -79,15 +83,25 @@ def test_an_upload_taking_a_pending_row_again_keeps_it_from_the_sweep(storage, c
     assert _ids(committed_sessions) == {first.ref.file_id}
 
 
-def test_an_attached_file_no_activity_references_is_removed_after_a_day(storage, committed_sessions, user):
+def _delete_without_the_event(committed_sessions, user_id: uuid.UUID) -> None:
+    """Delete the user's activities as the delete paths do, leaving a tombstone, and publish no ``activity.deleted``."""
+    with committed_sessions() as db:
+        activity_crud.delete_activities_batch_for_user(user_id, 100, db)
+        db.commit()
+
+
+def _age_tombstones(committed_sessions, days: float) -> None:
+    with committed_sessions() as db:
+        db.execute(text("UPDATE activity_deletions SET deleted_at = now() - make_interval(days => :d)"), {"d": days})
+        db.commit()
+
+
+def test_a_file_whose_deletion_event_was_lost_is_removed_by_the_sweep(storage, committed_sessions, user):
     with committed_sessions() as db:
         activity = make_activity(db, user.id)
         db.commit()
     lost = retain_file(user.id, activity.id, b"a", storage)
-    with committed_sessions() as db:
-        db.execute(text("UPDATE activities SET file_id = NULL"))
-        db.commit()
-    _age(committed_sessions, lost)
+    _delete_without_the_event(committed_sessions, user.id)
 
     file_jobs.sweep_orphaned_activity_files()
 
@@ -95,35 +109,107 @@ def test_an_attached_file_no_activity_references_is_removed_after_a_day(storage,
     assert _ids(committed_sessions) == set()
 
 
-def test_an_attached_file_an_activity_references_is_kept(storage, committed_sessions, user):
+def test_a_file_another_activity_still_references_survives_the_deletion_of_the_first(storage, committed_sessions, user):
     with committed_sessions() as db:
-        activity = make_activity(db, user.id)
+        gone = make_activity(db, user.id)
+        kept = make_activity_at(db, user.id, gone.start_time + timedelta(days=1))
         db.commit()
-    kept = retain_file(user.id, activity.id, b"a", storage)
-    _age(committed_sessions, kept)
+    shared = retain_file(user.id, gone.id, b"a", storage)
+    with committed_sessions() as db:
+        assert activity_integration.set_file_id(kept.id, shared, db)
+        db.commit()
+    with committed_sessions() as db:
+        activity_crud.delete_activity(gone.id, user.id, db, if_match="*")
+        db.commit()
 
     file_jobs.sweep_orphaned_activity_files()
 
-    assert storage.get(AREA, f"files/{kept}.fit") == b"a"
-    assert _ids(committed_sessions) == {kept}
+    assert storage.get(AREA, f"files/{shared}.fit") == b"a"
+    assert _ids(committed_sessions) == {shared}
 
 
-def test_the_sweep_locks_no_file_an_activity_references(storage, committed_sessions, user):
-    # A daily pass over every attached row must not lock them all: only an unreferenced candidate is locked and
-    # checked again, so a transaction holding a referenced row does not hold the sweep up.
+def test_the_sweep_locks_no_file_an_activity_still_references(storage, committed_sessions, user):
+    # Only an unreferenced candidate is locked and checked again, so a transaction holding a file that a remaining
+    # activity references does not hold the sweep up.
     with committed_sessions() as db:
-        activity = make_activity(db, user.id)
+        gone = make_activity_at(db, user.id, _NOW)
+        kept = make_activity_at(db, user.id, _NOW + timedelta(days=1))
         db.commit()
-    kept = retain_file(user.id, activity.id, b"a", storage)
-    _age(committed_sessions, kept)
+    shared = retain_file(user.id, gone.id, b"a", storage)
+    with committed_sessions() as db:
+        assert activity_integration.set_file_id(kept.id, shared, db)
+        db.commit()
+    with committed_sessions() as db:
+        activity_crud.delete_activity(gone.id, user.id, db, if_match="*")
+        db.commit()
 
     with committed_sessions() as holder:
-        holder.execute(text("SELECT id FROM activity_files WHERE id = :id FOR SHARE"), {"id": kept})
+        holder.execute(text("SELECT id FROM activity_files WHERE id = :id FOR SHARE"), {"id": shared})
         sweep = Worker(file_jobs.sweep_orphaned_activity_files)
         sweep.join()
         holder.rollback()
 
     assert sweep.error is None
+    assert _ids(committed_sessions) == {shared}
+
+
+def test_a_deletion_older_than_the_window_is_no_longer_read(storage, committed_sessions, user):
+    with committed_sessions() as db:
+        activity = make_activity(db, user.id)
+        db.commit()
+    lost = retain_file(user.id, activity.id, b"a", storage)
+    _delete_without_the_event(committed_sessions, user.id)
+    _age_tombstones(committed_sessions, activity_file_storage_constants.DELETION_WINDOW.days + 1)
+
+    file_jobs.sweep_orphaned_activity_files()
+
+    assert _ids(committed_sessions) == {lost}
+
+
+def test_a_sweep_skipped_for_days_still_finds_a_deletion_inside_the_window(storage, committed_sessions, user):
+    with committed_sessions() as db:
+        activity = make_activity(db, user.id)
+        db.commit()
+    lost = retain_file(user.id, activity.id, b"a", storage)
+    _delete_without_the_event(committed_sessions, user.id)
+    _age_tombstones(committed_sessions, activity_file_storage_constants.DELETION_WINDOW.days - 1)
+
+    file_jobs.sweep_orphaned_activity_files()
+
+    assert storage.get(AREA, f"files/{lost}.fit") is None
+    assert lost not in _ids(committed_sessions)
+
+
+def test_the_net_pages_through_more_deletions_than_a_batch(storage, committed_sessions, user, monkeypatch):
+    monkeypatch.setattr(activity_file_storage_constants, "BATCH_SIZE", 2)
+    with committed_sessions() as db:
+        activities = [make_activity_at(db, user.id, _NOW + timedelta(days=day)) for day in range(5)]
+        db.commit()
+    files = [retain_file(user.id, activity.id, bytes([index]), storage) for index, activity in enumerate(activities)]
+    _delete_without_the_event(committed_sessions, user.id)
+
+    file_jobs.sweep_orphaned_activity_files()
+
+    assert not _ids(committed_sessions) & set(files)
+
+
+def test_the_net_reads_no_attached_row_of_a_user_who_deleted_nothing(storage, committed_sessions, user):
+    with committed_sessions() as db:
+        bystander = make_user(db)
+        untouched = make_activity(db, bystander.id)
+        db.commit()
+    kept = retain_file(bystander.id, untouched.id, b"a", storage)
+    _age(committed_sessions, kept, days=30)
+
+    with support.captured_statements() as seen:
+        file_jobs.sweep_orphaned_activity_files()
+
+    attached_reads = [
+        statement.statement
+        for statement in seen
+        if "FROM activity_files" in statement.statement and "attached" in str(statement.parameters)
+    ]
+    assert not attached_reads, "the net reads no attached row it has no tombstone for"
     assert _ids(committed_sessions) == {kept}
 
 

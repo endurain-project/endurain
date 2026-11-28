@@ -1182,6 +1182,23 @@ def list_changed_activities(
     return activity_service.list_changed_activities(user_id, after, until, limit, db)
 
 
+def list_deleted_file_ids(
+    since: datetime, after: core_sync.Position | None, limit: int, db: Session
+) -> list[tuple[core_sync.Position, uuid.UUID]]:
+    """List the retained files the activities deleted since an instant referenced, a tombstone at a time.
+
+    Args:
+        since: Return the deletions at or after this instant.
+        after: Return deletions strictly after this ``(deleted_at, id)``; None from the first.
+        limit: The most deletions to return.
+        db: Database session.
+
+    Returns:
+        Each deletion's ``(deleted_at, id)`` and file, in that order; a file shared by deleted activities repeats.
+    """
+    return activity_crud.list_deleted_file_ids(since, after, limit, db)
+
+
 def list_activity_deletions(
     user_id: uuid.UUID, after: core_sync.Position | None, until: datetime, limit: int, db: Session
 ) -> list[core_sync.Deletion]:

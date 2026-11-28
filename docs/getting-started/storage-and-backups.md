@@ -93,7 +93,7 @@ Leftovers do not pile up forever. Scheduled sweeps remove:
 | What | When it is removed |
 | ---- | ------------------ |
 | Thumbnails and photos whose activity is gone | Daily |
-| Retained files of crashed uploads, of activities that were deleted, files no activity references and files past the retention an administrator set (found by a database query, not by listing storage), plus the files stored before v0.22 whose activity is gone | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
+| Retained files of crashed uploads, of activities that were deleted (found through the deletion records of the last 7 days, so a lost cleanup is caught for a week) and files past the retention an administrator set (found by a database query, not by listing storage), plus the files stored before v0.22 whose activity is gone | Daily. A crashed upload is removed after a day. Nothing expires while the retention is *Keep forever*, the default |
 | Staged upload and bulk-import archives that no job references | After about 2 days |
 | Staged profile import archives that were never used | A sweep every 6 hours |
 | Profile export archives past their download window | A sweep every 6 hours (the download itself is available for 2 hours) |

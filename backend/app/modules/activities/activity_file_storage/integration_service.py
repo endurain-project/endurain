@@ -114,17 +114,30 @@ def release_unattached(file_id: uuid.UUID, storage: platform_providers.StoragePr
     activity_file_storage_service.release_unattached(file_id, storage)
 
 
-def release_unreferenced(file_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
-    """Remove a file row an activity no longer references, with its blob, unless another activity still does.
+def mark_unreferenced(file_id: uuid.UUID, db: Session) -> None:
+    """Stage a file row as being deleted when no activity references it, in the transaction that dropped the reference.
 
-    For the file a better source replaced. Commits its own short transactions and deletes the blob with no session open;
-    raises on a storage failure, and a retry finishes the removal.
+    For the file a better source replaced. The caller commits, then calls :func:`delete_deleting_file`; a crash in
+    between leaves a ``deleting`` row the daily sweep finishes. A file another activity still references is kept.
 
     Args:
-        file_id: The file row the activity referenced.
+        file_id: The file row the caller's transaction stopped referencing.
+        db: Database session, in that transaction.
+    """
+    activity_file_storage_service.mark_unreferenced(file_id, db)
+
+
+def delete_deleting_file(file_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
+    """Delete the blob of a row that is ``deleting``, then the row; a row in another state is left alone.
+
+    Commits its own short transaction and deletes the blob with no session open; raises on a storage failure, and the
+    sweep finishes the removal.
+
+    Args:
+        file_id: The file row.
         storage: The blob-storage provider.
     """
-    activity_file_storage_service.release_unreferenced(file_id, storage)
+    activity_file_storage_service.delete_deleting_file(file_id, storage)
 
 
 def resolve_refs(

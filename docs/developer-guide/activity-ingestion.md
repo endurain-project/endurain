@@ -64,7 +64,7 @@ Decoding and assembly are pure functions. They return a canonical `ParsedFile` a
     - it references the new file row, which is marked attached, and every derived column and `start_time` take the new values, empty ones included (`DERIVED_FIELDS`);
     - its components are cleared and stored again, and the thumbnail is cleared when the route changed, as in a reprocess;
     - what the owner, a provider or geocoding owns stays, and so does `version`, **except** when the activity's only sources are Strava's: it then also takes the file's `name` and `description` and its `version` is bumped, because both are client-editable and a stale write must get `412`;
-    - the new source is added, and after the commit the replaced file is released (`release_unreferenced`, or the legacy file removed by activity id).
+    - the new source is added; the replaced file row is marked `deleting` in the same transaction unless another activity references it, and after the commit its blob and row are deleted (`delete_deleting_file`, or the legacy file removed by activity id). A crash in between leaves a `deleting` row for the daily sweep.
 
     A Strava listing is matched before anything is fetched (`attach_strava_activity_if_known`): its start, length and sport are enough to attach it to an effort the user has, and no detail, streams or laps call is made. The reprocess data migration writes an activity's values only while it still references the file it read, so a recompute that commits meanwhile is not overwritten.
 

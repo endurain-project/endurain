@@ -321,6 +321,8 @@ class TestDeleteNamesTheRetainedFile:
 
         assert deleted[0] == activity_contracts.DeletedActivity(parent.id, file_id)
         assert sorted(deleted[1:]) == sorted(activity_contracts.DeletedActivity(leg.id, None) for leg in legs)
+        tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
+        assert tombstoned == {parent.id: file_id, **{leg.id: None for leg in legs}}
 
     def test_the_bulk_deletes_return_each_activitys_file(self, db, owner):
         strava = make_activity_at(db, owner.id, _NOW, strava_activity_id=7).id
@@ -339,6 +341,8 @@ class TestDeleteNamesTheRetainedFile:
 
         assert from_strava == [activity_contracts.DeletedActivity(strava, files[strava])]
         assert from_account == [activity_contracts.DeletedActivity(plain, files[plain])]
+        tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
+        assert tombstoned == files
 
 
 class TestBulkWrites:

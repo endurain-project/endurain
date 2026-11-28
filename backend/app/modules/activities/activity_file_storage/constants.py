@@ -12,9 +12,13 @@ ACTIVITY_FILE_STORAGE_AREA = "activity_files"
 #: The key root of a file with a row. ``processed/`` holds the files stored before rows existed.
 FILE_KEY_PREFIX = "files"
 
-#: A ``pending`` row or an unreferenced ``attached`` one older than this is a crashed upload or a lost
-#: cleanup event, which the daily sweep resolves.
+#: A ``pending`` row older than this is a crashed upload, which the daily sweep resolves.
 SWEEP_MIN_AGE = timedelta(days=1)
+
+#: How far back the daily sweep reads the deletion tombstones for a file whose cleanup event was lost. Several days,
+#: so a sweep that was skipped for a few days still finds them; the tombstones are kept far longer
+#: (``core_sync.TOMBSTONE_RETENTION``).
+DELETION_WINDOW = timedelta(days=7)
 
 #: The most rows one sweep step or user erasure handles at a time.
 BATCH_SIZE = 500

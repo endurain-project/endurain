@@ -242,24 +242,6 @@ def claim_stale_pending(before: datetime, limit: int, db: Session) -> int:
     return matched
 
 
-def list_attached_before(before: datetime, after_id: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
-    """Return the ids of ``attached`` rows not touched since ``before``, in id order.
-
-    Args:
-        before: Rows last touched before this instant qualify.
-        after_id: The last id of the previous page, or ``None`` for the first.
-        limit: The most ids to return.
-        db: Database session.
-
-    Returns:
-        Up to ``limit`` ids.
-    """
-    stmt = select(_Model.id).where(_Model.state == _State.ATTACHED, _Model.updated_at < before)
-    if after_id is not None:
-        stmt = stmt.where(_Model.id > after_id)
-    return list(db.scalars(stmt.order_by(_Model.id).limit(limit)).all())
-
-
 def list_attached_created_before(
     before: datetime, after: tuple[datetime, uuid.UUID] | None, limit: int, db: Session
 ) -> list[tuple[datetime, uuid.UUID]]:

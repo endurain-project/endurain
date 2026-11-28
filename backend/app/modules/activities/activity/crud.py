@@ -2247,6 +2247,25 @@ def _leg_ids_of(parent_ids: Sequence[uuid.UUID], user_id: uuid.UUID, db: Session
     )
 
 
+def _record_deletions(deleted: Sequence[activity_contracts.DeletedActivity], user_id: uuid.UUID, db: Session) -> None:
+    """Stage a tombstone for each deleted activity, naming the retained file it referenced.
+
+    The file lets the reconciliation of the retained files find a file whose ``activity.deleted`` cleanup never ran.
+
+    Args:
+        deleted: The activities the delete removed, legs included.
+        user_id: Owner user ID.
+        db: Database session; the caller commits.
+    """
+    core_sync.record_deletions(
+        db,
+        activity_models.ActivityDeletion,
+        user_id,
+        [item.id for item in deleted],
+        record_columns={item.id: {"file_id": item.file_id} for item in deleted},
+    )
+
+
 def delete_activity(
     activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str
 ) -> list[activity_contracts.DeletedActivity]:
@@ -2292,7 +2311,7 @@ def delete_activity(
         *(activity_contracts.DeletedActivity(leg_id, None) for leg_id in leg_ids),
     ]
     db.delete(db_activity)
-    core_sync.record_deletions(db, activity_models.ActivityDeletion, user_id, [activity_id, *leg_ids])
+    _record_deletions(deleted, user_id, db)
     db.flush()
     return deleted
 
@@ -2339,11 +2358,12 @@ def delete_all_strava_activities_for_user(
             .where(activity_models.Activity.id.in_(batch_ids))
             .returning(activity_models.Activity.id, activity_models.Activity.file_id)
         ).all()
-        core_sync.record_deletions(db, activity_models.ActivityDeletion, user_id, batch_ids)
+    deleted = [activity_contracts.DeletedActivity(row.id, row.file_id) for row in deleted_rows]
+    _record_deletions(deleted, user_id, db)
     if len(batch_ids) < limit:
         # Every activity that was only Strava's is gone, so what is left belongs to activities with another source.
         activity_source_crud.delete_strava_sources_for_user(user_id, db)
-    return [activity_contracts.DeletedActivity(row.id, row.file_id) for row in deleted_rows]
+    return deleted
 
 
 def delete_activities_batch_for_user(
@@ -2387,11 +2407,12 @@ def delete_activities_batch_for_user(
         .where(activity_models.Activity.id.in_(top_level_ids))
         .returning(activity_models.Activity.id, activity_models.Activity.file_id)
     ).all()
-    core_sync.record_deletions(db, activity_models.ActivityDeletion, user_id, [*top_level_ids, *leg_ids])
-    return [
+    removed = [
         *(activity_contracts.DeletedActivity(row.id, row.file_id) for row in deleted),
         *(activity_contracts.DeletedActivity(leg_id, None) for leg_id in leg_ids),
     ]
+    _record_deletions(removed, user_id, db)
+    return removed
 
 
 def touch_activity(activity_id: uuid.UUID, db: Session) -> None:
@@ -2464,6 +2485,31 @@ def get_activity_deletions(
         )
         for row in rows
     ]
+
+
+def list_deleted_file_ids(
+    since: datetime, after: core_sync.Position | None, limit: int, db: Session
+) -> list[tuple[core_sync.Position, uuid.UUID]]:
+    """Read the retained files the activities deleted since an instant referenced, tombstone by tombstone.
+
+    Args:
+        since: Return the tombstones of deletions at or after this instant.
+        after: Return tombstones strictly after this ``(deleted_at, id)``; None from the first.
+        limit: The most tombstones to return.
+        db: Database session.
+
+    Returns:
+        Each tombstone's ``(deleted_at, id)`` and file, in that order; a file two deleted activities shared comes
+        once for each.
+    """
+    model = activity_models.ActivityDeletion
+    stmt = select(model.deleted_at, model.id, model.file_id).where(
+        model.file_id.is_not(None), model.deleted_at >= since
+    )
+    if after is not None:
+        stmt = stmt.where(tuple_(model.deleted_at, model.id) > after)
+    rows = db.execute(stmt.order_by(model.deleted_at, model.id).limit(limit))
+    return [((row.deleted_at, row.id), row.file_id) for row in rows if row.file_id is not None]
 
 
 def prune_activity_deletions(before: datetime, db: Session) -> int:

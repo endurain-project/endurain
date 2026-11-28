@@ -479,8 +479,8 @@ def _release_replaced_file(
 ) -> None:
     """Remove the file a recompute replaced, now that the recompute is committed.
 
-    The file has a row to release (kept while another activity references it), or none: a file stored before rows
-    existed is removed by the activity's id.
+    The file has a row, which the recompute marked ``deleting`` unless another activity references it, or none: a
+    file stored before rows existed is removed by the activity's id.
 
     Args:
         result: The outcome of the ingestion.
@@ -489,7 +489,7 @@ def _release_replaced_file(
     if result.outcome is not activity_contracts.IngestOutcome.BETTER_SOURCE:
         return
     if result.replaced_file_id is not None:
-        activity_file_storage_integration.release_unreferenced(result.replaced_file_id, storage)
+        activity_file_storage_integration.delete_deleting_file(result.replaced_file_id, storage)
     else:
         activity_file_storage_integration.delete_legacy_activity_file(result.activity.id, storage)
 

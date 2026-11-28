@@ -8,7 +8,8 @@ another activity references it. An activity with no file row (its file was
 stored before rows existed) has its file deleted by activity id.
 
 The reconciliation net is a database sweep (:mod:`scheduled_jobs`): it finds the
-rows a lost event or a crash left ``pending``, unreferenced or ``deleting``.
+rows a crash left ``pending`` or ``deleting``, and, through the deletion tombstones of
+the last days, the files a lost event left unreferenced.
 """
 
 import jasil.event_versioning as platform_event_versioning
