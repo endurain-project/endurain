@@ -749,16 +749,20 @@ def release_ingestion_job(job_id: uuid.UUID) -> None:
 def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime) -> None:
     """Record that a claimed refresh waits for a provider's rate limit to clear.
 
+    ``retry_at`` comes from this process's clock, so only the wait it leaves is taken from it; the database counts
+    the wait from its own clock, which decides when the refresh is due.
+
     Args:
         job_id: The job identifier.
-        retry_at: When the refresh may run again.
+        retry_at: When the refresh may run again, by this process's clock.
     """
+    wait = max(retry_at - datetime.now(UTC), timedelta(0))
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_deferred(job_id, retry_at, db)
+        activity_ingestion_crud.mark_deferred(job_id, wait, db)
         db.commit()
     logger.info(
         "Provider refresh deferred until the rate limit clears",
-        extra=core_logger.context(job_id=job_id, retry_at=retry_at),
+        extra=core_logger.context(job_id=job_id, wait_seconds=round(wait.total_seconds())),
     )
 
 

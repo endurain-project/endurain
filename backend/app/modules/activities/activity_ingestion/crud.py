@@ -554,12 +554,15 @@ def release_job(job_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
-def mark_deferred(job_id: uuid.UUID, retry_after: datetime, db: Session) -> None:
+def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session) -> None:
     """Stage a claimed refresh waiting until a provider's rate limit clears (not committed).
+
+    The refresh is due ``wait`` after the database clock's now, the clock :func:`release_due_deferred_jobs` judges it
+    by, so a replica whose clock is ahead of or behind the database's neither lengthens nor shortens the wait.
 
     Args:
         job_id: The job identifier.
-        retry_after: When the refresh may run again.
+        wait: How long the refresh waits before it may run again.
         db: Database session.
     """
     model = activity_ingestion_models.ActivityIngestionJob
@@ -572,7 +575,7 @@ def mark_deferred(job_id: uuid.UUID, retry_after: datetime, db: Session) -> None
         )
         .values(
             status=activity_ingestion_constants.IngestionJobStatus.DEFERRED.value,
-            retry_after=retry_after,
+            retry_after=func.now() + wait,
             updated_at=func.now(),
         )
     )
