@@ -8,8 +8,11 @@ none follows. The frame-level readers the decoder needs sit at the top of the mo
 """
 
 import bisect
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from functools import cache
+from types import MappingProxyType
 from typing import Any, TypedDict
 
 import fitdecode
@@ -40,6 +43,63 @@ class FitFileId(TypedDict, total=False):
     product: FitEnum | None
     serial_number: int | None
     time_created: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class FitExerciseCatalogue:
+    """The FIT profile's exercise labels as canonical keys, read from the profile ``fitdecode`` ships.
+
+    Attributes:
+        categories: Category code to category key (``0`` -> ``bench_press``).
+        exercises: Category code to a mapping of exercise name code to exercise key (``1`` ->
+            ``barbell_bench_press`` under category ``0``).
+    """
+
+    categories: Mapping[int, str]
+    exercises: Mapping[int, Mapping[int, str]]
+
+    def category_key(self, code: int) -> str | None:
+        """Look up a category's canonical key.
+
+        Args:
+            code: The ``exercise_category`` code.
+
+        Returns:
+            The key, or ``None`` when the profile has no such category.
+        """
+        return self.categories.get(code)
+
+    def exercise_key(self, category: int, code: int) -> str | None:
+        """Look up an exercise's canonical key within its category.
+
+        Args:
+            category: The ``exercise_category`` code.
+            code: The ``exercise_name`` code, whose meaning depends on the category.
+
+        Returns:
+            The key, or ``None`` when the category or the name code is unknown.
+        """
+        return self.exercises.get(category, {}).get(code)
+
+
+@cache
+def get_exercise_catalogue() -> FitExerciseCatalogue:
+    """Read the exercise catalogue from the FIT profile ``fitdecode`` ships.
+
+    The profile is static data, so it is read once per process. Each category's names sit in the profile's
+    ``<category key>_exercise_name`` enum; a category without such an enum has no names.
+
+    Returns:
+        The immutable catalogue.
+    """
+    types = fitdecode.profile.FIELD_TYPES
+    categories: dict[int, str] = dict(types["exercise_category"].enum or {})
+    exercises = {
+        code: MappingProxyType(dict(types[f"{key}_exercise_name"].enum or {}))
+        for code, key in categories.items()
+        if f"{key}_exercise_name" in types
+    }
+    return FitExerciseCatalogue(MappingProxyType(categories), MappingProxyType(exercises))
 
 
 def parse_frame_workout(frame: fitdecode.FitDataMessage) -> str:
