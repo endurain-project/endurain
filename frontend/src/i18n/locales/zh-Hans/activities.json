@@ -142,7 +142,7 @@
       "curl": "弯举",
       "deadlift": "硬拉",
       "elliptical": "椭圆机",
-      "floor_climb": "地面攀爬",
+      "floor_climb": "爬楼",
       "flye": "飞鸟",
       "hip_raise": "提臀",
       "hip_stability": "髋部稳定",
@@ -177,7 +177,7 @@
       "suspension": "悬吊训练",
       "tire": "轮胎",
       "total_body": "全身",
-      "triceps_extension": "臂屈伸",
+      "triceps_extension": "肱三头肌伸展",
       "warm_up": "热身"
     }
   },
