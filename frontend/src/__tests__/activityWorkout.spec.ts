@@ -119,6 +119,12 @@ describe('workoutStepLabel', () => {
     )
   })
 
+  it.each(['', '   '])('treats the blank name %j as absent', (name) => {
+    const step = makeStep({ name, exerciseNameKey: 'barbell_bench_press' })
+    expect(workoutStepLabel(step, lookup)).toBe('Barbell bench press')
+    expect(workoutStepLabel(makeStep({ name }), lookup)).toBeNull()
+  })
+
   it('treats the unknown category and a missing key as nothing', () => {
     expect(workoutStepLabel(makeStep({ exerciseCategoryKey: 'unknown' }), lookup)).toBeNull()
     expect(workoutStepLabel(makeStep(), lookup)).toBeNull()
@@ -151,6 +157,16 @@ describe('workoutSetLabel', () => {
   it('falls back to the translated category, then to nothing', () => {
     expect(workoutSetLabel(makeSet({ categoryKey: 'bench_press' }), [], lookup)).toBe('Supino')
     expect(workoutSetLabel(makeSet({ categoryKey: 'unknown' }), [], lookup)).toBeNull()
+  })
+
+  it.each(['', '   '])('treats the blank step name %j as absent', (name) => {
+    const step = makeStep({ exerciseCategory: 1, exerciseName: 5, name })
+    const set = makeSet({
+      category: 1,
+      categorySubtype: 5,
+      categorySubtypeKey: 'barbell_bench_press',
+    })
+    expect(workoutSetLabel(set, [step], lookup)).toBe('Barbell bench press')
   })
 
   it('does not match a set without codes to a step without codes', () => {

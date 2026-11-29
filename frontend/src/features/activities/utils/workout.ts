@@ -65,6 +65,16 @@ function keyLabel(
 }
 
 /**
+ * A step's own name; an empty or whitespace-only name counts as none.
+ *
+ * @param step - The workout step.
+ * @returns The name, or `null` when the step has none.
+ */
+function ownName(step: ActivityWorkoutStep): string | null {
+  return step.name?.trim() ? step.name : null
+}
+
+/**
  * The label of a workout step: its own name, else the exercise from its profile key, else the
  * translated category. Pure; the name is user text, so render it as text only.
  *
@@ -76,7 +86,7 @@ export function workoutStepLabel(
   step: ActivityWorkoutStep,
   lookup: CategoryLabelLookup,
 ): string | null {
-  return step.name ?? keyLabel(step.exerciseNameKey, step.exerciseCategoryKey, lookup)
+  return ownName(step) ?? keyLabel(step.exerciseNameKey, step.exerciseCategoryKey, lookup)
 }
 
 /**
@@ -99,8 +109,9 @@ export function workoutSetLabel(
         candidate.exerciseCategory === set.category &&
         candidate.exerciseName === set.categorySubtype,
     )
-    if (step?.name) {
-      return step.name
+    const name = step ? ownName(step) : null
+    if (name !== null) {
+      return name
     }
   }
   return keyLabel(set.categorySubtypeKey, set.categoryKey, lookup)
