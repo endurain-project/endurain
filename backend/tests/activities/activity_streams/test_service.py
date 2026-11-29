@@ -337,6 +337,16 @@ class TestPublic:
         assert streams.heart_rate_zones is not None
         assert streams.heart_rate_zones["zone_1"] == _ZONE_1
 
+    def test_a_legacy_activity_with_a_hidden_start_time_serves_its_converted_streams_and_no_start(self, db, owner):
+        activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, hide_start_time=True)
+        TestStoredBeforeTheSamples._old_streams(db, activity)
+
+        streams = streams_service.get_public_activity_streams(activity.id, db)
+
+        assert streams.offsets_ms == _OFFSETS
+        assert streams.heart_rate == _HR
+        assert "start_time" not in streams.model_dump()
+
     def test_a_public_reader_is_never_the_owner_whoever_the_activity_belongs_to(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_hr=True)
 

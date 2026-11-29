@@ -130,10 +130,16 @@ def _stored_samples_of(
     stored = activity_streams_crud.get_activity_samples(activity.id, db)
     if stored is not None:
         return stored
-    if activity.start_time is None:
+    # A public read passes the masked activity, whose start time is withheld; the conversion needs the stored one, and
+    # its offsets from the start reveal nothing of it.
+    start_time = activity.start_time
+    if start_time is None:
+        full = activity_integration.get_activity(activity.id, db)
+        start_time = None if full is None else full.start_time
+    if start_time is None:
         return None
     return activity_streams_samples.samples_from_streams(
-        activity_streams_crud.get_activity_streams(activity.id, db), activity.start_time
+        activity_streams_crud.get_activity_streams(activity.id, db), start_time
     )
 
 
