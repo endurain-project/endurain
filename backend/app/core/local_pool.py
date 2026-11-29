@@ -48,6 +48,7 @@ class BoundedPool:
         self._max_pending = max_pending
         self._pending = 0
         self._executor: ThreadPoolExecutor | None = None
+        # Re-entrant (an RLock): submit_if_running takes a slot while it holds the condition.
         self._changed = threading.Condition()
 
     def has_capacity(self) -> bool:
@@ -105,6 +106,43 @@ class BoundedPool:
         Raises:
             PoolFullError: When the pool still holds ``max_pending`` jobs after the wait.
         """
+        return self._hand_over(self._take_slot(wait_seconds), run, *args, **kwargs)
+
+    def submit_if_running[**P, R](self, run: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs) -> Future[R] | None:
+        """Run a job on the pool's running threads, without starting them again after :meth:`shutdown`.
+
+        For a job that queues its own continuation: once the pool is shut down the chain ends, instead of starting
+        threads the interpreter would wait for at exit.
+
+        Args:
+            run: The job body.
+            *args: Arguments for the job body.
+            **kwargs: Keyword arguments for the job body.
+
+        Returns:
+            The job's future, or ``None`` when the pool has no running threads and the job was not taken.
+
+        Raises:
+            PoolFullError: When the pool holds ``max_pending`` jobs.
+        """
+        with self._changed:
+            if self._executor is None:
+                return None
+            executor = self._take_slot(0)
+        return self._hand_over(executor, run, *args, **kwargs)
+
+    def _take_slot(self, wait_seconds: float) -> ThreadPoolExecutor:
+        """Take a slot for a job, starting the threads when none run.
+
+        Args:
+            wait_seconds: How long to wait for a slot when the pool is full; ``0`` refuses at once.
+
+        Returns:
+            The executor the job is to run on.
+
+        Raises:
+            PoolFullError: When the pool still holds ``max_pending`` jobs after the wait.
+        """
         with self._changed:
             if not self._changed.wait_for(lambda: self._pending < self._max_pending, timeout=wait_seconds):
                 raise PoolFullError(f"Too many {self.name} jobs in progress; try again shortly")
@@ -112,6 +150,22 @@ class BoundedPool:
             executor = self._executor
             if executor is None:
                 executor = self._executor = ThreadPoolExecutor(max_workers=self._workers, thread_name_prefix=self.name)
+            return executor
+
+    def _hand_over[**P, R](
+        self, executor: ThreadPoolExecutor, run: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs
+    ) -> Future[R]:
+        """Run a job that holds a slot on the executor, under a copy of the submitter's context.
+
+        Args:
+            executor: The executor the slot was taken on.
+            run: The job body.
+            *args: Arguments for the job body.
+            **kwargs: Keyword arguments for the job body.
+
+        Returns:
+            The job's future.
+        """
         context = contextvars.copy_context()
         context.run(core_request_context.forget_current_request)
 

@@ -545,6 +545,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         name="migrations",
         register_durable=migrations_activity_reprocess.register_durable_handlers,
         nets=migrations_activity_reprocess.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_reprocess.recurring_jobs,
         startup_tasks=(
             StartupTask(
                 "request_activity_reprocess",

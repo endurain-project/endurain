@@ -11,20 +11,25 @@ import jasil.jobs.registry as jobs_registry
 import jasil.providers as platform_providers
 import jasil.runtime as platform_runtime
 import jasil.settings as jasil_settings
+import psycopg
 import pytest
 import sqlalchemy as sa
+from jasil.backends.state_memory import MemoryState
 from jasil.events import new_event
-from jasil.jobs import ContinueJob
+from jasil.jobs import ContinueJob, DeferJob
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 import core.config as core_config
+import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
+import core.scheduler as core_scheduler
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
+import module_registry
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
@@ -44,6 +49,15 @@ _CURRENT = activities_computation.ANALYSIS_VERSION
 @pytest.fixture
 def storage():
     return platform_runtime.get_active_platform().storage
+
+
+def _state() -> platform_providers.StateProvider:
+    return platform_runtime.get_active_platform().state
+
+
+@pytest.fixture
+def state():
+    return _state()
 
 
 def _row(db: Session, activity_id: uuid.UUID) -> activity_models.Activity:
@@ -105,6 +119,16 @@ def _reprocessed(db: Session, activity_id: uuid.UUID) -> bool:
     return row.analysis_version == _CURRENT and row.distance != BOGUS_DERIVED["distance"]
 
 
+#: Database errors a retry gets past, in the shape psycopg and SQLAlchemy raise them.
+_BUSY_DATABASE = [
+    OperationalError("UPDATE", {}, psycopg.errors.DeadlockDetected("deadlock detected")),
+    OperationalError("UPDATE", {}, psycopg.errors.SerializationFailure("could not serialize access")),
+    OperationalError("UPDATE", {}, psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")),
+    OperationalError("SELECT", {}, psycopg.errors.QueryCanceled("canceling statement due to statement timeout")),
+]
+_BUSY_DATABASE_IDS = ["deadlock", "serialization failure", "lock timeout", "statement timeout"]
+
+
 def _logged(caplog, activity_id: uuid.UUID) -> list:
     return [r for r in caplog.records if str(getattr(r, "activity_id", None)) == str(activity_id)]
 
@@ -116,7 +140,7 @@ class TestRunningABatch:
         ids = _old_activities(db, tmp_path, storage)
         assert not _executed(db)
 
-        remaining = reprocess_job.run_batch(storage, None)
+        remaining = reprocess_job.run_batch(storage, _state(), None)
 
         assert remaining is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
@@ -126,20 +150,20 @@ class TestRunningABatch:
         monkeypatch.setattr(reprocess_job, "_BATCH_SIZE", 1)
         ids = _old_activities(db, tmp_path, storage)
 
-        assert reprocess_job.run_batch(storage, None) is False
+        assert reprocess_job.run_batch(storage, _state(), None) is False
 
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
 
     def test_a_pass_that_spends_its_budget_stops_part_way_and_the_next_one_finishes(self, db, tmp_path, storage):
         ids = _old_activities(db, tmp_path, storage)
 
-        first = reprocess_job.run_batch(storage, 0)
+        first = reprocess_job.run_batch(storage, _state(), 0)
 
         assert first is True
         assert 0 < sum(_reprocessed(db, activity_id) for activity_id in ids) < len(ids)
         assert not _executed(db)
 
-        results = [reprocess_job.run_batch(storage, 0) for _ in range(len(ids))]
+        results = [reprocess_job.run_batch(storage, _state(), 0) for _ in range(len(ids))]
 
         assert results[-1] is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
@@ -147,10 +171,10 @@ class TestRunningABatch:
 
     def test_a_second_full_run_changes_nothing(self, db, tmp_path, storage):
         ids = _old_activities(db, tmp_path, storage)
-        reprocess_job.run_batch(storage, None)
+        reprocess_job.run_batch(storage, _state(), None)
         after_first = _snapshot(db, ids)
 
-        assert reprocess_job.run_batch(storage, None) is False
+        assert reprocess_job.run_batch(storage, _state(), None) is False
 
         assert _snapshot(db, ids) == after_first
         assert _executed(db)
@@ -165,7 +189,7 @@ class TestRunningABatch:
         ids = [manual.id, strava.id]
         before = _values(db, ids)
 
-        reprocess_job.run_batch(storage, None)
+        reprocess_job.run_batch(storage, _state(), None)
 
         assert _values(db, ids) == before
         assert all(_row(db, activity_id).analysis_version == _CURRENT for activity_id in ids)
@@ -181,7 +205,7 @@ class TestRunningABatch:
         )
         before = _values(db, [broken])
 
-        reprocess_job.run_batch(storage, None)
+        reprocess_job.run_batch(storage, _state(), None)
 
         assert _row(db, broken).analysis_version == _CURRENT
         assert _values(db, [broken]) == before
@@ -207,7 +231,7 @@ class TestRunningABatch:
 
         monkeypatch.setattr(ingestion_migration, "reprocess_activity", flaky)
 
-        assert reprocess_job.run_batch(storage, None) is False
+        assert reprocess_job.run_batch(storage, _state(), None) is False
 
         assert _row(db, bad).analysis_version == _CURRENT
         assert all(_reprocessed(db, activity_id) for activity_id in others)
@@ -229,7 +253,7 @@ class TestRunningABatch:
         db.commit()
 
         with caplog.at_level("INFO"):
-            reprocess_job.run_batch(storage, None)
+            reprocess_job.run_batch(storage, _state(), None)
 
         db.expire_all()
         assert db.get(stream_models.ActivitySamples, strava.id) is not None
@@ -250,7 +274,7 @@ class TestRunningABatch:
 
         monkeypatch.setattr(ingestion_migration, "convert_legacy_streams", broken)
 
-        assert reprocess_job.run_batch(storage, None) is False
+        assert reprocess_job.run_batch(storage, _state(), None) is False
 
         assert _row(db, strava.id).analysis_version == _CURRENT
         assert _executed(db)
@@ -268,7 +292,7 @@ class TestRunningABatch:
             lambda _activity_id, _provider: ingestion_migration.ReprocessOutcome.REPROCESSED,
         )
 
-        reprocess_job.run_batch(storage, 0)
+        reprocess_job.run_batch(storage, _state(), 0)
 
         assert _row(db, activity_id).analysis_version == _CURRENT
 
@@ -278,8 +302,9 @@ class TestRunningABatch:
             platform_providers.StorageBackendUnavailableError("storage is down"),
             core_exceptions.ServiceUnavailableError("busy"),
             OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True),
+            *_BUSY_DATABASE,
         ],
-        ids=["storage", "service", "database"],
+        ids=["storage", "service", "database", *_BUSY_DATABASE_IDS],
     )
     def test_an_outage_propagates_so_the_attempt_is_retried_and_the_activity_is_not_stamped(
         self, db, tmp_path, storage, monkeypatch, outage
@@ -292,10 +317,154 @@ class TestRunningABatch:
         monkeypatch.setattr(ingestion_migration, "reprocess_activity", down)
 
         with pytest.raises(type(outage)):
-            reprocess_job.run_batch(storage, None)
+            reprocess_job.run_batch(storage, _state(), None)
 
         assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
         assert not _executed(db)
+
+
+class TestTellingARetryableErrorFromADefect:
+    @pytest.mark.parametrize("error", _BUSY_DATABASE, ids=_BUSY_DATABASE_IDS)
+    def test_a_busy_database_is_retried(self, error):
+        assert reprocess_job._is_outage(error)
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            IntegrityError("INSERT", {}, psycopg.errors.UniqueViolation("duplicate key value")),
+            OperationalError("SELECT", {}, psycopg.errors.DivisionByZero("division by zero")),
+            RuntimeError("boom"),
+            core_exceptions.ProcessingError("unreadable"),
+        ],
+        ids=["unique violation", "another server error", "a bug", "a domain error"],
+    )
+    def test_anything_else_is_not(self, error):
+        assert not reprocess_job._is_outage(error)
+
+
+class TestABusyDatabase:
+    def test_a_lock_timeout_on_a_row_the_reprocess_replaces_leaves_the_activity_unstamped_for_the_next_pass(
+        self, committed_sessions, tmp_path, storage, monkeypatch
+    ):
+        with committed_sessions() as db:
+            ids = _old_activities(db, tmp_path, storage, users=1)
+        locked = min(ids)
+
+        @sa.event.listens_for(core_database.engine, "checkout")
+        def short_lock_timeout(dbapi_connection, _record, _proxy):
+            with dbapi_connection.cursor() as cursor:
+                cursor.execute("SET lock_timeout = '200ms'")
+
+        holder = committed_sessions()
+        try:
+            # The laps the reprocess replaces, not the activity row: the stamp after a failure still gets through.
+            holder.execute(
+                sa.select(lap_models.ActivityLaps.id)
+                .where(lap_models.ActivityLaps.activity_id == locked)
+                .with_for_update()
+            )
+            with pytest.raises(OperationalError) as raised:
+                reprocess_job.run_batch(storage, _state(), None)
+        finally:
+            holder.rollback()
+            holder.close()
+            sa.event.remove(core_database.engine, "checkout", short_lock_timeout)
+            core_database.engine.dispose()
+
+        assert isinstance(raised.value.orig, psycopg.errors.LockNotAvailable)
+        with committed_sessions() as db:
+            assert _row(db, locked).analysis_version == 0
+            assert not _executed(db)
+
+        assert reprocess_job.run_batch(storage, _state(), None) is False
+
+        with committed_sessions() as db:
+            assert all(_reprocessed(db, activity_id) for activity_id in ids)
+
+
+def _busy_for(monkeypatch, activity_id: uuid.UUID, error: Exception, failures: int) -> None:
+    """Make the reprocess of one activity raise ``error`` on its first ``failures`` attempts."""
+    real = ingestion_migration.reprocess_activity
+    attempts: list[None] = []
+
+    def flaky(reprocessed_id, provider):
+        if reprocessed_id == activity_id and len(attempts) < failures:
+            attempts.append(None)
+            raise error
+        return real(reprocessed_id, provider)
+
+    monkeypatch.setattr(ingestion_migration, "reprocess_activity", flaky)
+
+
+def _busy_counts(state) -> dict[str, bytes | None]:
+    return {key: state.get(key) for key in state.iter_keys("endurain:")}
+
+
+class TestAnActivityThatKeepsMeetingABusyDependency:
+    @pytest.mark.parametrize(
+        "error",
+        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE],
+        ids=["service", *_BUSY_DATABASE_IDS],
+    )
+    def test_four_busy_failures_then_a_success_reprocess_it(self, db, tmp_path, storage, state, monkeypatch, error):
+        ids = sorted(_old_activities(db, tmp_path, storage, users=1))
+        _busy_for(monkeypatch, ids[0], error, failures=4)
+
+        for _ in range(4):
+            with pytest.raises(type(error)):
+                reprocess_job.run_batch(storage, state, None)
+            assert _row(db, ids[0]).analysis_version == 0
+
+        assert reprocess_job.run_batch(storage, state, None) is False
+
+        assert all(_reprocessed(db, activity_id) for activity_id in ids)
+        assert _busy_counts(state) == {}, "the count is dropped once the activity is settled"
+
+    @pytest.mark.parametrize(
+        "error",
+        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE],
+        ids=["service", *_BUSY_DATABASE_IDS],
+    )
+    def test_the_fifth_busy_failure_stamps_it_failed_and_the_walk_goes_on(
+        self, db, tmp_path, storage, state, monkeypatch, caplog, error
+    ):
+        poison, *others = sorted(_old_activities(db, tmp_path, storage, users=1))
+        _busy_for(monkeypatch, poison, error, failures=100)
+        before = _values(db, [poison])
+        for _ in range(4):
+            with pytest.raises(type(error)):
+                reprocess_job.run_batch(storage, state, None)
+
+        with caplog.at_level("INFO"):
+            assert reprocess_job.run_batch(storage, state, None) is False
+
+        assert _row(db, poison).analysis_version == _CURRENT
+        assert _values(db, [poison]) == before
+        assert all(_reprocessed(db, activity_id) for activity_id in others)
+        [record] = [r for r in _logged(caplog, poison) if r.levelname == "ERROR"]
+        assert record.exc_info is not None and record.exc_info[1] is error
+        [summary] = [r for r in caplog.records if r.getMessage() == "Activity reprocess finished"]
+        assert summary.failed == 1
+        assert _executed(db)
+        assert _busy_counts(state) == {}
+
+    def test_the_count_is_kept_in_the_state_provider_the_pass_is_given(self, db, tmp_path, storage, state, monkeypatch):
+        poison, *_others = sorted(_old_activities(db, tmp_path, storage, users=1))
+        error = core_exceptions.ServiceUnavailableError("busy")
+        _busy_for(monkeypatch, poison, error, failures=100)
+        for _ in range(4):
+            with pytest.raises(type(error)):
+                reprocess_job.run_batch(storage, state, None)
+        [count] = _busy_counts(state).values()
+        assert count == b"4"
+
+        # Another state store, empty as a replica sees it when the shared one was cleared, starts the count afresh.
+        with pytest.raises(type(error)):
+            reprocess_job.run_batch(storage, MemoryState(platform_runtime.get_active_platform().clock), None)
+        assert _row(db, poison).analysis_version == 0
+
+        assert reprocess_job.run_batch(storage, state, None) is False
+        assert _row(db, poison).analysis_version == _CURRENT
 
 
 class _HeldLock:
@@ -326,7 +495,7 @@ class _RecordedPool(core_local_pool.BoundedPool):
     """The reprocess pool, whose jobs a test waits for."""
 
     def __init__(self) -> None:
-        super().__init__("test-reprocess", workers=1, max_pending=1)
+        super().__init__("test-reprocess", workers=1, max_pending=2)
         self.futures: list[Future] = []
 
     def submit_waiting(self, wait_seconds, run, /, *args, **kwargs):
@@ -334,9 +503,18 @@ class _RecordedPool(core_local_pool.BoundedPool):
         self.futures.append(future)
         return future
 
+    def submit_if_running(self, run, /, *args, **kwargs):
+        future = super().submit_if_running(run, *args, **kwargs)
+        if future is not None:
+            self.futures.append(future)
+        return future
+
     def drain(self) -> None:
-        for future in self.futures:
-            future.exception(timeout=60)
+        # A pass may queue the next one while it runs, so the list grows as it is drained.
+        index = 0
+        while index < len(self.futures):
+            self.futures[index].exception(timeout=60)
+            index += 1
 
 
 @pytest.fixture
@@ -432,6 +610,74 @@ class TestRequestingTheReprocessAtStartup:
         assert _requests(db) == []
 
 
+def _restored_after_the_migration(db: Session, tmp_path: Path, storage) -> list[uuid.UUID]:
+    """Old activities of an install whose migration is executed: what a profile restore stores after the walk."""
+    ids = _old_activities(db, tmp_path, storage, users=1)
+    db.get(migrations_models.Migration, reprocess_job.MIGRATION_ID).executed = True
+    db.commit()
+    return ids
+
+
+class TestRequestingTheReprocessWhileActivitiesAreBelowTheVersion:
+    def test_without_durable_jobs_an_activity_restored_after_the_migration_ran_is_reprocessed(
+        self, committed_sessions, tmp_path, storage, pool, monkeypatch
+    ):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        with committed_sessions() as db:
+            ids = _restored_after_the_migration(db, tmp_path, storage)
+
+        reprocess_job.request_reprocess()
+        pool.drain()
+
+        with committed_sessions() as db:
+            assert all(_reprocessed(db, activity_id) for activity_id in ids)
+            assert _executed(db)
+
+    def test_with_durable_jobs_an_activity_restored_after_the_migration_ran_is_requested(
+        self, db, tmp_path, storage, durable_jobs
+    ):
+        _restored_after_the_migration(db, tmp_path, storage)
+
+        reprocess_job.request_reprocess()
+
+        assert len(_requests(db)) == 1
+
+    def test_a_pending_migration_with_nothing_below_the_version_is_requested_so_the_walk_marks_it_executed(
+        self, committed_sessions, pool, monkeypatch
+    ):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+
+        reprocess_job.request_reprocess()
+        pool.drain()
+
+        with committed_sessions() as db:
+            assert _executed(db)
+
+    def test_runs_every_hour_under_a_lock_of_its_own_from_the_migrations_module(self):
+        [job] = reprocess_job.recurring_jobs()
+
+        assert (job.func, job.minutes) == (reprocess_job.request_reprocess, 60)
+        assert job.lock_name not in (None, reprocess_job.LOCK_NAME)
+        [module] = [module for module in module_registry.MODULES if module.name == "migrations"]
+        assert module.recurring_jobs is reprocess_job.recurring_jobs
+        assert job in module_registry.recurring_jobs()
+
+    def test_a_dead_lettered_request_is_followed_by_a_new_one_the_next_hour(self, db, tmp_path, storage, durable_jobs):
+        _old_activities(db, tmp_path, storage, users=1)
+        clock = platform_runtime.get_active_platform().clock
+        [job] = reprocess_job.recurring_jobs()
+        core_scheduler.run_locked_job(job.lock_name, job.func)
+        # The request dead-letters; a restart within the hour names the same event, which queues nothing new.
+        reprocess_job.request_reprocess()
+        [first] = _requests(db)
+
+        clock.advance(3600)
+        core_scheduler.run_locked_job(job.lock_name, job.func)
+
+        assert _requests(db)[0] == first
+        assert len(_requests(db)) == 2
+
+
 def _event():
     return new_event(migrations_events.ACTIVITY_REPROCESS_REQUESTED, {}, source="test")
 
@@ -468,6 +714,48 @@ class TestTheDurableHandler:
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _executed(db)
 
+    @pytest.mark.parametrize(
+        "error",
+        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE],
+        ids=["service", *_BUSY_DATABASE_IDS],
+    )
+    def test_a_busy_dependency_defers_the_job_with_the_activity_unstamped(
+        self, db, tmp_path, storage, monkeypatch, error
+    ):
+        ids = _old_activities(db, tmp_path, storage, users=1)
+
+        def busy(*_args):
+            raise error
+
+        monkeypatch.setattr(ingestion_migration, "reprocess_activity", busy)
+        now = platform_runtime.get_active_platform().clock.now()
+
+        with pytest.raises(DeferJob) as deferred:
+            reprocess_job.handle_reprocess_requested(_event())
+
+        assert deferred.value.retry_at > now
+        assert deferred.value.__cause__ is error
+        assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
+
+    @pytest.mark.parametrize(
+        "outage",
+        [
+            platform_providers.StorageBackendUnavailableError("storage is down"),
+            OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True),
+        ],
+        ids=["storage", "database"],
+    )
+    def test_an_outage_is_left_to_the_runners_own_deferral(self, db, tmp_path, storage, monkeypatch, outage):
+        _old_activities(db, tmp_path, storage, users=1)
+
+        def down(*_args):
+            raise outage
+
+        monkeypatch.setattr(ingestion_migration, "reprocess_activity", down)
+
+        with pytest.raises(type(outage)):
+            reprocess_job.handle_reprocess_requested(_event())
+
     def test_is_registered_on_the_background_queue_with_an_exempt_net(self):
         registry = jobs_registry.JobHandlerRegistry()
 
@@ -480,6 +768,73 @@ class TestTheDurableHandler:
         [net] = reprocess_job.DURABLE_SUBSCRIBER_NETS
         assert (net.subscriber_id, net.backfill) == (reprocess_job.REPROCESS_SUBSCRIBER_ID, None)
         assert net.exempt_reason
+
+
+class TestThePoolRun:
+    def test_a_pass_with_work_left_queues_the_next_one_until_the_walk_ends(
+        self, committed_sessions, tmp_path, storage, pool, monkeypatch, one_activity_per_pass
+    ):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        with committed_sessions() as db:
+            ids = _old_activities(db, tmp_path, storage, users=1)
+        budgets: list[float | None] = []
+        real = reprocess_job.run_batch
+
+        def recorded(provider, state, time_budget):
+            budgets.append(time_budget)
+            return real(provider, state, time_budget)
+
+        monkeypatch.setattr(reprocess_job, "run_batch", recorded)
+
+        reprocess_job.request_reprocess()
+        pool.drain()
+
+        assert len(pool.futures) == len(ids) + 1
+        assert budgets == [core_job_queues.durable_pass_seconds()] * len(pool.futures)
+        with committed_sessions() as db:
+            assert all(_reprocessed(db, activity_id) for activity_id in ids)
+            assert _executed(db)
+
+    def test_a_shutdown_during_a_pass_queues_no_next_one(self, db, storage, pool, monkeypatch):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        passes: list[None] = []
+
+        def pass_then_stop(*_args):
+            passes.append(None)
+            reprocess_job.shutdown_pool()
+            return True
+
+        monkeypatch.setattr(reprocess_job, "run_pass", pass_then_stop)
+
+        reprocess_job.request_reprocess()
+        pool.drain()
+
+        assert len(passes) == 1
+        assert pool._executor is None
+
+    @pytest.mark.parametrize(
+        "error",
+        [platform_providers.StorageBackendUnavailableError("down"), *_BUSY_DATABASE],
+        ids=["storage", *_BUSY_DATABASE_IDS],
+    )
+    def test_a_busy_dependency_ends_the_run_with_a_warning_for_the_hourly_request_to_resume(
+        self, db, tmp_path, storage, pool, monkeypatch, caplog, error
+    ):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        ids = _old_activities(db, tmp_path, storage, users=1)
+
+        def busy(*_args):
+            raise error
+
+        monkeypatch.setattr(ingestion_migration, "reprocess_activity", busy)
+
+        reprocess_job.request_reprocess()
+        pool.drain()
+
+        assert len(pool.futures) == 1
+        assert pool.futures[0].exception() is None
+        assert [r.levelname for r in caplog.records if r.name == reprocess_job.logger.name] == ["WARNING"]
+        assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
 
 
 class TestTwoPassesNeverRunAtOnce:

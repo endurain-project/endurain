@@ -1,15 +1,21 @@
 """Recompute every activity stored under an older file analysis from its retained file, as a resumable job.
 
 The data migration the ``migrations`` table tracks as row 15. A boot handler would hold startup, and every replica
-waiting for the migration lock, for as long as the walk takes, so startup only *requests* the walk: with durable jobs
-(``JOBS_ENABLED``) it publishes a request a worker runs in bounded passes, otherwise it hands the walk to a pool of
-its own, so the API serves meanwhile.
+waiting for the migration lock, for as long as the walk takes, so startup and an hourly scheduled job only *request*
+the walk: with durable jobs (``JOBS_ENABLED``) a request a worker runs in bounded passes, otherwise bounded passes on a
+pool of its own, each queuing the next while work is left, so the API serves meanwhile. A request is made while any
+activity is below the version, not only while row 15 is pending: an activity restored from a profile archive is
+stored below it, and the hourly request walks it within the hour.
 
 The walk lists the activities below ``ANALYSIS_VERSION`` and settles them one at a time, each in its own
 transaction: a reprocessed activity is stamped by the reprocess itself, any other (no retained file, no matching
 session, an unreadable file, an unexpected failure) is stamped here so it is not listed again. The migration is marked
 executed only when nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what
-is left. A pass runs under a distributed lock, so two never run at once.
+is left. A pass runs under a distributed lock, so two never run at once. A dependency that is unavailable or busy
+(storage, a service, the database unreachable, a deadlock, a serialization failure, a lock or statement timeout) stops
+the pass with the activity it hit unstamped, so a later pass retries it. A busy dependency is counted per activity in
+the platform state, shared by every replica: an activity it stops :data:`_MAX_BUSY_FAILURES` times is settled as a
+failure, so one that always meets, say, a statement timeout does not hold back the activities listed after it.
 
 It also leaves no visited activity in the storage layout of an earlier release. An activity's file stored before file
 rows existed is adopted into an ``activity_files`` row at the key it has, whatever the file yields, and its file
@@ -21,7 +27,7 @@ samples and deleted. The code that still reads those layouts is removed in the r
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import UTC, timedelta
 
 import jasil.event_versioning as platform_event_versioning
 import jasil.orm as jasil_orm
@@ -29,17 +35,19 @@ import jasil.providers as platform_providers
 import jasil.publisher as platform_publisher
 import jasil.runtime as platform_runtime
 from jasil.events import Event
-from jasil.jobs import ContinueJob
+from jasil.jobs import ContinueJob, DeferJob
 from jasil.jobs.reconciliation import DurableSubscriberNet
 from jasil.jobs.registry import JobHandlerRegistry
-from sqlalchemy.orm import Session
+from sqlalchemy.exc import DBAPIError
 
+import core.attempt_state as core_attempt_state
 import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
 import core.logger as core_logger
+import core.scheduler as core_scheduler
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.service as migrations_service
@@ -51,22 +59,59 @@ logger = core_logger.get_logger(__name__)
 MIGRATION_ID = 15
 #: Held by a pass for as long as it runs, so two passes, on two replicas or on a worker and the pool, never overlap.
 LOCK_NAME = "activity_reprocess"
+#: Held by the scheduler while the hourly request runs; not ``LOCK_NAME``, which the pass the request starts takes.
+REQUEST_LOCK_NAME = "activity_reprocess_request"
 REPROCESS_SUBSCRIBER_ID = "migrations.activity_reprocess"
 
 #: Activities listed at a time.
 _BATCH_SIZE = 50
 
-# One walk at a time is all the lock allows, so the pool holds one job; a request while it is held is dropped.
-_pool = core_local_pool.BoundedPool("activity-reprocess", workers=1, max_pending=1)
+#: How long a durable pass a busy dependency stopped waits before it runs again.
+_BUSY_RETRY_SECONDS = 60
+
+#: PostgreSQL SQLSTATEs of a statement a retry gets past: deadlock_detected, serialization_failure, lock_not_available
+#: (``lock_timeout``) and query_canceled (``statement_timeout``).
+_BUSY_DATABASE_SQLSTATES = frozenset({"40P01", "40001", "55P03", "57014"})
+
+#: Busy failures of one activity after which it is settled as a failure instead of retried.
+_MAX_BUSY_FAILURES = 5
+
+#: How long the busy failures of an activity are counted after the latest: longer than the hourly request that
+#: resumes a walk a busy dependency stopped.
+_BUSY_COUNT_TTL_SECONDS = 24 * 3600
+
+# One pass at a time is all the lock allows. The pool holds the pass running and one queued after it: the next pass a
+# pass with work left queues before its own slot is freed, or a request made meanwhile. A request beyond that is
+# dropped, as the queued pass walks what it would have.
+_pool = core_local_pool.BoundedPool("activity-reprocess", workers=1, max_pending=2)
 
 
 def shutdown_pool() -> None:
-    """Stop the pool without waiting; a walk it was running resumes at the next start."""
+    """Stop the pool without waiting and drop a queued pass.
+
+    A pass that is running ends within its time budget and queues no next one, so the process exits after at most
+    one pass; the walk resumes at the next start or hourly request.
+    """
     _pool.shutdown()
 
 
+def _is_busy(err: Exception) -> bool:
+    """Return whether an error means a dependency is busy for now, which a retry after a short wait gets past.
+
+    Args:
+        err: What a pass raised.
+
+    Returns:
+        True for a service that is unavailable, and for a deadlock, a serialization failure, a lock timeout or a
+        statement timeout in the database.
+    """
+    if isinstance(err, core_exceptions.ServiceUnavailableError):
+        return True
+    return isinstance(err, DBAPIError) and getattr(err.orig, "sqlstate", None) in _BUSY_DATABASE_SQLSTATES
+
+
 def _is_outage(err: Exception) -> bool:
-    """Return whether an error means a dependency is out of reach, which says nothing about the activity.
+    """Return whether an error means a dependency is out of reach or busy, which says nothing about the activity.
 
     Storage refusals count too: a misconfigured store would otherwise mark every activity as visited without
     reprocessing it.
@@ -75,11 +120,64 @@ def _is_outage(err: Exception) -> bool:
         err: What reprocessing one activity raised.
 
     Returns:
-        True for storage, the database or a service that is unavailable.
+        True for storage or the database that is unavailable, and for a busy dependency (:func:`_is_busy`).
     """
-    return isinstance(
-        err, core_exceptions.ServiceUnavailableError | platform_providers.StorageBackendUnavailableError
-    ) or jasil_orm.is_database_unavailable(err)
+    return (
+        isinstance(err, platform_providers.StorageBackendUnavailableError)
+        or jasil_orm.is_database_unavailable(err)
+        or _is_busy(err)
+    )
+
+
+def _busy_count_key(activity_id: uuid.UUID) -> str:
+    return core_attempt_state.key("migrations", "activity_reprocess:busy", str(activity_id))
+
+
+def _is_retried(err: Exception, activity_id: uuid.UUID, state: platform_providers.StateProvider) -> bool:
+    """Return whether an error stops the pass for a later one to retry the activity, counting a busy failure.
+
+    An outage is always retried. A busy dependency is retried until it has stopped the same activity
+    :data:`_MAX_BUSY_FAILURES` times; while the state is out of reach the failure is not counted and is retried.
+
+    Args:
+        err: What settling the activity raised.
+        activity_id: The activity.
+        state: The platform state provider the count is kept in.
+
+    Returns:
+        True when the pass is to stop with the activity unstamped; False when the error is a failure of the activity.
+    """
+    if not _is_outage(err):
+        return False
+    if not _is_busy(err):
+        return True
+    try:
+        failures = state.incr(_busy_count_key(activity_id), ttl_seconds=_BUSY_COUNT_TTL_SECONDS)
+    except platform_providers.StateBackendUnavailableError as state_err:
+        logger.warning(
+            "Could not count a busy failure of an activity; it is retried",
+            exc_info=state_err,
+            extra=core_logger.context(activity_id=activity_id),
+        )
+        return True
+    return failures < _MAX_BUSY_FAILURES
+
+
+def _forget_busy_failures(activity_id: uuid.UUID, state: platform_providers.StateProvider) -> None:
+    """Drop the busy failures counted for a settled activity; while the state is out of reach the count expires.
+
+    Args:
+        activity_id: The activity.
+        state: The platform state provider the count is kept in.
+    """
+    try:
+        state.delete(_busy_count_key(activity_id))
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.warning(
+            "Could not drop the busy failures counted for an activity; the count expires",
+            exc_info=err,
+            extra=core_logger.context(activity_id=activity_id),
+        )
 
 
 @dataclass(frozen=True)
@@ -97,24 +195,28 @@ class _Settled:
     failed: bool
 
 
-def _settle(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> _Settled:
+def _settle(
+    activity_id: uuid.UUID, storage: platform_providers.StorageProvider, state: platform_providers.StateProvider
+) -> _Settled:
     """Reprocess one activity, convert its old streams when the reprocess did not rewrite them, and stamp it.
 
     Args:
         activity_id: The activity to settle.
         storage: The blob-storage provider the activity's file is retained in.
+        state: The platform state provider the busy failures of an activity are counted in.
 
     Returns:
         What was done.
 
     Raises:
-        Exception: An outage of storage, the database or a service, so the pass is retried with the activity unstamped.
+        Exception: An outage or a busy dependency (:func:`_is_retried`), so the pass is retried with the activity
+            unstamped.
     """
     failed = converted = False
     try:
         outcome = activity_ingestion_migration.reprocess_activity(activity_id, storage)
     except Exception as err:
-        if _is_outage(err):
+        if _is_retried(err, activity_id, state):
             raise
         logger.error(
             "Could not reprocess an activity; it keeps its values and is not retried",
@@ -129,7 +231,7 @@ def _settle(activity_id: uuid.UUID, storage: platform_providers.StorageProvider)
         try:
             converted = activity_ingestion_migration.convert_legacy_streams(activity_id)
         except Exception as err:
-            if _is_outage(err):
+            if _is_retried(err, activity_id, state):
                 raise
             logger.error(
                 "Could not convert the streams of an activity; they are kept and not retried",
@@ -140,6 +242,7 @@ def _settle(activity_id: uuid.UUID, storage: platform_providers.StorageProvider)
     # Stamped whatever the outcome, so an activity is never listed again and the walk always ends; a no-op on one
     # the reprocess already stamped.
     activity_ingestion_migration.mark_reprocess_visited(activity_id)
+    _forget_busy_failures(activity_id, state)
     return _Settled(reprocessed, converted, failed)
 
 
@@ -149,7 +252,9 @@ def _mark_executed() -> None:
         migrations_service.mark_executed(MIGRATION_ID, db)
 
 
-def run_batch(storage: platform_providers.StorageProvider, time_budget: float | None) -> bool:
+def run_batch(
+    storage: platform_providers.StorageProvider, state: platform_providers.StateProvider, time_budget: float | None
+) -> bool:
     """Reprocess the activities below the current analysis version, and complete the migration when none are left.
 
     Lists the next ids and settles them one by one until none are left or the time budget is spent. At least one
@@ -158,6 +263,7 @@ def run_batch(storage: platform_providers.StorageProvider, time_budget: float | 
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
+        state: The platform state provider the busy failures of an activity are counted in.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
@@ -165,7 +271,7 @@ def run_batch(storage: platform_providers.StorageProvider, time_budget: float | 
         executed.
 
     Raises:
-        Exception: An outage of storage, the database or a service; the activity it hit is left unstamped.
+        Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
     """
     deadline = None if time_budget is None else time.monotonic() + time_budget
     reprocessed = skipped = converted = failed = 0
@@ -186,7 +292,7 @@ def run_batch(storage: platform_providers.StorageProvider, time_budget: float | 
                 )
             return False
         for activity_id in activity_ids:
-            settled = _settle(activity_id, storage)
+            settled = _settle(activity_id, storage, state)
             reprocessed += settled.reprocessed
             skipped += not settled.reprocessed
             converted += settled.converted
@@ -200,12 +306,16 @@ def run_batch(storage: platform_providers.StorageProvider, time_budget: float | 
 
 
 def run_pass(
-    storage: platform_providers.StorageProvider, lock: platform_providers.LockProvider, time_budget: float | None
+    storage: platform_providers.StorageProvider,
+    state: platform_providers.StateProvider,
+    lock: platform_providers.LockProvider,
+    time_budget: float | None,
 ) -> bool:
     """Run :func:`run_batch` while holding the job's lock; a pass that finds it held does nothing.
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
+        state: The platform state provider the busy failures of an activity are counted in.
         lock: The coordination lock provider.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
@@ -217,34 +327,74 @@ def run_pass(
         if not acquired:
             logger.debug("Activity reprocess: another pass holds the lock")
             return False
-        return run_batch(storage, time_budget)
+        return run_batch(storage, state, time_budget)
 
 
-def _is_pending(db: Session) -> bool:
-    """Return whether the migration has not been marked executed.
+def _is_due() -> bool:
+    """Return whether the walk has work: an activity below the current version, or the migration not yet executed.
 
-    Args:
-        db: Database session.
+    The first is an indexed query on ``(analysis_version, id)`` that reads one row. The second lets the walk mark the
+    migration executed on an install with nothing to reprocess.
 
     Returns:
-        True while its ``migrations`` row is pending.
+        True when a pass is to be requested.
     """
-    return any(migration.id == MIGRATION_ID for migration in migrations_crud.get_migrations_not_executed(db))
+    if activity_ingestion_migration.list_activities_to_reprocess(1):
+        return True
+    with core_database.SessionLocal() as db:
+        return any(migration.id == MIGRATION_ID for migration in migrations_crud.get_migrations_not_executed(db))
+
+
+def _run_pool_pass(
+    storage: platform_providers.StorageProvider,
+    state: platform_providers.StateProvider,
+    lock: platform_providers.LockProvider,
+) -> None:
+    """Run one bounded pass on the pool, and queue the next while activities are left and the pool runs.
+
+    An outage or a busy dependency ends the run with a warning; the hourly request starts it again.
+
+    Args:
+        storage: The blob-storage provider the activities' files are retained in.
+        state: The platform state provider the busy failures of an activity are counted in.
+        lock: The coordination lock provider.
+
+    Raises:
+        Exception: Anything that is neither an outage nor a busy dependency, which the pool logs.
+    """
+    try:
+        remaining = run_pass(storage, state, lock, core_job_queues.durable_pass_seconds())
+    except Exception as err:
+        if not _is_outage(err):
+            raise
+        logger.warning(
+            "Activity reprocess stopped by an unavailable or busy dependency; the hourly request resumes it",
+            exc_info=err,
+        )
+        return
+    if not remaining:
+        return
+    try:
+        if _pool.submit_if_running(_run_pool_pass, storage, state, lock) is None:
+            logger.debug("Activity reprocess: the pool is shutting down, so no next pass is queued")
+    except core_local_pool.PoolFullError:
+        logger.debug("Activity reprocess: a pass is already queued")
 
 
 def request_reprocess() -> None:
-    """Ask for the reprocess to run while the migration is pending, without running any of it here.
+    """Ask for the reprocess to run while it has work, without running any of it here.
 
-    A startup task, so it must return at once. With durable jobs it publishes one request named after the hour it
-    is made in, so every replica starting within the hour queues a single pass between them. Without them it hands
-    the walk to the module's pool; a walk already queued or running there makes the request redundant.
+    A startup task and an hourly scheduled job, so it must return at once. With durable jobs it publishes one request
+    named after the hour it is made in, so every replica starting within the hour and the hourly tick queue a single
+    pass between them, and a request lost or dead-lettered is replaced the next hour. Without them it hands a pass to
+    the module's pool; a pass already queued there makes the request redundant.
     """
+    if not _is_due():
+        logger.debug("Activity reprocess: no activity is below the current analysis version")
+        return
     platform = platform_runtime.get_active_platform()
-    with core_database.SessionLocal() as db:
-        if not _is_pending(db):
-            logger.debug("Activity reprocess: the migration is already executed")
-            return
-        if core_config.settings.JOBS_ENABLED:
+    if core_config.settings.JOBS_ENABLED:
+        with core_database.SessionLocal() as db:
             payload = migrations_events.ActivityReprocessRequestedPayload()
             platform_publisher.publish_committing(
                 migrations_events.ACTIVITY_REPROCESS_REQUESTED,
@@ -258,27 +408,55 @@ def request_reprocess() -> None:
                     f"{platform.clock.now().astimezone(UTC):%Y%m%d%H}"
                 ),
             )
-            return
+        return
     try:
-        _pool.submit(run_pass, platform.storage, platform.lock, None)
+        _pool.submit(_run_pool_pass, platform.storage, platform.state, platform.lock)
     except core_local_pool.PoolFullError:
-        logger.debug("Activity reprocess: a walk is already queued or running")
+        logger.debug("Activity reprocess: a pass is already queued")
+
+
+def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
+    """Return the hourly request, the net for a pass lost, dead-lettered or stopped and for an activity stored later.
+
+    Returns:
+        The jobs to schedule.
+    """
+    return (
+        core_scheduler.ScheduledJob(
+            request_reprocess,
+            60,
+            "request the activity reprocess while activities are below the current analysis version",
+            lock_name=REQUEST_LOCK_NAME,
+        ),
+    )
 
 
 def handle_reprocess_requested(event: Event) -> None:
     """Durable handler: run one bounded pass of the reprocess; an exception makes the worker retry it.
 
-    A pass that spends its budget with activities left ends with ``ContinueJob``, so the same job walks the rest.
+    A pass that spends its budget with activities left ends with ``ContinueJob``, so the same job walks the rest. A
+    busy dependency defers the job without spending an attempt; storage or the database out of reach propagates, and
+    the worker defers the job for as long as the outage lasts.
 
     Args:
         event: The ``migrations.activity_reprocess_requested`` event.
 
     Raises:
         ContinueJob: When activities may be left.
+        DeferJob: When a busy dependency stopped the pass.
     """
     platform_event_versioning.parse_payload(migrations_events.ActivityReprocessRequestedPayload, event)
     platform = platform_runtime.get_active_platform()
-    if run_pass(platform.storage, platform.lock, core_job_queues.durable_pass_seconds()):
+    try:
+        remaining = run_pass(platform.storage, platform.state, platform.lock, core_job_queues.durable_pass_seconds())
+    except Exception as err:
+        if not _is_busy(err):
+            raise
+        raise DeferJob(
+            platform.clock.now() + timedelta(seconds=_BUSY_RETRY_SECONDS),
+            reason=f"activity reprocess stopped by a busy dependency: {type(err).__name__}",
+        ) from err
+    if remaining:
         raise ContinueJob(reason="activity reprocess pass finished with activities left")
 
 
@@ -301,8 +479,8 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         REPROCESS_SUBSCRIBER_ID,
         None,
         exempt_reason=(
-            "Every API start requests the reprocess again until its migration is marked executed, so a lost or "
-            "dead-lettered request is replaced at the next start."
+            "Every API start and an hourly scheduled job request the reprocess again while any activity is below the "
+            "current analysis version, so a lost or dead-lettered request is replaced within the hour."
         ),
     ),
 )

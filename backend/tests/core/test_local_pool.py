@@ -92,6 +92,35 @@ def test_starts_again_after_a_shutdown(pool):
     assert pool.submit(lambda: "restarted").result(timeout=5) == "restarted"
 
 
+def test_submit_if_running_runs_a_follow_up_on_the_running_threads(pool):
+    first = pool.submit(lambda: pool.submit_if_running(lambda: "follow-up"))
+
+    follow_up = first.result(timeout=5)
+
+    assert follow_up is not None
+    assert follow_up.result(timeout=5) == "follow-up"
+
+
+def test_submit_if_running_neither_runs_nor_starts_the_threads_after_a_shutdown(pool):
+    pool.submit(lambda: None).result(timeout=5)
+    pool.shutdown(wait=True)
+
+    assert pool.submit_if_running(lambda: "late") is None
+    assert pool.has_capacity()
+    assert pool._executor is None
+
+
+def test_submit_if_running_refuses_a_full_pool(pool):
+    started, release = threading.Event(), threading.Event()
+    pool.submit(_blocked_job(started, release))
+    started.wait(timeout=5)
+    pool.submit(lambda: None)
+
+    with pytest.raises(core_local_pool.PoolFullError):
+        pool.submit_if_running(lambda: None)
+    release.set()
+
+
 def test_jobs_run_under_the_submitters_context(pool):
     var = contextvars.ContextVar("request_id", default="none")
     var.set("req-1")

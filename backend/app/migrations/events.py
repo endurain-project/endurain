@@ -5,7 +5,8 @@ from typing import ClassVar
 from jasil.event_versioning import VersionedPayload
 from pydantic import ConfigDict
 
-# Published at every API start while the activity reprocess is pending, to queue one pass of it for a worker.
+# Published at every API start and every hour while activities are below the current analysis version, to queue one
+# pass of the reprocess for a worker.
 ACTIVITY_REPROCESS_REQUESTED = "migrations.activity_reprocess_requested"
 
 
