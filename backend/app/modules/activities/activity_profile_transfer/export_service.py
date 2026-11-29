@@ -316,6 +316,8 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
         batch = activity_ids[start : start + ctx.batch_size]
         file_ids = activity_integration.get_file_ids(batch, ctx.db)
         refs = activity_file_storage_integration.resolve_refs(list(set(file_ids.values())), ctx.db)
+        # End the read transaction: the storage reads below must not hold a connection.
+        ctx.db.rollback()
         for activity_id in batch:
             ref = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
             try:

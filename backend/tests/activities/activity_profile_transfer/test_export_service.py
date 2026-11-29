@@ -139,6 +139,26 @@ class TestFilesAndMedia:
         assert exported.counts["activity_files"] == 1
         assert exported.counts["media"] == 1
 
+    def test_no_transaction_stays_open_while_the_files_and_media_are_read(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            activity = make_activity(db, owner.id)
+            retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
+            media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        open_during_io: list[str] = []
+
+        class Watching(support.UnavailableStorage):
+            def get(self, area: str, key: str) -> bytes | None:
+                if db.in_transaction():
+                    open_during_io.append(key)
+                return super().get(area, key)
+
+        exported = support.export_activities(db, owner.id, Watching(storage), batch_size=2)
+
+        assert exported.counts["activity_files"] == 3
+        assert exported.counts["media"] == 3
+        assert open_during_io == []
+
     def test_an_activity_without_a_file_or_media_adds_nothing(self, db: Session, storage) -> None:
         owner = make_user(db)
         make_activity(db, owner.id)

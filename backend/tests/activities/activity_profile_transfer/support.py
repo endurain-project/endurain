@@ -113,6 +113,7 @@ def export_activities(
         )
         after_commit = export_service.export_profile(ctx)
         if run_after_commit and after_commit is not None:
+            db.commit()
             after_commit()
     with zipfile.ZipFile(io.BytesIO(buffer.getvalue())) as written:
         entries = {name: written.read(name) for name in written.namelist()}
