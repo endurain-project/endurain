@@ -170,3 +170,27 @@ class TestResolveMaxHeartRate:
         assert hr_zones.resolve_max_heart_rate(None, birthdate, None) == hr_zones.resolve_max_heart_rate(
             None, birthdate, core_config.settings.TZ
         )
+
+
+class TestZoneBounds:
+    @pytest.mark.parametrize(
+        ("max_heart_rate", "labels"),
+        [
+            (170, ["< 102", "102 - 118", "119 - 135", "136 - 152", ">= 153"]),
+            (180, ["< 108", "108 - 125", "126 - 143", "144 - 161", ">= 162"]),
+        ],
+    )
+    def test_the_labels_are_the_exact_whole_number_bounds(self, max_heart_rate, labels):
+        result = _zones(_EVEN, max_heart_rate)
+
+        assert [result[f"zone_{n}"]["hr"] for n in range(1, 6)] == labels
+
+    @pytest.mark.parametrize("max_heart_rate", [170, 175, 180])
+    def test_the_label_and_the_classification_agree_on_every_heart_rate(self, max_heart_rate):
+        for hr in range(60, 200):
+            result = _zones(_series((0, hr), (1, hr), (2, hr)), max_heart_rate)
+            (zone,) = [n for n in range(1, 6) if result[f"zone_{n}"]["time_seconds"]]
+            label = result[f"zone_{zone}"]["hr"]
+            first = int(label.removeprefix(">= ").split(" - ")[0]) if zone > 1 else 0
+            last = int(label.split(" - ")[1]) if " - " in label else (hr if zone == 5 else int(label[2:]) - 1)
+            assert first <= hr <= last, (max_heart_rate, hr, label)
