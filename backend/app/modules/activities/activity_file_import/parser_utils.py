@@ -33,7 +33,7 @@ def _parse_utc(time_str: str) -> datetime:
     return datetime.strptime(time_str, _DT_FMT).replace(tzinfo=UTC)
 
 
-class _TimedStream:
+class TimedStream:
     """A waypoint stream with its timestamps parsed once, for repeated time-window lookups.
 
     Attributes:
@@ -50,21 +50,22 @@ class _TimedStream:
         self._times = [_parse_utc(wp["time"]) for wp in waypoints]
         self._ordered = all(a <= b for a, b in itertools.pairwise(self._times))
 
-    def sum_between(self, start_time: str, end_time: str, keys: Sequence[str]) -> tuple[float, ...] | None:
-        """Sum the named values of the waypoints whose time falls in (start_time, end_time].
+    def sum_between(self, start: datetime, end: datetime, keys: Sequence[str]) -> tuple[float, ...] | None:
+        """Sum the named values of the waypoints whose time falls in (start, end].
 
         The lower bound is exclusive, so a sample on the boundary between two laps belongs to the earlier lap only and
-        laps that follow one another partition the stream.
+        laps that follow one another partition the stream. The bounds are cut to the whole second, as the waypoints'
+        times are.
 
         Args:
-            start_time: ISO 8601 exclusive lower bound.
-            end_time: ISO 8601 inclusive upper bound.
+            start: Exclusive lower bound, timezone-aware.
+            end: Inclusive upper bound, timezone-aware.
             keys: The waypoint keys to sum.
 
         Returns:
             One sum per key; ``None`` when no sample falls in the window.
         """
-        start_dt, end_dt = _parse_utc(start_time), _parse_utc(end_time)
+        start_dt, end_dt = core_timezone.to_utc_second(start), core_timezone.to_utc_second(end)
         if self._ordered:
             indices: Iterable[int] = range(
                 bisect.bisect_right(self._times, start_dt), bisect.bisect_right(self._times, end_dt)
@@ -114,23 +115,21 @@ def elevation_step_waypoints(ele_waypoints: Sequence[Mapping[str, Any]]) -> list
     ]
 
 
-def sum_lap_elevation(
-    step_waypoints: Sequence[Mapping[str, Any]], start_time: str, end_time: str
-) -> tuple[float, float] | None:
+def sum_lap_elevation(steps: TimedStream, start: datetime, end: datetime) -> tuple[float, float] | None:
     """Return a lap's gain and loss from the activity's per-sample counts.
 
-    The lap holds the samples in (``start_time``, ``end_time``]: a sample on the boundary between two laps counts
-    in the earlier one, so laps that follow one another add up to the activity's gain and loss.
+    The lap holds the samples in (``start``, ``end``]: a sample on the boundary between two laps counts in the
+    earlier one, so laps that follow one another add up to the activity's gain and loss.
 
     Args:
-        step_waypoints: The stream from ``elevation_step_waypoints``.
-        start_time: ISO 8601 lap start (exclusive).
-        end_time: ISO 8601 lap end (inclusive).
+        steps: The stream from ``elevation_step_waypoints``, with its timestamps parsed once for every lap.
+        start: The lap's start (exclusive), timezone-aware.
+        end: The lap's end (inclusive), timezone-aware.
 
     Returns:
         The lap's (gain_m, loss_m); ``None`` when no sample falls within the lap.
     """
-    sums = _TimedStream(step_waypoints).sum_between(start_time, end_time, ("gain", "loss"))
+    sums = steps.sum_between(start, end, ("gain", "loss"))
     return None if sums is None else (sums[0], sums[1])
 
 

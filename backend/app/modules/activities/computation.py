@@ -59,34 +59,66 @@ MOVING_STEP_SECONDS = 1.0
 MAX_SPEED_WINDOW_SECONDS = 5.0
 
 
-def calculate_step_speed(
-    prev_time: datetime | None,
-    waypoint_time: datetime,
-    latitude: float,
-    longitude: float,
-    prev_latitude: float | None,
-    prev_longitude: float | None,
-) -> float:
-    """Compute the m/s speed between two positions over the real time step between them.
+def step_distance(prev_latitude: float, prev_longitude: float, latitude: float, longitude: float) -> float:
+    """Return the geodesic distance in metres between two positions.
+
+    Args:
+        prev_latitude: First latitude (decimal degrees).
+        prev_longitude: First longitude (decimal degrees).
+        latitude: Second latitude (decimal degrees).
+        longitude: Second longitude (decimal degrees).
+
+    Returns:
+        The geodesic distance.
+    """
+    return geodesic((prev_latitude, prev_longitude), (latitude, longitude)).meters
+
+
+def step_distances(
+    lats: Sequence[float | None], lons: Sequence[float | None], run_starts: Collection[int]
+) -> list[float]:
+    """Return the geodesic distance in metres from the previous positioned sample of the run, for every sample.
+
+    Each step is measured once here, for the speed, the moving distance and the automatic laps to share.
+
+    Args:
+        lats: Latitude of each sample, ``None`` where it has no position.
+        lons: Longitude of each sample, ``None`` where it has no position.
+        run_starts: The sample indexes that start a new run of recording, after a pause or a gap.
+
+    Returns:
+        One distance per sample: 0 for a sample without a position and for the first positioned sample of a run.
+    """
+    distances = [0.0] * len(lats)
+    previous: tuple[float, float] | None = None
+    for row, (lat, lon) in enumerate(zip(lats, lons, strict=True)):
+        if row in run_starts:
+            previous = None
+        if lat is None or lon is None:
+            continue
+        if previous is not None:
+            distances[row] = step_distance(*previous, lat, lon)
+        previous = (lat, lon)
+    return distances
+
+
+def calculate_step_speed(prev_time: datetime | None, waypoint_time: datetime, distance: float) -> float:
+    """Compute the m/s speed over the real time step between two positions.
 
     Args:
         prev_time: Previous position timestamp; ``None`` returns 0.
         waypoint_time: Current position timestamp.
-        latitude: Current latitude (decimal degrees).
-        longitude: Current longitude (decimal degrees).
-        prev_latitude: Previous latitude (decimal degrees).
-        prev_longitude: Previous longitude (decimal degrees).
+        distance: The geodesic distance in metres between the two positions.
 
     Returns:
-        The distance over the elapsed seconds, sub-second steps included; 0 when the clock does not advance or a
-        previous position is missing.
+        The distance over the elapsed seconds, sub-second steps included; 0 when the clock does not advance or there
+        is no previous position.
     """
-    if prev_time is None or prev_latitude is None or prev_longitude is None:
+    if prev_time is None:
         return 0
     seconds = (waypoint_time - prev_time).total_seconds()
     if seconds <= 0:
         return 0
-    distance = geodesic((prev_latitude, prev_longitude), (latitude, longitude)).meters
     return distance / seconds
 
 
@@ -329,10 +361,12 @@ def displacement_speeds(
     lons: Sequence[float | None],
     run_starts: Collection[int],
 ) -> list[float | None]:
-    """Return each sample's speed over a centred ``MOVING_WINDOW_SECONDS`` window of its run.
+    """Return each sample's speed over a ``MOVING_WINDOW_SECONDS`` window inside its run.
 
-    The speed is the straight-line distance between the first and the last positioned sample of the window over the
-    time between them. GPS jitter around a place where the athlete stands makes every step look fast but covers no
+    The window is centred on the sample where it fits; near either end of the run it is shifted inward, so it starts at
+    the run's first sample or ends at its last, and only a run shorter than the window uses the whole run. The speed
+    is the straight-line distance between the first and the last positioned sample of the window over the time
+    between them. GPS jitter around a place where the athlete stands makes every step look fast but covers no
     distance over the window, so this, not the step speed, tells standing from moving. The window never crosses into
     another run, so a pause does not stretch it.
 
@@ -350,10 +384,15 @@ def displacement_speeds(
     for first, last in pairwise(bounds):
         rows = [row for row in range(first, last) if lats[row] is not None and lons[row] is not None]
         run_times = [times[row] for row in rows]
+        if not rows:
+            continue
         half = MOVING_WINDOW_SECONDS / 2
+        run_start, run_end = run_times[0], run_times[-1]
         for row, time in zip(rows, run_times, strict=True):
-            start = rows[bisect.bisect_left(run_times, time - half)]
-            end = rows[bisect.bisect_right(run_times, time + half) - 1]
+            low = min(max(time - half, run_start), max(run_end - MOVING_WINDOW_SECONDS, run_start))
+            high = min(low + MOVING_WINDOW_SECONDS, run_end)
+            start = rows[bisect.bisect_left(run_times, low)]
+            end = rows[bisect.bisect_right(run_times, high) - 1]
             span = times[end] - times[start]
             if span > 0:
                 metres = great_circle((lats[start], lons[start]), (lats[end], lons[end])).meters
@@ -365,13 +404,14 @@ def moving_step_distances(
     times: Sequence[float],
     lats: Sequence[float | None],
     lons: Sequence[float | None],
+    lengths: Sequence[float],
     speeds: Sequence[float | None],
     max_gap: float,
     run_starts: Collection[int],
     *,
     min_speed: float = MOVING_SPEED_MINIMUM,
 ) -> list[float]:
-    """Return the geodesic distance in metres each sample adds as the end of a moving step.
+    """Return the geodesic distance in metres each sample adds as the end of a moving step, from the step lengths.
 
     A step runs between consecutive positioned samples of one run of recording; it counts when it is at most
     ``max_gap`` long and the speed of the sample that ends it is at least ``min_speed`` (or unknown), so the GPS
@@ -381,6 +421,7 @@ def moving_step_distances(
         times: Sample times in seconds, in recording order.
         lats: Latitude of each sample, ``None`` where it has no position.
         lons: Longitude of each sample, ``None`` where it has no position.
+        lengths: The geodesic distance each sample is from the previous positioned sample, from :func:`step_distances`.
         speeds: The speed in m/s that decides whether the step ending at each sample is moving, ``None`` if unknown.
         max_gap: The longest step in seconds that is still moving, the pause threshold.
         run_starts: The sample indexes that start a new run of recording, after a pause or a gap.
@@ -400,7 +441,7 @@ def moving_step_distances(
             step = times[row] - times[previous]
             speed = speeds[row]
             if 0 < step <= max_gap and (speed is None or speed >= min_speed):
-                distances[row] = geodesic((lats[previous], lons[previous]), (lat, lon)).meters
+                distances[row] = lengths[row]
         previous = row
     return distances
 
@@ -409,6 +450,7 @@ def moving_distance(
     times: Sequence[float],
     lats: Sequence[float | None],
     lons: Sequence[float | None],
+    lengths: Sequence[float],
     speeds: Sequence[float | None],
     max_gap: float,
     run_starts: Collection[int],
@@ -421,6 +463,7 @@ def moving_distance(
         times: Sample times in seconds, in recording order.
         lats: Latitude of each sample, ``None`` where it has no position.
         lons: Longitude of each sample, ``None`` where it has no position.
+        lengths: The geodesic distance each sample is from the previous positioned sample, from :func:`step_distances`.
         speeds: The speed in m/s that decides whether the step ending at each sample is moving, ``None`` if unknown.
         max_gap: The longest step in seconds that is still moving, the pause threshold.
         run_starts: The sample indexes that start a new run of recording, after a pause or a gap.
@@ -429,7 +472,7 @@ def moving_distance(
     Returns:
         The sum of :func:`moving_step_distances`; 0 with fewer than two positioned samples.
     """
-    return sum(moving_step_distances(times, lats, lons, speeds, max_gap, run_starts, min_speed=min_speed))
+    return sum(moving_step_distances(times, lats, lons, lengths, speeds, max_gap, run_starts, min_speed=min_speed))
 
 
 def lap_closes(step_distances: Sequence[float], lap_length: float) -> list[int]:

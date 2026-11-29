@@ -25,12 +25,20 @@ class TestLapStreamWindows:
     """Per-lap stream windows match a full scan and parse each timestamp once."""
 
     @staticmethod
-    def _times(seconds: list[int]) -> list[str]:
+    def _times(seconds: list[int]) -> list[datetime]:
         start = datetime(2025, 1, 1, tzinfo=UTC)
-        return [(start + timedelta(seconds=s)).strftime("%Y-%m-%dT%H:%M:%S") for s in seconds]
+        return [start + timedelta(seconds=s) for s in seconds]
+
+    @classmethod
+    def _stream(cls, seconds: list[int], **values) -> afi_utils.TimedStream:
+        waypoints = [
+            {"time": t.strftime("%Y-%m-%dT%H:%M:%S"), "ele": 1.0, **{k: v(i) for k, v in values.items()}}
+            for i, t in enumerate(cls._times(seconds))
+        ]
+        return afi_utils.TimedStream(waypoints)
 
     def test_a_sample_on_a_lap_boundary_belongs_to_the_earlier_lap_only(self):
-        steps = [{"time": t, "ele": 1.0, "gain": 1.0, "loss": 0.5} for t in self._times([0, 10, 20, 30])]
+        steps = self._stream([0, 10, 20, 30], gain=lambda _: 1.0, loss=lambda _: 0.5)
         start, middle, end = self._times([0, 20, 30])
 
         assert afi_utils.sum_lap_elevation(steps, start, middle) == (2.0, 1.0)
@@ -38,24 +46,30 @@ class TestLapStreamWindows:
 
     def test_laps_that_follow_one_another_add_up_to_the_stream(self):
         seconds = [0, 3, 7, 10, 12, 20, 21, 30]
-        steps = [{"time": t, "ele": 1.0, "gain": float(i), "loss": i / 2} for i, t in enumerate(self._times(seconds))]
+        steps = self._stream(seconds, gain=float, loss=lambda i: i / 2)
         cuts = self._times([0, 5, 10, 15, 30])
 
         parts = [afi_utils.sum_lap_elevation(steps, a, b) for a, b in itertools.pairwise(cuts)]
 
-        assert sum(part[0] for part in parts if part) == sum(wp["gain"] for wp in steps)
+        assert sum(part[0] for part in parts if part) == sum(range(len(seconds)))
 
     def test_a_lap_without_samples_has_no_sum(self):
-        steps = [{"time": t, "ele": 1.0, "gain": 1.0, "loss": 0.0} for t in self._times([0, 30])]
+        steps = self._stream([0, 30], gain=lambda _: 1.0, loss=lambda _: 0.0)
         start, end = self._times([10, 20])
 
         assert afi_utils.sum_lap_elevation(steps, start, end) is None
 
     def test_unordered_samples_are_summed_by_their_time(self):
-        steps = [{"time": t, "ele": 1.0, "gain": 1.0, "loss": 0.0} for t in self._times([20, 0, 10, 30])]
+        steps = self._stream([20, 0, 10, 30], gain=lambda _: 1.0, loss=lambda _: 0.0)
         start, end = self._times([0, 20])
 
         assert afi_utils.sum_lap_elevation(steps, start, end) == (2.0, 0.0)
+
+    def test_a_bound_with_a_fraction_of_a_second_is_cut_to_the_whole_second(self):
+        steps = self._stream([0, 10, 20], gain=lambda _: 1.0, loss=lambda _: 0.0)
+        start, end = self._times([0, 10])
+
+        assert afi_utils.sum_lap_elevation(steps, start, end + timedelta(milliseconds=900)) == (1.0, 0.0)
 
 
 class TestElevationWaypoints:

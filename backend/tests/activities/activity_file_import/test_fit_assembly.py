@@ -7,7 +7,9 @@ import numpy as np
 import pytest
 
 import modules.activities.activity_file_import.assembly as assembly
+import modules.activities.activity_file_import.parser_utils as parser_utils
 import modules.activities.activity_file_import.recording as recording
+import modules.activities.computation as activities_computation
 from tests.activities.activity_file_import import assembled
 from tests.activities.activity_file_import.assembled import assemble_recording, make_recording, session
 
@@ -891,6 +893,29 @@ class TestTimeWeightedAverages:
         # (0 + 200 + 200 + 200) / 4 = 150.
         assert activity.average_power == 150
 
+    def test_a_session_of_only_zero_power_stores_zero_not_missing(self):
+        rows = _rows(40, step=1, power=0)
+
+        activity = _activity(rows, summary=_summary(**_NO_DEVICE_STATS))
+
+        assert (activity.average_power, activity.max_power, activity.normalized_power) == (0, 0, 0)
+
+    def test_a_lap_of_only_zero_power_stores_zero_not_missing(self):
+        lap = recording.Lap(start_time=_START, total_elapsed_time=40.0)
+        rows = _rows(40, step=1, power=0)
+
+        payload = _assemble(rows, summary=_summary(**_NO_DEVICE_STATS), laps=(lap,))
+
+        (row,) = payload["laps"]
+        assert (row["avg_power"], row["max_power"], row["normalized_power"]) == (0, 0, 0)
+
+    def test_a_ride_spent_coasting_has_a_cadence_maximum_of_zero(self):
+        rows = _rows(5, step=1, cadence=0)
+
+        activity = _activity(rows, sport="cycling", summary=_summary(**_NO_DEVICE_STATS))
+
+        assert activity.max_cad == 0
+
     def test_a_device_power_max_is_kept_when_only_the_average_is_missing(self):
         rows = _rows(3, step=1, power=[100, 200, 300])
 
@@ -920,3 +945,177 @@ class TestTimeWeightedAverages:
         assert (row["avg_power"], row["max_power"]) == (150, 200)
         # The cadence zeros are left out of the average with their time: 90 is the only kept sample.
         assert (row["avg_cadence"], row["max_cadence"]) == (90, 90)
+
+
+class TestLapElevationCost:
+    """The timestamps are parsed once per session, however many laps it has."""
+
+    @staticmethod
+    def _parses(monkeypatch, build) -> int:
+        calls = []
+        original = parser_utils._parse_utc
+        monkeypatch.setattr(parser_utils, "_parse_utc", lambda text: calls.append(text) or original(text))
+        build()
+        return len(calls)
+
+    def test_auto_laps_do_not_reparse_the_stream_for_each_lap(self, monkeypatch):
+        altitude = [100.0 + (i % 60) for i in range(1201)]
+
+        def build(lap_km):
+            rows = _track([3.0] * 1200, altitude=altitude)
+            return lambda: assembled.assemble_recording(
+                assembled.make_recording(assembled.session(rows, summary=_NO_DEVICE_TIMES)), lap_distance_km=lap_km
+            )
+
+        few = self._parses(monkeypatch, build(1.0))
+        many = self._parses(monkeypatch, build(0.05))
+
+        assert many == few
+
+    def test_device_laps_missing_their_ascent_do_not_reparse_the_stream_for_each_lap(self, monkeypatch):
+        altitude = [100.0 + (i % 60) for i in range(1201)]
+
+        def build(count):
+            laps = tuple(
+                recording.Lap(
+                    start_time=_START + timedelta(seconds=i * (1200 // count)), total_elapsed_time=1200 // count
+                )
+                for i in range(count)
+            )
+            rows = _rows(1201, step=1, altitude=altitude)
+            return lambda: _assemble(rows, laps=laps)
+
+        few = self._parses(monkeypatch, build(4))
+        many = self._parses(monkeypatch, build(100))
+
+        assert many == few
+
+
+def _walk_stand_walk() -> list[dict]:
+    """A positions-only 1 Hz walk at 1.4 m/s, a minute standing with 2 m of GPS jitter, and a walk on."""
+    rng = np.random.default_rng(3)
+    rows, metres = [], 0.0
+    for second in range(181):
+        walking = second < 60 or second >= 120
+        if walking and second:
+            metres += 1.4
+        jitter = (0.0, 0.0) if walking else tuple(rng.uniform(-2.0, 2.0, 2))
+        rows.append(
+            {
+                "time": _START + timedelta(seconds=second),
+                "lat": jitter[0] / _METRES_PER_DEGREE,
+                "lon": 1.0 + (metres + jitter[1]) / _METRES_PER_DEGREE,
+            }
+        )
+    return rows
+
+
+class TestMaxSpeedFromPositions:
+    def test_gps_jitter_at_a_stop_does_not_set_the_activity_max_speed(self):
+        activity = _activity(_walk_stand_walk(), sport="walking", summary=_NO_DEVICE_TIMES)
+
+        assert 1.4 <= activity.max_speed <= 1.55
+
+    def test_gps_jitter_at_a_stop_does_not_set_an_automatic_lap_max_speed(self):
+        one = session(_walk_stand_walk(), sport="walking", summary=_NO_DEVICE_TIMES, start_time=_START)
+
+        (payload,) = assemble_recording(make_recording(one), timezone=_OWNER_TZ, lap_distance_km=0.05)
+
+        assert 1.4 <= max(lap["enhanced_max_speed"] or 0.0 for lap in payload["laps"]) <= 1.55
+
+    def test_a_device_recorded_speed_keeps_its_own_maximum(self):
+        rows = _track([1.4] * 120, speed=[1.4] * 60 + [3.0] * 61)
+
+        activity = _activity(rows, sport="walking", summary=_NO_DEVICE_TIMES)
+
+        assert activity.max_speed == pytest.approx(3.0)
+
+
+class TestAutomaticLapsSumToTheActivityDistance:
+    @staticmethod
+    def _laps(rows, summary=_NO_DEVICE_TIMES, lap_km=0.5):
+        one = session(rows, sport="cycling", summary=summary, start_time=_START)
+        (payload,) = assemble_recording(make_recording(one), timezone=_OWNER_TZ, lap_distance_km=lap_km)
+        return payload["activity"], payload["laps"]
+
+    def test_with_positions_only_the_laps_sum_to_the_moving_distance(self):
+        activity, laps = self._laps(_track([3.3] * 1000))
+
+        assert len(laps) > 2
+        assert sum(lap["total_distance"] for lap in laps) == pytest.approx(activity.distance, abs=0.5)
+
+    def test_with_a_device_total_and_no_distance_samples_the_laps_are_scaled_to_the_total(self):
+        activity, laps = self._laps(_track([3.3] * 1000), recording.DeviceSummary(distance=3000.0))
+
+        assert activity.distance == 3000
+        assert sum(lap["total_distance"] for lap in laps) == pytest.approx(3000.0)
+        assert all(lap["total_distance"] == pytest.approx(500.0, abs=3.0) for lap in laps[:-1])
+
+    def test_with_distance_samples_the_laps_follow_the_device_distance(self):
+        # The device odometer reads 90 % of the geodesic track.
+        metres = [i * 3.3 * 0.9 for i in range(1001)]
+        activity, laps = self._laps(_track([3.3] * 1000, distance=metres))
+
+        assert activity.distance == round(metres[-1])
+        assert sum(lap["total_distance"] for lap in laps) == pytest.approx(metres[-1])
+        assert laps[0]["total_distance"] == pytest.approx(500.0, abs=3.0)
+
+    def test_a_device_total_wins_over_the_distance_samples_and_the_laps_still_sum_to_it(self):
+        metres = [i * 3.3 * 0.9 for i in range(1001)]
+        activity, laps = self._laps(_track([3.3] * 1000, distance=metres), recording.DeviceSummary(distance=2900.0))
+
+        assert activity.distance == 2900
+        assert sum(lap["total_distance"] for lap in laps) == pytest.approx(2900.0)
+
+
+class TestAStationaryRecording:
+    @staticmethod
+    def _stationary(jitter) -> dict:
+        rows = [
+            {
+                "time": _START + timedelta(seconds=second),
+                "lat": jitter(second)[0] / _METRES_PER_DEGREE,
+                "lon": 1.0 + jitter(second)[1] / _METRES_PER_DEGREE,
+            }
+            for second in range(121)
+        ]
+        return _assemble(rows, sport="running", summary=_NO_DEVICE_TIMES)
+
+    def test_a_fix_flipping_between_two_points_stores_no_distance_and_no_max_speed(self):
+        payload = self._stationary(lambda second: (0.0, 2.0 if second % 2 else -2.0))
+
+        assert payload["activity"].distance == 0
+        assert payload["activity"].max_speed is None
+        assert payload["laps"] == []
+
+    # About 7 % of seeds drift 5 m apart within some 10 s window, which is a real 0.5 m/s displacement; these do not.
+    @pytest.mark.parametrize("seed", [1, 2, 3, 4, 6])
+    def test_random_gps_jitter_of_two_metres_stores_no_distance_and_no_max_speed(self, seed):
+        rng = np.random.default_rng(seed)
+        offsets = rng.uniform(-2.0, 2.0, (121, 2))
+
+        payload = self._stationary(lambda second: (float(offsets[second][0]), float(offsets[second][1])))
+
+        assert payload["activity"].distance == 0
+        assert payload["activity"].max_speed is None
+        assert payload["laps"] == []
+
+
+class TestGeodesicPasses:
+    """A session's step distances are measured once, whatever reads them."""
+
+    def test_each_positioned_step_is_measured_once(self, monkeypatch):
+        calls = []
+        real = activities_computation.geodesic
+
+        def counting(*args):
+            calls.append(args)
+            return real(*args)
+
+        monkeypatch.setattr(activities_computation, "geodesic", counting)
+        rows = [{"time": _START + timedelta(seconds=i), "lat": 38.0, "lon": -9.0 + i * 0.00005} for i in range(40)]
+
+        payload = _assemble(rows, sport="running")["activity"]
+
+        assert payload.distance > 0
+        assert len(calls) == 39

@@ -387,8 +387,9 @@ class TestCalculateStepSpeed:
     _START = datetime(2024, 1, 15, 8, 0, 0)
 
     def _speed(self, seconds: float, lon: float = 0.000009) -> float:
+        distance = activities_computation.step_distance(0.0, 0.0, 0.0, lon)
         return activities_computation.calculate_step_speed(
-            self._START, self._START + timedelta(seconds=seconds), 0.0, lon, 0.0, 0.0
+            self._START, self._START + timedelta(seconds=seconds), distance
         )
 
     def test_a_subsecond_step_is_not_clamped_to_one_second(self):
@@ -408,7 +409,7 @@ class TestCalculateStepSpeed:
         assert self._speed(-3.0) == 0
 
     def test_a_missing_previous_position_has_no_speed(self):
-        assert activities_computation.calculate_step_speed(None, self._START, 0.0, 0.1, None, None) == 0
+        assert activities_computation.calculate_step_speed(None, self._START, 11.0) == 0
 
 
 class TestDisplacementSpeeds:
@@ -445,6 +446,26 @@ class TestDisplacementSpeeds:
 
         assert speeds[14] < 3.0
         assert speeds[15] == pytest.approx(3.0, rel=0.05)
+
+    def test_the_window_at_either_end_of_a_run_is_shifted_inward_not_cut_short(self):
+        wobble = 4.0 / 111_319.49
+        speeds = self._speeds(range(30), [1.0 + wobble * (i % 2) for i in range(30)])
+
+        # A window cut to 5 s at the ends would span an odd number of flips and read 0.8 m/s.
+        assert max(speed for speed in speeds if speed is not None) < 0.5
+
+    def test_the_first_and_last_samples_of_a_walk_read_the_walking_speed(self):
+        step = 1.2 / 111_319.49
+        speeds = self._speeds(range(30), [1.0 + step * i for i in range(30)])
+
+        assert speeds[0] == pytest.approx(1.2, rel=0.01)
+        assert speeds[29] == pytest.approx(1.2, rel=0.01)
+
+    def test_a_run_shorter_than_the_window_uses_the_whole_run(self):
+        step = 1.2 / 111_319.49
+        speeds = self._speeds(range(6), [1.0 + step * i for i in range(6)])
+
+        assert speeds == [pytest.approx(1.2, rel=0.01)] * 6
 
 
 class TestMovingTime:
@@ -615,12 +636,13 @@ class TestMovingSteps:
         lons = [0.0, 0.0001, 0.0002, 0.0003, 0.0004]
         speeds = [None, 11.1, 11.1, 0.0, 11.1]
 
-        distances = activities_computation.moving_step_distances(times, lats, lons, speeds, 15.0, {3})
+        lengths = activities_computation.step_distances(lats, lons, {3})
+        distances = activities_computation.moving_step_distances(times, lats, lons, lengths, speeds, 15.0, {3})
         durations = activities_computation.moving_durations(times, speeds, 15.0)
 
         assert distances[3] == 0.0
         assert durations == [0.0, 1.0, 1.0, 0.0, 1.0]
-        assert sum(distances) == activities_computation.moving_distance(times, lats, lons, speeds, 15.0, {3})
+        assert sum(distances) == activities_computation.moving_distance(times, lats, lons, lengths, speeds, 15.0, {3})
         assert sum(durations) == activities_computation.moving_time(times, speeds, 15.0)
 
 

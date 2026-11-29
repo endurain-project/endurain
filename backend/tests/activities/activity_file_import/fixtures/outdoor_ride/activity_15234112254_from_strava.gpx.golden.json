@@ -942,7 +942,7 @@
           "enhanced_avg_speed": 11.831127,
           "enhanced_max_pace": 0.077311,
           "enhanced_max_speed": 12.934741,
-          "max_cadence": null,
+          "max_cadence": 0,
           "max_heart_rate": 102,
           "max_power": null,
           "normalized_power": null,
