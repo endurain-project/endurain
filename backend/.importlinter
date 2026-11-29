@@ -149,11 +149,11 @@ forbidden_modules =
     modules.activities.activity_file_import
 
 # The file parsers (activity_file_import/) are PURE: bytes -> parsed dict/Activity, with no
-# db, privacy, gear, provider, or exercise-title-crud coupling. Domain
-# resolution (default/Garmin gear, privacy defaults, exercise-title persistence)
-# lives in the sibling activity_ingestion/ enrichment seam, which legitimately
-# owns db + provider knowledge — so a parser is unit-testable with bytes alone. The parsers may still import the activities SCHEMAS (activity.schema /
-# activity_exercise_titles.schema / activity_workout_steps.schema) — data shapes, not crud.
+# db, privacy, gear, or provider coupling. Domain resolution (default/Garmin
+# gear, privacy defaults) lives in the sibling activity_ingestion/ enrichment
+# seam, which legitimately owns db + provider knowledge — so a parser is
+# unit-testable with bytes alone. The parsers may still import the activities
+# SCHEMAS (activity.schema / activity_workout_steps.schema) — data shapes, not crud.
 [importlinter:contract:activity-file-import-purity]
 name = Activity file parsers must be pure (no db / domain / provider / crud / HTTP imports)
 type = forbidden

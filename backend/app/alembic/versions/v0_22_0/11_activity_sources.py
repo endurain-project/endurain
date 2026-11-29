@@ -63,33 +63,26 @@ SELECT gen_random_uuid(), id, user_id, 'file', NULL::bigint, split_part(dedup_ke
 """
 
 
-def _from_provider_column(column: str, kind: str, precedence: int) -> str:
-    """Build the conversion of a provider id column for the activities that have no source of that kind.
-
-    Args:
-        column: The ``activities`` column holding the provider id.
-        kind: The source kind the column stands for.
-        precedence: The precedence of that kind.
-
-    Returns:
-        An ``INSERT`` statement. ``DISTINCT ON`` keeps one activity per provider id, the oldest, because activities
-        restored from an archive more than once can share an id; ``ON CONFLICT DO NOTHING`` leaves an id a key
-        conversion already stored.
-    """
-    return f"""
-INSERT INTO activity_sources ({_COLUMNS})
-SELECT DISTINCT ON (a.user_id, a.{column}, a.session_start)
-       gen_random_uuid(), a.id, a.user_id, '{kind}', a.{column}, NULL, a.session_start, {precedence}, a.created_at
+#: The conversion of a provider id column for the activities that have no source of that kind. ``DISTINCT ON`` keeps
+#: one activity per provider id, the oldest, because activities restored from an archive more than once can share an
+#: id; ``ON CONFLICT DO NOTHING`` leaves an id a key conversion already stored. The kind picks the column.
+_FROM_PROVIDER_COLUMN = """
+INSERT INTO activity_sources (id, activity_id, user_id, kind, provider_id, file_sha256, session_start, precedence,
+                              received_at)
+SELECT DISTINCT ON (a.user_id, a.provider_id, a.session_start)
+       gen_random_uuid(), a.id, a.user_id, CAST(:kind AS varchar), a.provider_id, NULL, a.session_start,
+       CAST(:precedence AS smallint), a.created_at
   FROM (
-        SELECT activities.*,
+        SELECT activities.id, activities.user_id, activities.created_at,
+               CASE WHEN :kind = 'strava' THEN strava_activity_id ELSE garminconnect_activity_id END AS provider_id,
                CASE WHEN parent_activity_id IS NOT NULL THEN date_trunc('second', start_time) END AS session_start
           FROM activities
        ) a
- WHERE a.{column} IS NOT NULL
-   AND NOT EXISTS (SELECT 1 FROM activity_sources s WHERE s.activity_id = a.id AND s.kind = '{kind}')
- ORDER BY a.user_id, a.{column}, a.session_start, a.created_at, a.id
+ WHERE a.provider_id IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM activity_sources s WHERE s.activity_id = a.id AND s.kind = :kind)
+ ORDER BY a.user_id, a.provider_id, a.session_start, a.created_at, a.id
 ON CONFLICT DO NOTHING
-"""  # noqa: S608
+"""
 
 
 def upgrade() -> None:
@@ -164,8 +157,8 @@ def upgrade() -> None:
 
     for conversion in (_FROM_STRAVA_KEY, _FROM_GARMIN_KEY, _FROM_FILE_KEY):
         op.execute(sa.text(f"INSERT INTO activity_sources ({_COLUMNS}) {conversion} ON CONFLICT DO NOTHING"))
-    op.execute(sa.text(_from_provider_column("strava_activity_id", "strava", 0)))
-    op.execute(sa.text(_from_provider_column("garminconnect_activity_id", "garmin", 2)))
+    for kind, precedence in (("strava", 0), ("garmin", 2)):
+        op.execute(sa.text(_FROM_PROVIDER_COLUMN).bindparams(kind=kind, precedence=precedence))
 
 
 def downgrade() -> None:

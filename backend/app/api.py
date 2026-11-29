@@ -476,9 +476,7 @@ router.include_router(
     tags=["websocket"],
 )
 
-# PUBLIC ROUTES (alphabetical order, except that the literal
-# ``/public/activities/exercise-titles`` must be matched before the dynamic
-# ``/public/activities/{activity_id}``, as for the authenticated routes above)
+# PUBLIC ROUTES (alphabetical order)
 router.include_router(
     activity_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/activities",

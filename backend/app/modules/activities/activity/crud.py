@@ -535,9 +535,6 @@ def sum_user_activities_per_timeframe_and_activity_types(
 ) -> activity_contracts.ActivityTotals:
     """Add up a user's own activities within a date range by types, in the database.
 
-    Matches the same activities as :func:`get_user_activities_per_timeframe_and_activity_types`
-    for an owner, without loading them.
-
     Args:
         user_id: Owner user ID.
         activity_types: Activity types to include.
@@ -571,61 +568,6 @@ def sum_user_activities_per_timeframe_and_activity_types(
         distance=float(distance),
         elevation_gain=float(elevation_gain or 0),
         elapsed_time=float(elapsed_time),
-    )
-
-
-def get_user_activities_per_timeframe_and_activity_types(
-    user_id: uuid.UUID,
-    activity_types: list[int],
-    start: datetime,
-    end: datetime,
-    db: Session,
-    *,
-    user_is_owner: bool,
-    followee_ids: Sequence[uuid.UUID] | None = None,
-    exclude_hidden: bool = False,
-) -> list[activity_schema.ActivityRead]:
-    """Get a user's activities within a date range by types.
-
-    Args:
-        user_id: Owner user ID.
-        activity_types: Activity types to include.
-        start: Inclusive start datetime.
-        end: Inclusive end datetime.
-        db: Database session.
-        user_is_owner: When False, private/hidden activities
-            are excluded.
-        followee_ids: The requester's accepted-followee user ids, resolved
-            by the caller; ``None`` for an owner-only or anonymous read.
-        exclude_hidden: When True, hidden activities are excluded
-            even for owner requests.
-
-    Returns:
-        List of activity schemas.
-    """
-    stmt = (
-        select(activity_models.Activity)
-        .where(
-            activity_models.Activity.user_id == user_id,
-            activity_models.Activity.activity_type.in_(activity_types),
-            *activity_query.local_date_range_conditions(start.date(), end.date(), end_exclusive=False),
-        )
-        .order_by(desc(activity_models.Activity.start_time))
-    )
-    if exclude_hidden:
-        stmt = stmt.where(activity_models.Activity.is_hidden.is_(False))
-    stmt = _apply_activity_visibility_filter(
-        stmt,
-        user_is_owner=user_is_owner,
-        followee_ids=followee_ids,
-    )
-    activities = db.execute(stmt).scalars().all()
-    if not activities:
-        return []
-    return activity_serializers.serialize_and_mask(
-        list(activities),
-        requester_user_id=user_id if user_is_owner else None,
-        force_non_owner=not user_is_owner,
     )
 
 

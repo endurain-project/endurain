@@ -182,21 +182,6 @@ def add_source_if_absent(
     return result.first() is not None
 
 
-def delete_for_activities(activity_ids: Sequence[uuid.UUID], db: Session) -> None:
-    """Stage the deletion of every source of the given activities.
-
-    Args:
-        activity_ids: The activities.
-        db: Database session; the caller commits.
-    """
-    if not activity_ids:
-        return
-    db.execute(
-        sa_delete(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id.in_(activity_ids))
-    )
-    db.flush()
-
-
 def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:
     """Stage the deletion of every Strava source a user has.
 
