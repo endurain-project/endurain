@@ -704,11 +704,12 @@ def apply_reprocessed_analysis(
         parsed: The activity as the analysis parsed it; its ``user_id`` must be the activity's owner.
         analysis_version: The version of the analysis that computed the values.
         expected_file_id: The file row the analysis read; the write is refused when the activity references another
-            since, which a better source recomputed it from.
+            since, or is no longer below ``analysis_version``, which a better source recomputed it from.
         db: Database session.
 
     Returns:
-        True when the owner's activity exists, still references that file and was updated, False otherwise.
+        True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
+        updated, False otherwise.
     """
     return activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
 
@@ -1012,16 +1013,18 @@ def filter_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session)
 
 
 def filter_unadopted_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
-    """Return which of the given activities still keep their file under their own id: top-level and with no file row.
+    """Return which of the given activities may still keep a file of their own under their own id.
 
-    Used by the ``processed/`` sweep to keep the file of an activity the reprocess walk has not adopted yet.
+    Used by the ``processed/`` sweep to keep the file of an activity the reprocess walk has not adopted: a top-level
+    activity's while it has no file row, and any leg's, as only the walk tells a leg's own recording from a copy of
+    its multisport activity's file.
 
     Args:
         activity_ids: The IDs to look up.
         db: Database session.
 
     Returns:
-        The subset of ``activity_ids`` that exist, are not a leg and reference no file row.
+        The subset of ``activity_ids`` that exist and are a leg or reference no file row.
     """
     return activity_crud.get_unadopted_activity_ids(activity_ids, db)
 
@@ -1052,7 +1055,9 @@ def filter_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> se
     return activity_crud.get_referenced_file_ids(file_ids, db)
 
 
-def set_file_id(activity_id: uuid.UUID, file_id: uuid.UUID, db: Session) -> bool:
+def set_file_id(
+    activity_id: uuid.UUID, file_id: uuid.UUID, db: Session, *, below_analysis_version: int | None = None
+) -> bool:
     """Stage the retained source file row an activity with no file row references.
 
     The caller commits.
@@ -1061,11 +1066,15 @@ def set_file_id(activity_id: uuid.UUID, file_id: uuid.UUID, db: Session) -> bool
         activity_id: ID of the activity.
         file_id: The retained file row.
         db: Database session.
+        below_analysis_version: When given, write only while the activity is below this analysis version: the
+            condition the reprocess's derived write holds to, which a better source that recomputed the activity
+            meanwhile no longer meets.
 
     Returns:
-        ``True`` when the activity exists with no file row and was updated, ``False`` otherwise.
+        ``True`` when the activity exists with no file row (and below ``below_analysis_version`` when given) and was
+        updated, ``False`` otherwise.
     """
-    return activity_crud.set_activity_file_id(activity_id, file_id, db)
+    return activity_crud.set_activity_file_id(activity_id, file_id, db, below_analysis_version=below_analysis_version)
 
 
 def get_readable_activity(

@@ -191,6 +191,21 @@ class TestRelease:
 
         assert file_storage.read_file(activity_id, None, storage) is None
 
+    def test_keeps_a_legacy_blob_a_file_row_names(self, storage, committed_sessions):
+        with committed_sessions() as db:
+            user = make_user(db)
+            db.commit()
+        activity_id = uuid.uuid4()
+        store_legacy_file(activity_id, b"x", storage)
+        with committed_sessions() as db:
+            staged = file_storage.stage_adoption(activity_id, user.id, "b" * 64, ".fit", 1, db)
+            file_storage.mark_attached(staged.ref.file_id, db)
+            db.commit()
+
+        file_storage.delete_legacy_activity_file(activity_id, storage)
+
+        assert file_storage.read_file(activity_id, None, storage) == (".fit", b"x")
+
 
 class TestEraseUserFiles:
     def test_removes_every_file_of_the_user_in_any_state_and_no_other(self, storage, committed_sessions):

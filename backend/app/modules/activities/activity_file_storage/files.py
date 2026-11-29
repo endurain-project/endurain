@@ -7,6 +7,7 @@ extensions, and is probed and deleted through the legacy functions below until t
 """
 
 import uuid
+from collections.abc import Collection
 
 import jasil.providers as platform_providers
 
@@ -62,6 +63,7 @@ def legacy_file_key(activity_id: uuid.UUID, extension: str) -> str:
 def delete_legacy_files(
     activity_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
+    keep: Collection[str] = (),
 ) -> None:
     """Delete the file an activity without a row has stored, whichever extension it has.
 
@@ -71,11 +73,12 @@ def delete_legacy_files(
     Args:
         activity_id: The owning activity id.
         storage: The blob-storage provider.
+        keep: Keys to leave alone: a key a file row names is that row's blob, shared with the activity that adopted it.
     """
     for extension in STORED_EXTENSIONS:
-        storage.delete(
-            activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, legacy_file_key(activity_id, extension)
-        )
+        key = legacy_file_key(activity_id, extension)
+        if key not in keep:
+            storage.delete(activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, key)
 
 
 def read_legacy_file(

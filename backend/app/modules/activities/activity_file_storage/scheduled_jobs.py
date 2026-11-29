@@ -24,7 +24,7 @@ def sweep_orphaned_activity_files() -> None:
     sweep is a database query: it deletes the files of crashed uploads and, through the recent deletion tombstones,
     of activities whose deletion event was lost, and finishes the deletions that failed. A second pass lists the
     ``processed/`` prefix, the files stored before rows existed, and deletes those no row names and whose activity is
-    gone or has a file row of its own.
+    gone or is a top-level activity with a file row of its own; a leg's is kept (see ``live_processed_keys``).
     Scheduler-invoked, with no request to carry the provider, so this entry point resolves it; the scheduler's lock
     keeps it to one replica.
     """

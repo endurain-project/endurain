@@ -114,6 +114,9 @@ def degrade(db: Session, activity_id: uuid.UUID) -> None:
 def store_as_legacy_files(db: Session, activity_ids: list[uuid.UUID], storage) -> None:
     """Move the files of activities to the layout used before file rows: one copy per activity, no row.
 
+    The activities are put below the current analysis version too, as an earlier release stored them, so the
+    reprocess walk would find them.
+
     Args:
         db: Database session; the change is committed.
         activity_ids: The activities whose retained files become legacy copies under ``processed/{activity id}``.
@@ -125,7 +128,9 @@ def store_as_legacy_files(db: Session, activity_ids: list[uuid.UUID], storage) -
         assert copy is not None
         store_legacy_file(activity_id, copy[1], storage, extension=copy[0])
     db.execute(
-        update(activity_models.Activity).where(activity_models.Activity.id.in_(activity_ids)).values(file_id=None)
+        update(activity_models.Activity)
+        .where(activity_models.Activity.id.in_(activity_ids))
+        .values(file_id=None, analysis_version=0)
     )
     db.execute(delete(file_models.ActivityFile))
     db.commit()

@@ -51,6 +51,7 @@ from tests._factories.reprocess import (
     start_ordered,
     store_as_legacy_files,
 )
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests._helpers.concurrency import Worker, wait_until_a_session_waits_for_a_lock
 
@@ -192,7 +193,20 @@ class TestAdoptingALegacyFile:
         ).one()
         assert (source.kind, source.file_sha256, source.precedence) == ("file", _sha(_RUN_BYTES), 2)
 
-    def test_a_leg_never_takes_a_file(self, db, owner, storage):
+    def test_a_leg_whose_file_is_a_copy_of_its_parents_takes_none_and_the_copy_goes(self, db, owner, storage):
+        parent = make_activity(db, owner.id)
+        leg = make_activity(db, owner.id, parent_activity_id=parent.id, start_time=DEFAULT_START.replace(day=2))
+        db.commit()
+        parent_file = retain_file(owner.id, parent.id, _RUN_BYTES, storage)
+        store_legacy_file(leg.id, _RUN_BYTES, storage)
+
+        assert migration_service.reprocess_activity(leg.id, storage) is _Outcome.NO_FILE
+
+        assert _row(db, leg.id).file_id is None
+        assert [file.id for file in _files(db)] == [parent_file]
+        assert _keys(storage, "processed/") == []
+
+    def test_a_leg_whose_file_differs_from_its_parents_takes_it_as_its_own(self, db, owner, storage):
         parent = make_activity(db, owner.id)
         leg = make_activity(db, owner.id, parent_activity_id=parent.id, start_time=DEFAULT_START.replace(day=2))
         db.commit()
@@ -200,13 +214,20 @@ class TestAdoptingALegacyFile:
 
         migration_service.reprocess_activity(leg.id, storage)
 
-        assert _row(db, leg.id).file_id is None
-        assert _files(db) == []
+        [file] = _files(db)
+        assert _row(db, leg.id).file_id == file.id
+        assert file.storage_key == f"processed/{leg.id}.fit"
 
     def test_a_second_visit_adopts_nothing_again(self, db, owner, storage, tmp_path):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
         migration_service.reprocess_activity(activity_id, storage)
         before = [(file.id, file.updated_at) for file in _files(db)]
+        db.execute(
+            update(activity_models.Activity)
+            .where(activity_models.Activity.id == activity_id)
+            .values(analysis_version=0)
+        )
+        db.commit()
 
         assert migration_service.reprocess_activity(activity_id, storage) is _Outcome.REPROCESSED
 
@@ -252,6 +273,36 @@ class TestAdoptingALegacyFile:
         with committed_sessions() as db:
             assert [file.id for file in _files(db)] == taken
             assert _row(db, activity_id).file_id == taken[0]
+
+    def test_a_better_source_that_keeps_no_file_and_lands_after_the_read_leaves_nothing_adopted(
+        self, db, owner, storage, tmp_path, monkeypatch
+    ):
+        # Retention "none": the recompute keeps no file and deletes the legacy one, so the activity references no file
+        # before and after it, and only the analysis version it stamps tells the adoption it is late.
+        activity_id = _legacy(db, owner.id, _TCX, tmp_path, storage)
+        db.execute(
+            update(activity_models.ActivitySource)
+            .where(activity_models.ActivitySource.activity_id == activity_id)
+            .values(precedence=1)
+        )
+        edit_server_settings(db, activity_file_retention="none")
+        db.commit()
+        real = reprocess_service._parse
+
+        def parse_while_a_better_source_lands(*args, **kwargs):
+            parsed = real(*args, **kwargs)
+            with core_database.SessionLocal() as session:
+                assert import_fixture(session, owner.id, RUN, tmp_path, storage) == [activity_id]
+            return parsed
+
+        monkeypatch.setattr(reprocess_service, "_parse", parse_while_a_better_source_lands)
+
+        outcome = migration_service.reprocess_activity(activity_id, storage)
+
+        assert outcome is _Outcome.NO_FILE
+        assert _row(db, activity_id).file_id is None
+        assert _files(db) == []
+        assert _keys(storage, "processed/") == []
 
 
 class TestSameBytesCollapse:
@@ -652,7 +703,7 @@ class TestTheWalkLeavesNoLegacyLayout:
     ):
         ids = self._corpus(db, owner, storage, tmp_path, monkeypatch)
 
-        assert reprocess_job.run_batch(storage, None) is False
+        assert reprocess_job.run_batch(storage, platform.state, None) is False
 
         # Storage: every activity that had a retained file references a row, and every blob under processed/ is named.
         db.expire_all()
@@ -697,9 +748,9 @@ class TestTheWalkLeavesNoLegacyLayout:
 
         real_delete = file_storage_files.delete_legacy_files
 
-        def checked_delete(activity_id, provider):
+        def checked_delete(activity_id, provider, *rest):
             deleted_nothing((activity_id,), None)
-            return real_delete(activity_id, provider)
+            return real_delete(activity_id, provider, *rest)
 
         monkeypatch.setattr(file_storage_files, "delete_legacy_files", checked_delete)
 

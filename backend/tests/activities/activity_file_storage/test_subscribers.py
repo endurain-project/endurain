@@ -170,6 +170,26 @@ class TestOnADurableWorker:
         assert file_storage.read_file(gone, None, storage) is None
         assert file_storage.read_file(kept, None, storage) is not None
 
+    def test_a_legacy_file_a_row_still_names_is_kept(self, handler, storage, committed_sessions, user):
+        with committed_sessions() as db:
+            holder = make_activity(db, user.id)
+            db.commit()
+        gone = uuid.uuid4()
+        store_legacy_file(gone, fit_file(), storage)
+        with committed_sessions() as db:
+            staged = file_storage.stage_adoption(gone, user.id, "a" * 64, ".fit", 1, db)
+            db.execute(
+                text("UPDATE activities SET file_id = :file WHERE id = :id"),
+                {"file": staged.ref.file_id, "id": holder.id},
+            )
+            file_storage.mark_attached(staged.ref.file_id, db)
+            db.commit()
+
+        handler(_deleted_event(gone))
+
+        assert storage.get(_AREA, f"processed/{gone}.fit") is not None
+        assert _state_of(committed_sessions, staged.ref.file_id) == _State.ATTACHED
+
     def test_an_activity_that_never_had_a_file_is_not_an_error(self, handler):
         handler(_deleted_event(uuid.uuid4()))
 

@@ -345,6 +345,34 @@ class TestDeleteNamesTheRetainedFile:
         assert tombstoned == files
 
 
+class TestDerivedValues:
+    def test_a_walk_write_is_refused_for_an_activity_a_recompute_already_brought_to_the_current_version(
+        self, db, owner
+    ):
+        activity = make_activity_at(db, owner.id, _NOW)
+        db.execute(
+            update(activity_models.Activity)
+            .where(activity_models.Activity.id == activity.id)
+            .values(analysis_version=5, distance=424242)
+        )
+        db.flush()
+        parsed = _core(owner.id, distance=1)
+
+        refused = activity_crud.update_derived_values(activity.id, parsed, 5, None, db)
+
+        assert refused is False
+        assert _stored(db, activity.id).distance == 424242
+
+    def test_a_walk_write_holds_for_an_activity_still_below_the_version(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW)
+        parsed = _core(owner.id, distance=1)
+
+        written = activity_crud.update_derived_values(activity.id, parsed, 5, None, db)
+
+        assert written is True
+        assert _stored(db, activity.id).analysis_version == 5
+
+
 class TestBulkWrites:
     def test_a_visibility_batch_changes_only_the_activities_that_differ_and_moves_their_version(self, db, owner, other):
         public = make_activity_at(db, owner.id, _NOW, visibility=activity_constants.ActivityVisibility.PUBLIC)

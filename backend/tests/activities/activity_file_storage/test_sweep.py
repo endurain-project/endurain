@@ -5,10 +5,12 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
+import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import delete, select, text
 
+import migrations.activity_reprocess as reprocess_job
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
@@ -17,6 +19,8 @@ import modules.activities.activity_file_storage.integration_service as file_stor
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_file_storage.scheduled_jobs as file_jobs
 import modules.activities.activity_file_storage.service as file_storage_service
+import modules.activities.activity_ingestion.migration_service as ingestion_migration
+import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity, make_activity_at
 from tests._factories.ingestion import age_stored_objects, retain_file, store_legacy_file
 from tests._factories.users import make_user
@@ -301,20 +305,42 @@ class TestAdoptedLegacyFiles:
         assert storage.get(AREA, ref.storage_key) == data
         assert file_storage.read_file(sharer, ref, storage) == (".fit", data)
 
-    def test_the_stray_blob_of_a_leg_is_deleted_because_its_file_is_kept_under_its_multisport_activity(
-        self, storage, committed_sessions, user, tmp_path
+    def test_the_blob_of_a_leg_whose_visit_failed_is_kept(
+        self, storage, committed_sessions, user, tmp_path, monkeypatch
     ):
-        # A regroup that crashed after its commit leaves the leg's old copy behind; a leg never has a file of its own.
+        # The failure stamps the leg with no file row; its blob may be its own recording, so the sweep keeps it.
         with committed_sessions() as db:
             parent = make_activity(db, user.id)
             leg = make_activity(db, user.id, parent_activity_id=parent.id)
             db.commit()
-        store_legacy_file(leg.id, b"leg copy", storage)
+        store_legacy_file(leg.id, b"own recording", storage)
+
+        def broken(_activity_id, _storage):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(ingestion_migration, "reprocess_activity", broken)
+        reprocess_job.run_batch(storage, platform_runtime.get_active_platform().state, None)
+        with committed_sessions() as db:
+            row = db.get(activity_models.Activity, leg.id)
+            assert (row.analysis_version, row.file_id) == (activities_computation.ANALYSIS_VERSION, None)
         age_stored_objects(tmp_path, 2 * 3600)
 
         file_jobs.sweep_orphaned_activity_files()
 
-        assert storage.get(AREA, f"processed/{leg.id}.fit") is None
+        assert storage.get(AREA, f"processed/{leg.id}.fit") == b"own recording"
+
+    def test_the_blob_of_a_leg_the_walk_has_not_visited_is_kept(self, storage, committed_sessions, user, tmp_path):
+        # It may be the leg's own recording, which only the walk tells from a copy of the multisport file.
+        with committed_sessions() as db:
+            parent = make_activity(db, user.id)
+            leg = make_activity(db, user.id, parent_activity_id=parent.id)
+            db.commit()
+        store_legacy_file(leg.id, b"own recording", storage)
+        age_stored_objects(tmp_path, 2 * 3600)
+
+        file_jobs.sweep_orphaned_activity_files()
+
+        assert storage.get(AREA, f"processed/{leg.id}.fit") == b"own recording"
 
     def test_the_blob_of_a_standalone_activity_not_yet_adopted_is_kept(
         self, storage, committed_sessions, user, tmp_path

@@ -21,7 +21,6 @@ from jasil.subscribers import best_effort
 
 import core.logger as core_logger
 import modules.activities.activity.events as activity_events
-import modules.activities.activity_file_storage.files as activity_file_storage_files
 import modules.activities.activity_file_storage.service as activity_file_storage_service
 
 logger = core_logger.get_logger(__name__)
@@ -43,7 +42,7 @@ def cleanup_activity_file_for_event(event: Event) -> None:
     payload = platform_event_versioning.parse_payload(activity_events.ActivityDeletedPayload, event)
     storage = platform_runtime.get_active_platform().storage
     if payload.file_id is None:
-        activity_file_storage_files.delete_legacy_files(payload.activity_id, storage)
+        activity_file_storage_service.delete_legacy_files(payload.activity_id, storage)
     else:
         activity_file_storage_service.release_unreferenced(payload.file_id, storage)
     logger.debug(

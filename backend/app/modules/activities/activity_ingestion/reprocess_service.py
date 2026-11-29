@@ -1,16 +1,24 @@
 """Reprocess one stored activity in place from its retained source file.
 
 A reprocess runs the file through today's parsers and analysis again and writes the result over what an older
-analysis stored: the parser-derived columns, the streams, laps, sets and workout steps, and the file's exercise
-titles. It never creates an activity and never touches what the owner, a provider or geocoding owns, so the activity
-keeps its id, ``version`` (an open edit's ``ETag`` stays valid), media, comments and public links.
+analysis stored: the parser-derived columns, the samples, laps, sets and workout steps. It never creates an
+activity and never touches what the owner, a provider or geocoding owns, so the activity keeps its id, ``version``
+(an open edit's ``ETag`` stays valid), media, comments and public links.
 
 It publishes no event, as :func:`~modules.activities.activity.integration_service.restore_activity` does not: the
 activity is not new, so ``activity.created`` would notify the owner again, and the one derived artifact a change can
 invalidate, the map thumbnail, is cleared and left for the thumbnail backfill to render again.
 
 No database session is open while the file is read or parsed. A short session reads what the parse needs, then one
-transaction writes the activity (a multisport activity with its legs, as they were stored together) and commits.
+transaction writes the activity (a multisport activity with the legs it holds the file of, as they were stored
+together) and commits. A leg with a retained file of its own, the owner's recording of it that a regroup kept, is
+reprocessed from that file alone, and its parent's reprocess leaves it out, so which file a leg's values come from
+does not depend on which of the two the walk visits first.
+
+A leg can also keep a file under its own id from before file rows existed. One that differs from its parent's file is
+the leg's own recording, a stored activity a regroup in place made a leg: the leg adopts it as its own file row,
+whether the walk reaches the leg or its parent first. One with the same SHA-256 is a copy of the multisport file a
+regroup of legacy legs left behind: it is deleted, and the leg takes its values from the parent's file.
 """
 
 import dataclasses
@@ -68,7 +76,8 @@ class ReprocessOutcome(StrEnum):
     Attributes:
         REPROCESSED: The activity was recomputed from its file and written.
         NO_FILE: There is no activity to read or it has no retained file (a Strava API import, a manual entry, a leg
-            of a multisport activity, whose file is kept under its parent).
+            of a multisport activity whose file is kept under its parent), or the activity was deleted, recomputed
+            from a better source or reprocessed while its file was read.
         NO_SESSION: The file holds no session that starts where the activity does; nothing was written.
         FAILED: The file could not be parsed; nothing was written.
     """
@@ -86,22 +95,28 @@ class _Target:
     Attributes:
         user_id: The owner.
         start_time: When the activity starts.
-        legs: The ID and start of each leg when the activity is a multisport activity, in start order.
+        is_parent: Whether the activity is a multisport activity.
+        legs: The ID and start of each leg the parent's file is reprocessed for, in start order: every leg without a
+            retained file of its own.
         is_leg: Whether the activity is a leg of a multisport activity.
         timezone: The parser's fallback timezone: the activity's stored one, which is the owner's at import for a file
             without a zone of its own, so an owner who moved since does not shift the activity's local times; the
             owner's current one only for an activity stored without a zone.
         units: The owner's measurement units.
         file: The retained file row the activity references, ``None`` for an activity whose file has no row.
+        parent_sha256: For a leg, the SHA-256 of the file row its parent references; ``None`` for any other activity
+            and for a leg whose parent has no file row.
     """
 
     user_id: uuid.UUID
     start_time: datetime
+    is_parent: bool
     legs: tuple[tuple[uuid.UUID, datetime], ...]
     is_leg: bool
     timezone: str | None
     units: server_settings_schema.Units
     file: activity_file_storage_contracts.ActivityFileRef | None
+    parent_sha256: str | None
 
 
 def _read_target(activity_id: uuid.UUID) -> _Target | None:
@@ -120,21 +135,30 @@ def _read_target(activity_id: uuid.UUID) -> _Target | None:
         owner = users_integration.get_user(activity.user_id, db)
         if owner is None:
             return None
+        leg_ids = activity_integration.get_leg_ids_by_parent([activity_id], db).get(activity_id, [])
+        legs_with_a_file = activity_integration.get_file_ids(leg_ids, db)
         legs = []
-        for leg_id in activity_integration.get_leg_ids_by_parent([activity_id], db).get(activity_id, []):
+        for leg_id in leg_ids:
             leg = activity_integration.get_activity(leg_id, db)
-            if leg is not None:
+            if leg is not None and leg_id not in legs_with_a_file:
                 legs.append((leg_id, activity_ingestion_recompute_service.start_of(leg)))
-        file_id = activity_integration.get_file_ids([activity_id], db).get(activity_id)
-        file = activity_file_storage_integration.resolve_refs([file_id], db).get(file_id) if file_id else None
+        parent_id = activity.parent_activity_id
+        file_ids = activity_integration.get_file_ids(
+            [activity_id] if parent_id is None else [activity_id, parent_id], db
+        )
+        refs = activity_file_storage_integration.resolve_refs(list(file_ids.values()), db)
+        file = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
+        parent_file = refs.get(file_ids[parent_id]) if parent_id is not None and parent_id in file_ids else None
         return _Target(
             user_id=activity.user_id,
             start_time=activity_ingestion_recompute_service.start_of(activity),
+            is_parent=bool(leg_ids),
             legs=tuple(legs),
-            is_leg=activity.parent_activity_id is not None,
+            is_leg=parent_id is not None,
             timezone=activity.timezone or owner.timezone,
             units=server_settings_schema.Units(owner.units),
             file=file,
+            parent_sha256=parent_file.sha256 if parent_file is not None else None,
         )
 
 
@@ -166,9 +190,9 @@ def _match(
 ) -> list[tuple[uuid.UUID, activity_contracts.ParsedActivity]] | None:
     """Pair each stored activity with the parsed one it was stored from.
 
-    A multisport activity takes the file's parent and each of its legs the file's leg that starts where it does. Any
-    other activity, a leg stored on its own before groups existed included, takes the session that starts where it
-    does.
+    A multisport activity takes the file's parent and each of its legs without a file of their own the file's leg that
+    starts where it does. Any other activity, a leg stored on its own before groups existed and a leg with a file of
+    its own included, takes the session of its file that starts where it does.
 
     Args:
         activity_id: The stored activity.
@@ -179,7 +203,7 @@ def _match(
         The pairs, or ``None`` when any stored activity has no session to match.
     """
     sessions = list(parsed_file.activities)
-    if not target.legs:
+    if not target.is_parent:
         session = activity_ingestion_recompute_service.take_session(target.start_time, sessions)
         return None if session is None else [(activity_id, session)]
     if parsed_file.parent is None:
@@ -194,6 +218,7 @@ def _match(
 
 
 def _write_regrouped(
+    user_id: uuid.UUID,
     parent_id: uuid.UUID,
     parent: activity_contracts.ParsedActivity,
     work: Sequence[activity_ingestion_recompute_service.Work],
@@ -202,7 +227,11 @@ def _write_regrouped(
 ) -> uuid.UUID | None:
     """Write the new parent, its adopted legs and their reprocessed values in one transaction.
 
+    The transaction takes the owner's matching lock first, as an import does, so an import of the same file that is
+    matching commits first and its parent is seen here, or it waits and matches the regrouped one.
+
     Args:
+        user_id: The owner.
         parent_id: The ID the parent is stored under.
         parent: The parsed multisport activity, with the hash of its file as its source.
         work: The stored legs and what the file yields for each, in start order.
@@ -216,6 +245,7 @@ def _write_regrouped(
     """
     parent_components = activity_ingestion_recompute_service.components_of(parent)
     with core_database.SessionLocal() as db:
+        activity_integration.lock_user_matching(user_id, db)
         staged = activity_integration.regroup_legs(
             parent, [item.activity_id for item in work], db, activity_id=parent_id, file_id=file_id
         )
@@ -317,7 +347,8 @@ def _regroup(
     attached in the transaction that writes the group. If that stages nothing or raises, a row this call created is
     removed again. Only after the commit are the legs' copies, which the legs hold under their own IDs while their
     file has no row, deleted. A crash after staging leaves a ``pending`` row the daily sweep removes; a crash after
-    the commit leaves spare leg copies, which the sweep of the ``processed`` files removes.
+    the commit leaves spare leg copies, which the sweep of the ``processed`` files keeps, as it keeps every leg's, and
+    the release that removes that layout deletes.
 
     Args:
         activity_id: The activity being reprocessed, one of the legs.
@@ -350,7 +381,7 @@ def _regroup(
     staged_file = activity_file_storage_integration.stage_file(target.user_id, content_hash, extension, data, storage)
     try:
         written = _write_regrouped(
-            parent_id, dataclasses.replace(parent, source=source), work, staged_file.ref.file_id, source
+            target.user_id, parent_id, dataclasses.replace(parent, source=source), work, staged_file.ref.file_id, source
         )
     except BaseException:
         if staged_file.created:
@@ -385,8 +416,11 @@ def _adopt(
     One transaction under the owner's matching lock, so an import that is matching sees the activity either without
     the row or with it, never a recompute refused halfway: the row (the user's live row of the same bytes when there
     is one), the activity's reference to it, the precedence of the activity's file source from the file's format and,
-    for an activity with no source, the file's. Then, with no session open, the activity's own blob is resolved: the
-    row names it, or names the blob of the same bytes that came first and this one is deleted.
+    for an activity with no source, the file's. The reference is set only while the activity has no file row and is
+    below the current analysis version, the condition the derived write holds to: a better source that recomputed it
+    since stamped that version, and may have kept no file and deleted this one. Then, with no session open, the
+    activity's own blob is resolved: the row names it, or names the blob of the same bytes that came first and this
+    one is deleted.
 
     Args:
         activity_id: The activity.
@@ -396,7 +430,8 @@ def _adopt(
         storage: The blob-storage provider.
 
     Returns:
-        The file row the activity references now, or ``None`` when it was deleted or took a file row meanwhile.
+        The file row the activity references now, or ``None`` when it was deleted, took a file row or was recomputed
+        meanwhile, and nothing was adopted.
     """
     sha256 = hashlib.sha256(data).hexdigest()
     with core_database.SessionLocal() as db:
@@ -404,7 +439,10 @@ def _adopt(
         staged = activity_file_storage_integration.stage_adoption(
             activity_id, target.user_id, sha256, extension, len(data), db
         )
-        if not activity_integration.set_file_id(activity_id, staged.ref.file_id, db):
+        if not activity_integration.set_file_id(
+            activity_id, staged.ref.file_id, db, below_analysis_version=activities_computation.ANALYSIS_VERSION
+        ):
+            # The rollback also drops a row this adoption created.
             db.rollback()
             return None
         activity_file_storage_integration.mark_attached(staged.ref.file_id, db)
@@ -419,6 +457,37 @@ def _adopt(
         extra=core_logger.context(activity_id=activity_id, file_id=staged.ref.file_id, shared=not staged.created),
     )
     return staged.ref
+
+
+def _settle_leg_files(
+    target: _Target, parent_sha256: str, storage: platform_providers.StorageProvider
+) -> tuple[_Target, list[uuid.UUID]]:
+    """Tell the file each leg without a file row keeps under its own id, if any, as its own recording or a spare copy.
+
+    Reads the files with no session open. A file that differs from the parent's is the leg's own recording: it is
+    adopted as the leg's file row (see :func:`_adopt`), and the leg leaves the parent's reprocess, to be reprocessed
+    from that file on its own visit. A copy of the parent's file leaves the leg in, and is deleted once the parent's
+    reprocess commits.
+
+    Args:
+        target: The multisport activity.
+        parent_sha256: The SHA-256 of its file.
+        storage: The blob-storage provider.
+
+    Returns:
+        The target without the legs that keep a recording of their own, and the legs that keep a spare copy.
+    """
+    legs = []
+    spare = []
+    for leg_id, leg_start in target.legs:
+        stored_file = activity_file_storage_integration.read_file(leg_id, None, storage)
+        if stored_file is not None and hashlib.sha256(stored_file[1]).hexdigest() != parent_sha256:
+            _adopt(leg_id, target, *stored_file, storage)
+            continue
+        if stored_file is not None:
+            spare.append(leg_id)
+        legs.append((leg_id, leg_start))
+    return dataclasses.replace(target, legs=tuple(legs)), spare
 
 
 def _refused(activity_id: uuid.UUID, target: _Target, err: core_exceptions.DomainError) -> ReprocessOutcome:
@@ -447,7 +516,12 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
     under a parent, which keeps the file in a row of its own. Adoption is independent of what the file yields: a
     file that cannot be parsed, or holds no session for the activity, is adopted all the same. It commits before the
     write, which then expects the adopted row, so the write is not refused by the reference adoption just set. A leg
-    never takes a file: its parent keeps it.
+    whose file without a row is a copy of its parent's adopts nothing: the copy is deleted, as the parent keeps the
+    file. Any other such file of a leg is its own recording and is adopted, by the leg's visit or its parent's
+    (see :func:`_settle_leg_files`). A leg with a file row of its own is reprocessed from it as one session.
+
+    The write holds only while the activity is below the current analysis version and references the file that was
+    read, so a better source that recomputed it meanwhile is not overwritten.
 
     Args:
         activity_id: The activity to reprocess.
@@ -466,12 +540,23 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
         )
         return ReprocessOutcome.NO_FILE
     extension, data = stored_file
+    sha256 = hashlib.sha256(data).hexdigest()
+    if target.file is None and target.is_leg and sha256 == target.parent_sha256:
+        activity_file_storage_integration.delete_legacy_activity_file(activity_id, storage)
+        logger.debug(
+            "Deleted a leg's spare copy of its multisport activity's file",
+            extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
+        )
+        return ReprocessOutcome.NO_FILE
+    spare_legs: list[uuid.UUID] = []
+    if target.is_parent:
+        target, spare_legs = _settle_leg_files(target, sha256, storage)
 
     parsed_file = None
     refusal: core_exceptions.DomainError | None = None
     try:
         parsed_file = _parse(target, extension, data)
-        if parsed_file is not None and parsed_file.parent is not None and not target.legs and not target.is_leg:
+        if parsed_file is not None and parsed_file.parent is not None and not target.is_parent and not target.is_leg:
             regrouped = _regroup(activity_id, target, parsed_file, parsed_file.parent, extension, data, storage)
             if regrouped is not None:
                 return regrouped
@@ -479,11 +564,11 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
         refusal = err
 
     file = target.file
-    if file is None and not target.is_leg:
+    if file is None:
         file = _adopt(activity_id, target, extension, data, storage)
         if file is None:
             logger.debug(
-                "Nothing was adopted: the activity was deleted or took a file meanwhile",
+                "Nothing was adopted: the activity was deleted, took a file or was recomputed meanwhile",
                 extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
             )
             return ReprocessOutcome.NO_FILE
@@ -495,9 +580,7 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
         plan = (
             None
             if pairs is None or parsed_file is None
-            else activity_ingestion_recompute_service.plan(
-                pairs, {activity_id: file.file_id if file is not None else None}
-            )
+            else activity_ingestion_recompute_service.plan(pairs, {activity_id: file.file_id})
         )
     except core_exceptions.DomainError as err:
         return _refused(activity_id, target, err)
@@ -510,8 +593,10 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
 
     if not activity_ingestion_recompute_service.write(plan, _apply_reprocess):
         logger.debug(
-            "Nothing was reprocessed: an activity was deleted meanwhile",
+            "Nothing was reprocessed: an activity was deleted, recomputed or reprocessed meanwhile",
             extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
         )
         return ReprocessOutcome.NO_FILE
+    for leg_id in spare_legs:
+        activity_file_storage_integration.delete_legacy_activity_file(leg_id, storage)
     return ReprocessOutcome.REPROCESSED

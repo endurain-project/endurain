@@ -105,7 +105,7 @@ def settle_adopted_file(
     A row this adoption created names that blob, so there is nothing to do. A row shared with other bytes' owners
     names another blob: it is written from ``data`` when it has none (an upload that crashed before writing it), and
     the activity's own blob, which holds the same bytes, is deleted. A failure raises, and the activity, still
-    adopted, leaves its blob for the ``processed/`` sweep.
+    adopted, leaves its blob for the ``processed/`` sweep, which removes a top-level activity's.
 
     Args:
         activity_id: The adopted activity.
@@ -129,8 +129,33 @@ def settle_adopted_file(
     )
 
 
+def delete_legacy_files(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
+    """Delete the file an activity without a row stored under its own id, unless a file row names that key.
+
+    A row an adoption created for another activity's bytes can name this activity's key (``stage_adoption``), and a
+    recompute that keeps no file leaves this activity without a row while that one still holds the blob. The rows
+    are read in a short session that ends before any blob is deleted.
+
+    Args:
+        activity_id: The activity.
+        storage: The blob-storage provider.
+    """
+    keys = [
+        activity_file_storage_files.legacy_file_key(activity_id, ext)
+        for ext in activity_file_storage_files.STORED_EXTENSIONS
+    ]
+    with core_database.SessionLocal() as db:
+        named = activity_file_storage_crud.get_named_keys(keys, db)
+    activity_file_storage_files.delete_legacy_files(activity_id, storage, named)
+
+
 def live_processed_keys(keys: Sequence[str], db: Session) -> set[str]:
-    """Return which ``processed/`` keys must be kept: a row names them, or their top-level activity has no file row.
+    """Return which ``processed/`` keys must be kept: a row names them, or their activity may still adopt them.
+
+    A top-level activity with no file row may, and so may any leg: only the reprocess tells a leg's own recording,
+    which it adopts, from a spare copy of its multisport activity's file, which it deletes after the parent's write
+    commits. A leg's key is therefore never deleted here, at a cost: a spare copy whose delete a crash interrupted
+    stays until the release that removes the ``processed/`` layout clears it.
 
     A key that is not ``processed/{activity id}{extension}`` is kept, as it is not this sweep's to judge.
 
@@ -144,7 +169,6 @@ def live_processed_keys(keys: Sequence[str], db: Session) -> set[str]:
     named = activity_file_storage_crud.get_named_keys(keys, db)
     owners = {key: activity_file_storage_files.activity_id_of_processed_key(key) for key in keys if key not in named}
     owner_ids = [owner for owner in owners.values() if owner is not None]
-    # A leg's file is kept under its multisport activity, so a leg's own copy is left over from a regroup.
     unadopted = activity_integration.filter_unadopted_activity_ids(owner_ids, db)
     return named | {key for key, owner in owners.items() if owner is None or owner in unadopted}
 

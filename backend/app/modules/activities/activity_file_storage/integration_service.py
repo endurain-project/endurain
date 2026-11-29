@@ -17,7 +17,6 @@ import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
 import modules.activities.activity_file_storage.contracts as activity_file_storage_contracts
-import modules.activities.activity_file_storage.files as activity_file_storage_files
 import modules.activities.activity_file_storage.service as activity_file_storage_service
 
 
@@ -76,7 +75,8 @@ def settle_adopted_file(
 ) -> None:
     """Remove the activity's own legacy blob when its adoption shared another's row, after the commit.
 
-    Opens no session; raises on a storage failure, and the sweep of ``processed/`` removes what is left.
+    Opens no session; raises on a storage failure, and the sweep of ``processed/`` removes what is left of a
+    top-level activity's.
 
     Args:
         activity_id: The adopted activity.
@@ -182,13 +182,14 @@ def delete_legacy_activity_file(
 ) -> None:
     """Delete the file an activity without a file row stored under its own id.
 
-    Idempotent: an activity with no such file is left as it is.
+    Idempotent: an activity with no such file is left as it is, and so is a file a file row names (the blob an
+    adoption shared with another activity).
 
     Args:
         activity_id: The activity.
         storage: The blob-storage provider.
     """
-    activity_file_storage_files.delete_legacy_files(activity_id, storage)
+    activity_file_storage_service.delete_legacy_files(activity_id, storage)
 
 
 def erase_user_files(user_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
