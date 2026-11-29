@@ -30,19 +30,21 @@ import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
-#: The parent ``hide_*`` flag that withholds each served channel from a non-owner, or ``None`` for a channel no flag
-#: covers. A channel missing here is withheld, so a new channel stays owner-only until it is given a rule.
-_CHANNEL_HIDE_FLAG: dict[str, str | None] = {
-    "latitude": "hide_map",
-    "longitude": "hide_map",
-    "elevation": "hide_elevation",
-    "heart_rate": "hide_hr",
-    "power": "hide_power",
-    "cadence": "hide_cadence",
-    "speed": "hide_speed",
-    "pace": "hide_pace",
+#: The parent ``hide_*`` flags that each withhold a served channel from a non-owner; any one set withholds it. A channel
+#: no flag covers has none. A channel missing here is withheld, so a new channel stays owner-only until it is given a
+#: rule. Speed and pace each answer to both flags because pace is the inverse of speed: the one left visible would give
+#: the hidden one away.
+_CHANNEL_HIDE_FLAGS: dict[str, tuple[str, ...]] = {
+    "latitude": ("hide_map",),
+    "longitude": ("hide_map",),
+    "elevation": ("hide_elevation",),
+    "heart_rate": ("hide_hr",),
+    "power": ("hide_power",),
+    "cadence": ("hide_cadence",),
+    "speed": ("hide_speed", "hide_pace"),
+    "pace": ("hide_speed", "hide_pace"),
     # Ambient temperature is none of the data a flag covers.
-    "temperature": None,
+    "temperature": (),
 }
 
 #: Every channel the response carries: the stored ones, and pace derived from speed.
@@ -57,12 +59,11 @@ def _is_channel_hidden(activity: activity_schema.ActivityRead, channel: str) -> 
         channel: The served channel name.
 
     Returns:
-        True when the parent's hide flag for the channel is set, or when the channel has no rule.
+        True when any of the parent's hide flags for the channel is set, or when the channel has no rule.
     """
-    if channel not in _CHANNEL_HIDE_FLAG:
+    if channel not in _CHANNEL_HIDE_FLAGS:
         return True
-    flag = _CHANNEL_HIDE_FLAG[channel]
-    return flag is not None and bool(getattr(activity, flag))
+    return any(getattr(activity, flag) for flag in _CHANNEL_HIDE_FLAGS[channel])
 
 
 def _max_heart_rate_of(user_id: uuid.UUID, db: Session) -> int | None:

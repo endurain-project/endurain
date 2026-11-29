@@ -242,6 +242,25 @@ class TestOrderAndPaging:
 
         assert [item.id for item in ordered] == [unplaced.id, placed.id]
 
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_a_reader_cannot_learn_a_hidden_pace_from_the_order_when_either_speed_or_pace_is_hidden(
+        self, db, owner, flag
+    ):
+        shown = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, pace=300.0)
+        hidden = make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), visibility=_Visibility.PUBLIC, pace=900.0, **{flag: True}
+        )
+
+        as_reader = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="pace", sort_order="desc", user_is_owner=False
+        )
+        as_owner = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="pace", sort_order="desc", user_is_owner=True
+        )
+
+        assert [item.id for item in as_reader] == [shown.id, hidden.id]
+        assert [item.id for item in as_owner] == [hidden.id, shown.id]
+
     def test_a_reader_cannot_learn_a_hidden_value_from_the_order(self, db, owner):
         shown = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, elevation_gain=10)
         hidden = make_activity_at(

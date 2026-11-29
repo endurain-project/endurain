@@ -46,8 +46,8 @@ _FLAG_FIELDS = {
     "hide_hr": ["avg_heart_rate", "max_heart_rate"],
     "hide_power": ["avg_power", "max_power", "normalized_power", "total_work"],
     "hide_cadence": ["avg_cadence", "max_cadence", "avg_fractional_cadence", "max_fractional_cadence", "total_cycles"],
-    "hide_speed": ["enhanced_avg_speed", "enhanced_max_speed"],
-    "hide_pace": ["enhanced_avg_pace", "enhanced_max_pace"],
+    "hide_speed": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
+    "hide_pace": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
     "hide_elevation": ["total_ascent", "total_descent", "enhanced_min_altitude", "enhanced_max_altitude"],
 }
 

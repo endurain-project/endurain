@@ -108,10 +108,10 @@ def apply_visibility_mask(
     if schema.hide_cadence:
         schema.average_cad = None
         schema.max_cad = None
-    if schema.hide_speed:
+    if schema.hide_speed or schema.hide_pace:
+        # Pace is the inverse of speed, so the one left visible would give the hidden one away.
         schema.average_speed = None
         schema.max_speed = None
-    if schema.hide_pace:
         schema.pace = None
     if schema.hide_elevation:
         schema.elevation_gain = None

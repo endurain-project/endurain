@@ -35,8 +35,8 @@ _COVERED = [
     ("hide_hr", ("average_hr", "max_hr")),
     ("hide_power", ("average_power", "max_power", "normalized_power")),
     ("hide_cadence", ("average_cad", "max_cad")),
-    ("hide_speed", ("average_speed", "max_speed")),
-    ("hide_pace", ("pace",)),
+    ("hide_speed", ("average_speed", "max_speed", "pace")),
+    ("hide_pace", ("average_speed", "max_speed", "pace")),
     ("hide_elevation", ("elevation_gain", "elevation_loss")),
     ("hide_start_time", ("start_time", "end_time", "created_at", "updated_at")),
 ]

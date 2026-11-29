@@ -85,8 +85,8 @@ class TestAuthenticated:
             ("hide_hr", {"heart_rate"}),
             ("hide_power", {"power"}),
             ("hide_cadence", {"cadence"}),
-            ("hide_speed", {"speed"}),
-            ("hide_pace", {"pace"}),
+            ("hide_speed", {"speed", "pace"}),
+            ("hide_pace", {"speed", "pace"}),
         ],
     )
     def test_a_flag_nulls_its_channels_for_a_follower_and_leaves_the_others(self, db, owner, follower, flag, withheld):
@@ -97,12 +97,21 @@ class TestAuthenticated:
         assert _withheld(streams) == withheld
         assert streams.offsets_ms == _OFFSETS
 
-    def test_hiding_the_speed_keeps_the_pace_the_owner_did_not_hide(self, db, owner, follower):
-        activity = _shared(db, owner, hide_speed=True)
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_hiding_the_speed_or_the_pace_hides_both_because_each_gives_the_other_away(self, db, owner, follower, flag):
+        activity = _shared(db, owner, **{flag: True})
 
         streams = streams_service.get_activity_streams(activity.id, follower.id, db)
 
-        assert (streams.speed, streams.pace) == (None, _PACE)
+        assert (streams.speed, streams.pace) == (None, None)
+
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_the_owner_reads_both_whichever_of_the_speed_and_the_pace_is_hidden(self, db, owner, flag):
+        activity = _shared(db, owner, **{flag: True})
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert (streams.speed, streams.pace) == (_CHANNELS["speed"][0], _PACE)
 
     def test_a_follower_reads_every_channel_when_no_flag_is_set(self, db, owner, follower):
         activity = _shared(db, owner)
@@ -121,7 +130,7 @@ class TestAuthenticated:
         class Unflagged:
             hide_map = hide_elevation = hide_hr = hide_power = hide_cadence = hide_speed = hide_pace = False
 
-        assert set(streams_service._SERVED_CHANNELS) == set(streams_service._CHANNEL_HIDE_FLAG)
+        assert set(streams_service._SERVED_CHANNELS) == set(streams_service._CHANNEL_HIDE_FLAGS)
         assert streams_service._is_channel_hidden(Unflagged(), "unlisted")
         assert not streams_service._is_channel_hidden(Unflagged(), "temperature")
 

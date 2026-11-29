@@ -70,16 +70,17 @@ _NUMERIC_SORT_COLUMNS = {
     activity_models.Activity.average_hr,
 }
 
-# Columns whose value an owner may hide from other readers, each with the ``hide_*`` flag that hides it.
+# Columns whose value an owner may hide from other readers, each with the ``hide_*`` flags that hide it.
+# Pace answers to speed too, because the speed left visible would give it away.
 _HIDEABLE_SORT_COLUMNS = {
-    activity_models.Activity.start_time: activity_models.Activity.hide_start_time,
-    activity_models.Activity.end_time: activity_models.Activity.hide_start_time,
-    activity_models.Activity.country: activity_models.Activity.hide_location,
-    activity_models.Activity.city: activity_models.Activity.hide_location,
-    activity_models.Activity.town: activity_models.Activity.hide_location,
-    activity_models.Activity.pace: activity_models.Activity.hide_pace,
-    activity_models.Activity.elevation_gain: activity_models.Activity.hide_elevation,
-    activity_models.Activity.average_hr: activity_models.Activity.hide_hr,
+    activity_models.Activity.start_time: (activity_models.Activity.hide_start_time,),
+    activity_models.Activity.end_time: (activity_models.Activity.hide_start_time,),
+    activity_models.Activity.country: (activity_models.Activity.hide_location,),
+    activity_models.Activity.city: (activity_models.Activity.hide_location,),
+    activity_models.Activity.town: (activity_models.Activity.hide_location,),
+    activity_models.Activity.pace: (activity_models.Activity.hide_speed, activity_models.Activity.hide_pace),
+    activity_models.Activity.elevation_gain: (activity_models.Activity.hide_elevation,),
+    activity_models.Activity.average_hr: (activity_models.Activity.hide_hr,),
 }
 
 # Text columns coalesced to "" so an unset place name orders with the empty ones
@@ -112,7 +113,7 @@ def _sort_order_by(
     for column in columns:
         ordered = column
         if mask_hidden_values and column in _HIDEABLE_SORT_COLUMNS:
-            ordered = case((_HIDEABLE_SORT_COLUMNS[column].is_(True), None), else_=column)
+            ordered = case((or_(*(flag.is_(True) for flag in _HIDEABLE_SORT_COLUMNS[column])), None), else_=column)
         if column in _NUMERIC_SORT_COLUMNS:
             ordered = func.coalesce(ordered, _NULL_SORT_SENTINEL if ascending else -_NULL_SORT_SENTINEL)
         elif column in _TEXT_SORT_COLUMNS:
