@@ -33,12 +33,12 @@ def _zip(files: dict[str, object]) -> zipfile.ZipFile:
     return zipfile.ZipFile(BytesIO(buf.getvalue()))
 
 
-_OLD_GEAR = uuid.uuid4()
-_NEW_GEAR = uuid.uuid4()
-_OLD_ACT = uuid.uuid4()
-_OTHER_ACT = uuid.uuid4()
-_UNKNOWN_ACT = uuid.uuid4()
-_NEW_ACT = uuid.uuid4()
+_OLD_GEAR = uuid.UUID("6a0c1f52-8d3e-4b71-9e25-0f4a7c3b1d01")
+_NEW_GEAR = uuid.UUID("6a0c1f52-8d3e-4b71-9e25-0f4a7c3b1d02")
+_OLD_ACT = uuid.UUID("6a0c1f52-8d3e-4b71-9e25-0f4a7c3b1d03")
+_OTHER_ACT = uuid.UUID("6a0c1f52-8d3e-4b71-9e25-0f4a7c3b1d04")
+_UNKNOWN_ACT = uuid.UUID("6a0c1f52-8d3e-4b71-9e25-0f4a7c3b1d05")
+_NEW_ACT = uuid.UUID("6a0c1f52-8d3e-4b71-9e25-0f4a7c3b1d06")
 
 
 def _ctx(

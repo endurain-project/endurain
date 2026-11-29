@@ -1182,6 +1182,8 @@ class TestPublishedExampleSecrets:
 
     _SECRET_KEY = "69b85208190c96821050d4ba980a8a95d928ab7e0ebf1a40b8ef6d09fd8367d3"
     _FERNET_KEY = "7NfMMRSCWcoNDSjqBX8WoYH9nTFk1VdQOdZY13po53Y="
+    #: A valid key of the deployment's own, rotated in beside the published one.
+    _OWN_FERNET_KEY = "iET-wp1NUmXSZa-Ccj6k5Gttqr7GY5-jAKchfEsp12Y="
     _DB_PASSWORD = "aee5c0d342f5a88dfe657bff3d21ddb31643cdbedd21177e20ec8524b15e3648"
 
     @pytest.mark.parametrize(
@@ -1190,7 +1192,7 @@ class TestPublishedExampleSecrets:
             ("SECRET_KEY", _SECRET_KEY, "openssl rand -hex 32"),
             ("SECRET_KEY", f"{'x' * 32}, {_SECRET_KEY}", "openssl rand -hex 32"),
             ("FERNET_KEY", _FERNET_KEY, "openssl rand -base64 32"),
-            ("FERNET_KEY", f"{Fernet.generate_key().decode()},{_FERNET_KEY}", "openssl rand -base64 32"),
+            ("FERNET_KEY", f"{_OWN_FERNET_KEY},{_FERNET_KEY}", "openssl rand -base64 32"),
             ("DB_PASSWORD", _DB_PASSWORD, "openssl rand -hex 32"),
         ],
     )

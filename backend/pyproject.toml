@@ -79,6 +79,8 @@ test = [
     "pytest-cov>=7.1.0",
     "boto3>=1.43.126",
     "redis>=8.1.0",
+    "pytest-xdist>=3.8.0",
+    "filelock>=4.2.9",
 ]
 dev = [
     "hatch>=1.18.2",
