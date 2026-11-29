@@ -215,7 +215,6 @@ class TestParsingFiles:
         assert activity.activity.timezone == "Europe/Madrid"
         assert "latitude" in _channels(activity)
         assert len(activity.components["laps"]) == 1
-        assert parsed.components == {}
 
     def test_a_fit_file_with_two_sessions_is_two_activities_each_with_its_own_data(self, tmp_path):
         later = _T0 + timedelta(hours=1)

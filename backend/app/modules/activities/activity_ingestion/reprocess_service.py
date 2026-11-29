@@ -37,7 +37,6 @@ import modules.activities.activity_file_storage.integration_service as activity_
 import modules.activities.activity_ingestion.pipeline_service as activity_ingestion_pipeline_service
 import modules.activities.activity_ingestion.recompute_service as activity_ingestion_recompute_service
 import modules.activities.computation as activities_computation
-import modules.activities.contributors as activities_contributors
 import modules.server_settings.schema as server_settings_schema
 import modules.users.users.integration_service as users_integration
 
@@ -198,7 +197,6 @@ def _write_regrouped(
     parent_id: uuid.UUID,
     parent: activity_contracts.ParsedActivity,
     work: Sequence[activity_ingestion_recompute_service.Work],
-    file_work: Sequence[tuple[activities_contributors.FileIngestionContributor, object]],
     file_id: uuid.UUID,
     source: activity_contracts.ImportSource,
 ) -> uuid.UUID | None:
@@ -208,7 +206,6 @@ def _write_regrouped(
         parent_id: The ID the parent is stored under.
         parent: The parsed multisport activity, with the hash of its file as its source.
         work: The stored legs and what the file yields for each, in start order.
-        file_work: The file-scoped contributors with their data.
         file_id: The retained file row the parent references, attached in the same transaction.
         source: The parent's source, whose hash is the file's and whose precedence is its format's; each leg's file
             source of that file takes the precedence.
@@ -233,7 +230,7 @@ def _write_regrouped(
                 )
         for contributor, data in parent_components:
             contributor.persist(data, staged, db)
-        if not activity_ingestion_recompute_service.stage(work, file_work, _apply_reprocess, db):
+        if not activity_ingestion_recompute_service.stage(work, _apply_reprocess, db):
             db.rollback()
             return None
         db.commit()
@@ -345,9 +342,7 @@ def _regroup(
             extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
         )
         return None
-    work, file_work = activity_ingestion_recompute_service.plan(
-        list(zip(siblings, parsed_file.activities, strict=True)), parsed_file
-    )
+    work = activity_ingestion_recompute_service.plan(list(zip(siblings, parsed_file.activities, strict=True)))
     source = activity_contracts.ImportSource(
         kind="reprocess", content_hash=content_hash, precedence=activity_constants.file_source_precedence(extension)
     )
@@ -355,7 +350,7 @@ def _regroup(
     staged_file = activity_file_storage_integration.stage_file(target.user_id, content_hash, extension, data, storage)
     try:
         written = _write_regrouped(
-            parent_id, dataclasses.replace(parent, source=source), work, file_work, staged_file.ref.file_id, source
+            parent_id, dataclasses.replace(parent, source=source), work, staged_file.ref.file_id, source
         )
     except BaseException:
         if staged_file.created:
@@ -501,7 +496,7 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
             None
             if pairs is None or parsed_file is None
             else activity_ingestion_recompute_service.plan(
-                pairs, parsed_file, {activity_id: file.file_id if file is not None else None}
+                pairs, {activity_id: file.file_id if file is not None else None}
             )
         )
     except core_exceptions.DomainError as err:
@@ -513,7 +508,7 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
         )
         return ReprocessOutcome.NO_SESSION
 
-    if not activity_ingestion_recompute_service.write(*plan, _apply_reprocess):
+    if not activity_ingestion_recompute_service.write(plan, _apply_reprocess):
         logger.debug(
             "Nothing was reprocessed: an activity was deleted meanwhile",
             extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),

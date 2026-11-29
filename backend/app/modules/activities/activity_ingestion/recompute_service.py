@@ -121,40 +121,28 @@ def components_of(
 
 def plan(
     pairs: Sequence[tuple[uuid.UUID, activity_contracts.ParsedActivity]],
-    parsed_file: activity_contracts.ParsedFile,
     expected_file_ids: Mapping[uuid.UUID, uuid.UUID | None] | None = None,
-) -> tuple[list[Work], list[tuple[activities_contributors.FileIngestionContributor, object]]]:
+) -> list[Work]:
     """Resolve the contributor of every component before anything is written.
 
     Args:
         pairs: The stored activities and their parsed counterparts.
-        parsed_file: What the file yields.
         expected_file_ids: The file row each stored activity referenced when read; an activity absent has none.
 
     Returns:
-        The work per activity and the file-scoped contributors with their data.
+        The work per activity.
 
     Raises:
         ProcessingError: When a component has no registered contributor, so parsed data is never dropped silently.
     """
     expected = expected_file_ids or {}
-    work = [
+    return [
         Work(activity_id, parsed, components_of(parsed), expected.get(activity_id)) for activity_id, parsed in pairs
     ]
-    file_work = []
-    for key, data in parsed_file.components.items():
-        if data is None:
-            continue
-        file_contributor = activities_contributor_registry.get_file_ingestion_contributor(key)
-        if file_contributor is None:
-            raise core_exceptions.ProcessingError(f"No contributor stores the {key} file component")
-        file_work.append((file_contributor, data))
-    return work, file_work
 
 
 def stage(
     work: Sequence[Work],
-    file_work: Sequence[tuple[activities_contributors.FileIngestionContributor, object]],
     apply: Apply,
     db: Session,
 ) -> bool:
@@ -166,7 +154,6 @@ def stage(
 
     Args:
         work: The stored activities and what the file yields for each.
-        file_work: The file-scoped contributors with their data.
         apply: Writes one activity's new values, and says whether the activity was there to take them.
         db: Database session; the caller commits.
 
@@ -183,8 +170,6 @@ def stage(
             contributor.clear(item.activity_id, db)
         for contributor, data in item.components:
             contributor.persist(data, activity, db)
-    for file_contributor, data in file_work:
-        file_contributor.persist(data, db)
     routes_after = activity_streams_integration.get_routes_for_reprocess(activity_ids, db)
     for activity_id in activity_ids:
         if routes_before.get(activity_id) == routes_after.get(activity_id):
@@ -201,14 +186,12 @@ def stage(
 
 def write(
     work: Sequence[Work],
-    file_work: Sequence[tuple[activities_contributors.FileIngestionContributor, object]],
     apply: Apply,
 ) -> bool:
     """Write the reprocessed activities in one transaction.
 
     Args:
         work: The stored activities and what the file yields for each.
-        file_work: The file-scoped contributors with their data.
         apply: Writes one activity's new values.
 
     Returns:
@@ -216,7 +199,7 @@ def write(
         values were computed from, and nothing was written.
     """
     with core_database.SessionLocal() as db:
-        if not stage(work, file_work, apply, db):
+        if not stage(work, apply, db):
             db.rollback()
             return False
         db.commit()
@@ -306,7 +289,7 @@ def stage_recompute(
     pairs = _recompute_pairs(activity_id, parsed, parsed_file, db)
     if pairs is None:
         return False
-    work, _file_work = plan(pairs, parsed_file)
+    work = plan(pairs)
     # An activity recomputed from a source that retains no file drops the old file too: the retained file would
     # no longer be the record its values come from, and a later analysis would write them back from it.
     if not activity_integration.replace_file_id(activity_id, expected_file_id, new_file_id, db):
@@ -329,7 +312,7 @@ def stage_recompute(
             db=session,
         )
 
-    if not stage(work, [], apply, db):
+    if not stage(work, apply, db):
         raise core_exceptions.ProcessingError("Error recomputing an activity")
     activity_integration.attach_source(activity_id, user_id, source, db)
     logger.debug(

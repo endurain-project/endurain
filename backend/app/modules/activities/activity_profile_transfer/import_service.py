@@ -45,7 +45,6 @@ def restore_profile(ctx: users_profile_contracts.ProfileImportContext) -> users_
         MemoryAllocationError: If the memory limit is exceeded.
     """
     _report_zero_counts(ctx.counts)
-    _restore_global_components(ctx)
 
     ctx.check_timeout()
     activities_id_mapping = _restore_activities(ctx, ctx.ids.get(gear_constants.PROFILE_ARCHIVE_KEY, {}))
@@ -76,20 +75,6 @@ def _report_zero_counts(counts: dict[str, int]) -> None:
     counts["media"] = 0
     for contributor in activities_contributor_registry.profile_activity_contributors():
         counts[contributor.count_key] = 0
-    for global_contributor in activities_contributor_registry.profile_global_contributors():
-        counts[global_contributor.count_key] = 0
-
-
-def _restore_global_components(ctx: users_profile_contracts.ProfileImportContext) -> None:
-    """Load and restore every global activity contribution once.
-
-    Args:
-        ctx: The import context.
-    """
-    for contributor in activities_contributor_registry.profile_global_contributors():
-        records = ctx.archive.load_json(contributor.archive_path, check_memory=False)
-        ctx.counts[contributor.count_key] += contributor.restore(records, ctx.db)
-    logger.debug("Restored the global activity components", extra=core_logger.context(user_id=ctx.user_id))
 
 
 def _restore_activity_components(

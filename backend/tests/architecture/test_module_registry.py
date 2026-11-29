@@ -68,7 +68,6 @@ class TestRuntimeModuleRegistry:
             "samples",
             "workout_steps",
         }
-        assert activities_contributor_registry.file_ingestion_contributors() == ()
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
@@ -78,7 +77,6 @@ class TestRuntimeModuleRegistry:
             "media",
             "sources",
         }
-        assert activities_contributor_registry.profile_global_contributors() == ()
 
     def test_installs_the_thumbnail_url_resolver(self):
         """Without it every serialized activity silently loses its thumbnail URL.

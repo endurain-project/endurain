@@ -133,7 +133,6 @@ def _snapshot(path: Path) -> dict[str, object]:
         return {"error": type(err).__name__, "message": str(err)}
     snapshot = {
         "activities": [_activity_snapshot(parsed) for parsed in parsed_file.activities],
-        "file_components": _to_json(parsed_file.components),
     }
     if parsed_file.parent is not None:
         snapshot["parent"] = _activity_snapshot(parsed_file.parent)

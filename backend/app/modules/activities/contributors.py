@@ -55,18 +55,6 @@ class ClearActivityComponent(Protocol):
         """
 
 
-class PersistFileComponent(Protocol):
-    """Persist one file-scoped parsed component."""
-
-    def __call__(self, data: object, db: Session) -> None:
-        """Persist the file-scoped component.
-
-        Args:
-            data: The parsed component payload, which the contributor checks is the shape it stores.
-            db: Database session.
-        """
-
-
 class ExportActivityRecords(Protocol):
     """Export profile records scoped to activity identifiers."""
 
@@ -98,35 +86,6 @@ class RestoreActivityRecords(Protocol):
             records: Profile records to restore.
             original_activity_id: The activity's archive-local key (its UUID in the archive).
             new_activity: The activity the records are restored onto.
-            db: Database session.
-
-        Returns:
-            The number of records restored.
-        """
-
-
-class ExportGlobalRecords(Protocol):
-    """Export file-global profile records."""
-
-    def __call__(self, db: Session) -> Sequence[BaseModel]:
-        """Return the file-global records.
-
-        Args:
-            db: Database session.
-
-        Returns:
-            The records to export.
-        """
-
-
-class RestoreGlobalRecords(Protocol):
-    """Restore file-global profile records."""
-
-    def __call__(self, records: list[dict[str, Any]], db: Session) -> int:
-        """Restore the file-global records.
-
-        Args:
-            records: Profile records to restore.
             db: Database session.
 
         Returns:
@@ -201,14 +160,6 @@ class ActivityIngestionContributor:
 
 
 @dataclass(frozen=True, slots=True)
-class FileIngestionContributor:
-    """Package contribution for one file-scoped parsed component."""
-
-    key: str
-    persist: PersistFileComponent
-
-
-@dataclass(frozen=True, slots=True)
 class ProfileActivityContributor:
     """Package contribution for activity-scoped profile JSON records.
 
@@ -222,17 +173,6 @@ class ProfileActivityContributor:
     split: bool
     export: ExportActivityRecords | None
     restore: RestoreActivityRecords
-
-
-@dataclass(frozen=True, slots=True)
-class ProfileGlobalContributor:
-    """Package contribution for file-global profile JSON records."""
-
-    key: str
-    archive_path: str
-    count_key: str
-    export: ExportGlobalRecords
-    restore: RestoreGlobalRecords
 
 
 class StoreChildRecords[R](Protocol):

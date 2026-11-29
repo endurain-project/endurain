@@ -9,9 +9,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.contributors as activities_contributors
 
 _activity_ingestion: dict[str, activities_contributors.ActivityIngestionContributor] = {}
-_file_ingestion: dict[str, activities_contributors.FileIngestionContributor] = {}
 _profile_activity: dict[str, activities_contributors.ProfileActivityContributor] = {}
-_profile_global: dict[str, activities_contributors.ProfileGlobalContributor] = {}
 _profile_installed = False
 _thumbnail_url_resolver: activities_contributors.ThumbnailUrlResolver | None = None
 _media_resolver: activities_contributors.ActivityMediaResolver | None = None
@@ -27,15 +25,6 @@ def register_activity_ingestion(contributor: activities_contributors.ActivityIng
     _activity_ingestion[contributor.key] = contributor
 
 
-def register_file_ingestion(contributor: activities_contributors.FileIngestionContributor) -> None:
-    """Register or replace a file-ingestion contributor by key.
-
-    Args:
-        contributor: The contributor to register.
-    """
-    _file_ingestion[contributor.key] = contributor
-
-
 def register_profile_activity(contributor: activities_contributors.ProfileActivityContributor) -> None:
     """Register or replace an activity-scoped profile contributor by key.
 
@@ -43,15 +32,6 @@ def register_profile_activity(contributor: activities_contributors.ProfileActivi
         contributor: The contributor to register.
     """
     _profile_activity[contributor.key] = contributor
-
-
-def register_profile_global(contributor: activities_contributors.ProfileGlobalContributor) -> None:
-    """Register or replace a global profile contributor by key.
-
-    Args:
-        contributor: The contributor to register.
-    """
-    _profile_global[contributor.key] = contributor
 
 
 def mark_profile_installed() -> None:
@@ -83,15 +63,6 @@ def activity_ingestion_contributors() -> tuple[activities_contributors.ActivityI
     return tuple(_activity_ingestion.values())
 
 
-def file_ingestion_contributors() -> tuple[activities_contributors.FileIngestionContributor, ...]:
-    """Return file-ingestion contributors in registration order.
-
-    Returns:
-        File-ingestion contributors in registration order.
-    """
-    return tuple(_file_ingestion.values())
-
-
 def profile_activity_contributors() -> tuple[activities_contributors.ProfileActivityContributor, ...]:
     """Return activity-scoped profile contributors in registration order.
 
@@ -103,19 +74,6 @@ def profile_activity_contributors() -> tuple[activities_contributors.ProfileActi
     """
     _require_profile_installed()
     return tuple(_profile_activity.values())
-
-
-def profile_global_contributors() -> tuple[activities_contributors.ProfileGlobalContributor, ...]:
-    """Return global profile contributors in registration order.
-
-    Returns:
-        Global profile contributors in registration order.
-
-    Raises:
-        RuntimeError: If composition has not installed them.
-    """
-    _require_profile_installed()
-    return tuple(_profile_global.values())
 
 
 def get_activity_ingestion_contributor(
@@ -130,18 +88,6 @@ def get_activity_ingestion_contributor(
         The contributor, or None when none is registered.
     """
     return _activity_ingestion.get(key)
-
-
-def get_file_ingestion_contributor(key: str) -> activities_contributors.FileIngestionContributor | None:
-    """Return the file-ingestion contributor registered for a key.
-
-    Args:
-        key: The contributor key.
-
-    Returns:
-        The contributor, or None when none is registered.
-    """
-    return _file_ingestion.get(key)
 
 
 def register_thumbnail_url_resolver(resolver: activities_contributors.ThumbnailUrlResolver) -> None:
@@ -255,9 +201,7 @@ def clear() -> None:
     global _profile_installed, _thumbnail_url_resolver, _media_resolver, _exercise_catalogue
     _profile_installed = False
     _activity_ingestion.clear()
-    _file_ingestion.clear()
     _profile_activity.clear()
-    _profile_global.clear()
     _thumbnail_url_resolver = None
     _media_resolver = None
     _exercise_catalogue = None

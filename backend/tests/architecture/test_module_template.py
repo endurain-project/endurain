@@ -241,9 +241,7 @@ def test_installed_activity_contributor_keys_are_unique_per_kind() -> None:
     runtime_module_registry.configure_activity_contributors()
     groups = (
         activities_contributor_registry.activity_ingestion_contributors(),
-        activities_contributor_registry.file_ingestion_contributors(),
         activities_contributor_registry.profile_activity_contributors(),
-        activities_contributor_registry.profile_global_contributors(),
     )
     for group in groups:
         keys = [contributor.key for contributor in group]

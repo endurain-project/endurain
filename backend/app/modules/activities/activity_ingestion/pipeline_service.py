@@ -42,7 +42,6 @@ import modules.activities.activity_file_storage.integration_service as activity_
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
 import modules.activities.activity_ingestion.recompute_service as activity_ingestion_recompute_service
-import modules.activities.contributor_registry as activities_contributor_registry
 import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.schema as server_settings_schema
 import modules.users.users.integration_service as users_integration
@@ -311,30 +310,6 @@ def store_activities_from_file(
     # staged input — returning here would leak the temp file into the import
     # directory and have the next run pick it up again.
 
-    file_component_work = []
-    for key, data in parsed_file.components.items():
-        if data is None:
-            continue
-        contributor = activities_contributor_registry.get_file_ingestion_contributor(key)
-        if contributor is None:
-            logger.debug(
-                "No file ingestion contributor is registered for a parsed component",
-                extra=core_logger.context(component=key),
-            )
-            raise core_exceptions.ProcessingError()
-        file_component_work.append((contributor, data))
-
-    for contributor, data in file_component_work:
-        contributor.persist(data, db)
-    if file_component_work:
-        # File-scoped reference data is committed on its own, ahead of the
-        # per-activity unit of work.
-        db.commit()
-        logger.debug(
-            "Committed file-scoped reference data",
-            extra=core_logger.context(components=len(file_component_work)),
-        )
-
     # Supplemental metadata from a bulk import's manifest, when there is one.
     activity_metadata = bulk_source.metadata_for(file_base_name) if bulk_source else {}
 
@@ -437,6 +412,10 @@ def store_activities_from_file(
     if bulk_source is not None:
         _finish_bulk_import_file(bulk_source, created_activities, file_base_name, db)
 
+    logger.debug(
+        "Stored the activities of a file",
+        extra=core_logger.context(user_id=token_user_id, count=len(created_activities)),
+    )
     return created_activities
 
 

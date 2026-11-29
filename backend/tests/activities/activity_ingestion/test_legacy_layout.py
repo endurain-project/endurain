@@ -380,9 +380,9 @@ class TestTheOrderOfTheSteps:
         planned: list[object] = []
         real = recompute_service.plan
 
-        def recording(pairs, parsed_file, expected_file_ids=None):
+        def recording(pairs, expected_file_ids=None):
             planned.append(expected_file_ids)
-            return real(pairs, parsed_file, expected_file_ids)
+            return real(pairs, expected_file_ids)
 
         monkeypatch.setattr(recompute_service, "plan", recording)
 

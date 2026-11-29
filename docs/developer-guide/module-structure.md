@@ -586,8 +586,8 @@ when it goes stale, not an exemption in the rule.
    list, so registering "in the API but not the worker" is not possible.
 6. Add startup backfills as `StartupTask`s on the same `RuntimeModule` entry.
 7. For an activity child parsed or archived as JSON, add the applicable
-   `ingestion_contributor`, `profile_contributor`, or
-   `profile_global_contributor` factory to `integration_service.py`, then register
+   `ingestion_contributor` or `profile_contributor`
+   factory to `integration_service.py`, then register
    that factory in `app/module_registry.py`. Do not register at import time.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one

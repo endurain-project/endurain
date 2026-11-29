@@ -1,7 +1,7 @@
 """Activity collection for the profile data export.
 
 Streams the user's activities and their components (laps, sets, streams, workout steps, media
-records, file-global records) into the export archive a page or batch at a time, so memory stays
+records) into the export archive a page or batch at a time, so memory stays
 bounded however many activities the user has. The retained source files and the media blobs are
 read from storage after the export's read transaction is committed.
 """
@@ -52,8 +52,6 @@ def export_profile(ctx: users_profile_contracts.ProfileExportContext) -> users_p
     else:
         logger.debug("No activities found for the user", extra=core_logger.context(user_id=ctx.user_id))
 
-    _write_global_components(ctx)
-
     if not activity_ids:
         return None
 
@@ -78,8 +76,6 @@ def _report_zero_counts(counts: dict[str, int]) -> None:
     for contributor in activities_contributor_registry.profile_activity_contributors():
         if contributor.export is not None:
             counts[contributor.count_key] = 0
-    for global_contributor in activities_contributor_registry.profile_global_contributors():
-        counts[global_contributor.count_key] = 0
 
 
 def _iter_activity_batches(
@@ -105,18 +101,6 @@ def _iter_activity_batches(
             extra=core_logger.context(batch_count=len(batch), total_count=len(activity_ids)),
         )
         yield batch
-
-
-def _write_global_components(ctx: users_profile_contracts.ProfileExportContext) -> None:
-    """Write the file-global activity package records once.
-
-    Args:
-        ctx: The export context.
-    """
-    for contributor in activities_contributor_registry.profile_global_contributors():
-        records = contributor.export(ctx.db)
-        ctx.archive.write_json(contributor.archive_path, records)
-        ctx.counts[contributor.count_key] = len(records)
 
 
 def _get_activities_batch(

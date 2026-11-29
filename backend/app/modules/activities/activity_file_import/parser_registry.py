@@ -9,7 +9,7 @@ Each registered parser is exposed through the uniform :class:`FileParser`
 signature ``(path, user_id, activity_name, default_timezone, lap_distance_km) -> ParsedFile``. A format's decoder
 reads the file into a :class:`~modules.activities.activity_file_import.recording.Recording`, ``assembly`` turns every
 session of the recording into an activity, and the adapter converts each into the canonical shape; only the decoder
-differs per format. A FIT file also carries file-scoped exercise-title rows.
+differs per format.
 
 Returning a uniform ``ParsedFile`` is what keeps "how many activities are in this
 file" a parser detail: the ingestion core iterates ``parsed_file.activities`` and
