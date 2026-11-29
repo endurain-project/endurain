@@ -67,3 +67,55 @@ def test_an_upload_meeting_a_file_the_cleanup_removed_is_refused_and_stages_a_ne
     staged = file_storage.stage_file(user.id, hashlib.sha256(b"shared").hexdigest(), ".fit", b"shared", storage)
     assert staged.created is True
     assert storage.get(_AREA, staged.ref.storage_key) == b"shared"
+
+
+class _SavesAfter:
+    """The platform's storage, running a step in the gap between an upload taking its row and writing its blob."""
+
+    def __init__(self, inner, step):
+        self._inner = inner
+        self._step = step
+
+    def save(self, area, key, data):
+        self._step()
+        return self._inner.save(area, key, data)
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
+def test_a_release_leaves_the_row_another_upload_of_the_same_bytes_took_and_is_still_writing(
+    committed_sessions, storage
+):
+    with committed_sessions() as db:
+        user = make_user(db)
+        db.commit()
+    digest = hashlib.sha256(b"same").hexdigest()
+    first = file_storage.stage_file(user.id, digest, ".fit", b"same", storage)
+    assert first.created is True
+
+    # The second upload took the first's row and has not written yet when the first, which attached nothing, releases.
+    second = file_storage.stage_file(
+        user.id,
+        digest,
+        ".fit",
+        b"same",
+        _SavesAfter(storage, lambda: file_storage.release_unattached(first.ref.file_id, storage)),
+    )
+
+    assert second.created is False
+    assert second.ref.file_id == first.ref.file_id
+    assert storage.get(_AREA, second.ref.storage_key) == b"same"
+    assert [(row.id, row.state) for row in file_rows(committed_sessions)] == [(first.ref.file_id, _State.PENDING)]
+
+
+def test_a_release_removes_the_row_nobody_else_took(committed_sessions, storage):
+    with committed_sessions() as db:
+        user = make_user(db)
+        db.commit()
+    staged = file_storage.stage_file(user.id, hashlib.sha256(b"alone").hexdigest(), ".fit", b"alone", storage)
+
+    file_storage.release_unattached(staged.ref.file_id, storage)
+
+    assert storage.get(_AREA, staged.ref.storage_key) is None
+    assert file_rows(committed_sessions) == []

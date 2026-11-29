@@ -103,7 +103,9 @@ def mark_attached(file_id: uuid.UUID, db: Session) -> None:
 
 
 def release_unattached(file_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
-    """Remove a row the caller created and no activity referenced, with its blob.
+    """Remove a row the caller created and no activity referenced, with its blob, unless another upload took it.
+
+    A row a second upload of the same bytes took stays for that upload; see the service's ``release_unattached``.
 
     Commits its own short transactions and deletes the blob with no session open.
 

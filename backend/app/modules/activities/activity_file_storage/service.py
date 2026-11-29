@@ -38,7 +38,9 @@ def stage_file(
     """Record a user's file and store its blob, ready for an activity to attach it.
 
     The row is committed in its own short transaction before the blob is written, so no session is open across the
-    storage call. Bytes the user already retained take the existing row and, when it is attached, write nothing.
+    storage call. Bytes the user already retained take the existing row and, when it is attached, write nothing. A
+    row taken again is held by every upload that took it: the creator's :func:`release_unattached` leaves it, so a
+    blob written after that call never lacks its row.
 
     Args:
         user_id: The owner.
@@ -165,13 +167,24 @@ def mark_attached(file_id: uuid.UUID, db: Session) -> None:
 def release_unattached(file_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
     """Remove a row this caller created and no activity ended up referencing, with its blob.
 
+    Only the creator calls it. Two uploads of the same bytes share one row, and the later one writes the blob after
+    its own transaction committed, so the row is released only while no other upload took it since the creator
+    created it (:func:`~activity_file_storage_crud.mark_untaken_deleting`, atomic with that take). A row another
+    upload holds stays ``pending``: that upload attaches it, or the sweep removes it, blob included, once nothing
+    touches it for a day.
+
     Args:
         file_id: The file row.
         storage: The blob-storage provider.
     """
     with core_database.SessionLocal() as db:
-        activity_file_storage_crud.mark_deleting([file_id], _State.PENDING, db)
+        released = activity_file_storage_crud.mark_untaken_deleting(file_id, db)
         db.commit()
+    if not released:
+        logger.debug(
+            "Kept an unattached activity source file another upload holds", extra=core_logger.context(file_id=file_id)
+        )
+        return
     logger.debug("Released an unattached activity source file", extra=core_logger.context(file_id=file_id))
     delete_deleting_file(file_id, storage)
 

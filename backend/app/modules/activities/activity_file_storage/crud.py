@@ -122,6 +122,31 @@ def mark_deleting(file_ids: Sequence[uuid.UUID], from_state: str, db: Session) -
     return matched
 
 
+def mark_untaken_deleting(file_id: uuid.UUID, db: Session) -> bool:
+    """Stage the move of a ``pending`` row to ``deleting`` unless an upload took it again since it was created.
+
+    :func:`take_live_file` touches ``updated_at`` when a later upload of the same bytes takes the row, and a row only
+    ever created has ``updated_at`` equal to ``created_at``. The update locks the row, so a take that races it either
+    finishes first, and the row stays, or waits and then stages a row of its own, as a ``deleting`` row is outside
+    the unique index.
+
+    Args:
+        file_id: The file row, created by the caller.
+        db: Database session.
+
+    Returns:
+        Whether the row moved: ``False`` when it is gone, no longer ``pending``, or another upload holds it.
+    """
+    matched = core_database.rowcount(
+        db,
+        sa_update(_Model)
+        .where(_Model.id == file_id, _Model.state == _State.PENDING, _Model.updated_at == _Model.created_at)
+        .values(state=_State.DELETING, updated_at=func.now()),
+    )
+    db.flush()
+    return matched == 1
+
+
 def _set_state(file_id: uuid.UUID, from_states: tuple[str, ...], to_state: str, db: Session) -> bool:
     """Stage the move of one row from any of ``from_states`` to ``to_state``.
 
