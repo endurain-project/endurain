@@ -20,7 +20,6 @@ import uuid
 from collections.abc import Collection, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 
-import jasil.audit as jasil_audit
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,13 +30,13 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import core.sync as core_sync
 import core.timezone as core_timezone
-import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.child_access_service as activity_child_access_service
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.event_publishers as activity_event_publishers
 import modules.activities.activity.ingestion_service as activity_ingestion_service
+import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity.stats as activity_stats
@@ -821,51 +820,6 @@ def list_public_legs(
     return list_legs_for_activity(activity, None, db, page_number=page_number, num_records=num_records)
 
 
-def _is_visibility_field(field: str) -> bool:
-    """Return whether an activity field decides who can see the activity or a part of it.
-
-    Args:
-        field: The name of an activity field.
-
-    Returns:
-        True for ``visibility`` and every ``hide_*`` flag.
-    """
-    return field == "visibility" or field.startswith("hide_")
-
-
-def _stage_visibility_update(
-    activity_id: uuid.UUID,
-    user_id: uuid.UUID,
-    before: activity_schema.ActivityRead,
-    after: activity_schema.ActivityRead,
-    visibility_fields: list[str],
-    db: Session,
-) -> None:
-    """Stage the audit row of an edit that changed who can see an activity.
-
-    Nothing is staged when none of the submitted visibility fields changed value.
-
-    Args:
-        activity_id: ID of the edited activity.
-        user_id: ID of the owner.
-        before: The activity as it was before the edit.
-        after: The activity after the edit.
-        visibility_fields: The visibility and ``hide_*`` fields the edit submitted.
-        db: Database session.
-    """
-    changed = [field for field in visibility_fields if getattr(before, field) != getattr(after, field)]
-    if not changed:
-        return
-    jasil_audit.stage(
-        db,
-        activity_audit_actions.VISIBILITY_UPDATE,
-        target_type="activity",
-        target_id=str(activity_id),
-        target_owner_id=str(user_id),
-        details=activity_audit_actions.VisibilityUpdateDetails(changed_fields=changed),
-    )
-
-
 def _apply_privacy_to_legs(
     parent_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -885,8 +839,13 @@ def _apply_privacy_to_legs(
         db: Database session.
     """
     for before, after in activity_crud.edit_legs_privacy(user_id, parent_id, activity_attributes, db):
-        _stage_visibility_update(
-            after.id, user_id, before, after, [field for field in privacy_fields if _is_visibility_field(field)], db
+        activity_privacy_service.stage_visibility_update(
+            after.id,
+            user_id,
+            before,
+            after,
+            [field for field in privacy_fields if activity_privacy_service.is_visibility_field(field)],
+            db,
         )
         activity_event_publishers.publish_activity_updated(after.id, user_id, db, changed_fields=privacy_fields)
 
@@ -902,27 +861,6 @@ def _shared[T](values: Collection[T | None]) -> T | None:
     """
     distinct = set(values)
     return distinct.pop() if len(distinct) == 1 else None
-
-
-def _most_private(legs: list[activity_schema.ActivityRead]) -> activity_schema.ActivityEdit:
-    """Combine the privacy of several activities into the strictest of them.
-
-    Args:
-        legs: The activities.
-
-    Returns:
-        The lowest visibility, hidden when any is, and each ``hide_*`` flag set when any activity sets it.
-    """
-    values: dict[str, object] = {
-        field: any(getattr(leg, field) for leg in legs)
-        for field in activity_constants.PRIVACY_FIELDS
-        if field != "visibility"
-    }
-    stored_visibilities = [leg.visibility.stored for leg in legs if leg.visibility is not None]
-    values["visibility"] = activity_constants.ActivityVisibility.from_stored(
-        max(stored_visibilities, default=activity_constants.ActivityVisibility.PRIVATE.stored)
-    )
-    return activity_schema.ActivityEdit.model_validate(values)
 
 
 def regroup_legs(
@@ -955,7 +893,7 @@ def regroup_legs(
     legs = activity_crud.lock_standalone_activities(user_id, leg_ids, db)
     if len(legs) != len(set(leg_ids)):
         return None
-    privacy = _most_private(legs)
+    privacy = activity_privacy_service.most_private(legs)
     description = _shared([leg.description for leg in legs])
     activity = parent.activity.model_copy(
         update={
@@ -980,9 +918,7 @@ def regroup_legs(
         activity_id=activity_id,
         file_id=file_id,
     )
-    visibility_fields = [field for field in activity_constants.PRIVACY_FIELDS if _is_visibility_field(field)]
-    for before, after in activity_crud.adopt_legs(user_id, leg_ids, created.id, privacy, db):
-        _stage_visibility_update(after.id, user_id, before, after, visibility_fields, db)
+    activity_privacy_service.adopt_legs(user_id, leg_ids, created.id, privacy, db)
     return created
 
 
@@ -1144,13 +1080,17 @@ def edit_activity(
         f"Activity {activity_id} not found",
     ):
         try:
-            visibility_fields = [field for field in changed_fields if _is_visibility_field(field)]
+            visibility_fields = [
+                field for field in changed_fields if activity_privacy_service.is_visibility_field(field)
+            ]
             before = (
                 activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db) if visibility_fields else None
             )
             updated = activity_crud.edit_activity(user_id, activity_id, activity_attributes, db, if_match=if_match)
             if before is not None:
-                _stage_visibility_update(activity_id, user_id, before, updated, visibility_fields, db)
+                activity_privacy_service.stage_visibility_update(
+                    activity_id, user_id, before, updated, visibility_fields, db
+                )
             activity_event_publishers.publish_activity_updated(activity_id, user_id, db, changed_fields=changed_fields)
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
             if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:

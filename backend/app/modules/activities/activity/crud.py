@@ -1620,8 +1620,9 @@ def list_effort_candidates(
 ) -> list[activity_contracts.EffortCandidate]:
     """List a user's top-level activities that overlap a recording, or lie so close to it that they may.
 
-    A multisport leg is never a candidate: its parent stands for it. The window reads the ``(user_id, start_time)``
-    index: an activity that starts up to ``lookback`` before the recording and no later than its end.
+    A multisport leg is never a candidate: its parent stands for it. A hidden activity is one, with ``is_hidden`` set
+    so the matching can prefer a visible one. The window reads the ``(user_id, start_time)`` index: an activity that
+    starts up to ``lookback`` before the recording and no later than its end.
 
     Args:
         user_id: The owner.
@@ -1639,6 +1640,7 @@ def list_effort_candidates(
             activity_models.Activity.start_time,
             activity_models.Activity.end_time,
             activity_models.Activity.activity_type,
+            activity_models.Activity.is_hidden,
         )
         .where(
             activity_models.Activity.user_id == user_id,
@@ -1649,7 +1651,10 @@ def list_effort_candidates(
         )
         .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
     ).all()
-    return [activity_contracts.EffortCandidate(row.id, row.start_time, row.end_time, row.activity_type) for row in rows]
+    return [
+        activity_contracts.EffortCandidate(row.id, row.start_time, row.end_time, row.activity_type, row.is_hidden)
+        for row in rows
+    ]
 
 
 def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:

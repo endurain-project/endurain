@@ -1,0 +1,111 @@
+"""Who may see an activity: the audit row of a change and the privacy a group of activities shares.
+
+An edit, the reprocess walk that regroups legs stored on their own and an import that regroups them all change who
+can see an activity. The rules they share are here once: the strictest privacy of several activities, and the audit
+row a change of visibility stages. Nothing here commits or publishes.
+"""
+
+import uuid
+from collections.abc import Collection, Sequence
+
+import jasil.audit as jasil_audit
+from sqlalchemy.orm import Session
+
+import modules.activities.activity.audit_actions as activity_audit_actions
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.crud as activity_crud
+import modules.activities.activity.schema as activity_schema
+
+
+def is_visibility_field(field: str) -> bool:
+    """Return whether an activity field decides who can see the activity or a part of it.
+
+    Args:
+        field: The name of an activity field.
+
+    Returns:
+        True for ``visibility`` and every ``hide_*`` flag.
+    """
+    return field == "visibility" or field.startswith("hide_")
+
+
+def stage_visibility_update(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID,
+    before: activity_schema.ActivityRead,
+    after: activity_schema.ActivityRead,
+    visibility_fields: list[str],
+    db: Session,
+) -> None:
+    """Stage the audit row of a change of who can see an activity.
+
+    Nothing is staged when none of the given visibility fields changed value.
+
+    Args:
+        activity_id: ID of the changed activity.
+        user_id: ID of the owner.
+        before: The activity as it was before the change.
+        after: The activity after the change.
+        visibility_fields: The visibility and ``hide_*`` fields the change may have set.
+        db: Database session.
+    """
+    changed = [field for field in visibility_fields if getattr(before, field) != getattr(after, field)]
+    if not changed:
+        return
+    jasil_audit.stage(
+        db,
+        activity_audit_actions.VISIBILITY_UPDATE,
+        target_type="activity",
+        target_id=str(activity_id),
+        target_owner_id=str(user_id),
+        details=activity_audit_actions.VisibilityUpdateDetails(changed_fields=changed),
+    )
+
+
+def most_private(activities: Sequence[activity_schema.ActivityFields]) -> activity_schema.ActivityEdit:
+    """Combine the privacy of several activities into the strictest of them.
+
+    Args:
+        activities: The activities, stored or about to be.
+
+    Returns:
+        The lowest visibility, hidden when any is, and each ``hide_*`` flag set when any activity sets it.
+    """
+    values: dict[str, object] = {
+        field: any(getattr(activity, field) for activity in activities)
+        for field in activity_constants.PRIVACY_FIELDS
+        if field != "visibility"
+    }
+    stored_visibilities = [activity.visibility.stored for activity in activities if activity.visibility is not None]
+    values["visibility"] = activity_constants.ActivityVisibility.from_stored(
+        max(stored_visibilities, default=activity_constants.ActivityVisibility.PRIVATE.stored)
+    )
+    return activity_schema.ActivityEdit.model_validate(values)
+
+
+def adopt_legs(
+    user_id: uuid.UUID,
+    leg_ids: Collection[uuid.UUID],
+    parent_activity_id: uuid.UUID,
+    privacy: activity_schema.ActivityEdit,
+    db: Session,
+) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
+    """Stage activities stored on their own as the legs of a multisport activity, with the privacy it gives them.
+
+    Each leg's ``version`` moves; a leg whose visibility or ``hide_*`` flags change gets an audit row.
+
+    Args:
+        user_id: The owner.
+        leg_ids: The activities that become legs, locked by the caller.
+        parent_activity_id: The multisport activity.
+        privacy: The privacy every leg takes.
+        db: Database session; the caller commits.
+
+    Returns:
+        The ``(before, after)`` of each leg, in id order.
+    """
+    visibility_fields = [field for field in activity_constants.PRIVACY_FIELDS if is_visibility_field(field)]
+    adopted = activity_crud.adopt_legs(user_id, leg_ids, parent_activity_id, privacy, db)
+    for before, after in adopted:
+        stage_visibility_update(after.id, user_id, before, after, visibility_fields, db)
+    return adopted

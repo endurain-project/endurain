@@ -152,6 +152,18 @@ class TestWhatIsTheSameEffort:
         assert result.activity.id == later.id
         assert earlier.id != later.id
 
+    def test_a_hidden_activity_is_matched_only_when_no_visible_one_is(self, db, owner):
+        hidden = make_activity_at(db, owner.id, DEFAULT_START, activity_type=_Type.RUN.stored, is_hidden=True)
+        visible = make_activity_at(db, owner.id, DEFAULT_START + timedelta(minutes=5), activity_type=_Type.RUN.stored)
+
+        result = ingestion_service.ingest(_recording(owner.id, source=_file("b" * 64)), db)
+        alone = ingestion_service.ingest(
+            _recording(owner.id, start=DEFAULT_START - timedelta(minutes=10), source=_file("c" * 64)), db
+        )
+
+        assert (result.outcome, result.activity.id) == (_Outcome.ATTACHED, visible.id)
+        assert (alone.outcome, alone.activity.id) == (_Outcome.ATTACHED, hidden.id)
+
     def test_another_users_activity_is_not_the_effort(self, db, owner):
         other = make_user(db, timezone="UTC")
         _stored_with_file(db, other)
@@ -264,7 +276,9 @@ class TestWhatAMatchDoes:
 
         assert result.outcome is _Outcome.ATTACHED
 
-    def test_a_better_multisport_source_is_attached_to_a_single_activity_not_recomputed(self, db, owner):
+    def test_a_multisport_recording_of_a_single_activity_regroups_it_as_its_leg_and_asks_for_its_recompute(
+        self, db, owner
+    ):
         stored = _stored_with_file(db, owner, precedence=0, sport=_Type.RUN)
 
         result = ingestion_service.ingest_group(
@@ -274,7 +288,10 @@ class TestWhatAMatchDoes:
             allow_recompute=True,
         )
 
-        assert (result.outcome, result.activity.id) == (_Outcome.ATTACHED, stored.id)
+        assert result.outcome is _Outcome.REGROUPED
+        assert result.activity.id != stored.id
+        assert activity_crud.get_activity_by_id(stored.id, db).parent_activity_id == result.activity.id
+        assert [better.result.activity.id for better in result.better_legs] == [stored.id]
 
     def test_a_better_single_source_is_attached_to_a_multisport_activity_not_recomputed(self, db, owner):
         parent, _legs = make_multisport(db, owner.id, start=DEFAULT_START)

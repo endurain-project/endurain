@@ -284,6 +284,8 @@ class IngestOutcome(StrEnum):
 
     Attributes:
         CREATED: A new activity was stored, with its source.
+        REGROUPED: A multisport recording of efforts the owner has stored on their own: a new multisport activity was
+            stored with the legs the owner did not have, and each stored activity became the leg it is a recording of.
         EXISTING: The owner already held the activity's source (or the recording has none and matches an effort), so
             nothing was stored.
         ATTACHED: The recording is of an effort the owner already has, so its source was added to that activity and the
@@ -293,6 +295,7 @@ class IngestOutcome(StrEnum):
     """
 
     CREATED = "created"
+    REGROUPED = "regrouped"
     EXISTING = "existing"
     ATTACHED = "attached"
     BETTER_SOURCE = "better_source"
@@ -309,6 +312,8 @@ class IngestResult:
         source: The source the recording identifies as, ``None`` when it has none.
         replaced_file_id: For ``BETTER_SOURCE``, the retained file row the activity references now.
         best_precedence: For ``BETTER_SOURCE``, the best precedence of the activity's sources when it was matched.
+        better_legs: For ``REGROUPED``, the stored activities that became legs and of which the file's leg is a better
+            record: nothing of the leg is staged on them, and the caller recomputes each from its leg, or attaches it.
     """
 
     activities: list[activity_schema.ActivityRead]
@@ -316,11 +321,25 @@ class IngestResult:
     source: NewSource | None = None
     replaced_file_id: uuid.UUID | None = None
     best_precedence: int | None = None
+    better_legs: tuple[BetterLeg, ...] = ()
 
     @property
     def activity(self) -> activity_schema.ActivityRead:
         """The first activity: the one a single recording stored or merged into."""
         return self.activities[0]
+
+
+@dataclass(frozen=True)
+class BetterLeg:
+    """A stored activity a multisport file regrouped as one of its legs, with the leg that is a better record of it.
+
+    Attributes:
+        parsed: The file's leg.
+        result: ``BETTER_SOURCE`` for the stored activity, with the leg's source.
+    """
+
+    parsed: ParsedActivity
+    result: IngestResult
 
 
 @dataclass(frozen=True)
@@ -332,20 +351,22 @@ class EffortCandidate:
         start_time: When it starts.
         end_time: When it ends.
         activity_type: Its stored sport type.
+        is_hidden: Whether it is hidden, as a duplicate stored before v0.22 is.
     """
 
     id: uuid.UUID
     start_time: datetime
     end_time: datetime
     activity_type: int
+    is_hidden: bool
 
 
 class SourceArchiveRecord(BaseModel):
-    """A source as the profile archive carries it, with one identity: a provider id or a file hash.
+    """A source as the profile archive carries it, with one identity, a provider id or a file hash, or none if unknown.
 
     Attributes:
         activity_id: The id the activity had when the archive was written.
-        kind: ``file``, ``garmin`` or ``strava``.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
         provider_id: The provider's activity id, for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording in whole seconds, or ``None``.

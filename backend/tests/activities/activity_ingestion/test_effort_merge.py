@@ -12,6 +12,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.ingestion_service as ingestion_service
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_file_storage.models as file_models
@@ -325,3 +326,97 @@ class TestAMultisportFile:
         assert merged.id == parent.id
         assert _count(db) == rows_before
         assert _kinds(db, parent.id) == [("file", 2), ("garmin", 2)]
+
+
+def _triathlon_legs(db: Session, tmp_path: Path, storage) -> list[activity_models.Activity]:
+    """The legs the triathlon file gives, imported for another user, in start order."""
+    other = make_user(db, timezone="UTC")
+    db.commit()
+    [parent] = _import(db, other.id, TRIATHLON, tmp_path, storage)
+    db.expire_all()
+    return list(
+        db.scalars(
+            select(activity_models.Activity)
+            .where(activity_models.Activity.parent_activity_id == parent.id)
+            .order_by(activity_models.Activity.start_time)
+        )
+    )
+
+
+def _ride_like(db: Session, user_id: uuid.UUID, leg: activity_models.Activity, **fields: object):
+    """A stand-alone activity of the effort a triathlon leg records, stored before the file."""
+    result = ingestion_service.ingest(
+        make_parsed_activity(
+            user_id,
+            start=leg.start_time,
+            end_time=leg.end_time,
+            activity_type=leg.activity_type,
+            **fields,
+        ),
+        db,
+    )
+    db.commit()
+    return result.activity
+
+
+class TestAMultisportFileOfAnActivityStoredOnItsOwn:
+    def test_a_strava_ride_becomes_the_bike_leg_and_takes_the_files_data_and_text(
+        self, db, owner, tmp_path, storage, created_events
+    ):
+        legs = _triathlon_legs(db, tmp_path, storage)
+        bike = legs[2]
+        ride = _ride_like(
+            db,
+            owner.id,
+            bike,
+            name="Strava's ride",
+            description="Strava's text",
+            strava_activity_id=4250,
+            calories=1,
+        )
+        _edit(db, ride.id, visibility=1, hide_map=True)
+        created_events.clear()
+
+        [parent] = _import(db, owner.id, TRIATHLON, tmp_path, storage)
+
+        assert parent.id != ride.id
+        row = _row(db, ride.id)
+        assert row.parent_activity_id == parent.id
+        assert (row.name, row.description) == (bike.name, bike.description)
+        expected = _values(db, bike.id)
+        assert _values(db, ride.id) == expected
+        assert _kinds(db, ride.id) == [("file", 2), ("strava", 0)]
+        assert row.strava_activity_id == 4250
+        assert row.file_id is None
+        assert not activity_integration.is_live_strava_activity(ride.id, db)
+        assert row.visibility >= 1
+        assert (_row(db, parent.id).visibility, _row(db, parent.id).hide_map, row.hide_map) == (
+            row.visibility,
+            True,
+            True,
+        )
+        assert len(created_events) == 5, "the parent and the four new legs"
+        assert _count(db) == 12
+
+    def test_a_later_garmin_sync_of_the_same_file_stores_nothing(self, db, owner, tmp_path, storage):
+        legs = _triathlon_legs(db, tmp_path, storage)
+        _ride_like(db, owner.id, legs[2], strava_activity_id=4251)
+        [parent] = _import(db, owner.id, TRIATHLON, tmp_path, storage)
+        rows_before = _count(db)
+
+        [merged] = _import(
+            db, owner.id, TRIATHLON, tmp_path, storage, source=ingestion_contracts.GarminSource(activity_id=778)
+        )
+
+        assert merged.id == parent.id
+        assert _count(db) == rows_before
+
+    def test_a_ride_of_unknown_origin_becomes_the_bike_leg_and_keeps_its_values(self, db, owner, tmp_path, storage):
+        legs = _triathlon_legs(db, tmp_path, storage)
+        ride = _ride_like(db, owner.id, legs[2], name="Mine", distance=1234)
+
+        [parent] = _import(db, owner.id, TRIATHLON, tmp_path, storage)
+
+        row = _row(db, ride.id)
+        assert (row.parent_activity_id, row.name, row.distance) == (parent.id, "Mine", 1234)
+        assert _kinds(db, ride.id) == [("file", 2), ("unknown", 2)]

@@ -5,8 +5,9 @@ a format-agnostic :class:`~modules.activities.activity.contracts.ParsedActivity`
 persists its contributed components, and publishes ``activity.created``.
 """
 
+import dataclasses
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
@@ -19,6 +20,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.event_publishers as activity_event_publishers
+import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.computation as activities_computation
@@ -295,6 +297,92 @@ def _winner_of_the_race(
 _EFFORT_LOOKBACK = timedelta(days=7)
 
 
+def _candidates(
+    user_id: uuid.UUID | None, start: datetime | None, end: datetime | None, db: Session
+) -> list[activity_contracts.EffortCandidate]:
+    """List the owner's top-level activities a recording may be of the same effort as, earliest start first.
+
+    Args:
+        user_id: The owner.
+        start: When the recording starts, aware.
+        end: When the recording ends, aware.
+        db: Database session.
+
+    Returns:
+        The candidates; none for a recording with no owner or no interval.
+    """
+    if user_id is None or start is None or end is None:
+        return []
+    return activity_crud.list_effort_candidates(user_id, start, end, _EFFORT_LOOKBACK, db)
+
+
+def _rank(start: datetime, end: datetime, candidate: activity_contracts.EffortCandidate) -> tuple[bool, float]:
+    """Rank a candidate that is of the same effort as a recording: the higher, the better the match.
+
+    A visible activity ranks above a hidden one, whatever their overlap, so a duplicate stored hidden before v0.22 is
+    matched only when no visible activity is; then the greater overlap ranks higher.
+
+    Args:
+        start: When the recording starts, aware.
+        end: When the recording ends, aware.
+        candidate: The candidate.
+
+    Returns:
+        The rank.
+    """
+    return (
+        not candidate.is_hidden,
+        activities_computation.overlap_seconds(start, end, candidate.start_time, candidate.end_time),
+    )
+
+
+def _is_match(sport: int, start: datetime, end: datetime, candidate: activity_contracts.EffortCandidate) -> bool:
+    """Return whether a candidate is of the same effort as a recording: a compatible sport and the 80 % overlap.
+
+    Args:
+        sport: The recording's stored sport type.
+        start: When the recording starts, aware.
+        end: When the recording ends, aware.
+        candidate: The candidate.
+
+    Returns:
+        ``True`` when it is.
+    """
+    return activity_constants.sports_compatible(sport, candidate.activity_type) and (
+        activities_computation.is_same_effort(start, end, candidate.start_time, candidate.end_time)
+    )
+
+
+def _best_match(
+    sport: int,
+    start: datetime | None,
+    end: datetime | None,
+    candidates: Sequence[activity_contracts.EffortCandidate],
+) -> activity_contracts.EffortCandidate | None:
+    """Pick the candidate a recording is of the same effort as.
+
+    The best ranked match wins (see :func:`_rank`): a visible activity before a hidden one, then the greatest overlap,
+    then the earliest start.
+
+    Args:
+        sport: The recording's stored sport type.
+        start: When the recording starts, aware.
+        end: When the recording ends, aware.
+        candidates: The candidates, earliest start first.
+
+    Returns:
+        The matching activity, or ``None``.
+    """
+    if start is None or end is None:
+        return None
+    matches = [
+        (_rank(start, end, candidate), candidate) for candidate in candidates if _is_match(sport, start, end, candidate)
+    ]
+    if not matches:
+        return None
+    return max(matches, key=lambda match: match[0])[1]
+
+
 def _find_same_effort(
     user_id: uuid.UUID | None,
     sport: int,
@@ -307,7 +395,8 @@ def _find_same_effort(
     """Find the owner's activity a recording is of the same effort as.
 
     Only top-level activities are looked at: a multisport leg is stood for by its parent. The sport must be
-    compatible and the recordings must overlap by at least 80 % of the shorter; the greatest overlap wins.
+    compatible and the recordings must overlap by at least 80 % of the shorter. A visible activity is matched before a
+    hidden one; among those the greatest overlap wins.
 
     Args:
         user_id: The owner.
@@ -320,18 +409,8 @@ def _find_same_effort(
     Returns:
         The matching activity, or ``None`` when the owner has none.
     """
-    if user_id is None or start is None or end is None:
-        return None
-    matches = [
-        (activities_computation.overlap_seconds(start, end, candidate.start_time, candidate.end_time), candidate)
-        for candidate in activity_crud.list_effort_candidates(user_id, start, end, _EFFORT_LOOKBACK, db)
-        if candidate.id not in exclude
-        and activity_constants.sports_compatible(sport, candidate.activity_type)
-        and activities_computation.is_same_effort(start, end, candidate.start_time, candidate.end_time)
-    ]
-    if not matches:
-        return None
-    return max(matches, key=lambda match: match[0])[1]
+    candidates = [candidate for candidate in _candidates(user_id, start, end, db) if candidate.id not in exclude]
+    return _best_match(sport, start, end, candidates)
 
 
 def _effort_of(parsed: activity_contracts.ParsedActivity, db: Session) -> activity_contracts.EffortCandidate | None:
@@ -495,12 +574,15 @@ def ingest_group(
 
     Nothing is committed: the caller commits once, so the group lands whole or not at all, and the events follow that
     commit. The parent holds the file's source, a Garmin id or a file hash with no start, and each leg the source of its
-    own session, with its start. The legs copy the parent's privacy. Only the parent is looked up as an effort.
+    own session, with its start. The legs copy the parent's privacy.
 
     A group already stored stages nothing and returns its parent, also when another import committed it between this
     one's look for the parent and its look for the legs. A file whose legs were stored on their own before groups
-    existed stages nothing either and returns those legs, which a later pass can regroup. A group that records an
-    effort the owner has is merged like any recording, by its parent's source.
+    existed stages nothing either and returns those legs, which a later pass can regroup. A group that records a
+    multisport activity the owner has is merged into it like any recording, by its parent's source. A group some of
+    whose legs record activities the owner has stored on their own is stored around them: each of those becomes the
+    leg it records (``REGROUPED``, see :func:`_regroup_in_place`). A stored activity of the group's time that no leg
+    records is not the same effort and stays as it is.
 
     Args:
         parent: The multisport activity.
@@ -544,9 +626,28 @@ def ingest_group(
         if stored_legs:
             return activity_contracts.IngestResult(stored_legs, existing_outcome, source=parent_identity)
 
-        candidate = _effort_of(parent, db)
-        if candidate is not None:
-            return _settle_effort(parent, parent_identity, candidate, db, allow_recompute=allow_recompute)
+        start = core_timezone.to_utc_aware(parent.activity.start_time)
+        end = core_timezone.to_utc_aware(parent.activity.end_time)
+        multisport = activity_constants.ActivityType.MULTISPORT.stored
+        candidates = _candidates(user_id, start, end, db)
+        stored_group = _best_match(
+            multisport, start, end, [candidate for candidate in candidates if candidate.activity_type == multisport]
+        )
+        if stored_group is not None:
+            return _settle_effort(parent, parent_identity, stored_group, db, allow_recompute=allow_recompute)
+        stored_legs_of_effort = _lock_leg_matches(
+            user_id, legs, [candidate for candidate in candidates if candidate.activity_type != multisport], db
+        )
+        if stored_legs_of_effort:
+            return _regroup_in_place(
+                parent,
+                parent_identity,
+                parent_work,
+                leg_work,
+                stored_legs_of_effort,
+                db,
+                allow_recompute=allow_recompute,
+            )
 
         staged_parent = _stage_activity(parent, parent_work, parent_identity, db)
         for leg, leg_identity, work in leg_work:
@@ -562,25 +663,145 @@ def ingest_group(
         raise
 
 
-def store_parsed_group(
-    parent: activity_contracts.ParsedActivity,
-    legs: list[activity_contracts.ParsedActivity],
+def _lock_leg_matches(
+    user_id: uuid.UUID | None,
+    legs: Sequence[activity_contracts.ParsedActivity],
+    candidates: Sequence[activity_contracts.EffortCandidate],
     db: Session,
-) -> list[activity_schema.ActivityRead]:
-    """Stage a multisport activity with its legs, or return what it is a recording of; see :func:`ingest_group`.
+) -> dict[int, activity_schema.ActivityRead]:
+    """Find, and lock, the activities stored on their own that legs of a multisport recording are recordings of.
+
+    A stored activity corresponds to the leg of a compatible sport it is of the same effort as, best ranked first (see
+    :func:`_rank`), one leg per activity and one activity per leg. Those still on their own when locked are kept.
 
     Args:
-        parent: The multisport activity.
-        legs: Its legs, in time order.
+        user_id: The owner.
+        legs: The recording's legs, in time order.
+        candidates: The owner's top-level activities of the recording's time that are not multisport ones.
         db: Database session.
 
     Returns:
-        The activities the athlete sees: the stored parent, or the legs found stored on their own.
+        The locked stored activity by the index of the leg it records.
+    """
+    pairs: list[tuple[tuple[bool, float], int, activity_contracts.EffortCandidate]] = []
+    for index, leg in enumerate(legs):
+        start = core_timezone.to_utc_aware(leg.activity.start_time)
+        end = core_timezone.to_utc_aware(leg.activity.end_time)
+        if start is None or end is None:
+            continue
+        pairs.extend(
+            (_rank(start, end, candidate), index, candidate)
+            for candidate in candidates
+            if _is_match(leg.activity.activity_type.stored, start, end, candidate)
+        )
+    # A stable sort: equal ranks keep the legs' order, then the candidates' start order.
+    pairs.sort(key=lambda pair: pair[0], reverse=True)
+    matched: dict[int, uuid.UUID] = {}
+    for _rank_of_pair, index, candidate in pairs:
+        if index not in matched and candidate.id not in matched.values():
+            matched[index] = candidate.id
+    if user_id is None or not matched:
+        return {}
+    locked = {
+        activity.id: activity for activity in activity_crud.lock_standalone_activities(user_id, matched.values(), db)
+    }
+    return {index: locked[activity_id] for index, activity_id in matched.items() if activity_id in locked}
+
+
+def _regroup_in_place(
+    parent: activity_contracts.ParsedActivity,
+    parent_identity: activity_contracts.NewSource | None,
+    parent_work: list[tuple[activities_contributors.ActivityIngestionContributor, object]],
+    leg_work: list[
+        tuple[
+            activity_contracts.ParsedActivity,
+            activity_contracts.NewSource | None,
+            list[tuple[activities_contributors.ActivityIngestionContributor, object]],
+        ]
+    ],
+    stored: dict[int, activity_schema.ActivityRead],
+    db: Session,
+    *,
+    allow_recompute: bool,
+) -> activity_contracts.IngestResult:
+    """Stage a multisport recording around the activities of its legs the owner stored on their own.
+
+    The parent is stored from the file, with the file's source, and so is every leg the owner does not have, each with
+    ``activity.created``. Each stored activity becomes the leg it records, keeping its id, its edits, media, comments,
+    gear and sources: it takes the parent and its privacy (its ``version`` moves, a change of who can see it is
+    audited) and ``activity.updated`` names what changed. The group takes the strictest privacy of the stored
+    activities and of the owner's defaults the recording carries, so nothing becomes more visible than it was.
+
+    The leg's source is attached to its stored activity, unless it is a better record than any the activity holds and
+    the caller can recompute: it is then handed back in ``better_legs``, and nothing of it is staged.
+
+    Args:
+        parent: The multisport recording.
+        parent_identity: The parent's source.
+        parent_work: The parent's components.
+        leg_work: Each leg with its source and components, in time order.
+        stored: The locked stored activity by the index of the leg it records.
+        db: Database session; the caller commits.
+        allow_recompute: Whether the caller can recompute an activity from a better source.
+
+    Returns:
+        ``REGROUPED`` with the new parent.
 
     Raises:
         ProcessingError: When an activity could not be created.
     """
-    return ingest_group(parent, legs, db).activities
+    privacy = activity_privacy_service.most_private([*stored.values(), parent.activity])
+    staged_parent = _stage_activity(
+        dataclasses.replace(parent, activity=parent.activity.model_copy(update=privacy.model_dump(exclude_unset=True))),
+        parent_work,
+        parent_identity,
+        db,
+    )
+    if staged_parent.user_id is None:
+        raise core_exceptions.ProcessingError("Error creating activity")
+    user_id = staged_parent.user_id
+    for index, (leg, identity, work) in enumerate(leg_work):
+        if index not in stored:
+            _stage_activity(leg, work, identity, db, parent=staged_parent)
+    adopted = {}
+    for before, after in activity_privacy_service.adopt_legs(
+        user_id, [activity.id for activity in stored.values()], staged_parent.id, privacy, db
+    ):
+        changed = sorted(
+            field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
+        )
+        activity_event_publishers.publish_activity_updated(
+            after.id, user_id, db, changed_fields=["parent_activity_id", *changed]
+        )
+        adopted[after.id] = after
+    file_ids = activity_crud.get_file_ids(list(adopted), db)
+    better_legs = []
+    for index, activity in stored.items():
+        leg, identity, _work = leg_work[index]
+        if identity is None:
+            continue
+        best = activity_source_crud.best_precedence(activity.id, db)
+        if allow_recompute and identity.precedence > best:
+            result = activity_contracts.IngestResult(
+                [adopted[activity.id]],
+                activity_contracts.IngestOutcome.BETTER_SOURCE,
+                source=identity,
+                replaced_file_id=file_ids.get(activity.id),
+                best_precedence=best,
+            )
+            better_legs.append(activity_contracts.BetterLeg(leg, result))
+        else:
+            activity_crud.attach_source(activity.id, user_id, identity, db)
+    logger.debug(
+        "Stored a multisport recording around activities of its legs stored on their own",
+        extra=core_logger.context(activity_id=staged_parent.id, user_id=user_id, count=len(stored)),
+    )
+    return activity_contracts.IngestResult(
+        [staged_parent],
+        activity_contracts.IngestOutcome.REGROUPED,
+        source=parent_identity,
+        better_legs=tuple(better_legs),
+    )
 
 
 def attach_if_same_effort(

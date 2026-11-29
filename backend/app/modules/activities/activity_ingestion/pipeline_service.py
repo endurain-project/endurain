@@ -371,11 +371,16 @@ def store_activities_from_file(
             result = activity_integration.ingest_parsed_group(parent, parsed_file.activities, db, allow_recompute=True)
             if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
                 result = _recompute_or_attach(result, parent, parsed_file, db)
+            # A stored activity the group took as a leg is recomputed from its leg when the leg is the better record.
+            leg_results = [
+                _recompute_or_attach(better.result, better.parsed, parsed_file, db) for better in result.better_legs
+            ]
             created_activities = result.activities
             retained.attach_if_referenced(db)
             # One commit per group: the parent, its legs, the file's attachment and their events land together.
             db.commit()
-            _release_replaced_file(result, storage)
+            for replaced in (result, *leg_results):
+                _release_replaced_file(replaced, storage)
     else:
         # Read through the narrowed source rather than a separate boolean: only ``GarminSource`` carries gear.
         activity_gear = (
@@ -432,7 +437,7 @@ def _recompute_or_attach(
 
     Args:
         result: The ``BETTER_SOURCE`` outcome naming the activity and the source.
-        parsed: The recording: the session, or for a multisport file its parent.
+        parsed: The recording: the session, for a multisport file its parent, or the leg a stored activity became.
         parsed_file: The file.
         db: The ingestion's session; the caller commits.
 

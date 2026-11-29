@@ -6,6 +6,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import func, select
 
+import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
@@ -14,9 +15,10 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.computation as computation
 from tests._factories.activities import DEFAULT_START, make_activity_at, make_parsed_activity
-from tests._factories.users import make_user
+from tests._factories.users import audit_rows_of, make_user
 
 _Type = activity_constants.ActivityType
+_Visibility = activity_constants.ActivityVisibility
 _LEG_TYPES = (_Type.RUN, _Type.RIDE, _Type.RUN)
 _LAP = {"start_time": DEFAULT_START, "total_distance": 1000.0}
 
@@ -84,7 +86,7 @@ class TestStoringAGroup:
     def test_the_parent_and_its_legs_are_stored_and_the_parent_is_returned(self, db, owner):
         parent, legs = _group(owner.id)
 
-        stored = ingestion_service.store_parsed_group(parent, legs, db)
+        stored = ingestion_service.ingest_group(parent, legs, db).activities
 
         [top] = stored
         rows = {row.id: row for row in _rows(db)}
@@ -98,23 +100,21 @@ class TestStoringAGroup:
     def test_the_parent_and_every_leg_are_stamped_with_the_current_analysis_version(self, db, owner):
         parent, legs = _group(owner.id)
 
-        ingestion_service.store_parsed_group(parent, legs, db)
-
+        ingestion_service.ingest_group(parent, legs, db)
         assert {row.analysis_version for row in _rows(db)} == {computation.ANALYSIS_VERSION}
 
     def test_a_session_closed_without_committing_leaves_nothing(self, committed_sessions, arrange):
         user = arrange(lambda db: make_user(db, timezone="UTC"))
         with committed_sessions() as db:
             parent, legs = _group(user.id)
-            ingestion_service.store_parsed_group(parent, legs, db)
-
+            ingestion_service.ingest_group(parent, legs, db)
         with committed_sessions() as db:
             assert _rows(db) == []
 
     def test_the_parent_holds_the_whole_files_source_and_each_leg_its_sessions(self, db, owner):
         parent, legs = _group(owner.id)
 
-        [top] = ingestion_service.store_parsed_group(parent, legs, db)
+        [top] = ingestion_service.ingest_group(parent, legs, db).activities
 
         whole, sessions = _whole_and_sessions(db)
         assert whole.session_start is None
@@ -131,7 +131,7 @@ class TestStoringAGroup:
         for leg in legs:
             leg.activity.garminconnect_activity_id = 77
 
-        [top] = ingestion_service.store_parsed_group(parent, legs, db)
+        [top] = ingestion_service.ingest_group(parent, legs, db).activities
 
         whole, sessions = _whole_and_sessions(db)
         assert (whole.activity_id, whole.kind, whole.provider_id, whole.session_start) == (top.id, "garmin", 77, None)
@@ -142,16 +142,14 @@ class TestStoringAGroup:
     def test_the_legs_take_the_privacy_of_the_parent(self, db, owner):
         parent, legs = _group(owner.id, parent_fields={"visibility": 2, "hide_hr": True, "hide_map": True})
 
-        ingestion_service.store_parsed_group(parent, legs, db)
-
+        ingestion_service.ingest_group(parent, legs, db)
         for row in _rows(db):
             assert (row.visibility, row.hide_hr, row.hide_map, row.hide_power) == (2, True, True, False)
 
     def test_the_callers_leg_objects_are_left_as_they_were(self, db, owner):
         parent, legs = _group(owner.id, parent_fields={"hide_hr": True})
 
-        ingestion_service.store_parsed_group(parent, legs, db)
-
+        ingestion_service.ingest_group(parent, legs, db)
         assert [leg.activity.hide_hr for leg in legs] == [False, False, False]
 
 
@@ -160,8 +158,7 @@ class TestAnActivityElsewhereInTime:
         make_activity_at(db, owner.id, DEFAULT_START + timedelta(days=1), name="elsewhere")
         parent, legs = _group(owner.id)
 
-        ingestion_service.store_parsed_group(parent, legs, db)
-
+        ingestion_service.ingest_group(parent, legs, db)
         assert [row.is_hidden for row in _group_rows(db)] == [False] * 4
 
 
@@ -171,7 +168,7 @@ class TestEvents:
     ):
         parent, legs = _group(owner.id)
 
-        [top] = ingestion_service.store_parsed_group(parent, legs, db)
+        [top] = ingestion_service.ingest_group(parent, legs, db).activities
         db.commit()
 
         events = published[activity_events.ACTIVITY_CREATED]
@@ -192,7 +189,7 @@ class TestEvents:
     def test_no_event_carries_a_duplicate_flag(self, db, owner, published):
         parent, legs = _group(owner.id)
 
-        ingestion_service.store_parsed_group(parent, legs, db)
+        ingestion_service.ingest_group(parent, legs, db)
         db.commit()
 
         assert all("duplicate_start_time" not in event.payload for event in published[activity_events.ACTIVITY_CREATED])
@@ -201,11 +198,11 @@ class TestEvents:
 class TestReimport:
     def test_a_second_import_returns_the_stored_parent_and_stages_nothing(self, db, owner, published):
         parent, legs = _group(owner.id)
-        [first] = ingestion_service.store_parsed_group(parent, legs, db)
+        [first] = ingestion_service.ingest_group(parent, legs, db).activities
         db.commit()
 
         again_parent, again_legs = _group(owner.id)
-        [second] = ingestion_service.store_parsed_group(again_parent, again_legs, db)
+        [second] = ingestion_service.ingest_group(again_parent, again_legs, db).activities
         db.commit()
 
         assert second.id == first.id
@@ -220,7 +217,7 @@ class TestReimport:
         db.commit()
         parent, legs = _group(owner.id)
 
-        stored = ingestion_service.store_parsed_group(parent, legs, db)
+        stored = ingestion_service.ingest_group(parent, legs, db).activities
         db.commit()
 
         assert [activity.id for activity in stored] == [activity.id for activity in old]
@@ -233,7 +230,7 @@ class TestReimport:
         old = ingestion_service.store_parsed_activity(legs[1], db)
         parent, legs = _group(owner.id)
 
-        stored = ingestion_service.store_parsed_group(parent, legs, db)
+        stored = ingestion_service.ingest_group(parent, legs, db).activities
 
         assert [activity.id for activity in stored] == [old.id]
         assert len(_rows(db)) == 1
@@ -242,7 +239,7 @@ class TestReimport:
 class TestALoserOfTheRace:
     def test_that_finds_the_winners_legs_returns_the_winners_parent_not_its_legs(self, db, owner, monkeypatch):
         parent, legs = _group(owner.id)
-        [winner] = ingestion_service.store_parsed_group(parent, legs, db)
+        [winner] = ingestion_service.ingest_group(parent, legs, db).activities
         db.commit()
         # The other import looked for the parent before the winner committed, and for the legs after.
         lookup = ingestion_service.activity_source_crud.get_activity_id_by_source
@@ -259,7 +256,7 @@ class TestALoserOfTheRace:
         )
         parent, legs = _group(owner.id)
 
-        stored = ingestion_service.store_parsed_group(parent, legs, db)
+        stored = ingestion_service.ingest_group(parent, legs, db).activities
 
         assert [activity.id for activity in stored] == [winner.id]
         assert len(_group_rows(db)) == 4
@@ -279,7 +276,7 @@ class TestRace:
                 barrier.wait()
                 with committed_sessions() as db:
                     parent, legs = _group(user.id)
-                    [top] = ingestion_service.store_parsed_group(parent, legs, db)
+                    [top] = ingestion_service.ingest_group(parent, legs, db).activities
                     db.commit()
                     results.append(top.id)
             except BaseException as err:
@@ -295,3 +292,159 @@ class TestRace:
         assert len(set(results)) == 1
         with committed_sessions() as db:
             assert len(_rows(db)) == 4
+
+
+def _stored_leg(db, owner_id, index, leg_type, **fields):
+    """A stand-alone activity of the effort of leg ``index`` of :func:`_group`, stored before the file."""
+    return make_activity_at(
+        db,
+        owner_id,
+        DEFAULT_START + timedelta(minutes=20 * index),
+        duration=timedelta(minutes=20),
+        activity_type=leg_type.stored,
+        **fields,
+    )
+
+
+class TestAGroupOverActivitiesStoredOnTheirOwn:
+    def test_the_stored_activity_of_a_legs_effort_becomes_that_leg_and_the_rest_of_the_group_is_created(
+        self, db, owner
+    ):
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE, name="Lunch ride", strava_activity_id=5)
+        db.commit()
+        parent, legs = _group(owner.id)
+
+        result = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+        db.commit()
+
+        assert result.outcome is activity_contracts.IngestOutcome.REGROUPED
+        [top] = result.activities
+        assert top.activity_type is _Type.MULTISPORT
+        leg_rows = [row for row in _rows(db) if row.parent_activity_id == top.id]
+        assert [row.activity_type for row in leg_rows] == [leg_type.stored for leg_type in _LEG_TYPES]
+        assert leg_rows[1].id == ride.id
+        assert (leg_rows[1].name, leg_rows[1].version) == ("Lunch ride", 2)
+        assert len(_rows(db)) == 4
+        assert [(source.kind, source.session_start) for source in _sources(db, activity_id=top.id)] == [("file", None)]
+
+    def test_a_leg_that_is_a_better_record_than_the_stored_activity_is_handed_back_for_its_recompute(self, db, owner):
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE, strava_activity_id=5)
+        parent, legs = _group(owner.id)
+
+        result = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+
+        [better] = result.better_legs
+        assert better.parsed is legs[1]
+        assert (better.result.outcome, better.result.activity.id) == (
+            activity_contracts.IngestOutcome.BETTER_SOURCE,
+            ride.id,
+        )
+        assert (better.result.source.file_sha256, better.result.source.session_start) == (
+            "abc",
+            legs[1].activity.start_time,
+        )
+        assert [source.kind for source in _sources(db, activity_id=ride.id)] == ["strava"], "the recompute adds it"
+
+    def test_a_stored_activity_whose_record_is_as_good_keeps_its_values_and_takes_the_legs_source(self, db, owner):
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE, name="Mine", distance=1234)
+        parent, legs = _group(owner.id)
+
+        result = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+
+        assert result.better_legs == ()
+        row = db.get(activity_models.Activity, ride.id)
+        assert (row.name, row.distance, row.parent_activity_id) == ("Mine", 1234, result.activity.id)
+        assert sorted((source.kind, source.file_sha256) for source in _sources(db, activity_id=ride.id)) == [
+            ("file", "abc"),
+            ("unknown", None),
+        ]
+
+    def test_the_group_takes_the_strictest_privacy_of_the_stored_activities_and_the_owners_defaults(self, db, owner):
+        _stored_leg(db, owner.id, 1, _Type.RIDE, visibility=_Visibility.FOLLOWERS, hide_map=True)
+        parent, legs = _group(owner.id, parent_fields={"visibility": 0, "hide_hr": True})
+
+        ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+
+        for row in _rows(db):
+            assert (row.visibility, row.hide_map, row.hide_hr, row.hide_power) == (1, True, True, False)
+
+    def test_the_adopted_activity_whose_visibility_changed_gets_an_audit_row(self, db, owner):
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE, visibility=_Visibility.FOLLOWERS)
+        parent, legs = _group(owner.id, parent_fields={"visibility": 0, "hide_hr": True})
+
+        ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+
+        [row] = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        assert (row.target_id, row.details["changed_fields"]) == (str(ride.id), ["hide_hr"])
+
+    def test_created_is_published_for_the_parent_and_the_new_legs_and_updated_for_the_adopted_one(
+        self, db, owner, published
+    ):
+        ride = _stored_leg(db, owner.id, 1, _Type.RIDE)
+        db.commit()
+        published[activity_events.ACTIVITY_CREATED].clear()
+        parent, legs = _group(owner.id)
+
+        [top] = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True).activities
+        db.commit()
+
+        created = [event.payload for event in published[activity_events.ACTIVITY_CREATED]]
+        assert sorted(str(payload["parent_activity_id"]) for payload in created) == sorted(
+            ["None", str(top.id), str(top.id)]
+        )
+        assert str(ride.id) not in {payload["activity_id"] for payload in created}
+        [updated] = published[activity_events.ACTIVITY_UPDATED]
+        assert updated.payload["activity_id"] == str(ride.id)
+        assert "parent_activity_id" in updated.payload["changed_fields"]
+
+    def test_stored_activities_of_several_legs_all_become_their_legs(self, db, owner):
+        first = _stored_leg(db, owner.id, 0, _Type.RUN)
+        last = _stored_leg(db, owner.id, 2, _Type.TRAIL_RUN)
+        parent, legs = _group(owner.id)
+
+        [top] = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True).activities
+
+        leg_rows = [row for row in _rows(db) if row.parent_activity_id == top.id]
+        assert [row.id for row in leg_rows][::2] == [first.id, last.id]
+        assert leg_rows[1].activity_type == _Type.RIDE.stored
+        assert len(_rows(db)) == 4
+
+    def test_a_visible_activity_of_a_legs_effort_is_adopted_before_a_hidden_duplicate(self, db, owner):
+        hidden = _stored_leg(db, owner.id, 1, _Type.RIDE, is_hidden=True)
+        visible = make_activity_at(
+            db,
+            owner.id,
+            DEFAULT_START + timedelta(minutes=22),
+            duration=timedelta(minutes=18),
+            activity_type=_Type.RIDE.stored,
+        )
+        parent, legs = _group(owner.id)
+
+        [top] = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True).activities
+
+        assert db.get(activity_models.Activity, visible.id).parent_activity_id == top.id
+        assert db.get(activity_models.Activity, hidden.id).parent_activity_id is None
+
+    def test_a_stored_activity_of_the_groups_time_but_no_legs_effort_leaves_the_group_on_its_own(self, db, owner):
+        yoga = make_activity_at(
+            db, owner.id, DEFAULT_START, duration=timedelta(hours=1), activity_type=_Type.YOGA.stored
+        )
+        parent, legs = _group(owner.id)
+
+        result = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+
+        assert result.outcome is activity_contracts.IngestOutcome.CREATED
+        assert result.activity.id != yoga.id
+        assert db.get(activity_models.Activity, yoga.id).parent_activity_id is None
+        assert len(_rows(db)) == 5
+
+    def test_a_second_import_of_the_file_returns_the_regrouped_parent(self, db, owner):
+        _stored_leg(db, owner.id, 1, _Type.RIDE)
+        parent, legs = _group(owner.id)
+        [top] = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True).activities
+        db.commit()
+        parent, legs = _group(owner.id)
+
+        again = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+
+        assert (again.outcome, again.activity.id) == (activity_contracts.IngestOutcome.EXISTING, top.id)
