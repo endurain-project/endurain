@@ -405,7 +405,7 @@ def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int
     """Stage the clearing of the file reference of the activities that reference the given file rows, to expire them.
 
     A file stays referenced when any activity referencing it is below ``analysis_version``. ``version`` and
-    ``updated_at`` do not change. The caller commits.
+    ``updated_at`` do not change. The activities are locked before the caller locks the file rows. The caller commits.
 
     Args:
         file_ids: The retained file rows.

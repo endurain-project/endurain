@@ -305,11 +305,13 @@ def sweep(storage: platform_providers.StorageProvider) -> int:
 def expire_files(max_age: timedelta, analysis_version: int) -> int:
     """Move the retained files stored for longer than ``max_age`` to ``deleting``, after clearing their activities.
 
-    A file is aged from the creation of its row. One short transaction per page: the rows are locked first, in the
-    order an import takes them, so an import that is attaching to one finishes before its references are read; the
-    activities that reference them then drop the reference, except those of a file an activity still below
-    ``analysis_version`` references, which the reprocess needs; and the files no activity references move to
-    ``deleting``. No storage is called, so the caller deletes the blobs afterwards (:func:`sweep`).
+    A file is aged from the creation of its row. One short transaction per page, taking its locks activities first,
+    then file rows, the order a recompute from a better source takes them (the activity, then its old file row), so
+    the two never wait on each other in a cycle: the activities that reference the files drop the reference, except
+    those of a file an activity still below ``analysis_version`` references, which the reprocess needs; the file rows
+    are then locked, so an upload that is attaching to one finishes before its references are read; and the files no
+    activity references move to ``deleting``. No storage is called, so the caller deletes the blobs afterwards
+    (:func:`sweep`).
 
     Args:
         max_age: How old a file must be to expire; zero expires every stored file.
@@ -325,11 +327,13 @@ def expire_files(max_age: timedelta, analysis_version: int) -> int:
     while True:
         with core_database.SessionLocal() as db:
             page = activity_file_storage_crud.list_attached_created_before(cutoff, after, batch, db)
-            attached = activity_file_storage_crud.lock_attached([file_id for _created_at, file_id in page], db)
-            released = activity_integration.release_file_references(attached, analysis_version, db)
-            referenced = activity_integration.filter_referenced_file_ids(list(released), db)
+            released = activity_integration.release_file_references(
+                [file_id for _created_at, file_id in page], analysis_version, db
+            )
+            attached = activity_file_storage_crud.lock_attached(sorted(released), db)
+            referenced = activity_integration.filter_referenced_file_ids(attached, db)
             marked += activity_file_storage_crud.mark_deleting(
-                [file_id for file_id in released if file_id not in referenced], _State.ATTACHED, db
+                [file_id for file_id in attached if file_id not in referenced], _State.ATTACHED, db
             )
             db.commit()
         if len(page) < batch:

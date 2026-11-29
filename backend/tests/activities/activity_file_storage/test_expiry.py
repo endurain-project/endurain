@@ -6,15 +6,19 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select, text
 
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
+import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_file_storage.scheduled_jobs as file_jobs
+import modules.activities.activity_file_storage.service as file_service
 import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity
 from tests._factories.ingestion import retain_file
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
+from tests._helpers.concurrency import Worker, wait_until_a_session_waits_for_a_lock
 
 AREA = activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
 
@@ -170,3 +174,21 @@ def test_a_missing_settings_row_expires_nothing(storage, committed_sessions, use
     file_jobs.expire_retained_files()
 
     assert _file_ids(committed_sessions) == {old}
+
+
+def test_an_expiry_and_a_better_source_recompute_of_the_same_activity_do_not_deadlock(
+    committed_sessions, storage, user
+):
+    """Both take the activity before its file row, so whichever comes second waits and then finishes."""
+    activity_id, file_id = _retain(committed_sessions, storage, user, b"old", age_days=40)
+
+    with committed_sessions() as recompute:
+        assert activity_integration.lock_for_recompute(activity_id, file_id, 10**6, recompute)
+        expiry = Worker(lambda: file_service.expire_files(timedelta(days=30), 0))
+        wait_until_a_session_waits_for_a_lock(committed_sessions)
+        assert activity_integration.replace_file_id(activity_id, file_id, None, recompute)
+        file_storage.mark_unreferenced(file_id, recompute)
+        recompute.commit()
+        expiry.join()
+
+    assert expiry.error is None

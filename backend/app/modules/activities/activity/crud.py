@@ -1542,6 +1542,9 @@ def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int
     A Core ``UPDATE`` that leaves ``version`` and ``updated_at`` alone, as the file reference is not something a
     client reads, so no syncing client refetches the activities.
 
+    The activities are locked, in id order, before the caller locks the file rows, the order a recompute of an
+    activity takes them (the activity, then its old file row), so the two never deadlock.
+
     Args:
         file_ids: The retained file rows.
         analysis_version: The current analysis version.
@@ -1558,6 +1561,7 @@ def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int
     )
     releasable = [file_id for file_id in file_ids if file_id not in blocked]
     if releasable:
+        db.execute(select(model.id).where(model.file_id.in_(releasable)).order_by(model.id).with_for_update())
         db.execute(
             sa_update(model).where(model.file_id.in_(releasable)).values(file_id=None, updated_at=model.updated_at)
         )

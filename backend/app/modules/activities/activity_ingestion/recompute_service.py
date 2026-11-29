@@ -252,9 +252,10 @@ def stage_recompute(
 ) -> bool:
     """Stage the recompute of an activity from a better source of the same effort, on the caller's session.
 
-    Under the owner's matching lock, in the transaction that matched. The activity is locked and must still reference
-    the file row the match saw and hold no source as good as this one; otherwise nothing is staged and the caller
-    attaches the source instead. Then:
+    Under the owner's matching lock, in the transaction that matched. Locks are taken the activity first, then its
+    file rows (the order the retention expiry follows), so the two never wait on each other in a cycle. The activity
+    is locked and must still reference the file row the match saw and hold no source as good as this one; otherwise
+    nothing is staged and the caller attaches the source instead. Then:
 
     - the activity references the new file row, which is marked attached, or none when the source retains none; the
       old file row is marked ``deleting`` unless another activity references it;
