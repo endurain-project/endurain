@@ -23,7 +23,9 @@ import pathlib
 import time
 import uuid
 from collections.abc import Iterator
+from types import SimpleNamespace
 
+import limits.storage.memory as limits_memory
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
@@ -40,7 +42,6 @@ import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
-import modules.activities.activity_exercise_titles.public_router as activity_exercise_titles_public_router
 import modules.activities.activity_ingestion.router as ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_media.public_router as activity_media_public_router
@@ -358,11 +359,6 @@ _TIERED_ENDPOINTS = [
         id="public-workout-steps",
     ),
     pytest.param(
-        activity_exercise_titles_public_router.list_public_activity_exercise_titles,
-        core_rate_limit.PUBLIC_READ,
-        id="public-exercise-titles",
-    ),
-    pytest.param(
         activity_media_public_router.read_activity_media_file, core_rate_limit.PUBLIC_READ, id="public-media-blob"
     ),
     pytest.param(
@@ -436,8 +432,15 @@ def test_every_decorated_endpoint_is_in_the_manifest():
 
 
 @pytest.fixture
-def enabled_limiter() -> Iterator[None]:
-    """Re-enable the limiter (and clear its buckets) for one test."""
+def enabled_limiter(monkeypatch) -> Iterator[None]:
+    """Re-enable the limiter (and clear its buckets) for one test, inside one rate-limit window.
+
+    A test sends a tier's worth of requests and expects the next to be refused, which holds only while they share one
+    window. The in-memory counters open a window at their first hit and expire it by the wall clock, so a loaded run
+    whose burst outlasts the window would reset the count; the counters' clock is held at the test's start instead.
+    """
+    started = time.time()
+    monkeypatch.setattr(limits_memory, "time", SimpleNamespace(time=lambda: started))
     core_rate_limit.limiter.enabled = True
     core_rate_limit.limiter.reset()
     try:
