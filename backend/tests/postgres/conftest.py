@@ -61,8 +61,8 @@ def upgrade_db():
     """Yield an engine on an empty database, for the tests that run the real Alembic chain.
 
     It drops the whole ``public`` schema before the test and again after it, so it must never run beside other
-    Postgres tests: the suite runs serially, and the reset in teardown leaves an empty schema for the ``pg_factory``
-    tests that follow.
+    Postgres tests: each holds the shared-resource lock from ``tests/conftest.py`` for its whole run, and the reset
+    in teardown leaves an empty schema for the ``pg_factory`` tests that follow.
     """
     if postgres_test_url() is None:
         pytest.skip(f"{POSTGRES_TEST_URL_ENV} is not set")

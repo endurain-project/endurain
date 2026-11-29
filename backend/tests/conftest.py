@@ -1,5 +1,6 @@
 import contextlib
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from importlib import import_module
 from unittest.mock import MagicMock
@@ -8,6 +9,7 @@ import httpx2
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from filelock import FileLock
 from sqlalchemy import CursorResult
 from sqlalchemy.orm import Session
 
@@ -27,6 +29,25 @@ from tests._helpers.security_generation import FakeSecurityGenerations
 
 #: The id of the session the test app's overridden principal and token overrides carry.
 MOCK_SESSION_ID = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
+
+#: Markers of the tests that reset a shared external resource: the ``postgres`` tests drop the schema of one
+#: database, the ``distributed`` tests also flush one Redis database and empty one S3 bucket.
+_SHARED_RESOURCE_MARKERS = ("postgres", "distributed")
+
+
+@pytest.fixture(autouse=True)
+def _shared_resource_lock(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Run a test that resets a shared external resource only while it holds a lock every ``-n`` worker shares.
+
+    Autouse fixtures are set up first and torn down last, so the lock also covers the test's database, Redis and S3
+    fixtures. The lock file sits in the temporary directory that all workers of one run share.
+    """
+    if not any(request.node.get_closest_marker(marker) for marker in _SHARED_RESOURCE_MARKERS):
+        yield
+        return
+    with FileLock(tmp_path_factory.getbasetemp().parent / "shared-resources.lock"):
+        yield
+
 
 # Variables and constants
 DEFAULT_ROUTER_MODULES = [

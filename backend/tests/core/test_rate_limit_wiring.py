@@ -29,12 +29,15 @@ from unittest.mock import patch
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
+from jasil.backends.state_memory import MemoryState
 from joserfc import jwt
 from joserfc.jwk import OctKey
 from limits import parse as parse_limit
 from slowapi.errors import RateLimitExceeded
 
 import core.config as core_config
+import core.database as core_database
+import core.dependencies as core_dependencies
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.rate_limit as core_rate_limit
@@ -87,7 +90,9 @@ import modules.notifications.router as notifications_router
 import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
+import modules.strava.constants as strava_constants
 import modules.strava.router as strava_router
+import modules.strava.sync_state_store as strava_sync_state_store
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
@@ -616,25 +621,44 @@ def test_unknown_well_known_paths_still_count_against_the_default_limit(enabled_
     assert statuses[120] == 429
 
 
-def test_job_polling_has_its_own_tier(enabled_limiter, real_app):
+@pytest.fixture
+def running_job(real_app, mock_db) -> Iterator[str]:
+    """Sign every request of the real application in as the owner of one running job, and yield the job's path.
+
+    The job is a Strava gear sync kept in an in-memory state store, and the database session is a mock, so polling
+    it runs the real route and service end to end without reaching a database.
+    """
+    state = MemoryState()
+    user_id = uuid.uuid4()
+    job = strava_sync_state_store.StravaSyncStateStore(state).begin(
+        user_id, strava_constants.SyncKind.GEAR, conflict="A Strava gear sync is already in progress"
+    )
+    overrides = {
+        auth_dependencies.get_principal: lambda: SimpleNamespace(user_id=user_id, scopes=frozenset({"gears:write"})),
+        core_dependencies.get_platform_state: lambda: state,
+        core_database.get_db: lambda: mock_db,
+    }
+    real_app.dependency_overrides.update(overrides)
+    try:
+        yield f"{core_config.ROOT_PATH}/jobs/{job.id}"
+    finally:
+        for dependency in overrides:
+            real_app.dependency_overrides.pop(dependency)
+
+
+def test_job_polling_has_its_own_tier(enabled_limiter, real_app, running_job):
     """Polling a job every second or two outruns the default, so ``GET /jobs/{id}`` takes the JOB_POLL tier.
 
-    The tier is counted once the caller is authenticated, so the principal is supplied; what the route answers
-    after that does not matter, only that it is not a 429 until the tier's cap is passed.
+    The tier is counted once the caller is authenticated, so the owner of a running job polls it: every poll is
+    served until the tier's cap is passed, and the next one is refused.
     """
     cap = parse_limit(core_rate_limit.JOB_POLL).amount
     assert cap > 121
-    real_app.dependency_overrides[auth_dependencies.get_principal] = lambda: SimpleNamespace(
-        user_id=uuid.uuid4(), scopes=frozenset()
-    )
-    try:
-        client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(real_app)
 
-        statuses = _statuses(client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", cap + 1)
-    finally:
-        real_app.dependency_overrides.pop(auth_dependencies.get_principal)
+    statuses = _statuses(client, running_job, cap + 1)
 
-    assert 429 not in statuses[:cap]
+    assert statuses[:cap] == [200] * cap
     assert statuses[cap] == 429
 
 
@@ -642,18 +666,6 @@ def _refused_polls(client: TestClient, count: int) -> list[int]:
     """Poll a job with a token no one signed, which the authentication layer refuses."""
     path = f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}"
     return [client.get(path, headers={"Authorization": "Bearer not-a-token"}).status_code for _ in range(count)]
-
-
-@pytest.fixture
-def signed_in(real_app) -> Iterator[None]:
-    """Authenticate every request of the real application as one user."""
-    real_app.dependency_overrides[auth_dependencies.get_principal] = lambda: SimpleNamespace(
-        user_id=uuid.uuid4(), scopes=frozenset()
-    )
-    try:
-        yield
-    finally:
-        real_app.dependency_overrides.pop(auth_dependencies.get_principal)
 
 
 def test_refused_requests_to_a_decorated_route_count_against_the_default_limit(enabled_limiter, real_app):
@@ -680,25 +692,26 @@ def test_the_refusal_answer_carries_the_back_off_headers(enabled_limiter, real_a
     assert refused.headers["X-RateLimit-Remaining"] == "0"
 
 
-def test_a_spent_refusal_budget_refuses_later_requests_to_decorated_routes(enabled_limiter, real_app, signed_in):
-    """Once the budget is spent the client is answered 429 on the route until the window resets."""
+def test_a_spent_refusal_budget_refuses_later_requests_to_decorated_routes(enabled_limiter, real_app, running_job):
+    """Once the budget is spent the client is answered 429 on the route until the window resets.
+
+    The request after the flood is one the route would serve, so only the spent budget can refuse it.
+    """
     client = TestClient(real_app, raise_server_exceptions=False)
-    real_app.dependency_overrides.pop(auth_dependencies.get_principal)
+    owner = real_app.dependency_overrides.pop(auth_dependencies.get_principal)
     _refused_polls(client, 120)
-    real_app.dependency_overrides[auth_dependencies.get_principal] = lambda: SimpleNamespace(
-        user_id=uuid.uuid4(), scopes=frozenset()
-    )
+    real_app.dependency_overrides[auth_dependencies.get_principal] = owner
 
-    assert client.get(f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}").status_code == 429
+    assert client.get(running_job).status_code == 429
 
 
-def test_valid_requests_are_not_counted_against_the_default_limit(enabled_limiter, real_app, signed_in):
+def test_valid_requests_are_not_counted_against_the_default_limit(enabled_limiter, real_app, running_job):
     """Requests the route accepts keep to the route's own limit, so more than the default's worth are served."""
-    client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(real_app)
 
-    statuses = _statuses(client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", 130)
+    statuses = _statuses(client, running_job, 130)
 
-    assert 429 not in statuses
+    assert statuses == [200] * 130
 
 
 def test_refused_requests_are_counted_once(enabled_limiter, real_app):
