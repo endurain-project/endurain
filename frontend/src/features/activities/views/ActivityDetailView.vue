@@ -99,11 +99,14 @@ const metricVisibility = computed(() =>
   activity.value ? buildMetricVisibility(activity.value, currentUserId.value) : null,
 )
 
-// A leg opens under its multisport activity; the switcher and the legs table read the same legs.
+// A leg opens under its multisport activity; the switcher and the legs table read the same legs. The parent's
+// detail seeds the legs, so a leg's legs query waits for it and reads the cache instead of requesting them again.
 const parentId = computed(() => activity.value?.parentActivityId ?? null)
 const { data: parentActivity } = useActivityQuery(parentId)
 const multisportId = computed(() => (isMultisport.value ? activityId.value : parentId.value))
-const hasLegsContext = computed(() => multisportId.value !== null)
+const hasLegsContext = computed(
+  () => isMultisport.value || (parentId.value !== null && parentActivity.value !== undefined),
+)
 const legsQuery = useActivityLegsQuery(multisportId, hasLegsContext)
 const legs = computed(() => legsQuery.data.value ?? [])
 /** The legs card shows while the legs load or fail to, and once loaded only when there are any. */
