@@ -232,14 +232,14 @@ class ImportSource:
 
 @dataclass(frozen=True)
 class NewSource:
-    """One source row to stage with an activity: a single identity, a provider id or a file hash.
+    """One source row to stage with an activity: a single identity, a provider id or a file hash, or none at all.
 
     Attributes:
-        kind: ``file``, ``garmin`` or ``strava``.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
         provider_id: The provider's activity id; set for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256; set for ``file``.
-        session_start: The start of the recording, whole seconds; ``None`` for a whole file (a multisport activity) and
-            for a Strava activity.
+        session_start: The start of the recording, whole seconds; ``None`` for a whole file (a multisport activity),
+            for a Strava activity and for an unknown source.
         precedence: The source's precedence.
     """
 
@@ -250,13 +250,19 @@ class NewSource:
     precedence: int
 
 
+#: The source of an activity whose recording is unknown: it has no identity, so it matches nothing.
+UNKNOWN_SOURCE = NewSource(
+    activity_constants.SOURCE_KIND_UNKNOWN, None, None, None, activity_constants.SOURCE_PRECEDENCE_UNKNOWN
+)
+
+
 @dataclass(frozen=True)
 class SourceRead:
     """A stored source row, as the profile export and the tests read it.
 
     Attributes:
         activity_id: The activity the source belongs to.
-        kind: ``file``, ``garmin`` or ``strava``.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
         provider_id: The provider's activity id, for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording in whole seconds, or ``None``.
@@ -347,7 +353,7 @@ class SourceArchiveRecord(BaseModel):
     """
 
     activity_id: uuid.UUID
-    kind: Literal["file", "garmin", "strava"]
+    kind: Literal["file", "garmin", "strava", "unknown"]
     provider_id: int | None = None
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
@@ -355,15 +361,19 @@ class SourceArchiveRecord(BaseModel):
 
     @model_validator(mode="after")
     def _one_identity(self) -> SourceArchiveRecord:
-        """Require exactly one of the provider id and the file hash.
+        """Require exactly one of the provider id and the file hash, and neither for an unknown source.
 
         Returns:
             The record.
 
         Raises:
-            ValueError: When both or neither is set.
+            ValueError: When a known source has both or neither, or an unknown one has either.
         """
-        if (self.provider_id is None) == (self.file_sha256 is None):
+        identities = (self.provider_id is not None) + (self.file_sha256 is not None)
+        if self.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+            if identities:
+                raise ValueError("an unknown source has neither provider_id nor file_sha256")
+        elif identities != 1:
             raise ValueError("a source has exactly one of provider_id and file_sha256")
         return self
 

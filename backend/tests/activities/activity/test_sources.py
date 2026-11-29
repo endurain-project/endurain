@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy import exc as sa_exc
 from sqlalchemy import select
 
 import core.exceptions as core_exceptions
@@ -26,6 +27,7 @@ from tests._factories.activities import (
 from tests._factories.users import make_user
 
 _Visibility = activity_constants.ActivityVisibility
+_Run = activity_constants.ActivityType.RUN
 _SHA = "c" * 64
 _LATER = DEFAULT_START + timedelta(hours=3)
 
@@ -52,6 +54,13 @@ def _store(db, parsed):
 
 def _count(db) -> int:
     return len(db.scalars(select(activity_models.Activity.id)).all())
+
+
+def _kinds(db, activity_id: uuid.UUID) -> list[tuple[str, int]]:
+    rows = db.scalars(
+        select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == activity_id)
+    ).all()
+    return sorted((row.kind, row.precedence) for row in rows)
 
 
 class TestExactMatching:
@@ -107,14 +116,14 @@ class TestExactMatching:
         second = _store(db, make_parsed_activity(owner.id, start=_LATER))
 
         assert first.id != second.id
-        assert not activity_source_crud.has_sources(first.id, db)
+        assert _kinds(db, first.id) == [("unknown", 2)]
 
     def test_a_group_matches_on_its_whole_file(self, db, owner):
         legs = [_upload(owner.id, start=DEFAULT_START + timedelta(minutes=20 * n)) for n in range(2)]
         parent = _upload(owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored)
 
-        [first] = ingestion_service.store_parsed_group(parent, legs, db)
-        [again] = ingestion_service.store_parsed_group(parent, legs, db)
+        [first] = ingestion_service.ingest_group(parent, legs, db).activities
+        [again] = ingestion_service.ingest_group(parent, legs, db).activities
 
         assert again.id == first.id
         assert _count(db) == 3
@@ -296,6 +305,54 @@ class TestUnlinkingStrava:
         assert activity_crud.get_activity_by_id(merged.id, db) is not None
 
 
+class TestAnActivityOfUnknownOrigin:
+    def test_an_activity_created_with_no_source_holds_one_unknown_source_that_identifies_nothing(self, db, owner):
+        first = make_activity_at(db, owner.id, DEFAULT_START)
+        second = make_activity_at(db, owner.id, _LATER)
+
+        assert _kinds(db, first.id) == [("unknown", 2)]
+        assert _kinds(db, second.id) == [("unknown", 2)]
+        assert activity_source_crud.get_activity_id_by_source(owner.id, activity_contracts.UNKNOWN_SOURCE, db) is None
+
+    def test_a_strava_recording_of_its_effort_leaves_it_visible_to_others_and_unlinking_strava_keeps_it(
+        self, db, owner
+    ):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, visibility=_Visibility.PUBLIC, activity_type=_Run.stored)
+        db.commit()
+        strava = activity_contracts.NewSource("strava", 777, None, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        assert ingestion_service.attach_if_same_effort(
+            owner.id, strava, _Run.stored, DEFAULT_START, DEFAULT_START + timedelta(hours=1), db
+        )
+        db.commit()
+
+        assert activity_crud.is_live_strava_activity(mine.id, db) is False
+        assert TestLiveStravaData._listed(db, owner.id) == [mine.id]
+        assert activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=10) == 0
+        db.commit()
+        assert activity_crud.get_activity_by_id(mine.id, db) is not None
+        assert _kinds(db, mine.id) == [("unknown", 2)]
+
+    def test_a_better_file_of_its_effort_is_attached_and_never_replaces_its_data(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, activity_type=_Run.stored, name="Mine")
+
+        result = ingestion_service.ingest(
+            _upload(owner.id, activity_type=_Run.stored, end_time=DEFAULT_START + timedelta(hours=1), name="File"),
+            db,
+            allow_recompute=True,
+        )
+
+        assert (result.outcome, result.activity.id) == (activity_contracts.IngestOutcome.ATTACHED, mine.id)
+        assert _kinds(db, mine.id) == [("file", 2), ("unknown", 2)]
+        assert activity_crud.get_activity_by_id(mine.id, db).name == "Mine"
+
+    def test_an_activity_has_at_most_one_unknown_source(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="unknown")
+
+
 class TestRegroupingLegs:
     def _legacy_legs(self, db, owner):
         legs = []
@@ -341,8 +398,8 @@ class TestRegroupingLegs:
         assert parent is not None
         again_legs = [_upload(owner.id, start=DEFAULT_START + timedelta(minutes=20 * n)) for n in range(2)]
 
-        [again] = ingestion_service.store_parsed_group(
+        [again] = ingestion_service.ingest_group(
             _upload(owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored), again_legs, db
-        )
+        ).activities
 
         assert again.id == parent.id

@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as activity_laps_models
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -18,7 +19,7 @@ import modules.strava.client_service as strava_client_service
 import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.models as privacy_models
 from tests._factories import strava as strava_factories
-from tests._factories.activities import make_activity, make_source
+from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload
 from tests._factories.users import make_user
 
@@ -982,9 +983,9 @@ class TestAnEffortTheUserAlreadyHas:
             end_time=datetime(2025, 3, 10, 9, 0, tzinfo=UTC),
             activity_type=sport.stored,
             name="From my watch",
-        )
-        make_source(
-            db, activity, kind="file", file_sha256="e" * 64, session_start=activity.start_time, precedence=precedence
+            source=activity_contracts.NewSource(
+                "file", None, "e" * 64, datetime(2025, 3, 10, 8, 0, tzinfo=UTC), precedence
+            ),
         )
         db.commit()
         return activity

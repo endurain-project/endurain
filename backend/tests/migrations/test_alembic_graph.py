@@ -33,13 +33,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_22_drop_exercise_titles_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["d1e7a39f5c80"]
+def test_the_head_is_the_v0_22_unknown_activity_sources_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["8b4f2c6e1d93"]
 
 
-def test_the_history_is_the_baseline_and_the_eighteen_v0_22_revisions() -> None:
+def test_the_history_is_the_baseline_and_the_nineteen_v0_22_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "8b4f2c6e1d93",
         "d1e7a39f5c80",
         "5a3c8e1f7d24",
         "7e2b4d9a1c56",
@@ -82,6 +83,7 @@ def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
     assert script.get_revision("7e2b4d9a1c56").down_revision == "4c9e1a7d3b68"
     assert script.get_revision("5a3c8e1f7d24").down_revision == "7e2b4d9a1c56"
     assert script.get_revision("d1e7a39f5c80").down_revision == "5a3c8e1f7d24"
+    assert script.get_revision("8b4f2c6e1d93").down_revision == "d1e7a39f5c80"
 
 
 def test_the_baseline_is_the_only_revision_without_a_parent() -> None:

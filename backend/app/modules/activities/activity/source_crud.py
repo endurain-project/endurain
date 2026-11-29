@@ -1,7 +1,8 @@
 """Persistence for the sources of an activity: the provider ids and file hashes that identify it.
 
 Two unique indexes make a source identity unique per user: one on a provider id (per kind and recording start) and one
-on a file hash (per recording start). They are what settles two imports of the same activity racing each other.
+on a file hash (per recording start). They are what settles two imports of the same activity racing each other. Every
+activity has at least one source; one nothing identifies has a single ``unknown`` source, which has no identity.
 """
 
 import uuid
@@ -15,6 +16,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 import core.database as core_database
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.models as activity_models
@@ -73,8 +75,10 @@ def get_activity_id_by_source(
         db: Database session.
 
     Returns:
-        The activity's id, or ``None`` when the user has no such source.
+        The activity's id, or ``None`` when the user has no such source; an unknown source identifies no activity.
     """
+    if source.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+        return None
     return db.scalars(
         select(activity_models.ActivitySource.activity_id).where(*_identity(user_id, source)).limit(1)
     ).first()
@@ -106,24 +110,43 @@ def provider_source_exists(user_id: uuid.UUID, kind: str, provider_id: int, db: 
     )
 
 
-def has_sources(activity_id: uuid.UUID, db: Session) -> bool:
-    """Return whether an activity has any source.
+def has_known_source(activity_id: uuid.UUID, db: Session) -> bool:
+    """Return whether an activity has a source other than an unknown one.
 
     Args:
         activity_id: The activity.
         db: Database session.
 
     Returns:
-        ``True`` when at least one source row belongs to it.
+        ``True`` when a provider or file source belongs to it.
     """
     return (
         db.scalars(
             select(activity_models.ActivitySource.id)
-            .where(activity_models.ActivitySource.activity_id == activity_id)
+            .where(
+                activity_models.ActivitySource.activity_id == activity_id,
+                activity_models.ActivitySource.kind != activity_constants.SOURCE_KIND_UNKNOWN,
+            )
             .limit(1)
         ).first()
         is not None
     )
+
+
+def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage the deletion of an activity's unknown source, once another source says where its recording came from.
+
+    Args:
+        activity_id: The activity.
+        db: Database session; the caller commits.
+    """
+    db.execute(
+        sa_delete(activity_models.ActivitySource).where(
+            activity_models.ActivitySource.activity_id == activity_id,
+            activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_UNKNOWN,
+        )
+    )
+    db.flush()
 
 
 def add_source_if_absent(
@@ -138,7 +161,8 @@ def add_source_if_absent(
         db: Database session; the caller commits.
 
     Returns:
-        ``True`` when the row was stored, ``False`` when the identity existed.
+        ``True`` when the row was stored, ``False`` when the identity existed, or for an unknown source when the
+        activity holds one already.
     """
     result = db.execute(
         pg_insert(activity_models.ActivitySource)
@@ -274,21 +298,24 @@ def set_file_source_precedence(activity_id: uuid.UUID, file_sha256: str, precede
     db.flush()
 
 
-def best_precedences(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, int]:
-    """Read the best precedence among the sources of each of the given activities.
+def best_precedence(activity_id: uuid.UUID, db: Session) -> int:
+    """Read the best precedence among an activity's sources.
 
     Args:
-        activity_ids: The activities.
+        activity_id: The activity.
         db: Database session.
 
     Returns:
-        The best precedence by activity; an activity with no source is absent.
+        The best precedence.
+
+    Raises:
+        ProcessingError: When the activity has no source, which every activity has, so it is gone.
     """
-    if not activity_ids:
-        return {}
-    rows = db.execute(
-        select(activity_models.ActivitySource.activity_id, func.max(activity_models.ActivitySource.precedence))
-        .where(activity_models.ActivitySource.activity_id.in_(activity_ids))
-        .group_by(activity_models.ActivitySource.activity_id)
-    ).all()
-    return {activity_id: precedence for activity_id, precedence in rows}
+    best = db.scalar(
+        select(func.max(activity_models.ActivitySource.precedence)).where(
+            activity_models.ActivitySource.activity_id == activity_id
+        )
+    )
+    if best is None:
+        raise core_exceptions.ProcessingError("The activity has no source")
+    return best

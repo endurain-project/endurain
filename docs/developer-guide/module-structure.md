@@ -767,7 +767,7 @@ one pattern. Recorded here so a review does not reopen them.
   that a row names or whose activity has no file row, whichever activity the key carries, because activities of the
   same bytes share the row of the first one adopted.
 - **The `activity` core owns `activity_sources`.** One row per source an activity came from (a Strava or Garmin
-  activity id, or a file's SHA-256), unique per user, in `activity/models.py` with `source_crud.py` beside the
+  activity id, a file's SHA-256, or `unknown` for an activity nothing identifies), unique per user, in `activity/models.py` with `source_crud.py` beside the
   activity's own crud. The core owns it rather than a peer because the core's access rule (live Strava data is
   owner-only) and its read schema need the rows, and a peer is not importable from the core. A file source copies the
   hash and never references `activity_files`, so the core stays free of the file-storage package. Providers ask

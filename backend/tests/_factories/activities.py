@@ -40,6 +40,7 @@ def make_activity(
     *,
     visibility: activity_constants.ActivityVisibility = activity_constants.ActivityVisibility.PRIVATE,
     parent_activity_id: uuid.UUID | None = None,
+    source: activity_contracts.NewSource | None = None,
     **overrides: object,
 ) -> activity_schema.ActivityRead:
     """Stage an activity through the module's create function (flushed, not committed).
@@ -49,6 +50,8 @@ def make_activity(
         user_id: The activity's owner.
         visibility: Who may see the activity; private by default, as for a new account.
         parent_activity_id: The multisport activity the new activity is a leg of, when it is one.
+        source: The source it was recorded from, stored before the provider sources its ids name; with neither the
+            activity is stored with an unknown source.
         **overrides: Field values of :class:`~modules.activities.activity.contracts.ActivityCore`, which replace the
             defaults of a one-hour, 10 km run starting at :data:`DEFAULT_START` with nothing hidden.
 
@@ -81,10 +84,8 @@ def make_activity(
         "hide_gear": False,
     }
     values.update(overrides)
-    created = activity_crud.create_activity(
-        activity_contracts.ActivityCore.model_validate(values), db, parent_activity_id=parent_activity_id
-    )
-    provider_sources = [
+    provider_sources = [] if source is None else [source]
+    provider_sources += [
         activity_contracts.NewSource(kind, int(str(values[field])), None, None, precedence)
         for kind, field, precedence in (
             (activity_constants.SOURCE_KIND_STRAVA, "strava_activity_id", activity_constants.SOURCE_PRECEDENCE_API),
@@ -96,11 +97,18 @@ def make_activity(
         )
         if values.get(field) is not None
     ]
-    if not provider_sources:
+    # An activity with no provider id is stored with an unknown source, as every activity nothing identifies is.
+    created = activity_crud.create_activity(
+        activity_contracts.ActivityCore.model_validate(values),
+        db,
+        source=provider_sources[0] if provider_sources else None,
+        parent_activity_id=parent_activity_id,
+    )
+    if len(provider_sources) < 2:
         return created
     row = db.get(activity_models.Activity, created.id)
     assert row is not None
-    row.sources.extend(activity_source_crud.to_orm(user_id, source) for source in provider_sources)
+    row.sources.extend(activity_source_crud.to_orm(user_id, source) for source in provider_sources[1:])
     db.flush()
     return activity_schema.ActivityRead.model_validate(row)
 
@@ -130,7 +138,7 @@ def make_source(
     Args:
         db: Database session.
         activity: The activity the source belongs to.
-        kind: ``file``, ``garmin`` or ``strava``.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
         provider_id: The provider's activity id, for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording, whole seconds, or ``None`` for a whole file or a Strava activity.

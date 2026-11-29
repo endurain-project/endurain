@@ -495,22 +495,24 @@ class ActivityDeletion(TombstoneMixin, Base):
 
 
 class ActivitySource(Base):
-    """One source an activity was recorded or imported from: a provider activity id or a file's content.
+    """One source an activity was recorded or imported from: a provider activity id, a file's content, or unknown.
 
-    An activity has one source per identity that reached it. Re-importing a known identity is a no-op.
+    An activity has one source per identity that reached it, and at least one: an activity nothing identifies holds
+    one ``unknown`` source, which has no identity. Re-importing a known identity is a no-op.
 
     Attributes:
         id: Primary key, a random UUID.
         activity_id: The activity the source belongs to; the row goes with it.
         user_id: Owner of the activity, so the unique indexes are per user.
-        kind: ``file``, ``garmin`` or ``strava``.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
         provider_id: The provider's activity id; set for ``garmin`` and ``strava``.
         file_sha256: Hex SHA-256 of the file; set for ``file``. Copied, not referenced, so the identity outlives the
             retained file.
         session_start: The start of the recording, whole seconds. A multi-activity file shares one hash and one Garmin
-            id between its activities, so the start tells them apart. Null for a whole file (a multisport activity)
-            and for a Strava activity.
-        precedence: How much the source's data is trusted: 2 a device file, 1 a generic file, 0 the Strava API.
+            id between its activities, so the start tells them apart. Null for a whole file (a multisport activity),
+            for a Strava activity and for an unknown source.
+        precedence: How much the source's data is trusted: 2 a device file or an unknown source, 1 a generic file, 0 the
+            Strava API.
         received_at: When the source reached the activity.
     """
 
@@ -537,9 +539,19 @@ class ActivitySource(Base):
             postgresql_nulls_not_distinct=True,
             postgresql_where=text("file_sha256 IS NOT NULL"),
         ),
+        # An unknown source has no identity, so the indexes above leave it out; this one keeps it one per activity.
+        Index(
+            "uq_activity_sources_unknown",
+            "activity_id",
+            unique=True,
+            postgresql_where=text("kind = 'unknown'"),
+        ),
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
-        CheckConstraint("kind IN ('file', 'garmin', 'strava')", name="ck_activity_sources_kind"),
-        CheckConstraint("num_nonnulls(provider_id, file_sha256) = 1", name="ck_activity_sources_one_identity"),
+        CheckConstraint("kind IN ('file', 'garmin', 'strava', 'unknown')", name="ck_activity_sources_kind"),
+        CheckConstraint(
+            "num_nonnulls(provider_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
+            name="ck_activity_sources_one_identity",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -553,7 +565,7 @@ class ActivitySource(Base):
         nullable=False,
         comment="User ID that owns the activity",
     )
-    kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin or strava")
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin, strava or unknown")
     provider_id: Mapped[int | None] = mapped_column(
         BigInteger, nullable=True, comment="Provider activity ID, for a garmin or strava source"
     )
@@ -563,12 +575,14 @@ class ActivitySource(Base):
     session_start: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
-        comment="Start of the recording in whole seconds; null for a whole file and for a Strava activity",
+        comment=(
+            "Start of the recording in whole seconds; null for a whole file, a Strava activity and an unknown source"
+        ),
     )
     precedence: Mapped[int] = mapped_column(
         SmallInteger,
         nullable=False,
-        comment="2 device file, 1 generic file, 0 Strava API; the higher is the better record",
+        comment="2 device file or unknown, 1 generic file, 0 Strava API; the higher is the better record",
     )
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

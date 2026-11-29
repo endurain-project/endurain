@@ -41,7 +41,7 @@ def _identity(
        first would be discarded as already stored.
     3. **File hash**, for file sources that carry no provider id (upload, bulk import), paired with the start for the
        same reason.
-    4. ``None`` when there is nothing to identify the activity by; it is stored without a source.
+    4. ``None`` when there is nothing to identify the activity by; it is stored with an unknown source.
 
     A multisport activity is the only one of its file, so its source stands for the whole file and has no start
     (``whole_file=True``).
@@ -137,7 +137,8 @@ def _stage_activity(
     Args:
         parsed: The parsed activity.
         component_work: The contributors and data from :func:`_component_work`.
-        identity: The source stored with the activity, ``None`` for an activity with nothing to identify it.
+        identity: The source stored with the activity, ``None`` for an activity with nothing to identify it, which is
+            stored with an unknown source.
         db: Database session.
         parent: The stored multisport activity the new activity is a leg of. The leg takes the parent's privacy
             fields.
@@ -389,10 +390,7 @@ def _settle_effort(
         raise core_exceptions.ProcessingError("Error attaching a source")
     if identity is None:
         return activity_contracts.IngestResult([existing], activity_contracts.IngestOutcome.EXISTING)
-    # An activity none of whose sources is known has an unknown record, which is kept.
-    best = activity_source_crud.best_precedences([candidate.id], db).get(
-        candidate.id, activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
-    )
+    best = activity_source_crud.best_precedence(candidate.id, db)
     same_structure = _is_multisport(parsed) == (
         candidate.activity_type == activity_constants.ActivityType.MULTISPORT.stored
     )

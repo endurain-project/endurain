@@ -1286,6 +1286,8 @@ def create_activity(
         db: Database session.
         source: The source to store with the row, so a re-import of the same provider activity or file is recognised.
             Stored in the same flush as the activity: the unique indexes on sources then settle two imports racing.
+            ``None`` for an activity nothing identifies, which is stored with an unknown source: every activity has
+            one, so none is ever taken for live Strava data because a Strava recording was attached to it.
         parent_activity_id: The multisport activity the new activity is a leg of, or ``None`` for any other.
         analysis_version: The version of the file analysis that computed the activity's values, 0 for a row that no
             analysis computed. The server owns it, so it is not part of ``activity``.
@@ -1310,8 +1312,11 @@ def create_activity(
         raise core_exceptions.InvalidInputError("Activity start_time is required and must be a valid datetime")
 
     new_activity = activity_serializers.to_orm(activity)
-    if source is not None:
-        new_activity.sources.append(activity_source_crud.to_orm(activity.user_id, source))
+    new_activity.sources.append(
+        activity_source_crud.to_orm(
+            activity.user_id, source if source is not None else activity_contracts.UNKNOWN_SOURCE
+        )
+    )
     new_activity.parent_activity_id = parent_activity_id
     new_activity.analysis_version = analysis_version
     new_activity.start_latitude = activity.start_latitude

@@ -96,17 +96,23 @@ SYNC_TYPE = "activity"
 
 DEFAULT_ACTIVITY_NAME = "Workout"
 
-#: Where an activity's data came from, as ``activity_sources.kind`` stores it.
+#: Where an activity's data came from, as ``activity_sources.kind`` stores it. ``unknown`` is an activity's source
+#: when nothing identifies where its recording came from (an activity restored from an archive with no ids and no
+#: file, one stored before sources existed with neither, an import with nothing to identify it): it has no identity,
+#: so it never matches a re-import, and it is not Strava's, so the activity is never taken for live Strava data.
 SOURCE_KIND_FILE = "file"
 SOURCE_KIND_GARMIN = "garmin"
 SOURCE_KIND_STRAVA = "strava"
-SOURCE_KINDS = (SOURCE_KIND_FILE, SOURCE_KIND_GARMIN, SOURCE_KIND_STRAVA)
+SOURCE_KIND_UNKNOWN = "unknown"
+SOURCE_KINDS = (SOURCE_KIND_FILE, SOURCE_KIND_GARMIN, SOURCE_KIND_STRAVA, SOURCE_KIND_UNKNOWN)
 
 #: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
-#: over the Strava API's streams. A source with a higher precedence is the better record of the same effort.
+#: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown
+#: source ranks with a device file, so an activity of unknown origin is never replaced.
 SOURCE_PRECEDENCE_DEVICE_FILE = 2
 SOURCE_PRECEDENCE_GENERIC_FILE = 1
 SOURCE_PRECEDENCE_API = 0
+SOURCE_PRECEDENCE_UNKNOWN = SOURCE_PRECEDENCE_DEVICE_FILE
 
 
 def file_source_precedence(extension: str) -> int:

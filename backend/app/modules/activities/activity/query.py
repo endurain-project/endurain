@@ -36,7 +36,8 @@ def is_top_level() -> ColumnElement[bool]:
 def is_live_strava_data() -> ColumnElement[bool]:
     """Match the activities whose data is live Strava API data: they have a Strava source and no other source.
 
-    An activity a device file also recorded is the file's data, with the Strava activity merely attached.
+    An activity a device file also recorded is the file's data, with the Strava activity merely attached, and so is one
+    whose recording is unknown (its ``unknown`` source): it was not Strava's before the Strava activity was attached.
 
     Returns:
         The condition.

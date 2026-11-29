@@ -542,7 +542,7 @@ def sources_profile_contributor() -> activities_contributors.ProfileActivityCont
 
 
 def add_restored_file_source(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
-    """Stage the file source of a restored activity that has no source, for an archive that carries none.
+    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
 
     Args:
         activity_id: The restored activity.

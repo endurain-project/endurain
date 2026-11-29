@@ -1006,10 +1006,7 @@ def lock_for_recompute(
     exists, file_id = activity_crud.lock_file_id(activity_id, db)
     if not exists or file_id != expected_file_id:
         return False
-    best = activity_source_crud.best_precedences([activity_id], db).get(
-        activity_id, activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
-    )
-    return incoming_precedence > best
+    return incoming_precedence > activity_source_crud.best_precedence(activity_id, db)
 
 
 def export_sources(activity_ids: Collection[uuid.UUID], db: Session) -> list[activity_contracts.SourceArchiveRecord]:
@@ -1042,32 +1039,42 @@ def stage_restored_sources(
 ) -> int:
     """Stage the archived sources of a restored activity, leaving out any identity the user already holds.
 
+    The activity was restored with an unknown source. It keeps it when the archive carries one for it (the activity's
+    recording was unknown when a Strava activity was attached to it, say) or when no archived source could be stored;
+    any other stored source replaces it.
+
     Args:
         records: The archived sources of the activity.
         activity: The restored activity.
         db: Database session; the caller commits.
 
     Returns:
-        How many sources were stored.
+        How many sources were stored, the unknown one not counted.
     """
     if activity.id is None or activity.user_id is None:
         return 0
     stored = 0
     for record in records:
+        if record.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+            continue
         source = activity_contracts.NewSource(
             record.kind, record.provider_id, record.file_sha256, record.session_start, record.precedence
         )
         if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
             stored += 1
+    if stored and all(record.kind != activity_constants.SOURCE_KIND_UNKNOWN for record in records):
+        activity_source_crud.delete_unknown_source(activity.id, db)
     return stored
 
 
 def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
-    """Stage the file source of a restored activity that has no source yet.
+    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
 
-    An archive written before sources existed carries the activity's file but no sources; an activity with a
-    provider source is identified by that, as when it was imported. The source stands for the whole file for a
-    multisport activity, and for the activity's start otherwise.
+    An archive written before sources existed carries the activity's file but no sources, and an activity stored
+    before sources existed may have its file and no key; the file is then what identifies it. An activity with a
+    provider or file source is identified by that, as when it was imported. The source stands for the whole file for a
+    multisport activity, and for the activity's start otherwise. The unknown source goes only when the file source is
+    stored, so the activity is never left without one.
 
     Args:
         activity_id: The restored activity.
@@ -1082,7 +1089,7 @@ def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: st
     start = core_timezone.to_utc_aware(activity.start_time) if activity is not None else None
     if activity is None or activity.user_id is None or start is None:
         return False
-    if activity_source_crud.has_sources(activity_id, db):
+    if activity_source_crud.has_known_source(activity_id, db):
         return False
     whole_file = activity.activity_type is activity_constants.ActivityType.MULTISPORT
     source = activity_contracts.NewSource(
@@ -1092,7 +1099,10 @@ def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: st
         None if whole_file else activity_source_crud.floor_to_second(start),
         activity_constants.file_source_precedence(extension),
     )
-    return activity_source_crud.add_source_if_absent(activity_id, activity.user_id, source, db)
+    if not activity_source_crud.add_source_if_absent(activity_id, activity.user_id, source, db):
+        return False
+    activity_source_crud.delete_unknown_source(activity_id, db)
+    return True
 
 
 def edit_activity(

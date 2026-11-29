@@ -171,8 +171,8 @@ class TestReimport:
                 activity_contracts.ImportSource(kind="upload", content_hash="abc"),
                 ("strava", 7, None, None, 0),
             ),
-            ({}, activity_contracts.ImportSource(kind="upload"), None),
-            ({}, None, None),
+            ({}, activity_contracts.ImportSource(kind="upload"), ("unknown", None, None, None, 2)),
+            ({}, None, ("unknown", None, None, None, 2)),
         ],
     )
     def test_the_stored_source_is_the_provider_id_then_the_file_hash_with_the_start(self, db, fields, source, expected):
@@ -184,7 +184,7 @@ class TestReimport:
             select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == stored.id)
         ).all()
         found = [(r.kind, r.provider_id, r.file_sha256, r.session_start, r.precedence) for r in rows]
-        assert found == ([] if expected is None else [expected])
+        assert found == [expected]
 
     def test_activities_of_one_garmin_file_stay_distinct_by_their_start(self, db):
         owner = make_user(db)
