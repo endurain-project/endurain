@@ -24,6 +24,20 @@ def to_read_schema(
     return activity_workout_steps_schema.ActivityWorkoutStepsRead.model_validate(orm_step)
 
 
+def to_export_schema(
+    orm_step: activity_workout_steps_models.ActivityWorkoutSteps,
+) -> activity_workout_steps_schema.ActivityWorkoutStepsExport:
+    """Convert an ORM row to its profile-export schema, which carries the step name.
+
+    Args:
+        orm_step: The ORM row to convert.
+
+    Returns:
+        The export schema.
+    """
+    return activity_workout_steps_schema.ActivityWorkoutStepsExport.model_validate(orm_step)
+
+
 def to_orm(
     step: activity_workout_steps_contracts.ActivityWorkoutStepsCreate,
     activity_id: uuid.UUID,
@@ -51,4 +65,5 @@ def to_orm(
         exercise_weight=step.exercise_weight,
         weight_display_unit=step.weight_display_unit,
         secondary_target_value=step.secondary_target_value,
+        name=step.name,
     )

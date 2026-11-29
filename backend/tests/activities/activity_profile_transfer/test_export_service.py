@@ -10,6 +10,8 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_exercise_titles.contracts as titles_contracts
 import modules.activities.activity_exercise_titles.crud as titles_crud
 import modules.activities.activity_media.integration_service as media_integration
+import modules.activities.activity_workout_steps.contracts as steps_contracts
+import modules.activities.activity_workout_steps.crud as steps_crud
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
@@ -62,6 +64,17 @@ class TestWhatTheArchiveHolds:
         assert len(exported.json("data/activity_workout_steps.json")) == 1
         assert exported.counts["activity_laps"] == 1
         assert exported.counts["activity_workout_steps"] == 1
+
+    def test_a_workout_step_is_exported_with_its_name(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        steps_crud.create_activity_workout_steps(
+            [steps_contracts.ActivityWorkoutStepsCreate(message_index=0, name="Heavy day with Bob")], activity.id, db
+        )
+
+        exported = support.export_activities(db, owner.id, storage)
+
+        assert [row["name"] for row in exported.json("data/activity_workout_steps.json")] == ["Heavy day with Bob"]
 
     def test_a_large_component_is_split_into_numbered_parts_and_a_small_one_stays_whole(
         self, db: Session, storage

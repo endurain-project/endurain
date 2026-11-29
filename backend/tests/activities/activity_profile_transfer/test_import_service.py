@@ -19,6 +19,7 @@ import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.integration_service as media_integration
 import modules.activities.activity_media.models as media_models
 import modules.activities.activity_streams.crud as streams_crud
+import modules.activities.activity_workout_steps.models as steps_models
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
@@ -140,6 +141,29 @@ class TestRestoreProfile:
         assert restored.counts["activity_media"] == 2
         lap_owners = db.scalars(select(laps_models.ActivityLaps.activity_id)).all()
         assert {activity.id for activity in rows} <= set(lap_owners)
+
+    def test_workout_step_names_are_restored_and_an_older_archive_without_them_still_imports(
+        self, db: Session, storage
+    ) -> None:
+        target = make_user(db)
+        step = {"id": str(uuid.uuid4()), "activity_id": str(_ARCHIVED_ACTIVITY), "message_index": 0}
+        entries = {
+            "data/activities.json": [_activity_row()],
+            "data/activity_workout_steps.json": [
+                {**step, "name": "Heavy day with Bob"},
+                {**step, "id": str(uuid.uuid4()), "message_index": 1},
+            ],
+        }
+
+        restored = support.import_activities(db, target.id, storage, entries)
+
+        names = db.execute(
+            select(steps_models.ActivityWorkoutSteps.message_index, steps_models.ActivityWorkoutSteps.name).order_by(
+                steps_models.ActivityWorkoutSteps.message_index
+            )
+        ).all()
+        assert [tuple(row) for row in names] == [(0, "Heavy day with Bob"), (1, None)]
+        assert restored.counts["activity_workout_steps"] == 2
 
     def test_an_archive_with_old_streams_is_restored_as_samples(self, db: Session, storage) -> None:
         target = make_user(db)

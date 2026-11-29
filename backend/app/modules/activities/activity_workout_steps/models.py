@@ -30,6 +30,7 @@ class ActivityWorkoutSteps(Base):
             unit.
         secondary_target_value: Workout step secondary
             target value.
+        name: Workout step name, plain text from the file.
     """
 
     __tablename__ = "activity_workout_steps"
@@ -99,4 +100,9 @@ class ActivityWorkoutSteps(Base):
         String(250),
         nullable=True,
         comment=("Workout step secondary target value"),
+    )
+    name: Mapped[str | None] = mapped_column(
+        String(250),
+        nullable=True,
+        comment="Workout step name, plain text from the file",
     )

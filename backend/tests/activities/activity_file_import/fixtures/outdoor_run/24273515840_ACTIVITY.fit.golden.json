@@ -365,6 +365,7 @@
           "exercise_weight": null,
           "intensity": "interval",
           "message_index": 0,
+          "name": null,
           "notes": null,
           "secondary_target_value": null,
           "target_type": "speed",

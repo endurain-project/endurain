@@ -17,7 +17,7 @@ import modules.activities.contributors as activities_contributors
 def _list_workout_steps_for_activities(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_workout_steps_schema.ActivityWorkoutStepsRead]:
+) -> list[activity_workout_steps_schema.ActivityWorkoutStepsExport]:
     """Return workout steps for activity IDs already scoped by the caller.
 
     Args:

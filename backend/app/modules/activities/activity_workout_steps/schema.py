@@ -72,6 +72,16 @@ class ActivityWorkoutStepsRead(ActivityWorkoutStepsBase):
     activity_id: uuid.UUID
 
 
+class ActivityWorkoutStepsExport(ActivityWorkoutStepsRead):
+    """A stored workout step as the owner's profile export carries it.
+
+    Attributes:
+        name: Workout step name, plain text from the file.
+    """
+
+    name: StrictStr | None = None
+
+
 #: One page of an activity's planned workout steps. A structured workout's step
 #: count has no domain ceiling, so the read is paginated.
 ActivityWorkoutStepsPage = core_pagination.Page[ActivityWorkoutStepsRead]

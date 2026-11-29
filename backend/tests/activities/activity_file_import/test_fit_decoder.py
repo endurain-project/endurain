@@ -598,3 +598,95 @@ class TestExerciseTitleDecoding:
 
         assert len(result.exercise_titles) == 1
         assert result.exercise_titles[0].wkt_step_name == "Press"
+
+
+_WORKOUT_STEP = 27
+
+
+class TestWorkoutStepNames:
+    """A workout step takes its own name, else the exercise title with its code pair; never the title's index."""
+
+    @staticmethod
+    def _step(index: int, *fields) -> bytes:
+        return fit_files.raw_message(_WORKOUT_STEP, [(254, _UINT16, index), *fields], local_type=4)
+
+    @staticmethod
+    def _title(index: int, category: int, name: int, text: str) -> bytes:
+        return fit_files.raw_message(
+            _EXERCISE_TITLE,
+            [(254, _UINT16, index), (0, _UINT16, category), (1, _UINT16, name), (2, _STRING, text)],
+            local_type=2,
+        )
+
+    @staticmethod
+    def _codes(category: int, name: int):
+        return [(10, _UINT16, category), (11, _UINT16, name)]
+
+    def _steps(self, tmp_path, *messages: bytes):
+        (session,) = _decode(tmp_path, fit_files.fit_file(*messages, _session_message())).sessions
+        return session.workout_steps
+
+    def test_a_step_takes_the_title_with_its_code_pair_not_the_title_at_its_index(self, tmp_path):
+        steps = self._steps(
+            tmp_path,
+            self._step(0, *self._codes(28, 61)),
+            self._step(1, *self._codes(6, 0)),
+            self._title(0, 6, 0, "Bicycle Crunch"),
+            self._title(1, 28, 61, "Squat"),
+        )
+
+        assert [step.name for step in steps] == ["Squat", "Bicycle Crunch"]
+
+    def test_a_step_without_a_matching_title_or_codes_has_no_name(self, tmp_path):
+        steps = self._steps(
+            tmp_path,
+            self._step(0, *self._codes(28, 61)),
+            self._step(1),
+            self._title(0, 6, 0, "Bicycle Crunch"),
+        )
+
+        assert [step.name for step in steps] == [None, None]
+
+    def test_category_zero_and_name_zero_still_match(self, tmp_path):
+        steps = self._steps(tmp_path, self._step(0, *self._codes(0, 0)), self._title(0, 0, 0, "Bench"))
+
+        assert [step.name for step in steps] == ["Bench"]
+
+    def test_the_first_title_of_a_repeated_pair_wins(self, tmp_path):
+        steps = self._steps(
+            tmp_path,
+            self._step(0, *self._codes(1, 2)),
+            self._title(0, 1, 2, "First"),
+            self._title(1, 1, 2, "Second"),
+        )
+
+        assert [step.name for step in steps] == ["First"]
+
+    def test_a_step_keeps_its_own_name_over_the_title(self, tmp_path):
+        steps = self._steps(
+            tmp_path,
+            self._step(0, (0, _STRING, "Heavy day with Bob"), *self._codes(1, 2)),
+            self._title(0, 1, 2, "Bench Press"),
+        )
+
+        assert [step.name for step in steps] == ["Heavy day with Bob"]
+
+    def test_the_name_is_trimmed_and_an_empty_one_is_none(self, tmp_path):
+        steps = self._steps(
+            tmp_path,
+            self._step(0, *self._codes(1, 2)),
+            self._step(1, *self._codes(3, 4)),
+            self._title(0, 1, 2, "  Press  "),
+            self._title(1, 3, 4, "   "),
+        )
+
+        assert [step.name for step in steps] == ["Press", None]
+
+    def test_a_long_name_is_cut_to_250_characters(self, tmp_path):
+        # A FIT string field holds at most 255 bytes, so 254 characters is the longest a file can send.
+        steps = self._steps(
+            tmp_path,
+            self._step(0, (0, _STRING, "y" * 254), *self._codes(1, 2)),
+        )
+
+        assert [step.name for step in steps] == ["y" * 250]

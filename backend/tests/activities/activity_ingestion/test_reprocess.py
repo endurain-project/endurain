@@ -179,6 +179,18 @@ def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
     return snapshot
 
 
+def _step_names(db: Session, activity_id: uuid.UUID) -> dict[str, int]:
+    """Count the activity's workout steps by name, leaving the unnamed ones out."""
+    db.expire_all()
+    names = db.scalars(
+        select(step_models.ActivityWorkoutSteps.name).where(
+            step_models.ActivityWorkoutSteps.activity_id == activity_id,
+            step_models.ActivityWorkoutSteps.name.is_not(None),
+        )
+    ).all()
+    return {name: names.count(name) for name in names}
+
+
 def _store_timezone(db: Session, activity_id: uuid.UUID, timezone: str | None) -> None:
     """Set the timezone an older analysis stored for an activity."""
     db.execute(
@@ -398,6 +410,29 @@ class TestReprocessingOneActivity:
         migration_service.reprocess_activity(activity_id, storage)
 
         assert len(db.execute(select(exercise_title_models.ActivityExerciseTitles)).scalars().all()) == len(stored)
+
+    def test_fills_the_step_names_of_the_file(self, db, owner, storage, tmp_path):
+        [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)
+        named = _step_names(db, activity_id)
+        assert named == dict.fromkeys(
+            [
+                "Bicycle Crunch",
+                "Opposite Arm and Leg Balance",
+                "Squat",
+                "Hip Raise",
+                "Squat Jumps In N' Out",
+                "Mountain Climber",
+                "Push-up",
+            ],
+            1,
+        )
+        db.execute(update(step_models.ActivityWorkoutSteps).values(name=None))
+        degrade(db, activity_id)
+        assert not _step_names(db, activity_id)
+
+        migration_service.reprocess_activity(activity_id, storage)
+
+        assert _step_names(db, activity_id) == named
 
     def test_leaves_another_users_activity_alone(self, db, owner, other, storage, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)

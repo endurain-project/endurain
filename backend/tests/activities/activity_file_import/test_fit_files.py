@@ -257,6 +257,7 @@ class TestWorkoutStepMessages:
             (3, _ENUM, 1),
             (4, _UINT32, 100),
             (7, _ENUM, 0),
+            (0, _STRING, "  Heavy day with Bob "),
             (8, _STRING, "keep steady"),
             (10, _UINT16, 5),
             (11, _UINT16, 0),
@@ -279,6 +280,7 @@ class TestWorkoutStepMessages:
             "exercise_weight": 25.0,
             "weight_display_unit": "kilogram",
             "secondary_target_value": None,
+            "name": "Heavy day with Bob",
         }
 
     def test_a_swim_stroke_target_moves_its_stroke_to_the_secondary_target(self, tmp_path):

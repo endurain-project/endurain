@@ -147,6 +147,20 @@ def parse_frame_set(frame: fitdecode.FitDataMessage) -> list[object]:
     return list(set_data)
 
 
+def _as_step_name(value: object) -> str | None:
+    """Clean a step name typed in a FIT file; the text is only stored, never interpreted.
+
+    Args:
+        value: The decoded ``wkt_step_name`` value.
+
+    Returns:
+        The name without surrounding whitespace, cut to the column's 250 characters, or None when it is empty.
+    """
+    if value is None:
+        return None
+    return str(value).strip()[:_STEP_NAME_MAX_LENGTH].rstrip() or None
+
+
 def parse_frame_workout_step(
     frame: fitdecode.FitDataMessage,
 ) -> activity_workout_steps_contracts.ActivityWorkoutStepsCreate:
@@ -207,6 +221,7 @@ def parse_frame_workout_step(
         exercise_weight=workout_set_data[7],
         weight_display_unit=workout_set_data[8],
         secondary_target_value=secondary_target_value,
+        name=_as_step_name(get_value_from_frame(frame, "wkt_step_name")),
     )
 
 
@@ -257,6 +272,9 @@ def parse_frame_device_settings(frame: fitdecode.FitDataMessage) -> int | None:
     """
     return get_value_from_frame(frame, "time_offset")
 
+
+#: The longest step name stored; longer text is cut.
+_STEP_NAME_MAX_LENGTH = 250
 
 # Real UTC offsets span UTC-12:00 to UTC+14:00.
 _MIN_UTC_OFFSET_SECONDS = -12 * 3600
@@ -875,6 +893,34 @@ def _window_end(entry: _SessionEntry, next_start: datetime | None) -> tuple[date
     return next_start, False
 
 
+def _named_workout_steps(
+    content: _FitContent,
+) -> tuple[activity_workout_steps_contracts.ActivityWorkoutStepsCreate, ...]:
+    """Give each workout step the name the file holds for it.
+
+    A step keeps its own ``wkt_step_name`` when it has one. Otherwise it takes the name of the exercise title with the
+    same exercise category and exercise name codes (the first such title when the file repeats a pair): an exercise
+    title's ``message_index`` numbers the titles, not the steps, so the code pair is the only link between them.
+
+    Args:
+        content: What the file yielded.
+
+    Returns:
+        The workout steps, named where the file names them.
+    """
+    titles: dict[tuple[int, int], str] = {}
+    for title in content.exercise_titles:
+        name = _as_step_name(title.wkt_step_name)
+        if name is not None:
+            titles.setdefault((title.exercise_category, title.exercise_name), name)
+    return tuple(
+        step
+        if step.name is not None or step.exercise_category is None or step.exercise_name is None
+        else step.model_copy(update={"name": titles.get((step.exercise_category, step.exercise_name))})
+        for step in content.workout_steps
+    )
+
+
 def _build_sessions(
     content: _FitContent, samples: activity_file_import_recording.Samples
 ) -> tuple[activity_file_import_recording.Session, ...]:
@@ -928,7 +974,7 @@ def _build_sessions(
                 lengths=tuple(entry.lengths),
                 split_summaries=tuple(entry.split_summaries),
                 sets=tuple(entry.sets),
-                workout_steps=tuple(content.workout_steps) if index == 0 else (),
+                workout_steps=_named_workout_steps(content) if index == 0 else (),
                 summary=entry.summary,
             )
         )

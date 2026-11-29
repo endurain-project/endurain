@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "7e2b4d9a1c56"
+_HEAD_REVISION = "5a3c8e1f7d24"
 _REPROCESS_MIGRATION = {15: False}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
@@ -163,8 +163,8 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activity_files_attached_created_at"),
         ("add_index", "ix_activity_deletions_with_file_deleted_at_id"),
     }
-    # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files and no
-    # retention setting for them.
+    # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
+    # retention setting for them and no workout step name.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
@@ -172,6 +172,7 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_column", "activities", "start_longitude"),
         ("add_column", "activities", "file_id"),
         ("add_column", "activity_deletions", "file_id"),
+        ("add_column", "activity_workout_steps", "name"),
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
     }
