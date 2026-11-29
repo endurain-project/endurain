@@ -54,6 +54,16 @@ A workout step shows the name you gave it on your device when its file carries o
 
 Zones are computed when you open the activity, not stored, so changing your maximum heart rate updates old activities too. A zone holds the time spent in it, not a count of samples. The boundaries are 60, 70, 80 and 90 % of your maximum heart rate. The maximum is the value in your profile; without one, Endurain uses 220 minus your age from your birthdate. Without either there are no zones.
 
+## Multisport activities
+
+A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded as the FIT activity type `auto_multi_sport`) becomes one **multisport** activity made of its **legs**, one per sport. The transitions between sports are legs too.
+
+- **The parent page** shows the totals of the whole effort, one map that joins the routes of the legs, a table of the legs and a switcher to open each leg. A leg's page has the usual sections for its own sport and links back to the parent.
+- **Privacy is set on the parent** and applies to every leg. A leg's visibility and hide switches cannot be edited on their own.
+- **Deleting.** A leg cannot be deleted on its own; deleting the parent deletes all of its legs.
+- **Lists and feeds** show the multisport activity once, not its legs.
+- **Totals.** The [summary](#finding-activities) and your [goals](goals.md) add up each leg under its own sport, so the swim counts as swimming and the ride as cycling; the multisport activity itself adds nothing on top. The number of activities counts a triathlon once overall, and each leg once under its own sport.
+
 ## Finding activities
 
 - **Home:** your week and month totals and goal progress, and a feed with two tabs: **My activities** and **Following** (what the people you follow share with you), newest first.
