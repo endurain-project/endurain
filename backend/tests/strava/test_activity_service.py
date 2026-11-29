@@ -777,7 +777,20 @@ class TestStravaStreamsThroughTheSharedAnalysis:
             streams=streams,
         )
 
-        assert (activity.elevation_gain, activity.elevation_loss) == (None, None)
+        assert (activity.elevation_gain, activity.elevation_loss) == (0, 0)
+
+    def test_a_flat_stream_stores_a_real_zero_gain_and_loss(self, user, strava, rate_limits):
+        streams = strava_factories.streams_payload(time=list(range(600)), altitude=[100.0] * 600)
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, total_elevation_gain=0.0),
+            streams=streams,
+        )
+
+        assert (activity.elevation_gain, activity.elevation_loss) == (0, 0)
 
     def test_a_clean_climb_and_descent_gives_their_gain_and_loss_and_strava_gain_still_wins(
         self, user, strava, rate_limits
