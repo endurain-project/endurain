@@ -69,7 +69,6 @@ const UNAFFECTED_ACTIVITY_KEYS = {
   sets: queryKeys.activities.sets(ACTIVITY_ID),
   media: queryKeys.activities.media(ACTIVITY_ID),
   otherDetail: queryKeys.activities.detail(activityUuid(99)),
-  exerciseTitles: queryKeys.activities.exerciseTitles(),
   owner: queryKeys.activities.owner(userUuid(5)),
 }
 
@@ -333,7 +332,6 @@ describe('useDeleteActivityMutation', () => {
     expect(
       invalidatedNames(queryClient, {
         otherDetail: UNAFFECTED_ACTIVITY_KEYS.otherDetail,
-        exerciseTitles: UNAFFECTED_ACTIVITY_KEYS.exerciseTitles,
         owner: UNAFFECTED_ACTIVITY_KEYS.owner,
         ...UNAFFECTED_GEAR_KEYS,
       }),

@@ -19,7 +19,6 @@ These serve an activity that its owner made public. They work only when an admin
 | `GET /public/activities/{activity_id}/sets` | A page of workout sets |
 | `GET /public/activities/{activity_id}/workout-steps` | A page of workout steps |
 | `GET /public/activities/{activity_id}/streams` | The streams: the samples on one timeline, one list per channel (see [Activity streams](health-and-streams.md#activity-streams)) |
-| `GET /public/activities/exercise-titles` | The exercise title reference table |
 
 ```mermaid
 flowchart TD

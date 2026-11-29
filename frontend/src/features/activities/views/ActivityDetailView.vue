@@ -26,7 +26,6 @@ import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPriv
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
 import {
-  useActivityExerciseTitlesQuery,
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityLegsTrack,
@@ -152,8 +151,6 @@ const { data: workoutSets } = useActivitySetsQuery(activityId, ownDataLoaded)
 const hasWorkoutData = computed(
   () => (workoutSteps.value?.length ?? 0) > 0 || (workoutSets.value?.length ?? 0) > 0,
 )
-// The exercise-name catalogue is only needed once we know workout data exists.
-const { data: exerciseTitles } = useActivityExerciseTitlesQuery(hasWorkoutData)
 
 const showWorkout = computed(
   () =>
@@ -398,7 +395,6 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
             <ActivityWorkoutSets
               :workout-steps="workoutSteps ?? []"
               :workout-sets="workoutSets ?? []"
-              :exercise-titles="exerciseTitles ?? []"
             />
           </TabsContent>
         </Tabs>
@@ -413,7 +409,6 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           <ActivityWorkoutSets
             :workout-steps="workoutSteps ?? []"
             :workout-sets="workoutSets ?? []"
-            :exercise-titles="exerciseTitles ?? []"
           />
         </template>
       </Card>

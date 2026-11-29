@@ -35,7 +35,6 @@ import {
   editActivity,
   fetchActivity,
   fetchActivityDetail,
-  fetchActivityExerciseTitles,
   fetchActivityLaps,
   fetchActivityLegs,
   fetchActivitySets,
@@ -290,26 +289,6 @@ export function useActivitySetsQuery(
       fetchActivitySets(resolveId(id), { authenticated: auth.isAuthenticated, signal }),
     enabled: computed(() => resolveId(id) !== '' && toValue(enabled)),
     staleTime: 5 * 60_000,
-  })
-}
-
-/**
- * Loads the exercise-name catalogue used to resolve workout step/set exercise
- * names. The catalogue is static, so it is cached indefinitely and shared
- * across activities. Gated so it only loads when a workout table will render.
- *
- * @param enabled - Reactive gate ("activity loaded" + workout-capable type).
- * @returns The TanStack query result for the exercise titles.
- */
-export function useActivityExerciseTitlesQuery(enabled: MaybeRefOrGetter<boolean>) {
-  const auth = useAuthStore()
-
-  return useQuery({
-    queryKey: queryKeys.activities.exerciseTitles(),
-    queryFn: ({ signal }) =>
-      fetchActivityExerciseTitles({ authenticated: auth.isAuthenticated, signal }),
-    enabled: computed(() => toValue(enabled)),
-    staleTime: Infinity,
   })
 }
 

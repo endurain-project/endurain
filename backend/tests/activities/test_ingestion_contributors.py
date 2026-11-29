@@ -8,9 +8,6 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_exercise_titles.contracts as activity_exercise_titles_contracts
-import modules.activities.activity_exercise_titles.crud as activity_exercise_titles_crud
-import modules.activities.activity_exercise_titles.integration_service as activity_exercise_titles_integration
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.contracts as activity_sets_contracts
@@ -168,23 +165,3 @@ class TestSamplesComponent:
 
         assert "samples" in keys
         assert "streams" not in keys
-
-
-class TestFileComponents:
-    def test_exercise_titles_are_stored(self, db: Session):
-        title = activity_exercise_titles_contracts.ActivityExerciseTitlesCreate(
-            exercise_category=1, exercise_name=2, wkt_step_name="Squat"
-        )
-
-        activity_exercise_titles_integration.ingestion_contributor().persist([title], db)
-        db.flush()
-
-        stored = activity_exercise_titles_crud.get_activity_exercise_titles(db)
-        assert [(t.exercise_category, t.exercise_name, t.wkt_step_name) for t in stored] == [(1, 2, "Squat")]
-
-    def test_a_payload_of_another_shape_is_refused(self, db: Session):
-        with pytest.raises(ValidationError):
-            activity_exercise_titles_integration.ingestion_contributor().persist(["not a title"], db)
-        db.flush()
-
-        assert activity_exercise_titles_crud.get_activity_exercise_titles(db) == []

@@ -20,6 +20,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_sets.crud as activity_sets_crud
 import modules.activities.activity_sets.schema as activity_sets_schema
+import modules.activities.contributor_registry as activities_contributor_registry
 
 #: The set fields each parent ``hide_*`` flag withholds from a non-owner, matching what the flag
 #: clears on the activity itself. A set carries its own start instant, which places the activity in
@@ -29,12 +30,41 @@ _FIELDS_BY_HIDE_FLAG: dict[str, tuple[str, ...]] = {
 }
 
 
+def _fetch_labelled(
+    activity_id: uuid.UUID, db: Session, *, page_number: int, num_records: int
+) -> list[activity_sets_schema.ActivitySetsRead]:
+    """Read one page of an activity's sets, each with the canonical keys of its exercise codes.
+
+    Args:
+        activity_id: The parent activity.
+        db: Database session.
+        page_number: 1-based page number.
+        num_records: Page size.
+
+    Returns:
+        The page of sets.
+    """
+    return [
+        workout_set.model_copy(
+            update={
+                "category_key": activities_contributor_registry.resolve_exercise_category_key(workout_set.category),
+                "category_subtype_key": activities_contributor_registry.resolve_exercise_key(
+                    workout_set.category, workout_set.category_subtype
+                ),
+            }
+        )
+        for workout_set in activity_sets_crud.get_activity_sets(
+            activity_id, db, page_number=page_number, num_records=num_records
+        )
+    ]
+
+
 _COLLECTION: activity_integration.ChildCollection[
     activity_sets_schema.ActivitySetsRead, activity_sets_schema.ActivitySetsPage
 ] = activity_integration.ChildCollection(
     name="workout sets",
     hide_attr="hide_workout_sets_steps",
-    fetch=activity_sets_crud.get_activity_sets,
+    fetch=_fetch_labelled,
     count=activity_sets_crud.count_activity_sets,
     build=activity_sets_schema.ActivitySetsPage.build,
     fields_by_hide_flag=_FIELDS_BY_HIDE_FLAG,

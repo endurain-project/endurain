@@ -14,8 +14,6 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.source_crud as activity_source_crud
-import modules.activities.activity_exercise_titles.contracts as activity_exercise_titles_contracts
-import modules.activities.activity_exercise_titles.crud as activity_exercise_titles_crud
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
 import modules.activities.activity_media.contracts as activity_media_contracts
@@ -419,25 +417,6 @@ def make_stream(
     db.add(row)
     db.flush()
     return activity_streams_schema.ActivityStreamsRead.model_validate(row)
-
-
-def make_exercise_titles(db: Session, titles: Sequence[tuple[int, int, str]]) -> None:
-    """Stage exercise titles through the module's create function (flushed, not committed).
-
-    Args:
-        db: Database session.
-        titles: ``(exercise_category, exercise_name, wkt_step_name)`` triples.
-    """
-    activity_exercise_titles_crud.create_activity_exercise_titles(
-        [
-            activity_exercise_titles_contracts.ActivityExerciseTitlesCreate(
-                exercise_category=category, exercise_name=name, wkt_step_name=step_name
-            )
-            for category, name, step_name in titles
-        ],
-        db,
-    )
-    db.flush()
 
 
 def make_stored_media(

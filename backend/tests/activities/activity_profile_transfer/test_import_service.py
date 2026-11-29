@@ -6,14 +6,13 @@ from typing import Any
 
 import jasil.providers as platform_providers
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_exercise_titles.models as titles_models
 import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.integration_service as media_integration
@@ -484,21 +483,16 @@ class TestComponents:
         ).all()
         assert stored == [f"{activity.id}_ok.jpg"]
 
-    def test_the_exercise_titles_are_restored_once(self, db: Session, storage) -> None:
+    def test_an_older_archives_exercise_titles_are_ignored(self, db: Session, storage) -> None:
         user = make_user(db)
-        titles = [
-            {"exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Bench"},
-            {"exercise_category": 3, "exercise_name": 4, "wkt_step_name": "Row"},
-        ]
-        before = db.scalar(select(func.count()).select_from(titles_models.ActivityExerciseTitles)) or 0
+        titles = [{"exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Bench"}]
 
         restored = support.import_activities(
             db, user.id, storage, {"data/activities.json": [], "data/activity_exercise_titles.json": titles}
         )
 
-        after = db.scalar(select(func.count()).select_from(titles_models.ActivityExerciseTitles)) or 0
-        assert restored.counts["activity_exercise_titles"] == 2
-        assert after - before == 2
+        assert restored.counts == dict.fromkeys(restored.counts, 0)
+        assert "activity_exercise_titles" not in restored.counts
 
 
 class TestRestoredFiles:

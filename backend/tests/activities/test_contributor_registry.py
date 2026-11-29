@@ -34,7 +34,7 @@ def test_duplicate_key_replaces_in_place() -> None:
 def test_all_contributor_kinds_have_ordered_accessors() -> None:
     """Each contributor kind preserves registration order independently."""
     activity = contributors.ActivityIngestionContributor("laps", MagicMock(), MagicMock())
-    file = contributors.FileIngestionContributor("exercise_titles", MagicMock())
+    file = contributors.FileIngestionContributor("file_component", MagicMock())
     profile_activity = contributors.ProfileActivityContributor(
         "media",
         "data/activity_media.json",
@@ -44,9 +44,9 @@ def test_all_contributor_kinds_have_ordered_accessors() -> None:
         MagicMock(),
     )
     profile_global = contributors.ProfileGlobalContributor(
-        "exercise_titles",
-        "data/activity_exercise_titles.json",
-        "activity_exercise_titles",
+        "global_component",
+        "data/global_component.json",
+        "global_component",
         MagicMock(),
         MagicMock(),
     )
@@ -61,7 +61,7 @@ def test_all_contributor_kinds_have_ordered_accessors() -> None:
     assert contributor_registry.file_ingestion_contributors() == (file,)
     assert contributor_registry.profile_activity_contributors() == (profile_activity,)
     assert contributor_registry.profile_global_contributors() == (profile_global,)
-    assert contributor_registry.get_file_ingestion_contributor("exercise_titles") is file
+    assert contributor_registry.get_file_ingestion_contributor("file_component") is file
 
 
 def test_clear_removes_every_contributor_kind() -> None:
@@ -69,7 +69,7 @@ def test_clear_removes_every_contributor_kind() -> None:
     contributor_registry.register_activity_ingestion(
         contributors.ActivityIngestionContributor("laps", MagicMock(), MagicMock())
     )
-    contributor_registry.register_file_ingestion(contributors.FileIngestionContributor("exercise_titles", MagicMock()))
+    contributor_registry.register_file_ingestion(contributors.FileIngestionContributor("file_component", MagicMock()))
 
     contributor_registry.mark_profile_installed()
 
@@ -95,4 +95,4 @@ def test_composition_installs_the_profile_contributors() -> None:
     module_registry.configure_activity_contributors()
 
     assert contributor_registry.profile_activity_contributors()
-    assert contributor_registry.profile_global_contributors()
+    assert contributor_registry.profile_global_contributors() == ()

@@ -540,7 +540,7 @@ class TestParseFrameExerciseTitle:
     def test_normal_frame_returns_title(self):
         frame = _ExerciseTitleFrame(wkt_step_name="Bench Press", exercise_category=0, exercise_name=5)
         title = fit_decoder.parse_frame_exercise_title(frame)
-        assert title.wkt_step_name == "Bench Press"
+        assert title.name == "Bench Press"
         assert title.exercise_category == 0
         assert title.exercise_name == 5
 
@@ -579,25 +579,6 @@ class TestParseFrameWorkoutStep:
     def test_missing_exercise_name_is_none(self):
         frame = _ExerciseTitleFrame(duration_type="reps", exercise_category=28)
         assert fit_decoder.parse_frame_workout_step(frame).exercise_name is None
-
-
-class TestExerciseTitleDecoding:
-    """The decoder keeps only the exercise titles that parse to a value."""
-
-    @staticmethod
-    def _title(*fields):
-        return fit_files.raw_message(_EXERCISE_TITLE, [(0, _UINT16, 1), (1, _UINT16, 2), *fields], local_type=2)
-
-    def test_unnamed_title_frame_is_not_kept(self, tmp_path):
-        result = _decode(tmp_path, fit_files.fit_file(self._title(), _session_message()))
-
-        assert result.exercise_titles == ()
-
-    def test_named_title_frame_is_kept(self, tmp_path):
-        result = _decode(tmp_path, fit_files.fit_file(self._title((2, _STRING, "Press")), _session_message()))
-
-        assert len(result.exercise_titles) == 1
-        assert result.exercise_titles[0].wkt_step_name == "Press"
 
 
 _WORKOUT_STEP = 27
@@ -690,3 +671,12 @@ class TestWorkoutStepNames:
         )
 
         assert [step.name for step in steps] == ["y" * 250]
+
+    def test_a_long_title_name_is_cut_not_refused(self, tmp_path):
+        steps = self._steps(
+            tmp_path,
+            self._step(0, *self._codes(1, 2)),
+            self._title(0, 1, 2, "t" * 254),
+        )
+
+        assert [step.name for step in steps] == ["t" * 250]

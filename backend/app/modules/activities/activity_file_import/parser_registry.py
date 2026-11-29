@@ -107,7 +107,6 @@ def _parser(decode: Callable[[str], activity_file_import_recording.Recording]) -
             activities=[
                 activity_file_import_adapter.parsed_info_to_parsed_activity(payload) for payload in assembled.activities
             ],
-            components={"exercise_titles": list(recording.exercise_titles)} if recording.format == "fit" else {},
             parent=None
             if assembled.parent is None
             else activity_file_import_adapter.parsed_info_to_parsed_activity(assembled.parent),

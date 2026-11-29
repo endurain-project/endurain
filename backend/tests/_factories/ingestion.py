@@ -42,7 +42,7 @@ from tests._factories.garmin import DEFAULT_ACTIVITY_START
 #: Seconds between the Unix epoch and the FIT epoch (1989-12-31 UTC).
 _FIT_EPOCH_OFFSET = 631065600
 
-_ENUM, _UINT8, _UINT16, _SINT32, _UINT32, _STRING = 0x00, 0x02, 0x84, 0x85, 0x86, 0x07
+_ENUM, _UINT8, _UINT16, _SINT32, _UINT32 = 0x00, 0x02, 0x84, 0x85, 0x86
 
 
 def _crc16(data: bytes) -> int:
@@ -118,7 +118,6 @@ def fit_file(
     with_gps: bool = True,
     activities: int = 1,
     multisport: bool = False,
-    exercise_titles: tuple[tuple[str, int, int], ...] = (),
     workout_steps: tuple[int | None, ...] = (),
 ) -> bytes:
     """Build a small, valid FIT activity file: a running session with a record every 30 seconds.
@@ -131,7 +130,6 @@ def fit_file(
         with_gps: Whether the records carry a position.
         activities: How many sessions the file holds, an hour apart.
         multisport: Whether the file's activity message names it one multisport activity, whose sessions are legs.
-        exercise_titles: ``(step name, exercise category, exercise name)`` of each exercise title the file holds.
         workout_steps: The FIT ``duration_type`` of each planned workout step the file holds, ``None`` for a step
             that does not name one.
 
@@ -143,8 +141,6 @@ def fit_file(
         0,
         [(0, _ENUM, 4), (1, _UINT16, manufacturer), (2, _UINT16, 3000), (4, _UINT32, _fit_time(start))],
     )
-    for step_name, category, name in exercise_titles:
-        body += _message(3, 264, [(0, _UINT16, category), (1, _UINT16, name), (2, _STRING, step_name.encode())])
     for index, duration_type in enumerate(workout_steps):
         step_fields: list[tuple[int, int, int | bytes]] = [(254, _UINT16, index)]
         if duration_type is not None:

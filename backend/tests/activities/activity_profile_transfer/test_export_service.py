@@ -7,8 +7,6 @@ import pytest
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.integration_service as activity_integration
-import modules.activities.activity_exercise_titles.contracts as titles_contracts
-import modules.activities.activity_exercise_titles.crud as titles_crud
 import modules.activities.activity_media.integration_service as media_integration
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
@@ -121,22 +119,6 @@ class TestWhatTheArchiveHolds:
         assert exported.json("data/activity_laps.json") == []
         assert exported.json("data/activity_workout_steps.json") == []
         assert exported.counts["activity_laps"] == 0
-
-    def test_the_exercise_titles_are_exported_once_and_counted(self, db: Session, storage) -> None:
-        owner = make_user(db)
-        make_activity(db, owner.id)
-        titles_crud.create_activity_exercise_titles(
-            [
-                titles_contracts.ActivityExerciseTitlesCreate(exercise_category=1, exercise_name=2, wkt_step_name="A"),
-                titles_contracts.ActivityExerciseTitlesCreate(exercise_category=3, exercise_name=4, wkt_step_name="B"),
-            ],
-            db,
-        )
-
-        exported = support.export_activities(db, owner.id, storage)
-
-        assert exported.counts["activity_exercise_titles"] == len(exported.json("data/activity_exercise_titles.json"))
-        assert {"A", "B"} <= {row["wkt_step_name"] for row in exported.json("data/activity_exercise_titles.json")}
 
 
 class TestFilesAndMedia:

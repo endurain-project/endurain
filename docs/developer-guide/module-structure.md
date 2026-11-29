@@ -670,7 +670,7 @@ one pattern. Recorded here so a review does not reopen them.
   key (`FollowRelationshipRead`: follower and followee) has no `id` and needs none. A shape that is written
   before it has an id (parsed, archived or restored data) is `<Thing>Create` in
   `contracts.py`, and both derive from a shared `<Thing>Base` in `schema.py`
-  (`activity_sets`, `activity_workout_steps`, `activity_exercise_titles`). An
+  (`activity_sets`, `activity_workout_steps`). An
   optional `id` on a read model is the symptom of one class doing both jobs.
 - **Status vocabularies.** A closed set a column stores (`FollowStatus`,
   `IngestionJobStatus`) is a `StrEnum` in `constants.py`, imported by `models`,
@@ -747,12 +747,12 @@ one pattern. Recorded here so a review does not reopen them.
   an argument.
 - **Contributor helper names and `contracts.py`.** The plain child collections (laps,
   sets, workout steps) share `child_*_contributor`, so each has `_store_*`,
-  `_list_*_for_activities` and `_parse_profile_record`. Streams, media and exercise
-  titles persist or restore something that is not a row-per-activity list, so their
+  `_list_*_for_activities` and `_parse_profile_record`. Streams and media
+  persist or restore something that is not a row-per-activity list, so their
   private helpers are named for that (`_persist_ingestion_component`,
   `_restore_profile_records`). A package has a `contracts.py` only when it defines an
   input shape its `schema.py` does not (`activity_sets`, `activity_streams`,
-  `activity_media`, `activity_workout_steps`, `activity_exercise_titles`, `activity_ingestion`);
+  `activity_media`, `activity_workout_steps`, `activity_ingestion`);
   laps hand their contributor plain dicts, so they have none.
 - **`activity_file_storage` owns the `activity_files` table.** One row per retained original file (owner, SHA-256,
   storage key, size, `pending`/`attached`/`deleting`), one live row per user and SHA-256, so every activity imported

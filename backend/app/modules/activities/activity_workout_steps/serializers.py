@@ -13,7 +13,7 @@ import modules.activities.activity_workout_steps.schema as activity_workout_step
 def to_read_schema(
     orm_step: activity_workout_steps_models.ActivityWorkoutSteps,
 ) -> activity_workout_steps_schema.ActivityWorkoutStepsRead:
-    """Convert an ORM row to its read schema.
+    """Convert an ORM row to its read schema, whose exercise keys the service fills in.
 
     Args:
         orm_step: The ORM row to convert.

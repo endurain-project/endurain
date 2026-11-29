@@ -22,8 +22,6 @@ import type {
   ActivityDto,
   ActivityEditDto,
   ActivityEditInput,
-  ActivityExerciseTitle,
-  ActivityExerciseTitleDto,
   ActivityFeedSlice,
   ActivityLap,
   ActivityLapDto,
@@ -633,10 +631,13 @@ export function mapActivityWorkoutStep(dto: ActivityWorkoutStepDto): ActivityWor
     durationType: dto.duration_type ?? null,
     durationValue: dto.duration_value ?? null,
     exerciseCategory: dto.exercise_category ?? null,
+    exerciseCategoryKey: dto.exercise_category_key ?? null,
     exerciseName: dto.exercise_name ?? null,
+    exerciseNameKey: dto.exercise_name_key ?? null,
     exerciseWeight: dto.exercise_weight ?? null,
     intensity: dto.intensity ?? null,
     messageIndex: dto.message_index,
+    name: dto.name ?? null,
     secondaryTargetValue: dto.secondary_target_value ?? null,
     targetType: dto.target_type ?? null,
     targetValue: dto.target_value ?? null,
@@ -653,25 +654,13 @@ export function mapActivitySet(dto: ActivitySetDto): ActivityWorkoutSet {
   return {
     id: dto.id,
     category: dto.category ?? null,
+    categoryKey: dto.category_key ?? null,
     categorySubtype: dto.category_subtype ?? null,
+    categorySubtypeKey: dto.category_subtype_key ?? null,
     duration: dto.duration,
     repetitions: dto.repetitions ?? null,
     setType: dto.set_type,
     weight: dto.weight ?? null,
-  }
-}
-
-/**
- * Maps an exercise-title DTO to the domain model.
- *
- * @param dto - The exercise-title wire payload.
- * @returns The exercise-title domain model.
- */
-export function mapActivityExerciseTitle(dto: ActivityExerciseTitleDto): ActivityExerciseTitle {
-  return {
-    exerciseCategory: dto.exercise_category,
-    exerciseName: dto.exercise_name,
-    wktStepName: dto.wkt_step_name,
   }
 }
 
@@ -713,26 +702,6 @@ export async function fetchActivitySets(
   )
   const dtos = await fetchAllChildRows<ActivitySetDto>(path, context)
   return dtos.map(mapActivitySet)
-}
-
-/**
- * Fetches the exercise-name catalogue used to resolve workout step/set exercise
- * names (auth or public endpoint). The public endpoint returns `null` when the
- * activity is not publicly shareable.
- *
- * @param context - Auth + cancellation context.
- * @returns The exercise-title catalogue.
- */
-export async function fetchActivityExerciseTitles(
-  context: ActivityFetchContext,
-): Promise<ActivityExerciseTitle[]> {
-  const path = resourcePath(
-    context.authenticated,
-    `/activities/exercise-titles`,
-    `/public/activities/exercise-titles`,
-  )
-  const dtos = await fetchAllChildRows<ActivityExerciseTitleDto>(path, context)
-  return dtos.map(mapActivityExerciseTitle)
 }
 
 /**

@@ -46,6 +46,10 @@ What the device recorded wins: distance, timer time, ascent and descent, average
 
 Activities imported before v0.22 are recomputed from their original file after the upgrade; see [Changes from v0.21 to v0.22](../integrate/changes-v0.21-to-v0.22.md#before-you-upgrade). An activity whose original file was removed by the [retention setting](server-settings.md#data-retention) keeps its values and is not recomputed by later versions.
 
+### Workout step and set names
+
+A workout step shows the name you gave it on your device when its file carries one; otherwise Endurain shows the exercise name from the FIT exercise profile, and the exercise category when only that is known. A set shows the name of the step with the same exercise, or the profile name when there is none. A custom step name is part of the activity: it follows the activity's visibility and the Hide workout sets and steps setting, and it is included in your own profile export only.
+
 ### Heart-rate zones
 
 Zones are computed when you open the activity, not stored, so changing your maximum heart rate updates old activities too. A zone holds the time spent in it, not a count of samples. The boundaries are 60, 70, 80 and 90 % of your maximum heart rate. The maximum is the value in your profile; without one, Endurain uses 220 minus your age from your birthdate. Without either there are no zones.

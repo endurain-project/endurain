@@ -19,7 +19,6 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
-import modules.activities.activity_exercise_titles.models as exercise_title_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
 import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
@@ -399,17 +398,6 @@ class TestReprocessingOneActivity:
         migration_service.reprocess_activity(activity_id, storage)
 
         assert _row(db, activity_id).timezone == "Asia/Tokyo"
-
-    def test_re_adds_the_exercise_titles_of_the_file(self, db, owner, storage, tmp_path):
-        [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)
-        stored = db.execute(select(exercise_title_models.ActivityExerciseTitles)).scalars().all()
-        assert stored
-        db.execute(delete(exercise_title_models.ActivityExerciseTitles))
-        degrade(db, activity_id)
-
-        migration_service.reprocess_activity(activity_id, storage)
-
-        assert len(db.execute(select(exercise_title_models.ActivityExerciseTitles)).scalars().all()) == len(stored)
 
     def test_fills_the_step_names_of_the_file(self, db, owner, storage, tmp_path):
         [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)

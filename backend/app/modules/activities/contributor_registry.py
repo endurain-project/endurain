@@ -15,6 +15,7 @@ _profile_global: dict[str, activities_contributors.ProfileGlobalContributor] = {
 _profile_installed = False
 _thumbnail_url_resolver: activities_contributors.ThumbnailUrlResolver | None = None
 _media_resolver: activities_contributors.ActivityMediaResolver | None = None
+_exercise_catalogue: activities_contributors.ExerciseCatalogue | None = None
 
 
 def register_activity_ingestion(contributor: activities_contributors.ActivityIngestionContributor) -> None:
@@ -207,9 +208,51 @@ def resolve_media(
     return _media_resolver(activity_ids, db)
 
 
+def register_exercise_catalogue(catalogue: activities_contributors.ExerciseCatalogue) -> None:
+    """Install the catalogue that names the exercise codes of workout steps and sets.
+
+    Args:
+        catalogue: The catalogue.
+    """
+    global _exercise_catalogue
+    _exercise_catalogue = catalogue
+
+
+def resolve_exercise_category_key(category: int | None) -> str | None:
+    """Return the canonical key of an exercise category code.
+
+    The seam that keeps the workout step and set packages from importing ``activity_file_import``, whose
+    parser builds the steps they store.
+
+    Args:
+        category: The exercise category code, or None.
+
+    Returns:
+        The key, or None when the code is None or unknown, or no catalogue is installed.
+    """
+    if _exercise_catalogue is None or category is None:
+        return None
+    return _exercise_catalogue.category_key(category)
+
+
+def resolve_exercise_key(category: int | None, exercise: int | None) -> str | None:
+    """Return the canonical key of an exercise within its category.
+
+    Args:
+        category: The exercise category code, or None.
+        exercise: The exercise code, whose meaning depends on the category, or None.
+
+    Returns:
+        The key, or None when either code is None or unknown, or no catalogue is installed.
+    """
+    if _exercise_catalogue is None or category is None or exercise is None:
+        return None
+    return _exercise_catalogue.exercise_key(category, exercise)
+
+
 def clear() -> None:
     """Remove every installed contributor."""
-    global _profile_installed, _thumbnail_url_resolver, _media_resolver
+    global _profile_installed, _thumbnail_url_resolver, _media_resolver, _exercise_catalogue
     _profile_installed = False
     _activity_ingestion.clear()
     _file_ingestion.clear()
@@ -217,3 +260,4 @@ def clear() -> None:
     _profile_global.clear()
     _thumbnail_url_resolver = None
     _media_resolver = None
+    _exercise_catalogue = None

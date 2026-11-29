@@ -201,7 +201,6 @@ export const queryKeys = {
     /** Performed workout sets for one activity. */
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
     /** The exercise-name catalogue (shared across activities). */
-    exerciseTitles: () => ['activities', 'exercise-titles'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
@@ -523,10 +522,9 @@ export const queryKeys = {
 /**
  * Activity cache entries that a change to activity rows (an edit, a delete, a new activity)
  * cannot change: each activity's own detail with its sub-resources, the owners' identities,
- * and the static exercise-title catalogue. Left out of an `activities` invalidation so it does not refetch them.
+ * . Left out of an `activities` invalidation so it does not refetch them.
  */
 export const ACTIVITY_ROW_INDEPENDENT_KEYS = [
   queryKeys.activities.details(),
   queryKeys.activities.owners(),
-  queryKeys.activities.exerciseTitles(),
 ] as const

@@ -68,9 +68,7 @@ class TestRuntimeModuleRegistry:
             "samples",
             "workout_steps",
         }
-        assert {item.key for item in activities_contributor_registry.file_ingestion_contributors()} == {
-            "exercise_titles"
-        }
+        assert activities_contributor_registry.file_ingestion_contributors() == ()
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
@@ -80,9 +78,7 @@ class TestRuntimeModuleRegistry:
             "media",
             "sources",
         }
-        assert {item.key for item in activities_contributor_registry.profile_global_contributors()} == {
-            "exercise_titles"
-        }
+        assert activities_contributor_registry.profile_global_contributors() == ()
 
     def test_installs_the_thumbnail_url_resolver(self):
         """Without it every serialized activity silently loses its thumbnail URL.
@@ -98,6 +94,22 @@ class TestRuntimeModuleRegistry:
 
         assert activities_contributor_registry.resolve_thumbnail_url("42.webp", 42) is not None
         assert activities_contributor_registry.resolve_thumbnail_url(None, 42) is None
+
+    def test_installs_the_exercise_catalogue(self):
+        """Without it every workout step and set silently loses its exercise keys.
+
+        The step and set packages ask the registry rather than importing the file parser that names the codes,
+        so a missing registration is a null key on every exercise in the API.
+        """
+        activities_contributor_registry.clear()
+        assert activities_contributor_registry.resolve_exercise_category_key(28) is None
+
+        runtime_module_registry.configure_activity_contributors()
+
+        assert activities_contributor_registry.resolve_exercise_category_key(28) == "squat"
+        assert activities_contributor_registry.resolve_exercise_key(28, 61) == "squat"
+        assert activities_contributor_registry.resolve_exercise_category_key(None) is None
+        assert activities_contributor_registry.resolve_exercise_key(28, None) is None
 
     def test_installs_the_media_resolver(self, db):
         """Without it every activity list silently loses its photos.

@@ -27,8 +27,6 @@ from sqlalchemy.orm import Session, sessionmaker
 import core.hashing as core_hashing
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
-import modules.activities.activity_exercise_titles.contracts as titles_contracts
-import modules.activities.activity_exercise_titles.crud as titles_crud
 import modules.activities.activity_file_storage.constants as activity_file_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.crud as laps_crud
@@ -222,13 +220,6 @@ def _seed_activities(
     db: Session, user_id: uuid.UUID, gear_ids: list[uuid.UUID], storage: platform_providers.StorageProvider
 ):
     """Add three activities with every kind of per-activity child, an activity file and a media blob."""
-    titles_crud.create_activity_exercise_titles(
-        [
-            titles_contracts.ActivityExerciseTitlesCreate(exercise_category=1, exercise_name=2, wkt_step_name="Bench"),
-            titles_contracts.ActivityExerciseTitlesCreate(exercise_category=3, exercise_name=4, wkt_step_name="Row"),
-        ],
-        db,
-    )
     for index in range(3):
         # Each activity is stored with the source ingestion gives it, so the archive lists sources as a real one does.
         source = activity_contracts.NewSource(
@@ -504,7 +495,7 @@ class _Normaliser:
 
 
 #: The per-activity child files, whole or split into numbered parts (``data/activity_laps_001.json``).
-_CHILD_FILE = re.compile(r"^data/(?P<family>activity_(?!exercise_titles)\w+?)(_\d{3})?\.json$")
+_CHILD_FILE = re.compile(r"^data/(?P<family>activity_\w+?)(_\d{3})?\.json$")
 
 
 def _normalised(archive: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:

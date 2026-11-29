@@ -247,7 +247,6 @@ def test_installed_activity_contributor_keys_are_unique_per_kind() -> None:
     )
     for group in groups:
         keys = [contributor.key for contributor in group]
-        assert keys
         assert len(keys) == len(set(keys))
 
 

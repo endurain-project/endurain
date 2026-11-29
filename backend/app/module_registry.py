@@ -24,7 +24,7 @@ import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
-import modules.activities.activity_exercise_titles.integration_service as activity_exercise_titles_integration
+import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_file_storage.scheduled_jobs as activity_file_storage_scheduled_jobs
@@ -574,9 +574,6 @@ def configure_activity_contributors() -> None:
         activity_workout_steps_integration.ingestion_contributor(),
     ):
         activities_contributor_registry.register_activity_ingestion(ingestion_contributor)
-    activities_contributor_registry.register_file_ingestion(
-        activity_exercise_titles_integration.ingestion_contributor()
-    )
     for profile_contributor in (
         activity_laps_integration.profile_contributor(),
         activity_sets_integration.profile_contributor(),
@@ -587,12 +584,10 @@ def configure_activity_contributors() -> None:
         activity_integration.sources_profile_contributor(),
     ):
         activities_contributor_registry.register_profile_activity(profile_contributor)
-    activities_contributor_registry.register_profile_global(
-        activity_exercise_titles_integration.profile_global_contributor()
-    )
     activities_contributor_registry.mark_profile_installed()
     activities_contributor_registry.register_thumbnail_url_resolver(activity_thumbnail_integration.thumbnail_url)
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
+    activities_contributor_registry.register_exercise_catalogue(activity_file_import_integration.exercise_catalogue())
 
 
 def configure_gear_contributors() -> None:

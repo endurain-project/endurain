@@ -30,7 +30,6 @@ COUNT_KEYS = frozenset(
         "activity_samples",
         "activity_workout_steps",
         "activity_media",
-        "activity_exercise_titles",
         "activity_sources",
     }
 )

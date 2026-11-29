@@ -6,7 +6,15 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_detail.service as detail_service
-from tests._factories.activities import make_activity, make_activity_children, make_activity_media, make_multisport
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity,
+    make_activity_children,
+    make_activity_media,
+    make_multisport,
+    make_sets,
+    make_workout_steps,
+)
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
@@ -14,6 +22,7 @@ from tests._factories.users import make_user
 _Visibility = activity_constants.ActivityVisibility
 _URL = f"{core_config.ROOT_PATH}/activities"
 _PUBLIC_URL = f"{core_config.ROOT_PATH}/public/activities"
+_SET = {"start_time": DEFAULT_START.isoformat(), "duration": 30.0, "set_type": "active"}
 
 
 @pytest.fixture
@@ -57,6 +66,36 @@ class TestForASignedInViewer:
         assert detail.activity.media == []
         assert detail.owner.id == owner.id
         assert detail.laps.total == 1
+
+    def test_the_steps_and_sets_carry_their_labels_and_the_name_goes_only_where_the_steps_do(self, db, owner, viewer):
+        coded = {"exercise_category": 28, "exercise_name": 61, "name": "Heavy day with Bob"}
+        shown = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
+        make_workout_steps(db, shown, [{"message_index": 0, **coded}])
+        make_sets(db, shown, [{**_SET, "category": 28, "category_subtype": 61}])
+        hidden = make_activity(
+            db,
+            owner.id,
+            visibility=_Visibility.PUBLIC,
+            hide_workout_sets_steps=True,
+            start_time=DEFAULT_START.replace(day=12),
+            end_time=DEFAULT_START.replace(day=12, hour=9),
+        )
+        make_workout_steps(db, hidden, [{"message_index": 0, **coded}])
+
+        detail = detail_service.get_activity_detail(shown.id, viewer.id, db)
+        [step] = detail.workout_steps.items
+        [workout_set] = detail.sets.items
+
+        assert (step.name, step.exercise_category_key, step.exercise_name_key) == (
+            "Heavy day with Bob",
+            "squat",
+            "squat",
+        )
+        assert (workout_set.category_key, workout_set.category_subtype_key) == ("squat", "squat")
+        assert detail_service.get_activity_detail(hidden.id, viewer.id, db).workout_steps.items == []
+        assert detail_service.get_activity_detail(hidden.id, owner.id, db).workout_steps.items[0].name == (
+            "Heavy day with Bob"
+        )
 
     @pytest.mark.parametrize(("flag", "collection"), [("hide_laps", "laps"), ("hide_workout_sets_steps", "sets")])
     def test_a_collection_the_owner_hides_is_an_empty_page_for_a_viewer_and_whole_for_the_owner(

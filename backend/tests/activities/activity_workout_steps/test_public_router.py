@@ -6,7 +6,7 @@ import pytest
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
-from tests._factories.activities import make_workout_steps
+from tests._factories.activities import DEFAULT_START, make_workout_steps
 
 _VISIBILITY = activity_constants.ActivityVisibility
 _EMPTY = {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
@@ -20,6 +20,14 @@ def _stage(db, activity):
     make_workout_steps(db, activity, [{"message_index": 0, "duration_type": "time", "notes": "go"}])
 
 
+def _named_stage(db, activity):
+    make_workout_steps(
+        db,
+        activity,
+        [{"message_index": 0, "exercise_category": 28, "exercise_name": 61, "name": "Heavy day with Bob"}],
+    )
+
+
 @pytest.mark.usefixtures("public_links")
 class TestPublicList:
     def test_the_steps_of_a_public_activity_need_no_credentials(self, client, make_owned_activity):
@@ -29,6 +37,31 @@ class TestPublicList:
 
         assert response.status_code == 200
         assert [item["notes"] for item in response.json()["items"]] == ["go"]
+
+    def test_a_step_is_served_with_its_name_and_the_keys_of_its_codes(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_named_stage)
+
+        [item] = client.get(_url(activity.id)).json()["items"]
+
+        assert (item["name"], item["exercise_category_key"], item["exercise_name_key"]) == (
+            "Heavy day with Bob",
+            "squat",
+            "squat",
+        )
+
+    def test_the_name_of_a_step_is_never_served_when_the_steps_are_hidden_or_the_activity_is_not_public(
+        self, client, make_owned_activity
+    ):
+        hidden = make_owned_activity(_VISIBILITY.PUBLIC, stage=_named_stage, hide_workout_sets_steps=True)
+        private = make_owned_activity(
+            _VISIBILITY.PRIVATE,
+            stage=_named_stage,
+            start_time=DEFAULT_START.replace(day=12),
+            end_time=DEFAULT_START.replace(day=12, hour=9),
+        )
+
+        for activity in (hidden, private):
+            assert "Heavy day with Bob" not in client.get(_url(activity.id)).text
 
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
     def test_an_activity_that_is_not_public_answers_as_a_missing_one_does(

@@ -119,26 +119,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/activities/exercise-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Activity Exercise Titles
-         * @description Return one page of the activity exercise titles.
-         */
-        get: operations["list_activity_exercise_titles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/activities/feed": {
         parameters: {
             query?: never;
@@ -2978,26 +2958,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/activities/exercise-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Public Activity Exercise Titles
-         * @description Return one page of the activity exercise titles via the public endpoint.
-         */
-        get: operations["list_public_activity_exercise_titles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/activities/{activity_id}": {
         parameters: {
             query?: never;
@@ -4862,23 +4822,6 @@ export interface components {
             visibility?: components["schemas"]["ActivityVisibility"] | null;
         };
         /**
-         * ActivityExerciseTitlesRead
-         * @description A stored exercise title, as the API returns it.
-         *
-         *     Attributes:
-         *         id: Database identifier.
-         */
-        ActivityExerciseTitlesRead: {
-            /** Exercise Category */
-            exercise_category: number;
-            /** Exercise Name */
-            exercise_name: number;
-            /** Id */
-            readonly id: number;
-            /** Wkt Step Name */
-            wkt_step_name: string;
-        };
-        /**
          * ActivityFeedPage
          * @description One keyset slice of the following feed.
          *
@@ -5561,18 +5504,15 @@ export interface components {
         };
         /**
          * ActivitySetsRead
-         * @description Schema for reading activity workout sets.
+         * @description A stored workout set, as the API returns it: the stored fields and the labels of its exercise codes.
          *
-         *     ``start_time`` crosses the API as a timezone-aware UTC instant, matching the
-         *     parent activity. Clients localize it for display using that activity's
-         *     ``timezone``; a pre-formatted wall clock would carry no offset and so could
-         *     not be converted or round-tripped.
+         *     The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
          *
          *     Attributes:
-         *         id: Activity set primary key.
-         *         activity_id: Parent activity ID.
-         *         start_time: Set start as a timezone-aware UTC instant, or None when the
-         *             parent hides its start time from this viewer.
+         *         category_key: Canonical key of ``category``, the FIT exercise category (``bench_press``), or None when the
+         *             set has no category or the profile has no such category.
+         *         category_subtype_key: Canonical key of ``category_subtype``, the exercise within that category
+         *             (``barbell_bench_press``), or None when the set has no exercise or the profile has no such exercise.
          */
         ActivitySetsRead: {
             /**
@@ -5582,8 +5522,12 @@ export interface components {
             activity_id: string;
             /** Category */
             category?: number | null;
+            /** Category Key */
+            category_key?: string | null;
             /** Category Subtype */
             category_subtype?: number | null;
+            /** Category Subtype Key */
+            category_subtype_key?: string | null;
             /**
              * Duration
              * @description Duration of the set in seconds
@@ -5900,11 +5844,15 @@ export interface components {
         ActivityVisibility: "public" | "followers" | "private";
         /**
          * ActivityWorkoutStepsRead
-         * @description A stored workout step, as the API returns it.
+         * @description A stored workout step, as the API returns it: the stored fields and the labels of its exercise codes.
+         *
+         *     The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
          *
          *     Attributes:
-         *         id: Primary key.
-         *         activity_id: FK to activities table.
+         *         exercise_category_key: Canonical key of ``exercise_category`` (``bench_press``), or None when the step has
+         *             no category or the profile has no such category.
+         *         exercise_name_key: Canonical key of ``exercise_name`` within its category (``barbell_bench_press``), or
+         *             None when the step has no exercise or the profile has no such exercise.
          */
         ActivityWorkoutStepsRead: {
             /**
@@ -5921,8 +5869,12 @@ export interface components {
             duration_value?: number | null;
             /** Exercise Category */
             exercise_category?: number | null;
+            /** Exercise Category Key */
+            exercise_category_key?: string | null;
             /** Exercise Name */
             exercise_name?: number | null;
+            /** Exercise Name Key */
+            exercise_name_key?: string | null;
             /**
              * Exercise Weight
              * @description Weight of the exercise in kilograms
@@ -5937,6 +5889,8 @@ export interface components {
             intensity?: string | null;
             /** Message Index */
             message_index: number;
+            /** Name */
+            name?: string | null;
             /** Notes */
             notes?: string | null;
             /** Secondary Target Value */
@@ -10798,19 +10752,6 @@ export interface components {
              */
             onboarding_required: boolean;
         };
-        /** Page[ActivityExerciseTitlesRead] */
-        Page_ActivityExerciseTitlesRead_: {
-            /** Items */
-            items: components["schemas"]["ActivityExerciseTitlesRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
         /** Page[ActivityLapsRead] */
         Page_ActivityLapsRead_: {
             /** Items */
@@ -15047,93 +14988,6 @@ export interface operations {
             };
             /** @description The request conflicts with the current state. */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    list_activity_exercise_titles: {
-        parameters: {
-            query?: {
-                page_number?: number | null;
-                num_records?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ActivityExerciseTitlesRead_"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -31246,73 +31100,6 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    list_public_activity_exercise_titles: {
-        parameters: {
-            query?: {
-                page_number?: number | null;
-                num_records?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ActivityExerciseTitlesRead_"];
                 };
             };
             /** @description Validation Error */

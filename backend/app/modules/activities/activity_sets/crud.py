@@ -67,7 +67,7 @@ def count_activity_sets(activity_id: uuid.UUID, db: Session) -> int:
 def get_activities_sets(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_sets_schema.ActivitySetsRead]:
+) -> list[activity_sets_schema.ActivitySetsExport]:
     """Retrieve the workout sets of several activities at once.
 
     Performs no access check and joins no parent row: which activities the
@@ -87,7 +87,7 @@ def get_activities_sets(
     stmt = select(activity_sets_models.ActivitySets).where(
         activity_sets_models.ActivitySets.activity_id.in_(activity_ids)
     )
-    return [activity_sets_serializers.to_read_schema(row) for row in db.scalars(stmt).all()]
+    return [activity_sets_serializers.to_export_schema(row) for row in db.scalars(stmt).all()]
 
 
 def create_activity_sets(

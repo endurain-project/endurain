@@ -17,7 +17,6 @@ from datetime import datetime
 from typing import Literal
 
 import core.exceptions as core_exceptions
-import modules.activities.activity_exercise_titles.contracts as activity_exercise_titles_contracts
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 
 #: The most samples one file may hold: about 5.8 days at one sample per second.
@@ -463,7 +462,6 @@ class Recording:
             type is ``auto_multi_sport``); its sessions are the legs.
         timer_time: Timed seconds of the whole file as the FIT ``activity`` message gives it, ``None`` when it gives
             none.
-        exercise_titles: The FIT exercise titles, file-scoped.
     """
 
     format: FileFormat
@@ -477,7 +475,6 @@ class Recording:
     device_time_offset: int | None = None
     multisport: bool = False
     timer_time: float | None = None
-    exercise_titles: tuple[activity_exercise_titles_contracts.ActivityExerciseTitlesCreate, ...] = ()
 
 
 def samples_between(samples: Samples, start: datetime, end: datetime | None, *, end_inclusive: bool = False) -> Samples:

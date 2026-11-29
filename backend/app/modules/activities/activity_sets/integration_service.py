@@ -18,7 +18,7 @@ import modules.activities.contributors as activities_contributors
 def _list_sets_for_activities(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_sets_schema.ActivitySetsRead]:
+) -> list[activity_sets_schema.ActivitySetsExport]:
     """Return workout sets for activity IDs already scoped by the caller.
 
     Args:

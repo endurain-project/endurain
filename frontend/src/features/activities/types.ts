@@ -14,7 +14,6 @@ export type ActivityEditDto = Schemas['ActivityEdit']
 export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
-export type ActivityExerciseTitleDto = Schemas['ActivityExerciseTitlesRead']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
@@ -118,16 +117,22 @@ export interface ActivityWorkoutStep {
   durationType: string | null
   /** Duration value: seconds for `time`, repetition count for `reps`. */
   durationValue: number | null
-  /** FIT exercise category code (pairs with {@link exerciseName} for lookup). */
+  /** FIT exercise category code (pairs with {@link exerciseName}). */
   exerciseCategory: number | null
+  /** Canonical FIT profile key of the category (e.g. `bench_press`); `null` when unknown. */
+  exerciseCategoryKey: string | null
   /** FIT exercise name code. */
   exerciseName: number | null
+  /** Canonical FIT profile key of the exercise (e.g. `barbell_bench_press`); `null` when unknown. */
+  exerciseNameKey: string | null
   /** Prescribed weight (raw units). */
   exerciseWeight: number | null
   /** Step intensity label (e.g. `active`, `rest`, `warmup`). */
   intensity: string | null
   /** Backend message index (ordering / repeat target). */
   messageIndex: number
+  /** The step's own custom name from the file; plain user text, never HTML. */
+  name: string | null
   /** Secondary target value (e.g. the swim stroke when `targetType` is `swim_stroke`). */
   secondaryTargetValue: string | null
   /** Target kind (e.g. `swim_stroke`). */
@@ -139,10 +144,14 @@ export interface ActivityWorkoutStep {
 /** One performed set of a strength/structured workout. */
 export interface ActivityWorkoutSet {
   id: string
-  /** FIT exercise category code (pairs with {@link categorySubtype} for lookup). */
+  /** FIT exercise category code (pairs with {@link categorySubtype}). */
   category: number | null
+  /** Canonical FIT profile key of the category; `null` when unknown. */
+  categoryKey: string | null
   /** FIT exercise name code. */
   categorySubtype: number | null
+  /** Canonical FIT profile key of the exercise; `null` when unknown. */
+  categorySubtypeKey: string | null
   /** Set duration in seconds. */
   duration: number
   /** Repetition count. */
@@ -151,16 +160,6 @@ export interface ActivityWorkoutSet {
   setType: string
   /** Weight lifted (raw units). */
   weight: number | null
-}
-
-/**
- * An entry in the exercise-name catalogue. Maps a FIT category/name code pair
- * to a human-readable workout-step name.
- */
-export interface ActivityExerciseTitle {
-  exerciseCategory: number
-  exerciseName: number
-  wktStepName: string
 }
 
 /**

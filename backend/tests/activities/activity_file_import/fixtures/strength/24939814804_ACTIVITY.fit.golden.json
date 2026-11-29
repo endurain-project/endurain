@@ -1040,43 +1040,5 @@
       ]
     }
   ],
-  "file_components": {
-    "exercise_titles": [
-      {
-        "exercise_category": 6,
-        "exercise_name": 0,
-        "wkt_step_name": "Bicycle Crunch"
-      },
-      {
-        "exercise_category": 31,
-        "exercise_name": 14,
-        "wkt_step_name": "Opposite Arm and Leg Balance"
-      },
-      {
-        "exercise_category": 28,
-        "exercise_name": 61,
-        "wkt_step_name": "Squat"
-      },
-      {
-        "exercise_category": 10,
-        "exercise_name": 11,
-        "wkt_step_name": "Hip Raise"
-      },
-      {
-        "exercise_category": 28,
-        "exercise_name": 89,
-        "wkt_step_name": "Squat Jumps In N' Out"
-      },
-      {
-        "exercise_category": 19,
-        "exercise_name": 34,
-        "wkt_step_name": "Mountain Climber"
-      },
-      {
-        "exercise_category": 22,
-        "exercise_name": 77,
-        "wkt_step_name": "Push-up"
-      }
-    ]
-  }
+  "file_components": {}
 }

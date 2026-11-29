@@ -1,5 +1,6 @@
 """Public parser-registry operations for activity files."""
 
+import modules.activities.activity_file_import.fit_decoder as activity_file_import_fit_decoder
 import modules.activities.activity_file_import.parser_registry as activity_file_import_parser_registry
 import modules.activities.activity_file_import.parser_utils as activity_file_import_parser_utils
 
@@ -41,3 +42,12 @@ def auto_lap_distance_km(imperial: bool) -> float:
         if imperial
         else activity_file_import_parser_utils.DEFAULT_LAP_DISTANCE_KM
     )
+
+
+def exercise_catalogue() -> activity_file_import_fit_decoder.FitExerciseCatalogue:
+    """Return the FIT profile's exercise catalogue, which names an exercise category or exercise code.
+
+    Returns:
+        The immutable catalogue.
+    """
+    return activity_file_import_fit_decoder.get_exercise_catalogue()

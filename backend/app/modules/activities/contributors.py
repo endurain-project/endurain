@@ -166,6 +166,31 @@ class ActivityMediaResolver(Protocol):
         """
 
 
+class ExerciseCatalogue(Protocol):
+    """Name the exercise codes a workout step or set carries."""
+
+    def category_key(self, code: int) -> str | None:
+        """Return the canonical key of an exercise category.
+
+        Args:
+            code: The exercise category code.
+
+        Returns:
+            The key, or None when the code is unknown.
+        """
+
+    def exercise_key(self, category: int, code: int) -> str | None:
+        """Return the canonical key of an exercise within its category.
+
+        Args:
+            category: The exercise category code.
+            code: The exercise code, whose meaning depends on the category.
+
+        Returns:
+            The key, or None when the category or the code is unknown.
+        """
+
+
 @dataclass(frozen=True, slots=True)
 class ActivityIngestionContributor:
     """Package contribution for one parsed activity component."""

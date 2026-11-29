@@ -14,10 +14,8 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.event_publishers as activity_event_publishers
-import modules.activities.activity_exercise_titles.models as exercise_title_models
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_laps.models as lap_models
-import modules.activities.contributor_registry as activities_contributor_registry
 from tests._factories.garmin import EMPTY_GPX, activity_gpx, zip_of
 from tests._factories.ingestion import activities_of, file_rows, fit_file, long_gpx, read_job, retained_file
 
@@ -155,34 +153,6 @@ class TestAFileTheParserCannotRead:
         assert (row.status, row.error_code) == ("failed", "invalid_file")
         assert [record for record in caplog.records if record.levelno >= logging.ERROR] == []
         assert os.listdir(scratch) == []
-
-
-class TestFileScopedData:
-    def test_a_fit_files_exercise_titles_are_stored_through_their_contributor(self, me, pool, committed_sessions):
-        content = fit_file(exercise_titles=(("Bench press", 0, 1),))
-
-        _upload(me, "titles.fit", content)
-        pool.drain()
-
-        with committed_sessions() as db:
-            titles = db.scalars(select(exercise_title_models.ActivityExerciseTitles)).all()
-        assert [(title.exercise_category, title.exercise_name, title.wkt_step_name) for title in titles] == [
-            (0, 1, "Bench press")
-        ]
-        assert len(activities_of(committed_sessions, me.user.id)) == 1
-
-    def test_a_component_nobody_registered_for_fails_the_import_instead_of_dropping_it(
-        self, me, pool, committed_sessions, monkeypatch
-    ):
-        monkeypatch.setattr(activities_contributor_registry, "_file_ingestion", {})
-
-        response = _upload(me, "titles.fit", fit_file(exercise_titles=(("Bench press", 0, 1),)))
-        pool.drain()
-
-        state = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
-        assert (state["status"], state["error_code"]) == ("failed", "processing_failed")
-        assert "exercise_titles" not in str(state)
-        assert activities_of(committed_sessions, me.user.id) == []
 
 
 class TestTheOwnersContext:

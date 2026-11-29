@@ -962,9 +962,7 @@
       "workout_steps": null
     }
   ],
-  "file_components": {
-    "exercise_titles": []
-  },
+  "file_components": {},
   "parent": {
     "activity": {
       "activity_type": "multisport",

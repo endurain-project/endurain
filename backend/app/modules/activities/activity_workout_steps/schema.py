@@ -60,26 +60,34 @@ class ActivityWorkoutStepsBase(BaseModel):
     )
 
 
-class ActivityWorkoutStepsRead(ActivityWorkoutStepsBase):
-    """A stored workout step, as the API returns it.
+class ActivityWorkoutStepsExport(ActivityWorkoutStepsBase):
+    """A stored workout step as the owner's profile export carries it.
 
     Attributes:
         id: Primary key.
         activity_id: FK to activities table.
+        name: Workout step name, plain text from the file.
     """
 
     id: uuid.UUID
     activity_id: uuid.UUID
+    name: StrictStr | None = None
 
 
-class ActivityWorkoutStepsExport(ActivityWorkoutStepsRead):
-    """A stored workout step as the owner's profile export carries it.
+class ActivityWorkoutStepsRead(ActivityWorkoutStepsExport):
+    """A stored workout step, as the API returns it: the stored fields and the labels of its exercise codes.
+
+    The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
 
     Attributes:
-        name: Workout step name, plain text from the file.
+        exercise_category_key: Canonical key of ``exercise_category`` (``bench_press``), or None when the step has
+            no category or the profile has no such category.
+        exercise_name_key: Canonical key of ``exercise_name`` within its category (``barbell_bench_press``), or
+            None when the step has no exercise or the profile has no such exercise.
     """
 
-    name: StrictStr | None = None
+    exercise_category_key: StrictStr | None = None
+    exercise_name_key: StrictStr | None = None
 
 
 #: One page of an activity's planned workout steps. A structured workout's step

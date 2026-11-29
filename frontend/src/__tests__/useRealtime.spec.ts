@@ -285,14 +285,10 @@ describe('useRealtime', () => {
       expect(
         keptAlone(activityCalls[0], [
           ['activities', 'detail', 5, 'streams'],
-          ['activities', 'exercise-titles'],
           ['activities', 'list', {}],
           ['activities', 'stats', 7, 'week'],
         ]),
-      ).toEqual([
-        ['activities', 'detail', 5, 'streams'],
-        ['activities', 'exercise-titles'],
-      ])
+      ).toEqual([['activities', 'detail', 5, 'streams']])
     })
 
     it('refetches goal results, once per burst, when a new activity arrives', async () => {

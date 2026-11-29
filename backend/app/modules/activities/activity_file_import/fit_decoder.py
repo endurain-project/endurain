@@ -19,7 +19,6 @@ import fitdecode
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
-import modules.activities.activity_exercise_titles.contracts as activity_exercise_titles_contracts
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 
@@ -147,6 +146,21 @@ def parse_frame_set(frame: fitdecode.FitDataMessage) -> list[object]:
     return list(set_data)
 
 
+@dataclass(frozen=True, slots=True)
+class _ExerciseTitle:
+    """The name a FIT file's ``exercise_title`` message gives to an exercise's code pair.
+
+    Attributes:
+        exercise_category: The ``exercise_category`` code.
+        exercise_name: The ``exercise_name`` code.
+        name: The cleaned step name.
+    """
+
+    exercise_category: int
+    exercise_name: int
+    name: str
+
+
 def _as_step_name(value: object) -> str | None:
     """Clean a step name typed in a FIT file; the text is only stored, never interpreted.
 
@@ -225,40 +239,22 @@ def parse_frame_workout_step(
     )
 
 
-def parse_frame_exercise_title(
-    frame: fitdecode.FitDataMessage,
-) -> activity_exercise_titles_contracts.ActivityExerciseTitlesCreate | None:
+def parse_frame_exercise_title(frame: fitdecode.FitDataMessage) -> _ExerciseTitle | None:
     """Build an exercise title from a FIT exercise-title frame.
 
     Args:
         frame: The decoded FIT data message.
 
     Returns:
-        The exercise title, or None when the frame has no step name (missing or
-        blank) or lacks its exercise category or exercise name code.
+        The exercise title, or None when the frame has no step name (missing or blank) or lacks its exercise
+        category or exercise name code.
     """
-    keys_value = [
-        "wkt_step_name",
-    ]
-
-    keys_raw = [
-        "exercise_category",
-        "exercise_name",
-    ]
-
-    exercise_title_data = [get_value_from_frame(frame, key) for key in keys_value]
-    exercise_title_data.extend(get_raw_value_from_frame(frame, key) for key in keys_raw)
-
-    if exercise_title_data[0] is None or not str(exercise_title_data[0]).strip():
+    name = _as_step_name(get_value_from_frame(frame, "wkt_step_name"))
+    category = get_raw_value_from_frame(frame, "exercise_category")
+    exercise = get_raw_value_from_frame(frame, "exercise_name")
+    if name is None or category is None or exercise is None:
         return None
-    if exercise_title_data[1] is None or exercise_title_data[2] is None:
-        return None
-
-    return activity_exercise_titles_contracts.ActivityExerciseTitlesCreate(
-        exercise_category=exercise_title_data[1],
-        exercise_name=exercise_title_data[2],
-        wkt_step_name=str(exercise_title_data[0]),
-    )
+    return _ExerciseTitle(exercise_category=category, exercise_name=exercise, name=name)
 
 
 def parse_frame_device_settings(frame: fitdecode.FitDataMessage) -> int | None:
@@ -538,7 +534,7 @@ class _FitContent:
     timed_sets: list[list[object]] = field(default_factory=list)
     untimed_sets: list[_Untimed[list[object]]] = field(default_factory=list)
     workout_steps: list[activity_workout_steps_contracts.ActivityWorkoutStepsCreate] = field(default_factory=list)
-    exercise_titles: list[activity_exercise_titles_contracts.ActivityExerciseTitlesCreate] = field(default_factory=list)
+    exercise_titles: list[_ExerciseTitle] = field(default_factory=list)
     timer_events: list[tuple[datetime, bool]] = field(default_factory=list)
     developer_channels: dict[tuple[int, int], str] = field(default_factory=dict)
     name: str | None = None
@@ -910,9 +906,7 @@ def _named_workout_steps(
     """
     titles: dict[tuple[int, int], str] = {}
     for title in content.exercise_titles:
-        name = _as_step_name(title.wkt_step_name)
-        if name is not None:
-            titles.setdefault((title.exercise_category, title.exercise_name), name)
+        titles.setdefault((title.exercise_category, title.exercise_name), title.name)
     return tuple(
         step
         if step.name is not None or step.exercise_category is None or step.exercise_name is None
@@ -1023,5 +1017,4 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
         device_time_offset=content.device_time_offset,
         multisport=content.multisport,
         timer_time=content.timer_time,
-        exercise_titles=tuple(content.exercise_titles),
     )

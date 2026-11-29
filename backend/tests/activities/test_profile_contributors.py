@@ -10,8 +10,6 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_exercise_titles.crud as activity_exercise_titles_crud
-import modules.activities.activity_exercise_titles.integration_service as activity_exercise_titles_integration
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_media.crud as activity_media_crud
@@ -196,22 +194,3 @@ def test_media_profile_contributor_rekeys_without_mutating_source(db: Session) -
     assert media.media_path == f"{activity.id}_photo.jpg"
     assert media.id != uuid.UUID(int=15)
     assert activity_media_crud.get_media_for_activity(_OLD_ID, db) == []
-
-
-def test_global_profile_contributor_restores_valid_titles_once(db: Session) -> None:
-    """Global title restore removes ids and skips malformed archive records."""
-    records: list[Any] = [
-        {"id": 987654, "exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Press"},
-        {"id": 987655, "exercise_category": 1},
-        "not-an-object",
-    ]
-    original_records = deepcopy(records)
-
-    restored = activity_exercise_titles_integration.profile_global_contributor().restore(records, db)
-    db.flush()
-
-    assert restored == 1
-    assert records == original_records
-    stored = activity_exercise_titles_crud.get_activity_exercise_titles(db)
-    assert [(t.exercise_category, t.exercise_name, t.wkt_step_name) for t in stored] == [(1, 2, "Press")]
-    assert all(t.id not in (987654, 987655) for t in stored)
