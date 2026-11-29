@@ -11,6 +11,7 @@ import gpxpy.gpx
 
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.sanitization as core_sanitization
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -268,7 +269,9 @@ def _process_track_metadata(
         state: Mutable parse state.
     """
     state.activity_name = track.name or gpx.name or activity_constants.DEFAULT_ACTIVITY_NAME
-    state.activity_description = track.description or gpx.description or None
+    # Sanitized here, as storage would, so a long file description (such as a generated stats table) is cleaned
+    # and cut to the contract's length limit instead of failing the whole import.
+    state.activity_description = core_sanitization.sanitize_markdown(track.description or gpx.description)
     state.activity_type = track.type or "Workout"
 
     calories = _extract_track_calories(track)
