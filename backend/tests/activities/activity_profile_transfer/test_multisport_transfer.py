@@ -7,6 +7,7 @@ import jasil.providers as platform_providers
 import pytest
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 from tests._factories.activities import make_activity, make_multisport
 from tests._factories.ingestion import retain_file
@@ -151,3 +152,43 @@ class TestImport:
         assert len(legs) == 5
         assert {leg.parent_activity_id for leg in legs} == {parent.id}
         assert all(activity.is_hidden is False for activity in everyone)
+
+    def test_a_restored_leg_takes_the_privacy_of_its_restored_parent_not_its_own_archived_one(
+        self, db: Session, storage
+    ) -> None:
+        user = make_user(db)
+        rows = [
+            _row(_PARENT, 0, 48, None, visibility="public", hide_map=False),
+            _row(_LEG_A, 0, 9, _PARENT, visibility="private", is_hidden=True, hide_map=True, hide_hr=True),
+        ]
+
+        support.import_activities(db, user.id, storage, {"data/activities.json": rows})
+
+        everyone = activity_integration.list_user_activities_page(user.id, db, page_number=1, num_records=100)
+        by_type = {activity.activity_type.stored: activity for activity in everyone}
+        for field in activity_constants.PRIVACY_FIELDS:
+            assert getattr(by_type[9], field) == getattr(by_type[48], field), field
+        assert by_type[9].visibility == activity_constants.ActivityVisibility.PUBLIC
+        assert by_type[9].parent_activity_id == by_type[48].id
+
+    def test_a_row_naming_a_leg_as_its_parent_is_restored_top_level(self, db: Session, storage) -> None:
+        user = make_user(db)
+        rows = [_row(_PARENT, 0, 48, None), _row(_LEG_A, 0, 9, _PARENT), _row(_LEG_B, 30, 4, _LEG_A)]
+
+        support.import_activities(db, user.id, storage, {"data/activities.json": rows})
+
+        everyone = activity_integration.list_user_activities_page(user.id, db, page_number=1, num_records=100)
+        by_type = {activity.activity_type.stored: activity for activity in everyone}
+        assert by_type[9].parent_activity_id == by_type[48].id
+        assert by_type[4].parent_activity_id is None
+
+    def test_a_row_naming_a_non_multisport_activity_as_its_parent_is_restored_top_level(
+        self, db: Session, storage
+    ) -> None:
+        user = make_user(db)
+        rows = [_row(_PARENT, 0, 1, None), _row(_LEG_A, 30, 9, _PARENT)]
+
+        support.import_activities(db, user.id, storage, {"data/activities.json": rows})
+
+        everyone = activity_integration.list_user_activities_page(user.id, db, page_number=1, num_records=100)
+        assert [activity.parent_activity_id for activity in everyone] == [None, None]

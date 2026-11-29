@@ -15,6 +15,7 @@ import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
 import core.logger as core_logger
 import core.timezone as core_timezone
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
@@ -105,8 +106,9 @@ def _restore_activities(
 ) -> dict[uuid.UUID, uuid.UUID]:
     """Restore the archived activities in batches to manage memory.
 
-    The activities that are not legs are restored first, so each leg finds its parent's new id in the mapping. A
-    leg whose parent is not in the archive is restored as a top-level activity.
+    The activities that name no parent are restored first, so each leg finds its parent. A row is restored as a leg only
+    when its archived parent was restored in this import as a top-level multisport activity; any other row, one whose
+    parent is not in the archive or is itself a leg or not a multisport activity included, is restored top-level.
 
     An activity the account already has is skipped, with its legs and components: one that holds one of its sources
     (the same file or provider activity), or that is of the same effort as an activity of the account's own, as an
@@ -127,6 +129,8 @@ def _restore_activities(
     activities_id_mapping: dict[uuid.UUID, uuid.UUID] = {}
     #: The archived ids of the activities the account already has, which are not restored.
     skipped: set[uuid.UUID] = set()
+    #: The restored top-level multisport activities by archived id, the only rows a leg may be restored under.
+    parents: dict[uuid.UUID, activity_schema.ActivityRead] = {}
 
     activities_data = ctx.archive.load_json(constants.ACTIVITIES_PATH)
     if not activities_data:
@@ -206,6 +210,7 @@ def _restore_activities(
                 archived_parent_id,
                 batch_components,
                 activities_id_mapping,
+                parents,
                 skipped,
             ):
                 # The account has this activity, so neither it nor what hangs off it is restored.
@@ -218,11 +223,16 @@ def _restore_activities(
             new_activity = activity_integration.restore_activity(
                 activity,
                 ctx.db,
-                parent_activity_id=activities_id_mapping.get(archived_parent_id) if archived_parent_id else None,
+                parent=parents.get(archived_parent_id) if archived_parent_id else None,
             )
 
             if original_activity_id is not None and new_activity.id is not None:
                 activities_id_mapping[original_activity_id] = new_activity.id
+                if (
+                    new_activity.parent_activity_id is None
+                    and new_activity.activity_type is activity_constants.ActivityType.MULTISPORT
+                ):
+                    parents[original_activity_id] = new_activity
                 _restore_activity_components(ctx, batch_components, original_activity_id, new_activity)
 
             ctx.counts["activities"] += 1
@@ -241,6 +251,7 @@ def _is_already_held(
     archived_parent_id: uuid.UUID | None,
     batch_components: dict[str, list[dict[str, Any]]],
     activities_id_mapping: dict[uuid.UUID, uuid.UUID],
+    parents: dict[uuid.UUID, activity_schema.ActivityRead],
     skipped: set[uuid.UUID],
 ) -> bool:
     """Tell whether the account already has an archived activity.
@@ -255,6 +266,7 @@ def _is_already_held(
         archived_parent_id: The archived id of its multisport parent, if it is a leg.
         batch_components: Records of the batch keyed by profile contributor key, with the sources of its activities.
         activities_id_mapping: The archived ids restored so far, and their new ids.
+        parents: The restored top-level multisport activities by archived id.
         skipped: The archived ids skipped so far.
 
     Returns:
@@ -262,7 +274,7 @@ def _is_already_held(
     """
     if archived_parent_id is not None and archived_parent_id in skipped:
         return True
-    if archived_parent_id is not None and archived_parent_id in activities_id_mapping:
+    if archived_parent_id is not None and archived_parent_id in parents:
         return False
     sources = [
         activity_contracts.NewSource(

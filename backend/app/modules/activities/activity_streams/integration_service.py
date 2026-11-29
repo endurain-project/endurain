@@ -119,11 +119,25 @@ def convert_legacy_streams(activity_id: uuid.UUID, db: Session) -> bool:
             samples = activity_streams_samples.samples_from_streams(streams, activity.start_time)
             if samples is not None:
                 activity_streams_crud.create_activity_samples(activity_id, samples, db)
-        start = None if samples is None else _route_of(samples.latitude, samples.longitude)[:1]
-        if start:
-            activity_integration.set_start_point(activity_id, start[0][0], start[0][1], db)
+        if samples is not None:
+            _set_start_point_from(activity_id, samples, db)
     activity_streams_crud.delete_activity_streams(activity_id, db)
     return True
+
+
+def _set_start_point_from(
+    activity_id: uuid.UUID, samples: activity_streams_contracts.ParsedSamples, db: Session
+) -> None:
+    """Stage the first positioned sample as the start point of an activity that has none; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        samples: Its samples.
+        db: Database session.
+    """
+    start = _route_of(samples.latitude, samples.longitude)[:1]
+    if start:
+        activity_integration.set_start_point(activity_id, start[0][0], start[0][1], db)
 
 
 def _samples_for_activities(
@@ -190,6 +204,7 @@ def _restore_samples_records(
         data["activity_id"] = new_activity.id
         samples = activity_streams_schema.ActivitySamplesArchive.model_validate(data).to_samples()
         activity_streams_crud.create_activity_samples(new_activity.id, samples, db)
+        _set_start_point_from(new_activity.id, samples, db)
         return 1
     return 0
 
@@ -231,6 +246,7 @@ def _restore_legacy_stream_records(
         samples = activity_streams_samples.samples_from_streams(streams, new_activity.start_time)
         if samples is not None:
             activity_streams_crud.create_activity_samples(new_activity.id, samples, db)
+            _set_start_point_from(new_activity.id, samples, db)
     return len(streams)
 
 

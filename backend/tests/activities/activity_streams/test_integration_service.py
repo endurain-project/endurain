@@ -1,10 +1,12 @@
 """What other modules do with streams: store parsed ones, export them for a profile archive, restore them, read GPS."""
 
 import uuid
+from datetime import UTC, datetime
 
 import pydantic
 import pytest
 
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.integration_service as streams_integration
@@ -101,6 +103,50 @@ class TestProfileArchive:
         assert stored is not None
         assert (stored.offsets_ms, stored.heart_rate) == ([0], [1.0])
         assert streams_crud.get_activity_streams(activity.id, db) == []
+
+    def test_restored_samples_give_the_activity_its_start_point_and_make_it_a_thumbnail_candidate(self, db, activity):
+        archived_id = uuid.uuid4()
+        records = [
+            {
+                "activity_id": str(archived_id),
+                "offsets_ms": [0, 500, 1000],
+                "latitude": [None, 38.7, 38.8],
+                "longitude": [None, -9.1, -9.2],
+            }
+        ]
+
+        streams_integration.profile_contributor().restore(records, archived_id, activity, db)
+
+        assert activity_integration.get_activity_start_point(activity.id, db) == (38.7, -9.1)
+        candidates = activity_integration.list_activities_without_thumbnail(db, due_at=datetime.now(UTC))
+        assert activity.id in {candidate.id for candidate in candidates}
+
+    def test_restored_samples_without_a_position_leave_the_start_point_empty(self, db, activity):
+        archived_id = uuid.uuid4()
+        records = [{"activity_id": str(archived_id), "offsets_ms": [0], "heart_rate": [100.0]}]
+
+        streams_integration.profile_contributor().restore(records, archived_id, activity, db)
+
+        assert activity_integration.get_activity_start_point(activity.id, db) is None
+
+    def test_restored_old_streams_give_the_activity_its_start_point(self, db, activity):
+        archived_id = uuid.uuid4()
+        records = [
+            {
+                "activity_id": str(archived_id),
+                "stream_type": _MAP,
+                "stream_waypoints": [
+                    {"time": "2025-03-10T08:00:00", "lat": 38.7, "lon": -9.1},
+                    {"time": "2025-03-10T08:00:01", "lat": 38.8, "lon": -9.2},
+                ],
+            }
+        ]
+
+        streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
+
+        assert activity_integration.get_activity_start_point(activity.id, db) == (38.7, -9.1)
+        candidates = activity_integration.list_activities_without_thumbnail(db, due_at=datetime.now(UTC))
+        assert activity.id in {candidate.id for candidate in candidates}
 
     def test_an_old_archived_stream_with_an_unknown_field_is_refused(self, db, activity):
         archived_id = uuid.uuid4()

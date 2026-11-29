@@ -70,7 +70,7 @@ class TestSameStart:
     def test_a_group_restored_leg_by_leg_hides_none_of_its_rows(self, db, owner):
         parent = activity_integration.restore_activity(_core(owner.id, activity_type=48), db)
 
-        leg = activity_integration.restore_activity(_core(owner.id), db, parent_activity_id=parent.id)
+        leg = activity_integration.restore_activity(_core(owner.id), db, parent=parent)
 
         assert [row.is_hidden for row in _rows(db, parent, leg)] == [False, False]
         assert _rows(db, leg)[0].parent_activity_id == parent.id

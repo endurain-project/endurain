@@ -21,6 +21,7 @@ import modules.activities.activity.bulk_edit_job_service as activity_bulk_edit_j
 import modules.activities.activity.bulk_edit_state_store as bulk_edit_state_store
 import modules.activities.activity.child_access_service as activity_child_access_service
 import modules.activities.activity.child_collection_service as activity_child_collection_service
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.ingestion_service as activity_ingestion_service
@@ -560,16 +561,16 @@ def restore_activity(
     activity: activity_contracts.ActivityCore,
     db: Session,
     *,
-    parent_activity_id: uuid.UUID | None = None,
+    parent: activity_schema.ActivityRead | None = None,
 ) -> activity_schema.ActivityRead:
     """Persist an activity from a profile restore **without** publishing events.
 
     Deliberately not the ``store_parsed_activity`` ingestion seam: a bulk restore
     must not publish ``activity.created`` per row. Doing so would spam the user
     with one "new activity" notification each and, on the in-process bus, render
-    every map thumbnail, score HR zones, and reverse-geocode inline inside the
-    import loop. The derived artifacts are re-created afterwards by the scheduled
-    thumbnail, HR-zone, and geocoding backfills — the reconciliation nets that
+    every map thumbnail and reverse-geocode inline inside the import loop. The
+    derived artifacts are re-created afterwards by the scheduled thumbnail and
+    geocoding backfills — the reconciliation nets that
     exist for exactly this case.
 
     The row is staged and flushed, not committed: the importer restores the
@@ -577,17 +578,23 @@ def restore_activity(
     as one unit.
 
     The row is not stamped with an analysis version, so it stays at 0 and the reprocess data migration recomputes it
-    from its restored file.
+    from its restored file. It is stored with an unknown source, which its archived sources replace when they are
+    restored (``activity.service.stage_restored_sources``), so it is never without one.
 
     Args:
         activity: The activity to persist.
         db: Database session.
-        parent_activity_id: The restored multisport activity this one is a leg of, or ``None`` for any other.
+        parent: The restored multisport activity this one is a leg of, or ``None`` for any other. The leg takes the
+            parent's privacy fields, as an ingested leg does.
 
     Returns:
         The staged activity, with its generated id.
     """
-    return activity_crud.create_activity(activity, db, parent_activity_id=parent_activity_id)
+    if parent is not None:
+        activity = activity.model_copy(
+            update={field: getattr(parent, field) for field in activity_constants.PRIVACY_FIELDS}
+        )
+    return activity_crud.create_activity(activity, db, parent_activity_id=parent.id if parent is not None else None)
 
 
 def store_parsed_activity(
