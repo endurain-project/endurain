@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { cn } from '@/lib/utils'
@@ -44,11 +44,26 @@ const BACKUP_CODE = /^[A-Z0-9]{4}-?[A-Z0-9]{4}$/
 const kind = ref<CodeKind>('totp')
 const isFocused = ref(false)
 const inputElement = ref<HTMLInputElement | null>(null)
+let hadFocusBeforeDisabled = false
 
 const slotGroups = computed(() => SLOT_GROUPS[kind.value])
 const codeLength = computed(() => slotGroups.value.flat().length)
 const activeIndex = computed(() => Math.min(model.value.length, codeLength.value - 1))
 const hintId = computed(() => `${props.id}-hint`)
+
+// A disabled field loses focus, so a field that had it takes it back once it is enabled again, which lets the
+// user retype a refused code without clicking into the field.
+watch(
+  () => props.disabled,
+  (isDisabled, wasDisabled) => {
+    if (isDisabled) {
+      hadFocusBeforeDisabled = document.activeElement === inputElement.value
+    } else if (wasDisabled && hadFocusBeforeDisabled) {
+      hadFocusBeforeDisabled = false
+      void nextTick(() => inputElement.value?.focus())
+    }
+  },
+)
 
 /**
  * Keeps only the characters the current kind of code allows, up to its length, and auto-submits a code that

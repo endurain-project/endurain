@@ -113,4 +113,44 @@ describe('MfaCodeInput', () => {
     expect(onSubmit).not.toHaveBeenCalled()
     wrapper.unmount()
   })
+
+  it('returns focus to the field once it is enabled again after a submit', async () => {
+    const disabled = ref(false)
+    const Host = defineComponent({
+      components: { MfaCodeInput },
+      setup: () => ({ disabled, code: ref('') }),
+      template: '<MfaCodeInput id="code" v-model="code" :disabled="disabled" />',
+    })
+    const wrapper = mount(Host, { global: { plugins: [i18n] }, attachTo: document.body })
+    const input = wrapper.find('input').element
+    input.focus()
+
+    disabled.value = true
+    await flushPromises()
+    // A browser drops focus from a field that becomes disabled.
+    input.blur()
+    expect(document.activeElement).not.toBe(input)
+
+    disabled.value = false
+    await flushPromises()
+    expect(document.activeElement).toBe(input)
+    wrapper.unmount()
+  })
+
+  it('does not take focus when the field was not focused before it was disabled', async () => {
+    const disabled = ref(false)
+    const Host = defineComponent({
+      components: { MfaCodeInput },
+      setup: () => ({ disabled, code: ref('') }),
+      template: '<MfaCodeInput id="code" v-model="code" :disabled="disabled" />',
+    })
+    const wrapper = mount(Host, { global: { plugins: [i18n] }, attachTo: document.body })
+
+    disabled.value = true
+    await flushPromises()
+    disabled.value = false
+    await flushPromises()
+    expect(document.activeElement).not.toBe(wrapper.find('input').element)
+    wrapper.unmount()
+  })
 })
