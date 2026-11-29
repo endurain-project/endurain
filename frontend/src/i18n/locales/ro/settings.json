@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Golești jurnalele serverului?",
         "description": "Aceasta șterge definitiv fișierul de jurnal și copiile sale rotite. Descarcă mai întâi jurnalul dacă s-ar putea să ai nevoie de el. Acțiunea în sine este înregistrată în noul jurnal.",
-        "confirm": "Golește jurnalele",
-        "cancel": "Anulează",
-        "close": "Închide"
+        "confirm": "Golește jurnalele"
       },
       "loadError": "Nu am putut încărca jurnalele.",
       "empty": "Nu s-a găsit nicio înregistrare de jurnal"

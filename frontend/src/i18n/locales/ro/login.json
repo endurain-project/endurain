@@ -3,6 +3,12 @@
   "username": "Nume de utilizator",
   "password": "Parolă",
   "mfaCode": "Cod de autentificare",
+  "mfaCodeInput": {
+    "totpHint": "Introdu codul din 6 cifre din aplicația de autentificare",
+    "backupHint": "Introdu unul dintre codurile tale de rezervă de 8 caractere",
+    "useBackupCode": "Folosește un cod de rezervă",
+    "useAuthenticator": "Folosește aplicația de autentificare"
+  },
   "signInButton": "Autentificare",
   "verifyMfaButton": "Verifică codul",
   "signingIn": "Se autentifică",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "Logo {provider}",
   "ssoInitiationError": "Nu am putut porni autentificarea unică.",
   "ssoTokenExchangeFailed": "Autentificarea unică s-a finalizat, dar schimbul de tokenuri a eșuat",
+  "appHandoffTitle": "Deschizi aplicația Endurain?",
+  "appHandoffBody": "Continuă doar dacă tocmai ai început autentificarea din aplicația Endurain. Aceasta trimite autentificarea ta către:",
+  "appHandoffContinue": "Continuă",
+  "appHandoffCancel": "Anulează",
   "ssoFailed": "Autentificarea unică a eșuat",
   "ssoCancelled": "Autentificarea unică a fost anulată",
   "ssoAccountNotFound": "Niciun cont nu este asociat cu acest furnizor de identitate",

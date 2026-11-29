@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Rensa serverloggarna?",
         "description": "Det här tar bort loggfilen och dess roterade säkerhetskopior permanent. Ladda ned loggen först om du kan behöva den. Själva åtgärden registreras i den nya loggen.",
-        "confirm": "Rensa loggar",
-        "cancel": "Avbryt",
-        "close": "Stäng"
+        "confirm": "Rensa loggar"
       },
       "loadError": "Kunde inte ladda loggarna.",
       "empty": "Inga loggposter hittades"

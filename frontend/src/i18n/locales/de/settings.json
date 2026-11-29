@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Serverprotokolle leeren?",
         "description": "Dadurch werden die Protokolldatei und ihre rotierten Sicherungen dauerhaft gelöscht. Lade das Protokoll vorher herunter, falls du es noch brauchst. Die Aktion selbst wird im neuen Protokoll festgehalten.",
-        "confirm": "Protokolle leeren",
-        "cancel": "Abbrechen",
-        "close": "Schließen"
+        "confirm": "Protokolle leeren"
       },
       "loadError": "Die Protokolle konnten nicht geladen werden.",
       "empty": "Keine Protokolleinträge gefunden"

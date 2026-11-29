@@ -3,6 +3,12 @@
   "username": "Korisničko ime",
   "password": "Lozinka",
   "mfaCode": "Autentifikacijski kod",
+  "mfaCodeInput": {
+    "totpHint": "Unesite 6-znamenkasti kod iz aplikacije za autentifikaciju",
+    "backupHint": "Unesite jedan od svojih 8-znakovnih pričuvnih kodova",
+    "useBackupCode": "Upotrijebi pričuvni kod",
+    "useAuthenticator": "Upotrijebi aplikaciju za autentifikaciju"
+  },
   "signInButton": "Prijava",
   "verifyMfaButton": "Provjeri kod",
   "signingIn": "Prijava u tijeku",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "{provider} logotip",
   "ssoInitiationError": "Nije moguće pokrenuti jedinstvenu prijavu.",
   "ssoTokenExchangeFailed": "Jedinstvena prijava je dovršena, ali razmjena tokena nije uspjela",
+  "appHandoffTitle": "Otvoriti aplikaciju Endurain?",
+  "appHandoffBody": "Nastavite samo ako ste upravo započeli prijavu iz aplikacije Endurain. Time se vaša prijava šalje na:",
+  "appHandoffContinue": "Nastavi",
+  "appHandoffCancel": "Odustani",
   "ssoFailed": "Jedinstvena prijava nije uspjela",
   "ssoCancelled": "Jedinstvena prijava je otkazana",
   "ssoAccountNotFound": "Nijedan račun nije povezan s ovim pružateljem identiteta",

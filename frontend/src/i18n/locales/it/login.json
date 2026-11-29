@@ -3,6 +3,12 @@
   "username": "Nome utente",
   "password": "Password",
   "mfaCode": "Codice di autenticazione",
+  "mfaCodeInput": {
+    "totpHint": "Inserisci il codice a 6 cifre dalla tua app di autenticazione",
+    "backupHint": "Inserisci uno dei tuoi codici di backup da 8 caratteri",
+    "useBackupCode": "Usa un codice di backup",
+    "useAuthenticator": "Usa la tua app di autenticazione"
+  },
   "signInButton": "Accedi",
   "verifyMfaButton": "Verifica codice",
   "signingIn": "Accesso in corso",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "Logo {provider}",
   "ssoInitiationError": "Impossibile avviare il single sign-on.",
   "ssoTokenExchangeFailed": "Single sign-on completato, ma lo scambio di token non è riuscito",
+  "appHandoffTitle": "Aprire l'app Endurain?",
+  "appHandoffBody": "Continua solo se hai appena iniziato ad accedere dall'app Endurain. Il tuo accesso verrà inviato a:",
+  "appHandoffContinue": "Continua",
+  "appHandoffCancel": "Annulla",
   "ssoFailed": "Single sign-on non riuscito",
   "ssoCancelled": "Single sign-on annullato",
   "ssoAccountNotFound": "Nessun account è collegato a questo provider di identità",

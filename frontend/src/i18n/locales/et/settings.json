@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Tühjendad serveri logid?",
         "description": "See kustutab logifaili ja selle pööratud varukoopiad jäädavalt. Laadi logi enne alla, kui võid seda vajada. Toiming ise salvestatakse uude logisse.",
-        "confirm": "Tühjenda logid",
-        "cancel": "Tühista",
-        "close": "Sulge"
+        "confirm": "Tühjenda logid"
       },
       "loadError": "Logisid ei õnnestunud laadida.",
       "empty": "Logikirjeid ei leitud"

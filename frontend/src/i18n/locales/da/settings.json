@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Rydde serverlogs?",
         "description": "Dette sletter logfilen og dens roterede sikkerhedskopier permanent. Download loggen først, hvis du kan få brug for den. Selve handlingen registreres i den nye log.",
-        "confirm": "Ryd logs",
-        "cancel": "Annullér",
-        "close": "Luk"
+        "confirm": "Ryd logs"
       },
       "loadError": "Kunne ikke indlæse logs.",
       "empty": "Ingen logposter fundet"

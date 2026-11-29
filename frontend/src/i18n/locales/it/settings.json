@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Svuotare i log del server?",
         "description": "Questo elimina definitivamente il file di log e i suoi backup ruotati. Scarica prima il log se potrebbe servirti. L'azione stessa viene registrata nel nuovo log.",
-        "confirm": "Svuota log",
-        "cancel": "Annulla",
-        "close": "Chiudi"
+        "confirm": "Svuota log"
       },
       "loadError": "Impossibile caricare i log.",
       "empty": "Nessun record di log trovato"

@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "¿Vaciar los registros del servidor?",
         "description": "Esto elimina de forma permanente el archivo de registro y sus copias rotadas. Descarga el registro antes si puedes necesitarlo. La propia acción queda registrada en el nuevo registro.",
-        "confirm": "Vaciar registros",
-        "cancel": "Cancelar",
-        "close": "Cerrar"
+        "confirm": "Vaciar registros"
       },
       "loadError": "No se pudieron cargar los registros.",
       "empty": "No se encontraron entradas de registro"

@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Obrisati logove servera?",
         "description": "Ovo trajno briše datoteku loga i njene rotirane rezervne kopije. Prvo preuzmite log ako bi vam mogao zatrebati. Sama radnja se beleži u novom logu.",
-        "confirm": "Obriši logove",
-        "cancel": "Otkaži",
-        "close": "Zatvori"
+        "confirm": "Obriši logove"
       },
       "loadError": "Logovi nisu mogli da se učitaju.",
       "empty": "Nema pronađenih zapisa loga"

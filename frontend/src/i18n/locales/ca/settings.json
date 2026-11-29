@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Netejar els registres del servidor?",
         "description": "Això elimina de manera permanent el fitxer de registre i les seves còpies rotades. Baixa'l primer si el pots necessitar. L'acció queda registrada al nou registre.",
-        "confirm": "Neteja els registres",
-        "cancel": "Cancel·la",
-        "close": "Tanca"
+        "confirm": "Neteja els registres"
       },
       "loadError": "No s'han pogut carregar els registres.",
       "empty": "No s'ha trobat cap registre"

@@ -3,6 +3,12 @@
   "username": "Kasutajanimi",
   "password": "Parool",
   "mfaCode": "Autentimiskood",
+  "mfaCodeInput": {
+    "totpHint": "Sisesta autentimisrakendusest saadud 6-kohaline kood",
+    "backupHint": "Sisesta üks oma 8-märgilistest varukoodidest",
+    "useBackupCode": "Kasuta varukoodi",
+    "useAuthenticator": "Kasuta autentimisrakendust"
+  },
   "signInButton": "Logi sisse",
   "verifyMfaButton": "Kinnita kood",
   "signingIn": "Sisselogimine",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "{provider} logo",
   "ssoInitiationError": "Ühekordset sisselogimist ei õnnestunud alustada.",
   "ssoTokenExchangeFailed": "Ühekordne sisselogimine lõpetati, kuid loa vahetus ebaõnnestus",
+  "appHandoffTitle": "Kas avada Endurain rakendus?",
+  "appHandoffBody": "Jätka ainult siis, kui alustasid just sisselogimist Endurain rakendusest. See saadab sinu sisselogimise aadressile:",
+  "appHandoffContinue": "Jätka",
+  "appHandoffCancel": "Tühista",
   "ssoFailed": "Ühekordne sisselogimine ebaõnnestus",
   "ssoCancelled": "Ühekordne sisselogimine tühistati",
   "ssoAccountNotFound": "Selle identiteedipakkujaga pole ühtegi kontot seotud",

@@ -3,6 +3,12 @@
   "username": "Användarnamn",
   "password": "Lösenord",
   "mfaCode": "Autentiseringskod",
+  "mfaCodeInput": {
+    "totpHint": "Ange den 6-siffriga koden från din autentiseringsapp",
+    "backupHint": "Ange en av dina 8-teckens reservkoder",
+    "useBackupCode": "Använd en reservkod",
+    "useAuthenticator": "Använd din autentiseringsapp"
+  },
   "signInButton": "Logga in",
   "verifyMfaButton": "Verifiera kod",
   "signingIn": "Loggar in",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "{provider} logotyp",
   "ssoInitiationError": "Kunde inte starta enkel inloggning.",
   "ssoTokenExchangeFailed": "Enkel inloggning slutförd, men tokenutbyte misslyckades",
+  "appHandoffTitle": "Öppna Endurain-appen?",
+  "appHandoffBody": "Fortsätt bara om du nyss började logga in från Endurain-appen. Detta skickar din inloggning till:",
+  "appHandoffContinue": "Fortsätt",
+  "appHandoffCancel": "Avbryt",
   "ssoFailed": "Enkel inloggning misslyckades",
   "ssoCancelled": "Enkel inloggning avbröts",
   "ssoAccountNotFound": "Inget konto är kopplat till den här identitetsleverantören",

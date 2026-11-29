@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Törlöd a szerver naplóit?",
         "description": "Ez véglegesen törli a naplófájlt és a rotált biztonsági másolatait. Töltsd le előbb a naplót, ha szükséged lehet rá. Maga a művelet az új naplóba kerül.",
-        "confirm": "Naplók törlése",
-        "cancel": "Mégse",
-        "close": "Bezárás"
+        "confirm": "Naplók törlése"
       },
       "loadError": "Nem sikerült betölteni a naplókat.",
       "empty": "Nem találhatók naplóbejegyzések"

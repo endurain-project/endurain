@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Išvalyti serverio žurnalus?",
         "description": "Tai visam laikui ištrina žurnalo failą ir jo rotuotas atsargines kopijas. Jei žurnalo gali prireikti, pirmiausia jį atsisiųskite. Pats veiksmas įrašomas į naują žurnalą.",
-        "confirm": "Išvalyti žurnalus",
-        "cancel": "Atšaukti",
-        "close": "Uždaryti"
+        "confirm": "Išvalyti žurnalus"
       },
       "loadError": "Nepavyko įkelti žurnalų.",
       "empty": "Žurnalo įrašų nerasta"

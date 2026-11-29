@@ -3,6 +3,12 @@
   "username": "Usuario",
   "password": "Contraseña",
   "mfaCode": "Código de autenticación",
+  "mfaCodeInput": {
+    "totpHint": "Introduce el código de 6 dígitos de tu aplicación de autenticación",
+    "backupHint": "Introduce uno de tus códigos de respaldo de 8 caracteres",
+    "useBackupCode": "Usar un código de respaldo",
+    "useAuthenticator": "Usar tu aplicación de autenticación"
+  },
   "signInButton": "Iniciar sesión",
   "verifyMfaButton": "Verificar código",
   "signingIn": "Iniciando sesión",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "Logo de {provider}",
   "ssoInitiationError": "No se pudo iniciar el inicio de sesión único.",
   "ssoTokenExchangeFailed": "El inicio de sesión único terminó, pero falló el intercambio de tokens",
+  "appHandoffTitle": "¿Abrir la aplicación Endurain?",
+  "appHandoffBody": "Continúa solo si acabas de iniciar sesión desde la aplicación Endurain. Esto envía tu inicio de sesión a:",
+  "appHandoffContinue": "Continuar",
+  "appHandoffCancel": "Cancelar",
   "ssoFailed": "El inicio de sesión único falló",
   "ssoCancelled": "El inicio de sesión único se canceló",
   "ssoAccountNotFound": "No hay ninguna cuenta vinculada a este proveedor",

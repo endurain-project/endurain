@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Sunucu günlükleri temizlensin mi?",
         "description": "Bu işlem günlük dosyasını ve döndürülmüş yedeklerini kalıcı olarak siler. İhtiyacınız olabilirse önce günlüğü indirin. İşlemin kendisi yeni günlüğe kaydedilir.",
-        "confirm": "Günlükleri temizle",
-        "cancel": "İptal",
-        "close": "Kapat"
+        "confirm": "Günlükleri temizle"
       },
       "loadError": "Günlükler yüklenemedi.",
       "empty": "Günlük kaydı bulunamadı"

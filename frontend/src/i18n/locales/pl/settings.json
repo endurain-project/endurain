@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Wyczyścić dzienniki serwera?",
         "description": "To trwale usuwa plik dziennika i jego rotowane kopie. Jeśli możesz go potrzebować, najpierw pobierz dziennik. Sama ta czynność jest zapisywana w nowym dzienniku.",
-        "confirm": "Wyczyść dzienniki",
-        "cancel": "Anuluj",
-        "close": "Zamknij"
+        "confirm": "Wyczyść dzienniki"
       },
       "loadError": "Nie udało się wczytać dzienników.",
       "empty": "Nie znaleziono wpisów dziennika"

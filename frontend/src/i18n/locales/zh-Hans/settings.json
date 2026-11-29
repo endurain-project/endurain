@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "清除服务器日志？",
         "description": "这将永久删除日志文件及其轮转备份。如果可能需要，请先下载日志。此操作本身会记录在新日志中。",
-        "confirm": "清除日志",
-        "cancel": "取消",
-        "close": "关闭"
+        "confirm": "清除日志"
       },
       "loadError": "无法加载日志。",
       "empty": "未找到日志记录"

@@ -3,6 +3,12 @@
   "username": "Ім'я користувача",
   "password": "Пароль",
   "mfaCode": "Код автентифікації",
+  "mfaCodeInput": {
+    "totpHint": "Введіть 6-значний код із застосунку автентифікації",
+    "backupHint": "Введіть один зі своїх 8-символьних резервних кодів",
+    "useBackupCode": "Використати резервний код",
+    "useAuthenticator": "Використати застосунок автентифікації"
+  },
   "signInButton": "Увійти",
   "verifyMfaButton": "Підтвердити код",
   "signingIn": "Вхід",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "Логотип {provider}",
   "ssoInitiationError": "Не вдалося розпочати єдиний вхід.",
   "ssoTokenExchangeFailed": "Єдиний вхід завершено, але обмін токенами не вдався",
+  "appHandoffTitle": "Відкрити застосунок Endurain?",
+  "appHandoffBody": "Продовжуйте, лише якщо ви щойно почали вхід із застосунку Endurain. Це надішле ваші дані для входу на:",
+  "appHandoffContinue": "Продовжити",
+  "appHandoffCancel": "Скасувати",
   "ssoFailed": "Не вдалося виконати єдиний вхід",
   "ssoCancelled": "Єдиний вхід скасовано",
   "ssoAccountNotFound": "Жоден обліковий запис не пов'язаний з цим постачальником ідентифікації",

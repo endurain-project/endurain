@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Effacer les journaux du serveur ?",
         "description": "Cela supprime définitivement le fichier journal et ses sauvegardes archivées. Téléchargez d'abord le journal si vous pouvez en avoir besoin. L'action elle-même est consignée dans le nouveau journal.",
-        "confirm": "Effacer les journaux",
-        "cancel": "Annuler",
-        "close": "Fermer"
+        "confirm": "Effacer les journaux"
       },
       "loadError": "Impossible de charger les journaux.",
       "empty": "Aucun enregistrement de journal trouvé"

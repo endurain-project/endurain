@@ -3,6 +3,12 @@
   "username": "Brugernavn",
   "password": "Adgangskode",
   "mfaCode": "Godkendelseskode",
+  "mfaCodeInput": {
+    "totpHint": "Indtast den 6-cifrede kode fra din godkendelsesapp",
+    "backupHint": "Indtast en af dine 8-tegns backupkoder",
+    "useBackupCode": "Brug en backupkode",
+    "useAuthenticator": "Brug din godkendelsesapp"
+  },
   "signInButton": "Log ind",
   "verifyMfaButton": "Bekræft kode",
   "signingIn": "Logger ind",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "{provider}-logo",
   "ssoInitiationError": "Kunne ikke starte single sign-on.",
   "ssoTokenExchangeFailed": "Single sign-on blev fuldført, men token-udvekslingen mislykkedes",
+  "appHandoffTitle": "Åbn Endurain-appen?",
+  "appHandoffBody": "Fortsæt kun, hvis du lige er begyndt at logge ind fra Endurain-appen. Dit login sendes til:",
+  "appHandoffContinue": "Fortsæt",
+  "appHandoffCancel": "Annullér",
   "ssoFailed": "Single sign-on mislykkedes",
   "ssoCancelled": "Single sign-on blev annulleret",
   "ssoAccountNotFound": "Ingen konto er knyttet til denne identitetsudbyder",

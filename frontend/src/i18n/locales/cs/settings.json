@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Vymazat logy serveru?",
         "description": "Tím se trvale smaže soubor logu a jeho rotované zálohy. Pokud je můžete potřebovat, nejprve log stáhněte. Samotná akce se zaznamená do nového logu.",
-        "confirm": "Vymazat logy",
-        "cancel": "Zrušit",
-        "close": "Zavřít"
+        "confirm": "Vymazat logy"
       },
       "loadError": "Logy se nepodařilo načíst.",
       "empty": "Nenalezeny žádné záznamy logu"

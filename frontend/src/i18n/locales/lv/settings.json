@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Notīrīt servera žurnālus?",
         "description": "Tas neatgriezeniski izdzēš žurnāla failu un tā rotētās rezerves kopijas. Ja tas var būt nepieciešams, vispirms lejupielādējiet žurnālu. Pati darbība tiek ierakstīta jaunajā žurnālā.",
-        "confirm": "Notīrīt žurnālus",
-        "cancel": "Atcelt",
-        "close": "Aizvērt"
+        "confirm": "Notīrīt žurnālus"
       },
       "loadError": "Neizdevās ielādēt žurnālus.",
       "empty": "Žurnāla ieraksti nav atrasti"

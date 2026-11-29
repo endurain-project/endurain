@@ -3,6 +3,12 @@
   "username": "使用者名稱",
   "password": "密碼",
   "mfaCode": "驗證碼",
+  "mfaCodeInput": {
+    "totpHint": "請輸入驗證器應用程式中的 6 位數驗證碼",
+    "backupHint": "請輸入您的 8 位備用碼之一",
+    "useBackupCode": "使用備用碼",
+    "useAuthenticator": "使用驗證器應用程式"
+  },
   "signInButton": "登入",
   "verifyMfaButton": "驗證代碼",
   "signingIn": "登入中",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "{provider} 標誌",
   "ssoInitiationError": "無法啟動單一登入。",
   "ssoTokenExchangeFailed": "單一登入已完成，但權杖交換失敗",
+  "appHandoffTitle": "要開啟 Endurain 應用程式嗎？",
+  "appHandoffBody": "僅當您剛剛在 Endurain 應用程式中開始登入時才繼續。這將把您的登入資訊傳送到：",
+  "appHandoffContinue": "繼續",
+  "appHandoffCancel": "取消",
   "ssoFailed": "單一登入失敗",
   "ssoCancelled": "單一登入已取消",
   "ssoAccountNotFound": "此身分識別提供者未連結任何帳號",

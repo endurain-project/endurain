@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Tømme serverloggene?",
         "description": "Dette sletter loggfilen og de roterte sikkerhetskopiene permanent. Last ned loggen først hvis du kan trenge den. Selve handlingen registreres i den nye loggen.",
-        "confirm": "Tøm logger",
-        "cancel": "Avbryt",
-        "close": "Lukk"
+        "confirm": "Tøm logger"
       },
       "loadError": "Kunne ikke laste loggene.",
       "empty": "Ingen loggoppføringer funnet"

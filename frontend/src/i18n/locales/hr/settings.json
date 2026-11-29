@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Očistiti zapisnike poslužitelja?",
         "description": "Ovo trajno briše datoteku zapisnika i njezine rotirane sigurnosne kopije. Prvo preuzmite zapisnik ako bi vam mogao zatrebati. Sama radnja bilježi se u novom zapisniku.",
-        "confirm": "Očisti zapisnike",
-        "cancel": "Odustani",
-        "close": "Zatvori"
+        "confirm": "Očisti zapisnike"
       },
       "loadError": "Zapisnike nije bilo moguće učitati.",
       "empty": "Nema pronađenih zapisa"

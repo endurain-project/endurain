@@ -3,6 +3,12 @@
   "username": "Nom d'usuari",
   "password": "Contrasenya",
   "mfaCode": "Codi d'autenticació",
+  "mfaCodeInput": {
+    "totpHint": "Introdueix el codi de 6 dígits de la teva aplicació d'autenticació",
+    "backupHint": "Introdueix un dels teus codis de seguretat de 8 caràcters",
+    "useBackupCode": "Utilitza un codi de seguretat",
+    "useAuthenticator": "Utilitza la teva aplicació d'autenticació"
+  },
   "signInButton": "Inicia sessió",
   "verifyMfaButton": "Verifica el codi",
   "signingIn": "Iniciant sessió",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "Logotip de {provider}",
   "ssoInitiationError": "No s'ha pogut iniciar l'inici de sessió únic.",
   "ssoTokenExchangeFailed": "L'inici de sessió únic s'ha completat, però l'intercanvi de tokens ha fallat",
+  "appHandoffTitle": "Vols obrir l'aplicació Endurain?",
+  "appHandoffBody": "Continua només si acabes de començar a iniciar sessió des de l'aplicació Endurain. Això envia el teu inici de sessió a:",
+  "appHandoffContinue": "Continua",
+  "appHandoffCancel": "Cancel·la",
   "ssoFailed": "L'inici de sessió únic ha fallat",
   "ssoCancelled": "L'inici de sessió únic s'ha cancel·lat",
   "ssoAccountNotFound": "Cap compte no està vinculat a aquest proveïdor d'identitat",

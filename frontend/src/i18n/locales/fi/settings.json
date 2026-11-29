@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Tyhjennetäänkö palvelimen lokit?",
         "description": "Tämä poistaa lokitiedoston ja sen kierrätetyt varmuuskopiot pysyvästi. Lataa loki ensin, jos saatat tarvita sitä. Itse toimenpide kirjataan uuteen lokiin.",
-        "confirm": "Tyhjennä lokit",
-        "cancel": "Peruuta",
-        "close": "Sulje"
+        "confirm": "Tyhjennä lokit"
       },
       "loadError": "Lokeja ei voitu ladata.",
       "empty": "Lokimerkintöjä ei löytynyt"

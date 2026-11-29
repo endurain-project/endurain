@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Počistiti dnevnike strežnika?",
         "description": "S tem se trajno izbrišeta datoteka dnevnika in njene rotirane varnostne kopije. Če ju utegneš potrebovati, dnevnik najprej prenesi. Samo dejanje se zabeleži v novi dnevnik.",
-        "confirm": "Počisti dnevnike",
-        "cancel": "Prekliči",
-        "close": "Zapri"
+        "confirm": "Počisti dnevnike"
       },
       "loadError": "Dnevnikov ni bilo mogoče naložiti.",
       "empty": "Ni najdenih zapisov dnevnika"

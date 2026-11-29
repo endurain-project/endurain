@@ -3,6 +3,12 @@
   "username": "Lietotājvārds",
   "password": "Parole",
   "mfaCode": "Autentifikācijas kods",
+  "mfaCodeInput": {
+    "totpHint": "Ievadiet 6 ciparu kodu no autentifikācijas lietotnes",
+    "backupHint": "Ievadiet vienu no saviem 8 rakstzīmju rezerves kodiem",
+    "useBackupCode": "Izmantot rezerves kodu",
+    "useAuthenticator": "Izmantot autentifikācijas lietotni"
+  },
   "signInButton": "Pieteikties",
   "verifyMfaButton": "Pārbaudīt kodu",
   "signingIn": "Notiek pieteikšanās",
@@ -53,6 +59,10 @@
   "ssoLogoAlt": "{provider} logotips",
   "ssoInitiationError": "Neizdevās sākt vienoto pieteikšanos.",
   "ssoTokenExchangeFailed": "Vienotā pieteikšanās tika pabeigta, taču marķiera apmaiņa neizdevās",
+  "appHandoffTitle": "Vai atvērt Endurain lietotni?",
+  "appHandoffBody": "Turpiniet tikai tad, ja tikko sākāt pieteikšanos no Endurain lietotnes. Tādējādi jūsu pieteikšanās tiek nosūtīta uz:",
+  "appHandoffContinue": "Turpināt",
+  "appHandoffCancel": "Atcelt",
   "ssoFailed": "Vienotā pieteikšanās neizdevās",
   "ssoCancelled": "Vienotā pieteikšanās tika atcelta",
   "ssoAccountNotFound": "Ar šo identitātes pakalpojumu sniedzēju nav saistīts neviens konts",

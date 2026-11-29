@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "清除伺服器日誌？",
         "description": "這將永久刪除日誌檔案及其輪替備份。如果可能需要，請先下載日誌。此操作本身會記錄在新日誌中。",
-        "confirm": "清除日誌",
-        "cancel": "取消",
-        "close": "關閉"
+        "confirm": "清除日誌"
       },
       "loadError": "無法載入日誌。",
       "empty": "找不到日誌紀錄"

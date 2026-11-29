@@ -515,9 +515,7 @@
       "clearConfirm": {
         "title": "Limpar os registos do servidor?",
         "description": "Isto elimina de forma permanente o ficheiro de registo e as suas cópias rodadas. Transfere o registo primeiro se pensas precisar dele. A própria ação fica registada no novo registo.",
-        "confirm": "Limpar registos",
-        "cancel": "Cancelar",
-        "close": "Fechar"
+        "confirm": "Limpar registos"
       },
       "loadError": "Não foi possível carregar os registos.",
       "empty": "Nenhum registo encontrado"
