@@ -196,3 +196,48 @@ def test_assembly_cleans_a_session_before_it_builds_its_streams():
     (payload,) = assemble_recording(make_recording(session(rows)))
 
     assert assembled.values(payload, "heart_rate") == [140, 140]
+
+
+def test_a_channel_value_outside_what_the_file_formats_hold_is_dropped():
+    samples = _clean(
+        [
+            {"time": _at(0), "heart_rate": 256, "cadence": 255.0, "power": 65_536, "temperature": 101.0},
+            {"time": _at(1), "heart_rate": 10**300, "cadence": -1.0, "power": 10**300, "temperature": -101.0},
+            {"time": _at(2), "cadence": float("inf"), "temperature": float("nan")},
+        ]
+    )
+
+    assert samples.heart_rate == (None, None, None)
+    assert samples.cadence == (None, None, None)
+    assert samples.power == (None, None, None)
+    assert samples.temperature == (None, None, None)
+
+
+def test_a_channel_value_at_the_edge_of_its_range_is_kept():
+    samples = _clean(
+        [
+            {"time": _at(0), "heart_rate": 255, "cadence": 254.0, "power": 65_535, "temperature": 100.0},
+            {"time": _at(1), "heart_rate": 1, "cadence": 0.0, "power": 0, "temperature": -100.0},
+        ]
+    )
+
+    assert samples.heart_rate == (255, 1)
+    assert samples.cadence == (254.0, 0.0)
+    assert samples.power == (65_535, 0)
+    assert samples.temperature == (100.0, -100.0)
+
+
+def test_a_dropout_or_corrupt_reading_does_not_hide_the_real_one_it_shares_a_time_with():
+    samples = _clean(
+        [
+            {"time": _at(0), "heart_rate": 0, "cadence": -1.0, "temperature": 500.0},
+            {"time": _at(0), "heart_rate": 150, "cadence": 80.0, "temperature": 20.0},
+            {"time": _at(1), "heart_rate": 300, "power": 70_000},
+            {"time": _at(1), "heart_rate": 140, "power": 200},
+        ]
+    )
+
+    assert samples.heart_rate == (150, 140)
+    assert samples.cadence == (80.0, None)
+    assert samples.temperature == (20.0, None)
+    assert samples.power == (None, 200)

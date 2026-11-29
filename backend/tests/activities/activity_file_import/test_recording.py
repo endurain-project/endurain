@@ -96,3 +96,30 @@ def test_split_at_pauses_ignores_a_pause_outside_the_times():
 
     assert recording.split_at_pauses(times, pauses) == [range(0, 3)]
     assert recording.split_at_pauses([], pauses) == []
+
+
+@pytest.mark.parametrize(
+    ("limit", "count", "label"),
+    [
+        ("MAX_LAPS_PER_FILE", "count_lap", "laps"),
+        ("MAX_LENGTHS_PER_FILE", "count_length", "lengths"),
+        ("MAX_SETS_PER_FILE", "count_set", "sets"),
+        ("MAX_FIELD_DESCRIPTIONS_PER_FILE", "count_field_description", "field descriptions"),
+    ],
+)
+def test_each_count_limit_refuses_the_file_past_it(monkeypatch, limit, count, label):
+    monkeypatch.setattr(recording, limit, 1)
+    limits = recording.FileLimits()
+    getattr(limits, count)()
+
+    with pytest.raises(core_exceptions.InvalidInputError, match=f"more than 1 {label}"):
+        getattr(limits, count)()
+
+
+def test_nesting_past_the_depth_limit_is_refused(monkeypatch):
+    monkeypatch.setattr(recording, "MAX_XML_DEPTH", 3)
+    limits = recording.FileLimits()
+    limits.check_depth(3)
+
+    with pytest.raises(core_exceptions.InvalidInputError, match="more than 3 levels deep"):
+        limits.check_depth(4)

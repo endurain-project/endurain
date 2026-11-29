@@ -5,13 +5,13 @@ registry as ingestion does, and what its samples hold is pinned in the goldens o
 what holds for all of them.
 """
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-import core.exceptions as core_exceptions
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.parser_registry as registry
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -25,13 +25,19 @@ _USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 _START = datetime(2026, 6, 20, 8, 0, 0, tzinfo=UTC)
 
 
+def _is_refused(name: str) -> bool:
+    """Whether the golden of ``name`` records the parser refusing the file."""
+    golden = _FIXTURES / (name + ".golden.json")
+    return "error" in json.loads(golden.read_text(encoding="utf-8"))
+
+
 def _fixture_paths() -> list[str]:
     real = sorted(
         path.relative_to(_FIXTURES).as_posix()
         for path in _FIXTURES.rglob("*")
         if path.is_file() and path.suffix.lower() in _EXTENSIONS and "synthetic" not in path.parts
     )
-    return [*real, *(f"synthetic/{name}" for name in synthetic_files.CASES)]
+    return [name for name in (*real, *(f"synthetic/{name}" for name in synthetic_files.CASES)) if not _is_refused(name)]
 
 
 def _parse(name: str, tmp_path: Path) -> activity_contracts.ParsedFile:
@@ -58,10 +64,7 @@ def _assert_consistent(samples: activity_streams_contracts.ParsedSamples) -> Non
 
 @pytest.mark.parametrize("name", _fixture_paths(), ids=lambda name: name)
 def test_the_samples_of_every_device_file_are_consistent(name: str, tmp_path: Path) -> None:
-    try:
-        parsed_file = _parse(name, tmp_path)
-    except core_exceptions.DomainError:
-        pytest.skip("the file is refused by the parser")
+    parsed_file = _parse(name, tmp_path)
     for parsed in parsed_file.activities:
         assert "streams" not in parsed.components
         samples = parsed.components.get("samples")

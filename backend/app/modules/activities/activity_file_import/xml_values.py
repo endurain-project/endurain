@@ -10,11 +10,13 @@ from decimal import Decimal
 from math import isfinite
 from xml.sax.saxutils import escape
 
-#: The ranges Garmin's GPX and TCX extension schemas hold: heart rate is 1 to 255 bpm, cadence at most 254 and power
-#: and counts an ``unsignedShort``.
-_MAX_HEART_RATE = 255
-_MAX_CADENCE = 254
-_MAX_UNSIGNED_SHORT = 65_535
+#: The ranges Garmin's GPX and TCX extension schemas hold: heart rate is 1 to 255 bpm, cadence 0 to 254 and power and
+#: counts an ``unsignedShort``, 0 to 65,535. Cleaning drops a sample channel outside them, so the encoders can write
+#: every value they are given.
+MIN_HEART_RATE = 1
+MAX_HEART_RATE = 255
+MAX_CADENCE = 254
+MAX_UNSIGNED_SHORT = 65_535
 
 #: Characters XML 1.0 cannot hold, even escaped.
 _NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
@@ -82,19 +84,18 @@ def utc_time(text: str | None) -> datetime | None:
         text: The raw text.
 
     Returns:
-        The time with its sub-second part, or ``None`` when it is missing, a date without a time of day, or not a
-        time.
+        The time with its sub-second part, or ``None`` when it is missing, a date without a time of day, not a time,
+        or outside the calendar in UTC.
     """
     if text is None or "T" not in text.upper():
         return None
     try:
         # RFC 3339 allows a lowercase "t" separator and "z" zone; fromisoformat reads only uppercase.
         moment = datetime.fromisoformat(text.strip().upper())
-    except ValueError:
+        # A time at the edge of the calendar leaves it once moved to UTC, which raises OverflowError.
+        return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+    except ValueError, OverflowError:
         return None
-    if moment.tzinfo is None:
-        return moment.replace(tzinfo=UTC)
-    return moment.astimezone(UTC)
 
 
 def position(lat_text: str | None, lon_text: str | None) -> tuple[float | None, float | None]:
@@ -126,6 +127,18 @@ def xml_text(value: str) -> str:
     return escape(_NOT_XML.sub("", value))
 
 
+def finite(value: float | None) -> float | None:
+    """Return a number the encoders can write.
+
+    Args:
+        value: The number, or ``None``.
+
+    Returns:
+        The number, or ``None`` when it is missing, NaN or infinite.
+    """
+    return value if value is not None and isfinite(value) else None
+
+
 def xml_number(value: float) -> str:
     """Write a finite number in plain decimal notation, which every XML number type accepts.
 
@@ -134,9 +147,14 @@ def xml_number(value: float) -> str:
 
     Returns:
         The number with no exponent; a float with the shortest digits that read back as the same float.
+
+    Raises:
+        ValueError: When the number is NaN or infinite, which no XML number type holds.
     """
     if isinstance(value, int):
         return str(value)
+    if not isfinite(value):
+        raise ValueError(f"Cannot write {value} as an XML number, it is not finite")
     return format(Decimal(repr(value)), "f")
 
 
@@ -168,7 +186,7 @@ def xml_heart_rate(value: int | None) -> int | None:
     Returns:
         The heart rate, or ``None`` when it is missing or outside 1 to 255.
     """
-    return value if value is not None and 1 <= value <= _MAX_HEART_RATE else None
+    return value if value is not None and MIN_HEART_RATE <= value <= MAX_HEART_RATE else None
 
 
 def xml_cadence(value: float | None) -> int | None:
@@ -178,9 +196,9 @@ def xml_cadence(value: float | None) -> int | None:
         value: The cadence.
 
     Returns:
-        The rounded cadence, or ``None`` when it is missing, negative or above 254.
+        The rounded cadence, or ``None`` when it is missing, not finite, negative or above 254.
     """
-    if value is None or not 0 <= round(value) <= _MAX_CADENCE:
+    if value is None or not isfinite(value) or not 0 <= round(value) <= MAX_CADENCE:
         return None
     return round(value)
 
@@ -194,4 +212,4 @@ def xml_unsigned_short(value: int | None) -> int | None:
     Returns:
         The value, or ``None`` when it is missing or outside 0 to 65,535.
     """
-    return value if value is not None and 0 <= value <= _MAX_UNSIGNED_SHORT else None
+    return value if value is not None and 0 <= value <= MAX_UNSIGNED_SHORT else None

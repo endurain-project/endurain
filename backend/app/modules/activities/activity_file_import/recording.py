@@ -25,6 +25,21 @@ MAX_SAMPLES_PER_FILE = 500_000
 #: The most sessions one file may hold.
 MAX_SESSIONS_PER_FILE = 100
 
+#: The most laps one file may hold: a lap every 100 metres of a 1,000 km ride is 10,000.
+MAX_LAPS_PER_FILE = 10_000
+
+#: The most pool lengths one file may hold: 100 sessions of a few hundred lengths each.
+MAX_LENGTHS_PER_FILE = 50_000
+
+#: The most workout sets one file may hold.
+MAX_SETS_PER_FILE = 50_000
+
+#: The most developer field descriptions one file may hold: real files describe a few dozen.
+MAX_FIELD_DESCRIPTIONS_PER_FILE = 1_000
+
+#: How deep the elements of an XML file (GPX, TCX) may nest: real files nest under ten levels.
+MAX_XML_DEPTH = 100
+
 type FileFormat = Literal["gpx", "tcx", "fit"]
 
 
@@ -92,17 +107,34 @@ class Samples:
 
 
 class FileLimits:
-    """Counts what one file decodes and refuses a file past the sample or session limit.
+    """Counts what one file decodes and refuses a file past a limit.
 
-    The count runs as the file is decoded, so a file over :data:`MAX_SAMPLES_PER_FILE` or
-    :data:`MAX_SESSIONS_PER_FILE` is refused before the excess is held in memory. A decoder makes one per file and
-    shares it between that file's sample builders.
+    The count runs as the file is decoded, so a file over :data:`MAX_SAMPLES_PER_FILE`, :data:`MAX_SESSIONS_PER_FILE`,
+    :data:`MAX_LAPS_PER_FILE`, :data:`MAX_LENGTHS_PER_FILE`, :data:`MAX_SETS_PER_FILE` or
+    :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is held in memory, and an XML file nested past
+    :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one per file and shares it between that file's
+    sample builders.
     """
 
     def __init__(self) -> None:
-        """Start both counts at zero."""
-        self._samples = 0
-        self._sessions = 0
+        """Start every count at zero."""
+        self._counts = dict.fromkeys(("samples", "sessions", "laps", "lengths", "sets", "field descriptions"), 0)
+
+    def _count(self, kind: str, maximum: int) -> None:
+        """Count one more of a kind.
+
+        Args:
+            kind: What is counted, as the refusal names it.
+            maximum: The most of that kind one file may hold.
+
+        Raises:
+            InvalidInputError: When the file passes the limit.
+        """
+        self._counts[kind] += 1
+        if self._counts[kind] > maximum:
+            raise core_exceptions.InvalidInputError(
+                f"The file holds more than {maximum} {kind}, the most one file may hold"
+            )
 
     def count_sample(self) -> None:
         """Count one more sample.
@@ -110,11 +142,7 @@ class FileLimits:
         Raises:
             InvalidInputError: When the file passes the sample limit.
         """
-        self._samples += 1
-        if self._samples > MAX_SAMPLES_PER_FILE:
-            raise core_exceptions.InvalidInputError(
-                f"The file holds more than {MAX_SAMPLES_PER_FILE} samples, the most one file may hold"
-            )
+        self._count("samples", MAX_SAMPLES_PER_FILE)
 
     def count_session(self) -> None:
         """Count one more session.
@@ -122,11 +150,51 @@ class FileLimits:
         Raises:
             InvalidInputError: When the file passes the session limit.
         """
-        self._sessions += 1
-        if self._sessions > MAX_SESSIONS_PER_FILE:
-            raise core_exceptions.InvalidInputError(
-                f"The file holds more than {MAX_SESSIONS_PER_FILE} sessions, the most one file may hold"
-            )
+        self._count("sessions", MAX_SESSIONS_PER_FILE)
+
+    def count_lap(self) -> None:
+        """Count one more lap.
+
+        Raises:
+            InvalidInputError: When the file passes the lap limit.
+        """
+        self._count("laps", MAX_LAPS_PER_FILE)
+
+    def count_length(self) -> None:
+        """Count one more pool length.
+
+        Raises:
+            InvalidInputError: When the file passes the length limit.
+        """
+        self._count("lengths", MAX_LENGTHS_PER_FILE)
+
+    def count_set(self) -> None:
+        """Count one more workout set.
+
+        Raises:
+            InvalidInputError: When the file passes the set limit.
+        """
+        self._count("sets", MAX_SETS_PER_FILE)
+
+    def count_field_description(self) -> None:
+        """Count one more developer field description.
+
+        Raises:
+            InvalidInputError: When the file passes the field description limit.
+        """
+        self._count("field descriptions", MAX_FIELD_DESCRIPTIONS_PER_FILE)
+
+    def check_depth(self, depth: int) -> None:
+        """Refuse an XML element nested too deep.
+
+        Args:
+            depth: The number of elements open, the new one included.
+
+        Raises:
+            InvalidInputError: When the depth passes the nesting limit.
+        """
+        if depth > MAX_XML_DEPTH:
+            raise core_exceptions.InvalidInputError(f"The file nests elements more than {MAX_XML_DEPTH} levels deep")
 
 
 class SamplesBuilder:

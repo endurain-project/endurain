@@ -1,5 +1,7 @@
 """Tests that the FIT decoder turns real and synthetic FIT files into the right recording."""
 
+import math
+import struct
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -680,3 +682,76 @@ class TestWorkoutStepNames:
         )
 
         assert [step.name for step in steps] == ["t" * 250]
+
+
+def _float_developer_power_file(power: float) -> bytes:
+    """A record whose developer field, a float32 mapped to native record power, holds ``power``."""
+    uint8, uint16, float32 = 0x02, 0x84, 0x88
+    description = fit_files.raw_message(
+        206,
+        [(0, uint8, 0), (1, uint8, 1), (2, uint8, float32), (14, uint16, 20), (15, uint8, 7)],
+        local_type=5,
+    )
+    record = fit_files.raw_message(
+        _RECORD,
+        [(253, _UINT32, int((_T0 - fit_files._FIT_EPOCH).total_seconds()))],
+        local_type=6,
+        developer_fields=[(1, 0, struct.pack("<f", power))],
+    )
+    developer_id = fit_files.raw_message(207, [(3, uint8, 0)], local_type=4)
+    return fit_files.fit_file(developer_id, description, record, _session_message())
+
+
+class TestUnusableFiles:
+    def test_a_non_finite_developer_value_is_a_missing_value(self, tmp_path):
+        (session,) = _decode(tmp_path, _float_developer_power_file(math.inf)).sessions
+
+        assert session.samples.power == (None,)
+
+    def test_a_finite_developer_value_is_kept(self, tmp_path):
+        (session,) = _decode(tmp_path, _float_developer_power_file(250.0)).sessions
+
+        assert session.samples.power == (250,)
+
+    def test_a_file_whose_header_overstates_the_structure_is_refused(self, tmp_path):
+        content = bytearray(fit_files.fit_file(fit_files.message("workout", wkt_name="x"), _session_message()))
+        content[4:8] = struct.pack("<I", struct.unpack("<I", content[4:8])[0] - 3)
+        content[12:14] = struct.pack("<H", fit_files._crc(bytes(content[:12])))
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="Can't parse FIT file"):
+            _decode(tmp_path, bytes(content))
+
+    def test_a_file_with_neither_sessions_nor_records_is_refused(self, tmp_path):
+        content = fit_files.fit_file(fit_files.message("file_id", type=4, manufacturer=1))
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="no session"):
+            _decode(tmp_path, content)
+
+    def test_two_sessions_starting_together_are_refused(self, tmp_path):
+        content = fit_files.fit_file(_session_message(), _session_message())
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="start at the same time"):
+            _decode(tmp_path, content)
+
+    def test_a_file_past_the_lap_limit_is_refused(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(recording, "MAX_LAPS_PER_FILE", 1)
+        lap = fit_files.message("lap", 4, start_time=_T0, timestamp=_T0)
+        content = fit_files.fit_file(lap, lap, _session_message())
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="more than 1 laps"):
+            _decode(tmp_path, content)
+
+    def test_a_file_past_the_field_description_limit_is_refused(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(recording, "MAX_FIELD_DESCRIPTIONS_PER_FILE", 1)
+        uint16 = 0x84
+        descriptions = [
+            fit_files.raw_message(
+                206, [(0, _UINT8, 0), (1, _UINT8, number), (14, uint16, 20), (15, _UINT8, 7)], local_type=5
+            )
+            for number in (1, 2)
+        ]
+        developer_id = fit_files.raw_message(207, [(3, _UINT8, 0)], local_type=4)
+        content = fit_files.fit_file(developer_id, *descriptions, _session_message())
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="more than 1 field descriptions"):
+            _decode(tmp_path, content)

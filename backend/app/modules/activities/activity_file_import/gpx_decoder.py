@@ -20,9 +20,6 @@ _ELEVATION_MAX = 9999.99
 #: GPX ``<type>`` names ``activity_constants.define_activity_type`` does not resolve, mapped to ones it does.
 _SPORT_BY_GPX_TYPE = {"road_biking": "cycling"}
 
-#: Elements dropped from their parent once processed, so a long file does not keep its parsed tree in memory.
-_RELEASED = frozenset({"trkpt", "trkseg", "trk", "wpt", "rte"})
-
 _HEART_RATE = frozenset({"hr", "heartrate", "heart_rate"})
 _CADENCE = frozenset({"cad", "cadence"})
 _POWER = frozenset({"power", "powerinwatts", "watts"})
@@ -96,6 +93,7 @@ class _Reader:
                 raise core_exceptions.InvalidInputError("Invalid GPX file - the root element is not gpx")
             self.creator = (elem.get("creator") or "").strip() or None
         self._stack.append((name, elem))
+        self.limits.check_depth(len(self._stack))
         if name == "trk":
             self.has_track = True
         elif name == "trkpt":
@@ -128,10 +126,11 @@ class _Reader:
                 self.metadata_name = text.strip()
             elif name == "desc" and self.metadata_description is None:
                 self.metadata_description = text.strip()
-        if name in _RELEASED:
-            elem.clear()
-            if self._stack:
-                self._stack[-1][1].remove(elem)
+        # Everything is read from the events, never from the tree, so every element is dropped from its parent once it
+        # closes and the parsed tree never holds more than the elements still open.
+        elem.clear()
+        if self._stack:
+            self._stack[-1][1].remove(elem)
 
     def _read_point_element(self, name: str, parent: str | None, text: str | None) -> None:
         """Keep the value of an element inside a trackpoint.
@@ -231,7 +230,7 @@ def decode_gpx(path: str) -> activity_file_import_recording.Recording:
 
     Raises:
         InvalidInputError: When the file is not well-formed XML or not GPX, holds no track or fewer than two timed
-            trackpoints, or passes a file limit.
+            trackpoints, or passes a file or nesting limit.
         ProcessingError: When the file cannot be read.
     """
     reader = _Reader()

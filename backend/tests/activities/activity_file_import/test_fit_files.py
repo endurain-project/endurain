@@ -354,13 +354,13 @@ class TestDeviceSettingsOffset:
         return fit_files.raw_message(_DEVICE_SETTINGS, [(2, _UINT32, offset)])
 
     def test_a_positive_offset_is_read_as_is(self, tmp_path):
-        assert _decode(tmp_path, self._settings(3600)).device_time_offset == 3600
+        assert _decode(tmp_path, self._settings(3600), _session()).device_time_offset == 3600
 
     def test_an_offset_written_as_an_unsigned_number_is_read_as_negative(self, tmp_path):
-        assert _decode(tmp_path, self._settings(2**32 - 3600)).device_time_offset == -3600
+        assert _decode(tmp_path, self._settings(2**32 - 3600), _session()).device_time_offset == -3600
 
     def test_an_invalid_offset_reads_as_none(self, tmp_path):
-        assert _decode(tmp_path, self._settings(None)).device_time_offset is None
+        assert _decode(tmp_path, self._settings(None), _session()).device_time_offset is None
 
     def test_a_negative_offset_names_a_fixed_offset_zone_for_a_session_without_gps(self, tmp_path):
         activity = _payload(tmp_path, self._settings(2**32 - 5 * 3600), _session(), timezone="Europe/Paris")["activity"]
@@ -898,15 +898,26 @@ class TestDamagedFiles:
             fit_decoder.decode_fit(path)
 
     def test_two_files_chained_in_one_are_both_read(self, tmp_path):
-        content = fit_files.fit_file(*self._messages())
+        later = fit_files.raw_message(
+            _SESSION,
+            [
+                (253, _UINT32, _fit_time(_at(3640))),
+                (2, _UINT32, _fit_time(_at(3600))),
+                (7, _UINT32, 40_000),
+                (8, _UINT32, 40_000),
+            ],
+            local_type=3,
+        )
+        content = fit_files.fit_file(*self._messages()) + fit_files.fit_file(_record(3600, (3, _UINT8, 100)), later)
 
-        path = _write(tmp_path, content + content)
+        path = _write(tmp_path, content)
 
         assert len(fit_decoder.decode_fit(path).sessions) == 2
         assert len(assembled.assemble_fit(path)) == 2
 
-    def test_a_file_with_only_a_header_holds_no_activity(self, tmp_path):
-        assert _import(tmp_path).activities == []
+    def test_a_file_with_only_a_header_is_refused_as_invalid_input(self, tmp_path):
+        with pytest.raises(core_exceptions.InvalidInputError, match="no session"):
+            _import(tmp_path)
 
     def test_a_twelve_byte_header_is_accepted(self, tmp_path):
         body = b"".join(self._messages())

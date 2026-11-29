@@ -1,6 +1,7 @@
 """Tests for the GPX decoder: what a file decodes to, and which files it refuses."""
 
 import re
+import tracemalloc
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -333,3 +334,73 @@ def test_sample_limit_refuses_the_file(tmp_path: Path, monkeypatch: pytest.Monke
 
     with pytest.raises(core_exceptions.InvalidInputError, match="more than 10 samples"):
         _decode_case(tmp_path, "power_extension")
+
+
+_GPX_HEAD = (
+    '<gpx creator="t" version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'
+    '<trkpt lat="1" lon="1"><time>2026-06-20T08:00:00Z</time></trkpt>'
+    '<trkpt lat="1" lon="1.001"><time>2026-06-20T08:00:01Z</time></trkpt>'
+)
+_GPX_TAIL = "</trkseg></trk></gpx>"
+
+
+def _peak_bytes(decode, *args) -> int:
+    tracemalloc.start()
+    try:
+        decode(*args)
+    except core_exceptions.InvalidInputError:
+        pass
+    finally:
+        _, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+    return peak
+
+
+@pytest.mark.parametrize("zone", ["0001-01-01T00:00:00+05:00", "9999-12-31T23:59:59-05:00"])
+def test_a_time_that_leaves_the_calendar_in_utc_is_an_unusable_time(tmp_path: Path, zone: str) -> None:
+    content = _GPX_HEAD + f'<trkpt lat="1" lon="1"><time>{zone}</time></trkpt>' + _GPX_TAIL
+
+    recording = _decode_bytes(tmp_path, content.encode())
+
+    assert len(_only_session(recording).samples) == 2
+
+
+def test_a_huge_power_is_decoded_and_left_to_cleaning(tmp_path: Path) -> None:
+    point = (
+        '<trkpt lat="1" lon="1.002"><time>2026-06-20T08:00:02Z</time>'
+        "<extensions><power>1e300</power></extensions></trkpt>"
+    )
+
+    recording = _decode_bytes(tmp_path, (_GPX_HEAD + point + _GPX_TAIL).encode())
+
+    assert len(_only_session(recording).samples) == 3
+
+
+def test_junk_siblings_do_not_accumulate_in_memory(tmp_path: Path) -> None:
+    content = _GPX_HEAD + "<a/>" * 200_000 + _GPX_TAIL
+
+    assert _peak_bytes(_decode_bytes, tmp_path, content.encode()) < 5_000_000
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        f"<extensions>{'<a/>' * 500_000}</extensions>",
+        f"<extensions>{'<hr>1</hr>' * 500_000}</extensions>",
+        f"<extensions><TrackPointExtension>{'<hr>1</hr>' * 500_000}</TrackPointExtension></extensions>",
+        "<ele>1</ele>" * 500_000,
+    ],
+    ids=["unknown", "extension-field", "nested-extension-field", "ele"],
+)
+def test_repeated_children_of_a_trackpoint_do_not_accumulate_in_memory(tmp_path: Path, point: str) -> None:
+    content = _GPX_HEAD + f'<trkpt lat="1" lon="1"><time>2026-06-20T08:00:02Z</time>{point}</trkpt>' + _GPX_TAIL
+
+    assert _peak_bytes(_decode_bytes, tmp_path, content.encode()) < 5_000_000
+
+
+def test_nesting_past_the_depth_limit_is_refused_without_holding_it(tmp_path: Path) -> None:
+    content = _GPX_HEAD + "<a>" * 200_000 + "</a>" * 200_000 + _GPX_TAIL
+
+    with pytest.raises(core_exceptions.InvalidInputError, match="levels deep"):
+        _decode_bytes(tmp_path, content.encode())
+    assert _peak_bytes(_decode_bytes, tmp_path, content.encode()) < 5_000_000

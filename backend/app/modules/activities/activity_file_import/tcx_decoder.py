@@ -18,138 +18,174 @@ import modules.activities.activity_file_import.xml_values as activity_file_impor
 _ROOT = "TrainingCenterDatabase"
 _NO_TIME_MESSAGE = "Invalid TCX file - no activity start or end time found"
 
+_Path = tuple[str, ...]
 
-def _fields(element: Element | None) -> dict[str, Element]:
-    """Index an element's direct children by local name, the first of each name.
+#: The values of a ``Lap`` or ``Trackpoint``, by the path of local names below it; ``None`` is an element without text.
+_Values = dict[_Path, str | None]
+
+#: The elements a ``Trackpoint`` is read from, by path. Only the first element of each path is kept, and one inside
+#: another element of its own path is kept only when that element is the first too.
+_POINT_PATHS = frozenset(
+    {
+        ("Time",),
+        ("Position",),
+        ("Position", "LatitudeDegrees"),
+        ("Position", "LongitudeDegrees"),
+        ("AltitudeMeters",),
+        ("DistanceMeters",),
+        ("HeartRateBpm",),
+        ("HeartRateBpm", "Value"),
+        ("Cadence",),
+        ("Extensions",),
+        ("Extensions", "TPX"),
+        ("Extensions", "TPX", "RunCadence"),
+        ("Extensions", "TPX", "Speed"),
+        ("Extensions", "TPX", "Watts"),
+    }
+)
+
+#: The elements a ``Lap`` is read from, by path.
+_LAP_PATHS = frozenset(
+    {
+        ("TotalTimeSeconds",),
+        ("DistanceMeters",),
+        ("MaximumSpeed",),
+        ("Calories",),
+        ("AverageHeartRateBpm",),
+        ("AverageHeartRateBpm", "Value"),
+        ("MaximumHeartRateBpm",),
+        ("MaximumHeartRateBpm", "Value"),
+        ("Intensity",),
+        ("TriggerMethod",),
+        ("Cadence",),
+        ("Extensions",),
+        ("Extensions", "LX"),
+        ("Extensions", "LX", "AvgRunCadence"),
+        ("Extensions", "LX", "MaxRunCadence"),
+        ("Extensions", "LX", "MaxBikeCadence"),
+        ("Extensions", "LX", "AvgSpeed"),
+        ("Extensions", "LX", "AvgWatts"),
+        ("Extensions", "LX", "MaxWatts"),
+        ("Extensions", "LX", "Steps"),
+    }
+)
+
+_PATHS_OF = {"Lap": _LAP_PATHS, "Trackpoint": _POINT_PATHS}
+
+
+class _Owner:
+    """The values of the ``Lap`` or ``Trackpoint`` being read, collected as its fields open and close."""
+
+    def __init__(self, name: str) -> None:
+        """Start an empty owner.
+
+        Args:
+            name: ``Lap`` or ``Trackpoint``.
+        """
+        self.paths = _PATHS_OF[name]
+        self.values: _Values = {}
+
+    def open(self, parent: _Path | None, name: str) -> _Path | None:
+        """Claim a child element when it is the first of its path.
+
+        Args:
+            parent: The path of the parent element, ``None`` when the parent is not kept.
+            name: The child's local name.
+
+        Returns:
+            The child's path, or ``None`` when it is not read or an element of its path came first.
+        """
+        if parent is None:
+            return None
+        path = (*parent, name)
+        if path not in self.paths or path in self.values:
+            return None
+        self.values[path] = None
+        return path
+
+
+def _number(text: str | None) -> float | None:
+    """Read text as a finite number.
 
     Args:
-        element: The parent, or ``None``.
-
-    Returns:
-        The children by local name; empty for ``None``.
-    """
-    fields: dict[str, Element] = {}
-    if element is None:
-        return fields
-    for child in element:
-        fields.setdefault(activity_file_import_xml_values.local_name(child.tag), child)
-    return fields
-
-
-def _extension(element: Element | None, name: str) -> dict[str, Element]:
-    """Index the children of the ``name`` element inside an ``Extensions`` element.
-
-    Args:
-        element: The ``Extensions`` element, or ``None``.
-        name: The local name of the extension (``TPX`` or ``LX``).
-
-    Returns:
-        The extension's children by local name; empty when it is absent.
-    """
-    if element is None:
-        return {}
-    for child in element:
-        if activity_file_import_xml_values.local_name(child.tag) == name:
-            return _fields(child)
-    return {}
-
-
-def _number(element: Element | None) -> float | None:
-    """Read an element's text as a finite number.
-
-    Args:
-        element: The element, or ``None``.
+        text: The text, or ``None``.
 
     Returns:
         The number, or ``None`` when absent, not a number or not finite.
     """
-    return None if element is None else activity_file_import_xml_values.finite_number(element.text)
+    return activity_file_import_xml_values.finite_number(text)
 
 
-def _integer(element: Element | None) -> int | None:
-    """Read an element's text as a whole number.
+def _integer(text: str | None) -> int | None:
+    """Read text as a whole number.
 
     Args:
-        element: The element, or ``None``.
+        text: The text, or ``None``.
 
     Returns:
         The number rounded to a whole number, or ``None`` when it is not a finite number.
     """
-    value = _number(element)
+    value = _number(text)
     return None if value is None else round(value)
 
 
-def _lowered(element: Element | None) -> str | None:
-    """Read an element's text in lower case.
+def _lowered(text: str | None) -> str | None:
+    """Read text in lower case.
 
     Args:
-        element: The element, or ``None``.
+        text: The text, or ``None``.
 
     Returns:
         The text, or ``None`` when absent or blank.
     """
-    if element is None or element.text is None or not element.text.strip():
+    if text is None or not text.strip():
         return None
-    return element.text.strip().lower()
+    return text.strip().lower()
 
 
-def _position(fields: dict[str, Element]) -> tuple[float | None, float | None]:
-    """Read a trackpoint's position.
-
-    Args:
-        fields: The trackpoint's children by local name.
-
-    Returns:
-        Latitude and longitude, both ``None`` when the position is absent, unparseable or out of range.
-    """
-    position = _fields(fields.get("Position"))
-    lat, lon = position.get("LatitudeDegrees"), position.get("LongitudeDegrees")
-    return activity_file_import_xml_values.position(
-        None if lat is None else lat.text, None if lon is None else lon.text
-    )
-
-
-def _read_lap(element: Element, samples_have_cadence: bool) -> activity_file_import_recording.Lap | None:
-    """Read a ``Lap`` element.
+def _read_lap(
+    start_time: str | None, values: _Values, samples_have_cadence: bool
+) -> activity_file_import_recording.Lap | None:
+    """Read a ``Lap``.
 
     The schema defines the lap's ``Cadence`` as its average, but Garmin Connect writes the lap's highest cadence
     there. When the lap's own trackpoints carry cadence, the lap's cadence is left to them; ``Cadence`` is read as the
     schema's average only for a lap whose trackpoints carry none.
 
     Args:
-        element: The ``Lap`` element.
+        start_time: The lap's ``StartTime`` attribute.
+        values: The lap's field values.
         samples_have_cadence: Whether a trackpoint of the lap carries cadence.
 
     Returns:
         The lap, or ``None`` when its ``StartTime`` is missing or unparseable.
     """
-    start = activity_file_import_xml_values.utc_time(element.get("StartTime"))
+    start = activity_file_import_xml_values.utc_time(start_time)
     if start is None:
         return None
-    fields = _fields(element)
-    lx = _extension(fields.get("Extensions"), "LX")
-    avg_cadence = _integer(lx.get("AvgRunCadence"))
+    lx = ("Extensions", "LX")
+    avg_cadence = _integer(values.get((*lx, "AvgRunCadence")))
     if avg_cadence is None and not samples_have_cadence:
-        avg_cadence = _integer(fields.get("Cadence"))
-    max_cadence = _integer(lx.get("MaxRunCadence"))
+        avg_cadence = _integer(values.get(("Cadence",)))
+    max_cadence = _integer(values.get((*lx, "MaxRunCadence")))
     if max_cadence is None:
-        max_cadence = _integer(lx.get("MaxBikeCadence"))
+        max_cadence = _integer(values.get((*lx, "MaxBikeCadence")))
     return activity_file_import_recording.Lap(
         start_time=start,
-        total_timer_time=_number(fields.get("TotalTimeSeconds")),
-        total_distance=_number(fields.get("DistanceMeters")),
-        max_speed=_number(fields.get("MaximumSpeed")),
-        total_calories=_integer(fields.get("Calories")),
-        avg_heart_rate=_integer(_fields(fields.get("AverageHeartRateBpm")).get("Value")),
-        max_heart_rate=_integer(_fields(fields.get("MaximumHeartRateBpm")).get("Value")),
-        intensity=_lowered(fields.get("Intensity")),
-        lap_trigger=_lowered(fields.get("TriggerMethod")),
+        total_timer_time=_number(values.get(("TotalTimeSeconds",))),
+        total_distance=_number(values.get(("DistanceMeters",))),
+        max_speed=_number(values.get(("MaximumSpeed",))),
+        total_calories=_integer(values.get(("Calories",))),
+        avg_heart_rate=_integer(values.get(("AverageHeartRateBpm", "Value"))),
+        max_heart_rate=_integer(values.get(("MaximumHeartRateBpm", "Value"))),
+        intensity=_lowered(values.get(("Intensity",))),
+        lap_trigger=_lowered(values.get(("TriggerMethod",))),
         avg_cadence=avg_cadence,
         max_cadence=max_cadence,
-        avg_speed=_number(lx.get("AvgSpeed")),
-        avg_power=_integer(lx.get("AvgWatts")),
-        max_power=_integer(lx.get("MaxWatts")),
-        total_cycles=_integer(lx.get("Steps")),
+        avg_speed=_number(values.get((*lx, "AvgSpeed"))),
+        avg_power=_integer(values.get((*lx, "AvgWatts"))),
+        max_power=_integer(values.get((*lx, "MaxWatts"))),
+        total_cycles=_integer(values.get((*lx, "Steps"))),
     )
 
 
@@ -164,6 +200,7 @@ class _ActivityReader:
             limits: The file's limits.
         """
         self.sport = sport.strip() if sport and sport.strip() else None
+        self._limits = limits
         self.id_time: datetime | None = None
         self._builder = activity_file_import_recording.SamplesBuilder(limits)
         self._laps: list[activity_file_import_recording.Lap] = []
@@ -199,33 +236,36 @@ class _ActivityReader:
         if previous is None or end > previous:
             self._previous_end = end
 
-    def add_lap(self, element: Element) -> None:
-        """Add a ``Lap`` element's summary.
+    def add_lap(self, start_time: str | None, values: _Values) -> None:
+        """Add a ``Lap``'s summary.
 
         Args:
-            element: The ``Lap`` element.
+            start_time: The lap's ``StartTime`` attribute.
+            values: The lap's field values.
         """
-        lap = _read_lap(element, self._lap_has_cadence)
+        lap = _read_lap(start_time, values, self._lap_has_cadence)
         if lap is not None:
+            self._limits.count_lap()
             self._laps.append(lap)
 
-    def add_trackpoint(self, element: Element) -> None:
-        """Add a ``Trackpoint`` element as a sample; one without a parseable time is skipped.
+    def add_trackpoint(self, values: _Values) -> None:
+        """Add a ``Trackpoint`` as a sample; one without a parseable time is skipped.
 
         Args:
-            element: The ``Trackpoint`` element.
+            values: The trackpoint's field values.
 
         Raises:
             InvalidInputError: When the file passes the sample limit.
         """
-        fields = _fields(element)
-        time = activity_file_import_xml_values.utc_time(fields["Time"].text) if "Time" in fields else None
+        time = activity_file_import_xml_values.utc_time(values.get(("Time",)))
         if time is None:
             return
-        lat, lon = _position(fields)
-        tpx = _extension(fields.get("Extensions"), "TPX")
+        lat, lon = activity_file_import_xml_values.position(
+            values.get(("Position", "LatitudeDegrees")), values.get(("Position", "LongitudeDegrees"))
+        )
+        tpx = ("Extensions", "TPX")
         cadence = activity_file_import_xml_values.non_negative(
-            _number(fields["Cadence"]) if "Cadence" in fields else _number(tpx.get("RunCadence"))
+            _number(values[("Cadence",)]) if ("Cadence",) in values else _number(values.get((*tpx, "RunCadence")))
         )
         if cadence is not None:
             self._lap_has_cadence = True
@@ -233,12 +273,12 @@ class _ActivityReader:
             time,
             lat=lat,
             lon=lon,
-            altitude=_number(fields.get("AltitudeMeters")),
-            distance=_number(fields.get("DistanceMeters")),
-            speed=activity_file_import_xml_values.non_negative(_number(tpx.get("Speed"))),
-            heart_rate=activity_file_import_xml_values.whole(_number(_fields(fields.get("HeartRateBpm")).get("Value"))),
+            altitude=_number(values.get(("AltitudeMeters",))),
+            distance=_number(values.get(("DistanceMeters",))),
+            speed=activity_file_import_xml_values.non_negative(_number(values.get((*tpx, "Speed")))),
+            heart_rate=activity_file_import_xml_values.whole(_number(values.get(("HeartRateBpm", "Value")))),
             cadence=cadence,
-            power=activity_file_import_xml_values.whole(_number(tpx.get("Watts"))),
+            power=activity_file_import_xml_values.whole(_number(values.get((*tpx, "Watts")))),
         )
         if self._track_start is None or time < self._track_start:
             self._track_start = time
@@ -293,7 +333,8 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
         The recording.
 
     Raises:
-        InvalidInputError: When the file is not well-formed TCX, holds no usable activity or passes a file limit.
+        InvalidInputError: When the file is not well-formed TCX, holds no usable activity, or passes a file or nesting
+            limit.
         ProcessingError: When the file cannot be read.
     """
     limits = activity_file_import_recording.FileLimits()
@@ -301,6 +342,8 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
     creator: str | None = None
     description: str | None = None
     stack: list[Element] = []
+    owners: list[_Owner] = []
+    paths: list[_Path | None] = []
     activity: _ActivityReader | None = None
     try:
         with open(path, "rb") as source:
@@ -310,6 +353,12 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
                     if not stack and name != _ROOT:
                         raise core_exceptions.InvalidInputError("Invalid TCX file - not a TrainingCenterDatabase")
                     stack.append(element)
+                    limits.check_depth(len(stack))
+                    if name in _PATHS_OF:
+                        owners.append(_Owner(name))
+                        paths.append(())
+                    else:
+                        paths.append(owners[-1].open(paths[-1], name) if owners and paths else None)
                     if name == "Activity":
                         limits.count_session()
                         activity = _ActivityReader(element.get("Sport"), limits)
@@ -319,26 +368,30 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
                         activity.start_track()
                     continue
                 stack.pop()
+                field_path = paths.pop()
+                owner = owners.pop() if name in _PATHS_OF else None
+                if owners and field_path:
+                    owners[-1].values[field_path] = element.text
                 parent = stack[-1] if stack else None
                 parent_name = activity_file_import_xml_values.local_name(parent.tag) if parent is not None else ""
-                if activity is None:
-                    continue
-                if name == "Trackpoint":
-                    activity.add_trackpoint(element)
-                elif name == "Track":
-                    activity.end_track()
-                elif name == "Lap":
-                    activity.add_lap(element)
-                elif name == "Id" and parent_name == "Activity":
-                    activity.id_time = activity_file_import_xml_values.utc_time(element.text)
-                elif name == "Notes" and parent_name == "Activity" and description is None:
-                    description = _text(element)
-                elif name == "Name" and parent_name == "Creator" and creator is None:
-                    creator = _text(element)
-                elif name == "Activity":
-                    sessions.append(activity.build())
-                    activity = None
-                if name in {"Trackpoint", "Track", "Lap", "Activity"} and parent is not None:
+                if activity is not None:
+                    if name == "Trackpoint":
+                        activity.add_trackpoint(owner.values if owner else {})
+                    elif name == "Track":
+                        activity.end_track()
+                    elif name == "Lap":
+                        activity.add_lap(element.get("StartTime"), owner.values if owner else {})
+                    elif name == "Id" and parent_name == "Activity":
+                        activity.id_time = activity_file_import_xml_values.utc_time(element.text)
+                    elif name == "Notes" and parent_name == "Activity" and description is None:
+                        description = _text(element)
+                    elif name == "Name" and parent_name == "Creator" and creator is None:
+                        creator = _text(element)
+                    elif name == "Activity":
+                        sessions.append(activity.build())
+                        activity = None
+                if parent is not None:
+                    element.clear()
                     parent.remove(element)
     except (ParseError, DefusedXmlException) as err:
         raise core_exceptions.InvalidInputError("Can't open TCX file") from err

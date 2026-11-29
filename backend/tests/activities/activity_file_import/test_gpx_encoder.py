@@ -10,7 +10,7 @@ import core.exceptions as core_exceptions
 import modules.activities.activity_file_import.gpx_decoder as gpx_decoder
 import modules.activities.activity_file_import.gpx_encoder as gpx_encoder
 import modules.activities.activity_file_import.recording as recording
-from tests.activities.activity_file_import import decoded
+from tests.activities.activity_file_import import assembled, decoded
 
 _T0 = datetime(2026, 6, 20, 8, 0, 0, tzinfo=UTC)
 _POSITIONED = sorted(
@@ -221,3 +221,28 @@ def test_name_and_description_are_escaped(tmp_path: Path) -> None:
 
     assert back.name == "Run <fast> & far"
     assert back.description == "Line 1\nLine 2"
+
+
+def test_a_non_finite_value_is_left_out_of_the_file():
+    inf, nan = float("inf"), float("nan")
+    rows = assembled.samples(
+        [
+            {
+                "time": _at(0),
+                "lat": 1.0,
+                "lon": 1.0,
+                "altitude": inf,
+                "distance": nan,
+                "speed": inf,
+                "temperature": nan,
+            },
+            {"time": _at(1), "lat": inf, "lon": 1.0, "cadence": inf},
+            {"time": _at(2), "lat": 1.0, "lon": 1.001},
+        ]
+    )
+    session = recording.Session(sport="running", start_time=_at(0), samples=rows)
+
+    text = _encoded(recording.Recording(format="fit", sessions=(session,)))
+
+    assert "nan" not in text.lower()
+    assert "inf" not in text.lower()

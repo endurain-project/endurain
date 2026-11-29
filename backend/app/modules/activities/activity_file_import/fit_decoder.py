@@ -1,19 +1,22 @@
 """The FIT decoder: one FIT file in, one :class:`recording.Recording` out, with no math.
 
-Records become one time-ordered sample table for the file. Each session message becomes a session that owns the
-half-open window from its start to the next session's start (the last one to the end of the file); records, laps
-and lengths go to the session whose window holds their time. Messages with no time of their own (split summaries,
-timeless sets and lengths) belong to the session message that follows them in the file, or to the last session when
-none follows. The frame-level readers the decoder needs sit at the top of the module.
+Records become one time-ordered sample table for the file. Each session message becomes a session whose records
+run from its start through its own end (start plus elapsed time, inclusive), cut short, exclusive, at the next
+session's start; a session with no elapsed time runs to the next start, the last one to the end of the file. Records
+written after a session's own end belong to no session. Laps, lengths and sets go to the session whose start is the
+latest one at or before their time. Messages with no time of their own (split summaries, timeless sets and lengths)
+belong to the session message that follows them in the file, or to the last session when none follows. The
+frame-level readers the decoder needs sit at the top of the module.
 """
 
 import bisect
-from collections.abc import Mapping
+import math
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import cache
 from types import MappingProxyType
-from typing import Any, TypedDict
+from typing import Any, BinaryIO, TypedDict
 
 import fitdecode
 
@@ -99,19 +102,6 @@ def get_exercise_catalogue() -> FitExerciseCatalogue:
         if f"{key}_exercise_name" in types
     }
     return FitExerciseCatalogue(MappingProxyType(categories), MappingProxyType(exercises))
-
-
-def parse_frame_workout(frame: fitdecode.FitDataMessage) -> str:
-    """Extract the workout name from a FIT workout frame.
-
-    Args:
-        frame: The decoded FIT data message.
-
-    Returns:
-        The workout name, or ``Workout`` when absent.
-    """
-    # Return the extracted name
-    return get_value_from_frame(frame, "wkt_name", activity_constants.DEFAULT_ACTIVITY_NAME)
 
 
 def parse_frame_set(frame: fitdecode.FitDataMessage) -> list[object]:
@@ -495,9 +485,9 @@ def _is_number(value: object) -> bool:
         value: The decoded field value.
 
     Returns:
-        True for an int or float that is not a bool.
+        True for a finite int or float that is not a bool; NaN and infinity are missing values.
     """
-    return isinstance(value, int | float) and not isinstance(value, bool)
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
 
 
 @dataclass(slots=True)
@@ -719,6 +709,8 @@ def _read_field_description(frame: fitdecode.FitDataMessage, content: _FitConten
     index = get_raw_value_from_frame(frame, "developer_data_index")
     number = get_raw_value_from_frame(frame, "field_definition_number")
     if channel is not None and index is not None and number is not None:
+        if (index, number) not in content.developer_channels:
+            content.limits.count_field_description()
         content.developer_channels[(index, number)] = channel
 
 
@@ -750,8 +742,10 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
     elif name == "lap":
         start_time = _as_time(get_value_from_frame(frame, "start_time"))
         if start_time is not None:
+            content.limits.count_lap()
             content.laps.append(_read_lap(frame, start_time))
     elif name == "length":
+        content.limits.count_length()
         length = _read_length(frame)
         if length.start_time is None:
             content.untimed_lengths.append({"after_sessions": len(content.sessions), "item": length})
@@ -768,6 +762,7 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
             }
         )
     elif name == "set":
+        content.limits.count_set()
         set_data = parse_frame_set(frame)
         if _as_time(set_data[4]) is None:
             content.untimed_sets.append({"after_sessions": len(content.sessions), "item": set_data})
@@ -975,6 +970,27 @@ def _build_sessions(
     return tuple(sessions)
 
 
+def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
+    """Read the frames of a FIT file.
+
+    Args:
+        source: The open file.
+
+    Yields:
+        Each frame, as ``fitdecode`` reads it.
+
+    Raises:
+        InvalidInputError: When the file is damaged.
+    """
+    try:
+        yield from fitdecode.FitReader(source)
+    except (fitdecode.FitError, TypeError, AssertionError) as err:
+        # fitdecode validates the file's structure with ``assert``, so a damaged header or chunk raises AssertionError
+        # rather than FitError; it raises TypeError for a field size its type cannot hold. The uploader's file is the
+        # problem either way, so a retry reaches the same verdict.
+        raise core_exceptions.InvalidInputError("Can't parse FIT file") from err
+
+
 def decode_fit(path: str) -> activity_file_import_recording.Recording:
     """Decode a FIT file into a recording, with no math.
 
@@ -985,31 +1001,30 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
         The recording; one session per FIT session message, in time order.
 
     Raises:
-        InvalidInputError: When the file is not a readable FIT file, holds records but no session, has a session with
-            no start time, or passes the sample or session limit.
+        InvalidInputError: When the file is not a readable FIT file, holds no session, has a session with no start
+            time, has two sessions that start together, or passes a file limit.
         ProcessingError: When the file cannot be read.
     """
     content = _FitContent()
     try:
         with open(path, "rb") as fit_file:
-            for frame in fitdecode.FitReader(fit_file):
+            for frame in _frames(fit_file):
                 if isinstance(frame, fitdecode.FitDataMessage):
                     _read_message(frame, content)
-    except (fitdecode.FitError, TypeError) as err:
-        # The uploader's file is the problem (fitdecode raises TypeError for a field size its type cannot hold), so a
-        # retry reaches the same verdict.
-        raise core_exceptions.InvalidInputError("Can't parse FIT file") from err
     except OSError as err:
         raise core_exceptions.ProcessingError("Can't read FIT file") from err
 
-    samples = content.samples.build()
-    if not content.sessions and len(samples):
+    if not content.sessions:
         raise core_exceptions.InvalidInputError("The FIT file has no session")
+    starts = [entry.start_time for entry in content.sessions]
+    if len(set(starts)) != len(starts):
+        raise core_exceptions.InvalidInputError("Two sessions of the FIT file start at the same time")
+    samples = content.samples.build()
     manufacturer = content.file_id.get("manufacturer")
     product = content.file_id.get("product")
     return activity_file_import_recording.Recording(
         format="fit",
-        sessions=_build_sessions(content, samples) if content.sessions else (),
+        sessions=_build_sessions(content, samples),
         name=content.name,
         manufacturer=None if manufacturer is None else str(manufacturer),
         product=None if product is None else str(product),

@@ -11,7 +11,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.recording as recording
 import modules.activities.activity_file_import.tcx_decoder as tcx_decoder
 import modules.activities.activity_file_import.tcx_encoder as tcx_encoder
-from tests.activities.activity_file_import import decoded
+from tests.activities.activity_file_import import assembled, decoded
 
 _T0 = datetime(2026, 6, 20, 8, 0, 0, tzinfo=UTC)
 _WITH_SAMPLES = sorted(
@@ -351,3 +351,28 @@ def test_the_description_is_each_activitys_notes(tmp_path: Path) -> None:
 
     assert text.count("<Notes>Hills &amp; &lt;wind&gt;</Notes>") == 2
     assert _round_trip(tmp_path, rec).description == "Hills & <wind>"
+
+
+def test_a_non_finite_value_is_left_out_of_the_file():
+    inf, nan = float("inf"), float("nan")
+    rows = assembled.samples(
+        [
+            {
+                "time": _at(0),
+                "lat": 1.0,
+                "lon": 1.0,
+                "altitude": inf,
+                "distance": nan,
+                "speed": inf,
+                "temperature": nan,
+            },
+            {"time": _at(1), "lat": inf, "lon": 1.0, "cadence": inf},
+            {"time": _at(2), "lat": 1.0, "lon": 1.001},
+        ]
+    )
+    session = recording.Session(sport="running", start_time=_at(0), samples=rows)
+
+    text = _encoded(recording.Recording(format="fit", sessions=(session,)))
+
+    assert "nan" not in text.lower()
+    assert "inf" not in text.lower()

@@ -7,6 +7,7 @@ and every value fits its schema's range. GPX holds positioned points only: a sam
 written, and GPX has no place for laps, cumulative distance or device totals. The encoder computes nothing.
 """
 
+from math import isfinite
 from typing import IO
 
 import core.exceptions as core_exceptions
@@ -36,15 +37,13 @@ def _extensions(samples: activity_file_import_recording.Samples, row: int) -> st
     """
     number = activity_file_import_xml_values.xml_number
     channels: list[str] = []
-    temperature = samples.temperature[row]
-    if temperature is not None:
+    if (temperature := activity_file_import_xml_values.finite(samples.temperature[row])) is not None:
         channels.append(f"<gpxtpx:atemp>{number(temperature)}</gpxtpx:atemp>")
     if (heart_rate := activity_file_import_xml_values.xml_heart_rate(samples.heart_rate[row])) is not None:
         channels.append(f"<gpxtpx:hr>{heart_rate}</gpxtpx:hr>")
     if (cadence := activity_file_import_xml_values.xml_cadence(samples.cadence[row])) is not None:
         channels.append(f"<gpxtpx:cad>{cadence}</gpxtpx:cad>")
-    speed = samples.speed[row]
-    if speed is not None:
+    if (speed := activity_file_import_xml_values.finite(samples.speed[row])) is not None:
         channels.append(f"<gpxtpx:speed>{number(speed)}</gpxtpx:speed>")
     parts: list[str] = []
     if channels:
@@ -71,8 +70,7 @@ def _trackpoint(samples: activity_file_import_recording.Samples, point: _Point) 
     number = activity_file_import_xml_values.xml_number
     row, lat, lon = point
     parts = [f'<trkpt lat="{number(lat)}" lon="{number(lon)}">']
-    altitude = samples.altitude[row]
-    if altitude is not None:
+    if (altitude := activity_file_import_xml_values.finite(samples.altitude[row])) is not None:
         parts.append(f"<ele>{number(altitude)}</ele>")
     parts.append(f"<time>{activity_file_import_xml_values.xml_time(samples.time[row])}</time>")
     parts.append(_extensions(samples, row))
@@ -87,12 +85,12 @@ def _points(samples: activity_file_import_recording.Samples) -> list[_Point]:
         samples: The session's samples.
 
     Returns:
-        Each positioned sample's row and position, in time order.
+        Each sample's row and position, in time order; a position that is not finite is no position.
     """
     return [
         (row, lat, lon)
         for row, (lat, lon) in enumerate(zip(samples.lat, samples.lon, strict=True))
-        if lat is not None and lon is not None
+        if lat is not None and lon is not None and isfinite(lat) and isfinite(lon)
     ]
 
 

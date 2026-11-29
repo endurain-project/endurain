@@ -1,6 +1,7 @@
 """Tests for the TCX decoder: what a recording holds for real device files and synthetic edge cases."""
 
 import re
+import tracemalloc
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -305,4 +306,93 @@ def test_file_limits_are_refused(
 ) -> None:
     monkeypatch.setattr(activity_file_import_recording, limit, value)
     with pytest.raises(core_exceptions.InvalidInputError, match="more than"):
+        _decode_text(tmp_path, document)
+
+
+_NS = 'xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"'
+_TRACKPOINT = "<Trackpoint><Time>2026-06-20T08:00:00Z</Time></Trackpoint>"
+
+
+def _peak_bytes(tmp_path: Path, document: str) -> int:
+    """Return the most memory decoding the document holds, the file written before the count starts."""
+    path = tmp_path / "peak.tcx"
+    path.write_text(document, encoding="utf-8")
+    tracemalloc.start()
+    try:
+        tcx_decoder.decode_tcx(str(path))
+    except core_exceptions.InvalidInputError:
+        pass
+    finally:
+        _, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+    return peak
+
+
+def test_a_course_track_does_not_accumulate_in_memory(tmp_path: Path) -> None:
+    course = f"<Courses><Course><Track>{_TRACKPOINT * 300_000}</Track></Course></Courses>"
+    document = _activity(_TRACKPOINT).replace("<Activities>", course + "<Activities>")
+
+    assert _peak_bytes(tmp_path, document) < 5_000_000
+
+
+def test_unknown_siblings_do_not_accumulate_in_memory(tmp_path: Path) -> None:
+    document = _activity(_TRACKPOINT, extra="<a/>" * 200_000)
+
+    assert _peak_bytes(tmp_path, document) < 5_000_000
+
+
+def test_junk_inside_a_trackpoint_does_not_accumulate_in_memory(tmp_path: Path) -> None:
+    point = f"<Trackpoint><Time>2026-06-20T08:00:00Z</Time>{'<a/>' * 200_000}</Trackpoint>"
+
+    assert _peak_bytes(tmp_path, _activity(point)) < 5_000_000
+
+
+@pytest.mark.parametrize(
+    "point",
+    [
+        "<Trackpoint><Time>2026-06-20T08:00:00Z</Time>"
+        f"<HeartRateBpm>{'<Value/>' * 500_000}</HeartRateBpm></Trackpoint>",
+        f"<Trackpoint><Time>2026-06-20T08:00:00Z</Time>{'<Cadence>1</Cadence>' * 500_000}</Trackpoint>",
+        f"<Trackpoint><Time>2026-06-20T08:00:00Z</Time><Extensions>{'<Watts/>' * 500_000}</Extensions></Trackpoint>",
+        f"<Trackpoint><Time>2026-06-20T08:00:00Z</Time><Extensions><x:TPX>{'<x:Speed/>' * 500_000}</x:TPX>"
+        "</Extensions></Trackpoint>",
+    ],
+    ids=["value", "cadence", "extensions", "tpx"],
+)
+def test_repeated_fields_inside_a_trackpoint_do_not_accumulate_in_memory(tmp_path: Path, point: str) -> None:
+    assert _peak_bytes(tmp_path, _activity(point)) < 5_000_000
+
+
+def test_repeated_fields_inside_a_lap_do_not_accumulate_in_memory(tmp_path: Path) -> None:
+    lap_body = f"<AverageHeartRateBpm>{'<Value/>' * 500_000}</AverageHeartRateBpm>{'<Calories>1</Calories>' * 500_000}"
+
+    assert _peak_bytes(tmp_path, _activity(_TRACKPOINT, lap_body=lap_body)) < 5_000_000
+
+
+def test_the_first_of_a_repeated_field_wins(tmp_path: Path) -> None:
+    point = (
+        "<Trackpoint><Time>2026-06-20T08:00:00Z</Time><Cadence>80</Cadence><Cadence>90</Cadence>"
+        "<HeartRateBpm><Value>120</Value><Value>130</Value></HeartRateBpm></Trackpoint>"
+    )
+
+    samples = _decode_text(tmp_path, _activity(point)).sessions[0].samples
+
+    assert samples.cadence[0] == 80
+    assert samples.heart_rate[0] == 120
+
+
+def test_nesting_past_the_depth_limit_is_refused_without_holding_it(tmp_path: Path) -> None:
+    document = _activity(_TRACKPOINT, extra="<a>" * 200_000 + "</a>" * 200_000)
+
+    with pytest.raises(core_exceptions.InvalidInputError, match="levels deep"):
+        _decode_text(tmp_path, document)
+    assert _peak_bytes(tmp_path, document) < 5_000_000
+
+
+def test_a_lap_past_the_lap_limit_is_refused(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(activity_file_import_recording, "MAX_LAPS_PER_FILE", 1)
+    lap = f'<Lap StartTime="2026-06-20T08:00:0{{i}}"><Track>{_TRACKPOINT}</Track></Lap>'
+    document = _activity(_TRACKPOINT).replace("</Activity>", lap.format(i=1) + lap.format(i=2) + "</Activity>")
+
+    with pytest.raises(core_exceptions.InvalidInputError, match="more than 1 laps"):
         _decode_text(tmp_path, document)

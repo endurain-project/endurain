@@ -12,6 +12,7 @@ computes nothing beyond a lap-less session's timer: its span less its pauses.
 import bisect
 from collections.abc import Iterator
 from datetime import timedelta
+from math import isfinite
 from typing import IO, Literal
 
 import modules.activities.activity.constants as activity_constants
@@ -113,14 +114,14 @@ def _trackpoint(samples: activity_file_import_recording.Samples, row: int, runni
     number = activity_file_import_xml_values.xml_number
     parts = [f"<Trackpoint><Time>{activity_file_import_xml_values.xml_time(samples.time[row])}</Time>"]
     lat, lon = samples.lat[row], samples.lon[row]
-    if lat is not None and lon is not None:
+    if lat is not None and lon is not None and isfinite(lat) and isfinite(lon):
         parts.append(
             f"<Position><LatitudeDegrees>{number(lat)}</LatitudeDegrees>"
             f"<LongitudeDegrees>{number(lon)}</LongitudeDegrees></Position>"
         )
-    if (altitude := samples.altitude[row]) is not None:
+    if (altitude := activity_file_import_xml_values.finite(samples.altitude[row])) is not None:
         parts.append(f"<AltitudeMeters>{number(altitude)}</AltitudeMeters>")
-    if (distance := samples.distance[row]) is not None:
+    if (distance := activity_file_import_xml_values.finite(samples.distance[row])) is not None:
         parts.append(f"<DistanceMeters>{number(distance)}</DistanceMeters>")
     if (heart_rate := activity_file_import_xml_values.xml_heart_rate(samples.heart_rate[row])) is not None:
         parts.append(f"<HeartRateBpm><Value>{heart_rate}</Value></HeartRateBpm>")
@@ -128,7 +129,7 @@ def _trackpoint(samples: activity_file_import_recording.Samples, row: int, runni
     if cadence is not None and not running:
         parts.append(f"<Cadence>{cadence}</Cadence>")
     extension: list[str] = []
-    if (speed := samples.speed[row]) is not None:
+    if (speed := activity_file_import_xml_values.finite(samples.speed[row])) is not None:
         extension.append(f"<ns3:Speed>{number(speed)}</ns3:Speed>")
     if cadence is not None and running:
         extension.append(f"<ns3:RunCadence>{cadence}</ns3:RunCadence>")
@@ -151,13 +152,14 @@ def _lap_totals(lap: activity_file_import_recording.Lap, running: bool) -> str:
         The elements before the lap's tracks.
     """
     number = activity_file_import_xml_values.xml_number
+    finite = activity_file_import_xml_values.finite
     timer = lap.total_timer_time if lap.total_timer_time is not None else lap.total_elapsed_time
     parts = [
-        f"<TotalTimeSeconds>{number(timer or 0.0)}</TotalTimeSeconds>",
-        f"<DistanceMeters>{number(lap.total_distance or 0.0)}</DistanceMeters>",
+        f"<TotalTimeSeconds>{number(finite(timer) or 0.0)}</TotalTimeSeconds>",
+        f"<DistanceMeters>{number(finite(lap.total_distance) or 0.0)}</DistanceMeters>",
     ]
-    if lap.max_speed is not None:
-        parts.append(f"<MaximumSpeed>{number(lap.max_speed)}</MaximumSpeed>")
+    if (max_speed := finite(lap.max_speed)) is not None:
+        parts.append(f"<MaximumSpeed>{number(max_speed)}</MaximumSpeed>")
     parts.append(f"<Calories>{activity_file_import_xml_values.xml_unsigned_short(lap.total_calories) or 0}</Calories>")
     if (avg_heart_rate := activity_file_import_xml_values.xml_heart_rate(lap.avg_heart_rate)) is not None:
         parts.append(f"<AverageHeartRateBpm><Value>{avg_heart_rate}</Value></AverageHeartRateBpm>")
@@ -182,8 +184,8 @@ def _lap_extension(lap: activity_file_import_recording.Lap, running: bool) -> st
         The ``Extensions`` element, or an empty string when the lap has nothing for it.
     """
     parts: list[str] = []
-    if lap.avg_speed is not None:
-        parts.append(f"<ns3:AvgSpeed>{activity_file_import_xml_values.xml_number(lap.avg_speed)}</ns3:AvgSpeed>")
+    if (avg_speed := activity_file_import_xml_values.finite(lap.avg_speed)) is not None:
+        parts.append(f"<ns3:AvgSpeed>{activity_file_import_xml_values.xml_number(avg_speed)}</ns3:AvgSpeed>")
     max_cadence = activity_file_import_xml_values.xml_cadence(lap.max_cadence)
     if max_cadence is not None and not running:
         parts.append(f"<ns3:MaxBikeCadence>{max_cadence}</ns3:MaxBikeCadence>")

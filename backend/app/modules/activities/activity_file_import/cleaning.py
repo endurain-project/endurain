@@ -5,12 +5,15 @@ distance, speeds, elevation) works from trustworthy samples. It is pure: a sessi
 
 The rules, applied in this order to each session's sample table:
 
-* Rows with the same time become one row; per channel the first value in file order that is not ``None`` wins, and the
-  position is taken as a pair, from the first row that has both coordinates.
-* A position of exactly (0, 0), "null island", is a GPS that has no fix: the row loses its position, not its other
-  channels.
 * A heart rate of 0 is a dropout of the strap, not a heart that stopped: the row loses it. Cadence 0 and power 0 are
   real (coasting, standing still) and stay.
+* A heart rate, cadence, power or temperature outside the range the file formats hold (and every encoder writes) is a
+  corrupt or crafted value, not a reading: the row loses it.
+* Rows with the same time become one row; per channel the first value in file order that is not ``None`` wins, so a
+  dropout or corrupt value never hides the real reading it shares a time with, and the position is taken as a pair,
+  from the first row that has both coordinates.
+* A position of exactly (0, 0), "null island", is a GPS that has no fix: the row loses its position, not its other
+  channels.
 * A speed above the sport's cap is not recorded speed: the device speed of that row is dropped, and so is a position
   that implies such a speed from the last kept position, which is how a one-sample GPS jump is removed while the track
   goes on from the point before it. The first position is only provisional: a watch's first fix can be where it last
@@ -24,12 +27,17 @@ from geopy.distance import great_circle
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.recording as activity_file_import_recording
+import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 
 #: The fastest speed in metres per second a sport bucket can plausibly record.
 _FOOT_MAX_SPEED = 12.0
 _BIKE_MAX_SPEED = 35.0
 _WATER_MAX_SPEED = 6.0
 _OTHER_MAX_SPEED = 50.0
+
+#: The temperature range in degrees Celsius a sensor can plausibly record, from polar winter to a car in the sun.
+_MIN_TEMPERATURE = -100.0
+_MAX_TEMPERATURE = 100.0
 
 _FOOT_SPORTS = ("run", "walk", "hike")
 _WATER_SPORTS = ("swim", "rowing", "kayaking", "stand_up_paddling", "surf", "windsurf", "sailing")
@@ -70,6 +78,20 @@ def _max_speed(sport: str | None) -> float:
     if is_water_sport(sport):
         return _WATER_MAX_SPEED
     return _OTHER_MAX_SPEED
+
+
+def _within[T: (int, float)](values: tuple[T | None, ...], low: float, high: float) -> list[T | None]:
+    """Drop the values outside a range.
+
+    Args:
+        values: One channel's column.
+        low: The lowest value kept.
+        high: The highest value kept.
+
+    Returns:
+        The column with every value outside ``low`` to ``high`` as ``None``; NaN is outside every range.
+    """
+    return [value if value is not None and low <= value <= high else None for value in values]
 
 
 def _first_known[T](values: list[T | None], rows: list[int]) -> T | None:
@@ -129,6 +151,30 @@ def _merge_duplicate_times(samples: activity_file_import_recording.Samples) -> a
     )
 
 
+def _drop_unreadings(samples: activity_file_import_recording.Samples) -> activity_file_import_recording.Samples:
+    """Drop the heart rates, cadences, powers and temperatures that are not readings.
+
+    Args:
+        samples: The table.
+
+    Returns:
+        The table with every value of those channels outside its range as ``None``, a heart rate of 0 included.
+    """
+    return dataclasses.replace(
+        samples,
+        heart_rate=tuple(
+            _within(
+                samples.heart_rate,
+                activity_file_import_xml_values.MIN_HEART_RATE,
+                activity_file_import_xml_values.MAX_HEART_RATE,
+            )
+        ),
+        cadence=tuple(_within(samples.cadence, 0, activity_file_import_xml_values.MAX_CADENCE)),
+        power=tuple(_within(samples.power, 0, activity_file_import_xml_values.MAX_UNSIGNED_SHORT)),
+        temperature=tuple(_within(samples.temperature, _MIN_TEMPERATURE, _MAX_TEMPERATURE)),
+    )
+
+
 def clean_session(session: activity_file_import_recording.Session) -> activity_file_import_recording.Session:
     """Return the session with its samples cleaned.
 
@@ -136,14 +182,13 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
         session: The decoded session.
 
     Returns:
-        The session with duplicate times merged, null-island positions, zero heart rates and speeds above the sport's
-        cap removed; everything else is as it was.
+        The session with heart rates, cadences, powers and temperatures outside their range and speeds above the
+        sport's cap removed, duplicate times merged and null-island positions cleared; everything else is as it was.
     """
-    samples = _merge_duplicate_times(session.samples)
+    samples = _merge_duplicate_times(_drop_unreadings(session.samples))
     cap = _max_speed(session.sport)
     lat = list(samples.lat)
     lon = list(samples.lon)
-    heart_rate = [None if value == 0 else value for value in samples.heart_rate]
     speed = [None if value is not None and value > cap else value for value in samples.speed]
 
     for row in range(len(samples)):
@@ -173,6 +218,9 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
         lat[row] = lon[row] = None
 
     cleaned = dataclasses.replace(
-        samples, lat=tuple(lat), lon=tuple(lon), heart_rate=tuple(heart_rate), speed=tuple(speed)
+        samples,
+        lat=tuple(lat),
+        lon=tuple(lon),
+        speed=tuple(speed),
     )
     return dataclasses.replace(session, samples=cleaned)

@@ -129,3 +129,24 @@ def test_values_outside_the_extension_schema_ranges_are_none():
         65_535,
         None,
     ]
+
+
+@pytest.mark.parametrize("text", ["0001-01-01T00:00:00+05:00", "9999-12-31T23:59:59-05:00"])
+def test_a_time_that_leaves_the_calendar_in_utc_is_none(text):
+    assert xml_values.utc_time(text) is None
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_a_non_finite_number_is_not_written(value):
+    with pytest.raises(ValueError, match="finite"):
+        xml_values.xml_number(value)
+
+
+@pytest.mark.parametrize("value", [None, float("nan"), float("inf")])
+def test_a_missing_or_non_finite_number_has_nothing_to_write(value):
+    assert xml_values.finite(value) is None
+
+
+def test_a_finite_number_is_kept_to_write():
+    assert xml_values.finite(2.5) == 2.5
+    assert xml_values.finite(0) == 0
