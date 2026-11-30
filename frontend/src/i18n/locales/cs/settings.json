@@ -1050,7 +1050,8 @@
       "modeRange": "Rozsah dat",
       "days": "Počet dní",
       "startDate": "Počáteční datum",
-      "endDate": "Koncové datum"
+      "endDate": "Koncové datum",
+      "rangeTooLong": "Vyberte rozsah nejvýše {count} den. | Vyberte rozsah nejvýše {count} dny. | Vyberte rozsah nejvýše {count} dní."
     },
     "strava": {
       "title": "Strava",

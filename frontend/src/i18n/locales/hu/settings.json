@@ -1050,7 +1050,8 @@
       "modeRange": "Dátumtartomány",
       "days": "Napok száma",
       "startDate": "Kezdő dátum",
-      "endDate": "Záró dátum"
+      "endDate": "Záró dátum",
+      "rangeTooLong": "Legfeljebb {count} napos időszakot válassz. | Legfeljebb {count} napos időszakot válassz."
     },
     "strava": {
       "title": "Strava",

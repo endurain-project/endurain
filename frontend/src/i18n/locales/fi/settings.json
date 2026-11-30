@@ -1050,7 +1050,8 @@
       "modeRange": "Aikaväli",
       "days": "Päivien määrä",
       "startDate": "Alkamispäivä",
-      "endDate": "Päättymispäivä"
+      "endDate": "Päättymispäivä",
+      "rangeTooLong": "Valitse enintään {count} päivän jakso. | Valitse enintään {count} päivän jakso."
     },
     "strava": {
       "title": "Strava",

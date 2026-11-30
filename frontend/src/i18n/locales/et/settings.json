@@ -1050,7 +1050,8 @@
       "modeRange": "Ajavahemik",
       "days": "Päevade arv",
       "startDate": "Alguskuupäev",
-      "endDate": "Lõppkuupäev"
+      "endDate": "Lõppkuupäev",
+      "rangeTooLong": "Vali vahemik kuni {count} päev. | Vali vahemik kuni {count} päeva."
     },
     "strava": {
       "title": "Strava",

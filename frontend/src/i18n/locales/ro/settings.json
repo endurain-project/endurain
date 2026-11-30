@@ -1050,7 +1050,8 @@
       "modeRange": "Interval de date",
       "days": "Număr de zile",
       "startDate": "Dată de început",
-      "endDate": "Dată de sfârșit"
+      "endDate": "Dată de sfârșit",
+      "rangeTooLong": "Alege un interval de cel mult {count} zi. | Alege un interval de cel mult {count} zile. | Alege un interval de cel mult {count} de zile."
     },
     "strava": {
       "title": "Strava",

@@ -1050,7 +1050,8 @@
       "modeRange": "Datumbereik",
       "days": "Aantal dagen",
       "startDate": "Begindatum",
-      "endDate": "Einddatum"
+      "endDate": "Einddatum",
+      "rangeTooLong": "Kies een periode van maximaal {count} dag. | Kies een periode van maximaal {count} dagen."
     },
     "strava": {
       "title": "Strava",

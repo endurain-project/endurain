@@ -1050,7 +1050,8 @@
       "modeRange": "Времеви диапазон",
       "days": "Брой дни",
       "startDate": "Начална дата",
-      "endDate": "Крайна дата"
+      "endDate": "Крайна дата",
+      "rangeTooLong": "Изберете период до {count} ден. | Изберете период до {count} дни."
     },
     "strava": {
       "title": "Strava",

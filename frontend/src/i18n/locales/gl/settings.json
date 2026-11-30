@@ -1050,7 +1050,8 @@
       "modeRange": "Intervalo de datas",
       "days": "Número de días",
       "startDate": "Data de inicio",
-      "endDate": "Data de fin"
+      "endDate": "Data de fin",
+      "rangeTooLong": "Escolle un intervalo de ata {count} día. | Escolle un intervalo de ata {count} días."
     },
     "strava": {
       "title": "Strava",

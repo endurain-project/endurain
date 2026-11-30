@@ -1050,7 +1050,8 @@
       "modeRange": "Datumsbereich",
       "days": "Anzahl der Tage",
       "startDate": "Startdatum",
-      "endDate": "Enddatum"
+      "endDate": "Enddatum",
+      "rangeTooLong": "Wähle einen Zeitraum von höchstens {count} Tag. | Wähle einen Zeitraum von höchstens {count} Tagen."
     },
     "strava": {
       "title": "Strava",

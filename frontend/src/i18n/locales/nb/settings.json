@@ -1050,7 +1050,8 @@
       "modeRange": "Datoområde",
       "days": "Antall dager",
       "startDate": "Startdato",
-      "endDate": "Sluttdato"
+      "endDate": "Sluttdato",
+      "rangeTooLong": "Velg en periode på opptil {count} dag. | Velg en periode på opptil {count} dager."
     },
     "strava": {
       "title": "Strava",

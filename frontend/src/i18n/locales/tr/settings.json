@@ -1050,7 +1050,8 @@
       "modeRange": "Tarih aralığı",
       "days": "Gün sayısı",
       "startDate": "Başlangıç tarihi",
-      "endDate": "Bitiş tarihi"
+      "endDate": "Bitiş tarihi",
+      "rangeTooLong": "En fazla {count} günlük bir aralık seçin. | En fazla {count} günlük bir aralık seçin."
     },
     "strava": {
       "title": "Strava",

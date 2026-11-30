@@ -1050,7 +1050,8 @@
       "modeRange": "Raspon datuma",
       "days": "Broj dana",
       "startDate": "Datum početka",
-      "endDate": "Datum završetka"
+      "endDate": "Datum završetka",
+      "rangeTooLong": "Odaberite raspon od najviše {count} dan. | Odaberite raspon od najviše {count} dana. | Odaberite raspon od najviše {count} dana."
     },
     "strava": {
       "title": "Strava",

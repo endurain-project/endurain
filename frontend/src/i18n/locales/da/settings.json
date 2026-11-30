@@ -1050,7 +1050,8 @@
       "modeRange": "Datointerval",
       "days": "Antal dage",
       "startDate": "Startdato",
-      "endDate": "Slutdato"
+      "endDate": "Slutdato",
+      "rangeTooLong": "Vælg en periode på højst {count} dag. | Vælg en periode på højst {count} dage."
     },
     "strava": {
       "title": "Strava",

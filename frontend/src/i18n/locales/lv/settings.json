@@ -1050,7 +1050,8 @@
       "modeRange": "Datumu diapazons",
       "days": "Dienu skaits",
       "startDate": "Sākuma datums",
-      "endDate": "Beigu datums"
+      "endDate": "Beigu datums",
+      "rangeTooLong": "Izvēlieties periodu līdz {count} dienām. | Izvēlieties periodu līdz {count} dienai. | Izvēlieties periodu līdz {count} dienām."
     },
     "strava": {
       "title": "Strava",

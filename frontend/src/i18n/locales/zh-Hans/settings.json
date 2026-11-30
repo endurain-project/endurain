@@ -1050,7 +1050,8 @@
       "modeRange": "日期范围",
       "days": "天数",
       "startDate": "开始日期",
-      "endDate": "结束日期"
+      "endDate": "结束日期",
+      "rangeTooLong": "请选择不超过 {count} 天的范围。"
     },
     "strava": {
       "title": "Strava",

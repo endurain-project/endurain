@@ -1050,7 +1050,8 @@
       "modeRange": "Datų intervalas",
       "days": "Dienų skaičius",
       "startDate": "Pradžios data",
-      "endDate": "Pabaigos data"
+      "endDate": "Pabaigos data",
+      "rangeTooLong": "Pasirinkite ne ilgesnį nei {count} dienos laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį. | Pasirinkite ne ilgesnį nei {count} dienų laikotarpį."
     },
     "strava": {
       "title": "Strava",
