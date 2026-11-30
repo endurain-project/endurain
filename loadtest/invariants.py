@@ -343,8 +343,8 @@ def check(
 
             # -- duplicates ------------------------------------------------------------------------------------------------
             cur.execute(
-                "SELECT user_id, kind, provider_id::text, count(*) FROM activity_sources WHERE provider_id IS NOT NULL "
-                "GROUP BY user_id, kind, provider_id, session_start HAVING count(*) > 1 "
+                "SELECT user_id, kind, external_id, count(*) FROM activity_sources WHERE external_id IS NOT NULL "
+                "GROUP BY user_id, kind, external_id, session_start HAVING count(*) > 1 "
                 "UNION ALL SELECT user_id, 'file', file_sha256, count(*) FROM activity_sources "
                 "WHERE file_sha256 IS NOT NULL GROUP BY user_id, file_sha256, session_start HAVING count(*) > 1 LIMIT 5"
             )

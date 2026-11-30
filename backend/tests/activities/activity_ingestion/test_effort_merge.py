@@ -75,6 +75,10 @@ def _kinds(db: Session, activity_id: uuid.UUID) -> list[tuple[str, int]]:
     return sorted((source.kind, source.precedence) for source in _row(db, activity_id).sources)
 
 
+def _channels(db: Session, activity_id: uuid.UUID) -> list[str | None]:
+    return sorted((source.channel for source in _row(db, activity_id).sources), key=str)
+
+
 def _values(db: Session, activity_id: uuid.UUID) -> dict[str, object]:
     row = _row(db, activity_id)
     return {column: getattr(row, column) for column in _DERIVED}
@@ -105,6 +109,23 @@ class TestTheSameFileTwice:
         assert _count(db) == 1
         assert len(_file_rows(db)) == 1
         assert len(created_events) == 1
+
+
+class TestTheChannelOfASource:
+    def test_an_upload_and_a_bulk_import_record_how_each_source_arrived(self, db, owner, tmp_path, storage):
+        [fit] = _import(db, owner.id, RUN, tmp_path, storage)
+        assert _channels(db, fit.id) == ["upload"]
+
+        _import(db, owner.id, _RUN_TCX, tmp_path, storage, source=ingestion_contracts.BulkImportSource())
+
+        assert _channels(db, fit.id) == ["bulk_import", "upload"], "an attached source carries its own channel"
+
+    def test_a_better_source_that_recomputes_the_activity_carries_its_own_channel(self, db, owner, tmp_path, storage):
+        [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage, source=ingestion_contracts.BulkImportSource())
+
+        _import(db, owner.id, RUN, tmp_path, storage)
+
+        assert _channels(db, tcx.id) == ["bulk_import", "upload"]
 
 
 class TestAWorseSourceArrivingLater:
@@ -236,7 +257,7 @@ class TestABetterSourceArrivingLater:
         strava = ingestion_service.ingest(
             make_parsed_activity(
                 owner.id,
-                source=activity_contracts.ImportSource(kind="strava", provider_activity_id=4242, precedence=0),
+                source=activity_contracts.ImportSource(kind="strava_sync", precedence=0),
                 start=expected_row.start_time,
                 end_time=expected_row.end_time,
                 activity_type=activity_constants.ActivityType.RUN.stored,
@@ -273,7 +294,7 @@ class TestABetterSourceArrivingLater:
         strava = ingestion_service.ingest(
             make_parsed_activity(
                 owner.id,
-                source=activity_contracts.ImportSource(kind="strava", provider_activity_id=4243, precedence=0),
+                source=activity_contracts.ImportSource(kind="strava_sync", precedence=0),
                 start=expected_row.start_time,
                 end_time=expected_row.end_time,
                 activity_type=activity_constants.ActivityType.RUN.stored,
@@ -297,7 +318,7 @@ class TestABetterSourceArrivingLater:
         ingestion_service.ingest(
             make_parsed_activity(
                 owner.id,
-                source=activity_contracts.ImportSource(kind="strava", provider_activity_id=4244, precedence=0),
+                source=activity_contracts.ImportSource(kind="strava_sync", precedence=0),
                 start=_row(db, tcx.id).start_time,
                 end_time=_row(db, tcx.id).end_time,
                 activity_type=activity_constants.ActivityType.RUN.stored,

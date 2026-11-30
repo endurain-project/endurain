@@ -34,7 +34,7 @@ def to_read_schema(
 ) -> activity_schema.ActivityRead:
     """Convert an ORM Activity to its API schema.
 
-    Does NOT mutate the ORM object.
+    Does NOT mutate the ORM object. The sources are read from the row's loaded collection, oldest first.
 
     Args:
         activity: The ORM Activity instance.
@@ -42,7 +42,12 @@ def to_read_schema(
     Returns:
         An Activity schema.
     """
-    return activity_schema.ActivityRead.model_validate(activity)
+    read = activity_schema.ActivityRead.model_validate(activity)
+    read.sources = [
+        activity_schema.ActivitySourceRead.model_validate(source)
+        for source in sorted(activity.sources, key=lambda source: (source.received_at, source.id))
+    ]
+    return read
 
 
 def apply_visibility_mask(
@@ -75,7 +80,7 @@ def apply_visibility_mask(
     schema.strava_activity_id = None
     schema.garminconnect_gear_id = None
     schema.strava_gear_id = None
-    schema.import_info = None
+    schema.sources = []
     if schema.hide_start_time:
         # One representation of the instant means one place to mask it. The import time
         # places the start within minutes, and so does the update time, which the server
@@ -236,7 +241,6 @@ def to_orm(
         legacy_strava_activity_id=activity.strava_activity_id,
         legacy_garminconnect_activity_id=activity.garminconnect_activity_id,
         garminconnect_gear_id=activity.garminconnect_gear_id,
-        import_info=activity.import_info,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
         hide_start_time=activity.hide_start_time,
         hide_location=activity.hide_location,

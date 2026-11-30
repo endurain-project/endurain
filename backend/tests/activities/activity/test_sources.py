@@ -165,25 +165,25 @@ class TestExactMatching:
 class TestProviderPrecheck:
     def test_a_provider_activity_is_stored_for_its_owner_whichever_recording_of_it(self, db, owner, other):
         activity = make_activity(db, owner.id)
-        make_source(db, activity, kind="garmin", provider_id=8, session_start=DEFAULT_START)
+        make_source(db, activity, kind="garmin", external_id="8", session_start=DEFAULT_START)
 
-        assert activity_integration.is_provider_activity_stored(owner.id, "garmin", 8, db) is True
-        assert activity_integration.is_provider_activity_stored(other.id, "garmin", 8, db) is False
-        assert activity_integration.is_provider_activity_stored(owner.id, "strava", 8, db) is False
-        assert activity_integration.is_provider_activity_stored(owner.id, "garmin", 9, db) is False
+        assert activity_integration.is_provider_activity_stored(owner.id, "garmin", "8", db) is True
+        assert activity_integration.is_provider_activity_stored(other.id, "garmin", "8", db) is False
+        assert activity_integration.is_provider_activity_stored(owner.id, "strava", "8", db) is False
+        assert activity_integration.is_provider_activity_stored(owner.id, "garmin", "9", db) is False
 
     def test_a_file_source_is_not_a_provider_activity(self, db, owner):
         activity = make_activity(db, owner.id)
         make_source(db, activity, kind="file", file_sha256=_SHA)
 
-        assert activity_integration.is_provider_activity_stored(owner.id, "garmin", 1, db) is False
+        assert activity_integration.is_provider_activity_stored(owner.id, "garmin", "1", db) is False
 
 
 class TestProviderIdsReadFromSources:
     def test_an_activity_reads_the_ids_of_its_strava_and_garmin_sources(self, db, owner):
         activity = make_activity(db, owner.id)
-        make_source(db, activity, kind="strava", provider_id=11, precedence=0)
-        make_source(db, activity, kind="garmin", provider_id=22)
+        make_source(db, activity, kind="strava", external_id="11", precedence=0)
+        make_source(db, activity, kind="garmin", external_id="22")
 
         read = activity_crud.get_activity_by_id(activity.id, db)
 
@@ -202,8 +202,8 @@ class TestProviderIdsReadFromSources:
 
     def test_the_best_source_of_a_kind_names_the_id(self, db, owner):
         activity = make_activity(db, owner.id)
-        make_source(db, activity, kind="garmin", provider_id=1, precedence=1)
-        make_source(db, activity, kind="garmin", provider_id=2, precedence=2)
+        make_source(db, activity, kind="garmin", external_id="1", precedence=1)
+        make_source(db, activity, kind="garmin", external_id="2", precedence=2)
 
         assert activity_crud.get_activity_by_id(activity.id, db).garminconnect_activity_id == 2
 
@@ -214,7 +214,7 @@ class TestProviderIdsReadFromSources:
 
     def test_a_viewer_never_reads_the_ids(self, db, owner):
         activity = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
-        make_source(db, activity, kind="garmin", provider_id=22)
+        make_source(db, activity, kind="garmin", external_id="22")
 
         read = activity_crud.get_activity_by_id_if_is_public(activity.id, db)
 
@@ -254,7 +254,7 @@ class TestLiveStravaData:
 
     def test_an_activity_with_a_garmin_source_and_a_strava_one_is_listed_for_others(self, db, owner):
         merged = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, garminconnect_activity_id=8)
-        make_source(db, merged, kind="strava", provider_id=42, precedence=0)
+        make_source(db, merged, kind="strava", external_id="42", precedence=0)
 
         assert self._listed(db, owner.id) == [merged.id]
 
@@ -297,11 +297,11 @@ class TestUnlinkingStrava:
 
         first = activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=2)
         assert first == 2
-        assert activity_source_crud.provider_source_exists(owner.id, "strava", 99, db) is True
+        assert activity_source_crud.provider_source_exists(owner.id, "strava", "99", db) is True
         second = activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=2)
 
         assert second == 1
-        assert activity_source_crud.provider_source_exists(owner.id, "strava", 99, db) is False
+        assert activity_source_crud.provider_source_exists(owner.id, "strava", "99", db) is False
         assert activity_crud.get_activity_by_id(merged.id, db) is not None
 
 
@@ -319,7 +319,7 @@ class TestAnActivityOfUnknownOrigin:
     ):
         mine = make_activity_at(db, owner.id, DEFAULT_START, visibility=_Visibility.PUBLIC, activity_type=_Run.stored)
         db.commit()
-        strava = activity_contracts.NewSource("strava", 777, None, None, activity_constants.SOURCE_PRECEDENCE_API)
+        strava = activity_contracts.NewSource("strava", "777", None, None, activity_constants.SOURCE_PRECEDENCE_API)
 
         assert ingestion_service.attach_if_same_effort(
             owner.id, strava, _Run.stored, DEFAULT_START, DEFAULT_START + timedelta(hours=1), db

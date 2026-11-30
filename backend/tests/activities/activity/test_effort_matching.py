@@ -295,7 +295,7 @@ class TestWhatAMatchDoes:
 
     def test_a_better_single_source_is_attached_to_a_multisport_activity_not_recomputed(self, db, owner):
         parent, _legs = make_multisport(db, owner.id, start=DEFAULT_START)
-        make_source(db, parent, kind="strava", provider_id=5, precedence=0)
+        make_source(db, parent, kind="strava", external_id="5", precedence=0)
 
         result = ingestion_service.ingest(
             _recording(owner.id, sport=_Type.RUN, source=_file("b" * 64, precedence=2)), db, allow_recompute=True

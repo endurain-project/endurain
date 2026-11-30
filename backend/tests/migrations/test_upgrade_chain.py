@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "8b4f2c6e1d93"
+_HEAD_REVISION = "a47c3e9b1f62"
 _REPROCESS_MIGRATION = {15: False}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
@@ -138,6 +138,11 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         for entry in differences
         if isinstance(entry, tuple) and entry[0] == "add_column"
     }
+    removed = {
+        (entry[0], entry[2], entry[3].name)
+        for entry in differences
+        if isinstance(entry, tuple) and entry[0] == "remove_column"
+    }
     foreign_keys = [entry[0] for entry in differences if isinstance(entry, tuple) and entry[0] == "add_fk"]
     columns = [
         (change[0], change[2], change[3], change[5], change[6])
@@ -156,7 +161,7 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activity_files_user_id"),
         ("add_index", "uq_activity_files_user_sha256_live"),
         ("add_index", "ix_activity_files_state_updated_at"),
-        ("add_index", "uq_activity_sources_provider"),
+        ("add_index", "uq_activity_sources_external"),
         ("add_index", "uq_activity_sources_file"),
         ("add_index", "ix_activity_sources_activity_id_kind"),
         ("add_index", "uq_activity_sources_unknown"),
@@ -177,6 +182,8 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
     }
+    # The baseline still holds the import record that v0.22 drops.
+    assert removed == {("remove_column", "activities", "import_info")}
     assert foreign_keys == ["add_fk", "add_fk"]
     assert columns == [
         (

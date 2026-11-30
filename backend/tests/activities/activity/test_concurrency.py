@@ -234,7 +234,7 @@ class TestStravaId:
 
         def parsed(user_id):
             return make_parsed_activity(
-                user_id, source=activity_contracts.ImportSource(kind="strava"), strava_activity_id=9_000_000_001
+                user_id, source=activity_contracts.ImportSource(kind="strava_sync"), strava_activity_id=9_000_000_001
             )
 
         with committed_sessions() as db:
@@ -249,7 +249,7 @@ class TestStravaId:
             owners = db.scalars(
                 sa.select(activity_models.ActivitySource.user_id).where(
                     activity_models.ActivitySource.kind == "strava",
-                    activity_models.ActivitySource.provider_id == 9_000_000_001,
+                    activity_models.ActivitySource.external_id == "9000000001",
                 )
             ).all()
         assert sorted(owners) == sorted([first_user.id, second_user.id])

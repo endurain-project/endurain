@@ -273,7 +273,7 @@ class TestDelete:
         parent, legs = make_multisport(db, owner.id)
         db.add(
             activity_models.ActivitySource(
-                activity_id=parent.id, user_id=owner.id, kind="strava", provider_id=7, precedence=0
+                activity_id=parent.id, user_id=owner.id, kind="strava", external_id="7", precedence=0
             )
         )
         db.flush()

@@ -61,7 +61,7 @@ def _stored(user_id):
     with core_database.SessionLocal() as db:
         return list(
             db.scalars(
-                select(activity_models.ActivitySource.provider_id).where(
+                select(activity_models.ActivitySource.external_id).where(
                     activity_models.ActivitySource.user_id == user_id, activity_models.ActivitySource.kind == "strava"
                 )
             )
@@ -77,7 +77,7 @@ def test_a_refresh_job_stores_the_activities_strava_returns_for_the_window(sign_
 
     _run(job)
 
-    assert _stored(user.id) == [1001]
+    assert _stored(user.id) == ["1001"]
     finished = sign_in(user).client.get(f"{_API}/jobs/{job['id']}")
     assert (finished.json()["status"], len(finished.json()["activity_ids"])) == ("succeeded", 1)
 

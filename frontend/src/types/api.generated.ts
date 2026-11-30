@@ -5239,6 +5239,9 @@ export interface components {
          * @description Schema representing a stored fitness activity — what the API returns.
          *
          *     :class:`ActivityBase` plus the server-owned fields.
+         *
+         *     Attributes:
+         *         sources: Where the activity's data came from, oldest first; the owner's only, empty for anyone else.
          */
         ActivityRead: {
             activity_type: components["schemas"]["ActivityType"];
@@ -5327,10 +5330,6 @@ export interface components {
              * Format: uuid
              */
             readonly id: string;
-            /** Import Info */
-            import_info?: {
-                [key: string]: unknown;
-            } | null;
             /**
              * Is Hidden
              * @default false
@@ -5379,6 +5378,11 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /**
+             * Sources
+             * @description Where the activity's data came from, oldest first; the owner's only, empty for anyone else
+             */
+            sources?: components["schemas"]["ActivitySourceRead"][];
             /** Start Time */
             start_time?: string | null;
             /** Strava Activity Id */
@@ -5569,6 +5573,42 @@ export interface components {
          */
         ActivitySortOrder: "asc" | "desc";
         /**
+         * ActivitySourceRead
+         * @description Where an activity's data came from, and how it arrived.
+         *
+         *     Attributes:
+         *         kind: What the source is: an imported ``file``, a ``garmin`` or ``strava`` activity, or ``unknown`` when
+         *             nothing says where the recording came from.
+         *         external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
+         *         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
+         *             ``garmin_sync``; null when it is not known.
+         *         received_at: When the source reached the activity.
+         */
+        ActivitySourceRead: {
+            /**
+             * Channel
+             * @description How the source reached the activity; null when it is not known
+             */
+            channel?: ("upload" | "bulk_import" | "strava_sync" | "garmin_sync") | null;
+            /**
+             * External Id
+             * @description The provider's activity id, for a Garmin or Strava source
+             */
+            external_id?: string | null;
+            /**
+             * Kind
+             * @description What the source is: an imported file, a Garmin or Strava activity, or unknown
+             * @enum {string}
+             */
+            kind: "file" | "garmin" | "strava" | "unknown";
+            /**
+             * Received At
+             * Format: date-time
+             * @description When the source reached the activity, a timezone-aware UTC instant
+             */
+            received_at: string;
+        };
+        /**
          * ActivitySportStats
          * @description Aggregated stats for a single sport over a timeframe.
          *
@@ -5639,7 +5679,7 @@ export interface components {
         };
         /**
          * ActivitySummaryRead
-         * @description A stored activity as the list responses return it: without ``private_notes`` and ``import_info``.
+         * @description A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
          *
          *     Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
          */

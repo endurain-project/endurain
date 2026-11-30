@@ -94,7 +94,7 @@ class TestWhoSeesWhat:
         [item] = activity_crud.get_user_activities(owner.id, db, user_is_owner=False)
 
         assert (item.city, item.country, item.timezone, item.average_hr) == (None, None, None, None)
-        assert (item.private_notes, item.strava_gear_id, item.import_info) == (None, None, None)
+        assert (item.private_notes, item.strava_gear_id, item.sources) == (None, None, [])
 
     def test_the_owner_reads_the_activity_whole(self, db, owner):
         make_activity(db, owner.id, private_notes="for me", city="Porto", average_hr=150, hide_location=True)

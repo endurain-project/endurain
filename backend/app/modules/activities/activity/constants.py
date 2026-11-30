@@ -106,6 +106,21 @@ SOURCE_KIND_STRAVA = "strava"
 SOURCE_KIND_UNKNOWN = "unknown"
 SOURCE_KINDS = (SOURCE_KIND_FILE, SOURCE_KIND_GARMIN, SOURCE_KIND_STRAVA, SOURCE_KIND_UNKNOWN)
 
+#: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava sync
+#: or a Garmin Connect sync. A channel says how the source arrived; the kind above says what identifies it, and a
+#: kind can arrive by several channels (a file by upload or by bulk import). It is ``None`` when it is not known: an
+#: activity restored from an archive that does not record it, or one stored before channels were recorded.
+SOURCE_CHANNEL_UPLOAD = "upload"
+SOURCE_CHANNEL_BULK_IMPORT = "bulk_import"
+SOURCE_CHANNEL_STRAVA_SYNC = "strava_sync"
+SOURCE_CHANNEL_GARMIN_SYNC = "garmin_sync"
+SOURCE_CHANNELS = (
+    SOURCE_CHANNEL_UPLOAD,
+    SOURCE_CHANNEL_BULK_IMPORT,
+    SOURCE_CHANNEL_STRAVA_SYNC,
+    SOURCE_CHANNEL_GARMIN_SYNC,
+)
+
 #: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
 #: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown
 #: source ranks with a device file, so an activity of unknown origin is never replaced.

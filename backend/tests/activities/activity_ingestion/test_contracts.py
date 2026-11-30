@@ -35,7 +35,7 @@ _GEAR_ID = uuid.uuid4()
 class TestSourceKinds:
     def test_each_source_names_its_provenance(self):
         assert sources.UploadSource().kind == "upload"
-        assert sources.GarminSource(activity_id=1).kind == "garmin"
+        assert sources.GarminSource(activity_id=1).kind == "garmin_sync"
         assert sources.BulkImportSource().kind == "bulk_import"
 
 
@@ -48,19 +48,9 @@ class TestGarminSource:
 
 
 class TestMetadataFor:
-    def test_no_metadata_without_an_initiated_time(self):
+    def test_a_plain_folder_import_has_no_metadata(self):
         assert sources.BulkImportSource().metadata_for("f.gpx") == {}
-
-    def test_records_only_the_import(self):
-        source = sources.BulkImportSource(import_initiated_time="2026-07-21T00:00:00")
-
-        assert source.metadata_for("f.gpx") == {
-            "import_dict": {
-                "imported": True,
-                "import_source": "Basic bulk import",
-                "import_ISO_time": "2026-07-21T00:00:00",
-            }
-        }
+        assert sources.BulkImportSource().metadata_for("f.gpx") == {}
 
 
 class TestShouldImport:
@@ -79,14 +69,12 @@ class TestApplyBulkImportMetadata:
                 "name": "Morning Ride",
                 "description": "Felt good",
                 "gear_id": str(_GEAR_ID),
-                "import_dict": {"import_ISO_time": "2026-07-21T00:00:00"},
             },
         )
 
         assert activity.name == "Morning Ride"
         assert activity.description == "Felt good"
         assert activity.gear_id == str(_GEAR_ID)
-        assert activity.import_info == {"import_ISO_time": "2026-07-21T00:00:00"}
 
     def test_a_multisport_activity_takes_the_manifests_name_and_description_but_never_its_gear(self):
         activity = _activity()

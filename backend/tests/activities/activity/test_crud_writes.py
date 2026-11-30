@@ -73,7 +73,7 @@ class TestCreate:
         created = activity_crud.create_activity(
             _core(owner.id, garminconnect_activity_id=23749427619),
             db,
-            source=activity_contracts.NewSource("garmin", 23749427619, None, None, 2),
+            source=activity_contracts.NewSource("garmin", "23749427619", None, None, 2),
         )
 
         stored = _stored(db, created.id)
@@ -125,7 +125,7 @@ class TestCreate:
         assert [first.is_hidden, second.is_hidden, third.is_hidden] == [False, False, False]
 
     def test_a_source_is_stored_with_the_activity_and_read_back_as_its_provider_id(self, db, owner):
-        source = activity_contracts.NewSource("strava", 1, None, None, 0)
+        source = activity_contracts.NewSource("strava", "1", None, None, 0)
 
         created = activity_crud.create_activity(_core(owner.id), db, source=source)
 
@@ -133,7 +133,7 @@ class TestCreate:
         assert activity_source_crud.get_activity_id_by_source(owner.id, source, db) == created.id
 
     def test_a_source_identity_is_found_for_its_owner_only(self, db, owner, other):
-        source = activity_contracts.NewSource("strava", 1, None, None, 0)
+        source = activity_contracts.NewSource("strava", "1", None, None, 0)
         activity_crud.create_activity(_core(owner.id), db, source=source)
 
         assert activity_source_crud.get_activity_id_by_source(other.id, source, db) is None

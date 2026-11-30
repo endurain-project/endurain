@@ -212,22 +212,24 @@ class ImportSource:
     """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
     Attributes:
-        kind: Origin of the activity (``"upload"`` / ``"bulk_import"`` / ``"garmin"`` / ``"strava"`` /
-            ``"reprocess"``), recorded for observability.
-        provider_activity_id: The external provider's activity id, when known.
+        kind: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, or ``"reprocess"`` for a file read
+            again. It is the channel the stored source records, and is logged.
         content_hash: SHA-256 of the parsed file's contents, set by the file ingestion path for sources that carry no
             provider id (upload, bulk import). The ingestion service turns it into the activity's file source, so
             importing the same file again is a no-op. ``None`` for provider syncs, which are identified by their id.
         precedence: How much the source's data is trusted, one of the ``SOURCE_PRECEDENCE_*`` constants.
         retained_file_id: Opaque id of the retained source file row the activity is stored with. The core writes it
             on the activity it creates and on no leg; ``None`` when the source retains no file.
+        linked_sources: Identities the importer knows the recording also has, which do not identify it, such as the
+            Strava activity id of a file from a Strava export. The core stores each on the top-level activity the
+            recording ends in, whatever the outcome; one the user already holds is left as it is.
     """
 
     kind: str
-    provider_activity_id: int | None = None
     content_hash: str | None = None
     precedence: int = activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
     retained_file_id: uuid.UUID | None = None
+    linked_sources: tuple[NewSource, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -236,18 +238,21 @@ class NewSource:
 
     Attributes:
         kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
-        provider_id: The provider's activity id; set for ``garmin`` and ``strava``.
+        external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256; set for ``file``.
         session_start: The start of the recording, whole seconds; ``None`` for a whole file (a multisport activity),
             for a Strava activity and for an unknown source.
         precedence: The source's precedence.
+        channel: How the source reached the activity, one of the ``SOURCE_CHANNEL_*`` constants; ``None`` when it is
+            not known.
     """
 
     kind: str
-    provider_id: int | None
+    external_id: str | None
     file_sha256: str | None
     session_start: datetime | None
     precedence: int
+    channel: str | None = None
 
 
 #: The source of an activity whose recording is unknown: it has no identity, so it matches nothing.
@@ -263,19 +268,21 @@ class SourceRead:
     Attributes:
         activity_id: The activity the source belongs to.
         kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
-        provider_id: The provider's activity id, for ``garmin`` and ``strava``.
+        external_id: The provider's activity id as text, for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording in whole seconds, or ``None``.
         precedence: The source's precedence.
+        channel: How the source reached the activity, or ``None`` when it is not known.
         received_at: When the source reached the activity.
     """
 
     activity_id: uuid.UUID
     kind: str
-    provider_id: int | None
+    external_id: str | None
     file_sha256: str | None
     session_start: datetime | None
     precedence: int
+    channel: str | None
     received_at: datetime
 
 
@@ -367,22 +374,24 @@ class SourceArchiveRecord(BaseModel):
     Attributes:
         activity_id: The id the activity had when the archive was written.
         kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
-        provider_id: The provider's activity id, for ``garmin`` and ``strava``.
+        external_id: The provider's activity id as text, for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording in whole seconds, or ``None``.
         precedence: The source's precedence.
+        channel: How the source reached the activity, or ``None`` when the archive does not say.
     """
 
     activity_id: uuid.UUID
     kind: Literal["file", "garmin", "strava", "unknown"]
-    provider_id: int | None = None
+    external_id: str | None = Field(default=None, min_length=1, max_length=64)
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
     precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)
+    channel: Literal["upload", "bulk_import", "strava_sync", "garmin_sync"] | None = None
 
     @model_validator(mode="after")
     def _one_identity(self) -> SourceArchiveRecord:
-        """Require exactly one of the provider id and the file hash, and neither for an unknown source.
+        """Require exactly one of the external id and the file hash, and neither for an unknown source.
 
         Returns:
             The record.
@@ -390,12 +399,12 @@ class SourceArchiveRecord(BaseModel):
         Raises:
             ValueError: When a known source has both or neither, or an unknown one has either.
         """
-        identities = (self.provider_id is not None) + (self.file_sha256 is not None)
+        identities = (self.external_id is not None) + (self.file_sha256 is not None)
         if self.kind == activity_constants.SOURCE_KIND_UNKNOWN:
             if identities:
-                raise ValueError("an unknown source has neither provider_id nor file_sha256")
+                raise ValueError("an unknown source has neither external_id nor file_sha256")
         elif identities != 1:
-            raise ValueError("a source has exactly one of provider_id and file_sha256")
+            raise ValueError("a source has exactly one of external_id and file_sha256")
         return self
 
 

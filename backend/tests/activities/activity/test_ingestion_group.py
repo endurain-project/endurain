@@ -134,9 +134,9 @@ class TestStoringAGroup:
         [top] = ingestion_service.ingest_group(parent, legs, db).activities
 
         whole, sessions = _whole_and_sessions(db)
-        assert (whole.activity_id, whole.kind, whole.provider_id, whole.session_start) == (top.id, "garmin", 77, None)
+        assert (whole.activity_id, whole.kind, whole.external_id, whole.session_start) == (top.id, "garmin", "77", None)
         assert len(sessions) == 3
-        assert {source.provider_id for source in sessions} == {77}
+        assert {source.external_id for source in sessions} == {"77"}
         assert top.garminconnect_activity_id == 77
 
     def test_the_legs_take_the_privacy_of_the_parent(self, db, owner):

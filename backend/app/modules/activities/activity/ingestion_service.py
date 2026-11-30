@@ -30,6 +30,18 @@ import modules.activities.contributors as activities_contributors
 logger = core_logger.get_logger(__name__)
 
 
+def _channel(source: activity_contracts.ImportSource | None) -> str | None:
+    """Name how a recording arrived.
+
+    Args:
+        source: The recording's provenance, or ``None``.
+
+    Returns:
+        The channel the provenance names, or ``None`` for a file read again and for a recording with no provenance.
+    """
+    return source.kind if source is not None and source.kind in activity_constants.SOURCE_CHANNELS else None
+
+
 def _identity(
     parsed: activity_contracts.ParsedActivity, *, whole_file: bool = False
 ) -> activity_contracts.NewSource | None:
@@ -60,27 +72,30 @@ def _identity(
     """
     activity = parsed.activity
     source = parsed.source
+    channel = _channel(source)
     start = core_timezone.to_utc_aware(activity.start_time)
     session_start = None if whole_file or start is None else activity_source_crud.floor_to_second(start)
     if activity.strava_activity_id is not None:
         return activity_contracts.NewSource(
             activity_constants.SOURCE_KIND_STRAVA,
-            activity.strava_activity_id,
+            str(activity.strava_activity_id),
             None,
             None,
             activity_constants.SOURCE_PRECEDENCE_API,
+            channel,
         )
     if activity.garminconnect_activity_id is not None:
         return activity_contracts.NewSource(
             activity_constants.SOURCE_KIND_GARMIN,
-            activity.garminconnect_activity_id,
+            str(activity.garminconnect_activity_id),
             None,
             session_start,
             activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE,
+            channel,
         )
     if source is not None and source.content_hash and (whole_file or session_start is not None):
         return activity_contracts.NewSource(
-            activity_constants.SOURCE_KIND_FILE, None, source.content_hash, session_start, source.precedence
+            activity_constants.SOURCE_KIND_FILE, None, source.content_hash, session_start, source.precedence, channel
         )
     return None
 
@@ -140,7 +155,7 @@ def _stage_activity(
         parsed: The parsed activity.
         component_work: The contributors and data from :func:`_component_work`.
         identity: The source stored with the activity, ``None`` for an activity with nothing to identify it, which is
-            stored with an unknown source.
+            stored with an unknown source that carries the channel it arrived by.
         db: Database session.
         parent: The stored multisport activity the new activity is a leg of. The leg takes the parent's privacy
             fields.
@@ -160,7 +175,9 @@ def _stage_activity(
     created_activity = activity_crud.create_activity(
         activity,
         db,
-        source=identity,
+        source=identity
+        if identity is not None
+        else dataclasses.replace(activity_contracts.UNKNOWN_SOURCE, channel=_channel(source)),
         parent_activity_id=parent.id if parent is not None else None,
         analysis_version=activities_computation.ANALYSIS_VERSION,
         file_id=source.retained_file_id if source is not None and parent is None else None,
@@ -485,6 +502,33 @@ def _settle_effort(
     return activity_contracts.IngestResult([attached], activity_contracts.IngestOutcome.ATTACHED, source=identity)
 
 
+def _stage_linked_sources(
+    parsed: activity_contracts.ParsedActivity, result: activity_contracts.IngestResult, db: Session
+) -> None:
+    """Stage the identities the importer knows the recording also has, on the activity it ended in.
+
+    Whatever the outcome, the sources go on the top-level activity: the stored one, the one matched or the group's
+    parent. A recording that ended in several stored activities (the legs of a group stored before groups existed) has
+    no one activity to name, so nothing is staged. An identity the user holds already is left where it is.
+
+    Args:
+        parsed: The recording; for a group, its parent.
+        result: What storing the recording did.
+        db: Database session; the caller commits.
+    """
+    linked = parsed.source.linked_sources if parsed.source is not None else ()
+    if not linked or len(result.activities) != 1:
+        return
+    activity = result.activities[0]
+    if activity.id is None or activity.user_id is None:
+        return
+    staged = False
+    for source in linked:
+        staged |= activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db)
+    if staged:
+        activity_crud.touch_activity(activity.id, db)
+
+
 def ingest(
     parsed: activity_contracts.ParsedActivity, db: Session, *, allow_recompute: bool = False
 ) -> activity_contracts.IngestResult:
@@ -500,6 +544,27 @@ def ingest(
        or, when it is a better record than any the activity holds and ``allow_recompute`` is set, nothing is
        staged and ``BETTER_SOURCE`` asks the caller to recompute.
     3. Otherwise the activity, its components and ``activity.created`` are staged: ``CREATED``.
+
+    Args:
+        parsed: The canonical parsed activity to store.
+        db: Database session.
+        allow_recompute: Whether the caller can recompute an activity from a better source.
+
+    Returns:
+        The outcome and the activity it concerns.
+
+    Raises:
+        ProcessingError: When the activity could not be created.
+    """
+    result = _ingest(parsed, db, allow_recompute=allow_recompute)
+    _stage_linked_sources(parsed, result, db)
+    return result
+
+
+def _ingest(
+    parsed: activity_contracts.ParsedActivity, db: Session, *, allow_recompute: bool
+) -> activity_contracts.IngestResult:
+    """Stage a parsed activity, or merge it into the effort of the owner's it records, without its linked sources.
 
     Args:
         parsed: The canonical parsed activity to store.
@@ -592,6 +657,32 @@ def ingest_group(
 
     Returns:
         The outcome and the activities the athlete sees: the stored parent, or the legs found stored on their own.
+
+    Raises:
+        ProcessingError: When an activity could not be created.
+    """
+    result = _ingest_group(parent, legs, db, allow_recompute=allow_recompute)
+    _stage_linked_sources(parent, result, db)
+    return result
+
+
+def _ingest_group(
+    parent: activity_contracts.ParsedActivity,
+    legs: list[activity_contracts.ParsedActivity],
+    db: Session,
+    *,
+    allow_recompute: bool,
+) -> activity_contracts.IngestResult:
+    """Stage a multisport activity with its legs, or merge it into the effort it records, without linked sources.
+
+    Args:
+        parent: The multisport activity.
+        legs: Its legs, in time order.
+        db: Database session.
+        allow_recompute: Whether the caller can recompute an activity from a better source.
+
+    Returns:
+        The outcome and the activities the athlete sees.
 
     Raises:
         ProcessingError: When an activity could not be created.

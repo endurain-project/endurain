@@ -12,8 +12,9 @@ ACTIVITY_FILES_FOLDER = "activity_files/"
 #: Archive folder holding each activity's media, keyed ``{activity_id}_{suffix}{ext}``.
 ACTIVITY_MEDIA_FOLDER = "activity_media/"
 
-#: Fields an archived activity carries that a read resolves for the viewer; they are dropped on import.
-ACTIVITY_READ_FIELDS = frozenset({"map_thumbnail_url", "media"})
+#: Fields an archived activity carries that a read resolves for the viewer, the ones the archive holds as their own
+#: component, and ``import_info``, which an archive of an older release carries; they are dropped on import.
+ACTIVITY_READ_FIELDS = frozenset({"map_thumbnail_url", "media", "sources", "import_info"})
 
 #: The field of an archived activity that names the multisport activity it is a leg of; the import remaps it.
 ACTIVITY_PARENT_FIELD = "parent_activity_id"
@@ -26,3 +27,7 @@ PROVIDER_ID_SOURCES = (
     ("strava", "strava_activity_id", 0),
     ("garmin", "garminconnect_activity_id", 2),
 )
+
+#: The field of an archived activity, written before sources existed, whose ``strava_activity_id`` names the Strava
+#: activity a Strava export import listed the file under.
+ACTIVITY_IMPORT_INFO_FIELD = "import_info"

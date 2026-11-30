@@ -66,13 +66,13 @@ class TestOwner:
         assert _ids(second) == [str(leg.id) for leg in legs[2:4]]
         assert second.json()["total"] == len(legs)
 
-    def test_a_row_is_a_summary_without_private_notes_or_import_info(self, me, group):
+    def test_a_row_is_a_summary_without_private_notes_or_sources(self, me, group):
         parent, _ = group
 
         item = me.client.get(f"{_URL}/{parent.id}/legs").json()["items"][0]
 
         assert "private_notes" not in item
-        assert "import_info" not in item
+        assert "sources" not in item
 
     def test_an_activity_without_legs_is_an_empty_page(self, me, make_committed_activity, owner):
         single = make_committed_activity(owner)

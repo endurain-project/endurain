@@ -388,7 +388,7 @@ def _with_thumbnail_urls(
 
 
 def _to_summaries(activities: list[activity_schema.ActivityRead]) -> list[activity_schema.ActivitySummaryRead]:
-    """Drop ``private_notes`` and ``import_info`` from activities headed for a list response.
+    """Drop ``private_notes`` and ``sources`` from activities headed for a list response.
 
     Args:
         activities: Masked activities with their thumbnail URL and media already set.
@@ -960,10 +960,11 @@ def export_sources(activity_ids: Collection[uuid.UUID], db: Session) -> list[act
             {
                 "activity_id": source.activity_id,
                 "kind": source.kind,
-                "provider_id": source.provider_id,
+                "external_id": source.external_id,
                 "file_sha256": source.file_sha256,
                 "session_start": source.session_start,
                 "precedence": source.precedence,
+                "channel": source.channel,
             }
         )
         for source in activity_source_crud.list_for_activities(list(activity_ids), db)
@@ -976,8 +977,8 @@ def stage_restored_sources(
     """Stage the archived sources of a restored activity, leaving out any identity the user already holds.
 
     The activity was restored with an unknown source. It keeps it when the archive carries one for it (the activity's
-    recording was unknown when a Strava activity was attached to it, say) or when no archived source could be stored;
-    any other stored source replaces it.
+    recording was unknown when a Strava activity was attached to it, say), with the channel the archive records, or
+    when no archived source could be stored; any other stored source replaces it.
 
     Args:
         records: The archived sources of the activity.
@@ -992,9 +993,15 @@ def stage_restored_sources(
     stored = 0
     for record in records:
         if record.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+            activity_source_crud.set_unknown_source_channel(activity.id, record.channel, db)
             continue
         source = activity_contracts.NewSource(
-            record.kind, record.provider_id, record.file_sha256, record.session_start, record.precedence
+            record.kind,
+            record.external_id,
+            record.file_sha256,
+            record.session_start,
+            record.precedence,
+            record.channel,
         )
         if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
             stored += 1

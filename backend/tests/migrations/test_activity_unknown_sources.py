@@ -50,13 +50,13 @@ def _insert_activity(
 
 
 def _insert_source(engine, user_id: uuid.UUID, activity_id: uuid.UUID, **values) -> None:
-    row = {"kind": "file", "provider_id": None, "file_sha256": None, "session_start": None, "precedence": 2}
+    row = {"kind": "file", "external_id": None, "file_sha256": None, "session_start": None, "precedence": 2}
     row.update(values)
     with engine.begin() as connection:
         connection.execute(
             sa.text(
-                "INSERT INTO activity_sources (id, activity_id, user_id, kind, provider_id, file_sha256, "
-                "session_start, precedence) VALUES (gen_random_uuid(), :activity_id, :user_id, :kind, :provider_id, "
+                "INSERT INTO activity_sources (id, activity_id, user_id, kind, external_id, file_sha256, "
+                "session_start, precedence) VALUES (gen_random_uuid(), :activity_id, :user_id, :kind, :external_id, "
                 ":file_sha256, :session_start, :precedence)"
             ),
             {"activity_id": activity_id, "user_id": user_id, **row},
@@ -68,14 +68,14 @@ def _sources(engine) -> dict[uuid.UUID, list[tuple]]:
     with engine.connect() as connection:
         rows = connection.execute(
             sa.text(
-                "SELECT activity_id, kind, provider_id, file_sha256, session_start, precedence, received_at "
+                "SELECT activity_id, kind, external_id, file_sha256, session_start, precedence, received_at "
                 "FROM activity_sources"
             )
         ).all()
     found: dict[uuid.UUID, list[tuple]] = {}
     for row in rows:
         found.setdefault(row.activity_id, []).append(
-            (row.kind, row.provider_id, row.file_sha256, row.session_start, row.precedence, row.received_at)
+            (row.kind, row.external_id, row.file_sha256, row.session_start, row.precedence, row.received_at)
         )
     return found
 
@@ -110,10 +110,10 @@ class TestTheUpgrade:
         with pytest.raises(sa.exc.IntegrityError):
             _insert_source(upgrade_db, user_id, second, kind="unknown")
         with pytest.raises(sa.exc.IntegrityError):
-            _insert_source(upgrade_db, user_id, third, kind="unknown", provider_id=1)
+            _insert_source(upgrade_db, user_id, third, kind="unknown", external_id="1")
         with pytest.raises(sa.exc.IntegrityError):
             _insert_source(upgrade_db, user_id, first, kind="garmin")
-        _insert_source(upgrade_db, user_id, first, kind="strava", provider_id=1, precedence=0)
+        _insert_source(upgrade_db, user_id, first, kind="strava", external_id="1", precedence=0)
 
 
 class TestTheDowngrade:
@@ -122,7 +122,7 @@ class TestTheDowngrade:
         user_id = _insert_user(upgrade_db)
         plain = _insert_activity(upgrade_db, user_id)
         recorded = _insert_activity(upgrade_db, user_id)
-        _insert_source(upgrade_db, user_id, recorded, kind="strava", provider_id=3, precedence=0)
+        _insert_source(upgrade_db, user_id, recorded, kind="strava", external_id="3", precedence=0)
         alembic_chain.upgrade(upgrade_db, _REVISION)
 
         alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)

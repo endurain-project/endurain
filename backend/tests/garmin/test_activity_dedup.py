@@ -58,7 +58,7 @@ def _garmin_activity(user_id: uuid.UUID, garmin_id: int, start: datetime = _STAR
             **{flag: False for flag in _PRIVACY_FLAGS},
         ),
         components={},
-        source=activity_contracts.ImportSource(kind="garmin"),
+        source=activity_contracts.ImportSource(kind="garmin_sync"),
     )
 
 
@@ -93,11 +93,11 @@ def test_concurrent_syncs_of_one_garmin_activity_store_it_once(committed_session
         sources = db.execute(
             select(
                 activity_models.ActivitySource.kind,
-                activity_models.ActivitySource.provider_id,
+                activity_models.ActivitySource.external_id,
                 activity_models.ActivitySource.session_start,
             )
         ).all()
-    assert [tuple(row) for row in sources] == [("garmin", 456, _START)]
+    assert [tuple(row) for row in sources] == [("garmin", "456", _START)]
 
 
 def test_the_activities_of_one_multi_activity_file_are_all_stored(committed_sessions, user_id):
@@ -133,7 +133,9 @@ def test_concurrent_window_syncs_of_one_user_store_each_activity_once(committed_
 
     assert not errors
     with committed_sessions() as db:
-        rows = db.scalars(
-            select(activity_models.ActivitySource.provider_id).where(activity_models.ActivitySource.kind == "garmin")
+        rows = db.execute(
+            select(activity_models.ActivitySource.external_id, activity_models.ActivitySource.channel).where(
+                activity_models.ActivitySource.kind == "garmin"
+            )
         ).all()
-    assert rows == [456]
+    assert [tuple(row) for row in rows] == [("456", "garmin_sync")]

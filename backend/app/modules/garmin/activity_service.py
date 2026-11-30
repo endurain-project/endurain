@@ -178,7 +178,7 @@ def _process_listed_activity(
 
     with core_database.SessionLocal() as db:
         already_stored = activity_ingestion_integration.is_provider_activity_stored(
-            user_id, activity_constants.SOURCE_KIND_GARMIN, int(activity_id), db
+            user_id, activity_constants.SOURCE_KIND_GARMIN, str(int(activity_id)), db
         )
     if already_stored:
         logger.debug(

@@ -137,8 +137,13 @@ class TestAStravaExportImport:
                 )
             ).all()
         assert (activity.name, activity.description, activity.gear_id) == ("Morning run", "From Strava", gear.id)
-        assert activity.strava_activity_id is None, "the id only goes in the import record"
-        assert activity.import_info["strava_activity_id"] == 987
+        assert activity.strava_activity_id == 987
+        assert sorted(
+            (source.kind, source.external_id, source.channel, source.precedence) for source in activity.sources
+        ) == [
+            ("file", None, "bulk_import", 1),
+            ("strava", "987", "bulk_import", 0),
+        ]
         assert len(media) == 1
 
     def _import_triathlon(self, sign_in, committed_sessions, row_date: str):
@@ -196,7 +201,9 @@ class TestAStravaExportImport:
         legs = [row for row in rows if row.parent_activity_id is not None]
         assert len(legs) == 3
         assert (parent.name, parent.description, parent.gear_id) == ("Race day", "From Strava", None)
-        assert parent.import_info["strava_activity_id"] == 1
+        assert parent.strava_activity_id == 1
+        assert [source.kind for source in parent.sources if source.kind == "strava"] == ["strava"]
+        assert not [source for leg in legs for source in leg.sources if source.kind == "strava"]
         assert [leg.name for leg in legs] == ["Run", "Run", "Run"]
         assert [medium.activity_id for medium in media] == [parent.id]
 
@@ -299,7 +306,6 @@ class TestGearNames:
         metadata = strava_bulk.build_metadata_dict(
             "a.fit",
             {"a.fit": _row(**{"Activity Gear": "Nike+Pegasus"})},
-            "2026-01-01T00:00:00",
             {"Nike Pegasus": [gear]},
         )
 
@@ -311,32 +317,34 @@ class TestGearNames:
         ids=["not-the-users", "user-without-gear", "no-gear"],
     )
     def test_gear_the_user_does_not_have_leaves_the_activity_without_gear(self, named, known):
-        metadata = strava_bulk.build_metadata_dict(
-            "a.fit", {"a.fit": _row(**{"Activity Gear": named})}, "2026-01-01T00:00:00", known
-        )
+        metadata = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity Gear": named})}, known)
 
         assert metadata["gear_id"] is None
 
 
 class TestMetadata:
-    def test_a_file_without_a_manifest_row_gets_the_plain_import_record(self):
-        metadata = strava_bulk.build_metadata_dict("b.gpx", {"a.fit": _row()}, "2026-01-01T00:00:00")
+    def test_a_file_without_a_manifest_row_gets_no_metadata_but_the_flag(self):
+        metadata = strava_bulk.build_metadata_dict("b.gpx", {"a.fit": _row()})
 
-        assert metadata["metadata_found_in_csv"] is False
-        assert metadata["import_dict"]["import_source"] == "Basic bulk import"
+        assert metadata == {"metadata_found_in_csv": False}
 
-    def test_the_strava_activity_id_goes_only_in_the_import_record_and_a_bad_one_is_ignored(self):
-        good = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": "42"})}, "t")
-        bad = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": "forty-two"})}, "t")
+    def test_the_strava_activity_id_is_metadata_as_text_and_a_bad_one_is_ignored(self):
+        good = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": "42"})})
+        padded = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": " 007 "})})
+        bad = [
+            strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": value})})
+            for value in ("forty-two", "-5", "4.2", "٤٢")
+        ]
+        empty = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": ""})})
 
-        assert good["import_dict"]["strava_activity_id"] == 42
-        assert "strava_activity_id" not in bad["import_dict"]
-        assert "strava_activity_id" not in good
+        assert good["strava_activity_id"] == "42"
+        assert padded["strava_activity_id"] == "7"
+        assert all("strava_activity_id" not in metadata for metadata in [*bad, empty])
+        assert "import_dict" not in good
 
     def test_the_source_builds_the_metadata_from_its_manifest_and_applies_it_to_the_activity(self):
         gear = uuid.uuid4()
         source = strava_bulk.StravaBulkImportSource(
-            import_initiated_time="2026-07-21T00:00:00",
             strava_activities={"f.fit": _row(**{"Activity Name": "Morning Ride", "Activity Gear": "Bike"})},
             gear_nickname_to_id={"Bike": [gear]},
         )
@@ -353,13 +361,10 @@ class TestMetadata:
 
         assert (activity.name, activity.gear_id) == ("Morning Ride", gear)
 
-    def test_nothing_is_built_without_an_initiated_time(self):
-        assert strava_bulk.StravaBulkImportSource(strava_activities={"f.fit": _row()}).metadata_for("f.fit") == {}
+    def test_a_source_without_a_manifest_has_no_metadata(self):
+        source = strava_bulk.StravaBulkImportSource()
 
-    def test_a_source_without_a_manifest_falls_back_to_the_plain_import_record(self):
-        source = strava_bulk.StravaBulkImportSource(import_initiated_time="2026-07-21T00:00:00")
-
-        assert source.metadata_for("f.gpx")["import_dict"]["import_source"] == "Basic bulk import"
+        assert source.metadata_for("f.gpx") == {}
 
 
 class TestMultiActivityFiles:
@@ -376,9 +381,7 @@ class TestMultiActivityFiles:
         )
 
     def _source(self, **fields):
-        return strava_bulk.StravaBulkImportSource(
-            import_initiated_time="2026-01-01T00:00:00", strava_activities={"a.fit": _row(**fields)}
-        )
+        return strava_bulk.StravaBulkImportSource(strava_activities={"a.fit": _row(**fields)})
 
     def _metadata(self, source):
         return source.metadata_for("a.fit")
@@ -548,18 +551,18 @@ class TestBuildSource:
             db.commit()
         members = {"activities.csv": _csv(_row(Filename="activities/1.fit"))}
 
-        source = strava_bulk._build_source(user.id, "2026-10-15T00:00:00", members.get)
+        source = strava_bulk._build_source(user.id, members.get)
 
         assert list(source.strava_activities) == ["1.fit"]
         assert list(source.gear_nickname_to_id) == ["Bike"]
-        assert (source.user_id, source.import_initiated_time) == (user.id, "2026-10-15T00:00:00")
+        assert source.user_id == user.id
 
     def test_an_archive_without_a_manifest_is_not_a_strava_export(self):
         with pytest.raises(core_exceptions.InvalidInputError):
-            strava_bulk._build_source(uuid.uuid4(), "t", {}.get)
+            strava_bulk._build_source(uuid.uuid4(), {}.get)
 
     def test_an_unreadable_manifest_is_refused(self):
         with pytest.raises(core_exceptions.InvalidInputError):
             strava_bulk._build_source(
-                uuid.uuid4(), "t", {"activities.csv": b"Activity ID,Filename\n1,activities/1.fit\n"}.get
+                uuid.uuid4(), {"activities.csv": b"Activity ID,Filename\n1,activities/1.fit\n"}.get
             )

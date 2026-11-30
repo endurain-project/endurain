@@ -119,7 +119,13 @@ class TestASyncedWindow:
         assert (activity.name, activity.distance, activity.strava_activity_id) == ("Lunch run", 10000, 1001)
         assert activity.dedup_key is None, "the legacy key is no longer written"
         (source,) = activity.sources
-        assert (source.kind, source.provider_id, source.session_start, source.precedence) == ("strava", 1001, None, 0)
+        assert (source.kind, source.external_id, source.session_start, source.precedence, source.channel) == (
+            "strava",
+            "1001",
+            None,
+            0,
+            "strava_sync",
+        )
         assert activity.activity_type == activity_constants.ActivityType.RUN.stored
         assert (activity.average_hr, activity.max_hr, activity.calories) == (145, 175, 500)
         assert activity.elevation_gain == 50, "Strava's own total wins over the one computed from the stream"
@@ -1004,7 +1010,10 @@ class TestAnEffortTheUserAlreadyHas:
         assert [call.path for call in strava.calls] == ["/athlete/activities"]
         (activity,) = _stored(user.id)
         assert (activity.id, activity.name, activity.strava_activity_id) == (recorded.id, "From my watch", 1001)
-        assert sorted((source.kind, source.precedence) for source in activity.sources) == [("file", 2), ("strava", 0)]
+        assert sorted((source.kind, source.precedence, source.channel) for source in activity.sources) == [
+            ("file", 2, None),
+            ("strava", 0, "strava_sync"),
+        ]
         assert activity.version == 1, "a source is not an edit"
 
     def test_the_next_sync_asks_nothing_more_of_it(self, db, strava, rate_limits):

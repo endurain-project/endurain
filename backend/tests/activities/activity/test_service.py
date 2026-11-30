@@ -191,7 +191,7 @@ class TestPages:
 
         assert (page.total, len(page.items), page.page, page.next) == (4, 2, 1, 2)
         assert not hasattr(page.items[0], "private_notes")
-        assert not hasattr(page.items[0], "import_info")
+        assert not hasattr(page.items[0], "sources")
 
     def test_the_owner_gets_a_thumbnail_url_and_the_photos_of_their_own_activities_only(self, db, owner, viewer):
         mine = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)

@@ -191,7 +191,12 @@ class TestAdoptingALegacyFile:
         source = db.scalars(
             select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == activity_id)
         ).one()
-        assert (source.kind, source.file_sha256, source.precedence) == ("file", _sha(_RUN_BYTES), 2)
+        assert (source.kind, source.file_sha256, source.precedence, source.channel) == (
+            "file",
+            _sha(_RUN_BYTES),
+            2,
+            None,
+        )
 
     def test_a_leg_whose_file_is_a_copy_of_its_parents_takes_none_and_the_copy_goes(self, db, owner, storage):
         parent = make_activity(db, owner.id)

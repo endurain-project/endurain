@@ -51,6 +51,7 @@ class TestForASignedInViewer:
         detail = detail_service.get_activity_detail(activity.id, owner.id, db)
 
         assert detail.activity.id == activity.id
+        assert [source.kind for source in detail.activity.sources] == ["unknown"]
         assert len(detail.activity.media) == 1
         assert (detail.laps.total, detail.sets.total, detail.workout_steps.total) == (1, 1, 1)
         assert detail.owner is not None and detail.owner.id == owner.id
@@ -64,6 +65,7 @@ class TestForASignedInViewer:
 
         assert detail.activity.private_notes is None
         assert detail.activity.media == []
+        assert detail.activity.sources == []
         assert detail.owner.id == owner.id
         assert detail.laps.total == 1
 

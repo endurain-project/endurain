@@ -159,20 +159,46 @@ class TestReimport:
     @pytest.mark.parametrize(
         ("fields", "source", "expected"),
         [
-            ({"strava_activity_id": 7, "garminconnect_activity_id": 8}, None, ("strava", 7, None, None, 0)),
-            ({"garminconnect_activity_id": 8}, None, ("garmin", 8, None, DEFAULT_START.replace(microsecond=0), 2)),
+            ({"strava_activity_id": 7, "garminconnect_activity_id": 8}, None, ("strava", "7", None, None, 0, None)),
+            (
+                {"garminconnect_activity_id": 8},
+                None,
+                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, None),
+            ),
             (
                 {},
                 activity_contracts.ImportSource(kind="upload", content_hash="abc", precedence=1),
-                ("file", None, "abc", DEFAULT_START.replace(microsecond=0), 1),
+                ("file", None, "abc", DEFAULT_START.replace(microsecond=0), 1, "upload"),
             ),
             (
                 {"strava_activity_id": 7},
                 activity_contracts.ImportSource(kind="upload", content_hash="abc"),
-                ("strava", 7, None, None, 0),
+                ("strava", "7", None, None, 0, "upload"),
             ),
-            ({}, activity_contracts.ImportSource(kind="upload"), ("unknown", None, None, None, 2)),
-            ({}, None, ("unknown", None, None, None, 2)),
+            (
+                {},
+                activity_contracts.ImportSource(kind="bulk_import", content_hash="abc"),
+                ("file", None, "abc", DEFAULT_START.replace(microsecond=0), 2, "bulk_import"),
+            ),
+            (
+                {"strava_activity_id": 7},
+                activity_contracts.ImportSource(kind="strava_sync", precedence=0),
+                ("strava", "7", None, None, 0, "strava_sync"),
+            ),
+            (
+                {"garminconnect_activity_id": 8},
+                activity_contracts.ImportSource(kind="garmin_sync"),
+                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
+            ),
+            (
+                {"garminconnect_activity_id": 8},
+                activity_contracts.ImportSource(kind="reprocess"),
+                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, None),
+            ),
+            ({}, activity_contracts.ImportSource(kind="upload"), ("unknown", None, None, None, 2, "upload")),
+            ({}, activity_contracts.ImportSource(kind="bulk_import"), ("unknown", None, None, None, 2, "bulk_import")),
+            ({}, activity_contracts.ImportSource(kind="reprocess"), ("unknown", None, None, None, 2, None)),
+            ({}, None, ("unknown", None, None, None, 2, None)),
         ],
     )
     def test_the_stored_source_is_the_provider_id_then_the_file_hash_with_the_start(self, db, fields, source, expected):
@@ -183,8 +209,31 @@ class TestReimport:
         rows = db.scalars(
             select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == stored.id)
         ).all()
-        found = [(r.kind, r.provider_id, r.file_sha256, r.session_start, r.precedence) for r in rows]
+        found = [(r.kind, r.external_id, r.file_sha256, r.session_start, r.precedence, r.channel) for r in rows]
         assert found == [expected]
+
+    def test_the_same_provider_id_stored_twice_is_a_no_op(self, db):
+        owner = make_user(db)
+        strava = activity_contracts.ImportSource(kind="strava_sync", precedence=0)
+        garmin = activity_contracts.ImportSource(kind="garmin_sync")
+
+        def store():
+            return [
+                ingestion_service.store_parsed_activity(
+                    make_parsed_activity(owner.id, source=strava, strava_activity_id=5_000_000_000_000), db
+                ),
+                ingestion_service.store_parsed_activity(
+                    make_parsed_activity(owner.id, source=garmin, garminconnect_activity_id=9), db
+                ),
+            ]
+
+        first = store()
+        again = store()
+
+        assert [a.id for a in again] == [a.id for a in first]
+        assert first[0].strava_activity_id == 5_000_000_000_000
+        assert first[1].garminconnect_activity_id == 9
+        assert _count(db, activity_models.ActivitySource) == 2
 
     def test_activities_of_one_garmin_file_stay_distinct_by_their_start(self, db):
         owner = make_user(db)
@@ -226,7 +275,7 @@ class TestIntegrityFailures:
         source = ingestion_service._identity(activity_contracts.ParsedActivity(activity=activity, components={}))
 
         assert source is not None
-        assert (source.kind, source.provider_id, source.session_start) == ("garmin", 8, None)
+        assert (source.kind, source.external_id, source.session_start) == ("garmin", "8", None)
 
 
 class TestAnalysisVersionStamp:
@@ -235,8 +284,8 @@ class TestAnalysisVersionStamp:
         [
             activity_contracts.ImportSource(kind="upload", content_hash="abc"),
             activity_contracts.ImportSource(kind="bulk_import", content_hash="abd"),
-            activity_contracts.ImportSource(kind="garmin", provider_activity_id=7),
-            activity_contracts.ImportSource(kind="strava", provider_activity_id=8),
+            activity_contracts.ImportSource(kind="garmin_sync"),
+            activity_contracts.ImportSource(kind="strava_sync"),
         ],
         ids=lambda source: source.kind,
     )

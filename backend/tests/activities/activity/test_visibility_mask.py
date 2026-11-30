@@ -96,15 +96,15 @@ class TestWhatIsNeverSharedWithAReader:
             strava_gear_id="s1",
             garminconnect_gear_id="g1",
             garminconnect_activity_id=5,
-            import_info={"file": "x.fit"},
         )
 
         read = _read(db, activity, reader.id)
         own = _read(db, activity, owner.id)
 
         assert (read.private_notes, read.strava_gear_id, read.garminconnect_gear_id) == (None, None, None)
-        assert (read.garminconnect_activity_id, read.import_info) == (None, None)
-        assert (own.private_notes, own.garminconnect_activity_id, own.import_info) == ("mine", 5, {"file": "x.fit"})
+        assert (read.garminconnect_activity_id, read.sources) == (None, [])
+        assert (own.private_notes, own.garminconnect_activity_id) == ("mine", 5)
+        assert [source.kind for source in own.sources] == ["garmin"]
 
     def test_a_hidden_gear_and_a_hidden_map_are_cleared_for_a_reader(self, db, owner, reader):
         gear = make_gear(db, owner.id)

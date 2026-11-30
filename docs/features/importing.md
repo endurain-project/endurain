@@ -21,6 +21,7 @@ Endurain checks every imported activity, whatever the source (upload, bulk impor
 - **The same file or the same provider activity:** one you already have is recognised and nothing new is created. A file is recognised by its content plus the activity's start time, and a Garmin Connect or Strava activity by its id. Re-running a bulk import, or uploading the same file twice, does not create duplicates. A multi-activity `.fit` file is handled per activity.
 - **The same effort from another device or provider:** when what you import overlaps an activity you already have, and the sports are compatible, it is the same effort recorded twice, and Endurain adds it to that activity instead of storing a second one. The recordings must overlap by at least 80% of the shorter one, and a multisport activity matches any sport. You get one activity, and no notification about a duplicate. An activity you hid (as v0.21 hid duplicates) is matched only when no visible one is.
 - **A multisport file of activities you already have:** when you import a multisport file (a triathlon) and you already have some of its legs as activities of their own, such as the ride from Strava, you get the multisport activity with all its legs, and each activity you had becomes its leg: it keeps its id, your edits, photos, comments and gear, and the multisport activity and every leg take the most private of its privacy and your defaults, so nothing becomes more visible. The file's leg replaces the activity's data when it is the better source, as above. An activity at the same time that no leg matches (a different sport) stays as it was, and the file is stored as a multisport activity of its own.
+- **Each source records how it arrived.** An activity keeps a record of every source that reached it: the file, Garmin Connect activity or Strava activity, and whether it came by upload, bulk import, Garmin Connect sync or Strava sync. An activity restored from a profile archive or stored before v0.22 may not know how a source arrived.
 - **The best source supplies the data.** A file from a device (`.fit`, or a Garmin Connect sync) ranks above a `.tcx` or `.gpx` file, which ranks above Strava. A better source that arrives later recomputes the activity's values (distance, heart rate, laps, streams and the rest) from it; a worse or equal one is only attached, and the activity keeps its data. Your edits stay either way: name, description, privacy, gear and the rest.
 - **A Strava activity upgraded by a file** also takes the file's name and description, replacing the Strava text and any edit you made to it, so that nothing imported from Strava stays on an activity other people may see. An activity that a file already recorded keeps its own text.
 - **Two real recordings can merge.** Two genuinely different recordings that overlap by 80% or more, such as a warm-up and the race it led into, are taken for one effort and merge. This is rare; it is the price of not storing every effort twice.
@@ -120,14 +121,6 @@ Activity uploads use server-generated filenames and `UploadKind.ACTIVITY` or `Up
 
 ### Bulk import
 
-When items are imported either through a bulk import or Strava bulk import, the dictionary "import_info" is created for the activity to record information on the import.
+Each activity records where its data came from as sources: an imported file, a Garmin Connect or Strava activity, or an unknown origin. A source says how it arrived (`upload`, `bulk_import`, `strava_sync` or `garmin_sync`) and when. A file from a bulk import has a source that arrived by `bulk_import`.
 
-The import_info dictionary should include at least the following fields:
-* imported (boolean)
-* import_source (str) - e.g., "Strava bulk import" or "Basic bulk import"
-* strava_activity_id (int) - holds Strava's internal activity ID for Strava activities when imported from a bulk Strava import
-* import_ISO_time (str) - an ISO formatted string holding the time of import.  This will be the time the entire import was triggered, and should be the same for all files of a single bulk import.
-
-If this dictionary exists for an activity, then the file was imported with one of those two functions.  Checking the "imported" field of the import_info dict can double-check this.
-
-These fields allow determination of when files were imported (to facilitate future creation of the ability to roll back an import), and also allow separation of imported Strava activities from Strava activities added via linking with Strava as a service.
+A Strava export import also keeps the Strava activity id the export lists the file under, as a Strava source of the activity beside its file source. The activity is not linked to Strava as a service: the file keeps it yours, and unlinking Strava keeps it. Its Strava id lets you open it on Strava, and a later Strava sync recognises the activity by that id and does not store it again.

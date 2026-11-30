@@ -115,17 +115,19 @@ def _get_activities_batch(
         db: Database session.
 
     Returns:
-        List of activity objects for the batch.
+        List of activity objects for the batch, without their sources.
     """
     # Convert offset to page number (1-based indexing)
     page_number = (offset // limit) + 1
 
-    return activity_integration.list_user_activities_page(
+    activities = activity_integration.list_user_activities_page(
         user_id,
         db,
         page_number=page_number,
         num_records=limit,
     )
+    # The sources have an archive entry of their own.
+    return [activity.model_copy(update={"sources": []}) for activity in activities]
 
 
 def _write_activity_components(

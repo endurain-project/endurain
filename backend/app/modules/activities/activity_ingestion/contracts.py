@@ -51,23 +51,6 @@ FetchWindow = Callable[
 LinkedUserIds = Callable[[uuid.UUID | None, int], list[uuid.UUID]]
 
 
-def build_import_record(import_initiated_time: str, source_label: str = "Basic bulk import") -> dict[str, Any]:
-    """Build the ``import_info`` record stamped on every bulk-imported activity.
-
-    Args:
-        import_initiated_time: ISO timestamp of when the import run started.
-        source_label: Human-readable origin recorded on the activity.
-
-    Returns:
-        The import record.
-    """
-    return {
-        "imported": True,
-        "import_source": source_label,
-        "import_ISO_time": import_initiated_time,
-    }
-
-
 def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
     activity_metadata: dict[str, Any],
@@ -92,8 +75,6 @@ def apply_bulk_import_metadata(
     # A multisport activity has no gear of its own; its legs carry it.
     if activity_metadata.get("gear_id") and activity.activity_type is not activity_constants.ActivityType.MULTISPORT:
         activity.gear_id = activity_metadata["gear_id"]
-    if activity_metadata.get("import_dict"):
-        activity.import_info = activity_metadata["import_dict"]
 
 
 @dataclass(frozen=True)
@@ -103,7 +84,7 @@ class UploadSource:
     #: Optional override for the parsed activity's name.
     activity_name: str | None = None
 
-    kind = "upload"
+    kind = activity_constants.SOURCE_CHANNEL_UPLOAD
 
 
 @dataclass(frozen=True)
@@ -144,7 +125,7 @@ class GarminSource:
     activity_name: str | None = None
     leg_gear: tuple[LegGear, ...] = ()
 
-    kind = "garmin"
+    kind = activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
 
 
 @dataclass(frozen=True)
@@ -156,15 +137,12 @@ class BulkImportSource:
     are the only things such an export can change.
 
     Attributes:
-        import_initiated_time: ISO timestamp of when the import run started,
-            recorded on each imported activity.
         user_id: Owner of the import.
     """
 
-    import_initiated_time: str | None = None
     user_id: uuid.UUID | None = None
 
-    kind = "bulk_import"
+    kind = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
     def metadata_for(self, file_base_name: str) -> dict[str, Any]:
         """Build the supplemental metadata to apply to activities from one file.
@@ -176,9 +154,7 @@ class BulkImportSource:
         Returns:
             The metadata dict, empty when there is nothing to apply.
         """
-        if not self.import_initiated_time:
-            return {}
-        return {"import_dict": build_import_record(self.import_initiated_time)}
+        return {}
 
     def should_import(
         self,
@@ -261,7 +237,7 @@ class BulkImportFormat:
         drop_directory: The directory a user places this export's files in for the
             server-side import, for a given user id.
         build_source: Builds the source applied to every file of one batch from
-            ``(user_id, import_initiated_time, read_member)``. May raise a domain
+            ``(user_id, read_member)``. May raise a domain
             error when the archive is not a valid export of this format.
     """
 
@@ -269,7 +245,7 @@ class BulkImportFormat:
     is_activity_member: Callable[[str], bool]
     is_export_member: Callable[[str], bool]
     drop_directory: Callable[[uuid.UUID], str]
-    build_source: Callable[[uuid.UUID, str, ArchiveMemberReader], BulkImportSource]
+    build_source: Callable[[uuid.UUID, ArchiveMemberReader], BulkImportSource]
 
 
 @dataclass(frozen=True)

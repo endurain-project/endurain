@@ -42,12 +42,11 @@ BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
 IngestionSource = activity_ingestion_contracts.IngestionSource
 WindowStoppedError = activity_ingestion_contracts.WindowStoppedError
-build_import_record = activity_ingestion_contracts.build_import_record
 
 logger = core_logger.get_logger(__name__)
 
 
-def is_provider_activity_stored(user_id: uuid.UUID, kind: str, provider_id: int, db: Session) -> bool:
+def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
     """Return whether the user already has an activity from the given provider activity.
 
     A sync asks before it downloads, so what is stored is not fetched again.
@@ -55,13 +54,13 @@ def is_provider_activity_stored(user_id: uuid.UUID, kind: str, provider_id: int,
     Args:
         user_id: The owner.
         kind: The provider, one of ``activity.constants.SOURCE_KIND_STRAVA`` and ``SOURCE_KIND_GARMIN``.
-        provider_id: The provider's activity id.
+        external_id: The provider's activity id as text.
         db: Database session.
 
     Returns:
         ``True`` when a source of that provider activity is stored, whichever recording of it.
     """
-    return activity_integration.is_provider_activity_stored(user_id, kind, provider_id, db)
+    return activity_integration.is_provider_activity_stored(user_id, kind, external_id, db)
 
 
 def attach_strava_activity_if_known(
@@ -91,7 +90,12 @@ def attach_strava_activity_if_known(
         to them and the caller fetches it.
     """
     source = activity_contracts.NewSource(
-        activity_constants.SOURCE_KIND_STRAVA, strava_activity_id, None, None, activity_constants.SOURCE_PRECEDENCE_API
+        activity_constants.SOURCE_KIND_STRAVA,
+        str(strava_activity_id),
+        None,
+        None,
+        activity_constants.SOURCE_PRECEDENCE_API,
+        activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
     )
     return activity_integration.attach_if_same_effort(user_id, source, sport, start, end, db)
 

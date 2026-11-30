@@ -141,21 +141,21 @@ class TestSourceArchiveRecord:
 
     @pytest.mark.parametrize(
         "identity",
-        [{"provider_id": 7}, {"file_sha256": "a" * 64}],
+        [{"external_id": "7"}, {"file_sha256": "a" * 64}],
     )
     def test_a_known_kind_has_exactly_one_identity(self, identity):
-        kind = "strava" if "provider_id" in identity else "file"
+        kind = "strava" if "external_id" in identity else "file"
         SourceArchiveRecord(activity_id=self._ACTIVITY, kind=kind, precedence=0, **identity)
         with pytest.raises(ValidationError):
             SourceArchiveRecord(activity_id=self._ACTIVITY, kind=kind, precedence=0)
         with pytest.raises(ValidationError):
             SourceArchiveRecord(
-                activity_id=self._ACTIVITY, kind=kind, precedence=0, provider_id=7, file_sha256="a" * 64
+                activity_id=self._ACTIVITY, kind=kind, precedence=0, external_id="7", file_sha256="a" * 64
             )
 
     def test_an_unknown_source_has_no_identity(self):
         record = SourceArchiveRecord(activity_id=self._ACTIVITY, kind="unknown", precedence=2)
 
-        assert (record.provider_id, record.file_sha256) == (None, None)
+        assert (record.external_id, record.file_sha256) == (None, None)
         with pytest.raises(ValidationError):
-            SourceArchiveRecord(activity_id=self._ACTIVITY, kind="unknown", precedence=2, provider_id=7)
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind="unknown", precedence=2, external_id="7")

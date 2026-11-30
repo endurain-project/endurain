@@ -36,19 +36,19 @@ import modules.users.users_profile.contracts as users_profile_contracts
 ChildCollection = activity_child_collection_service.ChildCollection
 
 
-def is_provider_activity_stored(user_id: uuid.UUID, kind: str, provider_id: int, db: Session) -> bool:
+def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
     """Return whether the user already has an activity from the given provider activity.
 
     Args:
         user_id: The owning user id.
         kind: The provider, ``strava`` or ``garmin``.
-        provider_id: The provider's activity id.
+        external_id: The provider's activity id as text.
         db: Database session.
 
     Returns:
         ``True`` when a source of that provider activity is stored, whichever recording of it.
     """
-    return activity_source_crud.provider_source_exists(user_id, kind, provider_id, db)
+    return activity_source_crud.provider_source_exists(user_id, kind, external_id, db)
 
 
 def list_garminconnect_gear_activity_refs(

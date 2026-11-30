@@ -118,13 +118,12 @@ class TestAnImportedArchive:
         assert staged_keys(storage) == []
         assert not os.listdir(core_config.FILES_UPLOAD_INCOMING_DIR)
 
-    def test_stamps_each_activity_as_imported(self, me, pool, committed_sessions):
+    def test_each_activity_has_a_file_source_that_arrived_by_bulk_import(self, me, pool, committed_sessions):
         _import(me, {"a.gpx": _ride(1)})
         pool.drain()
 
         (activity,) = activities_of(committed_sessions, me.user.id)
-        assert activity.import_info["imported"] is True
-        assert activity.import_info["import_source"] == "Basic bulk import"
+        assert [(source.kind, source.channel) for source in activity.sources] == [("file", "bulk_import")]
 
     def test_a_bad_file_is_counted_failed_and_kept_without_stopping_the_rest(
         self, me, pool, committed_sessions, storage, caplog
@@ -326,9 +325,7 @@ class TestAnIdempotencyKey:
         assert len(staged_keys(storage)) == 1
 
     def test_the_same_archive_read_as_another_source_is_another_request(self, me, committed_sessions, providers):
-        ingestion_integration.register_bulk_import_format(
-            _acme_format(lambda user_id, initiated, _read: _plain_source(user_id, initiated))
-        )
+        ingestion_integration.register_bulk_import_format(_acme_format(lambda user_id, _read: _plain_source(user_id)))
         _import(me, {"a.gpx": _ride(1)}, key="k-5")
 
         other_source = _import(me, {"a.gpx": _ride(1)}, source="acme", key="k-5")
@@ -372,8 +369,8 @@ class TestAnIdempotencyKey:
         assert len(staged_keys(storage)) == 1
 
 
-def _plain_source(user_id, initiated):
-    return ingestion_contracts.BulkImportSource(import_initiated_time=initiated, user_id=user_id)
+def _plain_source(user_id):
+    return ingestion_contracts.BulkImportSource(user_id=user_id)
 
 
 def _acme_format(build_source) -> ingestion_contracts.BulkImportFormat:
@@ -514,10 +511,10 @@ class TestAProviderFormat:
     ):
         read: dict[str, bytes | None] = {}
 
-        def build_source(user_id, initiated, read_member):
+        def build_source(user_id, read_member):
             read["manifest"] = read_member("manifest.csv")
             read["missing"] = read_member("nope")
-            return _plain_source(user_id, initiated)
+            return _plain_source(user_id)
 
         response = self._import(
             me,
@@ -773,7 +770,7 @@ class TestASourceThatSkipsDuplicates:
                 return False
 
         ingestion_integration.register_bulk_import_format(
-            _acme_format(lambda user_id, initiated, _read: _SkipsAll(import_initiated_time=initiated, user_id=user_id))
+            _acme_format(lambda user_id, _read: _SkipsAll(user_id=user_id))
         )
 
         response = _import(me, {"activities/a.gpx": _ride(1)}, source="acme")
@@ -790,9 +787,9 @@ class TestAFormatThatReadsTooMuch:
     ):
         monkeypatch.setattr(bulk.core_file_uploads, "MAX_READ_MEMBER_BYTES", 10)
 
-        def build_source(user_id, initiated, read_member):
+        def build_source(user_id, read_member):
             read_member("manifest.csv")
-            return _plain_source(user_id, initiated)
+            return _plain_source(user_id)
 
         ingestion_integration.register_bulk_import_format(_acme_format(build_source))
 
@@ -908,7 +905,7 @@ class TestAFolderOfAProviderExport:
                 is_activity_member=lambda name: name.startswith("activities/") and name.endswith(".gpx"),
                 is_export_member=lambda name: not name.startswith("ignored/"),
                 drop_directory=lambda user_id: core_config.bulk_import_dir_for(user_id),
-                build_source=lambda user_id, initiated, _read: _plain_source(user_id, initiated),
+                build_source=lambda user_id, _read: _plain_source(user_id),
             )
         )
         folder = _drop_folder(

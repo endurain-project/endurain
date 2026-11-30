@@ -5,14 +5,14 @@ from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as jasil_runtime
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 import core.config as core_config
 import modules.activities.activity.bulk_edit_job_service as bulk_edit_job_service
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.models as activity_models
-from tests._factories.activities import make_activity, make_activity_at
+from tests._factories.activities import make_activity, make_activity_at, make_source
 from tests._factories.followers import make_follow
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
@@ -50,7 +50,7 @@ class TestListOwnActivities:
         body = response.json()
         assert [item["id"] for item in body["items"]] == [str(new.id), str(old.id)]
         assert (body["total"], body["page"], body["num_records"], body["next"]) == (2, 1, 25, None)
-        assert "private_notes" not in body["items"][0] and "import_info" not in body["items"][0]
+        assert "private_notes" not in body["items"][0] and "sources" not in body["items"][0]
         assert body["items"][0]["visibility"] == "private"
 
     def test_a_page_names_the_next_one_until_the_last(self, me, owner, arrange):
@@ -321,6 +321,80 @@ class TestRead:
         )
         assert "map_thumbnail_path" not in body
 
+    def test_the_owner_reads_the_sources_oldest_first_with_only_the_fields_that_describe_them(self, me, owner, arrange):
+        activity = arrange(lambda db: make_activity(db, owner.id, strava_activity_id=7))
+        first = datetime(2026, 1, 1, 8, tzinfo=UTC)
+        arrange(
+            lambda db: [
+                make_source(
+                    db,
+                    activity,
+                    kind="file",
+                    file_sha256="a" * 64,
+                    session_start=_DAY,
+                    channel="bulk_import",
+                ),
+                make_source(db, activity, kind="garmin", external_id="9", channel="garmin_sync"),
+            ]
+        )
+        with_dates = arrange(
+            lambda db: [
+                db.execute(
+                    update(activity_models.ActivitySource)
+                    .where(
+                        activity_models.ActivitySource.activity_id == activity.id,
+                        activity_models.ActivitySource.kind == kind,
+                    )
+                    .values(received_at=first + timedelta(days=offset))
+                )
+                for kind, offset in (("garmin", 0), ("strava", 1), ("file", 2))
+            ]
+        )
+        assert with_dates
+
+        body = me.client.get(f"{_URL}/{activity.id}").json()
+
+        assert body["sources"] == [
+            {"kind": "garmin", "external_id": "9", "channel": "garmin_sync", "received_at": "2026-01-01T08:00:00Z"},
+            {"kind": "strava", "external_id": "7", "channel": None, "received_at": "2026-01-02T08:00:00Z"},
+            {"kind": "file", "external_id": None, "channel": "bulk_import", "received_at": "2026-01-03T08:00:00Z"},
+        ]
+        assert "import_info" not in body
+        assert body["strava_activity_id"] == 7
+
+    def test_an_activity_of_unknown_origin_reads_its_unknown_source(self, me, owner, make_committed_activity):
+        activity = make_committed_activity(owner)
+
+        [source] = me.client.get(f"{_URL}/{activity.id}").json()["sources"]
+
+        assert (source["kind"], source["external_id"], source["channel"]) == ("unknown", None, None)
+
+    def test_another_user_reads_no_sources_of_a_public_activity(self, me, other, arrange):
+        public = arrange(
+            lambda db: make_activity(db, other.id, visibility=_Visibility.PUBLIC, garminconnect_activity_id=7)
+        )
+
+        body = me.client.get(f"{_URL}/{public.id}").json()
+
+        assert body["sources"] == []
+        assert body["garminconnect_activity_id"] is None
+
+    def test_the_lists_and_the_feed_leave_the_sources_out(self, me, owner, arrange):
+        followee = arrange(lambda db: make_user(db, timezone="UTC"))
+        arrange(lambda db: make_follow(db, owner.id, followee.id, accepted=True))
+        arrange(lambda db: make_activity(db, followee.id, visibility=_Visibility.PUBLIC, garminconnect_activity_id=3))
+        arrange(lambda db: make_activity(db, owner.id, strava_activity_id=4))
+
+        pages = [
+            me.client.get(_URL).json()["items"],
+            me.client.get(f"{_URL}/feed").json()["items"],
+            me.client.get(f"{_URL}/feed", params={"scope": "mine"}).json()["items"],
+            me.client.get(f"{_USERS}/{followee.id}/activities").json()["items"],
+        ]
+
+        assert all(items for items in pages)
+        assert all("sources" not in item and "import_info" not in item for items in pages for item in items)
+
     def test_a_public_activity_of_another_user_is_masked_and_a_private_one_is_404(
         self, me, other, make_committed_activity
     ):
@@ -426,6 +500,8 @@ class TestEdit:
             {"version": 5},
             {"distance": 1},
             {"strava_activity_id": 1},
+            {"sources": []},
+            {"import_info": {"imported": True}},
             {"visibility": 0},
             {"visibility": "everyone"},
             {"name": ""},

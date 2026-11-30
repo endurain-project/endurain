@@ -7,7 +7,7 @@ stays exactly what the API serializes.
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import (
     BaseModel,
@@ -43,7 +43,7 @@ ActivityName = core_types.DisplayName
 
 
 class ActivityFields(BaseModel):
-    """The fields every shape of an activity has, less the two heavy ones and the three that differ by shape.
+    """The fields every shape of an activity has, less the heavy one and the three that differ by shape.
 
     :class:`ActivitySummaryBase` adds ``user_id``, ``start_time`` and ``end_time`` as optional, for the read
     shapes; the ingestion contract (:class:`~modules.activities.activity.contracts.ActivityCore`) adds them as
@@ -208,10 +208,10 @@ class ActivityFields(BaseModel):
 
 
 class ActivitySummaryBase(ActivityFields):
-    """The fields that describe an activity, less the two heavy ones the lists leave out.
+    """The fields that describe an activity, less the heavy one the lists leave out.
 
     The list responses (:class:`ActivitySummaryRead`) carry exactly these. :class:`ActivityBase`
-    adds ``private_notes`` and ``import_info`` for the full read and the write shapes.
+    adds ``private_notes`` for the full read and the write shapes.
 
     Attributes:
         user_id: ID of the owning user.
@@ -238,23 +238,21 @@ class ActivitySummaryBase(ActivityFields):
 
 
 class ActivityHeavyFields(BaseModel):
-    """The two large fields no list screen shows.
+    """The large field no list screen shows.
 
     Attributes:
         private_notes: Private notes visible only to owner.
-        import_info: Import metadata (imported, import_source, import_ISO_time).
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     private_notes: str | None = Field(default=None, max_length=2500)
-    import_info: dict[str, Any] | None = None
 
 
 class ActivityBase(ActivitySummaryBase, ActivityHeavyFields):
     """Every field that describes an activity, shared by the read and write shapes.
 
-    :class:`ActivitySummaryBase` plus ``private_notes`` and ``import_info``; see it for the
+    :class:`ActivitySummaryBase` plus ``private_notes``; see it for the
     attribute documentation and for why the ingestion contract extends this rather than the read model.
     """
 
@@ -312,17 +310,51 @@ class _ActivityServerFields(BaseModel):
 
 
 class ActivitySummaryRead(ActivitySummaryBase, _ActivityServerFields):
-    """A stored activity as the list responses return it: without ``private_notes`` and ``import_info``.
+    """A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
 
     Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
     """
+
+
+class ActivitySourceRead(BaseModel):
+    """Where an activity's data came from, and how it arrived.
+
+    Attributes:
+        kind: What the source is: an imported ``file``, a ``garmin`` or ``strava`` activity, or ``unknown`` when
+            nothing says where the recording came from.
+        external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
+        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
+            ``garmin_sync``; null when it is not known.
+        received_at: When the source reached the activity.
+    """
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    kind: Literal["file", "garmin", "strava", "unknown"] = Field(
+        description="What the source is: an imported file, a Garmin or Strava activity, or unknown"
+    )
+    external_id: str | None = Field(
+        default=None, description="The provider's activity id, for a Garmin or Strava source"
+    )
+    channel: Literal["upload", "bulk_import", "strava_sync", "garmin_sync"] | None = Field(
+        default=None, description="How the source reached the activity; null when it is not known"
+    )
+    received_at: datetime = Field(description="When the source reached the activity, a timezone-aware UTC instant")
 
 
 class ActivityRead(ActivityBase, _ActivityServerFields):
     """Schema representing a stored fitness activity — what the API returns.
 
     :class:`ActivityBase` plus the server-owned fields.
+
+    Attributes:
+        sources: Where the activity's data came from, oldest first; the owner's only, empty for anyone else.
     """
+
+    sources: list[ActivitySourceRead] = Field(
+        default_factory=list,
+        description="Where the activity's data came from, oldest first; the owner's only, empty for anyone else",
+    )
 
 
 class ActivitySportStats(BaseModel):

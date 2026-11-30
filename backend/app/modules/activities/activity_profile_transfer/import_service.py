@@ -278,7 +278,7 @@ def _is_already_held(
         return False
     sources = [
         activity_contracts.NewSource(
-            record.kind, record.provider_id, record.file_sha256, record.session_start, record.precedence
+            record.kind, record.external_id, record.file_sha256, record.session_start, record.precedence
         )
         for record in (
             activity_contracts.SourceArchiveRecord.model_validate(raw)
@@ -299,6 +299,8 @@ def _derive_provider_sources(
 
     An activity that has no archived source and carries a Strava or Garmin Connect id takes a source from that id, as it
     held one when it was imported. A leg of a multisport activity takes it with its own start, as a leg's source has.
+    The Strava activity id a Strava export import recorded in ``import_info`` becomes a Strava source of the bulk import
+    channel.
 
     Args:
         batch_components: Records keyed by profile contributor key; the derived sources are added to ``sources``.
@@ -312,17 +314,47 @@ def _derive_provider_sources(
             continue
         is_leg = activity_data.get(constants.ACTIVITY_PARENT_FIELD) is not None
         start = core_timezone.to_utc_aware(activity_data.get("start_time")) if is_leg else None
-        for kind, field, precedence in constants.PROVIDER_ID_SOURCES:
-            if activity_data.get(field) is not None:
-                sources.append(
-                    {
-                        "activity_id": str(original_activity_id),
-                        "kind": kind,
-                        "provider_id": activity_data[field],
-                        "session_start": start.replace(microsecond=0).isoformat() if start is not None else None,
-                        "precedence": precedence,
-                    }
-                )
+        derived = [
+            {
+                "activity_id": str(original_activity_id),
+                "kind": kind,
+                "external_id": str(activity_data[field]),
+                "session_start": start.replace(microsecond=0).isoformat() if start is not None else None,
+                "precedence": precedence,
+            }
+            for kind, field, precedence in constants.PROVIDER_ID_SOURCES
+            if activity_data.get(field) is not None
+        ]
+        export_id = _strava_export_activity_id(activity_data)
+        if export_id is not None and (activity_constants.SOURCE_KIND_STRAVA, export_id) not in {
+            (record["kind"], record["external_id"]) for record in derived
+        }:
+            derived.append(
+                {
+                    "activity_id": str(original_activity_id),
+                    "kind": activity_constants.SOURCE_KIND_STRAVA,
+                    "external_id": export_id,
+                    "session_start": None,
+                    "precedence": activity_constants.SOURCE_PRECEDENCE_API,
+                    "channel": activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
+                }
+            )
+        sources.extend(derived)
+
+
+def _strava_export_activity_id(activity_data: dict[str, Any]) -> str | None:
+    """Read the Strava activity id a Strava export import recorded in an archived activity's ``import_info``.
+
+    Args:
+        activity_data: The archived activity.
+
+    Returns:
+        The id as text, or ``None`` when the activity has no ``import_info`` or it names no whole-number id.
+    """
+    import_info = activity_data.get(constants.ACTIVITY_IMPORT_INFO_FIELD)
+    raw = import_info.get("strava_activity_id") if isinstance(import_info, dict) else None
+    text = str(raw) if isinstance(raw, int | str) and not isinstance(raw, bool) else ""
+    return str(int(text)) if text.isascii() and text.isdigit() else None
 
 
 def _filter_components_for_batch(

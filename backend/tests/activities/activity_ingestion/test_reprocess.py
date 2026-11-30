@@ -107,7 +107,6 @@ _OWNED = (
     "strava_activity_id",
     "garminconnect_activity_id",
     "dedup_key",
-    "import_info",
     "start_time",
     "created_at",
     "user_id",
@@ -901,7 +900,7 @@ def _sources_of(db: Session, activity_id: uuid.UUID) -> list[tuple[str, int | No
     rows = db.scalars(
         select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == activity_id)
     ).all()
-    return sorted((row.kind, row.provider_id, row.file_sha256, row.session_start is not None) for row in rows)
+    return sorted((row.kind, row.external_id, row.file_sha256, row.session_start is not None) for row in rows)
 
 
 def _replace_sources(db: Session, activity_id: uuid.UUID, user_id: uuid.UUID, *sources: dict[str, object]) -> None:
@@ -1194,13 +1193,13 @@ class TestRegroupingLegacyLegs:
                 db,
                 leg,
                 owner.id,
-                {"kind": "garmin", "provider_id": 987654321, "session_start": _row(db, leg).start_time},
+                {"kind": "garmin", "external_id": "987654321", "session_start": _row(db, leg).start_time},
             )
 
         migration_service.reprocess_activity(legs[0], storage)
 
         parent = _row(db, _parent_of(db, legs[0]))
-        assert _sources_of(db, parent.id) == [("garmin", 987654321, None, False)]
+        assert _sources_of(db, parent.id) == [("garmin", "987654321", None, False)]
         assert parent.garminconnect_activity_id == 987654321
 
     def test_a_different_file_with_the_same_start_times_is_not_grouped(self, db, owner, storage, tmp_path, monkeypatch):

@@ -3,11 +3,9 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
 
 from sqlalchemy import (
     DECIMAL,
-    JSON,
     BigInteger,
     CheckConstraint,
     DateTime,
@@ -68,7 +66,6 @@ class Activity(UpdatedAtMixin, Base):
             reads the sources.
         legacy_garminconnect_activity_id: Legacy Garmin Connect activity ID column, likewise.
         garminconnect_gear_id: Garmin Connect gear ID.
-        import_info: Additional import metadata.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -338,12 +335,6 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment="Garmin Connect gear ID",
     )
-    import_info: Mapped[dict[str, Any] | None] = mapped_column(
-        JSON,
-        default=None,
-        nullable=True,
-        doc="Additional import information",
-    )
     is_hidden: Mapped[bool] = mapped_column(
         nullable=False,
         default=False,
@@ -431,7 +422,7 @@ class Activity(UpdatedAtMixin, Base):
     )
 
     def _provider_id(self, kind: str) -> int | None:
-        """Return the provider id of the best source of a kind.
+        """Return the provider id of the best source of a kind, as the integer the API carries.
 
         Args:
             kind: The source kind.
@@ -439,7 +430,8 @@ class Activity(UpdatedAtMixin, Base):
         Returns:
             The id, or ``None`` when the activity has no source of that kind.
         """
-        return next((source.provider_id for source in self.sources if source.kind == kind), None)
+        external_id = next((source.external_id for source in self.sources if source.kind == kind), None)
+        return int(external_id) if external_id is not None else None
 
     @property
     def strava_activity_id(self) -> int | None:
@@ -505,7 +497,7 @@ class ActivitySource(Base):
         activity_id: The activity the source belongs to; the row goes with it.
         user_id: Owner of the activity, so the unique indexes are per user.
         kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
-        provider_id: The provider's activity id; set for ``garmin`` and ``strava``.
+        external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
         file_sha256: Hex SHA-256 of the file; set for ``file``. Copied, not referenced, so the identity outlives the
             retained file.
         session_start: The start of the recording, whole seconds. A multi-activity file shares one hash and one Garmin
@@ -513,6 +505,8 @@ class ActivitySource(Base):
             for a Strava activity and for an unknown source.
         precedence: How much the source's data is trusted: 2 a device file or an unknown source, 1 a generic file, 0 the
             Strava API.
+        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or ``garmin_sync``;
+            ``None`` when it is not known.
         received_at: When the source reached the activity.
     """
 
@@ -521,14 +515,14 @@ class ActivitySource(Base):
     __table_args__ = (
         # A null ``session_start`` is a value of its own, so a whole file, or a Strava activity, is unique too.
         Index(
-            "uq_activity_sources_provider",
+            "uq_activity_sources_external",
             "user_id",
             "kind",
-            "provider_id",
+            "external_id",
             "session_start",
             unique=True,
             postgresql_nulls_not_distinct=True,
-            postgresql_where=text("provider_id IS NOT NULL"),
+            postgresql_where=text("external_id IS NOT NULL"),
         ),
         Index(
             "uq_activity_sources_file",
@@ -549,8 +543,11 @@ class ActivitySource(Base):
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
         CheckConstraint("kind IN ('file', 'garmin', 'strava', 'unknown')", name="ck_activity_sources_kind"),
         CheckConstraint(
-            "num_nonnulls(provider_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
+            "num_nonnulls(external_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
             name="ck_activity_sources_one_identity",
+        ),
+        CheckConstraint(
+            "channel IN ('upload', 'bulk_import', 'strava_sync', 'garmin_sync')", name="ck_activity_sources_channel"
         ),
     )
 
@@ -566,8 +563,8 @@ class ActivitySource(Base):
         comment="User ID that owns the activity",
     )
     kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin, strava or unknown")
-    provider_id: Mapped[int | None] = mapped_column(
-        BigInteger, nullable=True, comment="Provider activity ID, for a garmin or strava source"
+    external_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, comment="Provider activity ID as text, for a garmin or strava source"
     )
     file_sha256: Mapped[str | None] = mapped_column(
         String(64), nullable=True, comment="Hex SHA-256 of the file, for a file source"
@@ -583,6 +580,13 @@ class ActivitySource(Base):
         SmallInteger,
         nullable=False,
         comment="2 device file or unknown, 1 generic file, 0 Strava API; the higher is the better record",
+    )
+    channel: Mapped[str | None] = mapped_column(
+        String(16),
+        nullable=True,
+        comment=(
+            "How the source reached the activity: upload, bulk_import, strava_sync or garmin_sync; null when not known"
+        ),
     )
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

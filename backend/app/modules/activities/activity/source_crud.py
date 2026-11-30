@@ -1,4 +1,4 @@
-"""Persistence for the sources of an activity: the provider ids and file hashes that identify it.
+"""Persistence for the sources of an activity: the provider ids and file hashes that identify it, and how each arrived.
 
 Two unique indexes make a source identity unique per user: one on a provider id (per kind and recording start) and one
 on a file hash (per recording start). They are what settles two imports of the same activity racing each other. Every
@@ -35,10 +35,11 @@ def to_orm(user_id: uuid.UUID, source: activity_contracts.NewSource) -> activity
     return activity_models.ActivitySource(
         user_id=user_id,
         kind=source.kind,
-        provider_id=source.provider_id,
+        external_id=source.external_id,
         file_sha256=source.file_sha256,
         session_start=source.session_start,
         precedence=source.precedence,
+        channel=source.channel,
     )
 
 
@@ -57,8 +58,8 @@ def _identity(user_id: uuid.UUID, source: activity_contracts.NewSource) -> list[
         columns.user_id == user_id,
         columns.session_start.is_not_distinct_from(source.session_start),
     ]
-    if source.provider_id is not None:
-        conditions += [columns.kind == source.kind, columns.provider_id == source.provider_id]
+    if source.external_id is not None:
+        conditions += [columns.kind == source.kind, columns.external_id == source.external_id]
     else:
         conditions.append(columns.file_sha256 == source.file_sha256)
     return conditions
@@ -84,13 +85,13 @@ def get_activity_id_by_source(
     ).first()
 
 
-def provider_source_exists(user_id: uuid.UUID, kind: str, provider_id: int, db: Session) -> bool:
+def provider_source_exists(user_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
     """Return whether a user has a source of a provider activity, whichever recording of it.
 
     Args:
         user_id: The owner.
         kind: ``garmin`` or ``strava``.
-        provider_id: The provider's activity id.
+        external_id: The provider's activity id as text.
         db: Database session.
 
     Returns:
@@ -102,7 +103,7 @@ def provider_source_exists(user_id: uuid.UUID, kind: str, provider_id: int, db: 
             .where(
                 activity_models.ActivitySource.user_id == user_id,
                 activity_models.ActivitySource.kind == kind,
-                activity_models.ActivitySource.provider_id == provider_id,
+                activity_models.ActivitySource.external_id == external_id,
             )
             .limit(1)
         ).first()
@@ -149,6 +150,25 @@ def delete_unknown_source(activity_id: uuid.UUID, db: Session) -> None:
     db.flush()
 
 
+def set_unknown_source_channel(activity_id: uuid.UUID, channel: str | None, db: Session) -> None:
+    """Stage the channel of an activity's unknown source, as a restored archive records it.
+
+    Args:
+        activity_id: The activity.
+        channel: How the source reached the activity, or ``None`` when it is not known.
+        db: Database session; the caller commits.
+    """
+    db.execute(
+        sa_update(activity_models.ActivitySource)
+        .where(
+            activity_models.ActivitySource.activity_id == activity_id,
+            activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_UNKNOWN,
+        )
+        .values(channel=channel)
+    )
+    db.flush()
+
+
 def add_source_if_absent(
     activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
 ) -> bool:
@@ -171,10 +191,11 @@ def add_source_if_absent(
             activity_id=activity_id,
             user_id=user_id,
             kind=source.kind,
-            provider_id=source.provider_id,
+            external_id=source.external_id,
             file_sha256=source.file_sha256,
             session_start=source.session_start,
             precedence=source.precedence,
+            channel=source.channel,
         )
         .on_conflict_do_nothing()
         .returning(activity_models.ActivitySource.id)
@@ -224,10 +245,11 @@ def list_for_activities(activity_ids: Sequence[uuid.UUID], db: Session) -> list[
         activity_contracts.SourceRead(
             activity_id=row.activity_id,
             kind=row.kind,
-            provider_id=row.provider_id,
+            external_id=row.external_id,
             file_sha256=row.file_sha256,
             session_start=row.session_start,
             precedence=row.precedence,
+            channel=row.channel,
             received_at=row.received_at,
         )
         for row in rows

@@ -37,6 +37,16 @@ class TestReadPublicActivity:
             None,
         )
 
+    def test_a_public_activity_reveals_none_of_its_sources_or_provider_ids(
+        self, client, links_shared, owner, make_committed_activity
+    ):
+        activity = make_committed_activity(owner, visibility=_Visibility.PUBLIC, garminconnect_activity_id=7)
+
+        body = client.get(f"{_URL}/{activity.id}").json()
+
+        assert (body["sources"], body["garminconnect_activity_id"]) == ([], None)
+        assert "import_info" not in body
+
     def test_nothing_is_served_while_the_server_does_not_share_public_links(
         self, client, owner, make_committed_activity
     ):

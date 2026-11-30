@@ -647,8 +647,7 @@ def save_activity_streams_laps(
         activity=activity,
         components={"samples": _parsed_samples(stream_data), "laps": laps},
         source=activity_contracts.ImportSource(
-            kind="strava",
-            provider_activity_id=activity.strava_activity_id,
+            kind=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
             precedence=activity_constants.SOURCE_PRECEDENCE_API,
         ),
     )
@@ -718,7 +717,7 @@ def process_activity(
     with core_database.SessionLocal() as db:
         if window is None:
             already_known = activity_ingestion_integration.is_provider_activity_stored(
-                user_id, activity_constants.SOURCE_KIND_STRAVA, strava_activity_id, db
+                user_id, activity_constants.SOURCE_KIND_STRAVA, str(strava_activity_id), db
             )
         else:
             # The listing says when the activity ran and what sport it was, which is enough to know the user has the

@@ -25,6 +25,7 @@ import gzip
 import os
 import uuid
 from pathlib import Path
+from typing import Any
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -322,6 +323,7 @@ def store_activities_from_file(
         kind=source.kind,
         content_hash=None if garmin_source else file_sha256,
         precedence=activity_constants.file_source_precedence(file_extension),
+        linked_sources=_linked_sources(activity_metadata),
     )
     retained = _RetainedFile(token_user_id, file_path, file_extension, file_sha256, storage, keep=keeps_files)
     garmin_activity_id = garmin_source.activity_id if garmin_source else None
@@ -422,6 +424,31 @@ def store_activities_from_file(
         extra=core_logger.context(user_id=token_user_id, count=len(created_activities)),
     )
     return created_activities
+
+
+def _linked_sources(activity_metadata: dict[str, Any]) -> tuple[activity_contracts.NewSource, ...]:
+    """Name the identities a bulk import's metadata says the recording also has.
+
+    Args:
+        activity_metadata: Metadata from the source's ``metadata_for``.
+
+    Returns:
+        The Strava activity the export lists the file under, as a Strava source of the bulk import's channel; empty
+        when the metadata names none.
+    """
+    strava_activity_id = activity_metadata.get("strava_activity_id")
+    if strava_activity_id is None:
+        return ()
+    return (
+        activity_contracts.NewSource(
+            kind=activity_constants.SOURCE_KIND_STRAVA,
+            external_id=strava_activity_id,
+            file_sha256=None,
+            session_start=None,
+            precedence=activity_constants.SOURCE_PRECEDENCE_API,
+            channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
+        ),
+    )
 
 
 def _recompute_or_attach(

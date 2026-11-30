@@ -86,7 +86,7 @@ def make_activity(
     values.update(overrides)
     provider_sources = [] if source is None else [source]
     provider_sources += [
-        activity_contracts.NewSource(kind, int(str(values[field])), None, None, precedence)
+        activity_contracts.NewSource(kind, str(values[field]), None, None, precedence)
         for kind, field, precedence in (
             (activity_constants.SOURCE_KIND_STRAVA, "strava_activity_id", activity_constants.SOURCE_PRECEDENCE_API),
             (
@@ -128,10 +128,11 @@ def make_source(
     activity: activity_schema.ActivityRead,
     *,
     kind: str,
-    provider_id: int | None = None,
+    external_id: str | None = None,
     file_sha256: str | None = None,
     session_start: datetime | None = None,
     precedence: int = activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE,
+    channel: str | None = None,
 ) -> activity_models.ActivitySource:
     """Stage a source on a stored activity, as a merge of two recordings of one effort would (flushed, not committed).
 
@@ -139,10 +140,11 @@ def make_source(
         db: Database session.
         activity: The activity the source belongs to.
         kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
-        provider_id: The provider's activity id, for ``garmin`` and ``strava``.
+        external_id: The provider's activity id as text, for ``garmin`` and ``strava``.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording, whole seconds, or ``None`` for a whole file or a Strava activity.
         precedence: The source's precedence.
+        channel: How the source reached the activity, or ``None``.
 
     Returns:
         The staged source.
@@ -152,10 +154,11 @@ def make_source(
         activity_id=activity.id,
         user_id=activity.user_id,
         kind=kind,
-        provider_id=provider_id,
+        external_id=external_id,
         file_sha256=file_sha256,
         session_start=session_start,
         precedence=precedence,
+        channel=channel,
     )
     db.add(source)
     db.flush()

@@ -83,7 +83,7 @@ def upgrade() -> None:
     """Allow the unknown kind, hold one per activity and give it to every activity that has no source."""
     _replace_checks(
         "kind IN ('file', 'garmin', 'strava', 'unknown')",
-        "num_nonnulls(provider_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
+        "num_nonnulls(external_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
     )
     op.create_index(
         "uq_activity_sources_unknown",
@@ -96,7 +96,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             """
-INSERT INTO activity_sources (id, activity_id, user_id, kind, provider_id, file_sha256, session_start, precedence,
+INSERT INTO activity_sources (id, activity_id, user_id, kind, external_id, file_sha256, session_start, precedence,
                               received_at)
 SELECT gen_random_uuid(), a.id, a.user_id, 'unknown', NULL, NULL, NULL, 2, a.created_at
   FROM activities a
@@ -111,4 +111,4 @@ def downgrade() -> None:
     op.execute(sa.text("DELETE FROM activity_sources WHERE kind = 'unknown'"))
     _set_comments(0)
     op.drop_index("uq_activity_sources_unknown", table_name="activity_sources")
-    _replace_checks("kind IN ('file', 'garmin', 'strava')", "num_nonnulls(provider_id, file_sha256) = 1")
+    _replace_checks("kind IN ('file', 'garmin', 'strava')", "num_nonnulls(external_id, file_sha256) = 1")
