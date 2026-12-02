@@ -13,8 +13,12 @@ import modules.activities.activity_ingestion.constants as activity_ingestion_con
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.auth.dependencies as auth_dependencies
 import modules.auth.schema as auth_schema
+import modules.coros.constants as coros_constants
+import modules.coros.dependencies as coros_dependencies
+import modules.coros.link_service as coros_link_service
 import modules.coros.schema as coros_schema
 import modules.coros.service as coros_service
+import modules.coros.unlink_service as coros_unlink_service
 
 router = APIRouter()
 
@@ -40,29 +44,38 @@ def coros_authorize(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
+    state: core_dependencies.PlatformState,
 ) -> coros_schema.CorosAuthorizeRead:
     """Start the COROS OAuth authorization for the caller."""
     return coros_schema.CorosAuthorizeRead(
-        authorization_url=coros_service.begin_authorization(token_user_id, _redirect_uri(), db)
+        authorization_url=coros_service.begin_authorization(token_user_id, _redirect_uri(), db, state)
     )
 
 
 @router.post(
     "/link",
-    response_model=None,
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=coros_schema.CorosLinkStatus,
+    responses=core_location.ACCEPTED_RESPONSE,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
 def coros_link(
     request: Request,
+    response: Response,
     payload: coros_schema.CorosLinkRequest,
     token_user_id: auth_dependencies.CurrentUserId,
-    db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
-) -> None:
-    """Finish the COROS OAuth callback and queue the initial sync."""
-    coros_service.complete_link_and_queue_initial_sync(token_user_id, payload.code, payload.state, storage, db)
+    link_states: coros_dependencies.CorosLinkStateStoreDep,
+) -> coros_schema.CorosLinkStatus:
+    """Finish the COROS OAuth callback and queue the initial sync.
+
+    The token exchange runs in the background; poll ``GET /jobs/{job_id}``
+    for the outcome.
+    """
+    job = coros_link_service.start_link(token_user_id, payload.code, payload.state, storage, link_states)
+    core_location.set_job_location(response, request, job.id, coros_constants.LINK_POLL_SECONDS)
+    return job
 
 
 @router.get(
@@ -113,17 +126,26 @@ def coros_sync(
 
 @router.post(
     "/unlink",
-    response_model=None,
-    status_code=status.HTTP_204_NO_CONTENT,
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=coros_schema.CorosUnlinkStatus,
+    responses=core_location.ACCEPTED_RESPONSE,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
 def coros_unlink(
     request: Request,
+    response: Response,
     body: auth_schema.StepUpRequest,
     token_user_id: auth_dependencies.CurrentUserId,
     verify_step_up: auth_dependencies.StepUpVerifierDep,
     db: core_dependencies.DbSession,
-) -> None:
-    """Revoke COROS access when possible and clear the local connection."""
-    coros_service.unlink(token_user_id, body.step_up, verify_step_up, db)
+    sync_states: coros_dependencies.CorosSyncStateStoreDep,
+) -> coros_schema.CorosUnlinkStatus:
+    """Revoke COROS access when possible and clear the local connection.
+
+    The revocation runs in the background; poll ``GET /jobs/{job_id}`` for
+    the outcome.
+    """
+    job = coros_unlink_service.request_unlink(token_user_id, body.step_up, verify_step_up, sync_states, db)
+    core_location.set_job_location(response, request, job.id, coros_constants.UNLINK_POLL_SECONDS)
+    return job

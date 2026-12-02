@@ -9,6 +9,7 @@ from unittest.mock import Mock
 
 import jasil.testing as jasil_testing
 import pytest
+from jasil.providers import StateBackendUnavailableError
 from sqlalchemy.orm import Session
 
 import core.cryptography as core_cryptography
@@ -86,6 +87,52 @@ class TestAuthorization:
         coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db)
 
         register.assert_called_once()
+
+    def test_begin_authorization_caches_discovery_for_the_next_link(self, db, monkeypatch):
+        class _State:
+            def __init__(self):
+                self.values = {}
+
+            def get(self, key):
+                return self.values.get(key)
+
+            def set(self, key, value, ttl_seconds):
+                self.values[key] = value
+
+        state = _State()
+        discover = Mock(return_value=_metadata())
+        monkeypatch.setattr(coros_oauth, "discover_metadata", discover)
+        monkeypatch.setattr(
+            coros_oauth,
+            "register_client",
+            Mock(return_value=contracts.CorosClientRegistration("client-1")),
+        )
+
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db, state)
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db, state)
+
+        discover.assert_called_once()
+        assert "coros:discovery" in state.values
+
+    def test_begin_authorization_falls_back_when_the_cache_is_unavailable(self, db, monkeypatch):
+        class _State:
+            def get(self, key):
+                raise StateBackendUnavailableError("down")
+
+            def set(self, key, value, ttl_seconds):
+                raise StateBackendUnavailableError("down")
+
+        discover = Mock(return_value=_metadata())
+        monkeypatch.setattr(coros_oauth, "discover_metadata", discover)
+        monkeypatch.setattr(
+            coros_oauth,
+            "register_client",
+            Mock(return_value=contracts.CorosClientRegistration("client-1")),
+        )
+
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db, _State())
+
+        discover.assert_called_once()
 
     def test_an_unknown_or_foreign_state_is_refused(self, db):
         with pytest.raises(core_exceptions.InvalidInputError):

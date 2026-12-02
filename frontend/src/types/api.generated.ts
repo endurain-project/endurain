@@ -769,6 +769,9 @@ export interface paths {
         /**
          * Coros Link
          * @description Finish the COROS OAuth callback and queue the initial sync.
+         *
+         *     The token exchange runs in the background; poll ``GET /jobs/{job_id}``
+         *     for the outcome.
          */
         post: operations["coros_link"];
         delete?: never;
@@ -832,6 +835,9 @@ export interface paths {
         /**
          * Coros Unlink
          * @description Revoke COROS access when possible and clear the local connection.
+         *
+         *     The revocation runs in the background; poll ``GET /jobs/{job_id}`` for
+         *     the outcome.
          */
         post: operations["coros_unlink"];
         delete?: never;
@@ -6195,6 +6201,42 @@ export interface components {
             state: string;
         };
         /**
+         * CorosLinkStatus
+         * @description Where a COROS link attempt is.
+         *
+         *     Attributes:
+         *         kind: Always ``coros_link``.
+         *         error_code: Why the attempt failed; set only when ``status`` is ``failed``.
+         */
+        CorosLinkStatus: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the job was accepted
+             */
+            readonly created_at: string;
+            /** @description Why the attempt failed */
+            error_code?: components["schemas"]["LinkFailureReason"] | null;
+            /**
+             * Finished At
+             * @description When the job succeeded or failed
+             */
+            finished_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             * @description The job's identifier
+             */
+            readonly id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "coros_link";
+            /** @description Where the job is */
+            status: components["schemas"]["JobState"];
+        };
+        /**
          * CorosStatusRead
          * @description Connection and last-sync state shown in the settings card.
          *
@@ -6218,6 +6260,44 @@ export interface components {
             last_sync_status: components["schemas"]["SyncStatus"];
             /** Linked */
             linked: boolean;
+        };
+        /**
+         * CorosUnlinkStatus
+         * @description Where a queued COROS unlink is.
+         *
+         *     Attributes:
+         *         kind: Always ``coros_unlink``.
+         */
+        CorosUnlinkStatus: {
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the job was accepted
+             */
+            readonly created_at: string;
+            /**
+             * Error Code
+             * @description Why the job failed; null unless it failed
+             */
+            error_code?: string | null;
+            /**
+             * Finished At
+             * @description When the job succeeded or failed
+             */
+            finished_at?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             * @description The job's identifier
+             */
+            readonly id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "coros_unlink";
+            /** @description Where the job is */
+            status: components["schemas"]["JobState"];
         };
         /**
          * Currency
@@ -10141,6 +10221,8 @@ export interface components {
          *         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
          *         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
          *         GARMIN_SYNC_HEALTH: A pull of health data from Garmin Connect.
+         *         COROS_LINK: A COROS account link.
+         *         COROS_UNLINK: A COROS account unlink.
          *         STRAVA_LINK: A Strava account link.
          *         STRAVA_GEAR: A pull of gear from Strava.
          *         STRAVA_UNLINK: A Strava account unlink.
@@ -10149,14 +10231,14 @@ export interface components {
          *         PROFILE_IMPORT: A profile export archive being imported.
          * @enum {string}
          */
-        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
+        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "coros_link" | "coros_unlink" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
         /**
          * JobPage
          * @description A keyset slice of the caller's jobs, newest first.
          */
         JobPage: {
             /** Items */
-            items: (components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"])[];
+            items: (components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["CorosLinkStatus"] | components["schemas"]["CorosUnlinkStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"])[];
             /** Next Cursor */
             next_cursor?: string | null;
             /** Num Records */
@@ -10339,6 +10421,16 @@ export interface components {
          * @enum {string}
          */
         LinkFailure: "invalid_credentials" | "incorrect_mfa" | "too_many_requests" | "internal";
+        /**
+         * LinkFailureReason
+         * @description Why COROS refused to finish an account link.
+         *
+         *     Attributes:
+         *         INVALID_STATE: The OAuth state was unknown, expired or belonged to another user.
+         *         UPSTREAM: COROS refused the authorization code or could not be reached.
+         * @enum {string}
+         */
+        LinkFailureReason: "invalid_state" | "upstream";
         /**
          * LogEntry
          * @description One record of the application log.
@@ -18341,12 +18433,18 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
-            204: {
+            /** @description Accepted. The work runs in the background as a job; `Content-Location` names where to poll it. */
+            202: {
                 headers: {
+                    /** @description Path of the job to poll for the outcome, `/jobs/{job_id}`. */
+                    "Content-Location"?: string;
+                    /** @description Seconds to wait before the first poll. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CorosLinkStatus"];
+                };
             };
             /** @description The credential is missing, invalid or no longer valid. */
             401: {
@@ -18620,12 +18718,18 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
-            204: {
+            /** @description Accepted. The work runs in the background as a job; `Content-Location` names where to poll it. */
+            202: {
                 headers: {
+                    /** @description Path of the job to poll for the outcome, `/jobs/{job_id}`. */
+                    "Content-Location"?: string;
+                    /** @description Seconds to wait before the first poll. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CorosUnlinkStatus"];
+                };
             };
             /** @description The credential is missing, invalid or no longer valid. */
             401: {
@@ -26321,7 +26425,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"];
+                    "application/json": components["schemas"]["ActivityIngestionJobRead"] | components["schemas"]["ActivitiesBulkEditStatus"] | components["schemas"]["GearDeletionStatus"] | components["schemas"]["GarminLinkStatus"] | components["schemas"]["GarminSyncStatus"] | components["schemas"]["CorosLinkStatus"] | components["schemas"]["CorosUnlinkStatus"] | components["schemas"]["StravaSyncStatus"] | components["schemas"]["UserDeletionStatus"] | components["schemas"]["ProfileExportStatus"] | components["schemas"]["ProfileImportStatus"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

@@ -47,6 +47,19 @@ SPORT_RECORDS_PAGE_SIZE = 20
 
 #: A sync guard longer than the worst-case 50-file backfill. It expires on its
 #: own if a process dies, so a crashed sync never blocks the user forever.
+#: Seconds a link job's state and claim last; the token exchange must finish in this window.
+LINK_TTL_SECONDS = STATE_TTL_MINUTES * 60
+
+#: Seconds a client waits before polling a COROS link or unlink job.
+LINK_POLL_SECONDS = 2
+UNLINK_POLL_SECONDS = 5
+
+#: Stable job kind names recorded in the shared job index.
+LINK_JOB = "coros_link"
+UNLINK_JOB = "coros_unlink"
+
+#: A sync guard longer than the worst-case 50-file backfill. It expires on its
+#: own if a process dies, so a crashed sync never blocks the user forever.
 SYNC_GUARD_TTL_SECONDS = 2 * 60 * 60
 
 #: A corrupt or unparseable FIT file is retried after this delay, in case the
@@ -82,3 +95,21 @@ class SyncErrorCode(StrEnum):
     QUOTA_EXHAUSTED = "quota_exhausted"
     PROTOCOL_ERROR = "protocol_error"
     PROCESSING_ERROR = "processing_error"
+
+
+class SyncKind(StrEnum):
+    """What a queued COROS account sync does."""
+
+    UNLINK = "unlink"
+
+
+def job_kind(kind: SyncKind) -> str:
+    """Name the job kind of a queued COROS sync.
+
+    Args:
+        kind: What the sync does.
+
+    Returns:
+        The job kind, such as ``coros_unlink``.
+    """
+    return f"{PROVIDER_NAME}_{kind.value}"

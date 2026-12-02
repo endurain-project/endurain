@@ -30,10 +30,12 @@ The only `202` whose job you cannot read is [your own account deletion](#delete-
 | Sync Garmin Connect or Strava activities for a date range | `POST /garmin/activities`, `POST /strava/activities` | `activity_refresh` | No |
 | Sync COROS activities (last 7 days by default) | `POST /coros/sync` | `activity_refresh` | No |
 | Link Garmin Connect | `POST /garmin/link` | `garmin_link` | No |
+| Link COROS | `POST /coros/link` | `coros_link` | No |
 | Sync Garmin Connect gear or health | `POST /garmin/gear`, `POST /garmin/health` | `garmin_sync_gear`, `garmin_sync_health` | No |
 | Link Strava | `POST /strava/link` | `strava_link` | No |
 | Sync Strava gear | `POST /strava/gear` | `strava_gear` | No |
 | Unlink Strava | `POST /strava/unlink` | `strava_unlink` | No |
+| Unlink COROS | `POST /coros/unlink` | `coros_unlink` | No |
 | Export your profile | `POST /profile/export` | `profile_export` | No |
 | Import a profile | `POST /profile/import` | `profile_import` | No |
 | Bulk edit activity visibility | `PATCH /activities` | `activities_bulk_edit` | No |
@@ -47,9 +49,9 @@ The activity upload and the archive bulk import take an `Idempotency-Key`. Every
 
 `GET /jobs/{job_id}` reads one job. Poll the path that `Content-Location` names, and wait the seconds in `Retry-After` between polls (slower while a [realtime hint](realtime.md) connection is open). A job that is not finished sends `Retry-After` again; a final state, `succeeded` or `failed`, sends none, so stop there.
 
-- Reading a job needs the scope of the route that starts it: `activities:upload` for an activity upload, `activities:write` for a refresh, a bulk import or a bulk edit, `gears:write` for a gear deletion or a Garmin Connect or Strava gear sync, `health:write` for a Garmin Connect health sync, `account:integrations` for a Garmin Connect link or a Strava link or unlink, `account:export` for a profile export or import, and `users:read-all` for an account deletion. Without it the read is `403`.
+- Reading a job needs the scope of the route that starts it: `activities:upload` for an activity upload, `activities:write` for a refresh, a bulk import or a bulk edit, `gears:write` for a gear deletion or a Garmin Connect or Strava gear sync, `health:write` for a Garmin Connect health sync, `account:integrations` for a Garmin Connect or COROS link, or a Strava or COROS unlink, `account:export` for a profile export or import, and `users:read-all` for an account deletion. Without it the read is `403`.
 - You read the jobs you started. Any administrator with `users:read-all` can also read an account deletion. Another user's job is `404`, never `403`, so an id cannot be probed.
-- An id that is not a UUID is `422`. An unknown well-formed id is `404`. So is a job whose record has expired. An activity ingestion job is kept for its retention period. Every other job is kept for a limited time after it starts: 7 minutes for a Garmin Connect link, 30 minutes for a Garmin Connect or Strava sync or a Strava link or unlink, 1 hour for a bulk edit or a gear deletion, 2 hours for a profile export or an account deletion and 4 hours for a profile import. Starting the next job of the same kind replaces it sooner. Poll until a final state and do not rely on reading the result later.
+- An id that is not a UUID is `422`. An unknown well-formed id is `404`. So is a job whose record has expired. An activity ingestion job is kept for its retention period. Every other job is kept for a limited time after it starts: 7 minutes for a Garmin Connect link, 30 minutes for a Garmin Connect or Strava sync or a Strava link or unlink, 10 minutes for a COROS link, 1 hour for a bulk edit or a gear deletion, 2 hours for a profile export or an account deletion and 4 hours for a profile import. Starting the next job of the same kind replaces it sooner. Poll until a final state and do not rely on reading the result later.
 - A `202` can also be refused with `503` when the server runs without a durable job worker and its in-process pool is full. Retry later.
 
 ## Listing your jobs
@@ -126,6 +128,8 @@ Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `file
 
 **Garmin Connect gear and health sync.** `POST /garmin/gear` and `POST /garmin/health` (with `start_date` and `end_date`, at most 31 days) answer `202` with a `garmin_sync_gear` or `garmin_sync_health` job. A second request of the same kind while one is queued or running is `409`.
 
+**COROS link and unlink.** `POST /coros/link` (the `state` and `code` from the COROS callback) and `POST /coros/unlink` (with the caller's [step-up](account-security.md#step-up-request-body)) answer `202` with a `coros_link` or `coros_unlink` job. A second request of the same kind while one is queued or running is `409`. The link exchanges the authorization code and queues the initial 30-day sync; the unlink revokes the COROS tokens when COROS is reachable and clears the local connection. Poll `GET /jobs/{job_id}` for the outcome.
+
 **Strava link, gear sync and unlink.** `POST /strava/link` (the `state`, `code` and `scope` from the Strava callback), `POST /strava/gear` and `POST /strava/unlink` (with the caller's [step-up](account-security.md#step-up-request-body)) answer `202` with a `strava_link`, `strava_gear` or `strava_unlink` job. A second request of the same kind while one is queued or running is `409`. A link whose granted scopes are too few is refused at once with `400` and `urn:endurain:error:provider-scope-insufficient`. Unlinking revokes the authorization with Strava and deletes the activities and gear imported from it. When the user withdraws Endurain's access on Strava instead, Endurain clears the tokens at the next sync and `GET /profile` carries two read-only fields until the user connects again or the data is deleted: `strava_revoked_at`, when Strava access ended, and `strava_data_deletion_at`, 7 days later, when the Strava-synced activities and gear are deleted. Both are `null` otherwise, and neither can be set by a client.
 
 A provider that answers with a rate limit makes the job `failed` (gear and health syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/gear`, `/garmin/health`, `/strava/activities`, `/strava/gear` and `/coros/sync`) are limited to 6 requests per minute.
@@ -168,7 +172,7 @@ A provider that answers with a rate limit makes the job `failed` (gear and healt
 
 A start route answers `409` with `urn:endurain:error:conflict` while the same kind of work is already running for the user. The problem document carries the running job's id as `job_id`, and the response carries `Content-Location` naming it, so a client that lost the `202` of the first request picks the job up again from there:
 
-- a bulk import, a profile export, a profile import, a bulk visibility edit, a gear deletion, a Garmin Connect link, a Garmin Connect gear or health sync, a Strava link, gear sync or unlink, an account deletion.
+- a bulk import, a profile export, a profile import, a bulk visibility edit, a gear deletion, a Garmin Connect link, a Garmin Connect gear or health sync, a COROS link or unlink, a Strava link, gear sync or unlink, an account deletion.
 
 The same `409` code, with no job, also answers:
 

@@ -4,13 +4,20 @@ import uuid
 from datetime import datetime
 
 import jasil.runtime as platform_runtime
+from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
+import core.job_status as core_job_status
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.coros.activity_service as coros_activity_service
 import modules.coros.constants as coros_constants
 import modules.coros.crud as coros_crud
+import modules.coros.link_service as coros_link_service
+import modules.coros.link_state_store as coros_link_state_store
+import modules.coros.schema as coros_schema
+import modules.coros.sync_state_store as coros_sync_state_store
+import modules.coros.unlink_service as coros_unlink_service
 from core.database import SessionLocal
 
 
@@ -71,3 +78,45 @@ def register_activity_provider() -> None:
         _fetch_window,
         _linked_user_ids,
     )
+
+
+def shutdown_pools() -> None:
+    """Stop the COROS link and unlink pools."""
+    coros_link_service.shutdown_link_pool()
+    coros_unlink_service.shutdown_sync_pool()
+
+
+def read_link_job(job: core_job_status.JobRef, state: StateProvider) -> coros_schema.CorosLinkStatus | None:
+    """Read a COROS link job by its reference.
+
+    Args:
+        job: The job's reference.
+        state: The platform state provider.
+
+    Returns:
+        The job's status, or None when its record is gone.
+    """
+    found = coros_link_state_store.CorosLinkStateStore(state).read_job(job)
+    if found is None:
+        return None
+    current, link_state = found
+    return coros_schema.CorosLinkStatus.model_validate(
+        {**current.envelope(), "status": link_state.status, "error_code": link_state.error_code}
+    )
+
+
+def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> coros_schema.CorosUnlinkStatus | None:
+    """Read a queued COROS unlink by its reference.
+
+    Args:
+        job: The job's reference.
+        state: The platform state provider.
+
+    Returns:
+        The job's status, or None when it expired or was superseded.
+    """
+    found = coros_sync_state_store.CorosSyncStateStore(state).read_job(job)
+    if found is None:
+        return None
+    current, sync_state = found
+    return coros_schema.CorosUnlinkStatus.model_validate({**current.envelope(), "status": sync_state.status})

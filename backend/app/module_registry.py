@@ -78,6 +78,7 @@ import modules.auth.sign_up_tokens.scheduled_jobs as sign_up_tokens_scheduled_jo
 import modules.auth.sign_up_tokens.subscriber_registry as sign_up_tokens_subscriber_registry
 import modules.coros.audit_actions as coros_audit_actions
 import modules.coros.integration_service as coros_integration
+import modules.coros.subscriber_registry as coros_subscriber_registry
 import modules.followers.audit_actions as followers_audit_actions
 import modules.followers.integration_service as followers_integration
 import modules.garmin.audit_actions as garmin_audit_actions
@@ -495,7 +496,13 @@ MODULES: tuple[RuntimeModule, ...] = (
         audit_actions=users_profile_audit_actions.ACTIONS,
         shutdown=users_profile_integration.shutdown_transfer_pool,
     ),
-    RuntimeModule(name="coros", audit_actions=coros_audit_actions.ACTIONS),
+    RuntimeModule(
+        name="coros",
+        register_durable=coros_subscriber_registry.register_durable_handlers,
+        nets=coros_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        audit_actions=coros_audit_actions.ACTIONS,
+        shutdown=coros_integration.shutdown_pools,
+    ),
     RuntimeModule(
         name="garmin",
         register_durable=garmin_subscriber_registry.register_durable_handlers,

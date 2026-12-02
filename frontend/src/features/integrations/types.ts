@@ -25,6 +25,12 @@ export type GarminSyncStatus = Schemas['GarminSyncStatus']
 /** A queued activity sync of a date range (`activity_refresh`), as `POST /garmin/activities` and `POST /strava/activities` answer it. */
 export type ActivityRefreshJob = Schemas['ActivityIngestionJobRead']
 
+/** Where a queued COROS link is. */
+export type CorosLinkStatus = Schemas['CorosLinkStatus']
+
+/** Where a queued COROS unlink is. */
+export type CorosUnlinkStatus = Schemas['CorosUnlinkStatus']
+
 /** COROS connection and last-sync status DTO. */
 export type CorosStatusDto = Schemas['CorosStatusRead']
 

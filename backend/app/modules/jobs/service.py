@@ -23,6 +23,8 @@ import modules.activities.activity.bulk_edit_constants as bulk_edit_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
+import modules.coros.constants as coros_constants
+import modules.coros.integration_service as coros_integration
 import modules.garmin.constants as garmin_constants
 import modules.garmin.integration_service as garmin_integration
 import modules.gears.gear.constants as gears_constants
@@ -78,6 +80,12 @@ _RULES: dict[_Kind, _KindRule] = {
     ),
     _Kind.GARMIN_SYNC_HEALTH: _KindRule(
         "health:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
+    ),
+    _Kind.COROS_LINK: _KindRule(
+        "account:integrations", coros_constants.LINK_POLL_SECONDS, coros_integration.read_link_job
+    ),
+    _Kind.COROS_UNLINK: _KindRule(
+        "account:integrations", coros_constants.UNLINK_POLL_SECONDS, coros_integration.read_sync_job
     ),
     _Kind.STRAVA_LINK: _KindRule(
         "account:integrations",

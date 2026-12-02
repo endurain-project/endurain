@@ -1,10 +1,13 @@
 """Application service for the COROS connection lifecycle and sync state."""
 
+import json
 import uuid
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 
 import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
+from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
 
 import core.database as core_database
@@ -25,6 +28,51 @@ import modules.coros.schema as coros_schema
 import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
+
+_DISCOVERY_TTL_SECONDS = 24 * 60 * 60
+_DISCOVERY_KEY = "coros:discovery"
+
+
+def _cached_metadata(state: StateProvider) -> coros_contracts.CorosOAuthMetadata | None:
+    """Read the cached OAuth metadata shared by every COROS account.
+
+    Args:
+        state: The platform state provider.
+
+    Returns:
+        The cached metadata, or None on a miss or an unreadable entry.
+    """
+    try:
+        raw = state.get(_DISCOVERY_KEY)
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.debug("Unable to read the COROS OAuth discovery cache", exc_info=err)
+        return None
+    if raw is None:
+        return None
+    try:
+        payload = json.loads(raw)
+        payload["scopes"] = tuple(payload["scopes"])
+        return coros_contracts.CorosOAuthMetadata(**payload)
+    except (ValueError, KeyError, TypeError):
+        logger.warning("Ignoring unreadable COROS discovery cache")
+        return None
+
+
+def _cache_metadata(state: StateProvider, metadata: coros_contracts.CorosOAuthMetadata) -> None:
+    """Cache the OAuth metadata, ignoring a state outage.
+
+    Args:
+        state: The platform state provider.
+        metadata: The discovered metadata.
+    """
+    try:
+        state.set(
+            _DISCOVERY_KEY,
+            json.dumps({**asdict(metadata), "scopes": list(metadata.scopes)}).encode(),
+            ttl_seconds=_DISCOVERY_TTL_SECONDS,
+        )
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.debug("Unable to cache the COROS OAuth metadata", exc_info=err)
 
 
 def _metadata_from_data(data: coros_contracts.CorosIntegrationData) -> coros_contracts.CorosOAuthMetadata:
@@ -53,7 +101,7 @@ def _metadata_from_data(data: coros_contracts.CorosIntegrationData) -> coros_con
     )
 
 
-def begin_authorization(user_id: uuid.UUID, redirect_uri: str, db: Session) -> str:
+def begin_authorization(user_id: uuid.UUID, redirect_uri: str, db: Session, cache: StateProvider | None = None) -> str:
     """Start a COROS OAuth authorization.
 
     Reuses the user's dynamically registered client when it belongs to the same
@@ -63,6 +111,7 @@ def begin_authorization(user_id: uuid.UUID, redirect_uri: str, db: Session) -> s
         user_id: Authenticated user.
         redirect_uri: Endurain callback URI.
         db: Database session.
+        cache: Optional shared-state cache for discovered metadata.
 
     Returns:
         The authorization URL to open in the browser.
@@ -75,15 +124,21 @@ def begin_authorization(user_id: uuid.UUID, redirect_uri: str, db: Session) -> s
     # The caller's authentication checks may have read through this session;
     # end that transaction before the discovery round trip.
     db.commit()
-    try:
-        metadata = coros_oauth.discover_metadata()
-    except coros_oauth.CorosOAuthError as err:
-        logger.debug(
-            "Unable to discover the COROS OAuth metadata",
-            exc_info=err,
-            extra=core_logger.context(user_id=user_id),
-        )
-        raise core_exceptions.UpstreamError("Unable to connect to COROS") from err
+    metadata = _cached_metadata(cache) if cache is not None else None
+    if metadata is not None:
+        logger.debug("Using cached COROS OAuth metadata", extra=core_logger.context(user_id=user_id))
+    else:
+        try:
+            metadata = coros_oauth.discover_metadata()
+        except coros_oauth.CorosOAuthError as err:
+            logger.debug(
+                "Unable to discover the COROS OAuth metadata",
+                exc_info=err,
+                extra=core_logger.context(user_id=user_id),
+            )
+            raise core_exceptions.UpstreamError("Unable to connect to COROS") from err
+        if cache is not None:
+            _cache_metadata(cache, metadata)
     existing = coros_crud.get_integration(user_id, db)
     registration: coros_contracts.CorosClientRegistration | None = None
     if (
@@ -396,7 +451,7 @@ def unlink(
     verify_step_up: identity_providers_contracts.StepUpVerifier,
     db: Session,
 ) -> None:
-    """Revoke the stored tokens when possible and clear the connection.
+    """Verify the step-up, then revoke and clear the connection.
 
     Args:
         user_id: Authenticated user.
@@ -408,6 +463,16 @@ def unlink(
         StepUpFailedError: If the step-up does not verify.
     """
     verify_step_up(step_up, identity_providers_constants.StepUpAction.COROS_UNLINK)
+    unlink_account(user_id, db)
+
+
+def unlink_account(user_id: uuid.UUID, db: Session) -> None:
+    """Revoke the stored tokens when possible and clear the connection.
+
+    Args:
+        user_id: Authenticated user.
+        db: Database session.
+    """
     data = coros_crud.get_integration(user_id, db)
     if data is None:
         coros_crud.clear_tokens(user_id, db)

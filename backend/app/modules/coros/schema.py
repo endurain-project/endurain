@@ -1,9 +1,12 @@
 """COROS integration API schemas."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, StrictStr
 
+import core.job_status as core_job_status
+import modules.coros.audit_actions as coros_audit_actions
 from modules.coros.constants import SyncErrorCode, SyncStatus
 
 
@@ -45,3 +48,25 @@ class CorosLinkRequest(BaseModel):
 
     code: StrictStr = Field(min_length=1, max_length=4096)
     state: StrictStr = Field(min_length=1, max_length=128)
+
+
+class CorosLinkStatus(core_job_status.JobStatus):
+    """Where a COROS link attempt is.
+
+    Attributes:
+        kind: Always ``coros_link``.
+        error_code: Why the attempt failed; set only when ``status`` is ``failed``.
+    """
+
+    kind: Literal["coros_link"]
+    error_code: coros_audit_actions.LinkFailureReason | None = Field(default=None, description="Why the attempt failed")
+
+
+class CorosUnlinkStatus(core_job_status.JobStatusOpenFailure):
+    """Where a queued COROS unlink is.
+
+    Attributes:
+        kind: Always ``coros_unlink``.
+    """
+
+    kind: Literal["coros_unlink"]

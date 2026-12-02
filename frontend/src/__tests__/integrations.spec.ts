@@ -48,6 +48,16 @@ function stravaJob(kind: 'strava_link' | 'strava_unlink', status: string) {
   }
 }
 
+/** A COROS link or unlink job as the server reports it. */
+function corosJob(kind: 'coros_link' | 'coros_unlink', status: string) {
+  return {
+    id: '00000000-0000-4000-8000-0000000000b1',
+    kind,
+    status,
+    created_at: '2026-01-01T00:00:00Z',
+  }
+}
+
 const stepUp = { currentPassword: 'pw', mfaCode: null }
 const range: DateRange = { startDate: '2026-01-01', endDate: '2026-01-07' }
 
@@ -371,13 +381,26 @@ describe('coros service', () => {
     await expect(startCorosAuthorization()).rejects.toThrow('invalid authorization URL')
   })
 
-  it('completeCorosLink POSTs the code and state', async () => {
-    await completeCorosLink('co/de', 'st ate')
+  it('completeCorosLink POSTs the code and state, then follows the job', async () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    vi.useFakeTimers()
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(corosJob('coros_link', 'queued'))
+      .mockResolvedValueOnce(corosJob('coros_link', 'running'))
+      .mockResolvedValueOnce(corosJob('coros_link', 'succeeded'))
 
-    expect(apiFetch).toHaveBeenCalledWith('/coros/link', {
+    const done = completeCorosLink('co/de', 'st ate')
+    await vi.advanceTimersByTimeAsync(2_000)
+    await done
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, '/coros/link', {
       method: 'POST',
       body: JSON.stringify({ code: 'co/de', state: 'st ate' }),
-      responseType: 'void',
+    })
+    expect(apiFetch).toHaveBeenNthCalledWith(2, '/jobs/00000000-0000-4000-8000-0000000000b1', {
+      signal: undefined,
     })
   })
 
@@ -423,12 +446,26 @@ describe('coros service', () => {
     })
   })
 
-  it('unlinkCoros POSTs the step-up', async () => {
-    await unlinkCoros({ currentPassword: null, mfaCode: null })
-    expect(apiFetch).toHaveBeenCalledWith('/coros/unlink', {
+  it('unlinkCoros POSTs the step-up, then follows the job', async () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    vi.useFakeTimers()
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(corosJob('coros_unlink', 'queued'))
+      .mockResolvedValueOnce(corosJob('coros_unlink', 'running'))
+      .mockResolvedValueOnce(corosJob('coros_unlink', 'succeeded'))
+
+    const done = unlinkCoros({ currentPassword: null, mfaCode: null })
+    await vi.advanceTimersByTimeAsync(2_000)
+    await done
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, '/coros/unlink', {
       method: 'POST',
       body: JSON.stringify({ step_up: { current_password: null, mfa_code: null } }),
-      responseType: 'void',
+    })
+    expect(apiFetch).toHaveBeenNthCalledWith(2, '/jobs/00000000-0000-4000-8000-0000000000b1', {
+      signal: undefined,
     })
   })
 })

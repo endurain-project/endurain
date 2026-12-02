@@ -1,13 +1,16 @@
 import type {
   ActivityRefreshJob,
+  CorosLinkStatus,
   CorosStatus,
   CorosStatusDto,
+  CorosUnlinkStatus,
   DateRange,
 } from '@/features/integrations/types'
 import type { StepUpInput } from '@/features/security/types'
 
 import { toStepUpWire } from '@/features/security/services/security'
 import { apiFetch } from '@/services/http'
+import { followJob, JobTimeoutError } from '@/services/jobStatus'
 
 /**
  * Starts the COROS OAuth flow and returns the URL the browser must open.
@@ -35,11 +38,35 @@ export async function startCorosAuthorization(): Promise<string> {
  * @throws {HttpError} When the exchange fails.
  */
 export async function completeCorosLink(code: string, state: string): Promise<void> {
-  await apiFetch('/coros/link', {
+  const queued = await apiFetch<CorosLinkStatus>('/coros/link', {
     method: 'POST',
     body: JSON.stringify({ code, state }),
-    responseType: 'void',
   })
+  await followCorosJob(queued, 'Linking')
+}
+
+/**
+ * Follows a queued COROS link or unlink until it finishes.
+ *
+ * @param queued - The 202 body of the request that queued the job.
+ * @param label - The job's name, for the error message.
+ * @throws {Error} When the job fails on the server or does not finish in time.
+ */
+async function followCorosJob(
+  queued: CorosLinkStatus | CorosUnlinkStatus,
+  label: string,
+): Promise<void> {
+  let job
+  try {
+    job = await followJob(queued.id)
+  } catch (error) {
+    throw error instanceof JobTimeoutError
+      ? new Error(`${label} COROS did not finish in time`)
+      : error
+  }
+  if (job.status === 'failed') {
+    throw new Error(`${label} COROS failed`)
+  }
 }
 
 /**
@@ -81,9 +108,9 @@ export async function syncCoros(range?: DateRange): Promise<ActivityRefreshJob> 
  * @throws {HttpError} When the request fails.
  */
 export async function unlinkCoros(stepUp: StepUpInput): Promise<void> {
-  await apiFetch('/coros/unlink', {
+  const queued = await apiFetch<CorosUnlinkStatus>('/coros/unlink', {
     method: 'POST',
     body: JSON.stringify({ step_up: toStepUpWire(stepUp) }),
-    responseType: 'void',
   })
+  await followCorosJob(queued, 'Unlinking')
 }

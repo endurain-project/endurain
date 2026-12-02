@@ -57,14 +57,16 @@ its Europe, United States or mainland China service.
 2. Choose **Connect** on the COROS card.
 3. Sign in to COROS and authorize Endurain.
 4. COROS returns to `{ENDURAIN_HOST}/coros/callback`; Endurain validates the
-   state, exchanges the code and stores the encrypted tokens.
-5. An initial sync of the last 30 days is queued.
+   state and queues the code exchange, which stores the encrypted tokens in the
+   background.
+5. An initial sync of the last 30 days is queued when the exchange succeeds.
 
 The COROS card then shows the connection, the last sync time, the last outcome
 and a **Sync now** action.
 
-Disconnecting requires step-up verification, revokes the stored tokens when
-COROS allows it and deletes them locally. Activities already imported are kept.
+Disconnecting requires step-up verification and is queued: it revokes the
+stored tokens when COROS allows it and then deletes them locally. Activities
+already imported are kept.
 
 ## How synchronization works
 
