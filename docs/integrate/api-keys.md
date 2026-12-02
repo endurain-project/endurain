@@ -21,7 +21,7 @@ The raw key is shown **once** at creation time and is never stored by the server
 
 ## Scopes
 
-API keys are granted one or more scopes at creation time, from the list below: the account's own data. A key never holds `account:security`, `account:export`, `account:integrations` or an administrator scope, even when its owner is an administrator. So a key never reaches the password, email, MFA, session, API key or identity provider routes, cannot export or import the account or link a Garmin Connect or Strava account, and administers nothing.
+API keys are granted one or more scopes at creation time, from the list below: the account's own data. A key never holds `account:security`, `account:export`, `account:integrations` or an administrator scope, even when its owner is an administrator. So a key never reaches the password, email, MFA, session, API key or identity provider routes, cannot export or import the account or link a Garmin Connect, Strava or COROS account, and administers nothing.
 
 A key holds no more than its owner's role grants at the time of the request, as an access token does, so a scope the role no longer has stops working at once.
 

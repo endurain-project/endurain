@@ -28,6 +28,7 @@ The only `202` whose job you cannot read is [your own account deletion](#delete-
 | Import the files in your folder on the server | `POST /activities/bulk-import/folder` | `activity_bulk_import` | No |
 | Sync linked providers (last 24 hours) | `POST /activities/refresh` | `activity_refresh` | No |
 | Sync Garmin Connect or Strava activities for a date range | `POST /garmin/activities`, `POST /strava/activities` | `activity_refresh` | No |
+| Sync COROS activities (last 7 days by default) | `POST /coros/sync` | `activity_refresh` | No |
 | Link Garmin Connect | `POST /garmin/link` | `garmin_link` | No |
 | Sync Garmin Connect gear or health | `POST /garmin/gear`, `POST /garmin/health` | `garmin_sync_gear`, `garmin_sync_health` | No |
 | Link Strava | `POST /strava/link` | `strava_link` | No |
@@ -117,7 +118,7 @@ Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `file
 
 ### Provider refresh and range sync
 
-`POST /activities/refresh` queues a sync of the last 24 hours from the providers you have linked. `POST /garmin/activities` and `POST /strava/activities` take `start_date` and `end_date` (query parameters) and queue a sync of that range. The range may not be longer than 366 days, may not end in the future and may not start after its end, or it is `400`. A longer history is imported with several requests.
+`POST /activities/refresh` queues a sync of the last 24 hours from the providers you have linked. `POST /garmin/activities`, `POST /strava/activities` and `POST /coros/sync` take `start_date` and `end_date` (query parameters) and queue a sync of that range; COROS defaults to the last seven days when both are omitted. The range may not be longer than 366 days, may not end in the future and may not start after its end, or it is `400`. A longer history is imported with several requests.
 
 ## Provider links and syncs
 
@@ -127,7 +128,7 @@ Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `file
 
 **Strava link, gear sync and unlink.** `POST /strava/link` (the `state`, `code` and `scope` from the Strava callback), `POST /strava/gear` and `POST /strava/unlink` (with the caller's [step-up](account-security.md#step-up-request-body)) answer `202` with a `strava_link`, `strava_gear` or `strava_unlink` job. A second request of the same kind while one is queued or running is `409`. A link whose granted scopes are too few is refused at once with `400` and `urn:endurain:error:provider-scope-insufficient`. Unlinking revokes the authorization with Strava and deletes the activities and gear imported from it. When the user withdraws Endurain's access on Strava instead, Endurain clears the tokens at the next sync and `GET /profile` carries two read-only fields until the user connects again or the data is deleted: `strava_revoked_at`, when Strava access ended, and `strava_data_deletion_at`, 7 days later, when the Strava-synced activities and gear are deleted. Both are `null` otherwise, and neither can be set by a client.
 
-A provider that answers with a rate limit makes the job `failed` (gear and health syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/gear`, `/garmin/health`, `/strava/activities` and `/strava/gear`) are limited to 6 requests per minute.
+A provider that answers with a rate limit makes the job `failed` (gear and health syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/gear`, `/garmin/health`, `/strava/activities`, `/strava/gear` and `/coros/sync`) are limited to 6 requests per minute.
 
 ## Profile export and import
 

@@ -185,6 +185,6 @@ Every enumerated value is a string. The API refuses the number the database stor
 | `period` of `GET /activities/summaries` | `week`, `month`, `year`, `lifetime` |
 | `stream_type` of an activity stream | `heart_rate`, `power`, `cadence`, `elevation`, `speed`, `pace`, `map`, `temperature` |
 
-`is_strava_linked` and `is_garminconnect_linked` of the signed-in user are booleans.
+`is_strava_linked`, `is_garminconnect_linked` and `is_coros_linked` of the signed-in user are booleans.
 
 The summary's `type` filter takes an activity type key and its `year` runs from 1900 to the current year; an unknown value is `422`. The stats answer one entry per sport plus `other`, which adds up the activity types that belong to no sport (yoga, strength training, racquet sports and so on).

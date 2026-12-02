@@ -81,8 +81,8 @@ COROS allows it and deletes them locally. Activities already imported are kept.
   dedup key, so a retry cannot create a duplicate.
 - **Failures:** a transient network or COROS failure is recorded on the card and
   the job retry policy applies. An expired authorization asks you to reconnect.
-- **Rate limits:** COROS allows 50 FIT file requests per user in a 24-hour
-  window. Endurain counts them and stops cleanly when the limit is reached; the
+- **Rate limits:** COROS allows 50 FIT file requests per user per UTC day.
+  Endurain counts them and stops cleanly when the limit is reached; the
   remaining activities are picked up on a later sync.
 
 The refresh frequency is the shared hourly provider refresh. Endurain does not
