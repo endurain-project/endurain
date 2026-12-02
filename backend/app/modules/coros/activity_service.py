@@ -527,6 +527,14 @@ def _sync_locked(
                         exc_info=err,
                     )
                     return []
+                except coros_mcp_client.CorosMCPProtocolError as err:
+                    _mark_skipped(user_id, summary.label_id, "invalid_file")
+                    logger.warning(
+                        "COROS FIT response was unusable for one activity",
+                        extra=core_logger.context(user_id=user_id, coros_activity_id=summary.label_id),
+                        exc_info=err,
+                    )
+                    return []
                 if fit_bytes is None:
                     _mark_skipped(user_id, summary.label_id, "no_file")
                     logger.debug(

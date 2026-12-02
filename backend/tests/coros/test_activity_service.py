@@ -187,6 +187,25 @@ class TestSyncDecisions:
 
         activity_service._mark_imported.assert_not_called()
 
+    def test_one_unusable_fit_does_not_stop_the_remaining_activities(self, monkeypatch):
+        monkeypatch.setattr(
+            activity_service,
+            "fetch_activity_summaries",
+            Mock(return_value=[_summary("bad"), _summary("good")]),
+        )
+        monkeypatch.setattr(
+            activity_service,
+            "_download_fit",
+            Mock(side_effect=[mcp_client.CorosMCPProtocolError("too large"), b"fit"]),
+        )
+
+        result = activity_service._sync_locked(USER_ID, START, END)
+
+        assert result is not None and len(result) == 1
+        activity_service._mark_skipped.assert_called_once_with(USER_ID, "bad", "invalid_file")
+        activity_service._mark_imported.assert_called_once_with(USER_ID, "good")
+        activity_service.coros_service.mark_sync_success.assert_called_once_with(USER_ID, 1)
+
     def test_an_activity_without_a_fit_file_is_marked_once(self, monkeypatch):
         monkeypatch.setattr(activity_service, "_download_fit", Mock(return_value=None))
 
