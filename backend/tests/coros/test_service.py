@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import Mock
 
 import jasil.testing as jasil_testing
@@ -128,6 +128,33 @@ class TestAuthorization:
         assert core_cryptography.decrypt_token_fernet(stored.access_token) == "access"
         assert core_cryptography.decrypt_token_fernet(stored.refresh_token) == "refresh"
         assert stored.state is None
+
+
+class TestSyncWindows:
+    """Default sync windows end on the user's local date, not the UTC date."""
+
+    def test_initial_sync_ends_on_the_users_local_today(self, db, monkeypatch):
+        local_today = Mock(return_value=date(2026, 1, 1))
+        monkeypatch.setattr("modules.users.users.integration_service.local_today", local_today)
+        request_range = Mock()
+        monkeypatch.setattr(coros_service, "_request_range_sync", request_range)
+
+        coros_service.request_initial_sync(USER_ID, Mock(), db)
+
+        local_today.assert_called_once_with(USER_ID, db)
+        assert request_range.call_args.args[1:3] == (date(2025, 12, 3), date(2026, 1, 1))
+
+    def test_manual_sync_ends_on_the_users_local_today(self, db, monkeypatch):
+        local_today = Mock(return_value=date(2026, 1, 1))
+        monkeypatch.setattr("modules.users.users.integration_service.local_today", local_today)
+        monkeypatch.setattr(coros_service, "get_status", Mock(return_value=Mock(linked=True)))
+        request_range = Mock()
+        monkeypatch.setattr(coros_service, "_request_range_sync", request_range)
+
+        coros_service.request_sync(USER_ID, None, None, Mock(), db)
+
+        local_today.assert_called_once_with(USER_ID, db)
+        assert request_range.call_args.args[1:3] == (date(2025, 12, 26), date(2026, 1, 1))
 
 
 class TestRefresh:

@@ -22,6 +22,7 @@ import modules.coros.contracts as coros_contracts
 import modules.coros.crud as coros_crud
 import modules.coros.oauth as coros_oauth
 import modules.coros.schema as coros_schema
+import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -275,7 +276,7 @@ def request_initial_sync(
     Returns:
         The accepted refresh job.
     """
-    end_date = datetime.now(UTC).date()
+    end_date = users_integration.local_today(user_id, db)
     return _request_range_sync(
         user_id,
         end_date - timedelta(days=coros_constants.INITIAL_SYNC_DAYS - 1),
@@ -310,7 +311,7 @@ def request_sync(
     if (start_date is None) != (end_date is None):
         raise core_exceptions.InvalidInputError("start_date and end_date must be provided together")
     if start_date is None or end_date is None:
-        end_date = datetime.now(UTC).date()
+        end_date = users_integration.local_today(user_id, db)
         start_date = end_date - timedelta(days=coros_constants.MANUAL_SYNC_DAYS - 1)
     if not get_status(user_id, db).linked:
         raise core_exceptions.ConflictError("COROS is not connected")
