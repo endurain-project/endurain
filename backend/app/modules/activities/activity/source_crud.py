@@ -204,7 +204,9 @@ def add_source_if_absent(
 
 
 def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:
-    """Stage the deletion of every Strava source a user has.
+    """Stage the deletion of every Strava source a user has, except those a Strava export import recorded.
+
+    A bulk-import source is the record of the user's own file, not of the link to Strava, so unlinking keeps it.
 
     Args:
         user_id: The owner.
@@ -218,6 +220,7 @@ def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:
         sa_delete(activity_models.ActivitySource).where(
             activity_models.ActivitySource.user_id == user_id,
             activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_STRAVA,
+            activity_models.ActivitySource.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT),
         ),
     )
     db.flush()

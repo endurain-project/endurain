@@ -29,6 +29,9 @@ from tests._factories.users import make_user
 _Visibility = activity_constants.ActivityVisibility
 _Run = activity_constants.ActivityType.RUN
 _SHA = "c" * 64
+_BULK_IMPORTED_STRAVA = activity_contracts.NewSource(
+    "strava", "42", None, None, activity_constants.SOURCE_PRECEDENCE_API, activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+)
 _LATER = DEFAULT_START + timedelta(hours=3)
 
 
@@ -258,6 +261,12 @@ class TestLiveStravaData:
 
         assert self._listed(db, owner.id) == [merged.id]
 
+    def test_a_strava_export_activity_with_no_file_source_is_listed_for_others(self, db, owner):
+        exported = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, source=_BULK_IMPORTED_STRAVA)
+
+        assert self._listed(db, owner.id) == [exported.id]
+        assert activity_crud.is_live_strava_activity(exported.id, db) is False
+
     def test_a_file_source_alone_is_not_live_strava_data(self, db, owner):
         activity = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
         make_source(db, activity, kind="file", file_sha256=_SHA)
@@ -266,6 +275,18 @@ class TestLiveStravaData:
 
 
 class TestUnlinkingStrava:
+    def test_a_strava_export_activity_with_no_file_source_survives_with_its_strava_source(self, db, owner):
+        exported = make_activity_at(db, owner.id, DEFAULT_START, source=_BULK_IMPORTED_STRAVA)
+        synced = make_activity_at(db, owner.id, DEFAULT_START + timedelta(days=1), strava_activity_id=2)
+
+        deleted = activity_service.delete_all_strava_activities(owner.id, db, source="test", limit=10)
+        db.commit()
+
+        assert deleted == 1
+        assert activity_crud.get_activity_by_id(synced.id, db) is None
+        assert activity_crud.get_activity_by_id(exported.id, db) is not None
+        assert activity_source_crud.provider_source_exists(owner.id, "strava", "42", db) is True
+
     def test_activities_that_are_only_strava_are_deleted_and_merged_ones_lose_just_their_strava_source(
         self, db, owner, other, published
     ):

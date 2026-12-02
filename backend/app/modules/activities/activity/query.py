@@ -36,8 +36,10 @@ def is_top_level() -> ColumnElement[bool]:
 def is_live_strava_data() -> ColumnElement[bool]:
     """Match the activities whose data is live Strava API data: they have a Strava source and no other source.
 
-    An activity a device file also recorded is the file's data, with the Strava activity merely attached, and so is one
-    whose recording is unknown (its ``unknown`` source): it was not Strava's before the Strava activity was attached.
+    A Strava source whose channel is a bulk import records the id of a Strava export's activity, whose data is the
+    user's own file, so it is never live Strava data. An activity a device file also recorded is the file's data, with
+    the Strava activity merely attached, and so is one whose recording is unknown (its ``unknown`` source): it was not
+    Strava's before the Strava activity was attached.
 
     Returns:
         The condition.
@@ -45,12 +47,18 @@ def is_live_strava_data() -> ColumnElement[bool]:
     source = activity_models.ActivitySource
     has_strava = exists(
         select(source.id).where(
-            source.activity_id == activity_models.Activity.id, source.kind == activity_constants.SOURCE_KIND_STRAVA
+            source.activity_id == activity_models.Activity.id,
+            source.kind == activity_constants.SOURCE_KIND_STRAVA,
+            source.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT),
         )
     )
     has_other = exists(
         select(source.id).where(
-            source.activity_id == activity_models.Activity.id, source.kind != activity_constants.SOURCE_KIND_STRAVA
+            source.activity_id == activity_models.Activity.id,
+            or_(
+                source.kind != activity_constants.SOURCE_KIND_STRAVA,
+                source.channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
+            ),
         )
     )
     return and_(has_strava, ~has_other)
