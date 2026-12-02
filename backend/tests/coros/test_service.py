@@ -129,6 +129,58 @@ class TestAuthorization:
         assert core_cryptography.decrypt_token_fernet(stored.refresh_token) == "refresh"
         assert stored.state is None
 
+    def test_a_failed_reconnect_keeps_the_working_client_registration(self, db, monkeypatch):
+        monkeypatch.setattr(coros_oauth, "discover_metadata", Mock(return_value=_metadata()))
+        monkeypatch.setattr(
+            coros_oauth,
+            "register_client",
+            Mock(return_value=contracts.CorosClientRegistration("client-1")),
+        )
+        monkeypatch.setattr(coros_oauth, "exchange_code", Mock(return_value=_tokens()))
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db)
+        state = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one().state
+        coros_service.complete_link(USER_ID, "code", state, db)
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db)
+        state = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one().state
+        monkeypatch.setattr(
+            coros_oauth,
+            "exchange_code",
+            Mock(side_effect=coros_oauth.CorosAuthenticationError("expired code")),
+        )
+
+        with pytest.raises(core_exceptions.UpstreamError):
+            coros_service.complete_link(USER_ID, "new-code", state, db)
+
+        stored = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one()
+        assert stored.client_id == "client-1"
+        assert stored.access_token is not None
+        assert stored.refresh_token is not None
+
+    def test_a_rejected_client_is_cleared_for_re_registration(self, db, monkeypatch):
+        monkeypatch.setattr(coros_oauth, "discover_metadata", Mock(return_value=_metadata()))
+        monkeypatch.setattr(
+            coros_oauth,
+            "register_client",
+            Mock(return_value=contracts.CorosClientRegistration("client-1")),
+        )
+        monkeypatch.setattr(coros_oauth, "exchange_code", Mock(return_value=_tokens()))
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db)
+        state = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one().state
+        coros_service.complete_link(USER_ID, "code", state, db)
+        coros_service.begin_authorization(USER_ID, "https://app.example.com/coros/callback", db)
+        state = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one().state
+        monkeypatch.setattr(
+            coros_oauth,
+            "exchange_code",
+            Mock(side_effect=coros_oauth.CorosAuthenticationError("rejected client", client_rejected=True)),
+        )
+
+        with pytest.raises(core_exceptions.UpstreamError):
+            coros_service.complete_link(USER_ID, "new-code", state, db)
+
+        stored = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one()
+        assert stored.client_id is None
+
 
 class TestSyncWindows:
     """Default sync windows end on the user's local date, not the UTC date."""

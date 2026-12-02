@@ -35,6 +35,16 @@ class CorosOAuthError(Exception):
 class CorosAuthenticationError(CorosOAuthError):
     """The user must reconnect: a grant was rejected or expired."""
 
+    def __init__(self, message: str, *, client_rejected: bool = False) -> None:
+        """Initialize the error.
+
+        Args:
+            message: Human-readable failure description.
+            client_rejected: Whether COROS rejected the registered client rather than the grant.
+        """
+        super().__init__(message)
+        self.client_rejected = client_rejected
+
 
 class CorosTransientError(CorosOAuthError):
     """A network, timeout or server-side failure that can be retried."""
@@ -427,7 +437,10 @@ def _post_token(
     if response.status_code != 200:
         error = payload.get("error") if isinstance(payload, dict) else None
         if isinstance(error, str) and error in {"invalid_grant", "invalid_client", "unauthorized_client"}:
-            raise CorosAuthenticationError("COROS rejected the OAuth grant")
+            raise CorosAuthenticationError(
+                "COROS rejected the OAuth grant",
+                client_rejected=error in {"invalid_client", "unauthorized_client"},
+            )
         raise CorosProtocolError("COROS token request failed")
     if not isinstance(payload, dict):
         raise CorosProtocolError("COROS token response was not an object")

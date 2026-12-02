@@ -257,7 +257,7 @@ class TestTokens:
         def handler(request: httpx2.Request) -> httpx2.Response:
             return httpx2.Response(400, json={"error": "invalid_grant"})
 
-        with pytest.raises(oauth.CorosAuthenticationError):
+        with pytest.raises(oauth.CorosAuthenticationError) as caught:
             oauth.exchange_code(
                 _metadata(),
                 contracts.CorosClientRegistration("client-1"),
@@ -266,6 +266,24 @@ class TestTokens:
                 "verifier-1",
                 client=_client(handler),
             )
+
+        assert caught.value.client_rejected is False
+
+    def test_a_rejected_client_is_marked_for_re_registration(self):
+        def handler(request: httpx2.Request) -> httpx2.Response:
+            return httpx2.Response(400, json={"error": "invalid_client"})
+
+        with pytest.raises(oauth.CorosAuthenticationError) as caught:
+            oauth.exchange_code(
+                _metadata(),
+                contracts.CorosClientRegistration("client-1"),
+                "code-1",
+                "https://app.example.com/coros/callback",
+                "verifier-1",
+                client=_client(handler),
+            )
+
+        assert caught.value.client_rejected is True
 
     def test_a_non_string_error_field_is_a_protocol_error(self):
         def handler(request: httpx2.Request) -> httpx2.Response:

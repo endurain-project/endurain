@@ -178,8 +178,11 @@ def complete_link(user_id: uuid.UUID, code: str, state: str, db: Session) -> Non
             pending.code_verifier,
         )
     except coros_oauth.CorosAuthenticationError as err:
-        # A rejected client means the next attempt must register a fresh one.
-        coros_crud.clear_client_registration(user_id, db)
+        current = coros_crud.get_integration(user_id, db)
+        # An expired or reused code does not invalidate the client a working
+        # connection still needs; only a rejected client needs re-registration.
+        if err.client_rejected or current is None or not current.access_token or not current.refresh_token:
+            coros_crud.clear_client_registration(user_id, db)
         coros_crud.clear_pending_authorization(user_id, db)
         db.commit()
         _audit_link_failure(user_id, coros_audit_actions.LinkFailureReason.UPSTREAM)
