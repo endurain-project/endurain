@@ -315,6 +315,7 @@ class TestAnOlderArchive:
         assert restored.counts["activity_sources"] == 1
         [activity] = activity_integration.list_user_activities_page(target.id, db, page_number=1, num_records=10)
         assert activity.strava_activity_id == 4242
+        assert activity_integration.is_live_strava_activity(activity.id, db) is False
 
     def test_the_import_info_id_adds_no_second_source_for_an_id_the_activity_already_has(
         self, db: Session, storage
