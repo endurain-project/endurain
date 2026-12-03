@@ -98,7 +98,9 @@ def _samples_snapshot(samples) -> dict[str, object] | None:
     if samples is None:
         return None
     digest = hashlib.sha256(
-        json.dumps(dataclasses.asdict(samples), sort_keys=True, separators=(",", ":"), default=str).encode()
+        json.dumps(
+            _round_floats(dataclasses.asdict(samples)), sort_keys=True, separators=(",", ":"), default=str
+        ).encode()
     )
     return {
         "count": len(samples.offsets_ms),

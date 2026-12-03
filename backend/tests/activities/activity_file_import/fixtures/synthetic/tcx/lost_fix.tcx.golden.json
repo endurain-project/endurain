@@ -37,7 +37,7 @@
         "max_power": 239,
         "max_speed": 3.0,
         "name": "Workout",
-        "normalized_power": 234,
+        "normalized_power": 235,
         "pace": 0.333333,
         "private_notes": null,
         "start_latitude": 38.7,
@@ -80,7 +80,7 @@
           "max_fractional_cadence": null,
           "max_heart_rate": 157,
           "max_power": 239,
-          "normalized_power": 234,
+          "normalized_power": 235,
           "sport": null,
           "start_position_lat": 38.7,
           "start_position_long": -9.1,
@@ -154,7 +154,7 @@
           "power": 239,
           "speed": 3.0
         },
-        "sha256": "d703d9f2276455182298f5e8070f497ad0a8d44d7d4f13f83665eaf6155f6d14"
+        "sha256": "44594fd0bca41b86b706930ba3e91251584f22464cce1cec4529cbd4d5f0d67e"
       },
       "sets": null,
       "workout_steps": null

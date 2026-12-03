@@ -152,7 +152,7 @@
           "speed": 0.801,
           "temperature": 17.0
         },
-        "sha256": "a696ecc2b2b5c8dad1fcb3bd3c7929e39b9e4a79d2b28dfc9a0168f9d25abd45"
+        "sha256": "bc1a7efedfbbac8d1e55b262f816c03ad15e516fb3c9af4678b72de02c47aab8"
       },
       "sets": null,
       "workout_steps": null
@@ -318,7 +318,7 @@
           "speed": 2.501,
           "temperature": 19.0
         },
-        "sha256": "56c5de6126f501604e97f6213eb4f5d35ccce36ba8c1ce8f8aa53305bfb8c1db"
+        "sha256": "cc3aebca5dc5dcc13359c73deb50468f08619896c0e88455943ab9725ff21e57"
       },
       "sets": null,
       "workout_steps": null
@@ -521,7 +521,7 @@
           "offset_ms": 969000,
           "speed": 3.042
         },
-        "sha256": "acfee930bbf354e2e619ee24aaaa57888eef2a9a331e7de304c5e51b86edb45c"
+        "sha256": "a554b5002e10026a871b719ad1d5a580815a55fb2a1fea4accb4a3dd9f5e1d70"
       },
       "sets": null,
       "workout_steps": null
@@ -672,7 +672,7 @@
           "offset_ms": 6000,
           "speed": 2.818
         },
-        "sha256": "dc6457b30c0968114a1641df3c41136d1168403d358298fe6e4b2f15de3191ac"
+        "sha256": "26e981efe9cf967a563e16d281011e0f52909b454580db61731d00c3e072a2f3"
       },
       "sets": null,
       "workout_steps": null
@@ -951,7 +951,7 @@
           "power": 0,
           "speed": 0.0
         },
-        "sha256": "a3912078ace52fba971ab22cd5bfa859fb4d2f9356a811f9c473c92a7f75d94c"
+        "sha256": "244b8cabe21e071ad92d03d2a7c004a2ad3a635a7985dc9ab3bc1066d039b5f8"
       },
       "sets": null,
       "workout_steps": null
