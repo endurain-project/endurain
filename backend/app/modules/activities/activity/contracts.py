@@ -413,7 +413,7 @@ class DeletedActivity(NamedTuple):
 
     Attributes:
         id: The id the activity had.
-        file_id: The retained source file row it referenced, ``None`` for a leg and an activity with no file row.
+        file_id: The retained source file row it referenced, ``None`` for an activity with no file row.
     """
 
     id: uuid.UUID

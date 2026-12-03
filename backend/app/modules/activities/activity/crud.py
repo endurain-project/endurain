@@ -2193,8 +2193,10 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
     return sorted(row_id for (row_id,) in db.execute(stmt).all())
 
 
-def _leg_ids_of(parent_ids: Sequence[uuid.UUID], user_id: uuid.UUID, db: Session) -> list[uuid.UUID]:
-    """Lock and list the legs of some multisport activities, in id order.
+def _legs_of(
+    parent_ids: Sequence[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[activity_contracts.DeletedActivity]:
+    """Lock and list the legs of some multisport activities, in id order, with the retained file each references.
 
     Args:
         parent_ids: The multisport activities.
@@ -2202,19 +2204,18 @@ def _leg_ids_of(parent_ids: Sequence[uuid.UUID], user_id: uuid.UUID, db: Session
         db: Database session.
 
     Returns:
-        The IDs of their legs.
+        Their legs, each with the file row it references (``None`` for a leg that has none).
     """
-    return list(
-        db.scalars(
-            select(activity_models.Activity.id)
-            .where(
-                activity_models.Activity.user_id == user_id,
-                activity_models.Activity.parent_activity_id.in_(parent_ids),
-            )
-            .order_by(activity_models.Activity.id)
-            .with_for_update()
-        ).all()
-    )
+    rows = db.execute(
+        select(activity_models.Activity.id, activity_models.Activity.file_id)
+        .where(
+            activity_models.Activity.user_id == user_id,
+            activity_models.Activity.parent_activity_id.in_(parent_ids),
+        )
+        .order_by(activity_models.Activity.id)
+        .with_for_update()
+    ).all()
+    return [activity_contracts.DeletedActivity(row.id, row.file_id) for row in rows]
 
 
 def _record_deletions(deleted: Sequence[activity_contracts.DeletedActivity], user_id: uuid.UUID, db: Session) -> None:
@@ -2265,9 +2266,14 @@ def delete_activity(
         PreconditionFailedError: When ``if_match`` does not name the row's version.
         ConflictError: When the activity is a leg, which goes with its multisport parent.
     """
-    stmt = select(activity_models.Activity).where(
-        activity_models.Activity.id == activity_id,
-        activity_models.Activity.user_id == user_id,
+    # Locked, so the file the delete names is the one the row still references when a recompute races it.
+    stmt = (
+        select(activity_models.Activity)
+        .where(
+            activity_models.Activity.id == activity_id,
+            activity_models.Activity.user_id == user_id,
+        )
+        .with_for_update()
     )
     db_activity = db.execute(stmt).scalar_one_or_none()
     if db_activity is None:
@@ -2275,10 +2281,9 @@ def delete_activity(
     core_etag.require_if_match(if_match, db_activity.version, "activity")
     if db_activity.parent_activity_id is not None:
         raise core_exceptions.ConflictError("A leg is deleted with its multisport activity")
-    leg_ids = _leg_ids_of([activity_id], user_id, db)
     deleted = [
         activity_contracts.DeletedActivity(activity_id, db_activity.file_id),
-        *(activity_contracts.DeletedActivity(leg_id, None) for leg_id in leg_ids),
+        *_legs_of([activity_id], user_id, db),
     ]
     db.delete(db_activity)
     _record_deletions(deleted, user_id, db)
@@ -2371,7 +2376,7 @@ def delete_activities_batch_for_user(
     )
     if not top_level_ids:
         return []
-    leg_ids = _leg_ids_of(top_level_ids, user_id, db)
+    legs = _legs_of(top_level_ids, user_id, db)
     deleted = db.execute(
         sa_delete(activity_models.Activity)
         .where(activity_models.Activity.id.in_(top_level_ids))
@@ -2379,7 +2384,7 @@ def delete_activities_batch_for_user(
     ).all()
     removed = [
         *(activity_contracts.DeletedActivity(row.id, row.file_id) for row in deleted),
-        *(activity_contracts.DeletedActivity(leg_id, None) for leg_id in leg_ids),
+        *legs,
     ]
     _record_deletions(removed, user_id, db)
     return removed

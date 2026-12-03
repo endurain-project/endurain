@@ -308,21 +308,44 @@ def _file_row(db, user_id) -> uuid.UUID:
 
 
 class TestDeleteNamesTheRetainedFile:
-    def test_a_deleted_activity_is_returned_with_its_file_and_its_legs_with_none(self, db, owner):
+    @staticmethod
+    def _multisport_with_files(db, owner):
         parent, legs = make_multisport(db, owner.id)
-        file_id = _file_row(db, owner.id)
-        db.execute(
-            update(activity_models.Activity).where(activity_models.Activity.id == parent.id).values(file_id=file_id)
-        )
+        files = {parent.id: _file_row(db, owner.id), legs[0].id: _file_row(db, owner.id)}
+        for activity_id, file_id in files.items():
+            db.execute(
+                update(activity_models.Activity)
+                .where(activity_models.Activity.id == activity_id)
+                .values(file_id=file_id)
+            )
         db.flush()
         db.expire_all()
+        return parent, legs, files
+
+    @staticmethod
+    def _expected(parent, legs, files):
+        return {parent.id: files[parent.id], **{leg.id: files.get(leg.id) for leg in legs}}
+
+    def test_a_deleted_activity_is_returned_with_its_file_and_each_leg_with_its_own(self, db, owner):
+        parent, legs, files = self._multisport_with_files(db, owner)
 
         deleted = activity_crud.delete_activity(parent.id, owner.id, db, if_match="*")
 
-        assert deleted[0] == activity_contracts.DeletedActivity(parent.id, file_id)
-        assert sorted(deleted[1:]) == sorted(activity_contracts.DeletedActivity(leg.id, None) for leg in legs)
+        assert deleted[0] == activity_contracts.DeletedActivity(parent.id, files[parent.id])
+        expected = self._expected(parent, legs, files)
+        assert {item.id: item.file_id for item in deleted} == expected
         tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
-        assert tombstoned == {parent.id: file_id, **{leg.id: None for leg in legs}}
+        assert tombstoned == expected
+
+    def test_an_account_delete_returns_each_leg_with_its_own_file(self, db, owner):
+        parent, legs, files = self._multisport_with_files(db, owner)
+
+        deleted = activity_crud.delete_activities_batch_for_user(owner.id, 10, db)
+
+        expected = self._expected(parent, legs, files)
+        assert {item.id: item.file_id for item in deleted} == expected
+        tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
+        assert tombstoned == expected
 
     def test_the_bulk_deletes_return_each_activitys_file(self, db, owner):
         strava = make_activity_at(db, owner.id, _NOW, strava_activity_id=7).id
