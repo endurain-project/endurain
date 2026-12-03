@@ -321,15 +321,15 @@ def attach_if_same_effort(
     return activity_ingestion_service.attach_if_same_effort(user_id, source, sport, start, end, db)
 
 
-def restore_matches_existing(
+def restore_match(
     user_id: uuid.UUID,
     activity: activity_contracts.ActivityCore,
     sources: Collection[activity_contracts.NewSource],
     db: Session,
     *,
     exclude: Collection[uuid.UUID] = (),
-) -> bool:
-    """Return whether the owner already has an activity an archive restores, by a source or the same effort.
+) -> uuid.UUID | None:
+    """Return the owner's activity an archive restores again, by a source or by the same effort.
 
     Args:
         user_id: The owner.
@@ -339,9 +339,20 @@ def restore_matches_existing(
         exclude: Activities the restore has stored itself, which do not count.
 
     Returns:
-        ``True`` when the owner has it.
+        The activity's id, or ``None`` when the owner has none.
     """
-    return activity_ingestion_service.restore_matches_existing(user_id, activity, sources, db, exclude=exclude)
+    return activity_ingestion_service.restore_match(user_id, activity, sources, db, exclude=exclude)
+
+
+def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], db: Session) -> None:
+    """Stage activities the owner stored on their own as legs of a restored multisport activity; the caller commits.
+
+    Args:
+        parent_id: The restored multisport activity.
+        leg_ids: The activities that become its legs.
+        db: Database session.
+    """
+    activity_service.regroup_restored_legs(parent_id, leg_ids, db)
 
 
 def lock_for_recompute(

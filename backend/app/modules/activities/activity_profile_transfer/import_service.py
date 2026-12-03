@@ -112,7 +112,8 @@ def _restore_activities(
 
     An activity the account already has is skipped, with its legs and components: one that holds one of its sources
     (the same file or provider activity), or that is of the same effort as an activity of the account's own, as an
-    import of a file would see it. What a restore stored itself does not count, so an archive that lists one effort
+    import of a file would see it. A leg of a restored group that the account has on its own is not restored either:
+    that activity becomes the leg. What a restore stored itself does not count, so an archive that lists one effort
     twice restores both. The skips are counted as ``activities_skipped``.
 
     Args:
@@ -131,6 +132,8 @@ def _restore_activities(
     skipped: set[uuid.UUID] = set()
     #: The restored top-level multisport activities by archived id, the only rows a leg may be restored under.
     parents: dict[uuid.UUID, activity_schema.ActivityRead] = {}
+    #: The activities the account already had on their own that record legs of a restored group, by the group's id.
+    adoptions: dict[uuid.UUID, set[uuid.UUID]] = {}
 
     activities_data = ctx.archive.load_json(constants.ACTIVITIES_PATH)
     if not activities_data:
@@ -203,16 +206,21 @@ def _restore_activities(
             }
 
             activity = activity_contracts.ActivityCore(**fields, user_id=ctx.user_id)
-            if _is_already_held(
-                ctx,
-                activity,
-                original_activity_id,
-                archived_parent_id,
-                batch_components,
-                activities_id_mapping,
-                parents,
-                skipped,
-            ):
+            parent = parents.get(archived_parent_id) if archived_parent_id else None
+            held = None
+            if archived_parent_id not in skipped:
+                adopted = {activity_id for ids in adoptions.values() for activity_id in ids}
+                held = activity_integration.restore_match(
+                    ctx.user_id,
+                    activity,
+                    _archived_sources(batch_components, original_activity_id),
+                    ctx.db,
+                    exclude={*activities_id_mapping.values(), *adopted},
+                )
+            if held is not None and parent is not None:
+                # The leg is not restored: the activity the account has on its own becomes the leg.
+                adoptions.setdefault(parent.id, set()).add(held)
+            if held is not None or archived_parent_id in skipped:
                 # The account has this activity, so neither it nor what hangs off it is restored.
                 if original_activity_id is not None:
                     skipped.add(original_activity_id)
@@ -220,11 +228,7 @@ def _restore_activities(
                 continue
             # Bulk restore deliberately does not publish activity.created;
             # see integration_service.restore_activity for why.
-            new_activity = activity_integration.restore_activity(
-                activity,
-                ctx.db,
-                parent=parents.get(archived_parent_id) if archived_parent_id else None,
-            )
+            new_activity = activity_integration.restore_activity(activity, ctx.db, parent=parent)
 
             if original_activity_id is not None and new_activity.id is not None:
                 activities_id_mapping[original_activity_id] = new_activity.id
@@ -240,43 +244,26 @@ def _restore_activities(
         del batch_components
         ctx.check_memory(f"activities batch {batch_start // batch_size + 1}")
 
+    for parent_id, leg_ids in adoptions.items():
+        activity_integration.regroup_restored_legs(parent_id, leg_ids, ctx.db)
+
     logger.debug("Imported activities", extra=core_logger.context(count=ctx.counts["activities"]))
     return activities_id_mapping
 
 
-def _is_already_held(
-    ctx: users_profile_contracts.ProfileImportContext,
-    activity: activity_contracts.ActivityCore,
-    original_activity_id: uuid.UUID | None,
-    archived_parent_id: uuid.UUID | None,
-    batch_components: dict[str, list[dict[str, Any]]],
-    activities_id_mapping: dict[uuid.UUID, uuid.UUID],
-    parents: dict[uuid.UUID, activity_schema.ActivityRead],
-    skipped: set[uuid.UUID],
-) -> bool:
-    """Tell whether the account already has an archived activity.
-
-    A leg follows its parent: it is skipped with a skipped parent and restored with a restored one. Any other
-    activity, a leg whose parent is not in the archive included, is matched by its sources and by its effort.
+def _archived_sources(
+    batch_components: dict[str, list[dict[str, Any]]], original_activity_id: uuid.UUID | None
+) -> list[activity_contracts.NewSource]:
+    """Read the identities an archive lists for one activity.
 
     Args:
-        ctx: The import context.
-        activity: The archived activity.
-        original_activity_id: Its archived id.
-        archived_parent_id: The archived id of its multisport parent, if it is a leg.
         batch_components: Records of the batch keyed by profile contributor key, with the sources of its activities.
-        activities_id_mapping: The archived ids restored so far, and their new ids.
-        parents: The restored top-level multisport activities by archived id.
-        skipped: The archived ids skipped so far.
+        original_activity_id: The activity's archived id.
 
     Returns:
-        ``True`` when the account has it.
+        Its sources.
     """
-    if archived_parent_id is not None and archived_parent_id in skipped:
-        return True
-    if archived_parent_id is not None and archived_parent_id in parents:
-        return False
-    sources = [
+    return [
         activity_contracts.NewSource(
             record.kind, record.external_id, record.file_sha256, record.session_start, record.precedence
         )
@@ -287,9 +274,6 @@ def _is_already_held(
             and users_profile_contracts.archived_id(raw.get("activity_id")) == original_activity_id
         )
     ]
-    return activity_integration.restore_matches_existing(
-        ctx.user_id, activity, sources, ctx.db, exclude=set(activities_id_mapping.values())
-    )
 
 
 def _derive_provider_sources(

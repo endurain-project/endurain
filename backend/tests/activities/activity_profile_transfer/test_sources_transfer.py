@@ -639,3 +639,49 @@ class TestAnArchivedProviderIdThatIsNotAWholeNumber:
         support.import_activities(db, target.id, storage, entries)
 
         assert _sources_of(db, target.id) == [("numeric", "garmin", "7", None, None, 2)]
+
+
+class TestAMultisportGroupOverAStandaloneActivityTheAccountHas:
+    def test_the_group_is_restored_around_it_with_the_strictest_privacy(self, db: Session, storage) -> None:
+        target = make_user(db)
+        own = make_activity(
+            db,
+            target.id,
+            name="my swim",
+            start_time=datetime(2024, 1, 1, 8, 0, tzinfo=UTC),
+            end_time=datetime(2024, 1, 1, 8, 20, tzinfo=UTC),
+            activity_type=activity_constants.ActivityType.LAP_SWIMMING.stored,
+            hide_hr=True,
+        )
+        db.commit()
+        multisport = activity_constants.ActivityType.MULTISPORT.stored
+        entries = {
+            "data/activities.json": [
+                _row(name="triathlon", activity_type=multisport),
+                _row(
+                    _ARCHIVED_LEG,
+                    name="swim",
+                    parent_activity_id=str(_ARCHIVED),
+                    activity_type=activity_constants.ActivityType.LAP_SWIMMING.stored,
+                    end_time="2024-01-01T08:20:00",
+                ),
+                _row(
+                    uuid.UUID("00000000-0000-4000-8000-00000000b003"),
+                    name="run",
+                    parent_activity_id=str(_ARCHIVED),
+                    start_time="2024-01-01T08:20:00",
+                ),
+            ]
+        }
+
+        restored = support.import_activities(db, target.id, storage, entries)
+
+        assert (restored.counts["activities"], restored.counts["activities_skipped"]) == (2, 1)
+        db.expire_all()
+        rows = db.scalars(select(activity_models.Activity).where(activity_models.Activity.user_id == target.id)).all()
+        by_name = {row.name: row for row in rows}
+        assert sorted(by_name) == ["my swim", "run", "triathlon"]
+        parent = by_name["triathlon"]
+        assert by_name["my swim"].id == own.id
+        assert {by_name["my swim"].parent_activity_id, by_name["run"].parent_activity_id} == {parent.id}
+        assert [row.hide_hr for row in rows] == [True, True, True]

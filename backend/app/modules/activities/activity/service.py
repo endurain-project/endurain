@@ -922,6 +922,42 @@ def regroup_legs(
     return created
 
 
+def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], db: Session) -> None:
+    """Stage activities stored on their own as legs of a restored multisport activity.
+
+    The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; a
+    leg whose visibility or ``hide_*`` flags change gets an audit row, and each adopted activity publishes
+    ``activity.updated``. One that is gone or no longer on its own is left alone. The caller commits.
+
+    Args:
+        parent_id: The restored multisport activity.
+        leg_ids: The activities that become its legs.
+        db: Database session.
+    """
+    parent = activity_crud.get_activity_by_id(parent_id, db)
+    if parent is None or parent.user_id is None:
+        return
+    user_id = parent.user_id
+    adopted = activity_crud.lock_standalone_activities(user_id, leg_ids, db)
+    if not adopted:
+        return
+    restored = activity_crud.get_leg_ids_by_parent([parent_id], db).get(parent_id, [])
+    legs = [leg for leg_id in restored if (leg := activity_crud.get_activity_by_id(leg_id, db)) is not None]
+    privacy = activity_privacy_service.most_private([parent, *legs, *adopted])
+    activity_crud.edit_activity(user_id, parent_id, privacy, db, if_match="*")
+    adopted_ids = {activity.id for activity in adopted}
+    for before, after in activity_privacy_service.adopt_legs(
+        user_id, [*restored, *adopted_ids], parent_id, privacy, db
+    ):
+        if after.id in adopted_ids:
+            changed = [
+                field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
+            ]
+            activity_event_publishers.publish_activity_updated(
+                after.id, user_id, db, changed_fields=["parent_activity_id", *sorted(changed)]
+            )
+
+
 def lock_for_recompute(
     activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, incoming_precedence: int, db: Session
 ) -> bool:

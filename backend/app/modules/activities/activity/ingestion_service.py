@@ -924,15 +924,18 @@ def attach_if_same_effort(
     return True
 
 
-def restore_matches_existing(
+def restore_match(
     user_id: uuid.UUID,
     activity: activity_contracts.ActivityCore,
     sources: Collection[activity_contracts.NewSource],
     db: Session,
     *,
     exclude: Collection[uuid.UUID] = (),
-) -> bool:
-    """Return whether the owner already has an activity an archive restores, by a source or by the same effort.
+) -> uuid.UUID | None:
+    """Return the owner's activity an archive restores again, by a source or by the same effort.
+
+    A multisport activity is matched by effort only against multisport activities: activities of its legs stored on
+    their own are not the group, which is restored around them.
 
     Args:
         user_id: The owner.
@@ -942,20 +945,20 @@ def restore_matches_existing(
         exclude: Activities the restore has stored itself, which do not count.
 
     Returns:
-        ``True`` when the owner has it.
+        The activity's id, or ``None`` when the owner has none.
     """
     for source in sources:
         found = activity_source_crud.get_activity_id_by_source(user_id, source, db)
         if found is not None and found not in exclude:
-            return True
-    return (
-        _find_same_effort(
-            user_id,
-            activity.activity_type.stored,
-            core_timezone.to_utc_aware(activity.start_time),
-            core_timezone.to_utc_aware(activity.end_time),
-            db,
-            exclude=exclude,
-        )
-        is not None
-    )
+            return found
+    start = core_timezone.to_utc_aware(activity.start_time)
+    end = core_timezone.to_utc_aware(activity.end_time)
+    multisport = activity_constants.ActivityType.MULTISPORT.stored
+    is_group = activity.activity_type is activity_constants.ActivityType.MULTISPORT
+    candidates = [
+        candidate
+        for candidate in _candidates(user_id, start, end, db)
+        if candidate.id not in exclude and (not is_group or candidate.activity_type == multisport)
+    ]
+    match = _best_match(activity.activity_type.stored, start, end, candidates)
+    return None if match is None else match.id

@@ -26,7 +26,7 @@ Endurain checks every imported activity, whatever the source (upload, bulk impor
 - **A Strava activity upgraded by a file** also takes the file's name and description, replacing the Strava text and any edit you made to it, so that nothing imported from Strava stays on an activity other people may see. An activity that a file already recorded keeps its own text.
 - **Two real recordings can merge.** Two genuinely different recordings that overlap by 80% or more, such as a warm-up and the race it led into, are taken for one effort and merge. This is rare; it is the price of not storing every effort twice.
 - **Strava activities:** an activity that comes only from Strava stays visible to you alone, as Strava's terms require. One a file also recorded is a normal activity of yours, with the privacy you gave it, and so is an activity whose origin Endurain does not know (one restored from an archive with no file and no provider id, or stored before v0.22 with neither) that Strava turned out to have too: unlinking Strava keeps it.
-- **Importing a profile archive** skips what you already have, by the same rules, together with its laps, media and the rest, and reports how many it skipped. An archive that lists the same effort twice still restores both.
+- **Importing a profile archive** skips what you already have, by the same rules, together with its laps, media and the rest, and reports how many it skipped. An archive that lists the same effort twice still restores both. When you already have a leg of an archived multisport activity as an activity of its own, the multisport activity is restored around it, and all of it takes the most private of their settings.
 
 ## Generic bulk import
 
