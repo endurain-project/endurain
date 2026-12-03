@@ -897,6 +897,8 @@ def _device_lap(
     running: bool,
     last: bool,
     threshold: float,
+    next_start: datetime | None,
+    sampled_laps: dict[tuple[datetime, datetime], _LapSamples],
 ) -> dict[str, object]:
     """Map a device lap to the row a stored lap has.
 
@@ -908,15 +910,22 @@ def _device_lap(
         running: Whether the activity is a running type.
         last: Whether it is the session's last lap.
         threshold: The session's pause threshold in seconds.
+        next_start: The start of the next lap that starts later, ``None`` for the last one.
+        sampled_laps: What the samples of each window already computed said, shared by the session's laps.
 
     Returns:
         The lap row; a statistic the device left out is computed from the samples inside the lap, and running cadence
         is stored as steps per minute with the fractional columns cleared.
     """
     # A sample on the instant one lap ends and the next starts belongs to the later lap; the last lap keeps its end.
+    # A lap never reaches past the next lap's start, so the laps' windows do not overlap and the samples are read once.
     end = start + timedelta(seconds=elapsed, microseconds=1 if last else 0)
-    window = activity_file_import_recording.samples_between(session.samples, start, end)
-    sampled = _sampled_lap(window, running, threshold)
+    if next_start is not None:
+        end = min(end, next_start)
+    if (start, end) not in sampled_laps:
+        window = activity_file_import_recording.samples_between(session.samples, start, end)
+        sampled_laps[start, end] = _sampled_lap(window, running, threshold)
+    sampled = sampled_laps[start, end]
     avg_speed, max_speed = _lap_speed(lap)
     max_speed = max_speed or sampled.max_speed or None
     if running:
@@ -1148,8 +1157,19 @@ def _laps(
         The lap rows in time order.
     """
     if session.laps:
+        starts = sorted({lap.start_time for lap in session.laps})
+        sampled_laps: dict[tuple[datetime, datetime], _LapSamples] = {}
         rows = [
-            _device_lap(lap, *_lap_window(session, i), session, running, i == len(session.laps) - 1, threshold)
+            _device_lap(
+                lap,
+                *_lap_window(session, i),
+                session,
+                running,
+                i == len(session.laps) - 1,
+                threshold,
+                starts[later] if (later := bisect.bisect_right(starts, lap.start_time)) < len(starts) else None,
+                sampled_laps,
+            )
             for i, lap in enumerate(session.laps)
         ]
         _fill_lap_elevation(rows, streams.elevation)

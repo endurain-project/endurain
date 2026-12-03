@@ -1119,3 +1119,36 @@ class TestGeodesicPasses:
 
         assert payload.distance > 0
         assert len(calls) == 39
+
+
+class TestOverlappingDeviceLaps:
+    @staticmethod
+    def _rows(count: int) -> list[dict]:
+        return [{"time": _START + timedelta(seconds=i), "heart_rate": 100 + (i // 100) % 2 * 50} for i in range(count)]
+
+    def test_a_lap_that_runs_past_the_next_laps_start_reads_only_its_own_samples(self):
+        laps = (
+            recording.Lap(start_time=_START, total_elapsed_time=1000.0),
+            recording.Lap(start_time=_START + timedelta(seconds=100), total_elapsed_time=100.0),
+        )
+        recorded = session(self._rows(200), laps=laps)
+
+        (payload,) = assemble_recording(make_recording(recorded))
+
+        assert [lap["avg_heart_rate"] for lap in payload["laps"]] == [100, 150]
+
+    def test_many_laps_that_each_span_the_whole_session_take_time_linear_in_the_samples(self):
+        import time
+
+        laps = tuple(
+            recording.Lap(start_time=_START + timedelta(seconds=i * 10), total_elapsed_time=20_000.0)
+            for i in range(400)
+        )
+        recorded = session(self._rows(20_000), laps=laps)
+
+        started = time.perf_counter()
+        (payload,) = assemble_recording(make_recording(recorded))
+        elapsed = time.perf_counter() - started
+
+        assert len(payload["laps"]) == 400
+        assert elapsed < 4.0
