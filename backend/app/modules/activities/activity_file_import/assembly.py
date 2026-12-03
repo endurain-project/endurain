@@ -387,7 +387,12 @@ def _moving_speed_minimum(session: activity_file_import_recording.Session) -> fl
 
 
 def _distance(
-    session: activity_file_import_recording.Session, streams: _Streams, timer: float, threshold: float
+    session: activity_file_import_recording.Session,
+    streams: _Streams,
+    timer: float,
+    threshold: float,
+    *,
+    laps_first: bool,
 ) -> float:
     """Return a session's distance in metres.
 
@@ -396,6 +401,8 @@ def _distance(
         streams: The session's streams.
         timer: The session's timed seconds.
         threshold: The pause threshold in seconds.
+        laps_first: Whether the sum of the laps' distances comes before the last distance sample: a TCX trackpoint's
+            distance may restart with each lap or start where an earlier activity ended, the laps' totals do not.
 
     Returns:
         The device's distance, else the last distance sample, else the sum of the laps' distances, else the geodesic
@@ -404,10 +411,13 @@ def _distance(
     """
     if session.summary.distance:
         return session.summary.distance
+    lap_distance = sum(lap.total_distance or 0.0 for lap in session.laps)
+    if lap_distance and laps_first:
+        return lap_distance
     recorded = [value for value in session.samples.distance if value is not None]
     if recorded and recorded[-1]:
         return recorded[-1]
-    if lap_distance := sum(lap.total_distance or 0.0 for lap in session.laps):
+    if lap_distance:
         return lap_distance
     samples = session.samples
     walked = activities_computation.moving_distance(
@@ -1231,7 +1241,7 @@ def _assemble_session(
     elapsed = _elapsed(session)
     threshold = activities_computation.pause_threshold_seconds(list(session.samples.time))
     timer = _timer_time(session, streams, elapsed, threshold)
-    distance = _distance(session, streams, timer, threshold)
+    distance = _distance(session, streams, timer, threshold, laps_first=recording.format == "tcx")
     active_time = _active_time(session, distance, timer)
     pace = activities_computation.calculate_pace_from_duration(distance, active_time) or None
     avg_speed, max_speed = _speeds(session, streams, distance, pace, threshold)
@@ -1393,6 +1403,94 @@ def _assemble_parent(
     }
 
 
+def _own_distances(
+    sessions: Sequence[activity_file_import_recording.Session],
+) -> list[activity_file_import_recording.Session]:
+    """Make each session's distance samples count from its own start.
+
+    A device's distance counter often runs on through the sessions of one file, so a later session's records start at
+    what the earlier ones covered. When a session's first distance is not below the last distance of the sessions
+    before it, that distance is taken off its samples; a counter that restarts is left as it is.
+
+    Args:
+        sessions: The file's cleaned sessions in file order.
+
+    Returns:
+        The sessions, those with a continuing counter with the earlier distance subtracted.
+    """
+    rebased: list[activity_file_import_recording.Session] = []
+    carried = 0.0
+    for session in sessions:
+        recorded = [value for value in session.samples.distance if value is not None]
+        if not recorded:
+            rebased.append(session)
+            continue
+        origin = carried if recorded[0] >= carried else 0.0
+        carried = recorded[-1]
+        if origin:
+            samples = dataclasses.replace(
+                session.samples,
+                distance=tuple(None if value is None else value - origin for value in session.samples.distance),
+            )
+            session = dataclasses.replace(session, samples=samples)
+        rebased.append(session)
+    return rebased
+
+
+def _advanced_distances(
+    session: activity_file_import_recording.Session,
+) -> activity_file_import_recording.Session:
+    """Make a TCX session's distance samples count what the trackpoint counter advanced, when no lap gives a total.
+
+    A TCX counter may start where an earlier activity ended or restart with a lap. A session with lap totals keeps its
+    samples, as its distance is read from the laps.
+
+    Args:
+        session: The cleaned session.
+
+    Returns:
+        The session, its distance counting from 0; a value below half the one before it is a restart, a smaller step
+        back adds nothing.
+    """
+    if any(lap.total_distance for lap in session.laps):
+        return session
+    travelled = 0.0
+    previous: float | None = None
+    distances: list[float | None] = []
+    for value in session.samples.distance:
+        if value is None:
+            distances.append(None)
+            continue
+        if previous is None:
+            previous = value
+        elif value >= previous:
+            travelled += value - previous
+            previous = value
+        elif value < previous / 2:
+            travelled += value
+            previous = value
+        distances.append(travelled)
+    return dataclasses.replace(session, samples=dataclasses.replace(session.samples, distance=tuple(distances)))
+
+
+def _comparable_distances(
+    file_format: activity_file_import_recording.FileFormat,
+    sessions: Sequence[activity_file_import_recording.Session],
+) -> list[activity_file_import_recording.Session]:
+    """Make every session's distance samples count from the session's own start, as its format's counter requires.
+
+    Args:
+        file_format: The file's format.
+        sessions: The file's cleaned sessions in file order.
+
+    Returns:
+        The sessions with their distance samples rebased.
+    """
+    if file_format == "tcx":
+        return [_advanced_distances(session) for session in sessions]
+    return _own_distances(sessions)
+
+
 def assemble(
     recording: activity_file_import_recording.Recording,
     user_id: uuid.UUID,
@@ -1420,14 +1518,16 @@ def assemble(
     activities = [
         _assemble_session(
             recording,
-            activity_file_import_cleaning.clean_session(session),
+            session,
             user_id,
             activity_name,
             default_timezone,
             lap_distance_km,
             is_leg=grouped,
         )
-        for session in recording.sessions
+        for session in _comparable_distances(
+            recording.format, [activity_file_import_cleaning.clean_session(session) for session in recording.sessions]
+        )
     ]
     parent = _assemble_parent(recording, activities, user_id, activity_name) if grouped else None
     return AssembledFile(parent=parent, activities=activities)

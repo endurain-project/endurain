@@ -1152,3 +1152,53 @@ class TestOverlappingDeviceLaps:
 
         assert len(payload["laps"]) == 400
         assert elapsed < 4.0
+
+
+class TestSessionDistanceFromLaps:
+    """The laps' totals are the device's own, so they outrank a distance counter that restarts or starts late."""
+
+    @staticmethod
+    def _session(first_distance: float, restart_per_lap: bool):
+        rows = [
+            {
+                "time": _START + timedelta(seconds=i),
+                "distance": first_distance + (i % 100 if restart_per_lap else i) * 9.96,
+            }
+            for i in range(200)
+        ]
+        laps = (
+            recording.Lap(start_time=_START, total_elapsed_time=100.0, total_distance=1000.0),
+            recording.Lap(start_time=_START + timedelta(seconds=100), total_elapsed_time=100.0, total_distance=1000.0),
+        )
+        return session(rows, laps=laps)
+
+    def test_a_distance_counter_that_restarts_each_lap_does_not_shorten_the_activity(self):
+        (payload,) = assemble_recording(make_recording(self._session(0.0, True), fmt="tcx"))
+
+        assert payload["activity"].distance == 2000
+
+    def test_a_distance_counter_that_starts_late_does_not_lengthen_the_activity(self):
+        (payload,) = assemble_recording(make_recording(self._session(5000.0, False), fmt="tcx"))
+
+        assert payload["activity"].distance == 2000
+
+
+class TestTcxDistanceWithoutLapTotals:
+    """With no lap totals, a TCX distance is what the trackpoint counter advanced, wherever it started."""
+
+    @staticmethod
+    def _assembled(distances: list[float]):
+        rows = [{"time": _START + timedelta(seconds=i), "distance": value} for i, value in enumerate(distances)]
+        (payload,) = assemble_recording(make_recording(session(rows), fmt="tcx"))
+        return payload
+
+    def test_a_counter_that_starts_late_counts_from_its_first_value(self):
+        payload = self._assembled([5000.0 + 10 * i for i in range(101)])
+
+        assert payload["activity"].distance == 1000
+        assert sum(lap["total_distance"] for lap in payload["laps"]) == pytest.approx(1000)
+
+    def test_a_counter_that_restarts_keeps_what_it_had_counted(self):
+        payload = self._assembled([10.0 * i for i in range(51)] + [10.0 * i for i in range(51)])
+
+        assert payload["activity"].distance == 1000

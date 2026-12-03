@@ -205,3 +205,39 @@ class TestTriathlonFile:
             "Transition",
             "Run",
         ]
+
+
+class TestDistanceCountedAcrossSessions:
+    """A FIT file's record distance counts up through every session; a leg takes only the distance it covered."""
+
+    @staticmethod
+    def _counting(offset: int, first: float, last: float, **summary) -> recording.Session:
+        rows = [
+            {"time": _START + timedelta(seconds=offset + i), "distance": first + (last - first) * i / 9}
+            for i in range(10)
+        ]
+        return session(
+            rows,
+            sport="running",
+            start_time=_START + timedelta(seconds=offset),
+            summary=recording.DeviceSummary(total_elapsed_time=9, total_timer_time=9, **summary),
+        )
+
+    @pytest.mark.parametrize("summary", [{}, {"distance": 0.0}])
+    def test_a_leg_without_a_device_distance_takes_what_its_own_records_add(self, summary):
+        first = self._counting(0, 0.0, 1000.0)
+        second = self._counting(100, 1000.0, 1030.0, **summary)
+
+        result = assemble_file(_multisport(first, second))
+
+        distances = [round(a["activity"].distance) for a in result.activities]
+        assert distances == [1000, 30]
+        assert round(result.parent["activity"].distance) == 1030
+
+    def test_a_counter_that_restarts_in_the_next_session_is_taken_as_it_is(self):
+        first = self._counting(0, 0.0, 1000.0)
+        second = self._counting(100, 0.0, 30.0)
+
+        result = assemble_file(_multisport(first, second))
+
+        assert [round(a["activity"].distance) for a in result.activities] == [1000, 30]
