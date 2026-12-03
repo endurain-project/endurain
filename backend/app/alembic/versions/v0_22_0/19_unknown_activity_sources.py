@@ -97,8 +97,9 @@ def upgrade() -> None:
         sa.text(
             """
 INSERT INTO activity_sources (id, activity_id, user_id, kind, external_id, file_sha256, session_start, precedence,
-                              received_at)
-SELECT gen_random_uuid(), a.id, a.user_id, 'unknown', NULL, NULL, NULL, 2, a.created_at
+                              channel, received_at)
+SELECT gen_random_uuid(), a.id, a.user_id, 'unknown', NULL, NULL, NULL, 2,
+       CASE WHEN a.import_info->>'imported' = 'true' THEN 'bulk_import' END, a.created_at
   FROM activities a
  WHERE NOT EXISTS (SELECT 1 FROM activity_sources s WHERE s.activity_id = a.id)
 """

@@ -135,3 +135,21 @@ class TestTheDowngrade:
         }
         with pytest.raises(sa.exc.IntegrityError):
             _insert_source(upgrade_db, user_id, plain, kind="unknown")
+
+
+def test_a_bulk_imported_activity_without_a_key_keeps_its_import_record_on_its_source(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    user_id = _insert_user(upgrade_db)
+    imported = _insert_activity(upgrade_db, user_id)
+    plain = _insert_activity(upgrade_db, user_id)
+    with upgrade_db.begin() as connection:
+        connection.execute(
+            sa.text("UPDATE activities SET import_info = CAST(:info AS json) WHERE id = :id"),
+            {"info": '{"imported": true}', "id": imported},
+        )
+
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    with upgrade_db.connect() as connection:
+        channels = dict(connection.execute(sa.text("SELECT activity_id, channel FROM activity_sources")).all())
+    assert channels == {imported: "bulk_import", plain: None}

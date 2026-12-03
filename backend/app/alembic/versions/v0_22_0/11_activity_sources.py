@@ -112,6 +112,19 @@ ON CONFLICT DO NOTHING
 """
 
 
+#: An activity with a Strava id and still no source shares the id with the activity that took it. Its data came from
+#: Strava, which only its owner sees; without the source that says so, it is made private. A Strava export import's is
+#: the user's own file.
+_PRIVATE_LOST_STRAVA_COPIES = """
+UPDATE activities a
+   SET visibility = 2
+ WHERE a.strava_activity_id IS NOT NULL
+   AND a.garminconnect_activity_id IS NULL
+   AND coalesce(a.import_info->>'imported', '') <> 'true'
+   AND NOT EXISTS (SELECT 1 FROM activity_sources s WHERE s.activity_id = a.id)
+"""
+
+
 def upgrade() -> None:
     """Create ``activity_sources`` and convert the keys and provider ids into rows."""
     op.create_table(
@@ -199,6 +212,7 @@ def upgrade() -> None:
     for kind, precedence in (("strava", 0), ("garmin", 2)):
         op.execute(sa.text(_FROM_PROVIDER_COLUMN).bindparams(kind=kind, precedence=precedence))
     op.execute(sa.text(_FROM_IMPORT_INFO))
+    op.execute(sa.text(_PRIVATE_LOST_STRAVA_COPIES))
 
 
 def downgrade() -> None:

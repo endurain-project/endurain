@@ -226,6 +226,21 @@ class TestTheConversion:
         assert not {newer, negative, fraction, text, none} & set(sources)
         assert sources[known] == [("strava", "9", None, None, 0, "strava_sync")], "the key's source keeps its channel"
 
+    def test_a_copy_that_loses_a_shared_strava_id_becomes_private(self, upgrade_db):
+        """One activity holds the id; a copy with no other origin was Strava data, which only its owner saw."""
+        alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+        user_id = _insert_user(upgrade_db)
+        kept = _insert_activity(upgrade_db, user_id, strava_id=42, age_days=2)
+        copy = _insert_activity(upgrade_db, user_id, strava_id=42)
+        export = _insert_activity(upgrade_db, user_id, strava_id=42, import_info={"imported": True})
+        recorded = _insert_activity(upgrade_db, user_id, strava_id=42, dedup_key=f"file:{_SHA}")
+
+        alembic_chain.upgrade(upgrade_db, _REVISION)
+
+        with upgrade_db.connect() as connection:
+            visibility = dict(connection.execute(sa.text("SELECT id, visibility FROM activities")).all())
+        assert visibility == {kept: 0, copy: 2, export: 0, recorded: 0}
+
     def test_a_multisport_parent_and_its_legs_keep_the_identity_their_keys_named(self, upgrade_db):
         alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
         user_id = _insert_user(upgrade_db)
