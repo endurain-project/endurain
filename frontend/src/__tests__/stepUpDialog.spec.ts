@@ -185,3 +185,29 @@ describe('StepUpDialog', () => {
     expect(wrapper.find<HTMLInputElement>('#stepup-confirm-phrase').element.value).toBe('')
   })
 })
+
+describe('StepUpDialog second factor', () => {
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  })
+
+  it('clears the code once the action ends with the dialog still open', async () => {
+    const wrapper = mountDialog({ requireMfa: true })
+    await wrapper.find('#stepup-mfa').setValue('123456')
+    await wrapper.setProps({ pending: true })
+    await wrapper.setProps({ pending: false })
+    expect((wrapper.find('#stepup-mfa').element as HTMLInputElement).value).toBe('')
+  })
+
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])('with destructive %j submits a whole code %j times', async (destructive, times) => {
+    const wrapper = mountDialog({ requirePassword: true, requireMfa: true, destructive })
+    document.body.appendChild(wrapper.element)
+    await wrapper.find('#stepup-password').setValue('pw')
+    await wrapper.find('#stepup-mfa').setValue('123456')
+    await flushPromises()
+    expect(wrapper.emitted('confirm')?.length ?? 0).toBe(times)
+  })
+})

@@ -97,6 +97,16 @@ watch(
   { immediate: true },
 )
 
+// A code works once, so one that came back with the dialog still open is cleared for the next.
+watch(
+  () => props.pending,
+  (isPending, wasPending) => {
+    if (wasPending && !isPending) {
+      mfaCode.value = ''
+    }
+  },
+)
+
 /** Emits the collected step-up credentials; the parent runs the action. */
 function onSubmit(): void {
   emit('confirm', {
@@ -157,7 +167,12 @@ function onSubmit(): void {
       </div>
       <div v-if="requireMfa && (requirePassword || reauth)" class="flex flex-col gap-1.5">
         <Label for="stepup-mfa">{{ t('settings.security.mfaCode') }}</Label>
-        <MfaCodeInput id="stepup-mfa" v-model="mfaCode" :disabled="pending" />
+        <MfaCodeInput
+          id="stepup-mfa"
+          v-model="mfaCode"
+          :disabled="pending"
+          :manual-submit="destructive"
+        />
       </div>
     </div>
   </FormDialog>

@@ -14,6 +14,8 @@ const props = defineProps<{
   id: string
   /** Whether the field is disabled. */
   disabled?: boolean
+  /** Whether a whole code waits for the user to confirm, as before a destructive action, instead of submitting. */
+  manualSubmit?: boolean
 }>()
 
 /** The typed code: upper case, without spaces or the dash. */
@@ -81,7 +83,7 @@ function onInput(event: Event): void {
   const code = typed.replace(NOT_ALLOWED[kind.value], '').slice(0, codeLength.value)
   input.value = code
   model.value = code
-  if (code.length === codeLength.value && code !== previous) {
+  if (!props.manualSubmit && code.length === codeLength.value && code !== previous) {
     void submitWhenReady(input)
   }
 }

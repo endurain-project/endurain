@@ -85,6 +85,8 @@ async function submit(): Promise<void> {
     toasts.success(t('settings.security.password.success'))
     resetForm()
   } catch (error) {
+    // A code works once, so the next attempt needs a new one.
+    mfaCode.value = ''
     const passwordProblem = policyError(error)
     if (passwordProblem) {
       toasts.error(passwordProblem)

@@ -113,6 +113,8 @@ function submit(): void {
         resetForm()
       },
       onError: (error) => {
+        // A code works once, so the next attempt needs a new one.
+        mfaCode.value = ''
         if (handleIdpChallenge(error)) {
           return
         }

@@ -100,6 +100,16 @@ watch(open, (isOpen) => {
   }
 })
 
+// A code works once, so one that came back with the dialog still open is cleared for the next.
+watch(
+  () => props.pending,
+  (isPending, wasPending) => {
+    if (wasPending && !isPending) {
+      mfaCode.value = ''
+    }
+  },
+)
+
 /** Emits the collected input; the parent runs the create mutation. */
 function onSubmit(): void {
   emit('submit', {
