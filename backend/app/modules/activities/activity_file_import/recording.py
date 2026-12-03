@@ -34,6 +34,18 @@ MAX_LENGTHS_PER_FILE = 50_000
 #: The most workout sets one file may hold.
 MAX_SETS_PER_FILE = 50_000
 
+#: The most workout steps one file may hold: a workout of a few dozen steps repeats them by reference.
+MAX_WORKOUT_STEPS_PER_FILE = 10_000
+
+#: The most timer start and stop events one file may hold: a pause is two, so this is 50,000 pauses.
+MAX_TIMER_EVENTS_PER_FILE = 100_000
+
+#: The most exercise titles one file may hold.
+MAX_EXERCISE_TITLES_PER_FILE = 10_000
+
+#: The most split summaries one file may hold.
+MAX_SPLIT_SUMMARIES_PER_FILE = 10_000
+
 #: The most developer field descriptions one file may hold: real files describe a few dozen.
 MAX_FIELD_DESCRIPTIONS_PER_FILE = 1_000
 
@@ -110,15 +122,30 @@ class FileLimits:
     """Counts what one file decodes and refuses a file past a limit.
 
     The count runs as the file is decoded, so a file over :data:`MAX_SAMPLES_PER_FILE`, :data:`MAX_SESSIONS_PER_FILE`,
-    :data:`MAX_LAPS_PER_FILE`, :data:`MAX_LENGTHS_PER_FILE`, :data:`MAX_SETS_PER_FILE` or
-    :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is held in memory, and an XML file nested past
-    :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one per file and shares it between that file's
-    sample builders.
+    :data:`MAX_LAPS_PER_FILE`, :data:`MAX_LENGTHS_PER_FILE`, :data:`MAX_SETS_PER_FILE`,
+    :data:`MAX_WORKOUT_STEPS_PER_FILE`, :data:`MAX_TIMER_EVENTS_PER_FILE`, :data:`MAX_EXERCISE_TITLES_PER_FILE`,
+    :data:`MAX_SPLIT_SUMMARIES_PER_FILE` or :data:`MAX_FIELD_DESCRIPTIONS_PER_FILE` is refused before the excess is
+    held in memory, and an XML file nested past :data:`MAX_XML_DEPTH` before its open elements are. A decoder makes one
+    per file and shares it between that file's sample builders.
     """
 
     def __init__(self) -> None:
         """Start every count at zero."""
-        self._counts = dict.fromkeys(("samples", "sessions", "laps", "lengths", "sets", "field descriptions"), 0)
+        self._counts = dict.fromkeys(
+            (
+                "samples",
+                "sessions",
+                "laps",
+                "lengths",
+                "sets",
+                "workout steps",
+                "timer events",
+                "exercise titles",
+                "split summaries",
+                "field descriptions",
+            ),
+            0,
+        )
 
     def _count(self, kind: str, maximum: int) -> None:
         """Count one more of a kind.
@@ -175,6 +202,38 @@ class FileLimits:
             InvalidInputError: When the file passes the set limit.
         """
         self._count("sets", MAX_SETS_PER_FILE)
+
+    def count_workout_step(self) -> None:
+        """Count one more workout step.
+
+        Raises:
+            InvalidInputError: When the file passes the workout step limit.
+        """
+        self._count("workout steps", MAX_WORKOUT_STEPS_PER_FILE)
+
+    def count_timer_event(self) -> None:
+        """Count one more timer start or stop event.
+
+        Raises:
+            InvalidInputError: When the file passes the timer event limit.
+        """
+        self._count("timer events", MAX_TIMER_EVENTS_PER_FILE)
+
+    def count_exercise_title(self) -> None:
+        """Count one more exercise title.
+
+        Raises:
+            InvalidInputError: When the file passes the exercise title limit.
+        """
+        self._count("exercise titles", MAX_EXERCISE_TITLES_PER_FILE)
+
+    def count_split_summary(self) -> None:
+        """Count one more split summary.
+
+        Raises:
+            InvalidInputError: When the file passes the split summary limit.
+        """
+        self._count("split summaries", MAX_SPLIT_SUMMARIES_PER_FILE)
 
     def count_field_description(self) -> None:
         """Count one more developer field description.

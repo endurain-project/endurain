@@ -104,6 +104,10 @@ def test_split_at_pauses_ignores_a_pause_outside_the_times():
         ("MAX_LAPS_PER_FILE", "count_lap", "laps"),
         ("MAX_LENGTHS_PER_FILE", "count_length", "lengths"),
         ("MAX_SETS_PER_FILE", "count_set", "sets"),
+        ("MAX_WORKOUT_STEPS_PER_FILE", "count_workout_step", "workout steps"),
+        ("MAX_TIMER_EVENTS_PER_FILE", "count_timer_event", "timer events"),
+        ("MAX_EXERCISE_TITLES_PER_FILE", "count_exercise_title", "exercise titles"),
+        ("MAX_SPLIT_SUMMARIES_PER_FILE", "count_split_summary", "split summaries"),
         ("MAX_FIELD_DESCRIPTIONS_PER_FILE", "count_field_description", "field descriptions"),
     ],
 )

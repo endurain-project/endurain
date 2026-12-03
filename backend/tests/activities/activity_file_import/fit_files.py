@@ -20,6 +20,17 @@ _FORMAT = {_ENUM: "<B", _SINT8: "<b", _UINT8: "<B", _UINT16: "<H", _SINT32: "<i"
 _MESSAGES: dict[str, tuple[int, dict[str, tuple[int, int, float, float]]]] = {
     "file_id": (0, {"type": (0, _ENUM, 1, 0), "manufacturer": (1, _UINT16, 1, 0), "time_created": (4, _UINT32, 1, 0)}),
     "workout": (26, {"wkt_name": (8, _STRING, 1, 0)}),
+    "workout_step": (27, {"message_index": (254, _UINT16, 1, 0)}),
+    "event": (21, {"timestamp": (253, _UINT32, 1, 0), "event": (0, _ENUM, 1, 0), "event_type": (1, _ENUM, 1, 0)}),
+    "exercise_title": (
+        264,
+        {
+            "exercise_category": (0, _UINT16, 1, 0),
+            "exercise_name": (1, _UINT16, 1, 0),
+            "wkt_step_name": (2, _STRING, 1, 0),
+        },
+    ),
+    "split_summary": (313, {"split_type": (0, _ENUM, 1, 0), "total_timer_time": (4, _UINT32, 1000, 0)}),
     "activity": (
         34,
         {

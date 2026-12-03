@@ -39,6 +39,9 @@ def _decode(tmp_path: Path, content: bytes) -> recording.Recording:
     return fit_decoder.decode_fit(str(path))
 
 
+_T0 = datetime(2024, 5, 1, 8, 0, tzinfo=UTC)
+
+
 class TestRealFiles:
     def test_triathlon_has_five_sessions_with_each_record_and_lap_once(self):
         path = next((_FIXTURES / "triathlon").glob("*.fit"))
@@ -214,6 +217,46 @@ class TestFileLimits:
 
         with pytest.raises(core_exceptions.InvalidInputError, match="more than 3 sessions"):
             _synthetic("many_sessions", tmp_path)
+
+
+class TestRecordCountLimits:
+    """A file whose repeating non-sample records pass a limit is refused as it is read, not after they are held."""
+
+    @pytest.mark.parametrize(
+        ("limit", "label", "build"),
+        [
+            (
+                "MAX_WORKOUT_STEPS_PER_FILE",
+                "workout steps",
+                lambda: fit_files.message("workout_step", 1, message_index=0),
+            ),
+            (
+                "MAX_TIMER_EVENTS_PER_FILE",
+                "timer events",
+                lambda: fit_files.message("event", 2, event=0, event_type=0, timestamp=_T0),
+            ),
+            (
+                "MAX_EXERCISE_TITLES_PER_FILE",
+                "exercise titles",
+                lambda: fit_files.message(
+                    "exercise_title", 3, exercise_category=1, exercise_name=2, wkt_step_name="Squat"
+                ),
+            ),
+            (
+                "MAX_SPLIT_SUMMARIES_PER_FILE",
+                "split summaries",
+                lambda: fit_files.message("split_summary", 4, split_type=1, total_timer_time=10),
+            ),
+        ],
+    )
+    def test_a_file_past_the_limit_is_refused(self, tmp_path, monkeypatch, limit, label, build):
+        monkeypatch.setattr(recording, limit, 2)
+        session = fit_files.message(
+            "session", 0, timestamp=_T0 + timedelta(seconds=60), start_time=_T0, total_elapsed_time=60, sport=1
+        )
+
+        with pytest.raises(core_exceptions.InvalidInputError, match=f"more than 2 {label}"):
+            _decode(tmp_path, fit_files.fit_file(session, build(), build(), build()))
 
 
 class TestDamagedFiles:

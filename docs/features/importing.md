@@ -52,6 +52,24 @@ Values the file records, such as distance, timer time and elevation gain, are ke
 
 Reverse geocoding services may rate limit large imports; locations that could not be resolved are filled in by a scheduled job later.
 
+### File limits
+
+A file over one of these limits is refused, and nothing is stored from it.
+
+| In one file | Most |
+| ----------- | ---- |
+| Samples (trackpoints or records) | 500,000 |
+| Sessions | 100 |
+| Laps | 10,000 |
+| Pool lengths | 50,000 |
+| Workout sets | 50,000 |
+| Workout steps | 10,000 |
+| Timer start and stop events (.fit) | 100,000 |
+| Exercise titles (.fit) | 10,000 |
+| Split summaries (.fit) | 10,000 |
+| Developer field descriptions (.fit) | 1,000 |
+| Nested element levels (.gpx, .tcx) | 100 |
+
 ## Importing data from a Strava bulk export (BETA)
 
 Strava lets you request a bulk export of your history from its website. The export is a ZIP with `activities.csv`, an `activities` folder of GPS files, and a `media` folder of photos. The import only works with English `.csv` files; if your Strava profile uses another language, switch it to English before exporting.

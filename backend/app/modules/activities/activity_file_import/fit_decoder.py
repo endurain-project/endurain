@@ -752,6 +752,7 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
         else:
             content.timed_lengths.append(length)
     elif name in {"split_summary", "unknown_313"}:
+        content.limits.count_split_summary()
         content.split_summaries.append(
             {
                 "after_sessions": len(content.sessions),
@@ -769,10 +770,12 @@ def _read_message(frame: fitdecode.FitDataMessage, content: _FitContent) -> None
         else:
             content.timed_sets.append(set_data)
     elif name == "workout_step":
+        content.limits.count_workout_step()
         content.workout_steps.append(parse_frame_workout_step(frame))
     elif name == "exercise_title":
         title = parse_frame_exercise_title(frame)
         if title is not None:
+            content.limits.count_exercise_title()
             content.exercise_titles.append(title)
     elif name == "event":
         _read_timer_event(frame, content)
@@ -807,8 +810,10 @@ def _read_timer_event(frame: fitdecode.FitDataMessage, content: _FitContent) -> 
     if time is None:
         return
     if event_type in {"stop_all", "stop"}:
+        content.limits.count_timer_event()
         content.timer_events.append((time, True))
     elif event_type == "start":
+        content.limits.count_timer_event()
         content.timer_events.append((time, False))
 
 
