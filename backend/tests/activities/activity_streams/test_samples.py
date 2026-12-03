@@ -331,3 +331,16 @@ class TestDownsample:
 class TestPace:
     def test_pace_is_the_reciprocal_of_a_speed_above_zero_and_none_elsewhere(self):
         assert samples.pace_from_speed([4.0, 0.0, None, 2.0, -1.0]) == [0.25, None, None, 0.5, None]
+
+
+def test_downsampling_across_the_antimeridian_stays_on_it():
+    crossing = stream_contracts.ParsedSamples(
+        offsets_ms=[0, 1000, 2000, 3000],
+        latitude=[0.0, 0.0, 0.0, 0.0],
+        longitude=[179.9999, -179.9999, -179.9997, -179.9995],
+    )
+
+    result = samples.downsample(crossing, 2)
+
+    assert [abs(value) for value in result.longitude] == pytest.approx([180.0, 179.9996])
+    assert result.longitude[1] < 0

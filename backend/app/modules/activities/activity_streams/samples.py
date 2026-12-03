@@ -159,6 +159,24 @@ def _mean(values: Sequence[float | None]) -> float | None:
     return sum(present) / len(present) if present else None
 
 
+def _mean_longitude(values: Sequence[float | None]) -> float | None:
+    """Return the mean of longitudes that lie close together, across the antimeridian too.
+
+    Args:
+        values: Longitudes in degrees, ``None`` where a sample has none.
+
+    Returns:
+        The mean in -180 to 180, or ``None`` when no value exists.
+    """
+    present = [value for value in values if value is not None]
+    if not present:
+        return None
+    if max(present) - min(present) <= 180.0:
+        return sum(present) / len(present)
+    mean = sum(value % 360.0 for value in present) / len(present)
+    return mean if mean <= 180.0 else mean - 360.0
+
+
 def downsample(
     samples: activity_streams_contracts.ParsedSamples, max_points: int
 ) -> activity_streams_contracts.ParsedSamples:
@@ -198,7 +216,7 @@ def downsample(
         for group in groups:
             both = [i for i in group if samples.latitude[i] is not None and samples.longitude[i] is not None]
             latitude.append(_mean([samples.latitude[i] for i in both]))
-            longitude.append(_mean([samples.longitude[i] for i in both]))
+            longitude.append(_mean_longitude([samples.longitude[i] for i in both]))
     return activity_streams_contracts.ParsedSamples(
         offsets_ms=[round(sum(offsets[i] for i in group) / len(group)) for group in groups],
         latitude=latitude,
