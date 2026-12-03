@@ -2,7 +2,6 @@
 
 import uuid
 
-import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
 
 import core.config as core_config
@@ -13,7 +12,6 @@ import core.sync_runner as core_sync_runner
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.schema as auth_schema
-import modules.coros.audit_actions as coros_audit_actions
 import modules.coros.constants as coros_constants
 import modules.coros.event_publishers as coros_event_publishers
 import modules.coros.events as coros_events
@@ -67,14 +65,6 @@ def request_unlink(
     db.commit()
     logger.info("COROS unlink step-up verified", extra=core_logger.context(user_id=user_id))
     durable = core_config.settings.JOBS_ENABLED
-    if durable:
-        jasil_audit.stage(
-            db,
-            coros_audit_actions.ACCOUNT_UNLINK,
-            target_type="user",
-            target_id=str(user_id),
-            target_owner_id=str(user_id),
-        )
     job = core_sync_runner.queue_sync(
         states,
         user_id,
@@ -88,14 +78,6 @@ def request_unlink(
             run_unlink, coros_events.UnlinkRequestedPayload(user_id=user_id, job_id=job.id), states
         ),
     )
-    if not durable:
-        jasil_audit.record_detached(
-            coros_audit_actions.ACCOUNT_UNLINK,
-            outcome=jasil_audit.Outcome.SUCCESS,
-            target_type="user",
-            target_id=str(user_id),
-            target_owner_id=str(user_id),
-        )
     return coros_schema.CorosUnlinkStatus.model_validate({**job.envelope(), "status": core_job_status.JobState.QUEUED})
 
 
@@ -114,7 +96,7 @@ def run_unlink(
 
     def work() -> bool:
         with core_database.SessionLocal() as db:
-            coros_service.unlink_account(payload.user_id, db)
+            coros_service.unlink_account(payload.user_id, db, will_retry=will_retry)
         return True
 
     core_sync_runner.run_recorded(

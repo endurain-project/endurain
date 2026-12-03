@@ -58,6 +58,10 @@ class CorosMCPProtocolError(CorosMCPError):
     """COROS returned a response that is not valid MCP."""
 
 
+class CorosMCPPermanentFileError(CorosMCPProtocolError):
+    """COROS supplied a FIT file that can never be used."""
+
+
 class CorosMCPToolError(CorosMCPError):
     """A tool call was rejected or reported an error."""
 

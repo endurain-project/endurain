@@ -67,13 +67,14 @@ def coros_link(
     token_user_id: auth_dependencies.CurrentUserId,
     storage: core_dependencies.Storage,
     link_states: coros_dependencies.CorosLinkStateStoreDep,
+    sync_states: coros_dependencies.CorosSyncStateStoreDep,
 ) -> coros_schema.CorosLinkStatus:
     """Finish the COROS OAuth callback and queue the initial sync.
 
     The token exchange runs in the background; poll ``GET /jobs/{job_id}``
     for the outcome.
     """
-    job = coros_link_service.start_link(token_user_id, payload.code, payload.state, storage, link_states)
+    job = coros_link_service.start_link(token_user_id, payload.code, payload.state, storage, link_states, sync_states)
     core_location.set_job_location(response, request, job.id, coros_constants.LINK_POLL_SECONDS)
     return job
 

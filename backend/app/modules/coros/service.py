@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.job_status as core_job_status
 import core.logger as core_logger
 import core.timezone as core_timezone
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
@@ -25,6 +26,7 @@ import modules.coros.contracts as coros_contracts
 import modules.coros.crud as coros_crud
 import modules.coros.oauth as coros_oauth
 import modules.coros.schema as coros_schema
+import modules.coros.sync_state_store as coros_sync_state_store
 import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
@@ -185,7 +187,54 @@ def begin_authorization(user_id: uuid.UUID, redirect_uri: str, db: Session, cach
     return coros_oauth.build_authorization_url(metadata, registration.client_id, redirect_uri, state, challenge)
 
 
-def complete_link(user_id: uuid.UUID, code: str, state: str, db: Session) -> None:
+def _unlink_is_pending(user_id: uuid.UUID, states: coros_sync_state_store.CorosSyncStateStore) -> bool:
+    """Return whether the user has an unlink that has not finished.
+
+    Args:
+        user_id: Authenticated user.
+        states: Shared store of the unlink's state.
+
+    Returns:
+        True while an unlink is queued or running.
+    """
+    state = states.get(user_id, coros_constants.SyncKind.UNLINK)
+    return state is not None and state.status in (core_job_status.JobState.QUEUED, core_job_status.JobState.RUNNING)
+
+
+def _refuse_link_if_unlinking(
+    user_id: uuid.UUID,
+    states: coros_sync_state_store.CorosSyncStateStore | None,
+    db: Session,
+) -> None:
+    """Refuse a link while the user's unlink is queued or running.
+
+    Args:
+        user_id: Authenticated user.
+        states: Shared unlink state, if the caller supplied it.
+        db: Database session.
+
+    Raises:
+        core_exceptions.InvalidInputError: When an unlink is still pending.
+    """
+    if states is None or not _unlink_is_pending(user_id, states):
+        return
+    coros_crud.clear_pending_authorization(user_id, db)
+    db.commit()
+    _audit_link_failure(user_id, coros_audit_actions.LinkFailureReason.INVALID_STATE)
+    logger.warning(
+        "COROS link refused while an unlink is pending",
+        extra=core_logger.context(user_id=user_id),
+    )
+    raise core_exceptions.InvalidInputError("A COROS unlink is in progress")
+
+
+def complete_link(
+    user_id: uuid.UUID,
+    code: str,
+    state: str,
+    db: Session,
+    sync_states: coros_sync_state_store.CorosSyncStateStore | None = None,
+) -> None:
     """Finish the OAuth round-trip and store the tokens.
 
     Args:
@@ -193,13 +242,16 @@ def complete_link(user_id: uuid.UUID, code: str, state: str, db: Session) -> Non
         code: Authorization code.
         state: State echoed by COROS.
         db: Database session.
+        sync_states: Shared unlink state, checked so a connection linked after
+            an unlink was requested is not removed by that unlink.
 
     Raises:
         core_exceptions.InvalidInputError: When the state is unknown, belongs to
-            another user, or has expired.
+            another user, has expired, or an unlink is still pending.
         coros_oauth.CorosOAuthError: When the exchange fails.
         core_exceptions.TooManyRequestsError: When COROS rate limits the exchange.
     """
+    _refuse_link_if_unlinking(user_id, sync_states, db)
     pending = coros_crud.get_by_state(state, db)
     if pending is None or pending.user_id != user_id:
         _audit_link_failure(user_id, coros_audit_actions.LinkFailureReason.INVALID_STATE)
@@ -245,6 +297,7 @@ def complete_link(user_id: uuid.UUID, code: str, state: str, db: Session) -> Non
     except coros_oauth.CorosOAuthError as err:
         _audit_link_failure(user_id, coros_audit_actions.LinkFailureReason.UPSTREAM)
         raise core_exceptions.UpstreamError("Unable to link the COROS account") from err
+    _refuse_link_if_unlinking(user_id, sync_states, db)
     coros_crud.save_tokens(user_id, tokens, db)
     jasil_audit.stage(
         db,
@@ -298,6 +351,7 @@ def complete_link_and_queue_initial_sync(
     state: str,
     storage: platform_providers.StorageProvider,
     db: Session,
+    sync_states: coros_sync_state_store.CorosSyncStateStore | None = None,
 ) -> None:
     """Finish the link, then queue the initial sync without failing a completed link.
 
@@ -307,8 +361,9 @@ def complete_link_and_queue_initial_sync(
         state: State echoed by COROS.
         storage: The platform storage provider.
         db: Database session.
+        sync_states: Shared unlink state checked before the link is completed.
     """
-    complete_link(user_id, code, state, db)
+    complete_link(user_id, code, state, db, sync_states=sync_states)
     try:
         request_initial_sync(user_id, storage, db)
     except Exception as err:
@@ -466,45 +521,57 @@ def unlink(
     unlink_account(user_id, db)
 
 
-def unlink_account(user_id: uuid.UUID, db: Session) -> None:
+def unlink_account(user_id: uuid.UUID, db: Session, *, will_retry: bool = False) -> None:
     """Revoke the stored tokens when possible and clear the connection.
+
+    A failed attempt that a durable worker will retry leaves the failure audit to
+    the final attempt, so one unlink records one row.
 
     Args:
         user_id: Authenticated user.
         db: Database session.
+        will_retry: Whether a durable worker runs this again if it raises.
     """
-    data = coros_crud.get_integration(user_id, db)
-    if data is None:
-        coros_crud.clear_tokens(user_id, db)
-        db.commit()
-        return
-    # End the read transaction before the revocation round trips.
-    db.commit()
     try:
-        metadata = _metadata_from_data(data)
-        registration = coros_contracts.CorosClientRegistration(
-            client_id=data.client_id or "",
-            client_secret=data.client_secret,
+        data = coros_crud.get_integration(user_id, db)
+        if data is not None:
+            # End the read transaction before the revocation round trips.
+            db.commit()
+            try:
+                metadata = _metadata_from_data(data)
+                registration = coros_contracts.CorosClientRegistration(
+                    client_id=data.client_id or "",
+                    client_secret=data.client_secret,
+                )
+                if data.refresh_token:
+                    coros_oauth.revoke_token(metadata, registration, data.refresh_token, "refresh_token")
+                if data.access_token:
+                    coros_oauth.revoke_token(metadata, registration, data.access_token, "access_token")
+            except coros_oauth.CorosOAuthError as err:
+                logger.info(
+                    "COROS token revocation was not possible; unlinking locally",
+                    extra=core_logger.context(user_id=user_id),
+                )
+                logger.debug("COROS revocation failure", exc_info=err)
+        coros_crud.clear_tokens(user_id, db)
+        jasil_audit.stage(
+            db,
+            coros_audit_actions.ACCOUNT_UNLINK,
+            target_type="user",
+            target_id=str(user_id),
+            target_owner_id=str(user_id),
         )
-        if data.refresh_token:
-            coros_oauth.revoke_token(metadata, registration, data.refresh_token, "refresh_token")
-        if data.access_token:
-            coros_oauth.revoke_token(metadata, registration, data.access_token, "access_token")
-    except coros_oauth.CorosOAuthError as err:
-        logger.info(
-            "COROS token revocation was not possible; unlinking locally",
-            extra=core_logger.context(user_id=user_id),
-        )
-        logger.debug("COROS revocation failure", exc_info=err)
-    coros_crud.clear_tokens(user_id, db)
-    jasil_audit.stage(
-        db,
-        coros_audit_actions.ACCOUNT_UNLINK,
-        target_type="user",
-        target_id=str(user_id),
-        target_owner_id=str(user_id),
-    )
-    db.commit()
+        db.commit()
+    except Exception:
+        if not will_retry:
+            jasil_audit.record_detached(
+                coros_audit_actions.ACCOUNT_UNLINK,
+                outcome=jasil_audit.Outcome.FAILURE,
+                target_type="user",
+                target_id=str(user_id),
+                target_owner_id=str(user_id),
+            )
+        raise
     logger.info("COROS account unlinked", extra=core_logger.context(user_id=user_id))
 
 

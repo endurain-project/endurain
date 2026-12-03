@@ -31,6 +31,7 @@ def _call_link():
                 token_user_id=USER_ID,
                 storage=MagicMock(),
                 link_states=MagicMock(),
+                sync_states=MagicMock(),
             )
         except core_exceptions.DomainError as err:
             error = err
@@ -63,6 +64,7 @@ def test_an_invalid_state_is_reported_without_a_job():
             token_user_id=USER_ID,
             storage=MagicMock(),
             link_states=MagicMock(),
+            sync_states=MagicMock(),
         )
 
     start.assert_called_once()

@@ -22,7 +22,7 @@ def test_run_link_records_success():
         patch.object(coros_link_service.core_database, "SessionLocal") as session,
     ):
         session.return_value.__enter__.return_value = MagicMock()
-        coros_link_service.run_link(USER_ID, JOB_ID, "code", "state", MagicMock(), states)
+        coros_link_service.run_link(USER_ID, JOB_ID, "code", "state", MagicMock(), states, MagicMock())
 
     complete.assert_called_once()
     assert [call.args[2] for call in states.set_status.call_args_list] == [
@@ -42,7 +42,7 @@ def test_run_link_records_an_invalid_state():
         patch.object(coros_link_service.core_database, "SessionLocal") as session,
     ):
         session.return_value.__enter__.return_value = MagicMock()
-        coros_link_service.run_link(USER_ID, JOB_ID, "code", "state", MagicMock(), states)
+        coros_link_service.run_link(USER_ID, JOB_ID, "code", "state", MagicMock(), states, MagicMock())
 
     states.set_status.assert_called_with(
         USER_ID, JOB_ID, core_job_status.JobState.FAILED, coros_audit_actions.LinkFailureReason.INVALID_STATE

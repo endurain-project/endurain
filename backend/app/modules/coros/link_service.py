@@ -13,6 +13,7 @@ import modules.coros.audit_actions as coros_audit_actions
 import modules.coros.link_state_store as coros_link_state_store
 import modules.coros.schema as coros_schema
 import modules.coros.service as coros_service
+import modules.coros.sync_state_store as coros_sync_state_store
 
 logger = core_logger.get_logger(__name__)
 
@@ -37,6 +38,7 @@ def start_link(
     state: str,
     storage: StorageProvider,
     link_states: coros_link_state_store.CorosLinkStateStore,
+    sync_states: coros_sync_state_store.CorosSyncStateStore,
 ) -> coros_schema.CorosLinkStatus:
     """Queue the COROS token exchange and return at once.
 
@@ -46,6 +48,7 @@ def start_link(
         state: State echoed by COROS.
         storage: The platform storage provider.
         link_states: Shared store of the link attempt's state.
+        sync_states: Shared unlink state, checked before the link is completed.
 
     Returns:
         The link's initial status.
@@ -57,7 +60,7 @@ def start_link(
     _link_pool.require_capacity()
     job = core_sync_runner.start_claimed(
         lambda: link_states.begin(user_id, conflict="A COROS link is already in progress"),
-        lambda job: _link_pool.submit(run_link, user_id, job.id, code, state, storage, link_states),
+        lambda job: _link_pool.submit(run_link, user_id, job.id, code, state, storage, link_states, sync_states),
         lambda job: link_states.release(user_id),
     )
     return coros_schema.CorosLinkStatus.model_validate({**job.envelope(), "status": core_job_status.JobState.RUNNING})
@@ -70,6 +73,7 @@ def run_link(
     state: str,
     storage: StorageProvider,
     link_states: coros_link_state_store.CorosLinkStateStore,
+    sync_states: coros_sync_state_store.CorosSyncStateStore,
 ) -> None:
     """Exchange the code, queue the initial sync and record the outcome.
 
@@ -82,11 +86,14 @@ def run_link(
         state: State echoed by COROS.
         storage: The platform storage provider.
         link_states: Shared store of the link attempt's state.
+        sync_states: Shared unlink state checked before the link is completed.
     """
     link_states.set_status(user_id, job_id, core_job_status.JobState.RUNNING)
     try:
         with core_database.SessionLocal() as db:
-            coros_service.complete_link_and_queue_initial_sync(user_id, code, state, storage, db)
+            coros_service.complete_link_and_queue_initial_sync(
+                user_id, code, state, storage, db, sync_states=sync_states
+            )
     except core_exceptions.InvalidInputError as err:
         logger.warning("COROS link refused", exc_info=err, extra=core_logger.context(user_id=user_id))
         link_states.set_status(

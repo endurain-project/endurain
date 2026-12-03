@@ -3,10 +3,12 @@
 import uuid
 from unittest.mock import MagicMock, patch
 
+import jasil.testing as jasil_testing
 from jasil.backends.state_memory import MemoryState
 
 import core.config as core_config
 import core.job_status as core_job_status
+import modules.coros.audit_actions as coros_audit_actions
 import modules.coros.constants as coros_constants
 import modules.coros.sync_state_store as coros_sync_state_store
 import modules.coros.unlink_service as coros_unlink_service
@@ -21,14 +23,14 @@ def test_request_unlink_queues_without_durable_jobs():
     with (
         patch.object(core_config.settings, "JOBS_ENABLED", False),
         patch.object(coros_unlink_service._sync_pool, "submit") as submit,
-        patch.object(coros_unlink_service.jasil_audit, "record_detached") as audit,
+        jasil_testing.capture_audit() as audit,
     ):
         status = coros_unlink_service.request_unlink(USER_ID, MagicMock(), verify, states, db)
 
     verify.assert_called_once()
     assert status.status is core_job_status.JobState.QUEUED
     submit.assert_called_once()
-    audit.assert_called_once()
+    audit.assert_not_audited(coros_audit_actions.ACCOUNT_UNLINK.id)
 
 
 def test_run_unlink_records_success():

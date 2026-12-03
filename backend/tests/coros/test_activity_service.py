@@ -113,6 +113,21 @@ class TestFitDownload:
         with pytest.raises(mcp_client.CorosMCPTransientError):
             activity_service._download_url("https://mcpeu.coros.com/fit/1")
 
+    def test_an_unsafe_url_is_a_permanent_file_error(self, monkeypatch):
+        monkeypatch.setattr(activity_service, "_url_is_allowed", Mock(return_value=False))
+
+        with pytest.raises(mcp_client.CorosMCPPermanentFileError):
+            activity_service._download_url("https://mcpeu.coros.com/fit/1")
+
+    def test_an_oversized_file_is_a_permanent_file_error(self, monkeypatch):
+        self._use_response(
+            monkeypatch,
+            httpx2.Response(200, headers={"content-length": str(constants.MAX_FIT_BYTES + 1)}),
+        )
+
+        with pytest.raises(mcp_client.CorosMCPPermanentFileError):
+            activity_service._download_url("https://mcpeu.coros.com/fit/1")
+
 
 class TestSyncDecisions:
     """One user sync is isolated, idempotent and quota-aware."""
@@ -196,7 +211,7 @@ class TestSyncDecisions:
         monkeypatch.setattr(
             activity_service,
             "_download_fit",
-            Mock(side_effect=[mcp_client.CorosMCPProtocolError("too large"), b"fit"]),
+            Mock(side_effect=[mcp_client.CorosMCPPermanentFileError("too large"), b"fit"]),
         )
 
         result = activity_service._sync_locked(USER_ID, START, END)
@@ -205,6 +220,25 @@ class TestSyncDecisions:
         activity_service._mark_skipped.assert_called_once_with(USER_ID, "bad", "invalid_file")
         activity_service._mark_imported.assert_called_once_with(USER_ID, "good")
         activity_service.coros_service.mark_sync_success.assert_called_once_with(USER_ID, 1)
+
+    def test_a_protocol_failure_ends_the_window_without_skipping(self, monkeypatch):
+        monkeypatch.setattr(
+            activity_service,
+            "fetch_activity_summaries",
+            Mock(return_value=[_summary("bad"), _summary("good")]),
+        )
+        monkeypatch.setattr(
+            activity_service,
+            "_download_fit",
+            Mock(side_effect=mcp_client.CorosMCPProtocolError("not MCP")),
+        )
+
+        assert activity_service._sync_locked(USER_ID, START, END) is None
+        activity_service._mark_skipped.assert_not_called()
+        activity_service._mark_imported.assert_not_called()
+        activity_service.coros_service.mark_sync_error.assert_called_once_with(
+            USER_ID, constants.SyncErrorCode.PROTOCOL_ERROR
+        )
 
     def test_an_activity_without_a_fit_file_is_marked_once(self, monkeypatch):
         monkeypatch.setattr(activity_service, "_download_fit", Mock(return_value=None))

@@ -294,13 +294,14 @@ def _download_url(url: str) -> bytes | None:
     Raises:
         coros_mcp_client.CorosMCPRateLimitError: When COROS rate limits the download.
         coros_mcp_client.CorosMCPTransientError: On retryable network failures.
-        coros_mcp_client.CorosMCPProtocolError: On an unsafe or oversized file.
+        coros_mcp_client.CorosMCPPermanentFileError: On an unsafe or oversized file.
+        coros_mcp_client.CorosMCPProtocolError: On a redirect loop.
     """
     current = url
     with httpx2.Client(timeout=60.0, follow_redirects=False) as client:
         for _redirect in range(_MAX_REDIRECTS + 1):
             if not _url_is_allowed(current):
-                raise coros_mcp_client.CorosMCPProtocolError("COROS returned an unsafe FIT URL")
+                raise coros_mcp_client.CorosMCPPermanentFileError("COROS returned an unsafe FIT URL")
             try:
                 with client.stream("GET", current) as response:
                     if response.status_code in (301, 302, 303, 307, 308):
@@ -324,13 +325,13 @@ def _download_url(url: str) -> bytes | None:
                     except ValueError:
                         declared_length = 0
                     if declared_length > coros_constants.MAX_FIT_BYTES:
-                        raise coros_mcp_client.CorosMCPProtocolError("COROS FIT file is too large")
+                        raise coros_mcp_client.CorosMCPPermanentFileError("COROS FIT file is too large")
                     chunks: list[bytes] = []
                     total = 0
                     for chunk in response.iter_bytes():
                         total += len(chunk)
                         if total > coros_constants.MAX_FIT_BYTES:
-                            raise coros_mcp_client.CorosMCPProtocolError("COROS FIT file is too large")
+                            raise coros_mcp_client.CorosMCPPermanentFileError("COROS FIT file is too large")
                         chunks.append(chunk)
                     return b"".join(chunks)
             except (httpx2.TimeoutException, httpx2.RequestError) as err:
@@ -352,7 +353,8 @@ def _download_fit(
         The FIT bytes, or None when COROS has no file for the activity.
 
     Raises:
-        coros_mcp_client.CorosMCPError: On transport or protocol failures.
+        coros_mcp_client.CorosMCPPermanentFileError: When the file is unusable.
+        coros_mcp_client.CorosMCPError: On other transport or protocol failures.
     """
     result = client.call_tool(
         coros_constants.TOOL_DOWNLOAD_FIT,
@@ -527,7 +529,7 @@ def _sync_locked(
                         exc_info=err,
                     )
                     return []
-                except coros_mcp_client.CorosMCPProtocolError as err:
+                except coros_mcp_client.CorosMCPPermanentFileError as err:
                     _mark_skipped(user_id, summary.label_id, "invalid_file")
                     logger.warning(
                         "COROS FIT response was unusable for one activity",

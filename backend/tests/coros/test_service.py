@@ -9,6 +9,7 @@ from unittest.mock import Mock
 
 import jasil.testing as jasil_testing
 import pytest
+from jasil.backends.state_memory import MemoryState
 from jasil.providers import StateBackendUnavailableError
 from sqlalchemy.orm import Session
 
@@ -21,6 +22,7 @@ import modules.coros.crud as coros_crud
 import modules.coros.models as coros_models
 import modules.coros.oauth as coros_oauth
 import modules.coros.service as coros_service
+import modules.coros.sync_state_store as coros_sync_state_store
 from tests._helpers.db import create_sqlite_session
 
 USER_ID = uuid.uuid4()
@@ -418,6 +420,71 @@ class TestAudit:
             target_id=str(USER_ID),
             target_owner_id=str(USER_ID),
         )
+        assert len(audit.matching(coros_audit_actions.ACCOUNT_UNLINK.id)) == 1
+
+    def test_a_failed_unlink_is_audited_once(self, db, monkeypatch):
+        state = self._start_authorization(db, monkeypatch)
+        coros_service.complete_link(USER_ID, "code", state, db)
+        monkeypatch.setattr(coros_service, "_metadata_from_data", Mock(side_effect=RuntimeError("boom")))
+
+        with jasil_testing.capture_audit() as audit, pytest.raises(RuntimeError):
+            coros_service.unlink(USER_ID, Mock(), Mock(), db)
+
+        audit.assert_audited(
+            coros_audit_actions.ACCOUNT_UNLINK.id,
+            outcome="failure",
+            target_type="user",
+            target_id=str(USER_ID),
+            target_owner_id=str(USER_ID),
+        )
+        assert len(audit.matching(coros_audit_actions.ACCOUNT_UNLINK.id)) == 1
+
+    def test_a_failed_unlink_that_will_be_retried_is_not_audited(self, db, monkeypatch):
+        state = self._start_authorization(db, monkeypatch)
+        coros_service.complete_link(USER_ID, "code", state, db)
+        monkeypatch.setattr(coros_service, "_metadata_from_data", Mock(side_effect=RuntimeError("boom")))
+
+        with jasil_testing.capture_audit() as audit, pytest.raises(RuntimeError):
+            coros_service.unlink_account(USER_ID, db, will_retry=True)
+
+        audit.assert_not_audited(coros_audit_actions.ACCOUNT_UNLINK.id)
+
+    def test_a_link_is_refused_while_an_unlink_is_pending(self, db, monkeypatch):
+        state = self._start_authorization(db, monkeypatch)
+        states = coros_sync_state_store.CorosSyncStateStore(MemoryState())
+        states.begin(USER_ID, constants.SyncKind.UNLINK, conflict="busy")
+        exchange = Mock()
+        monkeypatch.setattr(coros_oauth, "exchange_code", exchange)
+
+        with jasil_testing.capture_audit() as audit, pytest.raises(core_exceptions.InvalidInputError):
+            coros_service.complete_link(USER_ID, "code", state, db, sync_states=states)
+
+        exchange.assert_not_called()
+        assert coros_crud.get_by_state(state, db) is None
+        audit.assert_audited(
+            coros_audit_actions.ACCOUNT_LINK.id,
+            outcome="failure",
+            target_type="user",
+            target_id=str(USER_ID),
+            target_owner_id=str(USER_ID),
+        )
+
+    def test_a_link_is_refused_when_an_unlink_starts_during_the_exchange(self, db, monkeypatch):
+        state = self._start_authorization(db, monkeypatch)
+        states = coros_sync_state_store.CorosSyncStateStore(MemoryState())
+
+        def exchange(*_args):
+            states.begin(USER_ID, constants.SyncKind.UNLINK, conflict="busy")
+            return _tokens()
+
+        monkeypatch.setattr(coros_oauth, "exchange_code", exchange)
+
+        with pytest.raises(core_exceptions.InvalidInputError):
+            coros_service.complete_link(USER_ID, "code", state, db, sync_states=states)
+
+        stored = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one()
+        assert stored.access_token is None
+        assert stored.refresh_token is None
 
 
 class TestLinkQueueing:
