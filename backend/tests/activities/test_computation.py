@@ -186,7 +186,45 @@ def _on_off(seconds: int, on: float = 400.0, off: float = 100.0, period: int = 3
     return [on if (second // period) % 2 == 0 else off for second in range(seconds)]
 
 
+def _per_second_normalized_power(times: list[float], values: list[float], max_gap: float) -> float | None:
+    """Return NP the way it was first computed: an array with one cell per second of the held time axis."""
+    instants, group = np.unique(np.array(times, dtype=float), return_inverse=True)
+    means = np.bincount(group, weights=np.array(values, dtype=float)) / np.bincount(group)
+    steps = np.diff(instants)
+    held = np.append(np.where(steps <= max_gap, steps, 1.0), 1.0)
+    elapsed = np.concatenate(([0.0], np.cumsum(held)))
+    energy = np.concatenate(([0.0], np.cumsum(means * held)))
+    whole_seconds = int(np.floor(elapsed[-1]))
+    if whole_seconds < 30:
+        return None
+    seconds = np.diff(np.interp(np.arange(whole_seconds + 1, dtype=float), elapsed, energy))
+    rolling = np.convolve(seconds, np.ones(30) / 30, mode="valid")
+    return float(np.mean(rolling**4) ** 0.25)
+
+
 class TestNormalizedPower:
+    @pytest.mark.parametrize("seed", range(8))
+    def test_irregular_times_give_what_a_per_second_resampling_gives(self, seed):
+        rng = np.random.default_rng(seed)
+        times = np.cumsum(rng.choice([0.0, 0.25, 1.0, 1.0, 3.0, 20.0, 90.0], size=400)).tolist()
+        values = rng.uniform(0.0, 500.0, size=400).tolist()
+
+        assert normalized_power(times, values, 15.0) == pytest.approx(
+            _per_second_normalized_power(times, values, 15.0), rel=1e-9
+        )
+
+    def test_a_few_samples_far_apart_do_not_allocate_by_the_time_they_span(self):
+        import tracemalloc
+
+        times = [0.0, 1.0e7, 2.0e7, 3.0e7]
+        tracemalloc.start()
+        result = normalized_power(times, [100.0, 300.0, 100.0, 300.0], 1.0e8)
+        _, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+
+        assert result is not None and 100.0 < result < 300.0
+        assert peak < 10_000_000
+
     def test_thirty_second_on_off_intervals_match_the_reference_and_the_plans_figure(self):
         watts = _on_off(600)
 

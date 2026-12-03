@@ -314,9 +314,63 @@ def normalized_power(times: Sequence[float], values: Sequence[float | None], max
     whole_seconds = int(np.floor(elapsed[-1]))
     if whole_seconds < _NP_WINDOW_SECONDS:
         return None
-    seconds = np.diff(np.interp(np.arange(whole_seconds + 1, dtype=float), elapsed, energy))
-    rolling = np.convolve(seconds, np.ones(_NP_WINDOW_SECONDS) / _NP_WINDOW_SECONDS, mode="valid")
-    return float(np.mean(rolling**4) ** 0.25)
+    return float(_mean_fourth_power_of_rolling_mean(elapsed, energy, whole_seconds) ** 0.25)
+
+
+def _sum_of_fourth_powers(first: np.ndarray, slope: np.ndarray, count: np.ndarray) -> np.ndarray:
+    """Return, per row, the sum of ``(first + slope * j) ** 4`` for ``j`` from 0 to ``count - 1``.
+
+    Args:
+        first: The first term of each arithmetic progression.
+        slope: The step of each.
+        count: The number of terms of each.
+
+    Returns:
+        The sums, from the closed forms of the power sums of ``j``.
+    """
+    last = count - 1.0
+    power_1 = last * count / 2.0
+    power_2 = last * count * (2.0 * last + 1.0) / 6.0
+    power_3 = power_1**2
+    power_4 = last * count * (2.0 * last + 1.0) * (3.0 * last**2 + 3.0 * last - 1.0) / 30.0
+    return (
+        first**4 * count
+        + 4.0 * first**3 * slope * power_1
+        + 6.0 * first**2 * slope**2 * power_2
+        + 4.0 * first * slope**3 * power_3
+        + slope**4 * power_4
+    )
+
+
+def _mean_fourth_power_of_rolling_mean(elapsed: np.ndarray, energy: np.ndarray, whole_seconds: int) -> float:
+    """Return the mean 4th power of the 30 s rolling mean of a piecewise-linear cumulative energy, per whole second.
+
+    The rolling mean at second ``t`` is ``(energy(t + 30) - energy(t)) / 30``. It is linear in ``t`` between two
+    consecutive knots of the energy curve or of the curve shifted by 30 s, so each stretch is summed in closed form and
+    the work follows the number of samples, not the seconds they span.
+
+    Args:
+        elapsed: The knots' elapsed seconds, from 0.
+        energy: The cumulative energy at each knot.
+        whole_seconds: The whole seconds of ``elapsed``, at least the window.
+
+    Returns:
+        The mean 4th power of the rolling means at seconds ``0`` to ``whole_seconds - 30``.
+    """
+    window = float(_NP_WINDOW_SECONDS)
+    last_start = float(whole_seconds - _NP_WINDOW_SECONDS)
+
+    def rolling(at: np.ndarray) -> np.ndarray:
+        return (np.interp(at + window, elapsed, energy) - np.interp(at, elapsed, energy)) / window
+
+    edges = np.unique(np.clip(np.concatenate((elapsed, elapsed - window, [0.0, last_start])), 0.0, last_start))
+    starts = np.ceil(edges[:-1])
+    counts = np.maximum(np.ceil(edges[1:]) - starts, 0.0)
+    slopes = (rolling(edges[1:]) - rolling(edges[:-1])) / np.diff(edges)
+    total = float(np.sum(_sum_of_fourth_powers(rolling(starts), slopes, counts))) + float(
+        rolling(np.array([last_start]))[0] ** 4
+    )
+    return total / (whole_seconds - _NP_WINDOW_SECONDS + 1)
 
 
 def trailing_speeds(
