@@ -213,3 +213,23 @@ def xml_unsigned_short(value: int | None) -> int | None:
         The value, or ``None`` when it is missing or outside 0 to 65,535.
     """
     return value if value is not None and 0 <= value <= MAX_UNSIGNED_SHORT else None
+
+
+# Inclusive plausible altitude range in metres; values outside it are sentinel or garbage readings.
+_MIN_ALTITUDE = -9999.99
+_MAX_ALTITUDE = 9999.99
+
+
+def altitude(text: str | None) -> float | None:
+    """Read an altitude in metres.
+
+    Args:
+        text: The raw text.
+
+    Returns:
+        The altitude, or ``None`` when it is unusable or outside the plausible range.
+    """
+    value = finite_number(text)
+    if value is None or not _MIN_ALTITUDE <= value <= _MAX_ALTITUDE:
+        return None
+    return value

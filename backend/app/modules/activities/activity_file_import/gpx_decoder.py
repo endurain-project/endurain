@@ -13,10 +13,6 @@ import core.exceptions as core_exceptions
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 
-# Inclusive plausible elevation range in metres; values outside it are sentinel or garbage readings.
-_ELEVATION_MIN = -9999.99
-_ELEVATION_MAX = 9999.99
-
 #: GPX ``<type>`` names ``activity_constants.define_activity_type`` does not resolve, mapped to ones it does.
 _SPORT_BY_GPX_TYPE = {"road_biking": "cycling"}
 
@@ -25,21 +21,6 @@ _CADENCE = frozenset({"cad", "cadence"})
 _POWER = frozenset({"power", "powerinwatts", "watts"})
 _TEMPERATURE = frozenset({"atemp", "temp", "temperature"})
 _SPEED = frozenset({"speed"})
-
-
-def _elevation(text: str | None) -> float | None:
-    """Read an elevation in metres.
-
-    Args:
-        text: The raw text.
-
-    Returns:
-        The elevation, or ``None`` when it is unusable or outside the plausible range.
-    """
-    value = activity_file_import_xml_values.finite_number(text)
-    if value is None or not _ELEVATION_MIN <= value <= _ELEVATION_MAX:
-        return None
-    return value
 
 
 def _pauses(segments: list[tuple[datetime, datetime]]) -> tuple[activity_file_import_recording.Pause, ...]:
@@ -198,7 +179,7 @@ class _Reader:
             time,
             lat=lat,
             lon=lon,
-            altitude=_elevation(point.get("ele")),
+            altitude=activity_file_import_xml_values.altitude(point.get("ele")),
             speed=activity_file_import_xml_values.non_negative(
                 activity_file_import_xml_values.finite_number(point.get("speed"))
             ),

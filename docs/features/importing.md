@@ -60,7 +60,7 @@ A file over one of these limits is refused, and nothing is stored from it.
 | ----------- | ---- |
 | Samples (trackpoints or records) | 500,000 |
 | Sessions | 100 |
-| Laps | 10,000 |
+| Laps, recorded or automatic | 10,000 |
 | Pool lengths | 50,000 |
 | Workout sets | 50,000 |
 | Workout steps | 10,000 |

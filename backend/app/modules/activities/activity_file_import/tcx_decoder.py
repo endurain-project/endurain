@@ -5,7 +5,7 @@ Each ``Activity`` is one session. It keeps what the file says and does no math: 
 as an unusable number is ``None``.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from xml.etree.ElementTree import Element
 
 from defusedxml import DefusedXmlException
@@ -19,6 +19,9 @@ _ROOT = "TrainingCenterDatabase"
 _NO_TIME_MESSAGE = "Invalid TCX file - no activity start or end time found"
 
 _Path = tuple[str, ...]
+
+#: How long before its first trackpoint an activity may say it started; any further off it is not the recording's start.
+_MAX_START_LEAD = timedelta(seconds=60)
 
 #: The values of a ``Lap`` or ``Trackpoint``, by the path of local names below it; ``None`` is an element without text.
 _Values = dict[_Path, str | None]
@@ -273,7 +276,7 @@ class _ActivityReader:
             time,
             lat=lat,
             lon=lon,
-            altitude=_number(values.get(("AltitudeMeters",))),
+            altitude=activity_file_import_xml_values.altitude(values.get(("AltitudeMeters",))),
             distance=_number(values.get(("DistanceMeters",))),
             speed=activity_file_import_xml_values.non_negative(_number(values.get((*tpx, "Speed")))),
             heart_rate=activity_file_import_xml_values.whole(_number(values.get(("HeartRateBpm", "Value")))),
@@ -285,21 +288,19 @@ class _ActivityReader:
         if self._track_end is None or time > self._track_end:
             self._track_end = time
 
-    def build(self) -> activity_file_import_recording.Session:
+    def build(self) -> activity_file_import_recording.Session | None:
         """Return the activity as a session.
 
         Returns:
-            The session.
-
-        Raises:
-            InvalidInputError: When the activity holds no timed trackpoint.
+            The session, or ``None`` when no trackpoint has a time. It starts at the ``Id`` time (without one the first
+            lap's) when that leads into the first trackpoint, else at the first trackpoint.
         """
         if len(self._builder) == 0:
-            raise core_exceptions.InvalidInputError(_NO_TIME_MESSAGE)
+            return None
         samples = self._builder.build()
-        start = self.id_time
-        if start is None:
-            start = self._laps[0].start_time if self._laps else samples.time[0]
+        start = self.id_time or (self._laps[0].start_time if self._laps else None)
+        if start is None or not timedelta(0) <= samples.time[0] - start <= _MAX_START_LEAD:
+            start = samples.time[0]
         calories = [lap.total_calories for lap in self._laps if lap.total_calories is not None]
         return activity_file_import_recording.Session(
             sport=self.sport,
@@ -388,7 +389,8 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
                     elif name == "Name" and parent_name == "Creator" and creator is None:
                         creator = _text(element)
                     elif name == "Activity":
-                        sessions.append(activity.build())
+                        if (session := activity.build()) is not None:
+                            sessions.append(session)
                         activity = None
                 if parent is not None:
                     element.clear()
@@ -398,7 +400,7 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
     except OSError as err:
         raise core_exceptions.ProcessingError("Can't open TCX file") from err
     if not sessions:
-        raise core_exceptions.InvalidInputError("Invalid TCX file - no activity found")
+        raise core_exceptions.InvalidInputError(_NO_TIME_MESSAGE)
     return activity_file_import_recording.Recording(
         format="tcx",
         sessions=tuple(sessions),

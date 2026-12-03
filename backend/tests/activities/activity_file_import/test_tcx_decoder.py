@@ -216,7 +216,7 @@ def test_values_are_cleaned_per_channel(tmp_path: Path) -> None:
     assert samples.heart_rate == (None, None, None)
     assert samples.power == (None, None, None)
     assert samples.speed == (None, None, None)
-    assert session.start_time == datetime(2026, 6, 20, 6, 0, tzinfo=UTC)
+    assert session.start_time == datetime(2026, 6, 20, 8, 0, 1, tzinfo=UTC)
 
 
 def test_lap_fields_notes_and_creator(tmp_path: Path) -> None:

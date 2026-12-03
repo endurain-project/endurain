@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from typing import NotRequired, TypedDict
 from zoneinfo import ZoneInfo
 
+import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -28,6 +29,10 @@ import modules.activities.computation as activities_computation
 
 #: The sport name FIT gives a lap-swimming session, whose working time comes from its lengths or split summaries.
 _LAP_SWIMMING = "lap_swimming"
+
+#: The longest name, tracker manufacturer and tracker model, and the longest description, an activity holds.
+_MAX_TEXT_LENGTH = 250
+_MAX_DESCRIPTION_LENGTH = 2500
 
 #: The name of a multisport activity the file and the caller leave unnamed.
 _MULTISPORT_NAME = activity_constants.set_activity_name_based_on_activity_type(
@@ -174,7 +179,7 @@ def _build_streams(session: activity_file_import_recording.Session) -> _Streams:
         session: The session.
 
     Returns:
-        The series; the speed is the device's when the session has any, else derived from positions.
+        The series; the speed is the device's when the session has one above 0, else derived from positions.
     """
     samples = session.samples
     start_position = next(
@@ -187,7 +192,8 @@ def _build_streams(session: activity_file_import_recording.Session) -> _Streams:
         if altitude is not None
     ]
     breaks = _breaks(session)
-    has_speed = any(value is not None for value in samples.speed)
+    # A speed that never leaves 0 is a device that did not measure it.
+    has_speed = any(samples.speed)
     # Every position-derived value reads the step lengths; a device that recorded speed and a distance needs none.
     recorded = [value for value in samples.distance if value is not None]
     if has_speed and recorded and recorded[-1]:
@@ -1083,6 +1089,9 @@ def _auto_laps(
 
     Returns:
         The lap rows in time order; none when the session has no distance to cut.
+
+    Raises:
+        InvalidInputError: When the distance would make more laps than a file may hold.
     """
     samples = session.samples
     times = [time.timestamp() for time in samples.time]
@@ -1093,6 +1102,10 @@ def _auto_laps(
     closes = activities_computation.lap_closes(distances, lap_distance_km * 1000)
     if not closes:
         return []
+    if len(closes) > activity_file_import_recording.MAX_LAPS_PER_FILE:
+        raise core_exceptions.InvalidInputError(
+            f"The file would be cut into more than {activity_file_import_recording.MAX_LAPS_PER_FILE} laps"
+        )
     timers = activities_computation.moving_durations(
         times, streams.sample_speed, threshold, min_speed=_moving_speed_minimum(session)
     )
@@ -1187,6 +1200,19 @@ def _laps(
     return _auto_laps(session, streams, distance, running, lap_distance_km, threshold)
 
 
+def _cut(text: str | None, length: int) -> str | None:
+    """Cut a file's text to what an activity holds.
+
+    Args:
+        text: The text, or ``None``.
+        length: The most characters to keep.
+
+    Returns:
+        The text's first ``length`` characters, ``None`` without a text.
+    """
+    return None if text is None else text[:length]
+
+
 def _name(
     recording: activity_file_import_recording.Recording,
     activity_name: str | None,
@@ -1205,7 +1231,7 @@ def _name(
     if activity_name:
         return activity_name
     if recording.name and recording.name != activity_constants.DEFAULT_ACTIVITY_NAME:
-        return recording.name
+        return recording.name[:_MAX_TEXT_LENGTH]
     return default
 
 
@@ -1236,6 +1262,9 @@ def _assemble_session(
     summary = session.summary
     streams = _build_streams(session)
     activity_type = activity_constants.define_activity_type(session.sport) if session.sport else 10
+    # Only the parent over legs is a multisport activity; one session called that has no legs to sum.
+    if activity_type == activity_constants.ActivityType.MULTISPORT.stored:
+        activity_type = activity_constants.ActivityType.WORKOUT.stored
     running = activity_constants.is_running_cadence_type(activity_type)
 
     elapsed = _elapsed(session)
@@ -1257,7 +1286,7 @@ def _assemble_session(
     activity = activity_contracts.ActivityCore(
         user_id=user_id,
         name=stored_type.label if is_leg else _name(recording, activity_name),
-        description=recording.description,
+        description=_cut(recording.description, _MAX_DESCRIPTION_LENGTH),
         distance=round(distance) if distance else 0,
         activity_type=stored_type,
         start_time=start,
@@ -1280,8 +1309,8 @@ def _assemble_session(
         workout_feeling=summary.workout_feeling,
         workout_rpe=summary.workout_rpe,
         calories=summary.calories,
-        tracker_manufacturer=recording.manufacturer,
-        tracker_model=recording.product,
+        tracker_manufacturer=_cut(recording.manufacturer, _MAX_TEXT_LENGTH),
+        tracker_model=_cut(recording.product, _MAX_TEXT_LENGTH),
         total_cycles=summary.total_cycles,
         start_latitude=streams.start_position[0] if streams.start_position else None,
         start_longitude=streams.start_position[1] if streams.start_position else None,
@@ -1376,7 +1405,7 @@ def _assemble_parent(
     activity = activity_contracts.ActivityCore(
         user_id=user_id,
         name=_name(recording, activity_name, _MULTISPORT_NAME),
-        description=recording.description,
+        description=_cut(recording.description, _MAX_DESCRIPTION_LENGTH),
         distance=sum(leg.distance for leg in activities),
         activity_type=activity_constants.ActivityType.MULTISPORT,
         start_time=start,
@@ -1391,8 +1420,8 @@ def _assemble_parent(
         average_hr=_timer_weighted_average(activities, "average_hr"),
         max_hr=_max_or_none(leg.max_hr for leg in activities),
         calories=_sum_or_none(leg.calories for leg in activities),
-        tracker_manufacturer=recording.manufacturer,
-        tracker_model=recording.product,
+        tracker_manufacturer=_cut(recording.manufacturer, _MAX_TEXT_LENGTH),
+        tracker_model=_cut(recording.product, _MAX_TEXT_LENGTH),
         start_latitude=start_point.start_latitude,
         start_longitude=start_point.start_longitude,
     )

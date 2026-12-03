@@ -975,6 +975,33 @@ def _build_sessions(
     return tuple(sessions)
 
 
+def _drop_empty_duplicates(content: _FitContent) -> None:
+    """Drop a session of no duration that starts in the same second as another one.
+
+    The items with no time of their own are placed by how many sessions came before them, so that count is lowered for
+    each dropped session before them.
+
+    Args:
+        content: What the file holds.
+    """
+    kept: dict[datetime, int] = {}
+    for index, entry in enumerate(content.sessions):
+        other = kept.get(entry.start_time)
+        if other is None or not content.sessions[other].summary.total_elapsed_time:
+            kept[entry.start_time] = index
+    dropped = [
+        index
+        for index, entry in enumerate(content.sessions)
+        if kept[entry.start_time] != index and not entry.summary.total_elapsed_time
+    ]
+    if not dropped:
+        return
+    untimed = (*content.untimed_lengths, *content.split_summaries, *content.untimed_sets)
+    for item in untimed:
+        item["after_sessions"] -= sum(index < item["after_sessions"] for index in dropped)
+    content.sessions = [entry for index, entry in enumerate(content.sessions) if index not in dropped]
+
+
 def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
     """Read the frames of a FIT file.
 
@@ -1021,6 +1048,7 @@ def decode_fit(path: str) -> activity_file_import_recording.Recording:
 
     if not content.sessions:
         raise core_exceptions.InvalidInputError("The FIT file has no session")
+    _drop_empty_duplicates(content)
     starts = [entry.start_time for entry in content.sessions]
     if len(set(starts)) != len(starts):
         raise core_exceptions.InvalidInputError("Two sessions of the FIT file start at the same time")
