@@ -208,17 +208,28 @@ def set_pending_authorization(
 
 def save_tokens(
     user_id: uuid.UUID,
+    state: str,
     tokens: coros_contracts.CorosTokenSet,
     db: Session,
-) -> None:
-    """Stage a new token pair and clear the pending authorization.
+) -> bool:
+    """Stage a new token pair only while its OAuth authorization is pending.
+
+    The pending state fences the write against an unlink: an unlink clears the
+    state and the tokens in one transaction, so a link whose exchange overlapped
+    a completed unlink cannot store its tokens afterwards.
 
     Args:
         user_id: Owning user id.
+        state: OAuth state the authorization was started with.
         tokens: New token set.
         db: Database session.
+
+    Returns:
+        True when the pending authorization still matched and the tokens were staged.
     """
-    row = _create_if_missing(user_id, db)
+    row = _get_model(user_id, db, for_update=True)
+    if row is None or row.state != state:
+        return False
     row.access_token = core_cryptography.encrypt_token_fernet(tokens.access_token)
     row.refresh_token = core_cryptography.encrypt_token_fernet(tokens.refresh_token)
     row.token_expires_at = tokens.token_expires_at
@@ -235,6 +246,7 @@ def save_tokens(
     row.fit_download_count = 0
     row.updated_at = _now()
     db.flush()
+    return True
 
 
 def update_tokens(

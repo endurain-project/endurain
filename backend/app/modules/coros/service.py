@@ -247,7 +247,8 @@ def complete_link(
 
     Raises:
         core_exceptions.InvalidInputError: When the state is unknown, belongs to
-            another user, has expired, or an unlink is still pending.
+            another user, has expired, an unlink is still pending, or the unlink
+            removed the pending authorization during the exchange.
         coros_oauth.CorosOAuthError: When the exchange fails.
         core_exceptions.TooManyRequestsError: When COROS rate limits the exchange.
     """
@@ -298,7 +299,10 @@ def complete_link(
         _audit_link_failure(user_id, coros_audit_actions.LinkFailureReason.UPSTREAM)
         raise core_exceptions.UpstreamError("Unable to link the COROS account") from err
     _refuse_link_if_unlinking(user_id, sync_states, db)
-    coros_crud.save_tokens(user_id, tokens, db)
+    if not coros_crud.save_tokens(user_id, state, tokens, db):
+        db.rollback()
+        _audit_link_failure(user_id, coros_audit_actions.LinkFailureReason.INVALID_STATE)
+        raise core_exceptions.InvalidInputError("COROS authorization state expired")
     jasil_audit.stage(
         db,
         coros_audit_actions.ACCOUNT_LINK,

@@ -2,6 +2,7 @@
 
 import uuid
 
+import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
 
 import core.config as core_config
@@ -12,6 +13,7 @@ import core.sync_runner as core_sync_runner
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.schema as auth_schema
+import modules.coros.audit_actions as coros_audit_actions
 import modules.coros.constants as coros_constants
 import modules.coros.event_publishers as coros_event_publishers
 import modules.coros.events as coros_events
@@ -119,6 +121,13 @@ def close_dead_lettered_unlink(
         payload: What was to run.
         states: Shared store of the unlink's state.
     """
-    core_sync_runner.close_dead_lettered(
+    if core_sync_runner.close_dead_lettered(
         states, payload.user_id, coros_constants.SyncKind.UNLINK, payload.job_id, "COROS"
-    )
+    ):
+        jasil_audit.record_detached(
+            coros_audit_actions.ACCOUNT_UNLINK,
+            outcome=jasil_audit.Outcome.FAILURE,
+            target_type="user",
+            target_id=str(payload.user_id),
+            target_owner_id=str(payload.user_id),
+        )

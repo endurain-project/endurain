@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
+import core.job_status as core_job_status
 import modules.coros.audit_actions as coros_audit_actions
 import modules.coros.constants as constants
 import modules.coros.contracts as contracts
@@ -485,6 +486,32 @@ class TestAudit:
         stored = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one()
         assert stored.access_token is None
         assert stored.refresh_token is None
+
+    def test_a_link_is_refused_when_an_unlink_completes_during_the_exchange(self, db, monkeypatch):
+        state = self._start_authorization(db, monkeypatch)
+        states = coros_sync_state_store.CorosSyncStateStore(MemoryState())
+
+        def exchange(*_args):
+            job = states.begin(USER_ID, constants.SyncKind.UNLINK, conflict="busy")
+            coros_service.unlink_account(USER_ID, db)
+            states.set_status(USER_ID, constants.SyncKind.UNLINK, core_job_status.JobState.SUCCEEDED, job_id=job.id)
+            return _tokens()
+
+        monkeypatch.setattr(coros_oauth, "exchange_code", exchange)
+
+        with jasil_testing.capture_audit() as audit, pytest.raises(core_exceptions.InvalidInputError):
+            coros_service.complete_link(USER_ID, "code", state, db, sync_states=states)
+
+        stored = db.query(coros_models.CorosIntegration).filter_by(user_id=USER_ID).one()
+        assert stored.access_token is None
+        assert stored.refresh_token is None
+        audit.assert_audited(
+            coros_audit_actions.ACCOUNT_LINK.id,
+            outcome="failure",
+            target_type="user",
+            target_id=str(USER_ID),
+            target_owner_id=str(USER_ID),
+        )
 
 
 class TestLinkQueueing:

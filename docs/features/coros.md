@@ -56,11 +56,12 @@ its Europe, United States or mainland China service.
 1. Open **Settings → Integrations**.
 2. Choose **Connect** on the COROS card.
 3. Sign in to COROS and authorize Endurain.
-4. COROS returns to `{ENDURAIN_HOST}/coros/callback`; Endurain accepts the
-   callback at once (`202`) and queues the code exchange. The background job
-   validates the state, so an invalid or expired state still gets a `202` and
-   fails the job later; poll the job and treat a failed outcome as a refused
-   link.
+4. COROS sends the browser back to `{ENDURAIN_HOST}/coros/callback`, which
+   loads the callback view. That view sends `POST /coros/link` with the state
+   and code; the route answers `202 Accepted` and queues the code exchange. The
+   background job validates the state, so an invalid or expired state still
+   gets a `202` and fails the job later; poll the job and treat a failed outcome
+   as a refused link.
 5. A successful exchange stores the encrypted tokens and queues an initial sync
    of the last 30 days. The link stays complete if queueing that sync fails:
    request the range again under **Retrieve activities**, which accepts up to
