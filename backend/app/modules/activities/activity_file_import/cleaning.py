@@ -58,6 +58,10 @@ def is_water_sport(sport: str | None) -> bool:
     return any(activity_type in activity_constants.ACTIVITY_TYPES_BY_SPORT[name] for name in _WATER_SPORTS)
 
 
+#: The fewest consecutive agreeing fixes that make a stretch of the track rather than a glitch.
+_MIN_TRACK_FIXES = 3
+
+
 def _max_speed(sport: str | None) -> float:
     """Return the speed cap of a session's sport.
 
@@ -128,9 +132,10 @@ def _merge_duplicate_times(samples: activity_file_import_recording.Samples) -> a
     if len(groups) == len(samples):
         return samples
     columns = {
-        field.name: tuple(_first_known(list(getattr(samples, field.name)), group) for group in groups)
+        field.name: tuple(_first_known(column, group) for group in groups)
         for field in dataclasses.fields(samples)
         if field.name not in ("time", "lat", "lon")
+        for column in (getattr(samples, field.name),)
     }
     positions = [
         next(
@@ -196,26 +201,47 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
             lat[row] = lon[row] = None
     positioned = [row for row in range(len(samples)) if lat[row] is not None and lon[row] is not None]
 
+    def metres_between(first: int, second: int) -> float:
+        """Return the great-circle distance between two positioned rows."""
+        return great_circle((lat[first], lon[first]), (lat[second], lon[second])).meters
+
     def too_fast(first: int, second: int) -> bool:
         """Return whether going from one positioned row to a later one is faster than the sport's cap."""
-        metres = great_circle((lat[first], lon[first]), (lat[second], lon[second])).meters
-        return metres / (samples.time[second] - samples.time[first]).total_seconds() > cap
+        return metres_between(first, second) / (samples.time[second] - samples.time[first]).total_seconds() > cap
 
-    kept: int | None = None
-    confirmed = False
-    for index, row in enumerate(positioned):
-        if kept is None or not too_fast(kept, row):
-            confirmed = kept is not None
-            kept = row
-            continue
-        following = positioned[index + 1] if index + 1 < len(positioned) else None
-        if not confirmed and following is not None and not too_fast(row, following):
-            # The first fix is the odd one out: the track from here on agrees with itself.
-            lat[kept] = lon[kept] = None
-            kept = row
-            confirmed = True
-            continue
-        lat[row] = lon[row] = None
+    # Consecutive positioned fixes that agree with one another (no step above the cap) form a run. A short run that
+    # does not agree with the track around it is a glitch; a long one, or a run the track returns from, is not.
+    runs: list[list[int]] = []
+    for row in positioned:
+        if runs and not too_fast(runs[-1][-1], row):
+            runs[-1].append(row)
+        else:
+            runs.append([row])
+    anchor: int | None = None
+    for index, run in enumerate(runs):
+        if anchor is None:
+            # The first fixes can be where the device last saw the sky; the track that follows agrees with itself.
+            if len(run) < _MIN_TRACK_FIXES and any(len(later) >= _MIN_TRACK_FIXES for later in runs[index + 1 :]):
+                keep = False
+            else:
+                keep = True
+        elif not too_fast(anchor, run[0]):
+            keep = True
+        else:
+            # The track returns from a glitch: what follows is back by the anchor, not on from this run. Reachable
+            # alone does not say so, as after a few minutes nearly any fix is.
+            following = runs[index + 1][0] if index + 1 < len(runs) else None
+            returns = (
+                following is not None
+                and not too_fast(anchor, following)
+                and metres_between(anchor, following) < metres_between(run[-1], following)
+            )
+            keep = len(run) >= _MIN_TRACK_FIXES and not returns
+        if keep:
+            anchor = run[-1]
+        else:
+            for row in run:
+                lat[row] = lon[row] = None
 
     cleaned = dataclasses.replace(
         samples,

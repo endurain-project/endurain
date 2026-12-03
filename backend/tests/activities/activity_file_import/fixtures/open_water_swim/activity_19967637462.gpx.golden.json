@@ -6,7 +6,7 @@
         "average_cad": 27,
         "average_hr": 104,
         "average_power": null,
-        "average_speed": 0.687554,
+        "average_speed": 0.687562,
         "calories": null,
         "city": null,
         "country": null,
@@ -35,10 +35,10 @@
         "max_cad": 36,
         "max_hr": 124,
         "max_power": null,
-        "max_speed": 2.142714,
+        "max_speed": 2.144543,
         "name": "Balearic Islands Open Water Swimming",
         "normalized_power": null,
-        "pace": 1.454432,
+        "pace": 1.454415,
         "private_notes": null,
         "start_latitude": 39.504813,
         "start_longitude": 2.534229,
@@ -63,10 +63,10 @@
           "avg_power": null,
           "end_position_lat": 39.508106,
           "end_position_long": 2.538588,
-          "enhanced_avg_pace": 1.487694,
-          "enhanced_avg_speed": 0.672181,
-          "enhanced_max_pace": 0.628292,
-          "enhanced_max_speed": 1.591618,
+          "enhanced_avg_pace": 1.487681,
+          "enhanced_avg_speed": 0.672187,
+          "enhanced_max_pace": 0.627627,
+          "enhanced_max_speed": 1.593302,
           "max_cadence": 36,
           "max_heart_rate": 124,
           "max_power": null,
@@ -76,7 +76,7 @@
           "start_time": "2025-08-06T08:41:26",
           "total_ascent": null,
           "total_descent": null,
-          "total_distance": 1000.205932,
+          "total_distance": 1000.214352,
           "total_elapsed_time": 1552.0,
           "total_timer_time": 1488.0
         },
@@ -86,10 +86,10 @@
           "avg_power": null,
           "end_position_lat": 39.504916,
           "end_position_long": 2.534221,
-          "enhanced_avg_pace": 1.392019,
-          "enhanced_avg_speed": 0.718381,
-          "enhanced_max_pace": 0.466698,
-          "enhanced_max_speed": 2.142714,
+          "enhanced_avg_pace": 1.391995,
+          "enhanced_avg_speed": 0.718393,
+          "enhanced_max_pace": 0.4663,
+          "enhanced_max_speed": 2.144543,
           "max_cadence": 32,
           "max_heart_rate": 112,
           "max_power": null,
@@ -99,7 +99,7 @@
           "start_time": "2025-08-06T09:07:18",
           "total_ascent": null,
           "total_descent": null,
-          "total_distance": 533.038769,
+          "total_distance": 533.047915,
           "total_elapsed_time": 778.0,
           "total_timer_time": 742.0
         }
@@ -119,21 +119,21 @@
             "min": 60
           },
           "latitude": {
-            "count": 2243,
+            "count": 2245,
             "max": 39.508924,
-            "mean": 39.507108,
+            "mean": 39.507109,
             "min": 39.504797
           },
           "longitude": {
-            "count": 2243,
+            "count": 2245,
             "max": 2.541009,
-            "mean": 2.537338,
+            "mean": 2.53734,
             "min": 2.534221
           },
           "speed": {
-            "count": 2243,
-            "max": 5.492053,
-            "mean": 0.681132,
+            "count": 2245,
+            "max": 8.721197,
+            "mean": 0.684076,
             "min": 0
           },
           "temperature": {
@@ -159,7 +159,7 @@
           "speed": 0.205256,
           "temperature": 27.0
         },
-        "sha256": "5c220da9455dc6feb0679a0755db66afec77b9c7c6bd27b110b577270d1c137d"
+        "sha256": "8803537ee98e46013993150e4db50d43b85012beb81131ecd241e160ab4d8817"
       },
       "sets": null,
       "workout_steps": null

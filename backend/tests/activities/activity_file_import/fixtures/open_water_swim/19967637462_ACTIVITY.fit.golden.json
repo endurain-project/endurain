@@ -225,15 +225,15 @@
             "min": 60
           },
           "latitude": {
-            "count": 2243,
+            "count": 2245,
             "max": 39.508924,
-            "mean": 39.507108,
+            "mean": 39.507109,
             "min": 39.504797
           },
           "longitude": {
-            "count": 2243,
+            "count": 2245,
             "max": 2.541009,
-            "mean": 2.537338,
+            "mean": 2.53734,
             "min": 2.534221
           },
           "speed": {
@@ -264,7 +264,7 @@
           "speed": 0.616,
           "temperature": 27.0
         },
-        "sha256": "6a4e0da2b63e32375fa33c69ba253abcc1d8aeaaeeb8fdd840f256bf5c37b7c0"
+        "sha256": "00e65fe8ab4ac17580195cabe30c6783c876c8d27893351f49f4e542d1113088"
       },
       "sets": null,
       "workout_steps": null

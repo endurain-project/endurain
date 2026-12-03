@@ -45,6 +45,20 @@ def test_duplicate_times_become_one_row_with_the_first_known_value_of_each_chann
     assert samples.temperature == (None, 20.0, None)
 
 
+def test_merging_the_duplicate_times_of_a_large_file_takes_time_linear_in_its_rows():
+    import time
+
+    rows = [{"time": _at(index // 2), "heart_rate": 100 + index % 50} for index in range(80_000)]
+    recorded = session(rows)
+
+    started = time.perf_counter()
+    samples = cleaning.clean_session(recorded).samples
+    elapsed = time.perf_counter() - started
+
+    assert len(samples) == 40_000
+    assert elapsed < 3.0
+
+
 def test_duplicate_times_take_the_position_as_a_pair_from_one_row():
     samples = _clean(
         [
@@ -146,6 +160,57 @@ def test_two_consecutive_bad_points_are_both_dropped():
     samples = _track("running", 41.0, 41.0 + _METRES_155, 41.0 + 2 * _METRES_155, 41.00003)
 
     assert samples.lat == (41.0, None, None, 41.00003)
+
+
+def _fixes(start_second: int, count: int, lat: float) -> list[dict]:
+    """One fix per second, walking north at about 3 m/s from ``lat``."""
+    return [
+        {"time": _at(start_second + i), "lat": lat + i * 3 / 111_195, "lon": 10.0, "heart_rate": 140}
+        for i in range(count)
+    ]
+
+
+def test_two_stale_first_fixes_far_away_are_dropped_and_the_real_track_kept():
+    stale = _fixes(0, 2, 41.0 + 5000 / 111_195)
+    real = _fixes(2, 30, 41.0)
+
+    samples = _clean(stale + real)
+
+    assert samples.lat[:2] == (None, None)
+    assert all(value is not None for value in samples.lat[2:])
+
+
+def test_a_multi_fix_glitch_the_track_returns_from_is_dropped():
+    before = _fixes(0, 20, 41.0)
+    glitch = _fixes(20, 5, 41.0 + 2000 / 111_195)
+    after = _fixes(25, 20, 41.0 + 20 * 3 / 111_195)
+
+    samples = _clean(before + glitch + after)
+
+    assert samples.lat[20:25] == (None,) * 5
+    assert all(value is not None for value in samples.lat[:20] + samples.lat[25:])
+
+
+def test_a_long_stretch_between_two_small_gps_corrections_is_kept():
+    # A fix that snaps 20 m on reacquisition breaks the run twice; minutes later every fix is "reachable" again.
+    step, jump = 3 / 111_195, 20 / 111_195
+    first = _fixes(0, 100, 41.0)
+    second = _fixes(100, 300, 41.0 + 100 * step + jump)
+    third = _fixes(400, 100, 41.0 + 400 * step + 2 * jump)
+
+    samples = _clean(first + second + third)
+
+    assert all(value is not None for value in samples.lat)
+
+
+def test_a_transfer_during_a_pause_is_kept_as_the_track_after_it():
+    # 10 km in the five minutes the timer was stopped is 33 m/s, faster than a run, but both sides are real.
+    before = _fixes(0, 30, 41.0)
+    after = _fixes(330, 30, 41.0 + 10_000 / 111_195)
+
+    samples = _clean(before + after)
+
+    assert all(value is not None for value in samples.lat)
 
 
 def test_a_step_is_compared_over_the_real_time_step_so_a_sub_second_step_is_stricter():
