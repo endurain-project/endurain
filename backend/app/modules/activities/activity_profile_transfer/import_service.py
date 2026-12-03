@@ -526,6 +526,8 @@ def _attach_activity_file(
             # An archive written before sources existed carries none, so the file identifies the activity; one that
             # has a source keeps it.
             activity_integration.add_restored_file_source(activity_id, extension, sha256, db)
+            # The reprocess may have visited the activity before it had the file.
+            activity_integration.reset_analysis_version(activity_id, db)
         db.commit()
     logger.debug(
         "Retained the source file of a restored activity",

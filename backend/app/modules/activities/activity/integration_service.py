@@ -739,7 +739,9 @@ def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Sessi
     return activity_crud.list_ids_below_analysis_version(analysis_version, limit, db)
 
 
-def stamp_analysis_version(activity_id: uuid.UUID, analysis_version: int, db: Session) -> None:
+def stamp_analysis_version(
+    activity_id: uuid.UUID, analysis_version: int, file_id: uuid.UUID | None, db: Session
+) -> None:
     """Stage the analysis version on an activity whose values were not recomputed, leaving everything else as it is.
 
     The caller commits.
@@ -747,9 +749,20 @@ def stamp_analysis_version(activity_id: uuid.UUID, analysis_version: int, db: Se
     Args:
         activity_id: ID of the activity.
         analysis_version: The version to stamp; an activity already at it or above it is left as it is.
+        file_id: The file row it referenced when visited; one that references another is left as it is.
         db: Database session.
     """
-    activity_crud.stamp_analysis_version(activity_id, analysis_version, db)
+    activity_crud.stamp_analysis_version(activity_id, analysis_version, file_id, db)
+
+
+def reset_analysis_version(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage an activity as not analysed yet, so the reprocess visits it; the caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        db: Database session.
+    """
+    activity_crud.reset_analysis_version(activity_id, db)
 
 
 def resolve_readable_parent(

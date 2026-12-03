@@ -213,6 +213,7 @@ def _settle(
             unstamped.
     """
     failed = converted = False
+    file_id = activity_ingestion_migration.get_file_id(activity_id)
     try:
         outcome = activity_ingestion_migration.reprocess_activity(activity_id, storage)
     except Exception as err:
@@ -240,8 +241,8 @@ def _settle(
             )
             failed = True
     # Stamped whatever the outcome, so an activity is never listed again and the walk always ends; a no-op on one
-    # the reprocess already stamped.
-    activity_ingestion_migration.mark_reprocess_visited(activity_id)
+    # the reprocess already stamped. One that took a file meanwhile is listed once more, to be reprocessed from it.
+    activity_ingestion_migration.mark_reprocess_visited(activity_id, file_id)
     _forget_busy_failures(activity_id, state)
     return _Settled(reprocessed, converted, failed)
 

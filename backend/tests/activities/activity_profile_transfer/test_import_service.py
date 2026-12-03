@@ -228,6 +228,21 @@ class TestRestoreProfile:
         restored.after_commit()
         assert retained_file(activity.id, storage) is not None
 
+    def test_a_file_attached_after_the_reprocess_visited_its_activity_has_it_visit_again(
+        self, db: Session, storage
+    ) -> None:
+        _, entries = _seed_source(db, storage)
+        target = make_user(db)
+        restored = support.import_activities(db, target.id, storage, entries, run_after_commit=False)
+        activity = _restored(db, target.id)[0]
+        activity_integration.stamp_analysis_version(activity.id, 1, None, db)
+        db.commit()
+
+        restored.after_commit()
+
+        db.expire_all()
+        assert db.get(activity_models.Activity, activity.id).analysis_version == 0
+
     def test_a_restore_publishes_no_activity_created_event(self, db: Session, storage, _publish_local_platform) -> None:
         published: list[object] = []
         _publish_local_platform.events.subscribe(activity_events.ACTIVITY_CREATED, published.append)

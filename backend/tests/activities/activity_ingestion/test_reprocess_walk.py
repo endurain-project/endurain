@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_ingestion.migration_service as migration_service
 import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity
@@ -48,7 +49,7 @@ class TestListingTheBacklog:
 
         first = migration_service.list_activities_to_reprocess(2)
         for activity_id in first:
-            migration_service.mark_reprocess_visited(activity_id)
+            migration_service.mark_reprocess_visited(activity_id, None)
 
         assert first == ids[:2]
         assert migration_service.list_activities_to_reprocess(2) == ids[2:]
@@ -90,7 +91,7 @@ class TestMarkingAnActivityVisited:
         before = _row(db, activity_id)
         version, updated_at = before.version, before.updated_at
 
-        migration_service.mark_reprocess_visited(activity_id)
+        migration_service.mark_reprocess_visited(activity_id, None)
 
         after = _row(db, activity_id)
         assert (after.analysis_version, after.version, after.updated_at) == (_CURRENT, version, updated_at)
@@ -99,7 +100,7 @@ class TestMarkingAnActivityVisited:
         with committed_sessions() as db:
             [activity_id] = _activities(db, 1)
 
-        migration_service.mark_reprocess_visited(activity_id)
+        migration_service.mark_reprocess_visited(activity_id, None)
 
         with committed_sessions() as db:
             assert _row(db, activity_id).analysis_version == _CURRENT
@@ -108,9 +109,27 @@ class TestMarkingAnActivityVisited:
         [activity_id] = _activities(db, 1)
         _set(db, activity_id, analysis_version=_CURRENT + 1)
 
-        migration_service.mark_reprocess_visited(activity_id)
+        migration_service.mark_reprocess_visited(activity_id, None)
 
         assert _row(db, activity_id).analysis_version == _CURRENT + 1
 
     def test_an_unknown_activity_is_not_an_error(self, db):
-        migration_service.mark_reprocess_visited(uuid.uuid4())
+        migration_service.mark_reprocess_visited(uuid.uuid4(), None)
+
+    def test_an_activity_that_took_a_file_since_it_was_visited_stays_listed(self, db):
+        [activity_id] = _activities(db, 1)
+        file_row = file_models.ActivityFile(
+            user_id=_row(db, activity_id).user_id,
+            sha256="e" * 64,
+            storage_key="files/e.gpx",
+            extension=".gpx",
+            size_bytes=1,
+            state="attached",
+        )
+        db.add(file_row)
+        db.flush()
+        _set(db, activity_id, file_id=file_row.id)
+
+        migration_service.mark_reprocess_visited(activity_id, None)
+
+        assert _row(db, activity_id).analysis_version < _CURRENT

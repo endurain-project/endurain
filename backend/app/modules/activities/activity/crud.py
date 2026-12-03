@@ -1649,21 +1649,44 @@ def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Sessi
     return ids
 
 
-def stamp_analysis_version(activity_id: uuid.UUID, analysis_version: int, db: Session) -> None:
+def stamp_analysis_version(
+    activity_id: uuid.UUID, analysis_version: int, file_id: uuid.UUID | None, db: Session
+) -> None:
     """Stage the analysis version on an activity whose values were not recomputed.
 
     A Core ``UPDATE`` that leaves ``version`` alone, and ``updated_at`` too: nothing the client shows changed, so
-    a syncing client has nothing to refetch. An activity already at the version or above it is left as it is.
+    a syncing client has nothing to refetch. An activity already at the version or above it is left as it is, and so
+    is one that references another file than the one the caller saw, which has yet to be visited with it.
 
     Args:
         activity_id: Target activity ID.
         analysis_version: The version to stamp.
+        file_id: The retained file row the activity referenced when visited, ``None`` for none.
         db: Database session.
     """
     db.execute(
         sa_update(activity_models.Activity)
-        .where(activity_models.Activity.id == activity_id, activity_models.Activity.analysis_version < analysis_version)
+        .where(
+            activity_models.Activity.id == activity_id,
+            activity_models.Activity.analysis_version < analysis_version,
+            activity_models.Activity.file_id.is_not_distinct_from(file_id),
+        )
         .values(analysis_version=analysis_version, updated_at=activity_models.Activity.updated_at)
+    )
+    db.flush()
+
+
+def reset_analysis_version(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage an activity as not analysed yet, so the reprocess visits it; ``version`` and ``updated_at`` stay.
+
+    Args:
+        activity_id: Target activity ID.
+        db: Database session.
+    """
+    db.execute(
+        sa_update(activity_models.Activity)
+        .where(activity_models.Activity.id == activity_id)
+        .values(analysis_version=0, updated_at=activity_models.Activity.updated_at)
     )
     db.flush()
 

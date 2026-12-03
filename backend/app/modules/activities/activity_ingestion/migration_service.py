@@ -71,7 +71,20 @@ def list_activities_to_reprocess(limit: int) -> list[uuid.UUID]:
         return activity_integration.list_ids_below_analysis_version(activities_computation.ANALYSIS_VERSION, limit, db)
 
 
-def mark_reprocess_visited(activity_id: uuid.UUID) -> None:
+def get_file_id(activity_id: uuid.UUID) -> uuid.UUID | None:
+    """Return the retained file row an activity references.
+
+    Args:
+        activity_id: The activity.
+
+    Returns:
+        The row's id, ``None`` when it references none.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.get_file_ids([activity_id], db).get(activity_id)
+
+
+def mark_reprocess_visited(activity_id: uuid.UUID, file_id: uuid.UUID | None) -> None:
     """Stamp the current analysis version on an activity the reprocess did not rewrite.
 
     Without it the walk would list the activity again. A write that leaves ``version`` and ``updated_at`` alone and
@@ -79,7 +92,8 @@ def mark_reprocess_visited(activity_id: uuid.UUID) -> None:
 
     Args:
         activity_id: The activity to stamp.
+        file_id: The file row it referenced when visited; one that references another is left to be visited again.
     """
     with core_database.SessionLocal() as db:
-        activity_integration.stamp_analysis_version(activity_id, activities_computation.ANALYSIS_VERSION, db)
+        activity_integration.stamp_analysis_version(activity_id, activities_computation.ANALYSIS_VERSION, file_id, db)
         db.commit()
