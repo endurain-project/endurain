@@ -37,6 +37,8 @@ logger = core_logger.get_logger(__name__)
 _STREAM_ORIGIN = datetime.fromtimestamp(0, UTC)
 
 #: One sample of a stream: its ``time`` in seconds and the stream's own values, such as ``lat`` and ``lon``.
+#: One point of a stream: its ``time`` and its values. A point Strava sent a null for has only its ``time``, so every
+#: stream keeps one point per index, which the laps cut it by.
 type StravaWaypoint = dict[str, float]
 
 #: One stream of an activity: whether it is stored, its stream type and its waypoints.
@@ -251,7 +253,7 @@ def _mean_without_zeros(waypoints: list[StravaWaypoint], key: str, max_gap: floa
     """
     return activities_computation.time_weighted_mean(
         [point["time"] for point in waypoints],
-        [point[key] if point[key] != 0 else None for point in waypoints],
+        [point.get(key) or None for point in waypoints],
         max_gap,
     )
 
@@ -267,7 +269,7 @@ def _normalized_power(waypoints: list[StravaWaypoint], max_gap: float) -> float 
         The normalized power in watts, or ``None`` under 30 s of power.
     """
     return activities_computation.normalized_power(
-        [point["time"] for point in waypoints], [point["power"] for point in waypoints], max_gap
+        [point["time"] for point in waypoints], [point.get("power") for point in waypoints], max_gap
     )
 
 
@@ -373,7 +375,7 @@ def parse_activity(
     # Fetch and process activity streams
     (
         lat_lon_waypoints,
-        is_lat_lon_set,
+        _is_lat_lon_set,
         ele_waypoints,
         is_elevation_set,
         hr_waypoints,
@@ -395,7 +397,9 @@ def parse_activity(
     ele_gain, ele_loss = None, None
     # Calculate elevation gain and loss
     if ele_waypoints:
-        gains, losses = activities_computation.elevation_steps([point["ele"] for point in ele_waypoints])
+        gains, losses = activities_computation.elevation_steps(
+            [point["ele"] for point in ele_waypoints if "ele" in point]
+        )
         ele_gain, ele_loss = sum(gains), sum(losses)
 
         if detailed_activity.total_elevation_gain is not None:
@@ -424,7 +428,7 @@ def parse_activity(
     avg_cadence, max_cadence = None, None
     # Calculate average and maximum cadence
     if cad_waypoints:
-        max_cadence = max(point["cad"] for point in cad_waypoints)
+        max_cadence = max((point["cad"] for point in cad_waypoints if "cad" in point), default=None)
         if detailed_activity.average_cadence is not None:
             avg_cadence = detailed_activity.average_cadence
         else:
@@ -434,7 +438,9 @@ def parse_activity(
     if activity_constants.is_running_cadence_type(activity_type):
         avg_cadence = activities_computation.double_running_cadence(avg_cadence)
         max_cadence = activities_computation.double_running_cadence(max_cadence)
-        cad_waypoints = [{**point, "cad": round(point["cad"] * 2)} for point in cad_waypoints]
+        cad_waypoints = [
+            {**point, "cad": round(point["cad"] * 2)} if "cad" in point else point for point in cad_waypoints
+        ]
 
     # Get average and max power
     avg_power = None
@@ -452,7 +458,8 @@ def parse_activity(
 
     # The map stream is stored when Strava gives the activity a start point; the samples and the start point follow it.
     is_map_set = detailed_activity.start_latlng is not None
-    start_point = lat_lon_waypoints[0] if is_map_set and lat_lon_waypoints else None
+    first_position = next((point for point in lat_lon_waypoints if "lat" in point), None)
+    start_point = first_position if is_map_set else None
 
     # List of conditions, stream types, and corresponding waypoints
     stream_data: list[StravaStreamEntry] = [
@@ -479,10 +486,10 @@ def parse_activity(
         with core_database.SessionLocal() as db:
             gear_id = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
 
-    if activity_type != 3 and activity_type != 7 and is_lat_lon_set:
+    if activity_type != 3 and activity_type != 7 and first_position:
         timezone = core_timezone.from_lat_lon(
-            lat_lon_waypoints[0]["lat"],
-            lat_lon_waypoints[0]["lon"],
+            first_position["lat"],
+            first_position["lon"],
             timezone,
         )
 
@@ -604,7 +611,7 @@ def _parsed_samples(stream_data: list[StravaStreamEntry]) -> activity_streams_co
             return None
         values: list[float | None] = [None] * len(seconds)
         for point in points:
-            values[index[point["time"]]] = point[key]
+            values[index[point["time"]]] = point.get(key)
         return values
 
     latitude = channel(activity_streams_constants.STREAM_TYPE_MAP, "lat")
@@ -836,22 +843,33 @@ def fetch_and_process_activity_streams(
             The waypoints, one per timestamp that has a value.
         """
         # A stream longer than the time stream has no timestamp for its extra points.
-        return [{"time": t, key: value} for t, value in zip(time, stream_data(name), strict=False)]
+        points: list[StravaWaypoint] = [
+            {"time": t} if value is None else {"time": t, key: value}
+            for t, value in zip(time, stream_data(name), strict=False)
+        ]
+        # A stream of nothing but nulls is a stream Strava did not send.
+        return points if any(key in point for point in points) else []
 
     # Each ``latlng`` value is a ``[lat, lon]`` pair rather than a number.
     lat_lon_values: list[list[float]] = list(streams["latlng"].data or []) if "latlng" in streams else []
     lat_lon_waypoints: list[StravaWaypoint] = [
-        {"time": t, "lat": value[0], "lon": value[1]} for t, value in zip(time, lat_lon_values, strict=False)
+        {"time": t} if value is None else {"time": t, "lat": value[0], "lon": value[1]}
+        for t, value in zip(time, lat_lon_values, strict=False)
     ]
+    if not any("lat" in point for point in lat_lon_waypoints):
+        lat_lon_waypoints = []
     raw_ele_waypoints = waypoints("altitude", "ele")
-    smoothed_ele = activities_computation.smooth_elevation(
-        [point["time"] for point in raw_ele_waypoints], [point["ele"] for point in raw_ele_waypoints]
+    present_ele = [point for point in raw_ele_waypoints if "ele" in point]
+    smoothed = iter(
+        activities_computation.smooth_elevation(
+            [point["time"] for point in present_ele], [point["ele"] for point in present_ele]
+        )
     )
     ele_waypoints: list[StravaWaypoint] = [
-        {"time": point["time"], "ele": ele} for point, ele in zip(raw_ele_waypoints, smoothed_ele, strict=True)
+        {"time": point["time"], "ele": next(smoothed)} if "ele" in point else point for point in raw_ele_waypoints
     ]
     # A heart rate of 0 is a sensor dropout, not a reading.
-    hr_waypoints = [point for point in waypoints("heartrate", "hr") if point["hr"] != 0]
+    hr_waypoints = [point for point in waypoints("heartrate", "hr") if point.get("hr")]
     cad_waypoints = waypoints("cadence", "cad")
     power_waypoints = waypoints("watts", "power")
     vel_waypoints = waypoints("velocity_smooth", "vel")
@@ -930,7 +948,12 @@ def fetch_and_process_activity_laps(
 
     # The hysteresis runs once over the whole activity, so the laps' ascents and descents add up to the activity's.
     ele_stream_all = _lap_stream(stream_data, activity_streams_constants.STREAM_TYPE_ELEVATION) or []
-    ele_gains, ele_losses = activities_computation.elevation_steps([point["ele"] for point in ele_stream_all])
+    gains, losses = activities_computation.elevation_steps([point["ele"] for point in ele_stream_all if "ele" in point])
+    # Back on the stream's indexes, which the laps cut by; a point without an altitude confirms no step.
+    counted = iter(zip(gains, losses, strict=True))
+    steps = [next(counted) if "ele" in point else (0.0, 0.0) for point in ele_stream_all]
+    ele_gains = [gain for gain, _ in steps]
+    ele_losses = [loss for _, loss in steps]
     cad_gap = _pause_threshold(_lap_stream(stream_data, activity_streams_constants.STREAM_TYPE_CADENCE) or [])
     power_gap = _pause_threshold(_lap_stream(stream_data, activity_streams_constants.STREAM_TYPE_POWER) or [])
 
@@ -975,7 +998,11 @@ def fetch_and_process_activity_laps(
                     filtered_stream_data.append((enabled, stream_id, waypoints[lap.start_index : owned_end]))
                     timed_stream_data.append((enabled, stream_id, waypoints[lap.start_index : owned_end + 1]))
 
-        lat_lon_stream = _lap_stream(filtered_stream_data, activity_streams_constants.STREAM_TYPE_MAP)
+        positions = [
+            point
+            for point in _lap_stream(filtered_stream_data, activity_streams_constants.STREAM_TYPE_MAP) or []
+            if "lat" in point
+        ]
 
         cad_stream = _lap_stream(filtered_stream_data, activity_streams_constants.STREAM_TYPE_CADENCE)
 
@@ -986,17 +1013,19 @@ def fetch_and_process_activity_laps(
                 cad_gap,
             )
             cad_avg = round(avg) if avg is not None else None
-            cad_max = round(max(point["cad"] for point in cad_stream))
+            cadences = [point["cad"] for point in cad_stream if "cad" in point]
+            cad_max = round(max(cadences)) if cadences else None
 
         power_stream = _lap_stream(filtered_stream_data, activity_streams_constants.STREAM_TYPE_POWER)
 
         if power_stream:
             timed_power = _lap_stream(timed_stream_data, activity_streams_constants.STREAM_TYPE_POWER) or power_stream
             avg = activities_computation.time_weighted_mean(
-                [point["time"] for point in timed_power], [point["power"] for point in timed_power], power_gap
+                [point["time"] for point in timed_power], [point.get("power") for point in timed_power], power_gap
             )
             power_avg = round(avg) if avg is not None else None
-            power_max = round(max(point["power"] for point in power_stream))
+            powers = [point["power"] for point in power_stream if "power" in point]
+            power_max = round(max(powers)) if powers else None
             np = _normalized_power(power_stream, power_gap)
 
         # The elevation steps confirmed at the lap's own samples, from the one activity-wide pass.
@@ -1010,10 +1039,10 @@ def fetch_and_process_activity_laps(
         laps_processed.append(
             {
                 "start_time": lap.start_date_local.strftime("%Y-%m-%dT%H:%M:%S"),
-                "start_position_lat": (lat_lon_stream[0]["lat"] if lat_lon_stream else None),
-                "start_position_long": (lat_lon_stream[0]["lon"] if lat_lon_stream else None),
-                "end_position_lat": (lat_lon_stream[-1]["lat"] if lat_lon_stream else None),
-                "end_position_long": (lat_lon_stream[-1]["lon"] if lat_lon_stream else None),
+                "start_position_lat": (positions[0]["lat"] if positions else None),
+                "start_position_long": (positions[0]["lon"] if positions else None),
+                "end_position_lat": (positions[-1]["lat"] if positions else None),
+                "end_position_long": (positions[-1]["lon"] if positions else None),
                 "total_elapsed_time": lap.elapsed_time,
                 "total_timer_time": lap.moving_time,
                 "total_distance": lap.distance,

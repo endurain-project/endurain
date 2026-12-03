@@ -1061,3 +1061,37 @@ class TestAnEffortTheUserAlreadyHas:
         _sync(user, rate_limits)
 
         assert strava.made("GET", "/activities/1001")
+
+
+class TestNullStreamValues:
+    """A null in a stream is a sample with no value: it costs that value and nothing else."""
+
+    def test_nulls_in_every_stream_leave_the_other_values_and_the_lap_slices_alone(self, db, strava, rate_limits):
+        user = _linked(db)
+        count = 60
+        streams = strava_factories.streams_payload(
+            time=list(range(count)),
+            altitude=[None if i == 5 else 100.0 + i for i in range(count)],
+            cadence=[None if i == 5 else 80 for i in range(count)],
+            watts=[None if i == 5 else 200 for i in range(count)],
+            heartrate=[None if i == 5 else 140 for i in range(count)],
+            velocity_smooth=[None if i == 5 else 3.0 for i in range(count)],
+            latlng=[None if i == 0 else [38.7 + i * 1e-5, -9.1] for i in range(count)],
+        )
+        _list(strava, 1001)
+        _activity(
+            strava,
+            1001,
+            detail=strava_factories.detailed_activity(1001, sport_type="Run"),
+            streams=streams,
+            laps=[strava_factories.lap_payload(1, start_index=0, end_index=count - 1)],
+        )
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        (lap,) = _laps_of(activity.id)
+        assert activity.elevation_gain > 0
+        assert (activity.max_cad, activity.normalized_power) == (160, 200)
+        assert (lap.avg_cadence, lap.avg_power, lap.max_power) == (160, 200, 200)
+        assert lap.total_ascent > 0
