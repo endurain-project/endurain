@@ -40,7 +40,7 @@ import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity
-from tests._factories.reprocess import BOGUS_DERIVED, OLD, RUN, STRENGTH, degrade, import_fixture
+from tests._factories.reprocess import BOGUS_DERIVED, OLD, RUN, STRENGTH, TRIATHLON, degrade, import_fixture
 from tests._factories.users import make_user
 
 _CURRENT = activities_computation.ANALYSIS_VERSION
@@ -167,6 +167,26 @@ class TestRunningABatch:
 
         assert results[-1] is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
+        assert _executed(db)
+
+    @pytest.mark.parametrize("trial", range(4))
+    def test_a_multisport_group_is_recomputed_whichever_ids_its_legs_have(self, db, tmp_path, storage, trial):
+        user = make_user(db)
+        groups = [import_fixture(db, user.id, TRIATHLON, tmp_path, storage)[0] for _ in range(2)]
+        legs = [
+            leg_id
+            for parent_id in groups
+            for leg_id in db.scalars(
+                sa.select(activity_models.Activity.id).where(activity_models.Activity.parent_activity_id == parent_id)
+            )
+        ]
+        for activity_id in (*groups, *legs):
+            degrade(db, activity_id)
+        db.commit()
+
+        assert reprocess_job.run_batch(storage, _state(), None) is False
+
+        assert all(_reprocessed(db, activity_id) for activity_id in (*groups, *legs))
         assert _executed(db)
 
     def test_a_second_full_run_changes_nothing(self, db, tmp_path, storage):

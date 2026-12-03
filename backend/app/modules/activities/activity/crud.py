@@ -1617,7 +1617,10 @@ def list_effort_candidates(
 
 
 def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:
-    """Return the IDs of the activities whose analysis version is below the given one, in ID order.
+    """Return the IDs of the activities whose analysis version is below the given one, legs after everything else.
+
+    A multisport activity's reprocess writes it with its legs and only while every one of them is below the version,
+    so no leg is listed while an activity that is not a leg is left: the multisport activity is visited first.
 
     Args:
         analysis_version: The analysis version an activity must be below to be listed.
@@ -1625,15 +1628,25 @@ def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Sessi
         db: Database session.
 
     Returns:
-        Up to ``limit`` IDs, smallest first.
+        Up to ``limit`` IDs: those of activities that are not legs, smallest first, then those of legs, smallest first.
     """
-    stmt = (
-        select(activity_models.Activity.id)
-        .where(activity_models.Activity.analysis_version < analysis_version)
-        .order_by(activity_models.Activity.id)
-        .limit(limit)
-    )
-    return list(db.execute(stmt).scalars().all())
+    ids: list[uuid.UUID] = []
+    for is_leg in (False, True):
+        if len(ids) >= limit:
+            break
+        stmt = (
+            select(activity_models.Activity.id)
+            .where(
+                activity_models.Activity.analysis_version < analysis_version,
+                activity_models.Activity.parent_activity_id.is_not(None)
+                if is_leg
+                else activity_models.Activity.parent_activity_id.is_(None),
+            )
+            .order_by(activity_models.Activity.id)
+            .limit(limit - len(ids))
+        )
+        ids.extend(db.execute(stmt).scalars().all())
+    return ids
 
 
 def stamp_analysis_version(activity_id: uuid.UUID, analysis_version: int, db: Session) -> None:

@@ -55,11 +55,11 @@ def convert_legacy_streams(activity_id: uuid.UUID) -> bool:
 
 
 def list_activities_to_reprocess(limit: int) -> list[uuid.UUID]:
-    """Return the activities the reprocess has not visited yet, in id order.
+    """Return the activities the reprocess has not visited yet, in id order, the legs of multisport activities last.
 
     These are the activities below the current analysis version, a leg of a multisport activity included: a leg with
-    a file of its own is reprocessed from it, and any other has none, so it is stamped and its parent's reprocess
-    re-derives it.
+    a file of its own is reprocessed from it, and any other has none, so it is stamped. The legs come last because
+    their multisport activity is reprocessed with them, and only while none of them is stamped.
 
     Args:
         limit: The most ids to return.

@@ -67,6 +67,21 @@ class TestListingTheBacklog:
 
         assert set(migration_service.list_activities_to_reprocess(50)) == {parent.id, leg.id}
 
+    def test_the_legs_of_multisport_activities_are_listed_after_every_other_activity(self, db):
+        user = make_user(db)
+        parents = [make_activity(db, user.id, start_time=OLD.replace(day=day)) for day in range(1, 6)]
+        legs = [
+            make_activity(db, user.id, parent_activity_id=parent.id, start_time=OLD.replace(day=day))
+            for day, parent in enumerate(parents, start=1)
+            for _ in range(2)
+        ]
+        db.commit()
+
+        listed = migration_service.list_activities_to_reprocess(50)
+
+        assert listed == sorted(p.id for p in parents) + sorted(leg.id for leg in legs)
+        assert migration_service.list_activities_to_reprocess(3) == sorted(p.id for p in parents)[:3]
+
 
 class TestMarkingAnActivityVisited:
     def test_stamps_the_current_version_and_leaves_the_version_and_updated_at_alone(self, db):

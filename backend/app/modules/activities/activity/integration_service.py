@@ -715,7 +715,7 @@ def apply_reprocessed_analysis(
 
 
 def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:
-    """Return the IDs of the activities whose analysis version is below the given one, in ID order.
+    """Return the IDs of the activities whose analysis version is below the given one, legs after everything else.
 
     Args:
         analysis_version: The analysis version an activity must be below to be listed.
@@ -723,7 +723,7 @@ def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Sessi
         db: Database session.
 
     Returns:
-        Up to ``limit`` IDs, smallest first.
+        Up to ``limit`` IDs: those of activities that are not legs, smallest first, then those of legs.
     """
     return activity_crud.list_ids_below_analysis_version(analysis_version, limit, db)
 

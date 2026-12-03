@@ -592,7 +592,7 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
         return ReprocessOutcome.NO_SESSION
 
     if not activity_ingestion_recompute_service.write(plan, _apply_reprocess):
-        logger.debug(
+        logger.warning(
             "Nothing was reprocessed: an activity was deleted, recomputed or reprocessed meanwhile",
             extra=core_logger.context(activity_id=activity_id, user_id=target.user_id),
         )
