@@ -556,7 +556,8 @@ class TestSessionSummaryFallbacks:
 
         activity = _payload(tmp_path, *records, _session())["activity"]
 
-        assert (activity.average_hr, activity.max_hr) == (120, 140)
+        # 100, 140 and 140 hold 10 s each; the zeros' time counts for nobody.
+        assert (activity.average_hr, activity.max_hr) == (127, 140)
 
     def test_the_cadence_the_session_misses_comes_from_the_records(self, tmp_path):
         records = [_record(5 * i, (4, _UINT8, 80 + 5 * i)) for i in range(8)]

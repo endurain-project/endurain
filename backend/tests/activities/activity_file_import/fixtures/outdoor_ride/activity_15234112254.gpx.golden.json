@@ -3,7 +3,7 @@
     {
       "activity": {
         "activity_type": "ride",
-        "average_cad": 77,
+        "average_cad": 79,
         "average_hr": 143,
         "average_power": null,
         "average_speed": 7.549957,
@@ -58,8 +58,8 @@
       },
       "laps": [
         {
-          "avg_cadence": 54,
-          "avg_heart_rate": 112,
+          "avg_cadence": 55,
+          "avg_heart_rate": 113,
           "avg_power": null,
           "end_position_lat": 41.158851,
           "end_position_long": -7.785021,
@@ -81,7 +81,7 @@
           "total_timer_time": 176.0
         },
         {
-          "avg_cadence": 62,
+          "avg_cadence": 65,
           "avg_heart_rate": 134,
           "avg_power": null,
           "end_position_lat": 41.152459,
@@ -104,7 +104,7 @@
           "total_timer_time": 135.0
         },
         {
-          "avg_cadence": 66,
+          "avg_cadence": 74,
           "avg_heart_rate": 132,
           "avg_power": null,
           "end_position_lat": 41.15161,
@@ -127,7 +127,7 @@
           "total_timer_time": 108.0
         },
         {
-          "avg_cadence": 51,
+          "avg_cadence": 54,
           "avg_heart_rate": 125,
           "avg_power": null,
           "end_position_lat": 41.150947,
@@ -150,7 +150,7 @@
           "total_timer_time": 141.0
         },
         {
-          "avg_cadence": 63,
+          "avg_cadence": 74,
           "avg_heart_rate": 139,
           "avg_power": null,
           "end_position_lat": 41.148271,
@@ -173,7 +173,7 @@
           "total_timer_time": 99.0
         },
         {
-          "avg_cadence": 79,
+          "avg_cadence": 83,
           "avg_heart_rate": 140,
           "avg_power": null,
           "end_position_lat": 41.144553,
@@ -196,7 +196,7 @@
           "total_timer_time": 109.0
         },
         {
-          "avg_cadence": 79,
+          "avg_cadence": 82,
           "avg_heart_rate": 138,
           "avg_power": null,
           "end_position_lat": 41.144224,
@@ -242,7 +242,7 @@
           "total_timer_time": 88.0
         },
         {
-          "avg_cadence": 78,
+          "avg_cadence": 79,
           "avg_heart_rate": 140,
           "avg_power": null,
           "end_position_lat": 41.141945,
@@ -265,7 +265,7 @@
           "total_timer_time": 96.0
         },
         {
-          "avg_cadence": 77,
+          "avg_cadence": 81,
           "avg_heart_rate": 140,
           "avg_power": null,
           "end_position_lat": 41.141678,
@@ -311,7 +311,7 @@
           "total_timer_time": 91.0
         },
         {
-          "avg_cadence": 79,
+          "avg_cadence": 81,
           "avg_heart_rate": 145,
           "avg_power": null,
           "end_position_lat": 41.1542,
@@ -334,7 +334,7 @@
           "total_timer_time": 84.0
         },
         {
-          "avg_cadence": 80,
+          "avg_cadence": 82,
           "avg_heart_rate": 147,
           "avg_power": null,
           "end_position_lat": 41.159774,
@@ -403,7 +403,7 @@
           "total_timer_time": 95.0
         },
         {
-          "avg_cadence": 89,
+          "avg_cadence": 88,
           "avg_heart_rate": 147,
           "avg_power": null,
           "end_position_lat": 41.157108,
@@ -472,7 +472,7 @@
           "total_timer_time": 102.0
         },
         {
-          "avg_cadence": 78,
+          "avg_cadence": 79,
           "avg_heart_rate": 141,
           "avg_power": null,
           "end_position_lat": 41.155825,
@@ -495,7 +495,7 @@
           "total_timer_time": 99.0
         },
         {
-          "avg_cadence": 79,
+          "avg_cadence": 80,
           "avg_heart_rate": 143,
           "avg_power": null,
           "end_position_lat": 41.155755,
@@ -518,7 +518,7 @@
           "total_timer_time": 85.0
         },
         {
-          "avg_cadence": 63,
+          "avg_cadence": 68,
           "avg_heart_rate": 144,
           "avg_power": null,
           "end_position_lat": 41.152129,
@@ -702,7 +702,7 @@
           "total_timer_time": 249.0
         },
         {
-          "avg_cadence": 77,
+          "avg_cadence": 76,
           "avg_heart_rate": 157,
           "avg_power": null,
           "end_position_lat": 41.117733,
@@ -794,7 +794,7 @@
           "total_timer_time": 182.0
         },
         {
-          "avg_cadence": 69,
+          "avg_cadence": 70,
           "avg_heart_rate": 127,
           "avg_power": null,
           "end_position_lat": 41.128679,
@@ -817,8 +817,8 @@
           "total_timer_time": 98.0
         },
         {
-          "avg_cadence": 68,
-          "avg_heart_rate": 141,
+          "avg_cadence": 72,
+          "avg_heart_rate": 140,
           "avg_power": null,
           "end_position_lat": 41.135794,
           "end_position_long": -7.596451,
@@ -840,7 +840,7 @@
           "total_timer_time": 147.0
         },
         {
-          "avg_cadence": 70,
+          "avg_cadence": 66,
           "avg_heart_rate": 115,
           "avg_power": null,
           "end_position_lat": 41.140872,
@@ -863,7 +863,7 @@
           "total_timer_time": 83.0
         },
         {
-          "avg_cadence": 37,
+          "avg_cadence": 39,
           "avg_heart_rate": 111,
           "avg_power": null,
           "end_position_lat": 41.146037,
@@ -1024,7 +1024,7 @@
           "total_timer_time": 129.0
         },
         {
-          "avg_cadence": 74,
+          "avg_cadence": 76,
           "avg_heart_rate": 126,
           "avg_power": null,
           "end_position_lat": 41.160729,
@@ -1048,7 +1048,7 @@
         },
         {
           "avg_cadence": 95,
-          "avg_heart_rate": 139,
+          "avg_heart_rate": 140,
           "avg_power": null,
           "end_position_lat": 41.155165,
           "end_position_long": -7.675037,
@@ -1116,8 +1116,8 @@
           "total_timer_time": 105.0
         },
         {
-          "avg_cadence": 91,
-          "avg_heart_rate": 146,
+          "avg_cadence": 90,
+          "avg_heart_rate": 147,
           "avg_power": null,
           "end_position_lat": 41.141305,
           "end_position_long": -7.702625,
@@ -1185,7 +1185,7 @@
           "total_timer_time": 99.0
         },
         {
-          "avg_cadence": 77,
+          "avg_cadence": 78,
           "avg_heart_rate": 147,
           "avg_power": null,
           "end_position_lat": 41.144224,
@@ -1208,7 +1208,7 @@
           "total_timer_time": 100.0
         },
         {
-          "avg_cadence": 81,
+          "avg_cadence": 82,
           "avg_heart_rate": 150,
           "avg_power": null,
           "end_position_lat": 41.147689,
@@ -1231,7 +1231,7 @@
           "total_timer_time": 92.0
         },
         {
-          "avg_cadence": 85,
+          "avg_cadence": 86,
           "avg_heart_rate": 152,
           "avg_power": null,
           "end_position_lat": 41.150557,
@@ -1277,7 +1277,7 @@
           "total_timer_time": 99.0
         },
         {
-          "avg_cadence": 78,
+          "avg_cadence": 81,
           "avg_heart_rate": 148,
           "avg_power": null,
           "end_position_lat": 41.153928,
@@ -1300,7 +1300,7 @@
           "total_timer_time": 102.0
         },
         {
-          "avg_cadence": 84,
+          "avg_cadence": 89,
           "avg_heart_rate": 157,
           "avg_power": null,
           "end_position_lat": 41.159619,
@@ -1346,7 +1346,7 @@
           "total_timer_time": 98.0
         },
         {
-          "avg_cadence": 86,
+          "avg_cadence": 87,
           "avg_heart_rate": 158,
           "avg_power": null,
           "end_position_lat": 41.162727,
@@ -1369,7 +1369,7 @@
           "total_timer_time": 107.0
         },
         {
-          "avg_cadence": 57,
+          "avg_cadence": 54,
           "avg_heart_rate": 174,
           "avg_power": null,
           "end_position_lat": 41.162303,

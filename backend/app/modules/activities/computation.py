@@ -260,10 +260,10 @@ def held_seconds(times: Sequence[float], max_gap: float) -> np.ndarray:
 def time_weighted_mean(times: Sequence[float], values: Sequence[float | None], max_gap: float) -> float | None:
     """Return the mean of ``values`` with each sample weighted by the time it holds until the next one.
 
-    A sample that is ``None`` is left out together with its time: the weight of the previous kept sample runs to the
-    next kept one. Each weight is capped at ``max_gap``, so a pause weighs nothing beyond it. The last instant weighs
-    nothing unless it is the only one, which then is the mean. Samples sharing an instant share its time equally, so a
-    stream stamped to the whole second keeps every sample of a second.
+    A sample that is ``None`` is left out together with its time, so its neighbours gain none of it. Each weight is
+    capped at ``max_gap``, so a pause weighs nothing beyond it. The last instant weighs nothing; when the kept samples
+    hold no time at all, their plain mean is returned. Samples sharing an instant share its time equally, so a stream
+    stamped to the whole second keeps every sample of a second.
 
     Args:
         times: Sample times in seconds, in recording order; sub-second values are allowed.
@@ -273,10 +273,11 @@ def time_weighted_mean(times: Sequence[float], values: Sequence[float | None], m
     Returns:
         The time-weighted mean; ``None`` when no sample has a value.
     """
-    kept = [(time, value) for time, value in zip(times, values, strict=True) if value is not None]
+    weighted = zip(held_seconds(times, max_gap), values, strict=True)
+    kept = [(weight, value) for weight, value in weighted if value is not None]
     if not kept:
         return None
-    weights = held_seconds([time for time, _ in kept], max_gap)
+    weights = np.array([weight for weight, _ in kept], dtype=float)
     kept_values = np.array([value for _, value in kept], dtype=float)
     total = weights.sum()
     if total == 0.0:
@@ -447,6 +448,9 @@ def displacement_speeds(
             high = min(low + MOVING_WINDOW_SECONDS, run_end)
             start = rows[bisect.bisect_left(run_times, low)]
             end = rows[bisect.bisect_right(run_times, high) - 1]
+            if start == end and start != rows[0]:
+                # Sampled too sparsely for two samples to share a window: the step that ends here is all there is.
+                start = rows[bisect.bisect_left(run_times, time) - 1]
             span = times[end] - times[start]
             if span > 0:
                 metres = great_circle((lats[start], lons[start]), (lats[end], lons[end])).meters

@@ -82,6 +82,38 @@ class TestZeroDeviceSpeed:
         assert payload["activity"].max_speed == pytest.approx(3, abs=0.1)
 
 
+class TestSparseStandingStill:
+    def test_jitter_at_a_stop_sampled_every_30_seconds_is_not_moving(self):
+        rows = [{"time": _at(i * 30), "lat": 41.0 + (i % 2) * 5 / 111_195, "lon": 10.0} for i in range(21)]
+
+        (payload,) = assemble_recording(make_recording(session(rows), fmt="gpx"))
+
+        assert payload["activity"].distance == 0
+
+
+class TestExcludedValuesKeepTheirTime:
+    def test_a_cadence_of_zero_gives_its_time_to_no_other_sample(self):
+        cadence = [60] * 9 + [120] + [0] * 20 + [60] * 10
+        rows = [{"time": _at(i), "cadence": value} for i, value in enumerate(cadence)]
+
+        (payload,) = assemble_recording(make_recording(session(rows, sport="cycling")))
+
+        assert payload["activity"].average_cad == 63
+
+
+class TestTheLastSampleOfALap:
+    def test_it_holds_until_the_next_laps_first_sample(self):
+        rows = [{"time": _at(s), "heart_rate": hr} for s, hr in ((0, 100), (10, 200), (20, 150), (30, 150))]
+        laps = (
+            recording.Lap(start_time=_at(0), total_elapsed_time=20),
+            recording.Lap(start_time=_at(20), total_elapsed_time=10),
+        )
+
+        (payload,) = assemble_recording(make_recording(session(rows, laps=laps)))
+
+        assert payload["laps"][0]["avg_heart_rate"] == 150
+
+
 class TestImpossibleAltitude:
     @pytest.mark.parametrize("bad", ["-32768", "1e308"])
     def test_it_adds_no_climbing(self, tmp_path, bad):

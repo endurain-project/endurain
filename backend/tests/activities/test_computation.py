@@ -134,19 +134,19 @@ class TestTimeWeightedMean:
         # 100 weighs 10 s; 200 weighs 15 s (its 990 s gap capped); the last sample weighs nothing.
         assert time_weighted_mean(times, values, 15.0) == pytest.approx((100 * 10 + 200 * 15) / 25)
 
-    def test_none_values_leave_out_their_time_and_the_previous_weight_runs_on(self):
+    def test_none_values_leave_out_their_time(self):
         times = [0.0, 1.0, 2.0, 3.0, 4.0]
         values = [100.0, None, None, 200.0, 300.0]
 
-        # 100 runs to the next kept sample (3 s), 200 for 1 s; 300 is last.
-        assert time_weighted_mean(times, values, 15.0) == pytest.approx((100 * 3 + 200 * 1) / 4)
+        # 100 and 200 hold 1 s each; 300 is last.
+        assert time_weighted_mean(times, values, 15.0) == pytest.approx(150)
 
-    def test_a_skipped_stretch_is_still_capped(self):
+    def test_a_skipped_stretch_adds_to_no_sample(self):
         times = [0.0, 1.0, 100.0, 101.0]
         values = [100.0, None, 200.0, 300.0]
 
-        # 100 runs to 100 s, capped at 15 s; 200 for 1 s.
-        assert time_weighted_mean(times, values, 15.0) == pytest.approx((100 * 15 + 200 * 1) / 16)
+        # 100 and 200 hold 1 s each.
+        assert time_weighted_mean(times, values, 15.0) == pytest.approx(150)
 
     def test_a_single_sample_averages_to_itself(self):
         assert time_weighted_mean([5.0], [140.0], 15.0) == 140.0

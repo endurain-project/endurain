@@ -4,7 +4,7 @@
       "activity": {
         "activity_type": "ride",
         "average_cad": 85,
-        "average_hr": 145,
+        "average_hr": 144,
         "average_power": null,
         "average_speed": 7.009137,
         "calories": null,
@@ -59,7 +59,7 @@
       "laps": [
         {
           "avg_cadence": 85,
-          "avg_heart_rate": 145,
+          "avg_heart_rate": 144,
           "avg_power": null,
           "end_position_lat": 38.7,
           "end_position_long": -9.090412,

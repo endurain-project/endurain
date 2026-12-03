@@ -842,22 +842,47 @@ class _LapSamples:
     end: tuple[float | None, float | None]
 
 
-def _sampled_lap(window: activity_file_import_recording.Samples, running: bool, threshold: float) -> _LapSamples:
+def _mean_of_lap(
+    window: activity_file_import_recording.Samples,
+    values: Sequence[float | None],
+    until: datetime | None,
+    threshold: float,
+) -> float | None:
+    """Average a lap's samples, the last one holding until the first sample after the lap.
+
+    Args:
+        window: The samples inside the lap.
+        values: One channel of the window.
+        until: The time of the first sample after the lap, ``None`` when the lap ends the session.
+        threshold: The pause threshold in seconds.
+
+    Returns:
+        The time-weighted mean; ``None`` when no sample has a value.
+    """
+    if until is None:
+        return _sampled_mean(window.time, values, threshold)
+    return _sampled_mean((*window.time, until), (*values, None), threshold)
+
+
+def _sampled_lap(
+    window: activity_file_import_recording.Samples, until: datetime | None, running: bool, threshold: float
+) -> _LapSamples:
     """Compute a lap's statistics from the samples inside it.
 
     Args:
         window: The samples inside the lap.
+        until: The time of the first sample after the lap, ``None`` when the lap ends the session.
         running: Whether the activity is a running type.
         threshold: The pause threshold in seconds.
 
     Returns:
         The statistics; ``None`` where the lap has no samples of the channel.
     """
-    avg_hr = _sampled_mean(window.time, window.heart_rate, threshold)
+    avg_hr = _mean_of_lap(window, window.heart_rate, until, threshold)
     max_hr = _present_max(window.heart_rate)
-    avg_cad = _moving_cadence(window.time, window.cadence, threshold)
+    avg_cad = _mean_of_lap(window, [value or None for value in window.cadence], until, threshold)
     max_cad = _present_max(window.cadence)
-    avg_power = _sampled_mean(window.time, window.power, threshold)
+    avg_power = _mean_of_lap(window, window.power, until, threshold)
     max_power = _present_max(window.power)
     normalized_power = _sampled_normalized_power(window.time, window.power, threshold)
     max_speed = _max_speed(window, window.speed, threshold)
@@ -940,7 +965,9 @@ def _device_lap(
         end = min(end, next_start)
     if (start, end) not in sampled_laps:
         window = activity_file_import_recording.samples_between(session.samples, start, end)
-        sampled_laps[start, end] = _sampled_lap(window, running, threshold)
+        after = bisect.bisect_left(session.samples.time, end)
+        until = session.samples.time[after] if after < len(session.samples) else None
+        sampled_laps[start, end] = _sampled_lap(window, until, running, threshold)
     sampled = sampled_laps[start, end]
     avg_speed, max_speed = _lap_speed(lap)
     max_speed = max_speed or sampled.max_speed or None
@@ -1120,7 +1147,8 @@ def _auto_laps(
     for close in closes:
         end = samples.time[close]
         window = measured.rows(first, close + 1)
-        sampled = _sampled_lap(window, running, threshold)
+        until = samples.time[close + 1] if close + 1 < len(samples) else None
+        sampled = _sampled_lap(window, until, running, threshold)
         distance = sum(distances[first : close + 1])
         timer = sum(timers[first : close + 1])
         avg_speed = distance / timer if timer else None
