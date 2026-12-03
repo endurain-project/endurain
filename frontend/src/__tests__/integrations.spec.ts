@@ -5,6 +5,13 @@ import type { DateRange } from '@/features/integrations/types'
 import * as realtime from '@/composables/useRealtime'
 import { apiFetch } from '@/services/http'
 import {
+  completeCorosLink,
+  fetchCorosStatus,
+  startCorosAuthorization,
+  syncCoros,
+  unlinkCoros,
+} from '@/features/integrations/services/coros'
+import {
   linkGarmin,
   retrieveGarminActivities,
   retrieveGarminGear,
@@ -35,6 +42,16 @@ vi.mock('@/services/runtime', () => ({
 function stravaJob(kind: 'strava_link' | 'strava_unlink', status: string) {
   return {
     id: '00000000-0000-4000-8000-0000000000a1',
+    kind,
+    status,
+    created_at: '2026-01-01T00:00:00Z',
+  }
+}
+
+/** A COROS link or unlink job as the server reports it. */
+function corosJob(kind: 'coros_link' | 'coros_unlink', status: string) {
+  return {
+    id: '00000000-0000-4000-8000-0000000000b1',
     kind,
     status,
     created_at: '2026-01-01T00:00:00Z',
@@ -335,6 +352,120 @@ describe('garmin service', () => {
       method: 'POST',
       body: JSON.stringify({ step_up: { current_password: 'pw', mfa_code: null } }),
       responseType: 'void',
+    })
+  })
+})
+
+describe('coros service', () => {
+  beforeEach(() => {
+    vi.mocked(apiFetch).mockReset()
+    vi.mocked(apiFetch).mockResolvedValue(undefined)
+  })
+
+  it('startCorosAuthorization returns a trusted COROS URL', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      authorization_url: 'https://mcpeu.coros.com/oauth2/authorize?state=s',
+    })
+
+    await expect(startCorosAuthorization()).resolves.toBe(
+      'https://mcpeu.coros.com/oauth2/authorize?state=s',
+    )
+    expect(apiFetch).toHaveBeenCalledWith('/coros/authorize', { method: 'POST' })
+  })
+
+  it('startCorosAuthorization refuses a non-COROS URL', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      authorization_url: 'https://evil.example/oauth2/authorize',
+    })
+
+    await expect(startCorosAuthorization()).rejects.toThrow('invalid authorization URL')
+  })
+
+  it('completeCorosLink POSTs the code and state, then follows the job', async () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    vi.useFakeTimers()
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(corosJob('coros_link', 'queued'))
+      .mockResolvedValueOnce(corosJob('coros_link', 'running'))
+      .mockResolvedValueOnce(corosJob('coros_link', 'succeeded'))
+
+    const done = completeCorosLink('co/de', 'st ate')
+    await vi.advanceTimersByTimeAsync(2_000)
+    await done
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, '/coros/link', {
+      method: 'POST',
+      body: JSON.stringify({ code: 'co/de', state: 'st ate' }),
+    })
+    expect(apiFetch).toHaveBeenNthCalledWith(2, '/jobs/00000000-0000-4000-8000-0000000000b1', {
+      signal: undefined,
+    })
+  })
+
+  it('fetchCorosStatus normalizes the wire shape', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      linked: true,
+      last_sync_at: '2026-11-16T10:00:00Z',
+      last_sync_status: 'error',
+      last_sync_error: 'rate_limited',
+      last_sync_activity_count: 3,
+    })
+
+    await expect(fetchCorosStatus()).resolves.toEqual({
+      linked: true,
+      lastSyncAt: '2026-11-16T10:00:00Z',
+      lastSyncStatus: 'error',
+      lastSyncError: 'rate_limited',
+      lastSyncActivityCount: 3,
+    })
+  })
+
+  it('syncCoros POSTs without a window by default', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      id: 'job-1',
+      kind: 'activity_refresh',
+      status: 'queued',
+    })
+
+    await syncCoros()
+    expect(apiFetch).toHaveBeenCalledWith('/coros/sync', { method: 'POST' })
+  })
+
+  it('syncCoros POSTs an explicit window', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({
+      id: 'job-1',
+      kind: 'activity_refresh',
+      status: 'queued',
+    })
+
+    await syncCoros(range)
+    expect(apiFetch).toHaveBeenCalledWith('/coros/sync?start_date=2026-01-01&end_date=2026-01-07', {
+      method: 'POST',
+    })
+  })
+
+  it('unlinkCoros POSTs the step-up, then follows the job', async () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+    vi.useFakeTimers()
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(corosJob('coros_unlink', 'queued'))
+      .mockResolvedValueOnce(corosJob('coros_unlink', 'running'))
+      .mockResolvedValueOnce(corosJob('coros_unlink', 'succeeded'))
+
+    const done = unlinkCoros({ currentPassword: null, mfaCode: null })
+    await vi.advanceTimersByTimeAsync(2_000)
+    await done
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, '/coros/unlink', {
+      method: 'POST',
+      body: JSON.stringify({ step_up: { current_password: null, mfa_code: null } }),
+    })
+    expect(apiFetch).toHaveBeenNthCalledWith(2, '/jobs/00000000-0000-4000-8000-0000000000b1', {
+      signal: undefined,
     })
   })
 })

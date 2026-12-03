@@ -6,6 +6,7 @@ from fastapi.security import SecurityScopes
 
 import modules.activities.activity.router as activity_router
 import modules.activities.activity_ingestion.router as ingestion_router
+import modules.coros.router as coros_router
 import modules.garmin.router as garmin_router
 import modules.gears.gear.router as gear_router
 import modules.jobs.schema as jobs_schema
@@ -29,6 +30,8 @@ _STARTING_ROUTES = {
     ],
     _Kind.ACTIVITIES_BULK_EDIT: [(activity_router, "PATCH", "")],
     _Kind.GARMIN_LINK: [(garmin_router, "POST", "/link")],
+    _Kind.COROS_LINK: [(coros_router, "POST", "/link")],
+    _Kind.COROS_UNLINK: [(coros_router, "POST", "/unlink")],
     _Kind.GARMIN_SYNC_GEAR: [(garmin_router, "POST", "/gear")],
     _Kind.GARMIN_SYNC_HEALTH: [(garmin_router, "POST", "/health")],
     _Kind.STRAVA_LINK: [(strava_router, "POST", "/link")],

@@ -221,10 +221,19 @@ class TestStatusAndDeadLetter:
     def test_a_dead_lettered_sync_is_failed_and_its_claim_freed(self, states):
         job = _begin(states)
 
-        core_sync_runner.close_dead_lettered(states, MOCK_USER_ID, _Kinds.GEAR, job.id, "Provider")
+        closed = core_sync_runner.close_dead_lettered(states, MOCK_USER_ID, _Kinds.GEAR, job.id, "Provider")
 
+        assert closed is True
         assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.FAILED
         assert not _is_claimed(states)
+
+    def test_a_dead_lettered_sync_that_already_finished_is_not_closed(self, states):
+        job = _begin(states)
+        states.set_status(MOCK_USER_ID, _Kinds.GEAR, Status.FAILED, job_id=job.id)
+
+        closed = core_sync_runner.close_dead_lettered(states, MOCK_USER_ID, _Kinds.GEAR, job.id, "Provider")
+
+        assert closed is False
 
 
 class _Payload(VersionedPayload):
