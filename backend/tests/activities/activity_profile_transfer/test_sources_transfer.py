@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jasil.providers as platform_providers
+import pydantic
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -611,3 +612,29 @@ class TestAnAccountThatAlreadyHasWhatTheArchiveHolds:
             for a in activity_integration.list_user_activities_page(target.id, db, page_number=1, num_records=9)
         }
         assert rows == {"shown": False, "hidden": True}
+
+
+class TestAnArchivedProviderIdThatIsNotAWholeNumber:
+    def test_the_import_is_refused_and_nothing_unreadable_is_stored(self, db: Session, storage) -> None:
+        target = make_user(db)
+        entries = {
+            "data/activities.json": [_row(name="broken")],
+            _PATH: [{"activity_id": str(_ARCHIVED), "kind": "strava", "external_id": "not-a-number", "precedence": 0}],
+        }
+
+        with pytest.raises(pydantic.ValidationError, match="external_id"):
+            support.import_activities(db, target.id, storage, entries)
+
+        db.rollback()
+        assert _sources_of(db, target.id) == []
+
+    def test_an_id_written_as_a_number_is_restored_as_its_text(self, db: Session, storage) -> None:
+        target = make_user(db)
+        entries = {
+            "data/activities.json": [_row(name="numeric")],
+            _PATH: [{"activity_id": str(_ARCHIVED), "kind": "garmin", "external_id": 7, "precedence": 2}],
+        }
+
+        support.import_activities(db, target.id, storage, entries)
+
+        assert _sources_of(db, target.id) == [("numeric", "garmin", "7", None, None, 2)]

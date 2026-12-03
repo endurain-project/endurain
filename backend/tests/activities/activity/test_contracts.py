@@ -153,6 +153,22 @@ class TestSourceArchiveRecord:
                 activity_id=self._ACTIVITY, kind=kind, precedence=0, external_id="7", file_sha256="a" * 64
             )
 
+    @pytest.mark.parametrize("external_id", ["abc", "12a", "-1", "1.5", "007", " 7", "9" * 20, ""])
+    @pytest.mark.parametrize("kind", ["strava", "garmin"])
+    def test_a_provider_id_that_is_not_a_whole_number_is_refused(self, kind, external_id):
+        with pytest.raises(ValidationError):
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind=kind, precedence=0, external_id=external_id)
+
+    @pytest.mark.parametrize(("given", "stored"), [(7, "7"), ("7", "7"), (0, "0"), ("9" * 19, "9" * 19)])
+    def test_a_provider_id_is_a_whole_number_given_as_text_or_as_a_number(self, given, stored):
+        record = SourceArchiveRecord(activity_id=self._ACTIVITY, kind="garmin", precedence=0, external_id=given)
+
+        assert record.external_id == stored
+
+    def test_a_boolean_is_not_a_provider_id(self):
+        with pytest.raises(ValidationError):
+            SourceArchiveRecord(activity_id=self._ACTIVITY, kind="strava", precedence=0, external_id=True)
+
     def test_an_unknown_source_has_no_identity(self):
         record = SourceArchiveRecord(activity_id=self._ACTIVITY, kind="unknown", precedence=2)
 

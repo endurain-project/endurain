@@ -374,7 +374,8 @@ class SourceArchiveRecord(BaseModel):
     Attributes:
         activity_id: The id the activity had when the archive was written.
         kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
-        external_id: The provider's activity id as text, for ``garmin`` and ``strava``.
+        external_id: The provider's activity id as the text of a whole number up to 19 digits, for ``garmin`` and
+            ``strava``; a number is read as its text.
         file_sha256: The file's SHA-256, for ``file``.
         session_start: The start of the recording in whole seconds, or ``None``.
         precedence: The source's precedence.
@@ -383,11 +384,24 @@ class SourceArchiveRecord(BaseModel):
 
     activity_id: uuid.UUID
     kind: Literal["file", "garmin", "strava", "unknown"]
-    external_id: str | None = Field(default=None, min_length=1, max_length=64)
+    external_id: str | None = Field(default=None, pattern=r"^(0|[1-9][0-9]{0,18})$")
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
     precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)
     channel: Literal["upload", "bulk_import", "strava_sync", "garmin_sync"] | None = None
+
+    @field_validator("external_id", mode="before")
+    @classmethod
+    def _id_as_text(cls, value: object) -> object:
+        """Read a whole-number provider id given as a number as its text, as the activity reads it back.
+
+        Args:
+            value: The raw field value.
+
+        Returns:
+            The text of an integer that is not a boolean, the value as it is otherwise.
+        """
+        return str(value) if isinstance(value, int) and not isinstance(value, bool) else value
 
     @model_validator(mode="after")
     def _one_identity(self) -> SourceArchiveRecord:
