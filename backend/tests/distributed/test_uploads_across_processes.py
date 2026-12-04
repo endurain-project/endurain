@@ -113,6 +113,7 @@ def test_a_default_queue_worker_imports_while_enrichment_waits_for_its_own_worke
         (subscriber, "enrichment", "pending", 0) for subscriber in _ENRICHMENT_SUBSCRIBERS for _ in job_ids
     )
 
-    cluster.start_worker(distributed=False, queues="enrichment")
+    # The activity reprocess the API requested at startup runs on the background queue.
+    cluster.start_worker(distributed=False, queues="enrichment,background")
 
     _assert_everything_completed_exactly_once(cluster, job_ids, workers=2)
