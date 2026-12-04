@@ -368,6 +368,10 @@ class EffortCandidate:
     is_hidden: bool
 
 
+#: A provider's activity id as text: a whole number of up to 19 digits, without leading zeros.
+PROVIDER_ACTIVITY_ID_PATTERN = r"^(0|[1-9][0-9]{0,18})$"
+
+
 class SourceArchiveRecord(BaseModel):
     """A source as the profile archive carries it, with one identity, a provider id or a file hash, or none if unknown.
 
@@ -384,7 +388,7 @@ class SourceArchiveRecord(BaseModel):
 
     activity_id: uuid.UUID
     kind: activity_constants.SourceKind
-    external_id: str | None = Field(default=None, pattern=r"^(0|[1-9][0-9]{0,18})$")
+    external_id: str | None = Field(default=None, pattern=PROVIDER_ACTIVITY_ID_PATTERN)
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
     precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)

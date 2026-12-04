@@ -17,6 +17,7 @@ drops them, and how to build the source that answers those three questions.
 
 import csv
 import os
+import re
 import tempfile
 import uuid
 from collections.abc import Callable
@@ -216,12 +217,16 @@ def _strava_activity_id(file_base_name: str, strava_row: dict[str, str]) -> str 
         strava_row: The file's ``activities.csv`` row.
 
     Returns:
-        The id as text, or ``None`` when the row has none or it is not a number.
+        The id as text, or ``None`` when the row has none or it is not a whole number of up to 19 digits.
     """
     activity_id_value = (strava_row.get("Activity ID") or "").strip()
     if not activity_id_value:
         return None
-    if not (activity_id_value.isascii() and activity_id_value.isdigit()):
+    if not (
+        activity_id_value.isascii()
+        and activity_id_value.isdigit()
+        and re.fullmatch(activity_contracts.PROVIDER_ACTIVITY_ID_PATTERN, str(int(activity_id_value)))
+    ):
         logger.warning(
             "Bulk file import: ignoring invalid Strava activity id",
             extra=core_logger.context(console=True, file_name=file_base_name),

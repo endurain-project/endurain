@@ -342,6 +342,16 @@ class TestMetadata:
         assert all("strava_activity_id" not in metadata for metadata in [*bad, empty])
         assert "import_dict" not in good
 
+    def test_an_activity_id_the_archive_could_not_carry_is_ignored(self):
+        widest = "9" * 19
+        too_wide = "1" + "0" * 19
+
+        kept = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": widest})})
+        ignored = strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity ID": too_wide})})
+
+        assert kept["strava_activity_id"] == widest
+        assert "strava_activity_id" not in ignored
+
     def test_the_source_builds_the_metadata_from_its_manifest_and_applies_it_to_the_activity(self):
         gear = uuid.uuid4()
         source = strava_bulk.StravaBulkImportSource(
