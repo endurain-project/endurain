@@ -34,3 +34,14 @@ class StagedFile:
 
     ref: ActivityFileRef
     created: bool
+
+
+@dataclass(frozen=True)
+class StagedAdoption(StagedFile):
+    """A retained file staged for an activity that already stored it under its own legacy key.
+
+    Attributes:
+        own_key: The activity's own legacy storage key, which differs from the row's when the row is shared.
+    """
+
+    own_key: str

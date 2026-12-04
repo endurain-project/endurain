@@ -305,6 +305,27 @@ class TestAdoptedLegacyFiles:
         assert storage.get(AREA, ref.storage_key) == data
         assert file_storage.read_file(sharer, ref, storage) == (".fit", data)
 
+    def test_settling_deletes_the_activitys_own_blob_whatever_extension_the_shared_row_has(
+        self, storage, committed_sessions, user
+    ):
+        data = b"identical bytes"
+        with committed_sessions() as db:
+            first = make_activity(db, user.id)
+            second = make_activity(db, user.id, start_time=first.start_time.replace(day=2))
+            db.commit()
+        store_legacy_file(first.id, data, storage, extension=".fit")
+        store_legacy_file(second.id, data, storage, extension=".gpx")
+        for activity_id, extension in ((first.id, ".fit"), (second.id, ".gpx")):
+            with committed_sessions() as db:
+                staged = file_storage.stage_adoption(activity_id, user.id, _sha(data), extension, len(data), db)
+                assert activity_integration.set_file_id(activity_id, staged.ref.file_id, db)
+                file_storage.mark_attached(staged.ref.file_id, db)
+                db.commit()
+            file_storage.settle_adopted_file(activity_id, staged, data, storage)
+
+        assert storage.get(AREA, f"processed/{first.id}.fit") == data
+        assert storage.get(AREA, f"processed/{second.id}.gpx") is None
+
     def test_the_blob_of_a_leg_whose_visit_failed_is_kept(
         self, storage, committed_sessions, user, tmp_path, monkeypatch
     ):

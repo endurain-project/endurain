@@ -66,7 +66,7 @@ def stage_file(
 
 def stage_adoption(
     activity_id: uuid.UUID, user_id: uuid.UUID, sha256: str, extension: str, size_bytes: int, db: Session
-) -> activity_file_storage_contracts.StagedFile:
+) -> activity_file_storage_contracts.StagedAdoption:
     """Stage a row for the file an activity stored before rows existed, keyed by the blob it already has.
 
     Writes no blob. Bytes the user already retained take the existing row, so the caller points the activity at it
@@ -83,20 +83,16 @@ def stage_adoption(
     Returns:
         The file, and whether this call created its row.
     """
+    own_key = activity_file_storage_files.legacy_file_key(activity_id, extension)
     ref, _state, created = activity_file_storage_crud.take_live_file(
-        user_id,
-        sha256,
-        extension,
-        size_bytes,
-        db,
-        storage_key=activity_file_storage_files.legacy_file_key(activity_id, extension),
+        user_id, sha256, extension, size_bytes, db, storage_key=own_key
     )
-    return activity_file_storage_contracts.StagedFile(ref=ref, created=created)
+    return activity_file_storage_contracts.StagedAdoption(ref=ref, created=created, own_key=own_key)
 
 
 def settle_adopted_file(
     activity_id: uuid.UUID,
-    staged: activity_file_storage_contracts.StagedFile,
+    staged: activity_file_storage_contracts.StagedAdoption,
     data: bytes,
     storage: platform_providers.StorageProvider,
 ) -> None:
@@ -113,7 +109,7 @@ def settle_adopted_file(
         data: The file's bytes.
         storage: The blob-storage provider.
     """
-    own_key = activity_file_storage_files.legacy_file_key(activity_id, staged.ref.extension)
+    own_key = staged.own_key
     if staged.created or own_key == staged.ref.storage_key:
         return
     if storage.stat(_AREA, staged.ref.storage_key) is None:

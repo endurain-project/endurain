@@ -47,7 +47,7 @@ def stage_file(
 
 def stage_adoption(
     activity_id: uuid.UUID, user_id: uuid.UUID, sha256: str, extension: str, size_bytes: int, db: Session
-) -> activity_file_storage_contracts.StagedFile:
+) -> activity_file_storage_contracts.StagedAdoption:
     """Stage the row for the file an activity stored before rows existed, which stays at the key it has.
 
     The caller sets ``file_id``, marks the row attached and commits in one transaction, then calls
@@ -69,7 +69,7 @@ def stage_adoption(
 
 def settle_adopted_file(
     activity_id: uuid.UUID,
-    staged: activity_file_storage_contracts.StagedFile,
+    staged: activity_file_storage_contracts.StagedAdoption,
     data: bytes,
     storage: platform_providers.StorageProvider,
 ) -> None:
