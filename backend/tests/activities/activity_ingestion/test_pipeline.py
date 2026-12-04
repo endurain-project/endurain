@@ -4,6 +4,7 @@ import gzip
 import logging
 import os
 import tempfile
+import time
 import uuid
 
 import pytest
@@ -14,7 +15,9 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.event_publishers as activity_event_publishers
+import modules.activities.activity_file_import.integration_service as file_import_integration
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
+import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
 from tests._factories.garmin import EMPTY_GPX, activity_gpx, zip_of
 from tests._factories.ingestion import activities_of, file_rows, fit_file, long_gpx, read_job, retained_file
@@ -153,6 +156,59 @@ class TestAFileTheParserCannotRead:
         assert (row.status, row.error_code) == ("failed", "invalid_file")
         assert [record for record in caplog.records if record.levelno >= logging.ERROR] == []
         assert os.listdir(scratch) == []
+
+
+def _sleep_in_child(*_args) -> None:
+    time.sleep(30)
+
+
+def _allocate_in_child(*_args) -> int:
+    return len(bytearray(512 * 1024 * 1024))
+
+
+def _exit_in_child(*_args) -> None:
+    os._exit(3)
+
+
+class TestAFileTheParserCannotFinish:
+    """The parse runs in a child process: running too long or too big is the file's fault, a crash the server's."""
+
+    def _upload_with(self, me, pool, monkeypatch, target, **budgets):
+        monkeypatch.setattr(file_import_integration, "parse", target)
+        for name, value in budgets.items():
+            monkeypatch.setattr(pipeline_service, name, value)
+        response = _upload(me, "ride.gpx", activity_gpx())
+        pool.drain()
+        return response
+
+    def test_one_that_runs_past_the_timeout_is_an_invalid_file(self, me, pool, committed_sessions, monkeypatch, caplog):
+        with caplog.at_level(logging.WARNING):
+            response = self._upload_with(me, pool, monkeypatch, _sleep_in_child, _PARSE_TIMEOUT_SECONDS=0.5)
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "invalid_file")
+        assert activities_of(committed_sessions, me.user.id) == []
+        [record] = [r for r in caplog.records if r.getMessage() == "An activity file took too long to parse"]
+        assert record.levelno == logging.WARNING
+
+    def test_one_that_needs_more_memory_than_a_file_may_use_is_an_invalid_file(
+        self, me, pool, committed_sessions, monkeypatch, caplog
+    ):
+        with caplog.at_level(logging.WARNING):
+            response = self._upload_with(
+                me, pool, monkeypatch, _allocate_in_child, _PARSE_MEMORY_LIMIT_BYTES=256 * 1024 * 1024
+            )
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "invalid_file")
+        [record] = [r for r in caplog.records if r.getMessage() == "An activity file needed too much memory to parse"]
+        assert record.levelno == logging.WARNING
+
+    def test_a_parser_that_crashes_is_a_processing_failure(self, me, pool, committed_sessions, monkeypatch):
+        response = self._upload_with(me, pool, monkeypatch, _exit_in_child)
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "processing_failed")
 
 
 class TestTheOwnersContext:

@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_import.integration_service as file_import_integration
@@ -133,9 +134,16 @@ class TestRegistry:
     def test_an_unsupported_extension_has_no_parser(self):
         assert registry.get_parser(".xyz") is None
 
-    def test_the_public_surface_answers_like_the_registry(self):
-        assert file_import_integration.supported_extensions() == registry.supported_extensions()
-        assert file_import_integration.get_parser(".fit") is registry.get_parser(".fit")
+    def test_the_public_surface_answers_like_the_registry(self, tmp_path):
+        path = _gpx(tmp_path)
+
+        parsed = file_import_integration.parse(".GPX", path, MOCK_USER_ID, None, "UTC", 1.0)
+
+        assert parsed == registry.get_parser(".gpx")(path, MOCK_USER_ID, None, "UTC", 1.0)
+
+    def test_the_public_surface_refuses_an_unsupported_extension_naming_the_supported_ones(self, tmp_path):
+        with pytest.raises(core_exceptions.UnsupportedFormatError, match=r"\.gpx, \.tcx, \.fit"):
+            file_import_integration.parse(".xyz", str(tmp_path / "a.xyz"), MOCK_USER_ID, None, "UTC", 1.0)
 
     def test_an_automatic_lap_is_a_kilometre_or_a_mile_by_the_athletes_units(self):
         assert file_import_integration.auto_lap_distance_km(imperial=False) == 1.0

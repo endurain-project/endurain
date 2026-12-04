@@ -52,9 +52,6 @@ _MAY_LOG = frozenset(
 #: Role-less helper files that log, as ``{path relative to modules/: reason}``. The test fails on an
 #: entry that no longer logs, so the register shrinks rather than lingers.
 _HELPERS_THAT_LOG: dict[str, str] = {
-    "activities/activity_file_import/adapter.py": (
-        "Names the parser that produced a result, for diagnosing a missing chart."
-    ),
     "activities/activity_thumbnail/render.py": "A failed render returns ``None``; the reason has to be said here.",
     "strava/rate_limit_store.py": (
         "Reports a rate limit it records or a storage outage it tolerates; the caller only sees a bool."

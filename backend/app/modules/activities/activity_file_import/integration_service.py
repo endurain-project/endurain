@@ -1,31 +1,47 @@
 """Public parser-registry operations for activity files."""
 
+import uuid
+
+import core.exceptions as core_exceptions
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.fit_decoder as activity_file_import_fit_decoder
 import modules.activities.activity_file_import.parser_registry as activity_file_import_parser_registry
 import modules.activities.activity_file_import.parser_utils as activity_file_import_parser_utils
 
-FileParser = activity_file_import_parser_registry.FileParser
 
+def parse(
+    file_extension: str,
+    path: str,
+    user_id: uuid.UUID,
+    activity_name: str | None,
+    default_timezone: str,
+    lap_distance_km: float,
+) -> activity_contracts.ParsedFile:
+    """Parse a file with the parser registered for its extension.
 
-def get_parser(file_extension: str) -> FileParser | None:
-    """Return the parser registered for a file extension.
+    Module-level and pure, with picklable arguments and result, so a caller can run it in an isolated process.
 
     Args:
         file_extension: The file extension, including the dot.
+        path: Path of the file to parse.
+        user_id: ID of the user the file belongs to.
+        activity_name: Optional activity name override.
+        default_timezone: Timezone to assume when the file carries none.
+        lap_distance_km: Distance of an automatic lap, for a session with no device laps.
 
     Returns:
-        The parser, or None when the extension is unsupported.
+        The parsed file.
+
+    Raises:
+        UnsupportedFormatError: When no parser is registered for the extension.
     """
-    return activity_file_import_parser_registry.get_parser(file_extension)
-
-
-def supported_extensions() -> tuple[str, ...]:
-    """Return the file extensions accepted by the parser registry.
-
-    Returns:
-        The accepted extensions.
-    """
-    return activity_file_import_parser_registry.supported_extensions()
+    parser = activity_file_import_parser_registry.get_parser(file_extension)
+    if parser is None:
+        supported = ", ".join(activity_file_import_parser_registry.supported_extensions())
+        raise core_exceptions.UnsupportedFormatError(
+            f"File extension not supported. Supported file extensions are {supported}"
+        )
+    return parser(path, user_id, activity_name, default_timezone, lap_distance_km)
 
 
 def auto_lap_distance_km(imperial: bool) -> float:

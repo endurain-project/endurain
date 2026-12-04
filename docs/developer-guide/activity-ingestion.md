@@ -33,7 +33,7 @@ On the local profile with one web worker the in-process pool is the only place a
 
 ## What happens to a parsed activity
 
-Decoding and assembly are pure functions. They return a canonical `ParsedFile` and know nothing about the database, privacy settings, gear or providers. The pipeline then applies these steps to each activity in the file:
+Decoding and assembly are pure functions. They return a canonical `ParsedFile` and know nothing about the database, privacy settings, gear or providers. `pipeline_service.parse_file` runs them in a child process (`core.process_isolation`, started from a fork server that `module_registry.configure_application` preloads with the parsers), because Python cannot stop a thread: a parse that runs past `_PARSE_TIMEOUT_SECONDS` (300) is killed, one that allocates past `_PARSE_MEMORY_LIMIT_BYTES` (1.5 GiB, an `RLIMIT_DATA` limit) gets a `MemoryError`, and both refuse the file as `InvalidInputError`, since a retry would spend the same again. A crashed parser process is a `ProcessingError`, retried like any server fault. The parse holds no GIL in the parent, so it no longer slows the requests of the process that waits for it. The pipeline then applies these steps to each activity in the file:
 
 1. **Enrich:** re-attach the owner's privacy defaults, gear and provider ids (`enrichment_service`).
 2. **Source rules (bulk imports only):** the source's `should_import` hook decides whether to keep an activity, for example to skip duplicate listings in a Strava export. Then `apply_metadata` applies the manifest's name, description and gear.

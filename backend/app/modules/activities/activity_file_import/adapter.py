@@ -18,11 +18,8 @@ the ingestion core receives :class:`ParsedActivity` objects and never sees the
 intermediate dict.
 """
 
-import core.logger as core_logger
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.assembly as activity_file_import_assembly
-
-logger = core_logger.get_logger(__name__)
 
 
 def parsed_info_to_parsed_activity(
@@ -53,18 +50,5 @@ def parsed_info_to_parsed_activity(
     parsed = activity_contracts.ParsedActivity(
         activity=parsed_info["activity"],
         components=components,
-    )
-    # What the parser actually produced, before anything is persisted — the first
-    # thing to check when an imported activity is missing a chart or its laps.
-    logger.debug(
-        "Adapted parser output into a ParsedActivity",
-        extra=core_logger.context(
-            component_counts={
-                "samples": len(samples.offsets_ms) if samples else 0,
-                "laps": len(laps) if laps else 0,
-                "sets": len(sets) if sets else 0,
-                "workout_steps": len(workout_steps) if workout_steps else 0,
-            },
-        ),
     )
     return parsed

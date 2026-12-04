@@ -70,6 +70,8 @@ A file over one of these limits is refused, and nothing is stored from it.
 | Developer field descriptions (.fit) | 1,000 |
 | Nested element levels (.gpx, .tcx) | 100 |
 
+A file is also refused when reading it takes longer than 5 minutes or needs more than 1.5 GiB of memory. A file at the sample limit takes well under a minute and about 700 MB, so only a damaged or crafted file reaches these.
+
 ## Importing data from a Strava bulk export (BETA)
 
 Strava lets you request a bulk export of your history from its website. The export is a ZIP with `activities.csv`, an `activities` folder of GPS files, and a `media` folder of photos. The import only works with English `.csv` files; if your Strava profile uses another language, switch it to English before exporting.

@@ -24,6 +24,7 @@ import dataclasses
 import gzip
 import os
 import uuid
+from collections.abc import Sized
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +35,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.logger as core_logger
+import core.process_isolation as core_process_isolation
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
@@ -50,6 +52,13 @@ import modules.users.users_privacy_settings.integration_service as users_privacy
 
 logger = core_logger.get_logger(__name__)
 
+#: How long one file may take to parse. A file at the sample cap parses in about 35 s on a desktop CPU; this leaves
+#: room for a slower host (a small arm64 board) while bounding what one hostile file can hold.
+_PARSE_TIMEOUT_SECONDS = 300.0
+
+#: How much data one file's parse may allocate. A file at the sample cap peaks at about 715 MB.
+_PARSE_MEMORY_LIMIT_BYTES = 1536 * 1024 * 1024
+
 
 def parse_file(
     token_user_id: uuid.UUID,
@@ -60,6 +69,9 @@ def parse_file(
     units: server_settings_schema.Units = server_settings_schema.Units.METRIC,
 ) -> activity_contracts.ParsedFile | None:
     """Parse one activity file into its activities.
+
+    The parser runs in an isolated child process (:mod:`core.process_isolation`), so a file that would parse for too
+    long or allocate too much is refused instead of holding a worker, and a parser crash cannot take the process down.
 
     Args:
         token_user_id: ID of the user the parsed activities will belong to.
@@ -76,53 +88,69 @@ def parse_file(
 
     Raises:
         UnsupportedFormatError: When no parser is registered for the extension.
-        InvalidInputError: When the file's content cannot be parsed.
-        ProcessingError: When the file cannot be read.
+        InvalidInputError: When the file's content cannot be parsed, or its parse runs past
+            :data:`_PARSE_TIMEOUT_SECONDS` or needs more than :data:`_PARSE_MEMORY_LIMIT_BYTES`.
+        ProcessingError: When the file cannot be read or the parser's process crashed.
     """
+    context = core_logger.context(file=Path(filename).name, user_id=token_user_id)
     try:
         if filename.lower() == "bulk_import/__init__.py":
             return None
 
-        logger.debug(
-            "Parsing activity file", extra=core_logger.context(file=Path(filename).name, user_id=token_user_id)
-        )
-        # Dispatch to the parser registered for this extension. The parsers
-        # are pure (no db / privacy / gear / provider coupling); the
-        # pipeline re-attaches that domain context afterwards — including
-        # the owner's timezone, which the parsers cannot look up themselves.
-        parser = activity_file_import_integration.get_parser(file_extension)
-        if parser is None:
-            supported = ", ".join(activity_file_import_integration.supported_extensions())
-            raise core_exceptions.UnsupportedFormatError(
-                f"File extension not supported. Supported file extensions are {supported}"
-            )
+        logger.debug("Parsing activity file", extra=context)
         # The parsers are pure and cannot read settings, so the server timezone
         # fallback for a file with no zone of its own is applied here.
         lap_distance_km = activity_file_import_integration.auto_lap_distance_km(
             units is server_settings_schema.Units.IMPERIAL
         )
-        return parser(
-            filename, token_user_id, activity_name, default_timezone or core_config.settings.TZ, lap_distance_km
+        parsed = core_process_isolation.run(
+            activity_file_import_integration.parse,
+            file_extension,
+            filename,
+            token_user_id,
+            activity_name,
+            default_timezone or core_config.settings.TZ,
+            lap_distance_km,
+            timeout=_PARSE_TIMEOUT_SECONDS,
+            memory_limit=_PARSE_MEMORY_LIMIT_BYTES,
         )
     except core_exceptions.DomainError:
         raise
+    except core_process_isolation.IsolationTimeoutError as err:
+        # A parse is deterministic: a retry would spend the same time again, so the file is refused.
+        logger.warning("An activity file took too long to parse", exc_info=err, extra=context)
+        raise core_exceptions.InvalidInputError("The activity file took too long to read") from err
+    except core_process_isolation.IsolationMemoryError as err:
+        logger.warning("An activity file needed too much memory to parse", exc_info=err, extra=context)
+        raise core_exceptions.InvalidInputError("The activity file needs more memory than a file may use") from err
     except (EOFError, gzip.BadGzipFile, ValueError, KeyError, TypeError) as err:
         # The file's content broke the parser: every retry reaches the same verdict, so the upload ends as
         # an invalid file. The traceback is kept at WARNING in case the parser itself is at fault.
-        logger.warning(
-            "Could not parse an activity file",
-            exc_info=err,
-            extra=core_logger.context(file=Path(filename).name, user_id=token_user_id),
-        )
+        logger.warning("Could not parse an activity file", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file could not be read") from err
     except (OSError, RuntimeError) as err:
-        # Server-side and possibly transient; the job runner logs it with this context's traceback.
-        logger.debug(
-            "Failed to read an activity file",
-            exc_info=err,
-            extra=core_logger.context(file=Path(filename).name, user_id=token_user_id),
-        )
+        # Server-side and possibly transient (a crashed parser process included); the job runner logs it with this
+        # context's traceback.
+        logger.debug("Failed to read an activity file", exc_info=err, extra=context)
         raise core_exceptions.ProcessingError() from err
+    for parsed_activity in parsed.activities:
+        # What the parser produced, before anything is persisted: the first thing to check when an imported activity
+        # is missing a chart or its laps.
+        components = parsed_activity.components
+        logger.debug(
+            "Parsed an activity from a file",
+            extra=core_logger.context(
+                file=Path(filename).name,
+                component_counts={
+                    "samples": len(getattr(components.get("samples"), "offsets_ms", ())),
+                    **{
+                        name: len(value) if isinstance(value := components.get(name), Sized) else 0
+                        for name in ("laps", "sets", "workout_steps")
+                    },
+                },
+            ),
+        )
+    return parsed
 
 
 class _RetainedFile:

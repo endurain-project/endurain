@@ -18,6 +18,7 @@ import core.geocoding as core_geocoding
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
+import core.process_isolation as core_process_isolation
 import core.scheduler as core_scheduler
 import migrations.activity_reprocess as migrations_activity_reprocess
 import modules.activities.activity.audit_actions as activity_audit_actions
@@ -610,7 +611,8 @@ def configure_application() -> None:
     """Install everything the API and the standalone worker both need before they run work.
 
     The contributors and erasers the namespaces ask composition for, the activity providers
-    ingestion pulls from, and the audit catalog with its context provider. A job claimed by the
+    ingestion pulls from, the audit catalog with its context provider, and the file parsers preloaded
+    into the fork server isolated parses start from. A job claimed by the
     worker resolves the same seams a request does, so a registration made by one entrypoint and not
     the other would silently do nothing wherever it runs; one call from both is what keeps them from
     drifting.
@@ -621,6 +623,7 @@ def configure_application() -> None:
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
     configure_audit()
+    core_process_isolation.preload((activity_file_import_integration.__name__,))
 
 
 def configure_audit() -> None:
