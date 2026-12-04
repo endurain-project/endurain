@@ -164,6 +164,23 @@ class TestEditPrivacy:
             **{str(leg.id): ["visibility"] for leg in legs},
         }
 
+    def test_every_updated_event_of_an_edit_names_the_edit_as_its_source(self, db, owner, published):
+        parent, _ = make_multisport(db, owner.id)
+
+        _edit(db, owner, parent, visibility=_Visibility.PUBLIC)
+
+        assert {event.source for event in published[activity_events.ACTIVITY_UPDATED]} == {"api:edit_activity"}
+
+    def test_the_updated_event_of_a_restored_leg_names_the_profile_import_as_its_source(self, db, owner, published):
+        parent = make_activity(db, owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored)
+        leg = make_activity(db, owner.id, visibility=_Visibility.FOLLOWERS)
+        db.commit()
+
+        activity_service.regroup_restored_legs(parent.id, [leg.id], db)
+        db.commit()
+
+        assert {event.source for event in published[activity_events.ACTIVITY_UPDATED]} == {"job:import_profile"}
+
     def test_each_leg_that_changed_stages_a_visibility_audit_row_naming_the_fields_and_never_the_values(
         self, db, owner
     ):

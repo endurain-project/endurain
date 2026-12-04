@@ -397,6 +397,16 @@ class TestAGroupOverActivitiesStoredOnTheirOwn:
         assert updated.payload["activity_id"] == str(ride.id)
         assert "parent_activity_id" in updated.payload["changed_fields"]
 
+    def test_the_updated_event_of_an_adopted_activity_names_the_ingest_as_its_source(self, db, owner, published):
+        _stored_leg(db, owner.id, 1, _Type.RIDE)
+        db.commit()
+        parent, legs = _group(owner.id)
+
+        ingestion_service.ingest_group(parent, legs, db, allow_recompute=True)
+        db.commit()
+
+        assert {event.source for event in published[activity_events.ACTIVITY_UPDATED]} == {"ingest:upload"}
+
     def test_stored_activities_of_several_legs_all_become_their_legs(self, db, owner):
         first = _stored_leg(db, owner.id, 0, _Type.RUN)
         last = _stored_leg(db, owner.id, 2, _Type.TRAIL_RUN)

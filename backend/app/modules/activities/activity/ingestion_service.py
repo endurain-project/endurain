@@ -862,7 +862,11 @@ def _regroup_in_place(
             field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
         )
         activity_event_publishers.publish_activity_updated(
-            after.id, user_id, db, changed_fields=["parent_activity_id", *changed]
+            after.id,
+            user_id,
+            db,
+            changed_fields=["parent_activity_id", *changed],
+            source=f"ingest:{parent.source.kind if parent.source is not None else 'unknown'}",
         )
         adopted[after.id] = after
     file_ids = activity_crud.get_file_ids(list(adopted), db)

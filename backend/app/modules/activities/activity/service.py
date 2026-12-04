@@ -847,7 +847,9 @@ def _apply_privacy_to_legs(
             [field for field in privacy_fields if activity_privacy_service.is_visibility_field(field)],
             db,
         )
-        activity_event_publishers.publish_activity_updated(after.id, user_id, db, changed_fields=privacy_fields)
+        activity_event_publishers.publish_activity_updated(
+            after.id, user_id, db, changed_fields=privacy_fields, source="api:edit_activity"
+        )
 
 
 def _shared[T](values: Collection[T | None]) -> T | None:
@@ -954,7 +956,11 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
                 field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
             ]
             activity_event_publishers.publish_activity_updated(
-                after.id, user_id, db, changed_fields=["parent_activity_id", *sorted(changed)]
+                after.id,
+                user_id,
+                db,
+                changed_fields=["parent_activity_id", *sorted(changed)],
+                source="job:import_profile",
             )
 
 
@@ -1140,7 +1146,9 @@ def edit_activity(
                 activity_privacy_service.stage_visibility_update(
                     activity_id, user_id, before, updated, visibility_fields, db
                 )
-            activity_event_publishers.publish_activity_updated(activity_id, user_id, db, changed_fields=changed_fields)
+            activity_event_publishers.publish_activity_updated(
+                activity_id, user_id, db, changed_fields=changed_fields, source="api:edit_activity"
+            )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
             if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:
                 _apply_privacy_to_legs(activity_id, user_id, activity_attributes, privacy_fields, db)

@@ -71,6 +71,7 @@ def publish_activity_updated(
     db: Session,
     *,
     changed_fields: Iterable[str],
+    source: str,
 ) -> None:
     """Publish ``activity.updated`` after an activity's own columns changed.
 
@@ -82,6 +83,7 @@ def publish_activity_updated(
         changed_fields: The columns this update wrote. Sorted before publishing so
             an event-log reader (and a test) sees a stable order regardless of the
             producer's iteration order.
+        source: Origin label identifying the operation, for event-log correlation.
         db: The producer's DB session, used for durable outbox delivery when
             durable jobs are enabled.
     """
@@ -97,7 +99,7 @@ def publish_activity_updated(
     platform_publisher.publish_on_commit(
         activity_events.ACTIVITY_UPDATED,
         payload.model_dump(mode="json"),
-        source="api:edit_activity",
+        source=source,
         metadata=metadata,
         db=db,
         schema_version=payload.SCHEMA_VERSION,
