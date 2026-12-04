@@ -963,8 +963,9 @@ def lock_for_recompute(
 ) -> bool:
     """Lock an activity and check it is still what a better source was matched against.
 
-    The row is locked until the transaction ends. It must still reference the file row the match saw, and none of its
-    sources may have caught up with the incoming one since: otherwise the caller attaches the source instead.
+    The row, and for a multisport activity its legs', is locked until the transaction ends. It must still reference
+    the file row the match saw, and neither it nor a leg may hold a source as good as the incoming one: otherwise the
+    caller attaches the source instead, so a group is recomputed whole or not at all and keeps adding up to its legs.
 
     Args:
         activity_id: The activity to recompute.
@@ -978,7 +979,12 @@ def lock_for_recompute(
     exists, file_id = activity_crud.lock_file_id(activity_id, db)
     if not exists or file_id != expected_file_id:
         return False
-    return incoming_precedence > activity_source_crud.best_precedence(activity_id, db)
+    leg_ids = activity_crud.get_leg_ids_by_parent([activity_id], db).get(activity_id, [])
+    for leg_id in leg_ids:
+        activity_crud.lock_file_id(leg_id, db)
+    return all(
+        incoming_precedence > activity_source_crud.best_precedence(held_id, db) for held_id in [activity_id, *leg_ids]
+    )
 
 
 def export_sources(activity_ids: Collection[uuid.UUID], db: Session) -> list[activity_contracts.SourceArchiveRecord]:

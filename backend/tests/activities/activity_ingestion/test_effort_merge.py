@@ -348,6 +348,28 @@ class TestAMultisportFile:
         assert _count(db) == rows_before
         assert _kinds(db, parent.id) == [("file", 2), ("garmin", 2)]
 
+    @pytest.mark.parametrize(("leg_precedence", "recomputed"), [(2, False), (1, True)])
+    def test_a_group_is_recomputed_only_while_no_leg_holds_a_source_as_good(
+        self, db, owner, tmp_path, storage, leg_precedence, recomputed
+    ):
+        [parent] = _import(db, owner.id, TRIATHLON, tmp_path, storage)
+        group = [parent.id, *activity_integration.get_leg_ids_by_parent([parent.id], db)[parent.id]]
+        db.execute(
+            update(activity_models.ActivitySource)
+            .where(activity_models.ActivitySource.activity_id.in_(group))
+            .values(precedence=1)
+        )
+        db.execute(
+            update(activity_models.ActivitySource)
+            .where(activity_models.ActivitySource.activity_id == group[1])
+            .values(precedence=leg_precedence)
+        )
+        db.commit()
+
+        may = activity_integration.lock_for_recompute(parent.id, _row(db, parent.id).file_id, 2, db)
+
+        assert may is recomputed
+
 
 def _triathlon_legs(db: Session, tmp_path: Path, storage) -> list[activity_models.Activity]:
     """The legs the triathlon file gives, imported for another user, in start order."""
