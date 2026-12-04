@@ -479,7 +479,7 @@ def handle_reprocess_requested(event: Event) -> None:
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
-    """Register the reprocess as a durable job subscriber on the background queue.
+    """Register the reprocess as a durable job subscriber on the enrichment queue, the one for work nobody waits on.
 
     Args:
         registry: The durable-subscriber registry to register on.
@@ -488,7 +488,7 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         migrations_events.ACTIVITY_REPROCESS_REQUESTED,
         REPROCESS_SUBSCRIBER_ID,
         handle_reprocess_requested,
-        queue=core_job_queues.BACKGROUND,
+        queue=core_job_queues.ENRICHMENT,
     )
 
 

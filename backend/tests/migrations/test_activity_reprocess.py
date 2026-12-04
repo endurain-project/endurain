@@ -784,7 +784,7 @@ class TestTheDurableHandler:
         with pytest.raises(type(outage)):
             reprocess_job.handle_reprocess_requested(_event())
 
-    def test_is_registered_on_the_background_queue_with_an_exempt_net(self):
+    def test_is_registered_on_the_enrichment_queue_with_an_exempt_net(self):
         registry = jobs_registry.JobHandlerRegistry()
 
         reprocess_job.register_durable_handlers(registry)
@@ -792,7 +792,7 @@ class TestTheDurableHandler:
         assert registry.subscribers_for(migrations_events.ACTIVITY_REPROCESS_REQUESTED) == (
             reprocess_job.REPROCESS_SUBSCRIBER_ID,
         )
-        assert registry.queue_for(reprocess_job.REPROCESS_SUBSCRIBER_ID) == core_job_queues.BACKGROUND
+        assert registry.queue_for(reprocess_job.REPROCESS_SUBSCRIBER_ID) == core_job_queues.ENRICHMENT
         [net] = reprocess_job.DURABLE_SUBSCRIBER_NETS
         assert (net.subscriber_id, net.backfill) == (reprocess_job.REPROCESS_SUBSCRIBER_ID, None)
         assert net.exempt_reason

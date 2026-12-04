@@ -41,15 +41,15 @@ _BACKGROUND_SUBSCRIBERS = {
     "users.profile_import_requested",
     "gears.deletion_requested",
     "users.deletion_requested",
-    "migrations.activity_reprocess",
 }
 
-#: Work derived from a stored activity that calls an outside provider at its pace, which nobody waits on.
+#: Work derived from stored activities, which nobody waits on.
 _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.generate",
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
     "activity_geocoding.reverse_geocode",
+    "migrations.activity_reprocess",
 }
 
 
