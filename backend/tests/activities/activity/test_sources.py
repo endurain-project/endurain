@@ -9,6 +9,7 @@ from sqlalchemy import exc as sa_exc
 from sqlalchemy import select
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
@@ -24,7 +25,7 @@ from tests._factories.activities import (
     make_parsed_activity,
     make_source,
 )
-from tests._factories.users import make_user
+from tests._factories.users import audit_rows_of, make_user
 
 _Visibility = activity_constants.ActivityVisibility
 _Run = activity_constants.ActivityType.RUN
@@ -424,3 +425,24 @@ class TestRegroupingLegs:
         ).activities
 
         assert again.id == parent.id
+
+
+class TestLeavingTheOwnerOnlyRule:
+    def test_a_file_joining_a_strava_only_activity_is_audited(self, db, owner):
+        activity = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, strava_activity_id=42)
+        source = activity_contracts.NewSource("file", None, _SHA, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        activity_integration.attach_source(activity.id, owner.id, source, db)
+        db.commit()
+
+        [row] = audit_rows_of(db, activity_audit_actions.OWNER_ONLY_END.id)
+        assert (row.target_id, row.target_owner_id) == (str(activity.id), str(owner.id))
+
+    def test_a_source_joining_an_activity_others_could_already_see_is_not_audited(self, db, owner):
+        activity = make_activity(db, owner.id, visibility=_Visibility.PUBLIC, garminconnect_activity_id=8)
+        source = activity_contracts.NewSource("file", None, _SHA, None, activity_constants.SOURCE_PRECEDENCE_API)
+
+        activity_integration.attach_source(activity.id, owner.id, source, db)
+        db.commit()
+
+        assert audit_rows_of(db, activity_audit_actions.OWNER_ONLY_END.id) == []

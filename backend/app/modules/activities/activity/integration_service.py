@@ -25,6 +25,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.ingestion_service as activity_ingestion_service
+import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
 import modules.activities.activity.source_crud as activity_source_crud
@@ -299,7 +300,7 @@ def attach_source(
     Returns:
         The activity as it reads now.
     """
-    return activity_crud.attach_source(activity_id, user_id, source, db)
+    return activity_privacy_service.attach_source(activity_id, user_id, source, db)
 
 
 def attach_if_same_effort(

@@ -2,7 +2,8 @@
 
 An edit, the reprocess walk that regroups legs stored on their own and an import that regroups them all change who
 can see an activity. The rules they share are here once: the strictest privacy of several activities, and the audit
-row a change of visibility stages. Nothing here commits or publishes.
+row a change of visibility stages. A source that ends an activity being its owner's
+alone is attached here, with its audit row. Nothing here commits or publishes.
 """
 
 import uuid
@@ -13,6 +14,7 @@ from sqlalchemy.orm import Session
 
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.schema as activity_schema
 
@@ -109,3 +111,36 @@ def adopt_legs(
     for before, after in adopted:
         stage_visibility_update(after.id, user_id, before, after, visibility_fields, db)
     return adopted
+
+
+def attach_source(
+    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+) -> activity_schema.ActivityRead:
+    """Stage a source on an activity, with the audit row when it ends the activity being its owner's alone.
+
+    An activity whose only sources are Strava's is visible to its owner only; another source ends that, and its own
+    visibility applies to others from then on.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owner.
+        source: The source to add.
+        db: Database session; the caller commits.
+
+    Returns:
+        The activity as it reads now.
+    """
+    was_owner_only = activity_crud.is_live_strava_activity(activity_id, db)
+    activity = activity_crud.attach_source(activity_id, user_id, source, db)
+    if was_owner_only and not activity_crud.is_live_strava_activity(activity_id, db):
+        jasil_audit.stage(
+            db,
+            activity_audit_actions.OWNER_ONLY_END,
+            target_type="activity",
+            target_id=str(activity_id),
+            target_owner_id=str(user_id),
+            details=activity_audit_actions.OwnerOnlyEndDetails(
+                visibility=None if activity.visibility is None else activity.visibility.stored
+            ),
+        )
+    return activity

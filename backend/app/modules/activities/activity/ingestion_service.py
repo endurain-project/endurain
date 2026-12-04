@@ -498,7 +498,7 @@ def _settle_effort(
             replaced_file_id=activity_crud.get_file_ids([candidate.id], db).get(candidate.id),
             best_precedence=best,
         )
-    attached = activity_crud.attach_source(candidate.id, existing.user_id, identity, db)
+    attached = activity_privacy_service.attach_source(candidate.id, existing.user_id, identity, db)
     return activity_contracts.IngestResult([attached], activity_contracts.IngestOutcome.ATTACHED, source=identity)
 
 
@@ -882,7 +882,7 @@ def _regroup_in_place(
             )
             better_legs.append(activity_contracts.BetterLeg(leg, result))
         else:
-            activity_crud.attach_source(activity.id, user_id, identity, db)
+            activity_privacy_service.attach_source(activity.id, user_id, identity, db)
     logger.debug(
         "Stored a multisport recording around activities of its legs stored on their own",
         extra=core_logger.context(activity_id=staged_parent.id, user_id=user_id, count=len(stored)),
@@ -920,7 +920,7 @@ def attach_if_same_effort(
     candidate = _find_same_effort(user_id, sport, start, end, db)
     if candidate is None:
         return False
-    activity_crud.attach_source(candidate.id, user_id, source, db)
+    activity_privacy_service.attach_source(candidate.id, user_id, source, db)
     return True
 
 
