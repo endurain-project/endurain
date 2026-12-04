@@ -1318,3 +1318,20 @@ def check_required_dirs() -> None:
                 f"Required directory is not a directory: {required_dir}", extra=core_logger.context(console=True)
             )
             raise OSError(f"Required directory is not a directory: {required_dir}") from err
+
+
+#: Shortest time budget of one durable pass of long work, in seconds.
+PASS_MIN_SECONDS = 30
+
+#: A durable pass of long work lasts at most this fraction of the job lease.
+PASS_LEASE_FRACTION = 3
+
+
+def durable_pass_seconds() -> float:
+    """Return the time budget of one pass of long work on a durable worker, which then continues the same job.
+
+    Returns:
+        A fraction of ``JOBS_LEASE_SECONDS``, never below ``PASS_MIN_SECONDS``, so a pass ends before its lease does
+        and is never mistaken for a dead worker.
+    """
+    return float(max(PASS_MIN_SECONDS, settings.JOBS_LEASE_SECONDS // PASS_LEASE_FRACTION))

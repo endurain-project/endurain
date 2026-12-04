@@ -706,7 +706,7 @@ def _event():
 def one_activity_per_pass(monkeypatch):
     """A durable pass budget of nothing, so a pass settles one activity."""
     monkeypatch.setattr(core_config.settings, "JOBS_LEASE_SECONDS", 0)
-    monkeypatch.setattr(core_job_queues, "PASS_MIN_SECONDS", 0)
+    monkeypatch.setattr(core_config, "PASS_MIN_SECONDS", 0)
 
 
 class TestTheDurableHandler:
@@ -810,7 +810,7 @@ class TestThePoolRun:
         pool.drain()
 
         assert len(pool.futures) == len(ids) + 1
-        assert budgets == [core_job_queues.durable_pass_seconds()] * len(pool.futures)
+        assert budgets == [core_config.durable_pass_seconds()] * len(pool.futures)
         with committed_sessions() as db:
             assert all(_reprocessed(db, activity_id) for activity_id in ids)
             assert _executed(db)

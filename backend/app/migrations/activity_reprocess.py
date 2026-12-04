@@ -364,7 +364,7 @@ def _run_pool_pass(
         Exception: Anything that is neither an outage nor a busy dependency, which the pool logs.
     """
     try:
-        remaining = run_pass(storage, state, lock, core_job_queues.durable_pass_seconds())
+        remaining = run_pass(storage, state, lock, core_config.durable_pass_seconds())
     except Exception as err:
         if not _is_outage(err):
             raise
@@ -449,7 +449,7 @@ def handle_reprocess_requested(event: Event) -> None:
     platform_event_versioning.parse_payload(migrations_events.ActivityReprocessRequestedPayload, event)
     platform = platform_runtime.get_active_platform()
     try:
-        remaining = run_pass(platform.storage, platform.state, platform.lock, core_job_queues.durable_pass_seconds())
+        remaining = run_pass(platform.storage, platform.state, platform.lock, core_config.durable_pass_seconds())
     except Exception as err:
         if not _is_busy(err):
             raise

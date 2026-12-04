@@ -11,6 +11,7 @@ from jasil.events import Event
 from jasil.jobs import ContinueJob
 from jasil.jobs.registry import JobHandlerRegistry
 
+import core.config as core_config
 import core.job_queues as core_job_queues
 import core.logger as core_logger
 import modules.users.users.deletion_job_service as users_deletion_job_service
@@ -40,7 +41,7 @@ def process_deletion_requested_for_event(event: Event) -> None:
         platform.mail,
         first_pass=event.attempt == 1 and event.continuation_count == 0,
         will_retry=not event.is_last_attempt,
-        time_budget=core_job_queues.durable_pass_seconds(),
+        time_budget=core_config.durable_pass_seconds(),
     )
     if activities_left:
         raise ContinueJob(reason="account deletion pass finished with activities left")
