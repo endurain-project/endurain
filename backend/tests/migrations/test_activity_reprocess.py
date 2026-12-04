@@ -169,6 +169,18 @@ class TestRunningABatch:
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _executed(db)
 
+    def test_the_summary_counts_the_whole_walk_not_only_its_last_pass(self, db, tmp_path, storage, state, caplog):
+        ids = _old_activities(db, tmp_path, storage)
+
+        with caplog.at_level("INFO"):
+            while reprocess_job.run_batch(storage, state, 0):
+                pass
+
+        [summary] = [r for r in caplog.records if r.getMessage() == "Activity reprocess finished"]
+        assert (summary.reprocessed + summary.skipped, summary.failed) == (len(ids), 0)
+        assert summary.reprocessed == len(ids)
+        assert list(state.iter_keys(reprocess_job._total_key(""))) == [], "the totals are cleared once reported"
+
     @pytest.mark.parametrize("trial", range(4))
     def test_a_multisport_group_is_recomputed_whichever_ids_its_legs_have(self, db, tmp_path, storage, trial):
         user = make_user(db)
@@ -417,7 +429,7 @@ def _busy_for(monkeypatch, activity_id: uuid.UUID, error: Exception, failures: i
 
 
 def _busy_counts(state) -> dict[str, bytes | None]:
-    return {key: state.get(key) for key in state.iter_keys("endurain:")}
+    return {key: state.get(key) for key in state.iter_keys("endurain:") if "activity_reprocess:retried" in key}
 
 
 #: Storage refusing or failing one activity's file, while every other file reads.

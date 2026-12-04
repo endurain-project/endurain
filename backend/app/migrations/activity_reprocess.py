@@ -82,6 +82,12 @@ _MAX_RETRIED_FAILURES = 5
 #: resumes a walk such a failure stopped.
 _RETRIED_COUNT_TTL_SECONDS = 24 * 3600
 
+#: What a walk counts across its passes, kept in the platform state until the pass that finishes it reports them.
+_TOTALS = ("reprocessed", "skipped", "converted", "failed")
+
+#: How long a walk's totals are kept after its latest pass: longer than any pause the hourly request resumes.
+_TOTALS_TTL_SECONDS = 30 * 24 * 3600
+
 # One pass at a time is all the lock allows. The pool holds the pass running and one queued after it: the next pass a
 # pass with work left queues before its own slot is freed, or a request made meanwhile. A request beyond that is
 # dropped, as the queued pass walks what it would have.
@@ -145,6 +151,62 @@ def _is_counted(err: Exception) -> bool:
         True for a busy dependency and for a storage error; False for a database out of reach.
     """
     return _is_busy(err) or isinstance(err, platform_providers.StorageBackendUnavailableError)
+
+
+def _counts_context(counts: dict[str, int]) -> dict[str, object]:
+    """Return the log context of a pass's or a walk's counts.
+
+    Args:
+        counts: The counts by name.
+
+    Returns:
+        The context, with the migration it belongs to.
+    """
+    return core_logger.context(counts, migration=MIGRATION_ID)
+
+
+def _total_key(name: str) -> str:
+    return core_attempt_state.key("migrations", "activity_reprocess:total", name)
+
+
+def _add_to_totals(counts: dict[str, int], state: platform_providers.StateProvider) -> dict[str, int] | None:
+    """Add one pass's counts to its walk's totals, which every pass and replica shares.
+
+    Args:
+        counts: What the pass counted, by name.
+        state: The platform state provider the totals are kept in.
+
+    Returns:
+        The walk's totals so far; ``None`` while the state is out of reach, when the pass's counts are not added.
+    """
+    try:
+        return {
+            name: state.incr(_total_key(name), amount=counts[name], ttl_seconds=_TOTALS_TTL_SECONDS) for name in _TOTALS
+        }
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.warning(
+            "Could not add a pass of the activity reprocess to its totals; the summary leaves the pass out",
+            exc_info=err,
+            extra=_counts_context(counts),
+        )
+        return None
+
+
+def _clear_totals(state: platform_providers.StateProvider) -> None:
+    """Drop a finished walk's totals, so a later walk counts from zero; while the state is out of reach they expire.
+
+    Args:
+        state: The platform state provider the totals are kept in.
+    """
+    try:
+        for name in _TOTALS:
+            state.delete(_total_key(name))
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.warning(
+            "Could not drop the totals of a finished activity reprocess; they expire",
+            exc_info=err,
+            extra=core_logger.context(migration=MIGRATION_ID),
+        )
 
 
 def _retried_count_key(activity_id: uuid.UUID) -> str:
@@ -293,35 +355,59 @@ def run_batch(
         Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
     """
     deadline = None if time_budget is None else time.monotonic() + time_budget
-    reprocessed = skipped = converted = failed = 0
+    counts = dict.fromkeys(_TOTALS, 0)
+    try:
+        finished = _walk(storage, state, deadline, counts)
+    finally:
+        # Counted however the pass ends, an outage included, so the summary covers every activity the walk settled.
+        totals = _add_to_totals(counts, state)
+    if not finished:
+        logger.debug("Activity reprocess pass ended with activities left", extra=_counts_context(counts))
+        return True
+    _mark_executed()
+    summary = totals if totals is not None else counts
+    logger.info("Activity reprocess finished", extra=_counts_context(summary))
+    if summary["failed"]:
+        logger.error(
+            "Activity reprocess finished with activities that kept data in the layout of an earlier release",
+            extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID),
+        )
+    _clear_totals(state)
+    return False
+
+
+def _walk(
+    storage: platform_providers.StorageProvider,
+    state: platform_providers.StateProvider,
+    deadline: float | None,
+    counts: dict[str, int],
+) -> bool:
+    """Settle the activities below the current analysis version one by one, counting what each pass does.
+
+    Args:
+        storage: The blob-storage provider the activities' files are retained in.
+        state: The platform state provider the retried failures of an activity are counted in.
+        deadline: The ``time.monotonic()`` after which to stop, or ``None`` to run to the end.
+        counts: The pass's counts by name; updated in place as each activity is settled.
+
+    Returns:
+        True when no activity is left; False when the deadline passed with activities left.
+
+    Raises:
+        Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
+    """
     while True:
         activity_ids = activity_ingestion_migration.list_activities_to_reprocess(_BATCH_SIZE)
         if not activity_ids:
-            _mark_executed()
-            logger.info(
-                "Activity reprocess finished",
-                extra=core_logger.context(
-                    reprocessed=reprocessed, skipped=skipped, converted=converted, failed=failed, migration=MIGRATION_ID
-                ),
-            )
-            if failed:
-                logger.error(
-                    "Activity reprocess finished with activities that kept data in the layout of an earlier release",
-                    extra=core_logger.context(failed=failed, migration=MIGRATION_ID),
-                )
-            return False
+            return True
         for activity_id in activity_ids:
             settled = _settle(activity_id, storage, state)
-            reprocessed += settled.reprocessed
-            skipped += not settled.reprocessed
-            converted += settled.converted
-            failed += settled.failed
+            counts["reprocessed"] += settled.reprocessed
+            counts["skipped"] += not settled.reprocessed
+            counts["converted"] += settled.converted
+            counts["failed"] += settled.failed
             if deadline is not None and time.monotonic() >= deadline:
-                logger.debug(
-                    "Activity reprocess pass ended with activities left",
-                    extra=core_logger.context(reprocessed=reprocessed, skipped=skipped),
-                )
-                return True
+                return False
 
 
 def run_pass(
