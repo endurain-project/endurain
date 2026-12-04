@@ -9,7 +9,6 @@ import modules.activities.activity.constants as activity_constants
 from tests._factories.activities import DEFAULT_START, make_sets
 
 _VISIBILITY = activity_constants.ActivityVisibility
-_EMPTY = {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
 
 
 def _url(activity_id: uuid.UUID | str) -> str:
@@ -41,7 +40,11 @@ class TestPublicList:
     ):
         activity = make_owned_activity(visibility, stage=_stage)
 
-        assert client.get(_url(activity.id)).json() == client.get(_url(uuid.uuid4())).json() == _EMPTY
+        refused = client.get(_url(activity.id))
+        missing = client.get(_url(uuid.uuid4()))
+
+        assert refused.status_code == missing.status_code == 404
+        assert (refused.json()["type"], refused.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
 
     def test_hide_workout_sets_steps_serves_nothing(self, client, make_owned_activity):
         activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage, hide_workout_sets_steps=True)
@@ -52,7 +55,7 @@ class TestPublicList:
         assert client.get(_url("not-a-uuid")).status_code == 422
 
 
-def test_with_public_links_off_a_public_activity_serves_no_sets(client, make_owned_activity):
+def test_with_public_links_off_a_public_activity_is_not_found(client, make_owned_activity):
     activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
 
-    assert client.get(_url(activity.id)).json() == _EMPTY
+    assert client.get(_url(activity.id)).status_code == 404

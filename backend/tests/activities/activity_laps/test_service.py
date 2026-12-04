@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_laps.service as laps_service
 from tests._factories.activities import DEFAULT_START, make_activity, make_laps
@@ -106,13 +107,12 @@ class TestAuthenticatedRead:
 
         assert (page.items, page.total) == ([], 0)
 
-    def test_a_stranger_gets_the_page_of_an_activity_that_does_not_exist(self, db, owner):
+    def test_a_stranger_gets_not_found_for_an_activity_that_does_not_exist(self, db, owner):
         stranger = make_user(db)
         activity = _shared(db, owner)
 
-        refused = laps_service.list_activity_laps(activity.id, stranger.id, db)
-
-        assert refused.model_dump() == {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
+        with pytest.raises(core_exceptions.NotFoundError):
+            laps_service.list_activity_laps(activity.id, stranger.id, db)
 
     def test_a_page_reports_the_total_of_every_lap_and_the_next_page(self, db, owner):
         activity = make_activity(db, owner.id)
@@ -146,29 +146,33 @@ class TestPublicRead:
         assert (lap.avg_power, lap.total_work, lap.avg_heart_rate) == (None, None, 150)
 
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
-    def test_an_activity_that_is_not_public_serves_no_laps(self, db, owner, visibility):
+    def test_an_activity_that_is_not_public_is_not_found(self, db, owner, visibility):
         activity = _shared(db, owner, visibility)
 
-        assert laps_service.list_public_activity_laps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            laps_service.list_public_activity_laps(activity.id, db)
 
-    def test_a_hidden_public_activity_serves_no_laps(self, db, owner):
+    def test_a_hidden_public_activity_is_not_found(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, is_hidden=True)
 
-        assert laps_service.list_public_activity_laps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            laps_service.list_public_activity_laps(activity.id, db)
 
     def test_hide_laps_serves_none(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_laps=True)
 
         assert laps_service.list_public_activity_laps(activity.id, db).total == 0
 
-    def test_turning_public_links_off_serves_no_laps(self, db, owner):
+    def test_turning_public_links_off_makes_the_activity_not_found(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC)
         edit_server_settings(db, public_shareable_links=False)
 
-        assert laps_service.list_public_activity_laps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            laps_service.list_public_activity_laps(activity.id, db)
 
-    def test_an_owner_who_is_no_longer_active_serves_no_laps(self, db):
+    def test_an_owner_who_is_no_longer_active_is_not_found(self, db):
         gone = make_user(db, active=False)
         activity = _shared(db, gone, _VISIBILITY.PUBLIC)
 
-        assert laps_service.list_public_activity_laps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            laps_service.list_public_activity_laps(activity.id, db)

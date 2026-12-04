@@ -2,6 +2,7 @@
 
 import pytest
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_workout_steps.crud as steps_crud
 import modules.activities.activity_workout_steps.service as steps_service
@@ -59,12 +60,11 @@ class TestAuthenticatedRead:
 
         assert steps_service.list_activity_workout_steps(activity.id, follower.id, db).total == 1
 
-    def test_a_stranger_gets_the_page_of_an_activity_that_does_not_exist(self, db, owner):
+    def test_a_stranger_gets_not_found_for_an_activity_that_does_not_exist(self, db, owner):
         activity = _shared(db, owner)
 
-        refused = steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db)
-
-        assert (refused.items, refused.total, refused.next) == ([], 0, None)
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db)
 
     def test_the_steps_a_viewer_sees_with_the_activity_are_the_first_page_unless_hidden(self, db, owner, follower):
         activity = _shared(db, owner, hide_workout_sets_steps=True)
@@ -87,12 +87,13 @@ class TestPublicRead:
         assert step.notes == "easy"
 
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
-    def test_an_activity_that_is_not_public_serves_no_steps(self, db, owner, visibility):
+    def test_an_activity_that_is_not_public_is_not_found(self, db, owner, visibility):
         activity = _shared(db, owner, visibility)
 
-        assert steps_service.list_public_activity_workout_steps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_public_activity_workout_steps(activity.id, db)
 
-    def test_a_hidden_activity_and_a_hidden_collection_serve_no_steps(self, db, owner):
+    def test_a_hidden_activity_is_not_found_and_a_hidden_collection_serves_no_steps(self, db, owner):
         hidden = _shared(db, owner, _VISIBILITY.PUBLIC, is_hidden=True)
         collapsed = _shared(
             db,
@@ -103,14 +104,16 @@ class TestPublicRead:
             end_time=DEFAULT_START.replace(day=12, hour=9),
         )
 
-        assert steps_service.list_public_activity_workout_steps(hidden.id, db).total == 0
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_public_activity_workout_steps(hidden.id, db)
         assert steps_service.list_public_activity_workout_steps(collapsed.id, db).total == 0
 
-    def test_turning_public_links_off_serves_no_steps(self, db, owner):
+    def test_turning_public_links_off_makes_the_activity_not_found(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC)
         edit_server_settings(db, public_shareable_links=False)
 
-        assert steps_service.list_public_activity_workout_steps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_public_activity_workout_steps(activity.id, db)
 
 
 class TestExerciseLabels:
@@ -185,4 +188,5 @@ class TestNameFollowsTheStepsPrivacy:
         activity = make_activity(db, owner.id, visibility=_VISIBILITY.PRIVATE)
         make_workout_steps(db, activity, [{"message_index": 0, "name": "Heavy day with Bob"}])
 
-        assert steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db)

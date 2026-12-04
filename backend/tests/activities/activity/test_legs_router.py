@@ -83,10 +83,8 @@ class TestOwner:
         assert response.json()["items"] == []
         assert response.json()["total"] == 0
 
-    def test_a_missing_activity_is_an_empty_page_and_a_malformed_id_is_refused(self, me):
-        missing = me.client.get(f"{_URL}/{_MISSING}/legs")
-
-        assert (missing.status_code, missing.json()["items"], missing.json()["total"]) == (200, [], 0)
+    def test_a_missing_activity_is_not_found_and_a_malformed_id_is_refused(self, me):
+        assert me.client.get(f"{_URL}/{_MISSING}/legs").status_code == 404
         assert me.client.get(f"{_URL}/not-a-uuid/legs").status_code == 422
 
     def test_the_route_needs_credentials(self, client, group):
@@ -131,11 +129,11 @@ class TestAnotherUser:
         arrange(lambda db: make_follow(db, other.id, owner.id, accepted=True))
         served = viewer.client.get(f"{_URL}/{parent.id}/legs")
 
-        assert (refused.status_code, refused.json()["items"], refused.json()["total"]) == (200, [], 0)
+        assert refused.status_code == 404
         assert _ids(served) == [str(leg.id) for leg in legs]
 
     @pytest.mark.parametrize("fields", [{"visibility": _Visibility.PRIVATE}, {"is_hidden": True}])
-    def test_a_private_or_hidden_group_is_an_empty_page_exactly_like_one_that_does_not_exist(
+    def test_a_private_or_hidden_group_is_not_found_exactly_like_one_that_does_not_exist(
         self, arrange, owner, viewer, fields
     ):
         parent, _ = arrange(
@@ -145,9 +143,8 @@ class TestAnotherUser:
         hidden = viewer.client.get(f"{_URL}/{parent.id}/legs")
         missing = viewer.client.get(f"{_URL}/{_MISSING}/legs")
 
-        assert (hidden.status_code, missing.status_code) == (200, 200)
-        assert hidden.json() == missing.json()
-        assert hidden.json()["total"] == 0
+        assert (hidden.status_code, missing.status_code) == (404, 404)
+        assert (hidden.json()["type"], hidden.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
 
 
 class TestPublic:
@@ -170,13 +167,13 @@ class TestPublic:
 
         response = client.get(f"{_PUBLIC_URL}/{parent.id}/legs")
 
-        assert (response.status_code, response.json()["items"], response.json()["total"]) == (200, [], 0)
+        assert response.status_code == 404
 
     @pytest.mark.parametrize(
         "fields",
         [{"visibility": _Visibility.FOLLOWERS}, {"visibility": _Visibility.PRIVATE}, {"is_hidden": True}],
     )
-    def test_a_group_that_is_not_public_is_an_empty_page_exactly_like_one_that_does_not_exist(
+    def test_a_group_that_is_not_public_is_not_found_exactly_like_one_that_does_not_exist(
         self, arrange, client, links_shared, owner, fields
     ):
         parent, _ = arrange(
@@ -186,9 +183,8 @@ class TestPublic:
         hidden = client.get(f"{_PUBLIC_URL}/{parent.id}/legs")
         missing = client.get(f"{_PUBLIC_URL}/{_MISSING}/legs")
 
-        assert (hidden.status_code, missing.status_code) == (200, 200)
-        assert hidden.json() == missing.json()
-        assert hidden.json()["total"] == 0
+        assert (hidden.status_code, missing.status_code) == (404, 404)
+        assert (hidden.json()["type"], hidden.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
 
     def test_a_public_activity_without_legs_is_an_empty_page(
         self, client, links_shared, owner, make_committed_activity

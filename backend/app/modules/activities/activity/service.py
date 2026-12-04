@@ -778,17 +778,15 @@ def list_legs(
         num_records: Page size.
 
     Returns:
-        The page envelope. An empty page when the activity does not exist or is not visible to the
-        caller, deliberately indistinguishable from one with no legs so the endpoint cannot be used
-        to probe which activities exist.
+        The page envelope, empty for an activity with no legs.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not visible to the caller, indistinguishable on
+            purpose so the endpoint cannot be used to probe which activities exist.
     """
     activity = activity_child_access_service.resolve_readable_parent(activity_id, requester_user_id, db)
     if activity is None:
-        logger.debug(
-            "Refused an activity child read; answering with an empty page",
-            extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id, child="legs"),
-        )
-        return activity_schema.ActivityPage.build([], 0, page_number, num_records)
+        raise core_exceptions.NotFoundError("Activity not found")
     return list_legs_for_activity(activity, requester_user_id, db, page_number=page_number, num_records=num_records)
 
 
@@ -808,15 +806,14 @@ def list_public_legs(
         num_records: Page size.
 
     Returns:
-        The page envelope, empty when the activity does not exist or is not publicly shareable.
+        The page envelope, empty for an activity with no legs.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     activity = activity_child_access_service.resolve_public_parent(activity_id, db)
     if activity is None:
-        logger.debug(
-            "Refused a public activity child read; answering with an empty page",
-            extra=core_logger.context(activity_id=activity_id, child="legs"),
-        )
-        return activity_schema.ActivityPage.build([], 0, page_number, num_records)
+        raise core_exceptions.NotFoundError("Activity not found")
     return list_legs_for_activity(activity, None, db, page_number=page_number, num_records=num_records)
 
 
