@@ -257,7 +257,7 @@ def delete_deleting_file(file_id: uuid.UUID, storage: platform_providers.Storage
         return
     storage.delete(_AREA, ref.storage_key)
     with core_database.SessionLocal() as db:
-        activity_file_storage_crud.delete_deleting([file_id], db)
+        activity_file_storage_crud.delete_files([file_id], db, state=_State.DELETING)
         db.commit()
     logger.debug("Deleted the activity source file", extra=core_logger.context(file_id=file_id))
 
@@ -391,7 +391,7 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
             else:
                 deleted.append(ref.file_id)
         with core_database.SessionLocal() as db:
-            activity_file_storage_crud.delete_deleting(deleted, db)
+            activity_file_storage_crud.delete_files(deleted, db, state=_State.DELETING)
             db.commit()
         removed += len(deleted)
         if len(page) < batch:

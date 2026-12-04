@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text, tuple_
 from sqlalchemy import update as sa_update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 import core.database as core_database
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
@@ -96,7 +97,7 @@ def mark_attached(file_id: uuid.UUID, db: Session) -> bool:
     Returns:
         ``True`` when the row was in one of those states, ``False`` when it is gone or being deleted.
     """
-    return _set_state(file_id, (_State.PENDING, _State.ATTACHED), _State.ATTACHED, db)
+    return _set_state([file_id], (_State.PENDING, _State.ATTACHED), _State.ATTACHED, db) == 1
 
 
 def mark_deleting(file_ids: Sequence[uuid.UUID], from_state: str, db: Session) -> int:
@@ -110,16 +111,7 @@ def mark_deleting(file_ids: Sequence[uuid.UUID], from_state: str, db: Session) -
     Returns:
         How many rows moved.
     """
-    if not file_ids:
-        return 0
-    matched = core_database.rowcount(
-        db,
-        sa_update(_Model)
-        .where(_Model.id.in_(file_ids), _Model.state == from_state)
-        .values(state=_State.DELETING, updated_at=func.now()),
-    )
-    db.flush()
-    return matched
+    return _set_state(file_ids, (from_state,), _State.DELETING, db)
 
 
 def mark_untaken_deleting(file_id: uuid.UUID, db: Session) -> bool:
@@ -137,36 +129,38 @@ def mark_untaken_deleting(file_id: uuid.UUID, db: Session) -> bool:
     Returns:
         Whether the row moved: ``False`` when it is gone, no longer ``pending``, or another upload holds it.
     """
-    matched = core_database.rowcount(
-        db,
-        sa_update(_Model)
-        .where(_Model.id == file_id, _Model.state == _State.PENDING, _Model.updated_at == _Model.created_at)
-        .values(state=_State.DELETING, updated_at=func.now()),
-    )
-    db.flush()
-    return matched == 1
+    return _set_state([file_id], (_State.PENDING,), _State.DELETING, db, _Model.updated_at == _Model.created_at) == 1
 
 
-def _set_state(file_id: uuid.UUID, from_states: tuple[str, ...], to_state: str, db: Session) -> bool:
-    """Stage the move of one row from any of ``from_states`` to ``to_state``.
+def _set_state(
+    file_ids: Sequence[uuid.UUID],
+    from_states: tuple[str, ...],
+    to_state: str,
+    db: Session,
+    *conditions: ColumnElement[bool],
+) -> int:
+    """Stage the move of rows from any of ``from_states`` to ``to_state``.
 
     Args:
-        file_id: The file row.
+        file_ids: The file rows.
         from_states: The states a row may move from.
         to_state: The state it moves to.
         db: Database session.
+        conditions: Further conditions a row must meet to move.
 
     Returns:
-        Whether the row moved.
+        How many rows moved.
     """
+    if not file_ids:
+        return 0
     matched = core_database.rowcount(
         db,
         sa_update(_Model)
-        .where(_Model.id == file_id, _Model.state.in_(from_states))
+        .where(_Model.id.in_(file_ids), _Model.state.in_(from_states), *conditions)
         .values(state=to_state, updated_at=func.now()),
     )
     db.flush()
-    return matched == 1
+    return matched
 
 
 def lock_attached(file_ids: Sequence[uuid.UUID], db: Session) -> list[uuid.UUID]:
@@ -224,19 +218,6 @@ def get_refs(
         return {}
     rows = db.scalars(select(_Model).where(_Model.id.in_(file_ids))).all()
     return {row.id: activity_file_storage_serializers.to_ref(row) for row in rows}
-
-
-def delete_deleting(file_ids: Sequence[uuid.UUID], db: Session) -> None:
-    """Stage the removal of rows that are still being deleted.
-
-    Args:
-        file_ids: The file rows.
-        db: Database session.
-    """
-    if not file_ids:
-        return
-    db.execute(sa_delete(_Model).where(_Model.id.in_(file_ids), _Model.state == _State.DELETING))
-    db.flush()
 
 
 def claim_stale_pending(before: datetime, limit: int, db: Session) -> int:
@@ -325,14 +306,18 @@ def list_user_files(
     return [activity_file_storage_serializers.to_ref(row) for row in rows]
 
 
-def delete_files(file_ids: Sequence[uuid.UUID], db: Session) -> None:
-    """Stage the removal of rows in any state.
+def delete_files(file_ids: Sequence[uuid.UUID], db: Session, *, state: str | None = None) -> None:
+    """Stage the removal of rows, in any state or only in ``state``.
 
     Args:
         file_ids: The file rows.
         db: Database session.
+        state: When given, only rows in this state are removed.
     """
     if not file_ids:
         return
-    db.execute(sa_delete(_Model).where(_Model.id.in_(file_ids)))
+    stmt = sa_delete(_Model).where(_Model.id.in_(file_ids))
+    if state is not None:
+        stmt = stmt.where(_Model.state == state)
+    db.execute(stmt)
     db.flush()
