@@ -5,7 +5,7 @@ import type { ActivitySummary, ActivityType } from '../types'
  *
  * @property leg - The leg.
  * @property labelKey - i18n key of the leg's sport label.
- * @property number - The leg's place among the transitions when there are several, else `null`.
+ * @property number - The leg's place among the legs of its sport when the sport repeats, else `null`.
  */
 export interface LegLabel {
   leg: ActivitySummary
@@ -13,12 +13,9 @@ export interface LegLabel {
   number: number | null
 }
 
-/** The activity type of a transition leg. */
-const TRANSITION_TYPE: ActivityType = 'transition'
-
 /**
- * Names each leg for its sport, numbering the transitions (first, second, ...) in leg order when
- * there are several, so "Transition 1" and "Transition 2" tell them apart.
+ * Names each leg for its sport, numbering in leg order the legs of a sport that repeats, so
+ * "Run 1" and "Run 2" of a duathlon, or "Transition 1" and "Transition 2", tell them apart.
  *
  * @param legs - The legs, in leg order.
  * @param labelKeyOf - Resolves the i18n label key of an activity type.
@@ -28,11 +25,15 @@ export function labelLegs(
   legs: readonly ActivitySummary[],
   labelKeyOf: (type: ActivityType) => string,
 ): LegLabel[] {
-  const transitions = legs.filter((leg) => leg.activityType === TRANSITION_TYPE).length
-  let seen = 0
+  const totals = new Map<ActivityType, number>()
+  for (const leg of legs) {
+    totals.set(leg.activityType, (totals.get(leg.activityType) ?? 0) + 1)
+  }
+  const seen = new Map<ActivityType, number>()
   return legs.map((leg) => {
-    const isNumbered = transitions > 1 && leg.activityType === TRANSITION_TYPE
-    seen += isNumbered ? 1 : 0
-    return { leg, labelKey: labelKeyOf(leg.activityType), number: isNumbered ? seen : null }
+    const place = (seen.get(leg.activityType) ?? 0) + 1
+    seen.set(leg.activityType, place)
+    const isNumbered = (totals.get(leg.activityType) ?? 0) > 1
+    return { leg, labelKey: labelKeyOf(leg.activityType), number: isNumbered ? place : null }
   })
 }

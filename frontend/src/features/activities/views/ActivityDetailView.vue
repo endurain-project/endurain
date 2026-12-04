@@ -105,7 +105,8 @@ const parentId = computed(() => activity.value?.parentActivityId ?? null)
 const { data: parentActivity } = useActivityQuery(parentId)
 const multisportId = computed(() => (isMultisport.value ? activityId.value : parentId.value))
 const hasLegsContext = computed(
-  () => isMultisport.value || (parentId.value !== null && parentActivity.value !== undefined),
+  // The parent reads as `null` when this viewer cannot read it; its legs are then not read either.
+  () => isMultisport.value || (parentId.value !== null && !!parentActivity.value),
 )
 const legsQuery = useActivityLegsQuery(multisportId, hasLegsContext)
 const legs = computed(() => legsQuery.data.value ?? [])

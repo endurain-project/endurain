@@ -6,7 +6,7 @@ import { defineComponent, h, ref } from 'vue'
 
 import type { ActivityType } from '@/features/activities/types'
 
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwitcher.vue'
@@ -205,6 +205,20 @@ describe('labelLegs', () => {
 
   it('numbers the transitions in leg order when there are several', () => {
     expect(labelLegs(legs, keyOf).map((entry) => entry.number)).toEqual([null, 1, null, 2, null])
+  })
+
+  it('numbers any sport that repeats, so two runs of a duathlon are told apart', () => {
+    const [run, transition, bike, transition2, run2] = [
+      makeActivitySummary({ id: activityUuid(11), activityType: 'run' }),
+      makeActivitySummary({ id: activityUuid(12), activityType: 'transition' }),
+      makeActivitySummary({ id: activityUuid(13), activityType: 'ride' }),
+      makeActivitySummary({ id: activityUuid(14), activityType: 'transition' }),
+      makeActivitySummary({ id: activityUuid(15), activityType: 'run' }),
+    ]
+
+    const labels = labelLegs([run!, transition!, bike!, transition2!, run2!], keyOf)
+
+    expect(labels.map((entry) => entry.number)).toEqual([1, 1, null, 2, 2])
   })
 
   it('leaves a single transition unnumbered', () => {
@@ -568,6 +582,19 @@ describe('ActivityDetailView on a leg', () => {
       undefined,
     ])
     expect(requestedPaths()).toContain(`/activities/${BIKE_ID}/streams`)
+  })
+
+  it('reads no legs when the viewer cannot read the multisport activity', async () => {
+    const answer = vi.mocked(apiFetch).getMockImplementation()!
+    vi.mocked(apiFetch).mockImplementation(((path: string, options?: unknown) =>
+      String(path).split('?')[0] === `/activities/${PARENT_ID}/detail`
+        ? Promise.reject(new HttpError(404, 'Not Found', null, 'urn:endurain:error:not-found'))
+        : answer(path, options as never)) as never)
+
+    const wrapper = await mountView(BIKE_ID)
+
+    expect(requestedPaths()).not.toContain(`/activities/${PARENT_ID}/legs`)
+    expect(wrapper.findAll('nav a')).toHaveLength(0)
   })
 
   it('links back to the multisport activity', async () => {
