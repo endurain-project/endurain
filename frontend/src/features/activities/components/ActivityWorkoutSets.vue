@@ -129,7 +129,10 @@ const showSetWeight = computed(() => setRows.value.some((row) => row.weight !== 
               </td>
               <td v-if="showStepReps" class="py-2 pe-3 text-foreground">{{ row.reps ?? '--' }}</td>
               <td v-if="showStepExercise" class="py-2 pe-3 text-foreground">
-                {{ row.exercise ?? t('activities.workout.exerciseNeutral') }}
+                {{
+                  row.exercise ??
+                  (row.intensity === 'rest' ? '--' : t('activities.workout.exerciseNeutral'))
+                }}
               </td>
               <td v-if="showStepStroke" class="py-2 pe-3 capitalize text-muted-foreground">
                 {{ row.stroke ?? '--' }}

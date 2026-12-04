@@ -1,3 +1,4 @@
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
@@ -7,6 +8,8 @@ import type {
   ActivityWorkoutStepDto,
 } from '@/features/activities/types'
 
+import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import i18n from '@/i18n'
 import { apiFetch } from '@/services/http'
 import {
   fetchActivitySets,
@@ -274,5 +277,24 @@ describe('workout fetchers', () => {
       },
     )
     expect(sets).toEqual([])
+  })
+})
+
+describe('ActivityWorkoutSets', () => {
+  it('names no exercise for a rest step', () => {
+    const wrapper = mount(ActivityWorkoutSets, {
+      props: {
+        workoutSteps: [
+          makeStep({ messageIndex: 0, name: 'Squat' }),
+          makeStep({ messageIndex: 1, intensity: 'rest' }),
+        ],
+        workoutSets: [],
+      },
+      global: { plugins: [i18n] },
+    })
+
+    const rest = wrapper.findAll('tbody tr')[1]!
+    expect(rest.text()).toContain('--')
+    expect(rest.text()).not.toContain('Exercise')
   })
 })
