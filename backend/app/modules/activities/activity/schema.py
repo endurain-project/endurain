@@ -330,13 +330,13 @@ class ActivitySourceRead(BaseModel):
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
-    kind: Literal["file", "garmin", "strava", "unknown"] = Field(
+    kind: activity_constants.SourceKind = Field(
         description="What the source is: an imported file, a Garmin or Strava activity, or unknown"
     )
     external_id: str | None = Field(
         default=None, description="The provider's activity id, for a Garmin or Strava source"
     )
-    channel: Literal["upload", "bulk_import", "strava_sync", "garmin_sync"] | None = Field(
+    channel: activity_constants.SourceChannel | None = Field(
         default=None, description="How the source reached the activity; null when it is not known"
     )
     received_at: datetime = Field(description="When the source reached the activity, a timezone-aware UTC instant")

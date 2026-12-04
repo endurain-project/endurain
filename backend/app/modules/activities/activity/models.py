@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base
 from core.sync import TombstoneMixin, UpdatedAtMixin
+from modules.activities.activity import constants as activity_constants
 
 
 class Activity(UpdatedAtMixin, Base):
@@ -436,12 +437,12 @@ class Activity(UpdatedAtMixin, Base):
     @property
     def strava_activity_id(self) -> int | None:
         """The Strava activity id of the activity's best Strava source, or ``None``."""
-        return self._provider_id("strava")
+        return self._provider_id(activity_constants.SOURCE_KIND_STRAVA)
 
     @property
     def garminconnect_activity_id(self) -> int | None:
         """The Garmin Connect activity id of the activity's best Garmin source, or ``None``."""
-        return self._provider_id("garmin")
+        return self._provider_id(activity_constants.SOURCE_KIND_GARMIN)
 
     location_next_lookup_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
@@ -541,14 +542,12 @@ class ActivitySource(Base):
             postgresql_where=text("kind = 'unknown'"),
         ),
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
-        CheckConstraint("kind IN ('file', 'garmin', 'strava', 'unknown')", name="ck_activity_sources_kind"),
+        CheckConstraint(f"kind IN {activity_constants.SOURCE_KINDS}", name="ck_activity_sources_kind"),
         CheckConstraint(
             "num_nonnulls(external_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
             name="ck_activity_sources_one_identity",
         ),
-        CheckConstraint(
-            "channel IN ('upload', 'bulk_import', 'strava_sync', 'garmin_sync')", name="ck_activity_sources_channel"
-        ),
+        CheckConstraint(f"channel IN {activity_constants.SOURCE_CHANNELS}", name="ck_activity_sources_channel"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

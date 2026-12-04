@@ -478,7 +478,6 @@ def parse_activity(
         with core_database.SessionLocal() as db:
             gear = gears_integration.get_gear_by_strava_id(detailed_activity.gear_id, user_id, db)
 
-        # set the gear id for the activity
         if gear is not None:
             gear_id = gear.id
 
@@ -659,8 +658,8 @@ def save_activity_streams_laps(
         ),
     )
 
-    # Persist + publish ``activity.created`` via the canonical seam. The seam marks
-    # duplicate start times hidden and forwards that to the notification subscriber.
+    # The canonical seam stores the activity and publishes ``activity.created``, or merges the recording into the
+    # activity of the same effort.
     stored = activity_integration.store_parsed_activity(parsed, db)
     db.commit()
     logger.debug(

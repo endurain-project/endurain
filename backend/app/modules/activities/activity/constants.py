@@ -6,6 +6,7 @@ the ingestion/parsing machinery.
 """
 
 from enum import StrEnum
+from typing import Literal, get_args
 
 from core.stored_enum import StoredStrEnum
 
@@ -104,7 +105,9 @@ SOURCE_KIND_FILE = "file"
 SOURCE_KIND_GARMIN = "garmin"
 SOURCE_KIND_STRAVA = "strava"
 SOURCE_KIND_UNKNOWN = "unknown"
-SOURCE_KINDS = (SOURCE_KIND_FILE, SOURCE_KIND_GARMIN, SOURCE_KIND_STRAVA, SOURCE_KIND_UNKNOWN)
+#: Every kind, as a schema field accepts it.
+SourceKind = Literal["file", "garmin", "strava", "unknown"]
+SOURCE_KINDS: tuple[str, ...] = get_args(SourceKind)
 
 #: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava sync
 #: or a Garmin Connect sync. A channel says how the source arrived; the kind above says what identifies it, and a
@@ -114,12 +117,9 @@ SOURCE_CHANNEL_UPLOAD = "upload"
 SOURCE_CHANNEL_BULK_IMPORT = "bulk_import"
 SOURCE_CHANNEL_STRAVA_SYNC = "strava_sync"
 SOURCE_CHANNEL_GARMIN_SYNC = "garmin_sync"
-SOURCE_CHANNELS = (
-    SOURCE_CHANNEL_UPLOAD,
-    SOURCE_CHANNEL_BULK_IMPORT,
-    SOURCE_CHANNEL_STRAVA_SYNC,
-    SOURCE_CHANNEL_GARMIN_SYNC,
-)
+#: Every channel, as a schema field accepts it.
+SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync"]
+SOURCE_CHANNELS: tuple[str, ...] = get_args(SourceChannel)
 
 #: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
 #: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown

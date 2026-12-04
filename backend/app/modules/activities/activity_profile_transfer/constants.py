@@ -1,5 +1,7 @@
 """Domain constants for the activities' section of a profile archive."""
 
+import modules.activities.activity.constants as activity_constants
+
 #: Name of the activities section, also the key of the ids it would publish.
 PROFILE_ARCHIVE_KEY = "activities"
 
@@ -24,8 +26,12 @@ SOURCES_COMPONENT_KEY = "sources"
 
 #: The source an archived provider id stands for, with the archived field it is read from and the source's precedence.
 PROVIDER_ID_SOURCES = (
-    ("strava", "strava_activity_id", 0),
-    ("garmin", "garminconnect_activity_id", 2),
+    (activity_constants.SOURCE_KIND_STRAVA, "strava_activity_id", activity_constants.SOURCE_PRECEDENCE_API),
+    (
+        activity_constants.SOURCE_KIND_GARMIN,
+        "garminconnect_activity_id",
+        activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE,
+    ),
 )
 
 #: The field of an archived activity, written before sources existed, whose ``strava_activity_id`` names the Strava

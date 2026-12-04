@@ -21,7 +21,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal, NamedTuple
+from typing import NamedTuple
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -383,12 +383,12 @@ class SourceArchiveRecord(BaseModel):
     """
 
     activity_id: uuid.UUID
-    kind: Literal["file", "garmin", "strava", "unknown"]
+    kind: activity_constants.SourceKind
     external_id: str | None = Field(default=None, pattern=r"^(0|[1-9][0-9]{0,18})$")
     file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     session_start: datetime | None = None
     precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)
-    channel: Literal["upload", "bulk_import", "strava_sync", "garmin_sync"] | None = None
+    channel: activity_constants.SourceChannel | None = None
 
     @field_validator("external_id", mode="before")
     @classmethod
