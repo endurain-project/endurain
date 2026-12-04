@@ -1179,14 +1179,14 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
     *or* owned by someone else), so there is no caller-side precondition to
     forget.
 
+    A multisport activity takes its legs with it, and each leg gets its own ``activity.deleted`` in the same
+    transaction.
+
     Args:
         activity_id: The activity to delete.
         user_id: The authenticated owner.
         db: Database session.
         if_match: The ``If-Match`` precondition.
-
-    A multisport activity takes its legs with it, and each leg gets its own ``activity.deleted`` in the same
-    transaction.
 
     Raises:
         NotFoundError: When the activity is missing or not owned by ``user_id``.
