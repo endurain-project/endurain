@@ -17,7 +17,6 @@ import uuid
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
-import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -27,8 +26,6 @@ import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.users.users.integration_service as users_integration
-
-logger = core_logger.get_logger(__name__)
 
 #: The parent ``hide_*`` flags that each withhold a served channel from a non-owner; any one set withholds it. A channel
 #: no flag covers has none. A channel missing here is withheld, so a new channel stays owner-only until it is given a
