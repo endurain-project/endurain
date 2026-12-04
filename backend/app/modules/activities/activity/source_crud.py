@@ -215,14 +215,18 @@ def delete_strava_sources_for_user(user_id: uuid.UUID, db: Session) -> int:
     Returns:
         The number of rows deleted.
     """
-    deleted = core_database.rowcount(
-        db,
-        sa_delete(activity_models.ActivitySource).where(
-            activity_models.ActivitySource.user_id == user_id,
-            activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_STRAVA,
-            activity_models.ActivitySource.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT),
-        ),
+    unlinked = (
+        activity_models.ActivitySource.user_id == user_id,
+        activity_models.ActivitySource.kind == activity_constants.SOURCE_KIND_STRAVA,
+        activity_models.ActivitySource.channel.is_distinct_from(activity_constants.SOURCE_CHANNEL_BULK_IMPORT),
     )
+    # A client reads the sources and does not edit them, so ``updated_at`` moves and ``version`` does not.
+    db.execute(
+        sa_update(activity_models.Activity)
+        .where(activity_models.Activity.id.in_(select(activity_models.ActivitySource.activity_id).where(*unlinked)))
+        .values(updated_at=func.now())
+    )
+    deleted = core_database.rowcount(db, sa_delete(activity_models.ActivitySource).where(*unlinked))
     db.flush()
     return deleted
 

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import exc as sa_exc
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.audit_actions as activity_audit_actions
@@ -446,3 +446,25 @@ class TestLeavingTheOwnerOnlyRule:
         db.commit()
 
         assert audit_rows_of(db, activity_audit_actions.OWNER_ONLY_END.id) == []
+
+
+class TestWhatUnlinkingStravaChanges:
+    def test_an_activity_that_loses_its_strava_source_is_marked_as_changed(self, db, owner):
+        kept = make_activity(db, owner.id, garminconnect_activity_id=8)
+        make_source(db, kept, kind="strava", external_id="42", precedence=0)
+        other = make_activity_at(db, owner.id, _LATER, garminconnect_activity_id=9)
+        before = DEFAULT_START - timedelta(days=1)
+        db.execute(update(activity_models.Activity).values(updated_at=before))
+        db.commit()
+
+        activity_source_crud.delete_strava_sources_for_user(owner.id, db)
+        db.commit()
+
+        assert _updated_at(db, kept.id) > before
+        assert _updated_at(db, other.id) == before
+
+
+def _updated_at(db, activity_id: uuid.UUID) -> datetime:
+    return db.scalars(
+        select(activity_models.Activity.updated_at).where(activity_models.Activity.id == activity_id)
+    ).one()
