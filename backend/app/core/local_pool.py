@@ -48,7 +48,7 @@ class BoundedPool:
         self._max_pending = max_pending
         self._pending = 0
         self._executor: ThreadPoolExecutor | None = None
-        # Re-entrant (an RLock): submit_if_running takes a slot while it holds the condition.
+        # Re-entrant (an RLock): submit_if_running takes a slot and hands the job over while it holds the condition.
         self._changed = threading.Condition()
 
     def has_capacity(self) -> bool:
@@ -112,7 +112,8 @@ class BoundedPool:
         """Run a job on the pool's running threads, without starting them again after :meth:`shutdown`.
 
         For a job that queues its own continuation: once the pool is shut down the chain ends, instead of starting
-        threads the interpreter would wait for at exit.
+        threads the interpreter would wait for at exit. The job is handed over under the pool's lock, so a
+        :meth:`shutdown` that starts meanwhile waits for it and then drops or ends the job like any other it holds.
 
         Args:
             run: The job body.
@@ -128,8 +129,7 @@ class BoundedPool:
         with self._changed:
             if self._executor is None:
                 return None
-            executor = self._take_slot(0)
-        return self._hand_over(executor, run, *args, **kwargs)
+            return self._hand_over(self._take_slot(0), run, *args, **kwargs)
 
     def _take_slot(self, wait_seconds: float) -> ThreadPoolExecutor:
         """Take a slot for a job, starting the threads when none run.
