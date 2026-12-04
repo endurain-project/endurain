@@ -129,10 +129,10 @@ def test_nesting_past_the_depth_limit_is_refused(monkeypatch):
         limits.check_depth(4)
 
 
-_MONTH = 31 * 24 * 3600
+_LONGEST = 24 * 24 * 3600
 
 
-@pytest.mark.parametrize("value", [float("nan"), float("inf"), -1, _MONTH + 1, 1e300, True, "60", (60,)])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -1, _LONGEST + 1, 1e300, True, "60", (60,)])
 def test_a_time_that_is_not_a_plausible_number_is_none(value):
     summary = recording.DeviceSummary(total_elapsed_time=value, total_timer_time=value)
     lap = recording.Lap(start_time=_T0, total_elapsed_time=value, total_timer_time=value)
@@ -148,15 +148,16 @@ def test_a_time_that_is_not_a_plausible_number_is_none(value):
 @pytest.mark.parametrize(
     ("field", "kept", "dropped"),
     [
-        ("total_elapsed_time", (0, _MONTH), (-0.1, _MONTH + 1)),
-        ("distance", (0.0, _MONTH * 50.0), (-1.0, _MONTH * 50.0 + 1)),
+        ("total_elapsed_time", (0, _LONGEST), (-0.1, _LONGEST + 1)),
+        ("distance", (0.0, _LONGEST * 50.0), (-1.0, _LONGEST * 50.0 + 1)),
         ("calories", (0, 2**31 - 1), (-1, 2**31)),
         ("avg_heart_rate", (1, 255), (0, 256)),
         ("max_cadence", (0, 254), (-1, 255)),
         ("avg_fractional_cadence", (0.0, 1.0), (-0.1, 1.1)),
-        ("normalized_power", (0, 65_535), (-1, 65_536)),
+        ("normalized_power", (0, 3_000), (-1, 3_001)),
+        ("max_power", (0, 3_000), (-1, 3_001)),
         ("max_speed", (0.0, 50.0), (-0.1, 50.1)),
-        ("total_ascent", (0, _MONTH * 50), (-1, _MONTH * 50 + 1)),
+        ("total_ascent", (0, _LONGEST * 50), (-1, _LONGEST * 50 + 1)),
         ("total_cycles", (0, 2**31 - 1), (-1, 2**31)),
         ("workout_rpe", (10, 100), (-1, 101)),
         ("start_lat", (-90.0, 90.0), (-90.1, 90.1)),

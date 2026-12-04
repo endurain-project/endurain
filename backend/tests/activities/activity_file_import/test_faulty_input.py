@@ -82,6 +82,24 @@ class TestZeroDeviceSpeed:
         assert payload["activity"].distance == pytest.approx(300, abs=3)
         assert payload["activity"].max_speed == pytest.approx(3, abs=0.1)
 
+    def test_a_device_summary_speed_of_zero_is_missing_and_computed_from_the_samples(self):
+        rows = [{"time": _at(i), "lat": 41.0 + i * 3 / 111_195, "lon": 10.0} for i in range(101)]
+        summary = recording.DeviceSummary(avg_speed=0.0, max_speed=0.0)
+
+        (payload,) = assemble_recording(make_recording(session(rows, summary=summary), fmt="fit"))
+
+        assert payload["activity"].average_speed == pytest.approx(3, abs=0.1)
+        assert payload["activity"].max_speed == pytest.approx(3, abs=0.1)
+
+    def test_a_device_timer_of_zero_is_missing_and_computed_from_the_samples(self):
+        rows = [{"time": _at(i), "lat": 41.0 + i * 3 / 111_195, "lon": 10.0} for i in range(101)]
+        summary = recording.DeviceSummary(total_timer_time=0.0, total_elapsed_time=0.0)
+
+        (payload,) = assemble_recording(make_recording(session(rows, summary=summary), fmt="fit"))
+
+        assert payload["activity"].total_timer_time == pytest.approx(100, abs=1)
+        assert payload["activity"].pace == pytest.approx(1 / 3, abs=0.01)
+
 
 class TestSparseStandingStill:
     def test_jitter_at_a_stop_sampled_every_30_seconds_is_not_moving(self):

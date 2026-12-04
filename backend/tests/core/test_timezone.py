@@ -123,3 +123,13 @@ class TestKnownTimezones:
         ordered = core_timezone.known_names_sorted()
         assert list(ordered) == sorted(core_timezone.known_names())
         assert core_timezone.known_names_sorted() is ordered
+
+
+class TestTimezoneFinderCache:
+    """The TimezoneFinder is built once and reused (perf on the ingestion path)."""
+
+    def test_returns_same_cached_instance(self):
+        assert core_timezone._timezone_finder() is core_timezone._timezone_finder()
+
+    def test_a_land_coordinate_resolves_to_its_zone(self):
+        assert core_timezone.from_lat_lon(38.7, -9.1, "UTC") == "Europe/Lisbon"

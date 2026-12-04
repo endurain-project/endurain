@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 import modules.activities.activity_file_import.assembly as assembly
-import modules.activities.activity_file_import.parser_utils as parser_utils
+import modules.activities.computation as activities_computation
 from tests.activities.activity_file_import import assembled
 from tests.activities.activity_file_import.assembled import assemble_tcx
 
@@ -469,12 +469,10 @@ class TestElevation:
         payload = self._assemble(tmp_path, [100.0 + i for i in range(31)])
 
         activity = payload["activity"]
-        raw = [
-            {"time": (_T0 + timedelta(seconds=10 * i)).strftime("%Y-%m-%dT%H:%M:%S"), "ele": 100.0 + i}
-            for i in range(31)
-        ]
-        steps = parser_utils.elevation_step_waypoints(raw)
-        expected_gain = sum(wp["gain"] for wp in steps)
+        smoothed = activities_computation.smooth_elevation(
+            [10.0 * i for i in range(31)], [100.0 + i for i in range(31)]
+        )
+        expected_gain = sum(activities_computation.elevation_steps(smoothed)[0])
         assert activity.elevation_gain == round(expected_gain) > 0
         assert activity.elevation_loss == 0
 
@@ -538,11 +536,10 @@ class TestLaps:
         payload = self._two_laps(tmp_path, lambda i: 100.0 + 10 * i)
 
         laps = payload["laps"]
-        raw = [
-            {"time": (_T0 + timedelta(seconds=10 * i)).strftime("%Y-%m-%dT%H:%M:%S"), "ele": 100.0 + 10 * i}
-            for i in range(31)
-        ]
-        activity_gain = sum(wp["gain"] for wp in parser_utils.elevation_step_waypoints(raw))
+        smoothed = activities_computation.smooth_elevation(
+            [10.0 * i for i in range(31)], [100.0 + 10 * i for i in range(31)]
+        )
+        activity_gain = sum(activities_computation.elevation_steps(smoothed)[0])
         assert abs(laps[0]["total_ascent"] + laps[1]["total_ascent"] - activity_gain) <= 1
 
     def test_flat_altitude_stores_zero(self, tmp_path: Path) -> None:

@@ -448,6 +448,74 @@ class TestGetValueFromFrame:
         assert fit_decoder.get_value_from_frame(_RaisingFrame(), "missing", "d") == "d"
 
 
+class TestWorkoutStepsPerSession:
+    """A workout step belongs to the session whose laps the device recorded it in."""
+
+    @staticmethod
+    def _decode_two_sessions(tmp_path, lap_steps):
+        second = _T0 + timedelta(minutes=10)
+        steps = [
+            fit_files.raw_message(27, [(254, _UINT16, index)], local_type=1, with_definition=index == 0)
+            for index in range(3)
+        ]
+        laps = [
+            fit_files.raw_message(
+                _LAP,
+                [
+                    (253, _UINT32, _fit_second(start) + 60),
+                    (2, _UINT32, _fit_second(start)),
+                    (7, _UINT32, 60_000),
+                    (71, _UINT16, step),
+                ],
+                local_type=2,
+                with_definition=i == 0,
+            )
+            for i, (start, step) in enumerate(zip((_T0, second), lap_steps, strict=True))
+        ]
+        sessions = [
+            fit_files.message("session", 3, timestamp=start, start_time=start, total_elapsed_time=60, sport=1)
+            for start in (_T0, second)
+        ]
+        return _decode(tmp_path, fit_files.fit_file(*steps, *laps, *sessions)).sessions
+
+    def test_each_session_gets_the_steps_its_laps_reference(self, tmp_path):
+        first, second = self._decode_two_sessions(tmp_path, (0, 1))
+
+        assert [step.message_index for step in first.workout_steps] == [0, 2]
+        assert [step.message_index for step in second.workout_steps] == [1]
+
+    def test_a_step_no_lap_references_stays_with_the_first_session(self, tmp_path):
+        first, second = self._decode_two_sessions(tmp_path, (0, 0))
+
+        assert [step.message_index for step in first.workout_steps] == [0, 1, 2]
+        assert second.workout_steps == ()
+
+
+class TestRecordPosition:
+    """A record keeps its position only when both coordinates are a place on Earth."""
+
+    @staticmethod
+    def _position(tmp_path, *fields):
+        seconds = [_fit_second(_T0), _fit_second(_T0) + 1]
+        records = [
+            fit_files.raw_message(_RECORD, [(253, _UINT32, second), *fields], local_type=2, with_definition=i == 0)
+            for i, second in enumerate(seconds)
+        ]
+        (session,) = _decode(tmp_path, fit_files.fit_file(*records, _session_message())).sessions
+        return session.samples.lat[0], session.samples.lon[0]
+
+    def test_a_position_past_the_poles_or_the_antimeridian_is_dropped_and_the_file_kept(self, tmp_path):
+        assert self._position(tmp_path, (0, 0x89, 1e300), (1, 0x89, 1e300)) == (None, None)
+
+    def test_a_position_with_one_coordinate_is_dropped(self, tmp_path):
+        assert self._position(tmp_path, (0, 0x85, round(41 * 2**31 / 180))) == (None, None)
+
+    def test_a_real_position_is_converted_to_degrees(self, tmp_path):
+        lat, lon = self._position(tmp_path, (0, 0x85, round(41 * 2**31 / 180)), (1, 0x85, round(-8 * 2**31 / 180)))
+
+        assert (lat, lon) == (pytest.approx(41.0), pytest.approx(-8.0))
+
+
 class TestRecordCadence:
     """A record's fractional cadence is folded into its cadence sample."""
 

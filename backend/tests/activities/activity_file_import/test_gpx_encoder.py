@@ -129,7 +129,6 @@ def test_every_positioned_recording_reads_back_unchanged(tmp_path: Path, name: s
     assert session.pauses == _expected_pauses(rec)
     assert back.name == rec.name
     assert back.description == rec.description
-    assert back.creator == "Endurain"
 
 
 @pytest.mark.parametrize("name", _UNPOSITIONED)

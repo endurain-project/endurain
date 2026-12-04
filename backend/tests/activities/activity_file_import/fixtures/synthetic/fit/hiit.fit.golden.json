@@ -90,7 +90,7 @@
           "total_calories": null,
           "total_cycles": null,
           "total_descent": null,
-          "total_distance": null,
+          "total_distance": 0.0,
           "total_elapsed_time": 60.0,
           "total_timer_time": 60.0,
           "total_work": null

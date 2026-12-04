@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import cache
 from types import MappingProxyType
-from typing import Any, BinaryIO, TypedDict
+from typing import Any, BinaryIO, TypedDict, TypeGuard
 
 import fitdecode
 
@@ -379,14 +379,15 @@ def convert_coordinates_to_degrees(
         longitude: Longitude in semicircles, or None.
 
     Returns:
-        A (latitude, longitude) tuple; unchanged when either is None.
+        A (latitude, longitude) tuple in degrees; ``(None, None)`` unless both are numbers that convert to a place on
+        Earth, so a position the file wrote with a field type it cannot hold costs only that position.
     """
-    # Convert FIT coordinates to degrees if available
-    if latitude is not None and longitude is not None:
-        latitude = latitude * (180 / 2**31)
-        longitude = longitude * (180 / 2**31)
-
-    return latitude, longitude
+    if not (_is_number(latitude) and _is_number(longitude)):
+        return None, None
+    lat, lon = latitude * (180 / 2**31), longitude * (180 / 2**31)
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None, None
+    return lat, lon
 
 
 def resolve_sport(frame: fitdecode.FitDataMessage) -> FitEnum:
@@ -478,8 +479,8 @@ def _first_present(frame: fitdecode.FitDataMessage, *keys: str) -> Any:
     return None
 
 
-def _is_number(value: object) -> bool:
-    """Return whether a developer field value is a plain number.
+def _is_number(value: object) -> TypeGuard[float]:
+    """Return whether a decoded field value is a plain, finite number.
 
     Args:
         value: The decoded field value.
@@ -629,6 +630,7 @@ def _read_lap(frame: fitdecode.FitDataMessage, start_time: datetime) -> activity
         avg_stance_time=get_value_from_frame(frame, "avg_stance_time"),
         avg_vertical_ratio=get_value_from_frame(frame, "avg_vertical_ratio"),
         avg_step_length=get_value_from_frame(frame, "avg_step_length"),
+        wkt_step_index=get_value_from_frame(frame, "wkt_step_index"),
     )
 
 
@@ -953,6 +955,14 @@ def _build_sessions(
         ordered[owner].sets.append(untimed_set["item"])
 
     pauses = _pauses(sorted(content.timer_events, key=lambda event: event[0]), starts)
+    # A workout step belongs to the first session whose laps the device recorded in it; one no lap names stays with
+    # the first session.
+    steps = _named_workout_steps(content)
+    step_owner: dict[int, int] = {}
+    for index, entry in enumerate(ordered):
+        for lap in entry.laps:
+            if lap.wkt_step_index is not None:
+                step_owner.setdefault(lap.wkt_step_index, index)
     sessions = []
     for index, entry in enumerate(ordered):
         end, end_inclusive = _window_end(entry, starts[index + 1] if index + 1 < len(starts) else None)
@@ -968,7 +978,7 @@ def _build_sessions(
                 lengths=tuple(entry.lengths),
                 split_summaries=tuple(entry.split_summaries),
                 sets=tuple(entry.sets),
-                workout_steps=_named_workout_steps(content) if index == 0 else (),
+                workout_steps=tuple(step for step in steps if step_owner.get(step.message_index, 0) == index),
                 summary=entry.summary,
             )
         )

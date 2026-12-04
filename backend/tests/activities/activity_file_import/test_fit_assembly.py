@@ -7,7 +7,6 @@ import numpy as np
 import pytest
 
 import modules.activities.activity_file_import.assembly as assembly
-import modules.activities.activity_file_import.parser_utils as parser_utils
 import modules.activities.activity_file_import.recording as recording
 import modules.activities.computation as activities_computation
 from tests.activities.activity_file_import import assembled
@@ -382,6 +381,54 @@ class TestLapElevation:
 
         assert payload["laps"][0]["total_ascent"] == 0
         assert payload["laps"][0]["total_descent"] == 0
+
+    def test_a_lap_that_claims_past_the_next_laps_start_counts_only_its_own_samples(self):
+        # 1 Hz: 100 m up then 100 m down; the first lap's elapsed time runs into the second lap, as its statistics
+        # window already does not.
+        altitudes = [100 + min(i, 200 - i) for i in range(201)]
+        laps = (
+            recording.Lap(start_time=_START, total_elapsed_time=180.0),
+            recording.Lap(start_time=_START + timedelta(seconds=100), total_elapsed_time=100.0),
+        )
+
+        payload = _assemble(_rows(201, step=1, altitude=altitudes), laps=laps)
+
+        first, second = payload["laps"]
+        assert abs(first["total_descent"] + second["total_descent"] - payload["activity"].elevation_loss) <= 1
+        assert first["total_descent"] == pytest.approx(0, abs=3)
+
+
+class TestDeviceLapsAsAutoLaps:
+    """A device lap fills what it leaves out the way an automatic lap computes it."""
+
+    def test_a_device_lap_without_a_device_speed_takes_its_maximum_from_the_positions(self):
+        lap = recording.Lap(start_time=_START, total_elapsed_time=120.0)
+
+        payload = _assemble(_track([3.0] * 120), laps=(lap,))
+
+        assert payload["laps"][0]["enhanced_max_speed"] == pytest.approx(3.0, abs=0.1)
+
+    def test_a_device_lap_without_a_distance_takes_it_from_the_samples(self):
+        lap = recording.Lap(start_time=_START, total_elapsed_time=120.0)
+
+        payload = _assemble(_track([3.0] * 120), laps=(lap,))
+
+        assert payload["laps"][0]["total_distance"] == pytest.approx(360, abs=5)
+
+    def test_a_device_lap_distance_wins(self):
+        lap = recording.Lap(start_time=_START, total_elapsed_time=120.0, total_distance=400.0)
+
+        payload = _assemble(_track([3.0] * 120), laps=(lap,))
+
+        assert payload["laps"][0]["total_distance"] == 400.0
+
+    def test_device_and_automatic_laps_both_start_at_a_utc_datetime(self):
+        device = _assemble(_track([3.0] * 120), laps=(recording.Lap(start_time=_START, total_elapsed_time=120.0),))
+        automatic = _assemble(_track([3.0] * 1200), summary=_NO_DEVICE_TIMES)
+
+        for row in (device["laps"][0], automatic["laps"][0]):
+            assert isinstance(row["start_time"], datetime)
+            assert row["start_time"].utcoffset() == timedelta(0)
 
 
 class TestLapSpeed:
@@ -948,13 +995,15 @@ class TestTimeWeightedAverages:
 
 
 class TestLapElevationCost:
-    """The timestamps are parsed once per session, however many laps it has."""
+    """The altitude is smoothed once per session, however many laps it has."""
 
     @staticmethod
     def _parses(monkeypatch, build) -> int:
         calls = []
-        original = parser_utils._parse_utc
-        monkeypatch.setattr(parser_utils, "_parse_utc", lambda text: calls.append(text) or original(text))
+        original = activities_computation.smooth_elevation
+        monkeypatch.setattr(
+            activities_computation, "smooth_elevation", lambda *args: calls.append(None) or original(*args)
+        )
         build()
         return len(calls)
 
@@ -970,7 +1019,7 @@ class TestLapElevationCost:
         few = self._parses(monkeypatch, build(1.0))
         many = self._parses(monkeypatch, build(0.05))
 
-        assert many == few
+        assert many == few == 1
 
     def test_device_laps_missing_their_ascent_do_not_reparse_the_stream_for_each_lap(self, monkeypatch):
         altitude = [100.0 + (i % 60) for i in range(1201)]
@@ -988,7 +1037,7 @@ class TestLapElevationCost:
         few = self._parses(monkeypatch, build(4))
         many = self._parses(monkeypatch, build(100))
 
-        assert many == few
+        assert many == few == 1
 
 
 def _walk_stand_walk() -> list[dict]:

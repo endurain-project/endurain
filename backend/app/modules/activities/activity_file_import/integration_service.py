@@ -6,7 +6,12 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.fit_decoder as activity_file_import_fit_decoder
 import modules.activities.activity_file_import.parser_registry as activity_file_import_parser_registry
-import modules.activities.activity_file_import.parser_utils as activity_file_import_parser_utils
+
+#: Kilometres in a mile, the length of an imperial athlete's automatic lap.
+_KM_PER_MILE = 1.609344
+
+#: The length in kilometres of a metric athlete's automatic lap.
+_DEFAULT_LAP_DISTANCE_KM = 1.0
 
 
 def parse(
@@ -53,11 +58,7 @@ def auto_lap_distance_km(imperial: bool) -> float:
     Returns:
         One mile in km for imperial athletes, 1 km otherwise.
     """
-    return (
-        activity_file_import_parser_utils.KM_PER_MILE
-        if imperial
-        else activity_file_import_parser_utils.DEFAULT_LAP_DISTANCE_KM
-    )
+    return _KM_PER_MILE if imperial else _DEFAULT_LAP_DISTANCE_KM
 
 
 def exercise_catalogue() -> activity_file_import_fit_decoder.FitExerciseCatalogue:

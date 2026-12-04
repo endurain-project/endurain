@@ -15,16 +15,12 @@ from tests.activities.activity_file_import import synthetic_files
 _FIXTURES = Path(__file__).parent / "fixtures"
 _START = datetime(2026, 6, 20, 8, 0, 0, tzinfo=UTC)
 
-#: Real exports with a track, by path under ``fixtures/``: sport, name and creator the file gives.
+#: Real exports with a track, by path under ``fixtures/``: the sport and name the file gives.
 _REAL = {
-    "open_water_swim/activity_19967637462.gpx": (
-        "open_water_swimming",
-        "Balearic Islands Open Water Swimming",
-        "Garmin Connect",
-    ),
-    "outdoor_ride/activity_15234112254.gpx": ("cycling", "Minifondo Douro 2024", "Garmin Connect"),
-    "outdoor_ride/activity_15234112254_from_strava.gpx": ("cycling", "Minifondo Douro 2024", "StravaGPX"),
-    "outdoor_run/activity_24273515840.gpx": ("running", "Porto - Base", "Garmin Connect"),
+    "open_water_swim/activity_19967637462.gpx": ("open_water_swimming", "Balearic Islands Open Water Swimming"),
+    "outdoor_ride/activity_15234112254.gpx": ("cycling", "Minifondo Douro 2024"),
+    "outdoor_ride/activity_15234112254_from_strava.gpx": ("cycling", "Minifondo Douro 2024"),
+    "outdoor_run/activity_24273515840.gpx": ("running", "Porto - Base"),
 }
 
 #: Indoor exports whose track holds no trackpoints.
@@ -62,7 +58,7 @@ def test_real_fixtures_cover_every_gpx() -> None:
 @pytest.mark.parametrize("name", sorted(_REAL))
 def test_real_fixture_decodes(name: str) -> None:
     path = _FIXTURES / name
-    sport, title, creator = _REAL[name]
+    sport, title = _REAL[name]
 
     recording = gpx_decoder.decode_gpx(str(path))
 
@@ -71,7 +67,6 @@ def test_real_fixture_decodes(name: str) -> None:
     assert len(session.samples) == len(re.findall(r"<trkpt\b", path.read_text(encoding="utf-8")))
     assert session.sport == sport
     assert recording.name == title
-    assert recording.creator == creator
     assert session.start_time == session.samples.time[0]
     assert all(time.tzinfo is not None and time.utcoffset() == timedelta(0) for time in session.samples.time)
     assert list(session.samples.time) == sorted(session.samples.time)
@@ -143,7 +138,6 @@ def test_phone_app_keeps_subsecond_times_and_speed(tmp_path: Path) -> None:
     assert samples.time[1] - samples.time[0] == timedelta(seconds=1)
     assert set(samples.speed) == {1.4}
     assert all(value is None for value in samples.heart_rate)
-    assert recording.creator == "Phone Tracker 1.0"
     assert recording.name is None
 
 
@@ -159,7 +153,6 @@ def test_strava_style_ride(tmp_path: Path) -> None:
     recording = _decode_case(tmp_path, "strava_style_ride")
 
     samples = _only_session(recording).samples
-    assert recording.creator == "StravaGPX"
     assert recording.name == "Lunch Ride"
     assert samples.power == tuple(180 + i % 40 for i in range(120))
     assert samples.cadence == tuple(float(85 + i % 5) for i in range(120))

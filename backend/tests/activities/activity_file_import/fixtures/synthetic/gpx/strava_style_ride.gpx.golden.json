@@ -73,7 +73,7 @@
           "normalized_power": 200,
           "start_position_lat": 38.7,
           "start_position_long": -9.1,
-          "start_time": "2026-06-20T08:00:00",
+          "start_time": "2026-06-20T08:00:00+00:00",
           "total_ascent": 9,
           "total_descent": 0,
           "total_distance": 834.087287,

@@ -219,7 +219,7 @@ def test_values_are_cleaned_per_channel(tmp_path: Path) -> None:
     assert session.start_time == datetime(2026, 6, 20, 8, 0, 1, tzinfo=UTC)
 
 
-def test_lap_fields_notes_and_creator(tmp_path: Path) -> None:
+def test_lap_fields_and_notes(tmp_path: Path) -> None:
     lap_body = (
         "<TotalTimeSeconds>60.5</TotalTimeSeconds><DistanceMeters>200</DistanceMeters>"
         "<MaximumSpeed>4.5</MaximumSpeed><Calories>12</Calories>"
@@ -236,7 +236,6 @@ def test_lap_fields_notes_and_creator(tmp_path: Path) -> None:
     )
     lap = recording.sessions[0].laps[0]
     assert recording.description == "felt good"
-    assert recording.creator == "Forerunner"
     assert recording.manufacturer is None
     assert (lap.total_timer_time, lap.total_elapsed_time, lap.total_distance) == (60.5, None, 200.0)
     assert (lap.max_speed, lap.avg_speed, lap.total_calories) == (4.5, 3.3, 12)

@@ -340,7 +340,6 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
     """
     limits = activity_file_import_recording.FileLimits()
     sessions: list[activity_file_import_recording.Session] = []
-    creator: str | None = None
     description: str | None = None
     stack: list[Element] = []
     owners: list[_Owner] = []
@@ -386,8 +385,6 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
                         activity.id_time = activity_file_import_xml_values.utc_time(element.text)
                     elif name == "Notes" and parent_name == "Activity" and description is None:
                         description = _text(element)
-                    elif name == "Name" and parent_name == "Creator" and creator is None:
-                        creator = _text(element)
                     elif name == "Activity":
                         if (session := activity.build()) is not None:
                             sessions.append(session)
@@ -405,5 +402,4 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
         format="tcx",
         sessions=tuple(sessions),
         description=description,
-        creator=creator,
     )

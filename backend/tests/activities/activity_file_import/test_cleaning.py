@@ -298,7 +298,7 @@ def test_assembly_cleans_a_session_before_it_builds_its_streams():
 def test_a_channel_value_outside_what_the_file_formats_hold_is_dropped():
     samples = _clean(
         [
-            {"time": _at(0), "heart_rate": 256, "cadence": 255.0, "power": 65_536, "temperature": 101.0},
+            {"time": _at(0), "heart_rate": 256, "cadence": 255.0, "power": 3_001, "temperature": 101.0},
             {"time": _at(1), "heart_rate": 10**300, "cadence": -1.0, "power": 10**300, "temperature": -101.0},
             {"time": _at(2), "cadence": float("inf"), "temperature": float("nan")},
         ]
@@ -313,19 +313,19 @@ def test_a_channel_value_outside_what_the_file_formats_hold_is_dropped():
 def test_a_channel_value_at_the_edge_of_its_range_is_kept():
     samples = _clean(
         [
-            {"time": _at(0), "heart_rate": 255, "cadence": 254.0, "power": 65_535, "temperature": 100.0},
+            {"time": _at(0), "heart_rate": 255, "cadence": 254.0, "power": 3_000, "temperature": 100.0},
             {"time": _at(1), "heart_rate": 1, "cadence": 0.0, "power": 0, "temperature": -100.0},
         ]
     )
 
     assert samples.heart_rate == (255, 1)
     assert samples.cadence == (254.0, 0.0)
-    assert samples.power == (65_535, 0)
+    assert samples.power == (3_000, 0)
     assert samples.temperature == (100.0, -100.0)
 
 
 def test_a_distance_altitude_or_speed_outside_what_a_session_can_hold_is_dropped():
-    month = 31 * 24 * 3600
+    month = 24 * 24 * 3600
     samples = _clean(
         [
             {"time": _at(0), "distance": -1.0, "altitude": -10_000.0, "speed": -0.1},
@@ -341,12 +341,16 @@ def test_a_distance_altitude_or_speed_outside_what_a_session_can_hold_is_dropped
     assert samples.speed == (None, None, None, 0.0, None)
 
 
-def test_a_session_whose_samples_span_more_than_a_month_is_refused():
-    month = 31 * 24 * 3600
+def test_a_session_whose_samples_span_longer_than_their_offsets_can_hold_is_refused():
+    longest = 24 * 24 * 3600
 
-    assert len(_clean([{"time": _at(0)}, {"time": _at(month)}])) == 2
-    with pytest.raises(core_exceptions.InvalidInputError, match="longer than 31 days"):
-        _clean([{"time": _at(0)}, {"time": _at(month + 1)}])
+    assert len(_clean([{"time": _at(0)}, {"time": _at(longest)}])) == 2
+    with pytest.raises(core_exceptions.InvalidInputError, match="longer than 24 days"):
+        _clean([{"time": _at(0)}, {"time": _at(longest + 1)}])
+
+
+def test_the_longest_session_fits_the_millisecond_offsets_of_its_samples():
+    assert recording.MAX_SESSION_SECONDS * 1000 <= 2**31 - 1
 
 
 def test_a_dropout_or_corrupt_reading_does_not_hide_the_real_one_it_shares_a_time_with():

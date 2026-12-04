@@ -49,7 +49,6 @@ class _Reader:
         """Start with nothing read."""
         self.limits = activity_file_import_recording.FileLimits()
         self.builder = activity_file_import_recording.SamplesBuilder(self.limits)
-        self.creator: str | None = None
         self.has_track = False
         self.sport: str | None = None
         self.name: str | None = None
@@ -69,10 +68,8 @@ class _Reader:
             elem: The element.
         """
         name = activity_file_import_xml_values.local_name(elem.tag).lower()
-        if not self._stack:
-            if name != "gpx":
-                raise core_exceptions.InvalidInputError("Invalid GPX file - the root element is not gpx")
-            self.creator = (elem.get("creator") or "").strip() or None
+        if not self._stack and name != "gpx":
+            raise core_exceptions.InvalidInputError("Invalid GPX file - the root element is not gpx")
         parent = self._stack[-1][0] if self._stack else None
         self._stack.append((name, elem))
         self.limits.check_depth(len(self._stack))
@@ -255,5 +252,4 @@ def decode_gpx(path: str) -> activity_file_import_recording.Recording:
         sessions=(session,),
         name=reader.name or reader.metadata_name,
         description=reader.description or reader.metadata_description,
-        creator=reader.creator,
     )

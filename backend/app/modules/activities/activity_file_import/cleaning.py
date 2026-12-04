@@ -8,9 +8,9 @@ The rules, applied in this order to each session's sample table:
 * A session whose samples span longer than a session may last is refused.
 * A heart rate of 0 is a dropout of the strap, not a heart that stopped: the row loses it. Cadence 0 and power 0 are
   real (coasting, standing still) and stay.
-* A heart rate, cadence, power or temperature outside the range the file formats hold (and every encoder writes), and
-  a distance or altitude outside what a session can reach, is a corrupt or crafted value, not a reading: the row loses
-  it.
+* A heart rate, cadence or temperature outside the range the file formats hold (and every encoder writes), a power
+  above what a rider can produce, and a distance or altitude outside what a session can reach, is a corrupt or
+  crafted value, not a reading: the row loses it.
 * Rows with the same time become one row; per channel the first value in file order that is not ``None`` wins, so a
   dropout or corrupt value never hides the real reading it shares a time with, and the position is taken as a pair,
   from the first row that has both coordinates.
@@ -191,7 +191,7 @@ def _drop_unreadings(samples: activity_file_import_recording.Samples) -> activit
             )
         ),
         cadence=tuple(_within(samples.cadence, 0, activity_file_import_xml_values.MAX_CADENCE)),
-        power=tuple(_within(samples.power, 0, activity_file_import_xml_values.MAX_UNSIGNED_SHORT)),
+        power=tuple(_within(samples.power, 0, activity_file_import_recording.MAX_POWER)),
         temperature=tuple(_within(samples.temperature, _MIN_TEMPERATURE, _MAX_TEMPERATURE)),
     )
 

@@ -264,7 +264,7 @@ class TestDistanceAndTime:
         assert result["activity"].start_time == datetime(2026, 3, 28, 15, 19, 19, tzinfo=UTC)
         assert result["activity"].end_time == datetime(2026, 3, 28, 15, 19, 29, tzinfo=UTC)
         assert result["samples"].offsets_ms == [0, 10_000]
-        assert result["laps"][0]["start_time"] == "2026-03-28T15:19:19"
+        assert result["laps"][0]["start_time"] == datetime(2026, 3, 28, 15, 19, 19, tzinfo=UTC)
 
 
 def _clock(seconds: int) -> str:

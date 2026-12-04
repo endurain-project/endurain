@@ -2,7 +2,7 @@
 
 One assembly serves every format: each session of a recording becomes one activity payload. The device's own totals win
 wherever the file carries them; a value the file leaves out is computed from the samples with the shared math in
-``computation`` and ``parser_utils``. The module is pure: it reads the recording and builds the payload, with no
+``computation``. The module is pure: it reads the recording and builds the payload, with no
 logging, no database and no provider.
 """
 
@@ -20,7 +20,6 @@ import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.cleaning as activity_file_import_cleaning
-import modules.activities.activity_file_import.parser_utils as activity_file_import_parser_utils
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
@@ -79,19 +78,75 @@ class AssembledFile:
 
 
 @dataclass(frozen=True, slots=True)
+class _Elevation:
+    """A session's altitude samples smoothed over time, with the gain and loss counted at each, computed once.
+
+    The hysteresis runs once over the whole session, so any lap's gain is the sum of its samples' gains and the laps add
+    up to the session's gain.
+
+    Attributes:
+        rows: The index of each sample that has an altitude, ascending.
+        times: Their times, each cut to its whole second, the time the smoothing reads.
+        smoothed: Their altitude smoothed over time, in metres.
+        gains: The gain counted at each, in metres.
+        losses: The loss counted at each, in metres.
+    """
+
+    rows: list[int]
+    times: list[datetime]
+    smoothed: list[float]
+    gains: list[float]
+    losses: list[float]
+
+    def over(self, first: int, stop: int) -> tuple[float, float] | None:
+        """Return the gain and loss of the samples from row ``first`` up to, not including, row ``stop``.
+
+        A lap reads the same rows its other statistics read, so laps that do not overlap partition the session's gain
+        and loss.
+
+        Args:
+            first: The index of the lap's first sample.
+            stop: The index where the lap's samples end.
+
+        Returns:
+            The (gain, loss) in metres; ``None`` when no sample in the range has an altitude.
+        """
+        low, high = bisect.bisect_left(self.rows, first), bisect.bisect_left(self.rows, stop)
+        if low >= high:
+            return None
+        return sum(self.gains[low:high]), sum(self.losses[low:high])
+
+
+def _elevation_of(samples: activity_file_import_recording.Samples) -> _Elevation:
+    """Smooth a session's altitude over time and count its gain and loss at each sample.
+
+    Args:
+        samples: The session's samples, in time order.
+
+    Returns:
+        The session's elevation; empty lists when no sample has an altitude.
+    """
+    rows = [i for i, altitude in enumerate(samples.altitude) if altitude is not None]
+    times = [core_timezone.to_utc_second(samples.time[i]) for i in rows]
+    altitudes = [altitude for altitude in samples.altitude if altitude is not None]
+    smoothed = activities_computation.smooth_elevation([time.timestamp() for time in times], altitudes)
+    gains, losses = activities_computation.elevation_steps(smoothed)
+    return _Elevation(rows=rows, times=times, smoothed=smoothed, gains=gains, losses=losses)
+
+
+@dataclass(frozen=True, slots=True)
 class _Streams:
     """The series of one session that its analysis reads, besides the sample table itself.
 
     Attributes:
         start_position: The ``(latitude, longitude)`` of the first positioned sample; ``None`` without a position.
-        elevation: The altitude samples, each stamped to its whole second.
+        elevation: The altitude smoothed over time, with the gain and loss counted at each sample.
         step_speed: The measured speed of the step ending at each of the session's samples, the device's when it
             recorded any; ``None`` where a sample has none.
         sample_speed: The speed that decides whether each sample is moving: ``step_speed`` for a device speed, else the
             lower of the step's and the straight-line speed over a window around it.
-        speed_samples: The speed each sample is stored with: the device's, else derived from positions, where a
-            positioned sample the clock did not advance on, and the first after a break, holds 0; ``None`` where the
-            sample has no speed.
+        speed_samples: The speed each sample is stored with: the device's, else derived from positions, where the
+            first positioned sample after a break holds 0; ``None`` where the sample has no speed.
         peak_speed: The speed the maximum speed is read from: the device's as recorded, else ``step_speed`` with the
             steps that are not moving at 0, so GPS jitter at a stop sets no maximum.
         step_length: The geodesic distance of each sample from the previous positioned sample of its run, measured once
@@ -99,7 +154,7 @@ class _Streams:
     """
 
     start_position: tuple[float, float] | None
-    elevation: list[activity_streams_contracts.ElevationWaypoint]
+    elevation: _Elevation
     step_speed: list[float | None]
     sample_speed: list[float | None]
     speed_samples: list[float | None]
@@ -131,8 +186,8 @@ def _derived_speed(
 ) -> tuple[list[float | None], list[float | None]]:
     """Derive speed from consecutive positioned samples, over the real time between them.
 
-    The first positioned sample after a break, and a sample whose clock did not advance, get a 0 placeholder in the
-    stored speed; only the real measurements are in the measured speed.
+    Cleaning merges equal times, so each sample's clock is past the previous one's. The first positioned sample after a
+    break gets a 0 placeholder in the stored speed; only the real measurements are in the measured speed.
 
     Args:
         samples: The session's samples.
@@ -145,30 +200,20 @@ def _derived_speed(
     """
     stored: list[float | None] = [None] * len(samples.time)
     measured: list[float | None] = [None] * len(samples.time)
-    prev_row: int | None = None
-    # The previous sample with a position; ``lengths`` measures a step from it.
-    last: int | None = None
+    # The previous positioned sample of the run; ``lengths`` measures each step from it.
+    previous: int | None = None
     for i, (time, lat, lon) in enumerate(zip(samples.time, samples.lat, samples.lon, strict=True)):
         if i in breaks:
-            prev_row = last = None
+            previous = None
         if lat is None or lon is None:
             continue
-        distance = 0.0
-        if prev_row is not None:
-            prev_lat, prev_lon = samples.lat[prev_row], samples.lon[prev_row]
-            if prev_row == last:
-                distance = lengths[i]
-            elif prev_lat is not None and prev_lon is not None and time > samples.time[prev_row]:
-                # The sample before this one did not advance the clock, so the step starts at an earlier one.
-                distance = activities_computation.step_distance(prev_lat, prev_lon, lat, lon)
-        prev_time = None if prev_row is None else samples.time[prev_row]
-        vel = activities_computation.calculate_step_speed(prev_time, time, distance)
-        if prev_time is not None and time > prev_time:
-            measured[i] = vel
-        stored[i] = vel
-        if prev_time is None or time > prev_time:
-            prev_row = i
-        last = i
+        if previous is None:
+            stored[i] = 0
+        else:
+            stored[i] = measured[i] = activities_computation.calculate_step_speed(
+                samples.time[previous], time, lengths[i]
+            )
+        previous = i
     return stored, measured
 
 
@@ -186,11 +231,7 @@ def _build_streams(session: activity_file_import_recording.Session) -> _Streams:
         ((lat, lon) for lat, lon in zip(samples.lat, samples.lon, strict=True) if lat is not None and lon is not None),
         None,
     )
-    elevation: list[activity_streams_contracts.ElevationWaypoint] = [
-        {"time": core_timezone.format_utc(time), "ele": altitude}
-        for time, altitude in zip(samples.time, samples.altitude, strict=True)
-        if altitude is not None
-    ]
+    elevation = _elevation_of(samples)
     breaks = _breaks(session)
     # A speed that never leaves 0 is a device that did not measure it.
     has_speed = any(samples.speed)
@@ -267,26 +308,19 @@ def _channel(values: Iterable[float | None]) -> list[float | None] | None:
     return channel if any(value is not None for value in channel) else None
 
 
-def _smoothed_altitude(samples: activity_file_import_recording.Samples) -> list[float | None]:
+def _smoothed_altitude(samples: activity_file_import_recording.Samples, elevation: _Elevation) -> list[float | None]:
     """Return the altitude column smoothed over time.
-
-    The smoothing reads the samples that have an altitude, each at its whole second.
 
     Args:
         samples: The session's samples.
+        elevation: The session's smoothed altitude.
 
     Returns:
         The smoothed altitude at each sample, ``None`` where the sample has none.
     """
-    present = [
-        (i, time.replace(microsecond=0).timestamp(), altitude)
-        for i, (time, altitude) in enumerate(zip(samples.time, samples.altitude, strict=True))
-        if altitude is not None
-    ]
-    smoothed = activities_computation.smooth_elevation([t for _, t, _ in present], [a for _, _, a in present])
     column: list[float | None] = [None] * len(samples.time)
-    for (i, _, _), altitude in zip(present, smoothed, strict=True):
-        column[i] = altitude
+    for row, altitude in zip(elevation.rows, elevation.smoothed, strict=True):
+        column[row] = altitude
     return column
 
 
@@ -321,7 +355,7 @@ def _build_samples(
         offsets_ms=[_millis_since(start, time) for time in samples.time],
         latitude=latitude,
         longitude=longitude,
-        elevation=_channel(_smoothed_altitude(samples)),
+        elevation=_channel(_smoothed_altitude(samples, streams.elevation)),
         heart_rate=_channel(samples.heart_rate),
         power=_channel(samples.power),
         cadence=cadence,
@@ -360,11 +394,12 @@ def _timer_time(
         threshold: The pause threshold in seconds.
 
     Returns:
-        The timed seconds; the elapsed seconds when nothing else gives a positive time.
+        The timed seconds; the elapsed seconds when nothing else gives a positive time. A device time of 0 for a
+        session with samples is missing, not a real duration.
     """
-    if session.summary.total_timer_time is not None:
+    if session.summary.total_timer_time:
         return session.summary.total_timer_time
-    if session.summary.total_elapsed_time is not None:
+    if session.summary.total_elapsed_time:
         return session.summary.total_elapsed_time
     lap_timers = sum(lap.total_timer_time or 0.0 for lap in session.laps)
     if lap_timers > 0:
@@ -541,9 +576,7 @@ def _timezone(
     if activity_type in activity_constants.VIRTUAL_ACTIVITY_TYPES:
         return default_timezone
     if streams.start_position:
-        return activity_file_import_parser_utils.resolve_timezone_from_lat_lon(
-            *streams.start_position, default_timezone
-        )
+        return core_timezone.from_lat_lon(*streams.start_position, default_timezone)
     local, device = recording.local_time_offset, recording.device_time_offset
     # Some writers set the local timestamp equal to the UTC one when the zone is unknown, so a 0 yields to a device
     # offset.
@@ -724,13 +757,12 @@ def _elevation(session: activity_file_import_recording.Session, streams: _Stream
         with a hysteresis.
     """
     gain, loss = session.summary.total_ascent, session.summary.total_descent
-    if (gain is None or loss is None) and streams.elevation:
-        steps = activity_file_import_parser_utils.elevation_step_waypoints(streams.elevation)
+    if (gain is None or loss is None) and streams.elevation.rows:
         # A computed 0 m on a flat ride is a real value, not missing data.
         if gain is None:
-            gain = round(sum(step["gain"] for step in steps))
+            gain = round(sum(streams.elevation.gains))
         if loss is None:
-            loss = round(sum(step["loss"] for step in steps))
+            loss = round(sum(streams.elevation.losses))
     return gain, loss
 
 
@@ -777,13 +809,14 @@ def _speeds(
         threshold: The pause threshold in seconds.
 
     Returns:
-        The device's values; otherwise the average is the inverse of the pace and the maximum is the best 5 s window
-        mean of the measured speed samples. Both are ``None`` without a distance.
+        The device's values, a device 0 counting as missing as it does for heart rate and power; otherwise the
+        average is the inverse of the pace and the maximum is the best 5 s window mean of the measured speed samples.
+        Both are ``None`` without a distance.
     """
     if not distance:
         # A device writes an average speed of 0 for a session that covers no distance (strength, HIIT).
         return None, None
-    avg, peak = session.summary.avg_speed, session.summary.max_speed
+    avg, peak = session.summary.avg_speed or None, session.summary.max_speed or None
     if avg is None and pace:
         avg = 1 / pace
     if peak is None:
@@ -930,16 +963,95 @@ def _lap_speed(lap: activity_file_import_recording.Lap) -> tuple[float | None, f
     return avg or None, lap.max_speed or None
 
 
+@dataclass(slots=True)
+class _DeviceLapSource:
+    """What a session's device laps read their missing statistics from, shared by every lap of the session.
+
+    Attributes:
+        session: The session.
+        streams: The session's streams.
+        measured: The session's samples with the speed the maximum speed is read from, as automatic laps read it.
+        distance: The session's distance in metres, which a lap's distance from the samples is scaled to.
+        running: Whether the activity is a running type.
+        threshold: The session's pause threshold in seconds.
+        sampled: What the samples of each window already said, so a window shared by laps is read once.
+        distances: The distance each sample adds, scaled to the session's distance; computed for the first lap that
+            needs it.
+    """
+
+    session: activity_file_import_recording.Session
+    streams: _Streams
+    measured: activity_file_import_recording.Samples
+    distance: float
+    running: bool
+    threshold: float
+    sampled: dict[tuple[int, int], _LapSamples] = dataclasses.field(default_factory=dict)
+    distances: list[float] | None = None
+
+    def lap_samples(self, first: int, stop: int) -> _LapSamples:
+        """Return what the samples of a window say.
+
+        Args:
+            first: The index of the window's first sample.
+            stop: The index where the window ends.
+
+        Returns:
+            The window's statistics.
+        """
+        if (first, stop) not in self.sampled:
+            times = self.session.samples.time
+            until = times[stop] if stop < len(times) else None
+            self.sampled[first, stop] = _sampled_lap(
+                self.measured.rows(first, stop), until, self.running, self.threshold
+            )
+        return self.sampled[first, stop]
+
+    def lap_distance(self, first: int, stop: int) -> float | None:
+        """Return the distance the samples of a window cover, scaled as automatic laps scale it.
+
+        Args:
+            first: The index of the window's first sample.
+            stop: The index where the window ends.
+
+        Returns:
+            The distance in metres; ``None`` for a window that holds no sample.
+        """
+        if stop <= first:
+            return None
+        if self.distances is None:
+            self.distances = _scaled_step_distances(self.session, self.streams, self.distance, self.threshold)
+        return sum(self.distances[first:stop])
+
+
+def _scaled_step_distances(
+    session: activity_file_import_recording.Session, streams: _Streams, distance: float, threshold: float
+) -> list[float]:
+    """Return the distance each sample adds, scaled to end at the session's distance.
+
+    Args:
+        session: The session.
+        streams: The session's streams.
+        distance: The session's distance in metres.
+        threshold: The session's pause threshold in seconds.
+
+    Returns:
+        The distance each sample adds in metres; unscaled when either the samples or the session cover no distance.
+    """
+    times = [time.timestamp() for time in session.samples.time]
+    distances = _step_distances(session, streams, times, threshold)
+    travelled = sum(distances)
+    if travelled and distance:
+        return [step * distance / travelled for step in distances]
+    return distances
+
+
 def _device_lap(
     lap: activity_file_import_recording.Lap,
     start: datetime,
     elapsed: float,
-    session: activity_file_import_recording.Session,
-    running: bool,
+    source: _DeviceLapSource,
     last: bool,
-    threshold: float,
     next_start: datetime | None,
-    sampled_laps: dict[tuple[datetime, datetime], _LapSamples],
 ) -> dict[str, object]:
     """Map a device lap to the row a stored lap has.
 
@@ -947,28 +1059,25 @@ def _device_lap(
         lap: The lap.
         start: The lap's start.
         elapsed: The lap's elapsed seconds.
-        session: The session the lap belongs to.
-        running: Whether the activity is a running type.
+        source: What the session's laps read their missing statistics from.
         last: Whether it is the session's last lap.
-        threshold: The session's pause threshold in seconds.
         next_start: The start of the next lap that starts later, ``None`` for the last one.
-        sampled_laps: What the samples of each window already computed said, shared by the session's laps.
 
     Returns:
-        The lap row; a statistic the device left out is computed from the samples inside the lap, and running cadence
-        is stored as steps per minute with the fractional columns cleared.
+        The lap row; a statistic, a distance, an ascent or a descent the device left out is computed from the samples
+        inside the lap as an automatic lap computes it, and running cadence is stored as steps per minute with the
+        fractional columns cleared.
     """
     # A sample on the instant one lap ends and the next starts belongs to the later lap; the last lap keeps its end.
     # A lap never reaches past the next lap's start, so the laps' windows do not overlap and the samples are read once.
     end = start + timedelta(seconds=elapsed, microseconds=1 if last else 0)
     if next_start is not None:
         end = min(end, next_start)
-    if (start, end) not in sampled_laps:
-        window = activity_file_import_recording.samples_between(session.samples, start, end)
-        after = bisect.bisect_left(session.samples.time, end)
-        until = session.samples.time[after] if after < len(session.samples) else None
-        sampled_laps[start, end] = _sampled_lap(window, until, running, threshold)
-    sampled = sampled_laps[start, end]
+    times = source.session.samples.time
+    first, stop = bisect.bisect_left(times, start), bisect.bisect_left(times, end)
+    sampled = source.lap_samples(first, stop)
+    elevation = source.streams.elevation.over(first, stop)
+    running = source.running
     avg_speed, max_speed = _lap_speed(lap)
     max_speed = max_speed or sampled.max_speed or None
     if running:
@@ -986,7 +1095,7 @@ def _device_lap(
         "end_position_long": _first(lap.end_position_long, sampled.end[1]),
         "total_elapsed_time": elapsed,
         "total_timer_time": lap.total_timer_time if lap.total_timer_time is not None else elapsed,
-        "total_distance": lap.total_distance,
+        "total_distance": _first(lap.total_distance, source.lap_distance(first, stop)),
         "total_cycles": lap.total_cycles,
         "total_calories": lap.total_calories,
         "avg_heart_rate": _first(lap.avg_heart_rate, sampled.avg_hr),
@@ -995,8 +1104,9 @@ def _device_lap(
         "max_cadence": _first(max_cadence, sampled.max_cad),
         "avg_power": _first(lap.avg_power, sampled.avg_power),
         "max_power": _first(lap.max_power, sampled.max_power),
-        "total_ascent": lap.total_ascent,
-        "total_descent": lap.total_descent,
+        # A flat lap has a genuine 0 m ascent and descent, distinct from missing data.
+        "total_ascent": _first(lap.total_ascent, None if elevation is None else round(elevation[0])),
+        "total_descent": _first(lap.total_descent, None if elevation is None else round(elevation[1])),
         "intensity": lap.intensity,
         "lap_trigger": lap.lap_trigger,
         "sport": lap.sport,
@@ -1016,38 +1126,6 @@ def _device_lap(
         "avg_vertical_ratio": lap.avg_vertical_ratio,
         "avg_step_length": lap.avg_step_length,
     }
-
-
-def _fill_lap_elevation(laps: list[dict[str, object]], elevation: Sequence[Mapping[str, object]]) -> None:
-    """Fill the ascent and descent a device left out of its laps.
-
-    Some exporters omit them from lap messages. They are summed from the per-sample gain and loss of the whole
-    altitude stream, so the laps partition the activity's own gain and loss; a value the device reported, even a
-    genuine 0, is never replaced.
-
-    Args:
-        laps: The lap rows; updated in place.
-        elevation: The session's altitude waypoints.
-    """
-    missing = [lap for lap in laps if lap["total_ascent"] is None or lap["total_descent"] is None]
-    if not missing or not elevation:
-        return
-    steps = activity_file_import_parser_utils.TimedStream(
-        activity_file_import_parser_utils.elevation_step_waypoints(elevation)
-    )
-    for lap in missing:
-        start = lap["start_time"]
-        elapsed = lap["total_elapsed_time"]
-        if not isinstance(start, datetime) or not isinstance(elapsed, int | float):
-            continue
-        summed = activity_file_import_parser_utils.sum_lap_elevation(steps, start, start + timedelta(seconds=elapsed))
-        if summed is None:
-            continue
-        gain, loss = summed
-        if lap["total_ascent"] is None:
-            lap["total_ascent"] = round(gain)
-        if lap["total_descent"] is None:
-            lap["total_descent"] = round(loss)
 
 
 def _step_distances(
@@ -1122,10 +1200,7 @@ def _auto_laps(
     """
     samples = session.samples
     times = [time.timestamp() for time in samples.time]
-    distances = _step_distances(session, streams, times, threshold)
-    travelled = sum(distances)
-    if travelled and distance:
-        distances = [step * distance / travelled for step in distances]
+    distances = _scaled_step_distances(session, streams, distance, threshold)
     closes = activities_computation.lap_closes(distances, lap_distance_km * 1000)
     if not closes:
         return []
@@ -1137,9 +1212,6 @@ def _auto_laps(
         times, streams.sample_speed, threshold, min_speed=_moving_speed_minimum(session)
     )
     measured = dataclasses.replace(samples, speed=tuple(streams.peak_speed))
-    steps = activity_file_import_parser_utils.TimedStream(
-        activity_file_import_parser_utils.elevation_step_waypoints(streams.elevation)
-    )
     laps: list[Mapping[str, object]] = []
     start = samples.time[0]
     first = 0
@@ -1152,11 +1224,11 @@ def _auto_laps(
         distance = sum(distances[first : close + 1])
         timer = sum(timers[first : close + 1])
         avg_speed = distance / timer if timer else None
-        elevation = activity_file_import_parser_utils.sum_lap_elevation(steps, start, end)
+        elevation = streams.elevation.over(first, close + 1)
         start_position = start_position or sampled.start
         laps.append(
             {
-                "start_time": core_timezone.format_utc(start),
+                "start_time": core_timezone.to_utc_second(start),
                 "start_position_lat": start_position[0],
                 "start_position_long": start_position[1],
                 "end_position_lat": sampled.end[0],
@@ -1209,22 +1281,24 @@ def _laps(
     """
     if session.laps:
         starts = sorted({lap.start_time for lap in session.laps})
-        sampled_laps: dict[tuple[datetime, datetime], _LapSamples] = {}
-        rows = [
+        source = _DeviceLapSource(
+            session=session,
+            streams=streams,
+            measured=dataclasses.replace(session.samples, speed=tuple(streams.peak_speed)),
+            distance=distance,
+            running=running,
+            threshold=threshold,
+        )
+        return [
             _device_lap(
                 lap,
                 *_lap_window(session, i),
-                session,
-                running,
+                source,
                 i == len(session.laps) - 1,
-                threshold,
                 starts[later] if (later := bisect.bisect_right(starts, lap.start_time)) < len(starts) else None,
-                sampled_laps,
             )
             for i, lap in enumerate(session.laps)
         ]
-        _fill_lap_elevation(rows, streams.elevation)
-        return list(rows)
     return _auto_laps(session, streams, distance, running, lap_distance_km, threshold)
 
 
@@ -1289,7 +1363,11 @@ def _assemble_session(
     """
     summary = session.summary
     streams = _build_streams(session)
-    activity_type = activity_constants.define_activity_type(session.sport) if session.sport else 10
+    activity_type = (
+        activity_constants.define_activity_type(session.sport)
+        if session.sport
+        else activity_constants.ActivityType.WORKOUT.stored
+    )
     # Only the parent over legs is a multisport activity; one session called that has no legs to sum.
     if activity_type == activity_constants.ActivityType.MULTISPORT.stored:
         activity_type = activity_constants.ActivityType.WORKOUT.stored

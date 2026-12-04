@@ -22,11 +22,16 @@ import modules.activities.activity_file_import.xml_values as activity_file_impor
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 
-#: The longest a session may last, in seconds: multi-day ultras and expedition recordings fit.
-MAX_SESSION_SECONDS = 31 * 24 * 3600
+#: The longest a session may last, in seconds: the whole days its samples' millisecond offsets can hold (24 days), so
+#: multi-day ultras and expedition recordings fit.
+MAX_SESSION_SECONDS = activity_streams_constants.MAX_OFFSET_MS // 1000 // 86_400 * 86_400
 
 #: The fastest speed in metres per second any sport records.
 MAX_SPEED = 50.0
+
+#: The most power in watts a rider can produce: elite track sprint peaks are about 2,500 W, so a higher sample is a
+#: glitch that would otherwise dominate the normalized, average and maximum power.
+MAX_POWER = 3_000
 
 #: The farthest a session can go in metres: its longest duration at the fastest speed.
 MAX_DISTANCE = MAX_SESSION_SECONDS * MAX_SPEED
@@ -41,7 +46,7 @@ _WHOLE = (0, _MAX_WHOLE)
 _HEART_RATE = (activity_file_import_xml_values.MIN_HEART_RATE, activity_file_import_xml_values.MAX_HEART_RATE)
 _CADENCE = (0, activity_file_import_xml_values.MAX_CADENCE)
 _FRACTION = (0, 1)
-_POWER = (0, activity_file_import_xml_values.MAX_UNSIGNED_SHORT)
+_POWER = (0, MAX_POWER)
 _ALTITUDE = (activity_file_import_xml_values.MIN_ALTITUDE, activity_file_import_xml_values.MAX_ALTITUDE)
 _LATITUDE = (-90, 90)
 _LONGITUDE = (-180, 180)
@@ -452,6 +457,7 @@ class Lap:
         avg_stance_time: Average ground contact time in milliseconds.
         avg_vertical_ratio: Average vertical ratio in percent.
         avg_step_length: Average step length in millimetres.
+        wkt_step_index: The ``message_index`` of the workout step the device recorded the lap in.
     """
 
     start_time: datetime
@@ -488,6 +494,7 @@ class Lap:
     avg_stance_time: float | None = None
     avg_vertical_ratio: float | None = None
     avg_step_length: float | None = None
+    wkt_step_index: int | None = None
 
     def __post_init__(self) -> None:
         """Drop each value that is not a plausible number for its field."""
@@ -524,6 +531,7 @@ _LAP_RANGES = {
     "avg_stance_time": _WHOLE,
     "avg_vertical_ratio": _WHOLE,
     "avg_step_length": _WHOLE,
+    "wkt_step_index": _WHOLE,
 }
 
 
@@ -707,7 +715,6 @@ class Recording:
         sessions: The file's sessions, in time order.
         name: The activity name the file gives, ``None`` when it gives none.
         description: The activity description the file gives.
-        creator: The application or device that wrote the file, as the file names it.
         manufacturer: The device manufacturer as the file names it.
         product: The device product as the file names it.
         local_time_offset: Seconds from UTC to the device's local time, as the FIT ``activity`` message gives it
@@ -724,7 +731,6 @@ class Recording:
     sessions: tuple[Session, ...]
     name: str | None = None
     description: str | None = None
-    creator: str | None = None
     manufacturer: str | None = None
     product: str | None = None
     local_time_offset: int | None = None
