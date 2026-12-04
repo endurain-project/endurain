@@ -4,6 +4,7 @@ No session, no ORM and no other module: every function takes values and returns 
 """
 
 import datetime
+import math
 from collections.abc import Sequence
 from typing import Any
 
@@ -34,8 +35,9 @@ def _offset_ms(time: object, start_time: datetime.datetime) -> int | None:
         start_time: The activity's start, timezone-aware UTC.
 
     Returns:
-        The offset, or ``None`` when the waypoint has no usable time.
+        The offset, or ``None`` when the waypoint has no usable time or its offset is beyond 32-bit milliseconds.
     """
+    offset: int
     if isinstance(time, str):
         try:
             instant = datetime.datetime.fromisoformat(time)
@@ -43,9 +45,13 @@ def _offset_ms(time: object, start_time: datetime.datetime) -> int | None:
             return None
         if instant.tzinfo is None:
             instant = instant.replace(tzinfo=datetime.UTC)
-        return (instant - start_time) // _ONE_MILLISECOND
-    if isinstance(time, int | float) and not isinstance(time, bool):
-        return round(time * 1000)
+        offset = (instant - start_time) // _ONE_MILLISECOND
+    elif isinstance(time, int | float) and not isinstance(time, bool) and math.isfinite(time):
+        offset = round(time * 1000)
+    else:
+        return None
+    if activity_streams_constants.MIN_OFFSET_MS <= offset <= activity_streams_constants.MAX_OFFSET_MS:
+        return offset
     return None
 
 
@@ -56,10 +62,15 @@ def _number(value: object) -> float | None:
         value: The waypoint's value.
 
     Returns:
-        The value as a float, or ``None`` for a missing or non-numeric value.
+        The value as a float, or ``None`` for a missing, non-numeric, non-finite or too large value.
     """
     if isinstance(value, int | float) and not isinstance(value, bool):
-        return float(value)
+        try:
+            number = float(value)
+        except OverflowError:
+            return None
+        if abs(number) <= activity_streams_constants.MAX_CHANNEL_VALUE:
+            return number
     return None
 
 

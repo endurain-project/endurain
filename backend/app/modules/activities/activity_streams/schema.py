@@ -118,8 +118,8 @@ class ActivitySamplesArchive(BaseModel):
 
     @field_validator("offsets_ms")
     @classmethod
-    def _not_too_many(cls, v: list[int]) -> list[int]:
-        """Refuse more samples than an activity holds.
+    def _holds_a_sample_and_not_too_many(cls, v: list[int]) -> list[int]:
+        """Refuse a record with no sample and one with more samples than an activity holds.
 
         Args:
             v: The timeline.
@@ -128,8 +128,10 @@ class ActivitySamplesArchive(BaseModel):
             The timeline.
 
         Raises:
-            ValueError: There are more samples than ``MAX_SAMPLES_PER_ACTIVITY``.
+            ValueError: There is no sample, or more than ``MAX_SAMPLES_PER_ACTIVITY``.
         """
+        if not v:
+            raise ValueError("no samples")
         if len(v) > activity_streams_constants.MAX_SAMPLES_PER_ACTIVITY:
             raise ValueError(f"more than {activity_streams_constants.MAX_SAMPLES_PER_ACTIVITY} samples")
         return v
@@ -156,13 +158,13 @@ class ActivitySamplesArchive(BaseModel):
 
     @model_validator(mode="after")
     def _channels_match_the_timeline(self) -> Self:
-        """Check that every channel is aligned with ``offsets_ms`` and that the position comes whole.
+        """Check that the timeline is ascending, every channel is aligned with it and holds what a column can.
 
         Returns:
             The record.
 
         Raises:
-            ValueError: A channel's length differs from ``offsets_ms``, or only one of latitude and longitude is set.
+            ValueError: ``ParsedSamples`` refuses the samples.
         """
         self.to_samples()
         return self

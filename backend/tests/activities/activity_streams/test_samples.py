@@ -206,6 +206,25 @@ class TestSamplesFromStreams:
         assert result.offsets_ms == [1000, 2000]
         assert result.heart_rate == [None, 102.0]
 
+    def test_a_stamp_or_value_the_columns_cannot_hold_is_left_out(self):
+        rows = [
+            _row(
+                _TYPE.HEART_RATE,
+                [
+                    {"time": _at(1), "hr": 1e300},
+                    {"time": "2999-01-01T00:00:00", "hr": 100},
+                    {"time": 10**12, "hr": 101},
+                    {"time": _at(2), "hr": 102},
+                ],
+            ),
+        ]
+
+        result = samples.samples_from_streams(rows, _START)
+
+        assert result is not None
+        assert result.offsets_ms == [1000, 2000]
+        assert result.heart_rate == [None, 102.0]
+
     def test_a_stream_of_an_unknown_type_is_ignored(self):
         rows = [
             stream_schema.ActivityStreamsBase(
@@ -369,3 +388,44 @@ class TestArchivedSamples:
 
         with pytest.raises(pydantic.ValidationError):
             activity_streams_schema.ActivitySamplesArchive(activity_id=uuid.uuid4(), offsets_ms=[0, 1, 2])
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"offsets_ms": [5000, 0, 3000]},
+            {"offsets_ms": [10**12]},
+            {"offsets_ms": [-(2**31) - 1]},
+            {"offsets_ms": []},
+            {"offsets_ms": [0, 1000], "heart_rate": [1e300, 100.0]},
+            {"offsets_ms": [0, 1000], "power": [-1e300, 100.0]},
+        ],
+    )
+    def test_a_timeline_or_value_the_columns_cannot_hold_is_refused(self, fields):
+        with pytest.raises(pydantic.ValidationError):
+            activity_streams_schema.ActivitySamplesArchive(activity_id=uuid.uuid4(), **fields)
+
+    def test_several_samples_at_one_offset_are_accepted_as_a_legacy_stream_converts_to_them(self):
+        archive = activity_streams_schema.ActivitySamplesArchive(
+            activity_id=uuid.uuid4(), offsets_ms=[-(2**31), 0, 0, 2**31 - 1], heart_rate=[1.0, 2.0, 3.0, 3.4e38]
+        )
+
+        assert archive.to_samples().offsets_ms == [-(2**31), 0, 0, 2**31 - 1]
+
+
+class TestParsedSamples:
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"offsets_ms": [5000, 0, 3000]},
+            {"offsets_ms": [2**31]},
+            {"offsets_ms": [0, 1000], "speed": [float("inf"), 1.0]},
+            {"offsets_ms": [0, 1000], "temperature": [float("nan"), 1.0]},
+            {"offsets_ms": [0, 1000], "elevation": [1e300, 1.0]},
+        ],
+    )
+    def test_a_timeline_or_value_the_columns_cannot_hold_is_refused(self, fields):
+        with pytest.raises(ValueError):
+            stream_contracts.ParsedSamples(**fields)
+
+    def test_no_samples_are_valid_as_the_empty_answer_of_an_activity_without_any(self):
+        assert stream_contracts.ParsedSamples(offsets_ms=[]).offsets_ms == []
