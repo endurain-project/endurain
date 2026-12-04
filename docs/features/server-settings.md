@@ -77,10 +77,10 @@ How many days **read** notifications are kept before they are deleted, from 0 to
 **Original activity files** says how long the file each activity was imported from is kept. There are three choices:
 
 - **Keep forever** is the default. Every original file is kept until its activity is deleted.
-- **Keep for a number of days** deletes a file once it has been stored for that many days, from 1 to 3650. The days count from when Endurain stored the file, not from the activity's date, so an old activity you import today keeps its file for the full period. A file from before v0.22 counts from when the upgrade's background pass gave it a record. A file restored from a profile import counts from the import.
+- **Keep for a number of days** deletes a file once it has been stored for that many days, from 1 to 3650. The days count from when Endurain stored the file, not from the activity's date, so an old activity you import today keeps its file for the full period. A file from before v0.22 counts from when the upgrade's background pass gave it a record. A file restored from a profile import counts from the import. Activities that were imported from identical file contents share one stored file, so they share its age: it is counted from when that stored file was first recorded,, and importing the same file again does not restart the count.
 - **Do not keep** stores no original file after an import. The import still reads the file, so the activity is complete.
 
-Choosing a shorter retention is not only for new imports. At the next daily run Endurain also deletes the files that are already stored and past the limit, and **Do not keep** deletes every file that is stored. The deletion cannot be undone, which is why the change asks for your own password and MFA code. The setting shows a warning while it is not **Keep forever**.
+Choosing a shorter retention is not only for new imports. At the next daily run Endurain also deletes the files that are already stored and past the limit, and **Do not keep** deletes every file that is stored, with one exception: a file from before v0.22 that the upgrade's background pass has not yet given a record is not deleted by either choice, and stays until the release that removes the old file layout. The deletion cannot be undone, which is why the change asks for your own password and MFA code. The setting shows a warning while it is not **Keep forever**.
 
 An activity whose file is gone:
 
