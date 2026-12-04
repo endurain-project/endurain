@@ -789,7 +789,7 @@ class TestOffsetVersusAthleteTimezone:
 
     @staticmethod
     def _zone(offset_seconds: int, when: datetime, default: str) -> str:
-        one = session(_rows(1), sport="running", start_time=when, summary=_summary())
+        one = session([{"time": when}], sport="running", start_time=when, summary=_summary())
         rec = make_recording(one, device_time_offset=offset_seconds)
         (payload,) = assemble_recording(rec, timezone=default)
         return payload["activity"].timezone
