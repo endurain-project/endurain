@@ -5,6 +5,7 @@ import uuid
 from pathlib import Path
 
 import pytest
+from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -212,6 +213,19 @@ class TestABetterSourceArrivingLater:
             select(stream_models.ActivitySamples).where(stream_models.ActivitySamples.activity_id == tcx.id)
         ).all()
         assert len(samples) == 1
+
+    def test_a_storage_failure_after_the_recompute_commits_leaves_the_import_stored(
+        self, db, owner, tmp_path, storage, break_storage
+    ):
+        [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage)
+        old_file = _row(db, tcx.id).file_id
+        faulty = break_storage(delete=StorageBackendUnavailableError("down"))
+
+        [merged] = _import(db, owner.id, RUN, tmp_path, faulty)
+
+        assert merged.id == tcx.id
+        db.expire_all()
+        assert [row.state for row in _file_rows(db) if row.id == old_file] == ["deleting"]
 
     def test_a_crash_after_the_recompute_commits_leaves_the_replaced_file_deleting_for_the_sweep(
         self, db, owner, tmp_path, storage, monkeypatch
