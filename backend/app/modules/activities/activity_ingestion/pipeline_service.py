@@ -103,7 +103,7 @@ def parse_file(
         lap_distance_km = activity_file_import_integration.auto_lap_distance_km(
             units is server_settings_schema.Units.IMPERIAL
         )
-        parsed = core_process_isolation.run(
+        isolated = core_process_isolation.run(
             activity_file_import_integration.parse,
             file_extension,
             filename,
@@ -133,6 +133,19 @@ def parse_file(
         # context's traceback.
         logger.debug("Failed to read an activity file", exc_info=err, extra=context)
         raise core_exceptions.ProcessingError() from err
+    if isolated.warning_count:
+        # The parser read past a defect in the file (fitdecode warns on a field its type cannot hold, for one); the
+        # activities are still imported, so the file is named here for whoever wonders what its device wrote.
+        logger.warning(
+            "An activity file breaks its format",
+            extra=core_logger.context(
+                file=Path(filename).name,
+                user_id=token_user_id,
+                warnings=isolated.warnings,
+                warning_count=isolated.warning_count,
+            ),
+        )
+    parsed = isolated.value
     for parsed_activity in parsed.activities:
         # What the parser produced, before anything is persisted: the first thing to check when an imported activity
         # is missing a chart or its laps.

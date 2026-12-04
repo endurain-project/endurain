@@ -5,6 +5,9 @@ process instead: the caller's thread waits on a pipe, which does not hold the GI
 timeout passes. The child sets a data-segment limit (``RLIMIT_DATA``) before it runs the work; unlike an
 address-space limit it counts what is allocated, not what the interpreter and its libraries have mapped.
 
+The warnings the work raises come back with its result, so the caller can log them where its log handlers are: a child
+has none, and a warning it printed would reach stderr with nothing to say which work raised it.
+
 There is no pool: each call starts one child from the caller's thread, so the callers' own pools bound how many run at
 once. Children start from a ``forkserver`` that never holds the parent's threads; :func:`preload` imports the work's
 modules into it once, so a child starts in milliseconds. Children are daemons and end with the parent.
@@ -15,10 +18,30 @@ Generic enough to belong in ``jasil``; it moves there once ``jasil`` offers isol
 import multiprocessing
 import resource
 import traceback
+import warnings
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from multiprocessing.connection import Connection
 
 _CONTEXT = multiprocessing.get_context("forkserver")
+
+#: How many distinct warning messages a child sends back; a hostile input can raise one for every few bytes it holds.
+MAX_WARNINGS = 20
+
+
+@dataclass(frozen=True, slots=True)
+class Isolated[R]:
+    """What isolated work returned, and the warnings it raised.
+
+    Attributes:
+        value: What the work returned.
+        warnings: The first :data:`MAX_WARNINGS` distinct warning messages, in the order they were raised.
+        warning_count: How many distinct warning messages the work raised, those past the first included.
+    """
+
+    value: R
+    warnings: tuple[str, ...]
+    warning_count: int
 
 
 class IsolationTimeoutError(RuntimeError):
@@ -48,7 +71,7 @@ def preload(modules: Sequence[str]) -> None:
 def _work_in_child[R](
     sender: Connection, target: Callable[..., R], args: tuple[object, ...], memory_limit: int
 ) -> None:
-    """Run the work under the memory limit and send back its result or the exception it raised.
+    """Run the work under the memory limit and send back its result and warnings, or the exception it raised.
 
     Args:
         sender: The pipe end to the caller.
@@ -58,7 +81,13 @@ def _work_in_child[R](
     """
     resource.setrlimit(resource.RLIMIT_DATA, (memory_limit, memory_limit))
     try:
-        outcome: tuple[str, object] = ("result", target(*args))
+        # The child runs only this work, on one thread, so changing the process-wide warning state is safe here.
+        # ``default`` records a warning once per message and place, so one the work repeats is held once; distinct
+        # ones are bounded by the memory limit.
+        with warnings.catch_warnings(record=True, action="default") as raised:
+            value = target(*args)
+        messages = tuple(dict.fromkeys(str(warning.message) for warning in raised))
+        outcome: tuple[str, object] = ("result", Isolated(value, messages[:MAX_WARNINGS], len(messages)))
     except MemoryError:
         outcome = ("memory", None)
     except Exception as err:
@@ -69,8 +98,8 @@ def _work_in_child[R](
         sender.send(outcome)
 
 
-def run[R](target: Callable[..., R], /, *args: object, timeout: float, memory_limit: int) -> R:
-    """Run ``target(*args)`` in a child process and return its result.
+def run[R](target: Callable[..., R], /, *args: object, timeout: float, memory_limit: int) -> Isolated[R]:
+    """Run ``target(*args)`` in a child process and return its result with the warnings it raised.
 
     Args:
         target: A module-level callable; it, its arguments and its result must be picklable.
@@ -79,7 +108,7 @@ def run[R](target: Callable[..., R], /, *args: object, timeout: float, memory_li
         memory_limit: Bytes of data the child may allocate.
 
     Returns:
-        What ``target`` returned.
+        What ``target`` returned and the warnings it raised.
 
     Raises:
         IsolationTimeoutError: When the work ran past ``timeout``.

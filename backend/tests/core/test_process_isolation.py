@@ -4,6 +4,7 @@ import os
 import signal
 import threading
 import time
+import warnings
 
 import pytest
 
@@ -51,8 +52,18 @@ def _unpicklable() -> object:
     return threading.Lock()
 
 
+def _warn(*messages: str) -> int:
+    for message in messages:
+        warnings.warn(message, stacklevel=1)
+    return len(messages)
+
+
 def _run(target, *args, timeout: float = 30.0, memory_limit: int = _LIMIT):
-    return core_process_isolation.run(target, *args, timeout=timeout, memory_limit=memory_limit)
+    return core_process_isolation.run(target, *args, timeout=timeout, memory_limit=memory_limit).value
+
+
+def _run_isolated(target, *args):
+    return core_process_isolation.run(target, *args, timeout=30.0, memory_limit=_LIMIT)
 
 
 def _children() -> set[int]:
@@ -72,6 +83,30 @@ def test_the_targets_own_exception_is_raised_in_the_caller_with_its_message_and_
         _run(_refuse, "bad file")
 
     assert any("_refuse" in note for note in getattr(raised.value, "__notes__", ()))
+
+
+def test_the_warnings_the_target_raises_come_back_to_the_caller_and_not_to_stderr(capfd):
+    isolated = _run_isolated(_warn, "first", "second", "first")
+
+    assert isolated.value == 3
+    assert isolated.warnings == ("first", "second")
+    assert isolated.warning_count == 2
+    assert capfd.readouterr().err == ""
+
+
+def test_a_target_that_raises_no_warning_comes_back_with_none():
+    isolated = _run_isolated(_add, 2, 3)
+
+    assert (isolated.warnings, isolated.warning_count) == ((), 0)
+
+
+def test_only_the_first_distinct_warnings_come_back_with_the_count_of_all_distinct_ones():
+    messages = [f"field @ {offset}" for offset in range(core_process_isolation.MAX_WARNINGS + 5)]
+
+    isolated = _run_isolated(_warn, *messages)
+
+    assert isolated.warnings == tuple(messages[: core_process_isolation.MAX_WARNINGS])
+    assert isolated.warning_count == len(messages)
 
 
 def test_a_target_past_the_timeout_is_killed_and_reaped():

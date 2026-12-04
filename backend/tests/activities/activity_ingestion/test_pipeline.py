@@ -6,6 +6,7 @@ import os
 import tempfile
 import time
 import uuid
+import warnings
 
 import pytest
 from jasil.providers import StorageBackendUnavailableError
@@ -209,6 +210,32 @@ class TestAFileTheParserCannotFinish:
 
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.error_code) == ("failed", "processing_failed")
+
+
+def _warn_then_parse(*args):
+    warnings.warn("invalid field size 1 in definition message @ 556 for type uint32", stacklevel=1)
+    return file_import_integration.parse(*args)
+
+
+class TestAFileTheParserReadsPastADefect:
+    def test_is_imported_and_the_parsers_warnings_are_logged_with_the_file(
+        self, me, pool, committed_sessions, monkeypatch, caplog, capfd
+    ):
+        monkeypatch.setattr(file_import_integration, "parse", _warn_then_parse)
+
+        with caplog.at_level(logging.WARNING):
+            response = _upload(me, "ride.gpx", activity_gpx())
+            pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert row.status == "completed"
+        [record] = [r for r in caplog.records if r.getMessage() == "An activity file breaks its format"]
+        assert record.levelno == logging.WARNING
+        assert record.file.endswith(".gpx")
+        assert record.user_id == me.user.id
+        assert record.warnings == ("invalid field size 1 in definition message @ 556 for type uint32",)
+        assert record.warning_count == 1
+        assert "invalid field size" not in capfd.readouterr().err
 
 
 class TestTheOwnersContext:
