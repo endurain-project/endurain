@@ -109,6 +109,8 @@ class Activity(UpdatedAtMixin, Base):
         Index("ix_activities_user_id_strava_activity_id", "user_id", "strava_activity_id"),
         # The legs of a multisport parent are read through it.
         Index("ix_activities_user_id_parent_activity_id", "user_id", "parent_activity_id"),
+        # The cascade from a deleted parent and the read of its legs look them up by the parent alone.
+        Index("ix_activities_parent_activity_id", "parent_activity_id"),
         # The reprocess migration walks the activities below the current analysis version in id order.
         Index("ix_activities_analysis_version_id", "analysis_version", "id"),
         CheckConstraint("parent_activity_id <> id", name="ck_activities_parent_not_self"),

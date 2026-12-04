@@ -156,6 +156,7 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("remove_index", "uq_gear_user_nickname"),
         ("add_index", "uq_gear_user_nickname"),
         ("add_index", "ix_activities_user_id_parent_activity_id"),
+        ("add_index", "ix_activities_parent_activity_id"),
         ("add_index", "ix_activities_analysis_version_id"),
         ("add_index", "ix_activities_file_id"),
         ("add_index", "ix_activity_files_user_id"),

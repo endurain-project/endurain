@@ -59,8 +59,12 @@ def _constraint_names(engine) -> set[str]:
         )
 
 
+def _index_columns(engine) -> dict[str, list[str | None]]:
+    return {index["name"]: index["column_names"] for index in sa.inspect(engine).get_indexes("activities")}
+
+
 def _index_names(engine) -> set[str]:
-    return {index["name"] for index in sa.inspect(engine).get_indexes("activities")}
+    return set(_index_columns(engine))
 
 
 def test_the_upgrade_adds_the_parent_column_its_cascading_key_its_index_and_its_check(upgrade_db):
@@ -70,7 +74,10 @@ def test_the_upgrade_adds_the_parent_column_its_cascading_key_its_index_and_its_
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
     assert "parent_activity_id" in _columns(upgrade_db)
-    assert "ix_activities_user_id_parent_activity_id" in _index_names(upgrade_db)
+    indexes = _index_columns(upgrade_db)
+    assert indexes["ix_activities_user_id_parent_activity_id"] == ["user_id", "parent_activity_id"]
+    # The cascade from a deleted parent and the read of its legs look the legs up by the parent alone.
+    assert indexes["ix_activities_parent_activity_id"] == ["parent_activity_id"]
     assert "ck_activities_parent_not_self" in _constraint_names(upgrade_db)
     [foreign_key] = [
         key
@@ -105,7 +112,9 @@ def test_the_downgrade_drops_the_parents_and_keeps_their_legs_as_activities(upgr
     alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
 
     assert "parent_activity_id" not in _columns(upgrade_db)
-    assert "ix_activities_user_id_parent_activity_id" not in _index_names(upgrade_db)
+    assert not {"ix_activities_user_id_parent_activity_id", "ix_activities_parent_activity_id"} & _index_names(
+        upgrade_db
+    )
     assert "ck_activities_parent_not_self" not in _constraint_names(upgrade_db)
     with upgrade_db.connect() as connection:
         remaining = connection.execute(sa.text("SELECT id FROM activities")).scalars().all()
