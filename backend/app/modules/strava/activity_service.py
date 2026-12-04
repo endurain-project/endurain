@@ -36,9 +36,9 @@ logger = core_logger.get_logger(__name__)
 #: Strava's stream times are seconds from the activity start; the shared pause rule reads datetimes.
 _STREAM_ORIGIN = datetime.fromtimestamp(0, UTC)
 
-#: One sample of a stream: its ``time`` in seconds and the stream's own values, such as ``lat`` and ``lon``.
-#: One point of a stream: its ``time`` and its values. A point Strava sent a null for has only its ``time``, so every
-#: stream keeps one point per index, which the laps cut it by.
+#: One point of a stream: its ``time`` in seconds and the stream's own values, such as ``lat`` and ``lon``. A point
+#: Strava sent a null for has only its ``time``, so every stream but heart rate keeps one point per index, which the
+#: laps cut it by. The heart-rate stream is filtered of its zero readings and is not index-aligned.
 type StravaWaypoint = dict[str, float]
 
 #: One stream of an activity: whether it is stored, its stream type and its waypoints.
@@ -632,12 +632,12 @@ def save_activity_streams_laps(
     """Persist a Strava-parsed activity through the canonical ingestion seam.
 
     Strava is a thin adapter: it builds the
-    format-agnostic :class:`~modules.activities.activity.schema.ParsedActivity`
+    format-agnostic :class:`~modules.activities.activity.contracts.ParsedActivity`
     from the parse result and delegates persistence + ``activity.created``
     publication to
-    :func:`~modules.activities.activity.activity_integration.store_parsed_activity`,
+    :func:`~modules.activities.activity.integration_service.store_parsed_activity`,
     instead of calling ``create_activity`` and the stream/lap CRUD directly. The
-    notification, thumbnail, and HR-zone subscribers react to the published event.
+    notification, thumbnail, and geocoding subscribers react to the published event.
 
     Args:
         activity: The parsed Strava activity to persist.
@@ -839,7 +839,7 @@ def fetch_and_process_activity_streams(
             key: The waypoint key each value is stored under.
 
         Returns:
-            The waypoints, one per timestamp that has a value.
+            The waypoints, one per timestamp; one whose value is null has only its time, and none when no value is set.
         """
         # A stream longer than the time stream has no timestamp for its extra points.
         points: list[StravaWaypoint] = [
