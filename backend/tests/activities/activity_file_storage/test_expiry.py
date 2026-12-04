@@ -192,3 +192,19 @@ def test_an_expiry_and_a_better_source_recompute_of_the_same_activity_do_not_dea
         expiry.join()
 
     assert expiry.error is None
+
+
+def test_an_activity_sent_back_to_the_reprocess_while_the_expiry_waits_keeps_its_file(
+    committed_sessions, storage, user
+):
+    activity_id, file_id = _retain(committed_sessions, storage, user, b"restored", age_days=40)
+
+    with committed_sessions() as restore:
+        restore.execute(text("UPDATE activities SET analysis_version = 0 WHERE id = :id"), {"id": activity_id})
+        expiry = Worker(lambda: file_service.expire_files(timedelta(days=30), activities_computation.ANALYSIS_VERSION))
+        wait_until_a_session_waits_for_a_lock(committed_sessions)
+        restore.commit()
+        expiry.join()
+
+    assert expiry.error is None
+    assert _activity(committed_sessions, activity_id).file_id == file_id

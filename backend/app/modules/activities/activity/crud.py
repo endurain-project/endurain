@@ -1511,17 +1511,19 @@ def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int
     if not file_ids:
         return set()
     model = activity_models.Activity
-    blocked = set(
-        db.scalars(select(model.file_id).where(model.file_id.in_(file_ids), model.analysis_version < analysis_version))
-    )
-    releasable = [file_id for file_id in file_ids if file_id not in blocked]
-    if releasable:
-        db.execute(select(model.id).where(model.file_id.in_(releasable)).order_by(model.id).with_for_update())
-        db.execute(
-            sa_update(model).where(model.file_id.in_(releasable)).values(file_id=None, updated_at=model.updated_at)
-        )
+    # The versions are read from the locked rows: a restore may be sending an activity back to the reprocess.
+    held = db.execute(
+        select(model.id, model.file_id, model.analysis_version)
+        .where(model.file_id.in_(file_ids))
+        .order_by(model.id)
+        .with_for_update()
+    ).all()
+    releasable = set(file_ids) - {row.file_id for row in held if row.analysis_version < analysis_version}
+    released_ids = [row.id for row in held if row.file_id in releasable]
+    if released_ids:
+        db.execute(sa_update(model).where(model.id.in_(released_ids)).values(file_id=None, updated_at=model.updated_at))
         db.flush()
-    return set(releasable)
+    return releasable
 
 
 def attach_source(
