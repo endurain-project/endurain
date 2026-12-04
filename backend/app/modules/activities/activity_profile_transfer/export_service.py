@@ -313,6 +313,8 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
 
     Raises:
         OSError: When the archive cannot be written, so the export fails instead of ending partial.
+        StorageBackendUnavailableError: When storage cannot be read, so the export job fails or is retried instead
+            of leaving out a file that exists. A file that is absent is skipped.
     """
     for start in range(0, len(activity_ids), ctx.batch_size):
         batch = activity_ids[start : start + ctx.batch_size]
@@ -322,15 +324,7 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
         ctx.db.rollback()
         for activity_id in batch:
             ref = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
-            try:
-                stored = activity_file_storage_integration.read_file(activity_id, ref, ctx.storage)
-            except platform_providers.StorageBackendUnavailableError as err:
-                logger.warning(
-                    "Could not read an activity file; skipping it",
-                    exc_info=err,
-                    extra=core_logger.context(activity_id=activity_id),
-                )
-                continue
+            stored = activity_file_storage_integration.read_file(activity_id, ref, ctx.storage)
             if stored is None:
                 continue
             extension, data = stored

@@ -1,7 +1,5 @@
 """The activities' section of the profile export, on the real database and the platform's storage."""
 
-import logging
-
 import jasil.providers as platform_providers
 import pytest
 from sqlalchemy.orm import Session
@@ -194,24 +192,16 @@ class TestFilesAndMedia:
         assert exported.entries[f"activity_files/{second.id}.gpx"] == support.GPX
         assert exported.counts["activity_files"] == 2
 
-    def test_a_file_that_cannot_be_read_is_skipped_and_the_others_are_exported(
-        self, db: Session, storage, caplog: pytest.LogCaptureFixture
+    def test_a_storage_outage_while_reading_a_file_fails_the_export_so_it_is_retried(
+        self, db: Session, storage
     ) -> None:
         owner = make_user(db)
         broken = make_activity(db, owner.id)
-        fine = make_activity(db, owner.id)
         broken_file = retain_file(owner.id, broken.id, b"broken", storage, extension=".gpx")
-        retain_file(owner.id, fine.id, support.GPX, storage, extension=".gpx")
         flaky = support.UnavailableStorage(storage, unreadable=(str(broken_file),))
 
-        with caplog.at_level(logging.WARNING):
-            exported = support.export_activities(db, owner.id, flaky)
-
-        assert [name for name in exported.names if name.startswith("activity_files/")] == [
-            f"activity_files/{fine.id}.gpx"
-        ]
-        assert exported.counts["activity_files"] == 1
-        assert any(record.levelno == logging.WARNING for record in caplog.records)
+        with pytest.raises(platform_providers.StorageBackendUnavailableError):
+            support.export_activities(db, owner.id, flaky)
 
     def test_an_unexpected_storage_error_fails_the_export(self, db: Session, storage) -> None:
         owner = make_user(db)
