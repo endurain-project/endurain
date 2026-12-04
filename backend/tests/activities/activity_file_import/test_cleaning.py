@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import core.exceptions as core_exceptions
 import modules.activities.activity_file_import.cleaning as cleaning
 import modules.activities.activity_file_import.recording as recording
 from tests.activities.activity_file_import import assembled
@@ -184,6 +185,22 @@ def test_two_stale_first_fixes_far_away_are_dropped_and_the_real_track_kept():
     assert all(value is not None for value in samples.lat[2:])
 
 
+def test_judging_a_long_run_of_glitches_before_the_track_takes_time_linear_in_its_fixes():
+    import time
+
+    glitches = [{"time": _at(index), "lat": 10.0 if index % 2 else -10.0, "lon": 10.0} for index in range(40_000)]
+    track = _fixes(40_000, 3, 41.0)
+    recorded = session(glitches + track)
+
+    started = time.perf_counter()
+    lat = cleaning.clean_session(recorded).samples.lat
+    elapsed = time.perf_counter() - started
+
+    assert lat[:40_000] == (None,) * 40_000
+    assert lat[40_000:] == tuple(row["lat"] for row in track)
+    assert elapsed < 3.0
+
+
 def test_a_multi_fix_glitch_the_track_returns_from_is_dropped():
     before = _fixes(0, 20, 41.0)
     glitch = _fixes(20, 5, 41.0 + 2000 / 111_195)
@@ -305,6 +322,31 @@ def test_a_channel_value_at_the_edge_of_its_range_is_kept():
     assert samples.cadence == (254.0, 0.0)
     assert samples.power == (65_535, 0)
     assert samples.temperature == (100.0, -100.0)
+
+
+def test_a_distance_altitude_or_speed_outside_what_a_session_can_hold_is_dropped():
+    month = 31 * 24 * 3600
+    samples = _clean(
+        [
+            {"time": _at(0), "distance": -1.0, "altitude": -10_000.0, "speed": -0.1},
+            {"time": _at(1), "distance": month * 50.0 + 1, "altitude": 10_000.0, "speed": float("nan")},
+            {"time": _at(2), "distance": float("inf"), "altitude": float("-inf")},
+            {"time": _at(3), "distance": month * 50.0, "altitude": 9_999.99, "speed": 0.0},
+            {"time": _at(4), "distance": 0.0, "altitude": -9_999.99},
+        ]
+    )
+
+    assert samples.distance == (None, None, None, month * 50.0, 0.0)
+    assert samples.altitude == (None, None, None, 9_999.99, -9_999.99)
+    assert samples.speed == (None, None, None, 0.0, None)
+
+
+def test_a_session_whose_samples_span_more_than_a_month_is_refused():
+    month = 31 * 24 * 3600
+
+    assert len(_clean([{"time": _at(0)}, {"time": _at(month)}])) == 2
+    with pytest.raises(core_exceptions.InvalidInputError, match="longer than 31 days"):
+        _clean([{"time": _at(0)}, {"time": _at(month + 1)}])
 
 
 def test_a_dropout_or_corrupt_reading_does_not_hide_the_real_one_it_shares_a_time_with():

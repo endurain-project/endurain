@@ -275,6 +275,22 @@ class TestDamagedFiles:
 
         assert len(result.sessions) == 1
 
+    @pytest.mark.parametrize(
+        ("global_number", "field_number", "base_type", "value"),
+        [
+            (_RECORD, 253, 0x8F, 2**62),  # date_time written as a uint64
+            (_RECORD, 253, 0x89, 1e300),  # date_time written as a float64
+            (34, 5, 0x8F, 2**62),  # local_date_time written as a uint64
+        ],
+    )
+    def test_a_time_the_format_cannot_hold_is_refused(self, tmp_path, global_number, field_number, base_type, value):
+        content = fit_files.fit_file(
+            fit_files.raw_message(global_number, [(field_number, base_type, value)], local_type=2), _session_message()
+        )
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="time the FIT format cannot hold"):
+            _decode(tmp_path, content)
+
 
 _UINT16 = 0x84
 _STRING = 0x07

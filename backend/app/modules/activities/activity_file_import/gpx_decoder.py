@@ -73,11 +73,13 @@ class _Reader:
             if name != "gpx":
                 raise core_exceptions.InvalidInputError("Invalid GPX file - the root element is not gpx")
             self.creator = (elem.get("creator") or "").strip() or None
+        parent = self._stack[-1][0] if self._stack else None
         self._stack.append((name, elem))
         self.limits.check_depth(len(self._stack))
         if name == "trk":
             self.has_track = True
-        elif name == "trkpt":
+        elif name == "trkpt" and parent == "trkseg":
+            # GPX 1.1 holds a track's points in its segments; a point outside one belongs to no segment and is not read.
             self._point = {"lat": elem.get("lat"), "lon": elem.get("lon")}
         elif name == "trkseg":
             self._segment = []

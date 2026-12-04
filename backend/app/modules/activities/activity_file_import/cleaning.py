@@ -5,26 +5,29 @@ distance, speeds, elevation) works from trustworthy samples. It is pure: a sessi
 
 The rules, applied in this order to each session's sample table:
 
+* A session whose samples span longer than a session may last is refused.
 * A heart rate of 0 is a dropout of the strap, not a heart that stopped: the row loses it. Cadence 0 and power 0 are
   real (coasting, standing still) and stay.
-* A heart rate, cadence, power or temperature outside the range the file formats hold (and every encoder writes) is a
-  corrupt or crafted value, not a reading: the row loses it.
+* A heart rate, cadence, power or temperature outside the range the file formats hold (and every encoder writes), and
+  a distance or altitude outside what a session can reach, is a corrupt or crafted value, not a reading: the row loses
+  it.
 * Rows with the same time become one row; per channel the first value in file order that is not ``None`` wins, so a
   dropout or corrupt value never hides the real reading it shares a time with, and the position is taken as a pair,
   from the first row that has both coordinates.
 * A position of exactly (0, 0), "null island", is a GPS that has no fix: the row loses its position, not its other
   channels.
-* A speed above the sport's cap is not recorded speed: the device speed of that row is dropped, and so is a position
-  that implies such a speed from the last kept position, which is how a one-sample GPS jump is removed while the track
-  goes on from the point before it. The first position is only provisional: a watch's first fix can be where it last
-  saw the sky, so when the step away from it is too fast but the next position agrees with the one after it, the first
-  fix is the one dropped. The device ``distance`` is never touched.
+* A negative speed or one above the sport's cap is not recorded speed: the device speed of that row is dropped, and so
+  is a position that implies a speed above the cap from the last kept position, which is how a one-sample GPS jump is
+  removed while the track goes on from the point before it. The first position is only provisional: a watch's first
+  fix can be where it last saw the sky, so when the step away from it is too fast but the next position agrees with
+  the one after it, the first fix is the one dropped. A device ``distance`` within range is never changed.
 """
 
 import dataclasses
 
 from geopy.distance import great_circle
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
@@ -35,7 +38,7 @@ _FOOT_MAX_SPEED = 12.0
 _BIKE_MAX_SPEED = 35.0
 _SWIM_MAX_SPEED = 6.0
 _PADDLE_MAX_SPEED = 10.0
-_OTHER_MAX_SPEED = 50.0
+_OTHER_MAX_SPEED = activity_file_import_recording.MAX_SPEED
 
 #: The temperature range in degrees Celsius a sensor can plausibly record, from polar winter to a car in the sun.
 _MIN_TEMPERATURE = -100.0
@@ -162,7 +165,7 @@ def _merge_duplicate_times(samples: activity_file_import_recording.Samples) -> a
 
 
 def _drop_unreadings(samples: activity_file_import_recording.Samples) -> activity_file_import_recording.Samples:
-    """Drop the heart rates, cadences, powers and temperatures that are not readings.
+    """Drop the distances, altitudes, heart rates, cadences, powers and temperatures that are not readings.
 
     Args:
         samples: The table.
@@ -172,6 +175,14 @@ def _drop_unreadings(samples: activity_file_import_recording.Samples) -> activit
     """
     return dataclasses.replace(
         samples,
+        distance=tuple(_within(samples.distance, 0, activity_file_import_recording.MAX_DISTANCE)),
+        altitude=tuple(
+            _within(
+                samples.altitude,
+                activity_file_import_xml_values.MIN_ALTITUDE,
+                activity_file_import_xml_values.MAX_ALTITUDE,
+            )
+        ),
         heart_rate=tuple(
             _within(
                 samples.heart_rate,
@@ -192,14 +203,24 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
         session: The decoded session.
 
     Returns:
-        The session with heart rates, cadences, powers and temperatures outside their range and speeds above the
-        sport's cap removed, duplicate times merged and null-island positions cleared; everything else is as it was.
+        The session with distances, altitudes, heart rates, cadences, powers and temperatures outside their range and
+        speeds outside zero to the sport's cap removed, duplicate times merged and null-island positions cleared;
+        everything else is as it was.
+
+    Raises:
+        InvalidInputError: When the session's samples span longer than
+            :data:`~recording.MAX_SESSION_SECONDS`.
     """
+    times = session.samples.time
+    if times and (times[-1] - times[0]).total_seconds() > activity_file_import_recording.MAX_SESSION_SECONDS:
+        raise core_exceptions.InvalidInputError(
+            f"The file holds a session longer than {activity_file_import_recording.MAX_SESSION_SECONDS // 86_400} days"
+        )
     samples = _merge_duplicate_times(_drop_unreadings(session.samples))
     cap = _max_speed(session.sport)
     lat = list(samples.lat)
     lon = list(samples.lon)
-    speed = [None if value is not None and value > cap else value for value in samples.speed]
+    speed = _within(samples.speed, 0, cap)
 
     for row in range(len(samples)):
         if lat[row] == 0.0 and lon[row] == 0.0:
@@ -222,14 +243,15 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
             runs[-1].append(row)
         else:
             runs.append([row])
+    # Whether a run of at least the track's fewest fixes comes after each run, in one pass from the end.
+    track_follows = [False] * len(runs)
+    for index in range(len(runs) - 2, -1, -1):
+        track_follows[index] = track_follows[index + 1] or len(runs[index + 1]) >= _MIN_TRACK_FIXES
     anchor: int | None = None
     for index, run in enumerate(runs):
         if anchor is None:
             # The first fixes can be where the device last saw the sky; the track that follows agrees with itself.
-            if len(run) < _MIN_TRACK_FIXES and any(len(later) >= _MIN_TRACK_FIXES for later in runs[index + 1 :]):
-                keep = False
-            else:
-                keep = True
+            keep = len(run) >= _MIN_TRACK_FIXES or not track_follows[index]
         elif not too_fast(anchor, run[0]):
             keep = True
         else:

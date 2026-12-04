@@ -689,8 +689,8 @@ def _read_record(frame: fitdecode.FitDataMessage, content: _FitContent) -> None:
         if channel is not None and channels[channel] is None and _is_number(data.value):
             channels[channel] = float(data.value) if channel in {"cadence"} else data.value
     for channel in ("heart_rate", "power"):
-        if channels[channel] is not None:
-            channels[channel] = int(channels[channel])
+        value = channels[channel]
+        channels[channel] = int(value) if _is_number(value) else None
     if channels["temperature"] is not None:
         channels["temperature"] = float(channels["temperature"])
     content.samples.append(time, lat=lat, lon=lon, **channels)
@@ -1002,6 +1002,58 @@ def _drop_empty_duplicates(content: _FitContent) -> None:
     content.sessions = [entry for index, entry in enumerate(content.sessions) if index not in dropped]
 
 
+#: The largest value of a FIT time: the profile writes ``date_time`` and ``local_date_time`` as a uint32 of seconds.
+_MAX_FIT_TIME = 0xFFFFFFFF
+
+
+class _Processor(fitdecode.DefaultDataProcessor):
+    """``fitdecode``'s default processor, refusing a time the FIT format cannot hold.
+
+    A field definition may give a time field any base type; ``fitdecode`` converts the value with
+    ``datetime.fromtimestamp``, which raises ``OSError`` or ``OverflowError`` on a value past the uint32 range.
+    """
+
+    @staticmethod
+    def _check_time(field_data: Any) -> None:
+        """Refuse a time value that is not a uint32.
+
+        Args:
+            field_data: The field as ``fitdecode`` decoded it.
+
+        Raises:
+            InvalidInputError: When the value is not a whole number within the uint32 range.
+        """
+        value = field_data.value
+        if value is not None and not (isinstance(value, int) and 0 <= value <= _MAX_FIT_TIME):
+            raise core_exceptions.InvalidInputError("The FIT file has a time the FIT format cannot hold")
+
+    def process_type_date_time(self, reader: fitdecode.FitReader, field_data: Any) -> None:
+        """Convert a ``date_time`` field once it is a time the format can hold.
+
+        Args:
+            reader: The reader decoding the file.
+            field_data: The field.
+
+        Raises:
+            InvalidInputError: When the value is not a uint32.
+        """
+        self._check_time(field_data)
+        super().process_type_date_time(reader, field_data)
+
+    def process_type_local_date_time(self, reader: fitdecode.FitReader, field_data: Any) -> None:
+        """Convert a ``local_date_time`` field once it is a time the format can hold.
+
+        Args:
+            reader: The reader decoding the file.
+            field_data: The field.
+
+        Raises:
+            InvalidInputError: When the value is not a uint32.
+        """
+        self._check_time(field_data)
+        super().process_type_local_date_time(reader, field_data)
+
+
 def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
     """Read the frames of a FIT file.
 
@@ -1015,7 +1067,7 @@ def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
         InvalidInputError: When the file is damaged.
     """
     try:
-        yield from fitdecode.FitReader(source)
+        yield from fitdecode.FitReader(source, processor=_Processor())
     except (fitdecode.FitError, TypeError, AssertionError) as err:
         # fitdecode validates the file's structure with ``assert``, so a damaged header or chunk raises AssertionError
         # rather than FitError; it raises TypeError for a field size its type cannot hold. The uploader's file is the

@@ -420,13 +420,21 @@ def _busy_counts(state) -> dict[str, bytes | None]:
     return {key: state.get(key) for key in state.iter_keys("endurain:")}
 
 
-class TestAnActivityThatKeepsMeetingABusyDependency:
+#: Storage refusing or failing one activity's file, while every other file reads.
+_STORAGE_REFUSALS = [
+    platform_providers.StorageBackendUnavailableError("access denied", transient=False),
+    platform_providers.StorageBackendUnavailableError("permission denied", transient=True),
+]
+_STORAGE_REFUSAL_IDS = ["refused", "failing"]
+
+
+class TestAnActivityThatKeepsStoppingThePass:
     @pytest.mark.parametrize(
         "error",
-        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE],
-        ids=["service", *_BUSY_DATABASE_IDS],
+        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE, *_STORAGE_REFUSALS],
+        ids=["service", *_BUSY_DATABASE_IDS, *_STORAGE_REFUSAL_IDS],
     )
-    def test_four_busy_failures_then_a_success_reprocess_it(self, db, tmp_path, storage, state, monkeypatch, error):
+    def test_four_failures_then_a_success_reprocess_it(self, db, tmp_path, storage, state, monkeypatch, error):
         ids = sorted(_old_activities(db, tmp_path, storage, users=1))
         _busy_for(monkeypatch, ids[0], error, failures=4)
 
@@ -442,10 +450,10 @@ class TestAnActivityThatKeepsMeetingABusyDependency:
 
     @pytest.mark.parametrize(
         "error",
-        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE],
-        ids=["service", *_BUSY_DATABASE_IDS],
+        [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE, *_STORAGE_REFUSALS],
+        ids=["service", *_BUSY_DATABASE_IDS, *_STORAGE_REFUSAL_IDS],
     )
-    def test_the_fifth_busy_failure_stamps_it_failed_and_the_walk_goes_on(
+    def test_the_fifth_failure_stamps_it_failed_and_the_walk_goes_on(
         self, db, tmp_path, storage, state, monkeypatch, caplog, error
     ):
         poison, *others = sorted(_old_activities(db, tmp_path, storage, users=1))

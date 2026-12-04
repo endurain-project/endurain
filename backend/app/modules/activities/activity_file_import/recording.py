@@ -2,8 +2,9 @@
 
 A decoder (``gpx_decoder``, ``tcx_decoder``, ``fit_decoder``) reads one file into a :class:`Recording` and does no
 math: it keeps what the file says, with ``None`` for anything the file leaves out or writes as an unusable value, and
-never invents a zero or a placeholder. ``assembly`` turns a recording into the activities ingestion stores, and the
-encoders write one back out as a file.
+never invents a zero or a placeholder. Laps, lengths, split summaries and device summaries hold that themselves: a
+value that is not a number within its field's plausible range becomes ``None``. ``assembly`` turns a recording into the
+activities ingestion stores, and the encoders write one back out as a file.
 
 A file holds one or more sessions. A session's samples are one aligned column per channel (one row per recorded
 instant, in time order) rather than one object per sample, which keeps a long file small in memory and maps directly
@@ -11,14 +12,56 @@ onto arrays.
 """
 
 import bisect
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
 import core.exceptions as core_exceptions
+import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
+
+#: The longest a session may last, in seconds: multi-day ultras and expedition recordings fit.
+MAX_SESSION_SECONDS = 31 * 24 * 3600
+
+#: The fastest speed in metres per second any sport records.
+MAX_SPEED = 50.0
+
+#: The farthest a session can go in metres: its longest duration at the fastest speed.
+MAX_DISTANCE = MAX_SESSION_SECONDS * MAX_SPEED
+
+#: The largest whole number an activity's integer columns hold.
+_MAX_WHOLE = 2**31 - 1
+
+_TIME = (0, MAX_SESSION_SECONDS)
+_DISTANCE = (0, MAX_DISTANCE)
+_SPEED = (0, MAX_SPEED)
+_WHOLE = (0, _MAX_WHOLE)
+_HEART_RATE = (activity_file_import_xml_values.MIN_HEART_RATE, activity_file_import_xml_values.MAX_HEART_RATE)
+_CADENCE = (0, activity_file_import_xml_values.MAX_CADENCE)
+_FRACTION = (0, 1)
+_POWER = (0, activity_file_import_xml_values.MAX_UNSIGNED_SHORT)
+_ALTITUDE = (activity_file_import_xml_values.MIN_ALTITUDE, activity_file_import_xml_values.MAX_ALTITUDE)
+_LATITUDE = (-90, 90)
+_LONGITUDE = (-180, 180)
+_RATING = (0, 100)
+
+
+def _drop_implausible(item: object, ranges: Mapping[str, tuple[float, float]]) -> None:
+    """Set each field of a frozen summary to ``None`` unless it is a number within its range.
+
+    Args:
+        item: The lap, length or summary, as its dataclass builds it.
+        ranges: Each numeric field's lowest and highest plausible value.
+    """
+    for name, (low, high) in ranges.items():
+        value = getattr(item, name)
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, int | float) or not low <= value <= high:
+            object.__setattr__(item, name, None)
+
 
 #: The most samples one file may hold: about 5.8 days at one sample per second.
 MAX_SAMPLES_PER_FILE = activity_streams_constants.MAX_SAMPLES_PER_ACTIVITY
@@ -446,6 +489,43 @@ class Lap:
     avg_vertical_ratio: float | None = None
     avg_step_length: float | None = None
 
+    def __post_init__(self) -> None:
+        """Drop each value that is not a plausible number for its field."""
+        _drop_implausible(self, _LAP_RANGES)
+
+
+_LAP_RANGES = {
+    "start_position_lat": _LATITUDE,
+    "start_position_long": _LONGITUDE,
+    "end_position_lat": _LATITUDE,
+    "end_position_long": _LONGITUDE,
+    "total_elapsed_time": _TIME,
+    "total_timer_time": _TIME,
+    "total_distance": _DISTANCE,
+    "total_cycles": _WHOLE,
+    "total_calories": _WHOLE,
+    "avg_heart_rate": _HEART_RATE,
+    "max_heart_rate": _HEART_RATE,
+    "avg_cadence": _CADENCE,
+    "max_cadence": _CADENCE,
+    "avg_fractional_cadence": _FRACTION,
+    "max_fractional_cadence": _FRACTION,
+    "avg_power": _POWER,
+    "max_power": _POWER,
+    "normalized_power": _POWER,
+    "total_work": _WHOLE,
+    "total_ascent": _DISTANCE,
+    "total_descent": _DISTANCE,
+    "avg_speed": _SPEED,
+    "max_speed": _SPEED,
+    "min_altitude": _ALTITUDE,
+    "max_altitude": _ALTITUDE,
+    "avg_vertical_oscillation": _WHOLE,
+    "avg_stance_time": _WHOLE,
+    "avg_vertical_ratio": _WHOLE,
+    "avg_step_length": _WHOLE,
+}
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Length:
@@ -473,6 +553,20 @@ class Length:
     avg_swimming_cadence: int | None = None
     length_type: str | None = None
 
+    def __post_init__(self) -> None:
+        """Drop each value that is not a plausible number for its field."""
+        _drop_implausible(self, _LENGTH_RANGES)
+
+
+_LENGTH_RANGES = {
+    "message_index": _WHOLE,
+    "total_elapsed_time": _TIME,
+    "total_timer_time": _TIME,
+    "total_strokes": _WHOLE,
+    "avg_speed": _SPEED,
+    "avg_swimming_cadence": _CADENCE,
+}
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SplitSummary:
@@ -485,6 +579,10 @@ class SplitSummary:
 
     split_type: str | None = None
     total_timer_time: float | None = None
+
+    def __post_init__(self) -> None:
+        """Drop a working time that is not a plausible number."""
+        _drop_implausible(self, {"total_timer_time": _TIME})
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -538,6 +636,36 @@ class DeviceSummary:
     workout_rpe: int | None = None
     start_lat: float | None = None
     start_lon: float | None = None
+
+    def __post_init__(self) -> None:
+        """Drop each value that is not a plausible number for its field."""
+        _drop_implausible(self, _SUMMARY_RANGES)
+
+
+_SUMMARY_RANGES = {
+    "total_elapsed_time": _TIME,
+    "total_timer_time": _TIME,
+    "distance": _DISTANCE,
+    "calories": _WHOLE,
+    "avg_heart_rate": _HEART_RATE,
+    "max_heart_rate": _HEART_RATE,
+    "avg_cadence": _CADENCE,
+    "max_cadence": _CADENCE,
+    "avg_fractional_cadence": _FRACTION,
+    "max_fractional_cadence": _FRACTION,
+    "avg_power": _POWER,
+    "max_power": _POWER,
+    "normalized_power": _POWER,
+    "avg_speed": _SPEED,
+    "max_speed": _SPEED,
+    "total_ascent": _DISTANCE,
+    "total_descent": _DISTANCE,
+    "total_cycles": _WHOLE,
+    "workout_feeling": _RATING,
+    "workout_rpe": _RATING,
+    "start_lat": _LATITUDE,
+    "start_lon": _LONGITUDE,
+}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

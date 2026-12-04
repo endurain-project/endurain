@@ -163,6 +163,8 @@ _BASE_TYPES: dict[int, tuple[str, int, object]] = {
     0x85: ("i", 4, 0x7FFFFFFF),  # sint32
     0x86: ("I", 4, 0xFFFFFFFF),  # uint32
     0x88: ("f", 4, float("nan")),  # float32
+    0x89: ("d", 8, float("nan")),  # float64
+    0x8F: ("Q", 8, 0xFFFFFFFFFFFFFFFF),  # uint64
     0x0A: ("B", 1, 0),  # uint8z
     0x0D: ("B", 1, 0xFF),  # byte
     0x8B: ("H", 2, 0),  # uint16z

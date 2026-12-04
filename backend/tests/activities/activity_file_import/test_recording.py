@@ -127,3 +127,68 @@ def test_nesting_past_the_depth_limit_is_refused(monkeypatch):
 
     with pytest.raises(core_exceptions.InvalidInputError, match="more than 3 levels deep"):
         limits.check_depth(4)
+
+
+_MONTH = 31 * 24 * 3600
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -1, _MONTH + 1, 1e300, True, "60", (60,)])
+def test_a_time_that_is_not_a_plausible_number_is_none(value):
+    summary = recording.DeviceSummary(total_elapsed_time=value, total_timer_time=value)
+    lap = recording.Lap(start_time=_T0, total_elapsed_time=value, total_timer_time=value)
+    length = recording.Length(total_elapsed_time=value, total_timer_time=value)
+    split = recording.SplitSummary(total_timer_time=value)
+
+    assert (summary.total_elapsed_time, summary.total_timer_time) == (None, None)
+    assert (lap.total_elapsed_time, lap.total_timer_time) == (None, None)
+    assert (length.total_elapsed_time, length.total_timer_time) == (None, None)
+    assert split.total_timer_time is None
+
+
+@pytest.mark.parametrize(
+    ("field", "kept", "dropped"),
+    [
+        ("total_elapsed_time", (0, _MONTH), (-0.1, _MONTH + 1)),
+        ("distance", (0.0, _MONTH * 50.0), (-1.0, _MONTH * 50.0 + 1)),
+        ("calories", (0, 2**31 - 1), (-1, 2**31)),
+        ("avg_heart_rate", (1, 255), (0, 256)),
+        ("max_cadence", (0, 254), (-1, 255)),
+        ("avg_fractional_cadence", (0.0, 1.0), (-0.1, 1.1)),
+        ("normalized_power", (0, 65_535), (-1, 65_536)),
+        ("max_speed", (0.0, 50.0), (-0.1, 50.1)),
+        ("total_ascent", (0, _MONTH * 50), (-1, _MONTH * 50 + 1)),
+        ("total_cycles", (0, 2**31 - 1), (-1, 2**31)),
+        ("workout_rpe", (10, 100), (-1, 101)),
+        ("start_lat", (-90.0, 90.0), (-90.1, 90.1)),
+        ("start_lon", (-180.0, 180.0), (-180.1, 180.1)),
+    ],
+)
+def test_a_device_summary_keeps_a_value_within_its_range_and_drops_one_outside(field, kept, dropped):
+    for value in kept:
+        assert getattr(recording.DeviceSummary(**{field: value}), field) == value
+    for value in dropped:
+        assert getattr(recording.DeviceSummary(**{field: value}), field) is None
+
+
+def test_a_lap_and_a_length_drop_only_their_implausible_values():
+    lap = recording.Lap(
+        start_time=_T0,
+        total_distance=1e300,
+        total_calories=-5,
+        avg_heart_rate=10**300,
+        total_work=2**31,
+        min_altitude=-10_000.0,
+        max_altitude=1_200.0,
+        avg_step_length=float("inf"),
+        sport="running",
+    )
+    length = recording.Length(message_index=3, total_strokes=2**40, avg_speed=float("nan"), avg_swimming_cadence=30)
+
+    assert (lap.total_distance, lap.total_calories, lap.avg_heart_rate, lap.total_work) == (None, None, None, None)
+    assert (lap.min_altitude, lap.max_altitude, lap.avg_step_length, lap.sport) == (None, 1_200.0, None, "running")
+    assert (length.message_index, length.total_strokes, length.avg_speed, length.avg_swimming_cadence) == (
+        3,
+        None,
+        None,
+        30,
+    )

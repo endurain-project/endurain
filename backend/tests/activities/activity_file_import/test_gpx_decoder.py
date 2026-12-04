@@ -317,6 +317,27 @@ def test_refused_synthetic_files(tmp_path: Path, name: str, message: str) -> Non
         _decode_case(tmp_path, name)
 
 
+def _trkpt(second: int) -> str:
+    time = (_START + timedelta(seconds=second)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return f"<trkpt lat='41.0' lon='{10 + second / 100_000}'><time>{time}</time></trkpt>"
+
+
+def test_a_trackpoint_outside_a_segment_is_not_read(tmp_path: Path) -> None:
+    content = f"<gpx creator='t'><trk>{_trkpt(0)}<trkseg>{_trkpt(10)}{_trkpt(11)}</trkseg>{_trkpt(20)}</trk></gpx>"
+
+    session = _only_session(_decode_bytes(tmp_path, content.encode()))
+
+    assert session.samples.time == (_START + timedelta(seconds=10), _START + timedelta(seconds=11))
+    assert session.pauses == ()
+
+
+def test_a_track_with_trackpoints_only_outside_a_segment_is_refused(tmp_path: Path) -> None:
+    content = f"<gpx creator='t'><trk>{_trkpt(0)}{_trkpt(1)}</trk></gpx>"
+
+    with pytest.raises(core_exceptions.InvalidInputError, match="no trackpoints with valid time data"):
+        _decode_bytes(tmp_path, content.encode())
+
+
 def test_unreadable_file_is_a_processing_error(tmp_path: Path) -> None:
     with pytest.raises(core_exceptions.ProcessingError):
         gpx_decoder.decode_gpx(str(tmp_path / "missing.gpx"))

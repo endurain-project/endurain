@@ -13,9 +13,10 @@ session, an unreadable file, an unexpected failure) is stamped here so it is not
 executed only when nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what
 is left. A pass runs under a distributed lock, so two never run at once. A dependency that is unavailable or busy
 (storage, a service, the database unreachable, a deadlock, a serialization failure, a lock or statement timeout) stops
-the pass with the activity it hit unstamped, so a later pass retries it. A busy dependency is counted per activity in
-the platform state, shared by every replica: an activity it stops :data:`_MAX_BUSY_FAILURES` times is settled as a
-failure, so one that always meets, say, a statement timeout does not hold back the activities listed after it.
+the pass with the activity it hit unstamped, so a later pass retries it. A busy dependency or a storage error is
+counted per activity in the platform state, shared by every replica: an activity it stops :data:`_MAX_RETRIED_FAILURES`
+times is settled as a failure, so one that always meets, say, a statement timeout or a file storage refuses does not
+hold back the activities listed after it. An unreachable database is never counted: it stops every activity alike.
 
 It also leaves no visited activity in the storage layout of an earlier release. An activity's file stored before file
 rows existed is adopted into an ``activity_files`` row at the key it has, whatever the file yields, and its file
@@ -73,12 +74,12 @@ _BUSY_RETRY_SECONDS = 60
 #: (``lock_timeout``) and query_canceled (``statement_timeout``).
 _BUSY_DATABASE_SQLSTATES = frozenset({"40P01", "40001", "55P03", "57014"})
 
-#: Busy failures of one activity after which it is settled as a failure instead of retried.
-_MAX_BUSY_FAILURES = 5
+#: Counted failures (:func:`_is_counted`) of one activity after which it is settled as a failure instead of retried.
+_MAX_RETRIED_FAILURES = 5
 
-#: How long the busy failures of an activity are counted after the latest: longer than the hourly request that
-#: resumes a walk a busy dependency stopped.
-_BUSY_COUNT_TTL_SECONDS = 24 * 3600
+#: How long the counted failures of an activity are kept after the latest: longer than the hourly request that
+#: resumes a walk such a failure stopped.
+_RETRIED_COUNT_TTL_SECONDS = 24 * 3600
 
 # One pass at a time is all the lock allows. The pool holds the pass running and one queued after it: the next pass a
 # pass with work left queues before its own slot is freed, or a request made meanwhile. A request beyond that is
@@ -111,10 +112,10 @@ def _is_busy(err: Exception) -> bool:
 
 
 def _is_outage(err: Exception) -> bool:
-    """Return whether an error means a dependency is out of reach or busy, which says nothing about the activity.
+    """Return whether an error means a dependency is out of reach or busy, so a later pass may get past it.
 
     Storage refusals count too: a misconfigured store would otherwise mark every activity as visited without
-    reprocessing it.
+    reprocessing it. :func:`_is_retried` still settles an activity storage keeps refusing.
 
     Args:
         err: What reprocessing one activity raised.
@@ -129,15 +130,31 @@ def _is_outage(err: Exception) -> bool:
     )
 
 
-def _busy_count_key(activity_id: uuid.UUID) -> str:
-    return core_attempt_state.key("migrations", "activity_reprocess:busy", str(activity_id))
+def _is_counted(err: Exception) -> bool:
+    """Return whether an outage is counted against the activity it stopped.
+
+    A storage error can be one object's: a file a permission or a bucket policy refuses while every other file reads.
+    Counting it lets the walk settle that activity; a store-wide outage stops each pass at its first activity and is
+    counted there too, settling at most one activity every :data:`_MAX_RETRIED_FAILURES` passes.
+
+    Args:
+        err: An outage (:func:`_is_outage`).
+
+    Returns:
+        True for a busy dependency and for a storage error; False for a database out of reach.
+    """
+    return _is_busy(err) or isinstance(err, platform_providers.StorageBackendUnavailableError)
+
+
+def _retried_count_key(activity_id: uuid.UUID) -> str:
+    return core_attempt_state.key("migrations", "activity_reprocess:retried", str(activity_id))
 
 
 def _is_retried(err: Exception, activity_id: uuid.UUID, state: platform_providers.StateProvider) -> bool:
-    """Return whether an error stops the pass for a later one to retry the activity, counting a busy failure.
+    """Return whether an error stops the pass for a later one to retry the activity, counting the failure.
 
-    An outage is always retried. A busy dependency is retried until it has stopped the same activity
-    :data:`_MAX_BUSY_FAILURES` times; while the state is out of reach the failure is not counted and is retried.
+    An outage is retried. One that is counted (:func:`_is_counted`) is retried until it has stopped the same activity
+    :data:`_MAX_RETRIED_FAILURES` times; while the state is out of reach the failure is not counted and is retried.
 
     Args:
         err: What settling the activity raised.
@@ -149,32 +166,32 @@ def _is_retried(err: Exception, activity_id: uuid.UUID, state: platform_provider
     """
     if not _is_outage(err):
         return False
-    if not _is_busy(err):
+    if not _is_counted(err):
         return True
     try:
-        failures = state.incr(_busy_count_key(activity_id), ttl_seconds=_BUSY_COUNT_TTL_SECONDS)
+        failures = state.incr(_retried_count_key(activity_id), ttl_seconds=_RETRIED_COUNT_TTL_SECONDS)
     except platform_providers.StateBackendUnavailableError as state_err:
         logger.warning(
-            "Could not count a busy failure of an activity; it is retried",
+            "Could not count a retried failure of an activity; it is retried",
             exc_info=state_err,
             extra=core_logger.context(activity_id=activity_id),
         )
         return True
-    return failures < _MAX_BUSY_FAILURES
+    return failures < _MAX_RETRIED_FAILURES
 
 
-def _forget_busy_failures(activity_id: uuid.UUID, state: platform_providers.StateProvider) -> None:
-    """Drop the busy failures counted for a settled activity; while the state is out of reach the count expires.
+def _forget_retried_failures(activity_id: uuid.UUID, state: platform_providers.StateProvider) -> None:
+    """Drop the failures counted for a settled activity; while the state is out of reach the count expires.
 
     Args:
         activity_id: The activity.
         state: The platform state provider the count is kept in.
     """
     try:
-        state.delete(_busy_count_key(activity_id))
+        state.delete(_retried_count_key(activity_id))
     except platform_providers.StateBackendUnavailableError as err:
         logger.warning(
-            "Could not drop the busy failures counted for an activity; the count expires",
+            "Could not drop the failures counted for an activity; the count expires",
             exc_info=err,
             extra=core_logger.context(activity_id=activity_id),
         )
@@ -203,7 +220,7 @@ def _settle(
     Args:
         activity_id: The activity to settle.
         storage: The blob-storage provider the activity's file is retained in.
-        state: The platform state provider the busy failures of an activity are counted in.
+        state: The platform state provider the retried failures of an activity are counted in.
 
     Returns:
         What was done.
@@ -243,7 +260,7 @@ def _settle(
     # Stamped whatever the outcome, so an activity is never listed again and the walk always ends; a no-op on one
     # the reprocess already stamped. One that took a file meanwhile is listed once more, to be reprocessed from it.
     activity_ingestion_migration.mark_reprocess_visited(activity_id, file_id)
-    _forget_busy_failures(activity_id, state)
+    _forget_retried_failures(activity_id, state)
     return _Settled(reprocessed, converted, failed)
 
 
@@ -264,7 +281,7 @@ def run_batch(
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
-        state: The platform state provider the busy failures of an activity are counted in.
+        state: The platform state provider the retried failures of an activity are counted in.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
@@ -316,7 +333,7 @@ def run_pass(
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
-        state: The platform state provider the busy failures of an activity are counted in.
+        state: The platform state provider the retried failures of an activity are counted in.
         lock: The coordination lock provider.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
@@ -357,7 +374,7 @@ def _run_pool_pass(
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
-        state: The platform state provider the busy failures of an activity are counted in.
+        state: The platform state provider the retried failures of an activity are counted in.
         lock: The coordination lock provider.
 
     Raises:

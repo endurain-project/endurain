@@ -6,6 +6,7 @@ import pytest
 
 import core.exceptions as core_exceptions
 import modules.activities.activity_file_import.fit_decoder as fit_decoder
+import modules.activities.activity_file_import.gpx_decoder as gpx_decoder
 import modules.activities.activity_file_import.recording as recording
 import modules.activities.activity_file_import.tcx_decoder as tcx_decoder
 from modules.activities.activity.constants import ActivityType
@@ -169,3 +170,79 @@ class TestFitSessionsStartingTogether:
     def test_two_sessions_with_a_duration_are_still_refused(self, tmp_path):
         with pytest.raises(core_exceptions.InvalidInputError, match="start at the same time"):
             self._decode(tmp_path, 30, 60)
+
+
+class TestImplausibleNumbers:
+    """A number no device can record costs only that value; it never fails the file or reaches a metric."""
+
+    @staticmethod
+    def _fit_second(moment: datetime) -> int:
+        return int((moment - fit_files._FIT_EPOCH).total_seconds())
+
+    def test_a_fit_file_with_infinite_or_huge_values_keeps_the_rest(self, tmp_path):
+        records = [
+            fit_files.raw_message(
+                20,
+                [(253, 0x86, self._fit_second(_at(second))), (3, 0x88, float("inf")), (7, 0x84, 200)],
+                local_type=1,
+                with_definition=second == 0,
+            )
+            for second in range(60)
+        ]
+        session = fit_files.raw_message(
+            18,
+            [
+                (253, 0x86, self._fit_second(_at(60))),
+                (2, 0x86, self._fit_second(_T0)),
+                (7, 0x89, 1e300),
+                (11, 0x8F, 2**63),
+                (5, 0x00, 1),
+            ],
+            local_type=2,
+        )
+        path = tmp_path / "a.fit"
+        path.write_bytes(fit_files.fit_file(*records, session))
+
+        decoded = fit_decoder.decode_fit(str(path))
+        (payload,) = assemble_recording(decoded)
+
+        (decoded_session,) = decoded.sessions
+        assert set(decoded_session.samples.heart_rate) == {None}
+        assert (decoded_session.summary.total_elapsed_time, decoded_session.summary.calories) == (None, None)
+        assert payload["activity"].total_elapsed_time == 59
+        assert payload["activity"].calories is None
+        assert payload["activity"].average_power == 200
+
+    def test_a_tcx_file_with_huge_lap_and_trackpoint_values_keeps_the_rest(self, tmp_path):
+        points = "".join(
+            f"<Trackpoint><Time>{_at(i):%Y-%m-%dT%H:%M:%SZ}</Time>"
+            f"<DistanceMeters>{'1e300' if i == 30 else i * 3}</DistanceMeters></Trackpoint>"
+            for i in range(61)
+        )
+        lap = (
+            '<Lap StartTime="2026-06-20T10:00:00Z"><TotalTimeSeconds>1e300</TotalTimeSeconds>'
+            "<DistanceMeters>-5</DistanceMeters><Calories>1e300</Calories>"
+            f"<AverageHeartRateBpm><Value>1e300</Value></AverageHeartRateBpm><Track>{points}</Track></Lap>"
+        )
+        decoded = _tcx(tmp_path, f'<Activity Sport="Running"><Id>2026-06-20T10:00:00Z</Id>{lap}</Activity>')
+
+        (payload,) = assemble_recording(decoded)
+
+        activity = payload["activity"]
+        assert (activity.distance, activity.calories, activity.average_hr) == (180, None, None)
+        assert activity.total_elapsed_time == 60
+
+    def test_a_gpx_file_with_huge_calories_has_no_calories(self, tmp_path):
+        points = "".join(
+            f"<trkpt lat='41.0' lon='{10 + i / 100_000}'><time>{_at(i):%Y-%m-%dT%H:%M:%SZ}</time></trkpt>"
+            for i in range(10)
+        )
+        path = tmp_path / "a.gpx"
+        path.write_text(
+            f"<gpx creator='t'><trk><extensions><Calories>1e300</Calories></extensions>"
+            f"<trkseg>{points}</trkseg></trk></gpx>"
+        )
+
+        (payload,) = assemble_recording(gpx_decoder.decode_gpx(str(path)))
+
+        assert payload["activity"].calories is None
