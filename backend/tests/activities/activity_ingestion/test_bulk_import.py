@@ -368,6 +368,38 @@ class TestAnIdempotencyKey:
         assert len(all_jobs(committed_sessions)) == 1
         assert len(staged_keys(storage)) == 1
 
+    @pytest.mark.parametrize("first_read", ["get_job_for_idempotency", "get_active_bulk_import_job_id"])
+    def test_a_repeat_whose_original_commits_between_its_checks_returns_the_original(
+        self, me, committed_sessions, storage, monkeypatch, first_read
+    ):
+        # The original request runs to completion right after the repeat's first read, whichever read comes first,
+        # so its job is committed between the repeat's key lookup and its running-import check.
+        originals: list = []
+
+        def read_then_let_the_original_commit(real):
+            def read(*args, **kwargs):
+                result = real(*args, **kwargs)
+                if not originals:
+                    originals.append(None)
+                    originals[0] = _import(me, {"a.gpx": _ride(1)}, key="k-10")
+                return result
+
+            return read
+
+        monkeypatch.setattr(
+            bulk.activity_ingestion_crud,
+            first_read,
+            read_then_let_the_original_commit(getattr(bulk.activity_ingestion_crud, first_read)),
+        )
+
+        repeat = _import(me, {"a.gpx": _ride(1)}, key="k-10")
+
+        [original] = originals
+        assert (original.status_code, repeat.status_code) == (202, 202), repeat.text
+        assert repeat.json()["id"] == original.json()["id"]
+        assert len(all_jobs(committed_sessions)) == 1
+        assert len(staged_keys(storage)) == 1
+
 
 def _plain_source(user_id):
     return ingestion_contracts.BulkImportSource(user_id=user_id)

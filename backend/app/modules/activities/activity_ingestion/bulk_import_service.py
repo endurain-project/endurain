@@ -311,8 +311,12 @@ def accept_archive(
     bulk_format = resolve_format(source)
     if filename is None or os.path.splitext(filename)[1].lower() != ".zip":
         raise core_exceptions.InvalidInputError("A bulk import takes a .zip archive")
-    # A repeat of a request that is the running import must be answered with that import, so the key is
-    # looked up before the running-import refusal. Whether it is a repeat is decided once the archive is read.
+    # A repeat of a request that is the running import must be answered with that import, so the running import
+    # is refused only when no job holds the key. The running import is read first: each statement sees what was
+    # committed before it began, so a job the running read sees is one the key lookup sees too, and a repeat whose
+    # original commits between the two reads is still answered with it. Whether it is a repeat is decided once the
+    # archive is read.
+    running_id = activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)
     prior = (
         activity_ingestion_crud.get_job_for_idempotency(
             idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
@@ -320,8 +324,8 @@ def accept_archive(
         if idempotency_key
         else None
     )
-    if prior is None:
-        _ensure_none_running(user_id, db)
+    if prior is None and running_id is not None:
+        raise _already_running(running_id)
     # The check read, which holds a pooled connection until the transaction ends; the archive can be
     # 500 MiB, so staging it must not keep that connection.
     db.commit()
