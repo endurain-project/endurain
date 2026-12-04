@@ -468,3 +468,39 @@ def _updated_at(db, activity_id: uuid.UUID) -> datetime:
     return db.scalars(
         select(activity_models.Activity.updated_at).where(activity_models.Activity.id == activity_id)
     ).one()
+
+
+class TestTheChannelOfAProviderSource:
+    """A Garmin or Strava source whose arrival was not recorded arrived through that provider's sync."""
+
+    @staticmethod
+    def _source(kind: str, channel: str | None) -> activity_contracts.NewSource:
+        external_id = None if kind == "file" else "4242"
+        sha = _SHA if kind == "file" else None
+        return activity_contracts.NewSource(kind, external_id, sha, None, 2, channel)
+
+    @pytest.mark.parametrize(
+        ("kind", "expected"),
+        [
+            ("garmin", activity_constants.SOURCE_CHANNEL_GARMIN_SYNC),
+            ("strava", activity_constants.SOURCE_CHANNEL_STRAVA_SYNC),
+            ("file", None),
+        ],
+    )
+    def test_a_source_without_a_channel_is_stored_with_its_providers_sync(self, db, owner, kind, expected):
+        activity = make_activity(db, owner.id)
+
+        assert activity_source_crud.to_orm(owner.id, self._source(kind, None)).channel == expected
+        assert activity_source_crud.add_source_if_absent(activity.id, owner.id, self._source(kind, None), db)
+        [row] = db.scalars(
+            select(activity_models.ActivitySource).where(
+                activity_models.ActivitySource.activity_id == activity.id,
+                activity_models.ActivitySource.kind == kind,
+            )
+        ).all()
+        assert row.channel == expected
+
+    def test_a_recorded_channel_is_kept(self, db, owner):
+        bulk = self._source("garmin", activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
+
+        assert activity_source_crud.to_orm(owner.id, bulk).channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT

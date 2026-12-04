@@ -159,11 +159,15 @@ class TestReimport:
     @pytest.mark.parametrize(
         ("fields", "source", "expected"),
         [
-            ({"strava_activity_id": 7, "garminconnect_activity_id": 8}, None, ("strava", "7", None, None, 0, None)),
+            (
+                {"strava_activity_id": 7, "garminconnect_activity_id": 8},
+                None,
+                ("strava", "7", None, None, 0, "strava_sync"),
+            ),
             (
                 {"garminconnect_activity_id": 8},
                 None,
-                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, None),
+                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
             ),
             (
                 {},
@@ -193,7 +197,7 @@ class TestReimport:
             (
                 {"garminconnect_activity_id": 8},
                 activity_contracts.ImportSource(kind="reprocess"),
-                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, None),
+                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
             ),
             ({}, activity_contracts.ImportSource(kind="upload"), ("unknown", None, None, None, 2, "upload")),
             ({}, activity_contracts.ImportSource(kind="bulk_import"), ("unknown", None, None, None, 2, "bulk_import")),

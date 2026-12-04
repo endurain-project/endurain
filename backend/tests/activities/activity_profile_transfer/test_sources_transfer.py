@@ -125,7 +125,7 @@ class TestExport:
 
         exported = support.export_activities(db, user.id, storage)
 
-        assert {r["kind"]: r["channel"] for r in exported.json(_PATH)} == {"strava": None, "file": "upload"}
+        assert {r["kind"]: r["channel"] for r in exported.json(_PATH)} == {"strava": "strava_sync", "file": "upload"}
 
     def test_an_activity_record_carries_neither_the_import_record_nor_its_sources(self, db: Session, storage) -> None:
         user = make_user(db)
@@ -356,14 +356,16 @@ class TestAnOlderArchive:
         assert [row[1] for row in _sources_of(db, target.id)] == ["unknown"]
         assert restored.counts["activities"] == 1
 
-    def test_a_source_derived_from_the_ids_of_an_old_archive_has_no_channel(self, db: Session, storage) -> None:
+    def test_a_source_derived_from_the_ids_of_an_old_archive_has_its_providers_sync_channel(
+        self, db: Session, storage
+    ) -> None:
         target = make_user(db)
 
         support.import_activities(
             db, target.id, storage, {"data/activities.json": [_row(name="old", strava_activity_id=7)]}
         )
 
-        assert _channels_of(db, target.id) == [None]
+        assert _channels_of(db, target.id) == ["strava_sync"]
 
     def test_an_archive_with_sources_derives_nothing_for_an_activity_it_lists_them_for(
         self, db: Session, storage

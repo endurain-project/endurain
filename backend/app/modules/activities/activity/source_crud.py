@@ -22,6 +22,18 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.models as activity_models
 
 
+def _channel(source: activity_contracts.NewSource) -> str | None:
+    """Return the channel a source is stored with.
+
+    Args:
+        source: The source to store.
+
+    Returns:
+        The channel it records; a Garmin or Strava source that records none takes its provider's sync.
+    """
+    return source.channel or activity_constants.SYNC_CHANNEL_BY_KIND.get(source.kind)
+
+
 def to_orm(user_id: uuid.UUID, source: activity_contracts.NewSource) -> activity_models.ActivitySource:
     """Build the row a new source persists.
 
@@ -39,7 +51,7 @@ def to_orm(user_id: uuid.UUID, source: activity_contracts.NewSource) -> activity
         file_sha256=source.file_sha256,
         session_start=source.session_start,
         precedence=source.precedence,
-        channel=source.channel,
+        channel=_channel(source),
     )
 
 
@@ -195,7 +207,7 @@ def add_source_if_absent(
             file_sha256=source.file_sha256,
             session_start=source.session_start,
             precedence=source.precedence,
-            channel=source.channel,
+            channel=_channel(source),
         )
         .on_conflict_do_nothing()
         .returning(activity_models.ActivitySource.id)

@@ -356,7 +356,7 @@ class TestRead:
 
         assert body["sources"] == [
             {"kind": "garmin", "external_id": "9", "channel": "garmin_sync", "received_at": "2026-01-01T08:00:00Z"},
-            {"kind": "strava", "external_id": "7", "channel": None, "received_at": "2026-01-02T08:00:00Z"},
+            {"kind": "strava", "external_id": "7", "channel": "strava_sync", "received_at": "2026-01-02T08:00:00Z"},
             {"kind": "file", "external_id": None, "channel": "bulk_import", "received_at": "2026-01-03T08:00:00Z"},
         ]
         assert "import_info" not in body

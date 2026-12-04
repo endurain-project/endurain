@@ -111,8 +111,10 @@ SOURCE_KINDS: tuple[str, ...] = get_args(SourceKind)
 
 #: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava sync
 #: or a Garmin Connect sync. A channel says how the source arrived; the kind above says what identifies it, and a
-#: kind can arrive by several channels (a file by upload or by bulk import). It is ``None`` when it is not known: an
-#: activity restored from an archive that does not record it, or one stored before channels were recorded.
+#: kind can arrive by several channels (a file by upload or by bulk import). A Garmin or Strava source whose arrival
+#: was not recorded is taken to have come through that provider's sync (:data:`SYNC_CHANNEL_BY_KIND`); any other is
+#: ``None`` when it is not known: an activity restored from an archive that does not record it, or one stored before
+#: channels were recorded.
 SOURCE_CHANNEL_UPLOAD = "upload"
 SOURCE_CHANNEL_BULK_IMPORT = "bulk_import"
 SOURCE_CHANNEL_STRAVA_SYNC = "strava_sync"
@@ -120,6 +122,12 @@ SOURCE_CHANNEL_GARMIN_SYNC = "garmin_sync"
 #: Every channel, as a schema field accepts it.
 SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync"]
 SOURCE_CHANNELS: tuple[str, ...] = get_args(SourceChannel)
+
+#: The channel of a provider's source whose arrival was not recorded: its provider's sync.
+SYNC_CHANNEL_BY_KIND: dict[str, str] = {
+    SOURCE_KIND_GARMIN: SOURCE_CHANNEL_GARMIN_SYNC,
+    SOURCE_KIND_STRAVA: SOURCE_CHANNEL_STRAVA_SYNC,
+}
 
 #: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
 #: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown
