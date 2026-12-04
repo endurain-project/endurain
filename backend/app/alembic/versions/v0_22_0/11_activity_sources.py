@@ -114,10 +114,10 @@ ON CONFLICT DO NOTHING
 
 #: An activity with a Strava id and still no source shares the id with the activity that took it. Its data came from
 #: Strava, which only its owner sees; without the source that says so, it is made private. A Strava export import's is
-#: the user's own file.
+#: the user's own file. Bumping ``version`` and ``updated_at`` makes a client's ``ETag`` and synced copy stale.
 _PRIVATE_LOST_STRAVA_COPIES = """
 UPDATE activities a
-   SET visibility = 2
+   SET visibility = 2, version = version + 1, updated_at = now()
  WHERE a.strava_activity_id IS NOT NULL
    AND a.garminconnect_activity_id IS NULL
    AND coalesce(a.import_info->>'imported', '') <> 'true'
