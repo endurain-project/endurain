@@ -1,9 +1,11 @@
 """Reprocess one stored activity in place from its retained source file.
 
 A reprocess runs the file through today's parsers and analysis again and writes the result over what an older
-analysis stored: the parser-derived columns, the samples, laps, sets and workout steps. It never creates an
-activity and never touches what the owner, a provider or geocoding owns, so the activity keeps its id, ``version``
-(an open edit's ``ETag`` stays valid), media, comments and public links.
+analysis stored: the parser-derived columns, the samples, laps, sets and workout steps. It never touches what the
+owner, a provider or geocoding owns, so the activity keeps its id, media, comments and public links, and an activity it
+only rewrites keeps its ``version`` (an open edit's ``ETag`` stays valid). The one exception is a multi-session file
+whose sessions were stored as activities of their own: the reprocess creates the multisport activity they are the legs
+of, and each leg's ``version`` moves as it takes the parent's privacy, a changed visibility audited.
 
 It publishes no event, as :func:`~modules.activities.activity.integration_service.restore_activity` does not: the
 activity is not new, so ``activity.created`` would notify the owner again, and the one derived artifact a change can
