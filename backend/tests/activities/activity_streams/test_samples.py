@@ -1,12 +1,16 @@
 """Pure maths of the columnar samples: converting stored waypoint streams, downsampling and deriving pace."""
 
+import uuid
 from datetime import UTC, datetime
 
+import pydantic
 import pytest
 
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.contracts as stream_contracts
 import modules.activities.activity_streams.samples as samples
+import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.schema as stream_schema
 
 _START = datetime(2025, 3, 10, 8, 0, 0, tzinfo=UTC)
@@ -344,3 +348,24 @@ def test_downsampling_across_the_antimeridian_stays_on_it():
 
     assert [abs(value) for value in result.longitude] == pytest.approx([180.0, 179.9996])
     assert result.longitude[1] < 0
+
+
+class TestArchivedSamples:
+    @pytest.mark.parametrize(
+        "channels",
+        [
+            {"heart_rate": [float("nan")]},
+            {"elevation": [float("inf")]},
+            {"latitude": [91.0], "longitude": [0.0]},
+            {"latitude": [0.0], "longitude": [-181.0]},
+        ],
+    )
+    def test_values_no_recording_can_hold_are_refused(self, channels):
+        with pytest.raises(pydantic.ValidationError):
+            activity_streams_schema.ActivitySamplesArchive(activity_id=uuid.uuid4(), offsets_ms=[0], **channels)
+
+    def test_more_samples_than_a_file_may_hold_are_refused(self, monkeypatch):
+        monkeypatch.setattr(activity_streams_constants, "MAX_SAMPLES_PER_ACTIVITY", 2)
+
+        with pytest.raises(pydantic.ValidationError):
+            activity_streams_schema.ActivitySamplesArchive(activity_id=uuid.uuid4(), offsets_ms=[0, 1, 2])

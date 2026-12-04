@@ -17,10 +17,11 @@ from datetime import datetime
 from typing import Literal
 
 import core.exceptions as core_exceptions
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 
 #: The most samples one file may hold: about 5.8 days at one sample per second.
-MAX_SAMPLES_PER_FILE = 500_000
+MAX_SAMPLES_PER_FILE = activity_streams_constants.MAX_SAMPLES_PER_ACTIVITY
 
 #: The most sessions one file may hold.
 MAX_SESSIONS_PER_FILE = 100

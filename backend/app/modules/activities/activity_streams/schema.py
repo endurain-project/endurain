@@ -3,8 +3,9 @@
 import uuid
 from typing import Any, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationInfo, field_validator, model_validator
 
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
 
@@ -102,7 +103,7 @@ class ActivitySamplesArchive(BaseModel):
         temperature: Temperature per sample, in degrees Celsius.
     """
 
-    model_config = ConfigDict(from_attributes=True, extra="forbid")
+    model_config = ConfigDict(from_attributes=True, extra="forbid", allow_inf_nan=False)
 
     activity_id: uuid.UUID
     offsets_ms: list[int]
@@ -114,6 +115,44 @@ class ActivitySamplesArchive(BaseModel):
     cadence: list[float | None] | None = None
     speed: list[float | None] | None = None
     temperature: list[float | None] | None = None
+
+    @field_validator("offsets_ms")
+    @classmethod
+    def _not_too_many(cls, v: list[int]) -> list[int]:
+        """Refuse more samples than an activity holds.
+
+        Args:
+            v: The timeline.
+
+        Returns:
+            The timeline.
+
+        Raises:
+            ValueError: There are more samples than ``MAX_SAMPLES_PER_ACTIVITY``.
+        """
+        if len(v) > activity_streams_constants.MAX_SAMPLES_PER_ACTIVITY:
+            raise ValueError(f"more than {activity_streams_constants.MAX_SAMPLES_PER_ACTIVITY} samples")
+        return v
+
+    @field_validator("latitude", "longitude")
+    @classmethod
+    def _on_the_globe(cls, v: list[float | None] | None, info: ValidationInfo) -> list[float | None] | None:
+        """Refuse a position that is not on the globe.
+
+        Args:
+            v: The channel.
+            info: Which channel it is.
+
+        Returns:
+            The channel.
+
+        Raises:
+            ValueError: A latitude is beyond 90 degrees or a longitude beyond 180.
+        """
+        limit = 90 if info.field_name == "latitude" else 180
+        if v is not None and any(value is not None and abs(value) > limit for value in v):
+            raise ValueError(f"{info.field_name} is beyond {limit} degrees")
+        return v
 
     @model_validator(mode="after")
     def _channels_match_the_timeline(self) -> Self:

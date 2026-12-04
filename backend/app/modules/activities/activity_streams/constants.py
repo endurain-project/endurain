@@ -41,3 +41,6 @@ STREAM_TYPE_TEMPERATURE: int = ActivityStreamType.TEMPERATURE.stored
 
 #: The channel columns of ``activity_samples``, each an array aligned with ``offsets_ms``, in column order.
 SAMPLE_CHANNELS = ("latitude", "longitude", "elevation", "heart_rate", "power", "cadence", "speed", "temperature")
+
+#: The most samples one activity holds, which is also the most a file's decoder reads.
+MAX_SAMPLES_PER_ACTIVITY = 500_000
