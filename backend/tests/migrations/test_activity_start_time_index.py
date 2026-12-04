@@ -1,4 +1,6 @@
-"""The start time index revision builds and drops ``ix_activities_user_id_start_time`` concurrently."""
+"""The start time index revision builds and drops ``ix_activities_user_id_start_time`` inside the upgrade."""
+
+from pathlib import Path
 
 import sqlalchemy as sa
 
@@ -27,14 +29,14 @@ def test_the_upgrade_builds_a_valid_index_on_the_user_and_the_start(upgrade_db):
     assert valid is True
 
 
-def test_the_upgrade_replaces_an_index_a_failed_build_left_behind(upgrade_db):
-    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
-    with upgrade_db.begin() as connection:
-        connection.execute(sa.text(f"CREATE INDEX {_INDEX} ON activities (user_id)"))
+def test_the_revision_builds_its_index_inside_the_upgrades_transaction():
+    """A revision that commits in the middle of an upgrade leaves the schema ahead of ``alembic_version`` on failure."""
+    script = alembic_chain.script_directory().get_revision(_REVISION)
+    assert script is not None
+    code = Path(script.path).read_text().split('"""', 2)[2]
 
-    alembic_chain.upgrade(upgrade_db, _REVISION)
-
-    assert _indexes(upgrade_db)[_INDEX]["column_names"] == ["user_id", "start_time"]
+    assert "autocommit_block" not in code
+    assert "concurrently" not in code.lower()
 
 
 def test_the_downgrade_drops_the_index(upgrade_db):
