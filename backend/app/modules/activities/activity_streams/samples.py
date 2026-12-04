@@ -195,7 +195,8 @@ def downsample(
 
     ``[first offset, last offset]`` is split into ``max_points`` buckets of equal duration and each bucket that holds a
     sample becomes one: its offset is the mean of its samples' offsets, rounded to a whole millisecond, and a channel
-    is the mean of its samples' values that exist (``None`` when none does). Latitude and longitude are averaged
+    is the mean of its samples' values that exist (``None`` when none does); a heart rate of 0 is a dropout and does not
+    exist. Latitude and longitude are averaged
     together, over the samples that have both. A pause leaves empty buckets, which are dropped.
 
     Args:
@@ -217,8 +218,10 @@ def downsample(
         buckets.setdefault(bucket, []).append(i)
     groups = [buckets[bucket] for bucket in sorted(buckets)]
 
-    def means(channel: Sequence[float | None] | None) -> list[float | None] | None:
-        return None if channel is None else [_mean([channel[i] for i in group]) for group in groups]
+    def means(channel: Sequence[float | None] | None, *, zero_is_missing: bool = False) -> list[float | None] | None:
+        if channel is None:
+            return None
+        return [_mean([channel[i] for i in group if not (zero_is_missing and channel[i] == 0)]) for group in groups]
 
     latitude: list[float | None] | None = None
     longitude: list[float | None] | None = None
@@ -233,7 +236,7 @@ def downsample(
         latitude=latitude,
         longitude=longitude,
         elevation=means(samples.elevation),
-        heart_rate=means(samples.heart_rate),
+        heart_rate=means(samples.heart_rate, zero_is_missing=True),
         power=means(samples.power),
         cadence=means(samples.cadence),
         speed=means(samples.speed),

@@ -315,6 +315,16 @@ class TestDownsample:
         assert result.heart_rate == [100.0, 140.0]
         assert result.power == [None, 350.0]
 
+    def test_a_heart_rate_of_zero_is_a_dropout_and_is_left_out_of_the_mean(self):
+        series = _series(
+            offsets_ms=[0, 1000, 2000, 3000], heart_rate=[0.0, 100.0, 0.0, 0.0], power=[0.0, 100.0, 0.0, 0.0]
+        )
+
+        result = samples.downsample(series, 2)
+
+        assert result.heart_rate == [100.0, None]
+        assert result.power == [50.0, 0.0]
+
     def test_a_bucket_with_no_value_for_a_channel_is_none(self):
         series = _series(offsets_ms=[0, 1000, 2000, 3000], heart_rate=[100.0, 110.0, None, None])
 
