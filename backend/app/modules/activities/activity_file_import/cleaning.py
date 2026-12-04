@@ -29,10 +29,12 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 
-#: The fastest speed in metres per second a sport bucket can plausibly record.
+#: The fastest speed in metres per second a sport bucket can plausibly record. A paddled boat reaches about 6.3 m/s
+#: (a rowing eight or a K4) and more on a current; a sail or a wave is held only to the cap of every other sport.
 _FOOT_MAX_SPEED = 12.0
 _BIKE_MAX_SPEED = 35.0
-_WATER_MAX_SPEED = 6.0
+_SWIM_MAX_SPEED = 6.0
+_PADDLE_MAX_SPEED = 10.0
 _OTHER_MAX_SPEED = 50.0
 
 #: The temperature range in degrees Celsius a sensor can plausibly record, from polar winter to a car in the sun.
@@ -40,6 +42,7 @@ _MIN_TEMPERATURE = -100.0
 _MAX_TEMPERATURE = 100.0
 
 _FOOT_SPORTS = ("run", "walk", "hike")
+_PADDLE_SPORTS = ("rowing", "kayaking", "stand_up_paddling")
 _WATER_SPORTS = ("swim", "rowing", "kayaking", "stand_up_paddling", "surf", "windsurf", "sailing")
 
 
@@ -50,7 +53,7 @@ def is_water_sport(sport: str | None) -> bool:
         sport: The session's sport name, ``None`` when the file names none.
 
     Returns:
-        True for a sport of the water bucket.
+        True for a sport done on water.
     """
     if not sport:
         return False
@@ -79,8 +82,10 @@ def _max_speed(sport: str | None) -> float:
         return _FOOT_MAX_SPEED
     if activity_type in by_sport["bike"]:
         return _BIKE_MAX_SPEED
-    if is_water_sport(sport):
-        return _WATER_MAX_SPEED
+    if activity_type in by_sport["swim"]:
+        return _SWIM_MAX_SPEED
+    if any(activity_type in by_sport[name] for name in _PADDLE_SPORTS):
+        return _PADDLE_MAX_SPEED
     return _OTHER_MAX_SPEED
 
 
