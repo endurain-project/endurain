@@ -73,16 +73,20 @@ def _fit(count: int) -> bytes:
 
 
 def _parse_seconds(tmp_path: Path, extension: str, content: bytes) -> float:
-    """Return the fastest of two parses of the file, so one slow run on a busy machine does not count."""
+    """Return the CPU time of the fastest of two parses of the file.
+
+    CPU time leaves out the time the process waits while other processes run, so a busy machine (a parallel test run)
+    does not make a linear parse look superlinear.
+    """
     path = tmp_path / f"activity{extension}"
     path.write_bytes(content)
     parser = registry.get_parser(extension)
     assert parser is not None
     timings = []
     for _ in range(2):
-        started = time.perf_counter()
+        started = time.process_time()
         parser(str(path), MOCK_USER_ID, None, "UTC", 1.0)
-        timings.append(time.perf_counter() - started)
+        timings.append(time.process_time() - started)
     return min(timings)
 
 
