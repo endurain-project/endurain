@@ -122,6 +122,8 @@ def sweep_unreferenced_blobs(
 ) -> int:
     """Delete blobs in ``area`` that no row names.
 
+    A blob the storage backend cannot delete is logged and left for the next run; it does not stop the sweep.
+
     Args:
         storage: The blob-storage provider.
         area: The storage area to scan.
@@ -139,8 +141,15 @@ def sweep_unreferenced_blobs(
         with core_database.SessionLocal() as db:
             named = referenced_keys(list(batch), db)
         for key in batch:
-            if key not in named:
+            if key in named:
+                continue
+            try:
                 storage.delete(area, key)
+            except platform_providers.StorageBackendUnavailableError as err:
+                logger.warning(
+                    "Could not delete an unreferenced blob", exc_info=err, extra=core_logger.context(area=area)
+                )
+            else:
                 removed += 1
     return removed
 
