@@ -26,9 +26,9 @@ def is_visibility_field(field: str) -> bool:
         field: The name of an activity field.
 
     Returns:
-        True for ``visibility`` and every ``hide_*`` flag.
+        True for every field in ``PRIVACY_FIELDS``: ``visibility``, ``is_hidden`` and the ``hide_*`` flags.
     """
-    return field == "visibility" or field.startswith("hide_")
+    return field in activity_constants.PRIVACY_FIELDS
 
 
 def stage_visibility_update(
@@ -48,7 +48,7 @@ def stage_visibility_update(
         user_id: ID of the owner.
         before: The activity as it was before the change.
         after: The activity after the change.
-        visibility_fields: The visibility and ``hide_*`` fields the change may have set.
+        visibility_fields: The privacy fields (visibility, ``is_hidden`` and ``hide_*``) the change may have set.
         db: Database session.
     """
     changed = [field for field in visibility_fields if getattr(before, field) != getattr(after, field)]
@@ -94,7 +94,7 @@ def adopt_legs(
 ) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
     """Stage activities stored on their own as the legs of a multisport activity, with the privacy it gives them.
 
-    Each leg's ``version`` moves; a leg whose visibility or ``hide_*`` flags change gets an audit row.
+    Each leg's ``version`` moves; a leg whose privacy fields change gets an audit row.
 
     Args:
         user_id: The owner.

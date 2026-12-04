@@ -176,6 +176,15 @@ class TestEditPrivacy:
         assert {tuple(sorted(row.details["changed_fields"])) for row in rows} == {("hide_hr", "visibility")}
         assert {row.target_owner_id for row in rows} == {str(owner.id)}
 
+    def test_hiding_a_parent_stages_a_visibility_audit_row_for_it_and_each_leg(self, db, owner):
+        parent, legs = make_multisport(db, owner.id)
+
+        _edit(db, owner, parent, is_hidden=True)
+
+        rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        assert sorted(row.target_id for row in rows) == sorted(str(a.id) for a in (parent, *legs))
+        assert {tuple(row.details["changed_fields"]) for row in rows} == {("is_hidden",)}
+
     def test_a_leg_that_already_has_the_values_is_not_rewritten_audited_or_announced(self, db, owner, published):
         parent, legs = make_multisport(db, owner.id)
         db.execute(

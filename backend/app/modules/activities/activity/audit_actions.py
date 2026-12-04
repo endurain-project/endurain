@@ -29,7 +29,7 @@ class VisibilityUpdateDetails(VersionedPayload):
     """Details of ``activities.visibility.update``.
 
     Attributes:
-        changed_fields: The names of the visibility and ``hide_*`` fields whose value changed.
+        changed_fields: The names of the privacy fields (visibility, ``is_hidden`` and ``hide_*``) whose value changed.
     """
 
     model_config = ConfigDict(extra="forbid")

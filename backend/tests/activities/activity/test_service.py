@@ -444,6 +444,14 @@ class TestEdit:
         assert sorted(row.details["changed_fields"]) == ["hide_hr", "visibility"]
         assert "Renamed" not in str(row.details)
 
+    def test_hiding_an_activity_is_audited_by_field_name(self, db, owner):
+        activity = make_activity(db, owner.id)
+
+        self._edit(db, owner, activity, is_hidden=True)
+
+        [row] = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        assert row.details["changed_fields"] == ["is_hidden"]
+
     def test_an_edit_that_changes_no_visibility_field_is_not_audited(self, db, owner):
         activity = make_activity(db, owner.id)
 
