@@ -70,9 +70,10 @@ _BATCH_SIZE = 50
 #: How long a durable pass a busy dependency stopped waits before it runs again.
 _BUSY_RETRY_SECONDS = 60
 
-#: PostgreSQL SQLSTATEs of a statement a retry gets past: deadlock_detected, serialization_failure, lock_not_available
-#: (``lock_timeout``) and query_canceled (``statement_timeout``).
-_BUSY_DATABASE_SQLSTATES = frozenset({"40P01", "40001", "55P03", "57014"})
+#: PostgreSQL SQLSTATEs of a statement a later pass gets past: a lock or statement timeout
+#: (:data:`core.exceptions.DATABASE_TIMEOUT_SQLSTATES`, which an HTTP request answers as 503), and deadlock_detected and
+#: serialization_failure, which an HTTP request answers as 500 but a pass retries.
+_BUSY_DATABASE_SQLSTATES = core_exceptions.DATABASE_TIMEOUT_SQLSTATES | {"40P01", "40001"}
 
 #: Counted failures (:func:`_is_counted`) of one activity after which it is settled as a failure instead of retried.
 _MAX_RETRIED_FAILURES = 5
