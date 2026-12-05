@@ -110,6 +110,23 @@ class TestSweepUnreferencedBlobs:
         assert removed == 2
         assert _keys(storage) == {"1_a.jpg"}
 
+    def test_a_failing_delete_does_not_stop_the_sweep(self, storage, clock):
+        for key in ("a", "b"):
+            storage.save(_AREA, key, b"x")
+        clock(2 * _HOUR)
+
+        class Flaky:
+            def iter_objects(self, area, prefix=""):
+                return storage.iter_objects(area, prefix)
+
+            def delete(self, area, key):
+                if key == "a":
+                    raise StorageBackendUnavailableError("busy")
+                storage.delete(area, key)
+
+        assert blob_sweep.sweep_unreferenced_blobs(Flaky(), _AREA, lambda keys, db: set()) == 1
+        assert _keys(storage) == {"a"}
+
 
 class TestNoSessionAcrossStorageCalls:
     """A storage call on object storage is a network round trip, so no connection may wait on it."""

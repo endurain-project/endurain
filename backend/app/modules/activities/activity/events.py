@@ -55,8 +55,8 @@ class ActivityCreatedPayload(VersionedPayload):
     Attributes:
         activity_id: The stored activity's ID.
         user_id: The owning user's ID (subscribers load the owner's data).
-        duplicate_start_time: Whether the activity duplicated an existing
-            activity's start time (marked hidden on store).
+        parent_activity_id: The multisport activity this one is a leg of;
+            ``None`` for the multisport activity itself and for any other.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -65,7 +65,7 @@ class ActivityCreatedPayload(VersionedPayload):
 
     activity_id: uuid.UUID
     user_id: uuid.UUID
-    duplicate_start_time: bool = False
+    parent_activity_id: uuid.UUID | None = None
 
 
 class ActivityDeletedPayload(VersionedPayload):
@@ -73,6 +73,8 @@ class ActivityDeletedPayload(VersionedPayload):
 
     Attributes:
         activity_id: The removed activity's ID.
+        file_id: The retained source file row the activity referenced; ``None`` for a leg, an activity with no file
+            row and an event published before the row existed.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -80,6 +82,7 @@ class ActivityDeletedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
     activity_id: uuid.UUID
+    file_id: uuid.UUID | None = None
 
 
 class ActivityUpdatedPayload(VersionedPayload):

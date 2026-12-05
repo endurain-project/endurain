@@ -64,12 +64,6 @@ import modules.users.users_goals.router as user_goals_router
 import modules.users.users_profile.overview_router as profile_overview_router
 import modules.users.users_profile.router as profile_router
 import modules.websocket.router as websocket_router
-from modules.activities.activity_exercise_titles import (
-    public_router as activity_exercise_titles_public_router,
-)
-from modules.activities.activity_exercise_titles import (
-    router as activity_exercise_titles_router,
-)
 from modules.activities.activity_streams import (
     public_router as activity_streams_public_router,
 )
@@ -93,8 +87,7 @@ OPENAPI_SERVERS = [{"url": "/", "description": "This server. Every path starts w
 #: What each tag groups, as the OpenAPI document and the API reference show it.
 OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
-    {"name": "activity_detail", "description": "An activity with the first page of its laps, sets and steps."},
-    {"name": "activity_exercise_titles", "description": "Exercise titles of strength activities."},
+    {"name": "activity_detail", "description": "An activity with the first page of its laps, sets, steps and legs."},
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
@@ -125,7 +118,6 @@ OPENAPI_TAGS = [
     {"name": "public_activities", "description": "Activities shared publicly, readable without signing in."},
     {"name": "public_activities_laps", "description": "Laps of a publicly shared activity."},
     {"name": "public_activity_detail", "description": "A publicly shared activity with its children."},
-    {"name": "public_activity_exercise_titles", "description": "Exercise titles of a publicly shared activity."},
     {"name": "public_activity_sets", "description": "Sets of a publicly shared activity."},
     {"name": "public_activity_streams", "description": "Streams of a publicly shared activity."},
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
@@ -178,18 +170,12 @@ router.include_router(
 )
 # Literal ``/activities/<name>`` sub-resources, mounted for the same reason as the
 # ingestion routers above: they must be matched before the core router's dynamic
-# ``/activities/{activity_id}``, which would otherwise swallow "summaries" and
-# "exercise-titles" as activity ids and answer 422.
+# ``/activities/{activity_id}``, which would otherwise swallow "summaries" as an
+# activity id and answer 422.
 router.include_router(
     activity_summary_router.router,
     prefix=core_config.ROOT_PATH + "/activities/summaries",
     tags=["activity_summaries"],
-    dependencies=[Depends(auth_dependencies.authenticate)],
-)
-router.include_router(
-    activity_exercise_titles_router.router,
-    prefix=core_config.ROOT_PATH + "/activities/exercise-titles",
-    tags=["activity_exercise_titles"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(
@@ -490,14 +476,7 @@ router.include_router(
     tags=["websocket"],
 )
 
-# PUBLIC ROUTES (alphabetical order, except that the literal
-# ``/public/activities/exercise-titles`` must be matched before the dynamic
-# ``/public/activities/{activity_id}``, as for the authenticated routes above)
-router.include_router(
-    activity_exercise_titles_public_router.router,
-    prefix=core_config.ROOT_PATH + "/public/activities/exercise-titles",
-    tags=["public_activity_exercise_titles"],
-)
+# PUBLIC ROUTES (alphabetical order)
 router.include_router(
     activity_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/activities",

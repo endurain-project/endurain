@@ -9,7 +9,6 @@ import modules.activities.activity.constants as activity_constants
 from tests._factories.activities import DEFAULT_START, make_sets
 
 _VISIBILITY = activity_constants.ActivityVisibility
-_EMPTY = {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
 
 
 def _url(activity_id: uuid.UUID | str) -> str:
@@ -60,15 +59,15 @@ class TestList:
     def test_a_malformed_activity_id_is_a_validation_error(self, sign_in, people):
         assert sign_in(people.owner).client.get(_url("not-a-uuid")).status_code == 422
 
-    def test_a_stranger_gets_the_page_an_activity_that_does_not_exist_gets(self, sign_in, people, make_owned_activity):
+    def test_a_stranger_gets_the_404_an_activity_that_does_not_exist_gets(self, sign_in, people, make_owned_activity):
         shared = make_owned_activity(_VISIBILITY.PRIVATE, stage=_stage)
         client = sign_in(people.stranger).client
 
         refused = client.get(_url(shared.id))
         missing = client.get(_url(uuid.uuid4()))
 
-        assert refused.status_code == missing.status_code == 200
-        assert refused.json() == missing.json() == _EMPTY
+        assert refused.status_code == missing.status_code == 404
+        assert (refused.json()["type"], refused.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
 
     def test_a_follower_gets_the_sets_of_a_followers_only_activity_without_their_start(
         self, sign_in, people, make_owned_activity

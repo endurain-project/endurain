@@ -25,6 +25,7 @@ These values are open: a release can add one. Handle a value you do not know as 
 | The `error` query parameter of a failed SSO sign-in (`/login?error=<code>`) | The codes in [SSO failures](oauth-sso-pkce.md#sso-failures) | Show a general sign-in failure. |
 | The `type` of a step-up challenge (a `401` with `WWW-Authenticate: Bearer error="insufficient_user_authentication"`) | `urn:endurain:error:idp-reauth-required`. See [Step-up Refusal](account-security.md#step-up-refusal) | The client does not support that method. Stop, keep no partial state and tell the user to make the change in a client that does. |
 | `provider_type` of an identity provider | `oidc`, `oauth2` | Show the provider as it is named and do not assume the protocol it speaks. |
+| `activity_file_retention` of the server settings | `forever`, `days`, `none` | Show the value as it is and do not assume how long original files are kept. |
 | `require_mfa` of the server settings | `off`, `administrators`, `everyone` | Treat the account as one that may be required to have MFA, and send the user to the web app to set it up. |
 | `access_type` of a user | `regular`, `admin` | Treat the user as a regular user and rely on the scopes of the token for what it may do. |
 | `security` of the mail settings | `starttls`, `ssl`, `none` | Show the value as it is and do not assume how the connection is secured. |

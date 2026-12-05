@@ -7,6 +7,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_import.integration_service as file_import_integration
 import modules.activities.activity_file_import.parser_registry as registry
@@ -113,8 +115,12 @@ def _fit(tmp_path: Path, *sessions: list[bytes]) -> str:
     return str(path)
 
 
-def _stream_types(parsed_activity) -> set[int]:
-    return {stream.stream_type for stream in parsed_activity.components["streams"]}
+def _channels(parsed_activity) -> set[str]:
+    """The channels the parsed activity's samples carry."""
+    samples = parsed_activity.components["samples"]
+    if samples is None:
+        return set()
+    return {name for name in stream_constants.SAMPLE_CHANNELS if getattr(samples, name) is not None}
 
 
 class TestRegistry:
@@ -128,9 +134,16 @@ class TestRegistry:
     def test_an_unsupported_extension_has_no_parser(self):
         assert registry.get_parser(".xyz") is None
 
-    def test_the_public_surface_answers_like_the_registry(self):
-        assert file_import_integration.supported_extensions() == registry.supported_extensions()
-        assert file_import_integration.get_parser(".fit") is registry.get_parser(".fit")
+    def test_the_public_surface_answers_like_the_registry(self, tmp_path):
+        path = _gpx(tmp_path)
+
+        parsed = file_import_integration.parse(".GPX", path, MOCK_USER_ID, None, "UTC", 1.0)
+
+        assert parsed == registry.get_parser(".gpx")(path, MOCK_USER_ID, None, "UTC", 1.0)
+
+    def test_the_public_surface_refuses_an_unsupported_extension_naming_the_supported_ones(self, tmp_path):
+        with pytest.raises(core_exceptions.UnsupportedFormatError, match=r"\.gpx, \.tcx, \.fit"):
+            file_import_integration.parse(".xyz", str(tmp_path / "a.xyz"), MOCK_USER_ID, None, "UTC", 1.0)
 
     def test_an_automatic_lap_is_a_kilometre_or_a_mile_by_the_athletes_units(self):
         assert file_import_integration.auto_lap_distance_km(imperial=False) == 1.0
@@ -147,11 +160,7 @@ class TestParsingFiles:
         assert activity.activity.name == "Lunch ride"
         assert activity.activity.user_id == MOCK_USER_ID
         assert 2500 < activity.activity.distance < 3500
-        assert {
-            stream_constants.STREAM_TYPE_HR,
-            stream_constants.STREAM_TYPE_ELEVATION,
-            stream_constants.STREAM_TYPE_MAP,
-        } <= _stream_types(activity)
+        assert {"heart_rate", "elevation", "latitude", "longitude"} <= _channels(activity)
         assert len(activity.components["laps"]) >= 2
 
     def test_the_lap_distance_the_caller_gives_sets_the_gpx_laps(self, tmp_path):
@@ -200,7 +209,7 @@ class TestParsingFiles:
         [activity] = parsed.activities
         assert activity.activity.distance == 1000
         assert activity.activity.start_time == _T0
-        assert stream_constants.STREAM_TYPE_HR in _stream_types(activity)
+        assert "heart_rate" in _channels(activity)
 
     def test_a_fit_file_with_one_session_is_one_activity(self, tmp_path):
         parsed = registry.get_parser(".fit")(
@@ -212,9 +221,8 @@ class TestParsingFiles:
         assert activity.activity.start_time == _T0
         assert activity.activity.average_hr == 142
         assert activity.activity.timezone == "Europe/Madrid"
-        assert stream_constants.STREAM_TYPE_MAP in _stream_types(activity)
+        assert "latitude" in _channels(activity)
         assert len(activity.components["laps"]) == 1
-        assert parsed.components == {"exercise_titles": []}
 
     def test_a_fit_file_with_two_sessions_is_two_activities_each_with_its_own_data(self, tmp_path):
         later = _T0 + timedelta(hours=1)
@@ -228,12 +236,34 @@ class TestParsingFiles:
 
         first, second = parsed.activities
         assert (first.activity.start_time, second.activity.start_time) == (_T0, later)
-        assert stream_constants.STREAM_TYPE_MAP in _stream_types(first)
-        assert stream_constants.STREAM_TYPE_MAP not in _stream_types(second)
+        assert "latitude" in _channels(first)
+        assert "latitude" not in _channels(second)
         assert len(first.components["laps"]) == len(second.components["laps"]) == 1
         # The second session has no GPS and no offset, so it takes the athlete's timezone and not the first one's.
         assert first.activity.timezone == "Europe/Madrid"
         assert second.activity.timezone == "Europe/Lisbon"
+
+    def test_a_multisport_fit_file_is_a_parent_over_its_legs(self, tmp_path):
+        later = _T0 + timedelta(seconds=60)
+        path = _fit(
+            tmp_path,
+            _fit_session(_T0, latitude=40.0),
+            _fit_session(later, latitude=40.1),
+            [fit_files.message("activity", timestamp=later + timedelta(seconds=40), type=1, num_sessions=2)],
+        )
+
+        parsed = registry.get_parser(".fit")(path, MOCK_USER_ID, None, "UTC", 1.0)
+
+        assert parsed.parent is not None
+        assert parsed.parent.activity.activity_type == activity_constants.ActivityType.MULTISPORT
+        assert parsed.parent.activity.start_time == _T0
+        assert parsed.parent.components["samples"] is None
+        assert [leg.activity.start_time for leg in parsed.activities] == [_T0, later]
+
+    def test_a_fit_file_with_two_sessions_but_no_multisport_type_has_no_parent(self, tmp_path):
+        path = _fit(tmp_path, _fit_session(_T0, latitude=40.0), _fit_session(_T0 + timedelta(hours=1), latitude=None))
+
+        assert registry.get_parser(".fit")(path, MOCK_USER_ID, None, "UTC", 1.0).parent is None
 
     def test_the_utc_offset_a_fit_file_reports_gives_the_timezone_when_it_has_no_gps(self, tmp_path):
         offset_message = fit_files.message(
@@ -249,7 +279,7 @@ class TestParsingFiles:
 
 class TestStoringParsedFiles:
     @pytest.mark.parametrize("extension", [".gpx", ".tcx", ".fit"])
-    def test_a_parsed_file_is_stored_with_its_streams_and_laps(self, db: Session, tmp_path, extension):
+    def test_a_parsed_file_is_stored_with_its_samples_and_laps(self, db: Session, tmp_path, extension):
         user = make_user(db)
         builders = {".gpx": _gpx, ".tcx": _tcx, ".fit": lambda path: _fit(path, _fit_session(_T0, latitude=40.0))}
         parsed = registry.get_parser(extension)(builders[extension](tmp_path), user.id, None, "UTC", 1.0)
@@ -265,12 +295,14 @@ class TestStoringParsedFiles:
         [activity] = stored
         assert activity.user_id == user.id
         assert activity.start_time == parsed.activities[0].activity.start_time
-        stream_rows = db.scalars(
-            select(streams_models.ActivityStreams.stream_type).where(
-                streams_models.ActivityStreams.activity_id == activity.id
-            )
+        stored_samples = db.get(streams_models.ActivitySamples, activity.id)
+        assert stored_samples is not None
+        assert {
+            name for name in stream_constants.SAMPLE_CHANNELS if getattr(stored_samples, name) is not None
+        } == _channels(parsed.activities[0])
+        assert not db.scalars(
+            select(streams_models.ActivityStreams).where(streams_models.ActivityStreams.activity_id == activity.id)
         ).all()
-        assert set(stream_rows) == _stream_types(parsed.activities[0])
         lap_count = len(
             db.scalars(
                 select(laps_models.ActivityLaps).where(laps_models.ActivityLaps.activity_id == activity.id)

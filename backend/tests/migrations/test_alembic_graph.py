@@ -33,13 +33,30 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_22_optional_workout_step_duration_type_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["3c9e5a7d1f20"]
+def test_the_head_is_the_v0_22_source_sync_channels_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["e6b3f9a1c4d7"]
 
 
-def test_the_history_is_the_baseline_and_the_four_v0_22_revisions() -> None:
+def test_the_history_is_the_baseline_and_the_twenty_one_v0_22_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "e6b3f9a1c4d7",
+        "a47c3e9b1f62",
+        "8b4f2c6e1d93",
+        "d1e7a39f5c80",
+        "5a3c8e1f7d24",
+        "7e2b4d9a1c56",
+        "4c9e1a7d3b68",
+        "2b7e5f0c9d31",
+        "6a1d9c4e7b25",
+        "4f8c2b6d1a93",
+        "9e3b7a2c5d18",
+        "7d4a9c1e6b52",
+        "5b8e2d4f6a13",
+        "3c1f5a7d9e24",
+        "069908f3eab8",
+        "daa50e9181bb",
+        "86ddd2645a0c",
         "3c9e5a7d1f20",
         "8d2f61b0c7a4",
         "50ac9225ce4f",
@@ -54,6 +71,23 @@ def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
     assert script.get_revision("50ac9225ce4f").down_revision == "b6cf67a93d94"
     assert script.get_revision("8d2f61b0c7a4").down_revision == "50ac9225ce4f"
     assert script.get_revision("3c9e5a7d1f20").down_revision == "8d2f61b0c7a4"
+    assert script.get_revision("86ddd2645a0c").down_revision == "3c9e5a7d1f20"
+    assert script.get_revision("daa50e9181bb").down_revision == "86ddd2645a0c"
+    assert script.get_revision("069908f3eab8").down_revision == "daa50e9181bb"
+    assert script.get_revision("3c1f5a7d9e24").down_revision == "069908f3eab8"
+    assert script.get_revision("5b8e2d4f6a13").down_revision == "3c1f5a7d9e24"
+    assert script.get_revision("7d4a9c1e6b52").down_revision == "5b8e2d4f6a13"
+    assert script.get_revision("9e3b7a2c5d18").down_revision == "7d4a9c1e6b52"
+    assert script.get_revision("4f8c2b6d1a93").down_revision == "9e3b7a2c5d18"
+    assert script.get_revision("6a1d9c4e7b25").down_revision == "4f8c2b6d1a93"
+    assert script.get_revision("2b7e5f0c9d31").down_revision == "6a1d9c4e7b25"
+    assert script.get_revision("4c9e1a7d3b68").down_revision == "2b7e5f0c9d31"
+    assert script.get_revision("7e2b4d9a1c56").down_revision == "4c9e1a7d3b68"
+    assert script.get_revision("5a3c8e1f7d24").down_revision == "7e2b4d9a1c56"
+    assert script.get_revision("d1e7a39f5c80").down_revision == "5a3c8e1f7d24"
+    assert script.get_revision("8b4f2c6e1d93").down_revision == "d1e7a39f5c80"
+    assert script.get_revision("a47c3e9b1f62").down_revision == "8b4f2c6e1d93"
+    assert script.get_revision("e6b3f9a1c4d7").down_revision == "a47c3e9b1f62"
 
 
 def test_the_baseline_is_the_only_revision_without_a_parent() -> None:

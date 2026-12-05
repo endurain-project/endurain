@@ -124,7 +124,62 @@
     "reps": "Wiederholungen",
     "exercise": "Übung",
     "stroke": "Zug",
-    "weight": "Gewicht"
+    "weight": "Gewicht",
+    "exerciseNeutral": "Übung",
+    "exerciseCategories": {
+      "banded_exercises": "Übungen mit Widerstandsband",
+      "battle_rope": "Battle Rope",
+      "bench_press": "Bankdrücken",
+      "bike": "Rad",
+      "bike_outdoor": "Radfahren im Freien",
+      "calf_raise": "Wadenheben",
+      "cardio": "Cardio",
+      "cardio_sensors": "Cardio-Sensoren",
+      "carry": "Tragen",
+      "chop": "Chop",
+      "core": "Rumpf",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Kreuzheben",
+      "elliptical": "Crosstrainer",
+      "floor_climb": "Stockwerke steigen",
+      "flye": "Fliegende",
+      "hip_raise": "Hüftheben",
+      "hip_stability": "Hüftstabilität",
+      "hip_swing": "Hüftschwung",
+      "hyperextension": "Hyperextension",
+      "indoor_bike": "Indoor-Radfahren",
+      "indoor_row": "Indoor-Rudern",
+      "ladder": "Leiter",
+      "lateral_raise": "Seitheben",
+      "leg_curl": "Beinbeugen",
+      "leg_raise": "Beinheben",
+      "lunge": "Ausfallschritt",
+      "move": "Bewegung",
+      "olympic_lift": "Olympisches Heben",
+      "plank": "Plank",
+      "plyo": "Plyometrie",
+      "pose": "Pose",
+      "pull_up": "Klimmzug",
+      "push_up": "Liegestütz",
+      "row": "Rudern",
+      "run": "Laufen",
+      "run_indoor": "Indoor-Laufen",
+      "sandbag": "Sandsack",
+      "shoulder_press": "Schulterdrücken",
+      "shoulder_stability": "Schulterstabilität",
+      "shrug": "Schulterzucken",
+      "sit_up": "Sit-up",
+      "sled": "Schlitten",
+      "sledge_hammer": "Vorschlaghammer",
+      "squat": "Kniebeuge",
+      "stair_stepper": "Stepper",
+      "suspension": "Schlingentraining",
+      "tire": "Reifen",
+      "total_body": "Ganzkörper",
+      "triceps_extension": "Trizepsstrecken",
+      "warm_up": "Aufwärmen"
+    }
   },
   "gear": {
     "title": "Ausrüstung",
@@ -157,7 +212,8 @@
     "cancel": "Abbrechen",
     "close": "Schließen",
     "deleteSuccess": "Aktivität gelöscht",
-    "deleteError": "Aktivität konnte nicht gelöscht werden"
+    "deleteError": "Aktivität konnte nicht gelöscht werden",
+    "deleteMultisportBody": "\"{name}\" und alle Abschnitte löschen? Diese Aktion kann nicht rückgängig gemacht werden."
   },
   "media": {
     "alt": "Aktivitätsfoto",
@@ -211,11 +267,22 @@
     "hideGear": "Ausrüstung verbergen",
     "success": "Aktivität aktualisiert",
     "error": "Aktivität konnte nicht aktualisiert werden",
-    "staleError": "Diese Aktivität wurde während der Bearbeitung an anderer Stelle geändert. Deine Änderungen wurden nicht gespeichert. Öffne sie erneut, um die aktuelle Version zu sehen."
+    "staleError": "Diese Aktivität wurde während der Bearbeitung an anderer Stelle geändert. Deine Änderungen wurden nicht gespeichert. Öffne sie erneut, um die aktuelle Version zu sehen.",
+    "legPrivacyNote": "Die Privatsphäre wird an der Multisport-Aktivität festgelegt und gilt für jeden Abschnitt.",
+    "multisportPrivacyNote": "Die Privatsphäre gilt für jeden Abschnitt dieser Aktivität."
   },
   "alerts": {
     "hidden": "Diese Aktivität ist versteckt. Nur du kannst sie sehen.",
     "privacy": "Einige Details sind vor anderen Personen verborgen."
+  },
+  "multisport": {
+    "switcher": "Zwischen Abschnitten wechseln",
+    "overview": "Übersicht",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Teil von {name}",
+    "legs": "Abschnitte",
+    "leg": "Abschnitt",
+    "error": "Die Abschnitte konnten nicht geladen werden"
   },
   "error": {
     "title": "Diese Aktivität konnte nicht geladen werden",
@@ -274,6 +341,7 @@
     "snowShoeing": "Schneeschuhwandern",
     "inlineSkating": "Inlineskaten",
     "hiit": "HIIT",
-    "jumpRope": "Springseil"
+    "jumpRope": "Springseil",
+    "multisport": "Multisport"
   }
 }

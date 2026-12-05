@@ -407,7 +407,20 @@
     "retention": {
       "title": "Čuvanje podataka",
       "readNotifications": "Obriši pročitana obaveštenja nakon (dana)",
-      "readNotificationsHint": "0 zauvek zadržava pročitana obaveštenja. Nepročitana obaveštenja se nikada ne brišu."
+      "readNotificationsHint": "0 zauvek zadržava pročitana obaveštenja. Nepročitana obaveštenja se nikada ne brišu.",
+      "activityFiles": "Izvorne datoteke aktivnosti",
+      "activityFilesHint": "Izvorne datoteke omogućavaju ponovni izračun aktivnosti nakon promene izračuna i uključene su u izvoze profila. Bez njih nije moguće ni jedno ni drugo, a ponovno otpremanje iste datoteke prepoznaje se kao ista aktivnost i ne vraća datoteku. Datoteka čija aktivnost nakon nadogradnje još čeka ponovni izračun čuva se do tada.",
+      "activityFilesOptions": {
+        "forever": "Čuvaj zauvek",
+        "days": "Čuvaj određeni broj dana",
+        "none": "Ne čuvaj"
+      },
+      "activityFilesDays": "Obriši izvorne datoteke nakon (dana)",
+      "activityFilesDaysHint": "Od 1 do 3650, računajući od trenutka čuvanja datoteke. Važi kada se izvorne datoteke čuvaju određeni broj dana.",
+      "activityFilesWarning": {
+        "days": "Datoteka sačuvana duže od toga briše se pri sledećem dnevnom izvršavanju, uključujući već sačuvane datoteke. Brisanje se ne može opozvati.",
+        "none": "Nijedna izvorna datoteka se ne čuva. Već sačuvane datoteke brišu se pri sledećem dnevnom izvršavanju, a brisanje se ne može opozvati."
+      }
     },
     "signup": {
       "title": "Registracija",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Obrisati logove servera?",
         "description": "Ovo trajno briše datoteku loga i njene rotirane rezervne kopije. Prvo preuzmite log ako bi vam mogao zatrebati. Sama radnja se beleži u novom logu.",
-        "confirm": "Obriši logove",
-        "cancel": "Otkaži",
-        "close": "Zatvori"
+        "confirm": "Obriši logove"
       },
       "loadError": "Logovi nisu mogli da se učitaju.",
       "empty": "Nema pronađenih zapisa loga"
@@ -1039,7 +1050,8 @@
       "modeRange": "Opseg datuma",
       "days": "Broj dana",
       "startDate": "Datum početka",
-      "endDate": "Datum završetka"
+      "endDate": "Datum završetka",
+      "rangeTooLong": "Izaberi opseg od najviše {count} dan. | Izaberi opseg od najviše {count} dana. | Izaberi opseg od najviše {count} dana."
     },
     "strava": {
       "title": "Strava",

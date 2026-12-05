@@ -9,7 +9,6 @@ import modules.activities.activity.constants as activity_constants
 from tests._factories.activities import DEFAULT_START, make_laps
 
 _VISIBILITY = activity_constants.ActivityVisibility
-_EMPTY = {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
 
 
 def _url(activity_id: uuid.UUID | str) -> str:
@@ -37,9 +36,13 @@ class TestPublicList:
     ):
         activity = make_owned_activity(visibility, stage=_stage)
 
-        assert client.get(_url(activity.id)).json() == client.get(_url(uuid.uuid4())).json() == _EMPTY
+        refused = client.get(_url(activity.id))
+        missing = client.get(_url(uuid.uuid4()))
 
-    def test_hide_laps_and_a_hidden_activity_serve_nothing(self, client, make_owned_activity):
+        assert refused.status_code == missing.status_code == 404
+        assert (refused.json()["type"], refused.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
+
+    def test_hide_laps_serves_an_empty_page_and_a_hidden_activity_is_not_found(self, client, make_owned_activity):
         no_laps = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage, hide_laps=True)
         hidden = make_owned_activity(
             _VISIBILITY.PUBLIC,
@@ -50,13 +53,13 @@ class TestPublicList:
         )
 
         assert client.get(_url(no_laps.id)).json()["total"] == 0
-        assert client.get(_url(hidden.id)).json()["total"] == 0
+        assert client.get(_url(hidden.id)).status_code == 404
 
     def test_a_malformed_activity_id_is_a_validation_error(self, client):
         assert client.get(_url("not-a-uuid")).status_code == 422
 
 
-def test_with_public_links_off_a_public_activity_serves_no_laps(client, make_owned_activity):
+def test_with_public_links_off_a_public_activity_is_not_found(client, make_owned_activity):
     activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
 
-    assert client.get(_url(activity.id)).json() == _EMPTY
+    assert client.get(_url(activity.id)).status_code == 404

@@ -40,14 +40,17 @@ class PersistActivityComponent(Protocol):
         """
 
 
-class PersistFileComponent(Protocol):
-    """Persist one file-scoped parsed component."""
+class ClearActivityComponent(Protocol):
+    """Stage the removal of one component of an activity, so a reprocess can store it again.
 
-    def __call__(self, data: object, db: Session) -> None:
-        """Persist the file-scoped component.
+    The caller owns the transaction.
+    """
+
+    def __call__(self, activity_id: uuid.UUID, db: Session) -> None:
+        """Stage the removal of every row of the component the activity has.
 
         Args:
-            data: The parsed component payload, which the contributor checks is the shape it stores.
+            activity_id: ID of the activity.
             db: Database session.
         """
 
@@ -90,35 +93,6 @@ class RestoreActivityRecords(Protocol):
         """
 
 
-class ExportGlobalRecords(Protocol):
-    """Export file-global profile records."""
-
-    def __call__(self, db: Session) -> Sequence[BaseModel]:
-        """Return the file-global records.
-
-        Args:
-            db: Database session.
-
-        Returns:
-            The records to export.
-        """
-
-
-class RestoreGlobalRecords(Protocol):
-    """Restore file-global profile records."""
-
-    def __call__(self, records: list[dict[str, Any]], db: Session) -> int:
-        """Restore the file-global records.
-
-        Args:
-            records: Profile records to restore.
-            db: Database session.
-
-        Returns:
-            The number of records restored.
-        """
-
-
 class ThumbnailUrlResolver(Protocol):
     """Resolve an activity's stored thumbnail key to a servable URL."""
 
@@ -151,43 +125,54 @@ class ActivityMediaResolver(Protocol):
         """
 
 
+class ExerciseCatalogue(Protocol):
+    """Name the exercise codes a workout step or set carries."""
+
+    def category_key(self, code: int) -> str | None:
+        """Return the canonical key of an exercise category.
+
+        Args:
+            code: The exercise category code.
+
+        Returns:
+            The key, or None when the code is unknown.
+        """
+
+    def exercise_key(self, category: int, code: int) -> str | None:
+        """Return the canonical key of an exercise within its category.
+
+        Args:
+            category: The exercise category code.
+            code: The exercise code, whose meaning depends on the category.
+
+        Returns:
+            The key, or None when the category or the code is unknown.
+        """
+
+
 @dataclass(frozen=True, slots=True)
 class ActivityIngestionContributor:
     """Package contribution for one parsed activity component."""
 
     key: str
     persist: PersistActivityComponent
-
-
-@dataclass(frozen=True, slots=True)
-class FileIngestionContributor:
-    """Package contribution for one file-scoped parsed component."""
-
-    key: str
-    persist: PersistFileComponent
+    clear: ClearActivityComponent
 
 
 @dataclass(frozen=True, slots=True)
 class ProfileActivityContributor:
-    """Package contribution for activity-scoped profile JSON records."""
+    """Package contribution for activity-scoped profile JSON records.
+
+    ``export`` is ``None`` for records an older archive carries and the export no longer writes: the import reads
+    them, the export skips them.
+    """
 
     key: str
     archive_path: str
     count_key: str
     split: bool
-    export: ExportActivityRecords
+    export: ExportActivityRecords | None
     restore: RestoreActivityRecords
-
-
-@dataclass(frozen=True, slots=True)
-class ProfileGlobalContributor:
-    """Package contribution for file-global profile JSON records."""
-
-    key: str
-    archive_path: str
-    count_key: str
-    export: ExportGlobalRecords
-    restore: RestoreGlobalRecords
 
 
 class StoreChildRecords[R](Protocol):
@@ -223,6 +208,7 @@ def child_ingestion_contributor[R](
     key: str,
     payload: TypeAdapter[R],
     store: StoreChildRecords[R],
+    clear: ClearActivityComponent,
 ) -> ActivityIngestionContributor:
     """Build the ingestion contribution for a plain child collection.
 
@@ -230,6 +216,7 @@ def child_ingestion_contributor[R](
         key: The parsed component key the contribution persists.
         payload: The shape of the parsed rows ``store`` takes.
         store: Stages the parsed rows for an activity.
+        clear: Stages the removal of the activity's rows.
 
     Returns:
         The contributor.
@@ -248,7 +235,7 @@ def child_ingestion_contributor[R](
         """
         store(payload.validate_python(data), activity.id, db)
 
-    return ActivityIngestionContributor(key=key, persist=persist)
+    return ActivityIngestionContributor(key=key, persist=persist, clear=clear)
 
 
 def child_profile_contributor[R](

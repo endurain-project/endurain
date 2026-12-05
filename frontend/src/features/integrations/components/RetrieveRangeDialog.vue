@@ -8,16 +8,18 @@ import { Button } from '@/components/ui/button'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { inputFieldClass } from '@/components/ui/input/fieldClasses'
 import { Label } from '@/components/ui/label'
-import { daysAgoRange } from '@/features/integrations/utils/dateRange'
+import { daysAgoRange, rangeDayCount } from '@/features/integrations/utils/dateRange'
 import { todayIsoDate } from '@/utils/datetime'
 
 const open = defineModel<boolean>('open', { required: true })
 
-defineProps<{
+const props = defineProps<{
   /** Dialog heading (provided by the caller per data type). */
   title: string
   /** Whether the retrieve request is in flight. */
   pending: boolean
+  /** Longest window, in days, the server accepts for this data type. */
+  maxDays: number
 }>()
 
 const emit = defineEmits<{
@@ -36,13 +38,20 @@ const endDate = ref('')
 // users east of UTC selecting today, and let those far west select tomorrow.
 const today = computed(() => todayIsoDate())
 
-const canSubmit = computed(() => {
+/** The window the current input selects, or `null` while the input is incomplete or invalid. */
+const range = computed<DateRange | null>(() => {
   if (mode.value === 'days') {
     const parsed = Number(days.value)
-    return Number.isFinite(parsed) && parsed > 0
+    return Number.isInteger(parsed) && parsed > 0 ? daysAgoRange(parsed) : null
   }
-  return startDate.value !== '' && endDate.value !== '' && startDate.value <= endDate.value
+  if (startDate.value === '' || endDate.value === '' || startDate.value > endDate.value) {
+    return null
+  }
+  return { startDate: startDate.value, endDate: endDate.value }
 })
+
+const tooLong = computed(() => range.value !== null && rangeDayCount(range.value) > props.maxDays)
+const canSubmit = computed(() => range.value !== null && !tooLong.value)
 
 // Reset to the default "last 7 days" each time the dialog opens.
 watch(open, (isOpen) => {
@@ -54,13 +63,11 @@ watch(open, (isOpen) => {
   }
 })
 
-/** Resolves the selected mode to a concrete window and emits it. */
+/** Emits the selected window once it is valid. */
 function onSubmit(): void {
-  const range =
-    mode.value === 'days'
-      ? daysAgoRange(Number(days.value))
-      : { startDate: startDate.value, endDate: endDate.value }
-  emit('submit', range)
+  if (range.value && canSubmit.value) {
+    emit('submit', range.value)
+  }
 }
 </script>
 
@@ -105,6 +112,7 @@ function onSubmit(): void {
           v-model="days"
           type="number"
           min="1"
+          :max="maxDays"
           :disabled="pending"
           :class="inputFieldClass"
         />
@@ -134,6 +142,10 @@ function onSubmit(): void {
           />
         </div>
       </div>
+
+      <p v-if="tooLong" class="text-hint text-destructive">
+        {{ t('settings.integrations.retrieve.rangeTooLong', { count: maxDays }) }}
+      </p>
     </div>
   </FormDialog>
 </template>

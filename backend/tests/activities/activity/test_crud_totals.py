@@ -129,26 +129,6 @@ class TestSumByTypesForGoals:
 
         assert self._totals(db, owner.id).count == 0
 
-    def test_the_activities_of_a_window_come_newest_first_and_follow_the_visibility(self, db, owner):
-        old = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC)
-        new = make_activity_at(db, owner.id, _DAY + timedelta(days=1), visibility=_Visibility.PUBLIC)
-        private = make_activity_at(db, owner.id, _DAY + timedelta(days=2), visibility=_Visibility.PRIVATE)
-        make_activity_at(db, owner.id, _DAY + timedelta(days=3), visibility=_Visibility.PUBLIC, is_hidden=True)
-
-        as_owner = activity_crud.get_user_activities_per_timeframe_and_activity_types(
-            owner.id, [1], *_WINDOW, db, user_is_owner=True, exclude_hidden=True
-        )
-        as_reader = activity_crud.get_user_activities_per_timeframe_and_activity_types(
-            owner.id, [1], *_WINDOW, db, user_is_owner=False
-        )
-        nothing = activity_crud.get_user_activities_per_timeframe_and_activity_types(
-            owner.id, [4], *_WINDOW, db, user_is_owner=True
-        )
-
-        assert [a.id for a in as_owner] == [private.id, new.id, old.id]
-        assert [a.id for a in as_reader] == [new.id, old.id]
-        assert nothing == []
-
 
 class TestGearUsage:
     def test_each_gear_adds_up_the_distance_and_moving_time_of_the_owners_activities_on_it(self, db, owner, other):

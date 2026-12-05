@@ -1,7 +1,7 @@
 """Strava as an activity provider: a refresh job asks it for a window and the stored activities come back."""
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -16,6 +16,7 @@ import modules.activities.activity_ingestion.provider_registry as provider_regis
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.strava.integration_service as strava_integration
 from tests._factories import strava as strava_factories
+from tests._factories.ingestion import database_now
 from tests._factories.users import make_user
 
 _API = core_config.ROOT_PATH
@@ -60,7 +61,9 @@ def _stored(user_id):
     with core_database.SessionLocal() as db:
         return list(
             db.scalars(
-                select(activity_models.Activity.strava_activity_id).where(activity_models.Activity.user_id == user_id)
+                select(activity_models.ActivitySource.external_id).where(
+                    activity_models.ActivitySource.user_id == user_id, activity_models.ActivitySource.kind == "strava"
+                )
             )
         )
 
@@ -74,7 +77,7 @@ def test_a_refresh_job_stores_the_activities_strava_returns_for_the_window(sign_
 
     _run(job)
 
-    assert _stored(user.id) == [1001]
+    assert _stored(user.id) == ["1001"]
     finished = sign_in(user).client.get(f"{_API}/jobs/{job['id']}")
     assert (finished.json()["status"], len(finished.json()["activity_ids"])) == ("succeeded", 1)
 
@@ -84,12 +87,19 @@ def test_a_rate_limited_application_defers_the_job_until_the_limit_clears(
 ):
     strava.on("GET", "/athlete/activities", strava_factories.rate_limited())
     job = _request_range(sign_in, user)
+    with committed_sessions() as db:
+        database_before = database_now(db)
+    app_before = datetime.now(UTC)
 
     _run(job)
 
+    app_after = datetime.now(UTC)
     with committed_sessions() as db:
+        database_after = database_now(db)
         row = db.get(activity_ingestion_models.ActivityIngestionJob, uuid.UUID(job["id"]))
-    assert row.retry_after == rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
+    # The wait until the limit clears is counted from the database clock, which decides when the job runs.
+    until = rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
+    assert database_before + (until - app_after) <= row.retry_after <= database_after + (until - app_before)
     assert sign_in(user).client.get(f"{_API}/jobs/{job['id']}").json()["status"] == "queued"
     assert _stored(user.id) == []
 

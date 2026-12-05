@@ -124,7 +124,62 @@
     "reps": "Ponavljanja",
     "exercise": "Vaja",
     "stroke": "Zamah",
-    "weight": "Teža"
+    "weight": "Teža",
+    "exerciseNeutral": "Vaja",
+    "exerciseCategories": {
+      "banded_exercises": "Vaje z elastiko",
+      "battle_rope": "Bojna vrv",
+      "bench_press": "Potisk s klopi",
+      "bike": "Kolo",
+      "bike_outdoor": "Kolo na prostem",
+      "calf_raise": "Dvigi na prste",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardio senzorji",
+      "carry": "Nošenje bremen",
+      "chop": "Sekanje",
+      "core": "Trup",
+      "crunch": "Trebušnjaki",
+      "curl": "Pregib",
+      "deadlift": "Mrtvi dvig",
+      "elliptical": "Eliptični trenažer",
+      "floor_climb": "Vzpon po nadstropjih",
+      "flye": "Razpiranje",
+      "hip_raise": "Dvigi bokov",
+      "hip_stability": "Stabilnost bokov",
+      "hip_swing": "Zamahi bokov",
+      "hyperextension": "Hiperekstenzija",
+      "indoor_bike": "Kolo v zaprtih prostorih",
+      "indoor_row": "Veslanje v zaprtih prostorih",
+      "ladder": "Lestev",
+      "lateral_raise": "Odmik v stran",
+      "leg_curl": "Pregib nog",
+      "leg_raise": "Dvigi nog",
+      "lunge": "Izpadni koraki",
+      "move": "Gibanje",
+      "olympic_lift": "Olimpijski dvig",
+      "plank": "Deska",
+      "plyo": "Pliometrija",
+      "pose": "Poza",
+      "pull_up": "Zgibi",
+      "push_up": "Sklece",
+      "row": "Veslanje",
+      "run": "Tek",
+      "run_indoor": "Tek v zaprtih prostorih",
+      "sandbag": "Vreča peska",
+      "shoulder_press": "Potisk čez glavo",
+      "shoulder_stability": "Stabilnost ramen",
+      "shrug": "Skomigi z rameni",
+      "sit_up": "Trebušnjaki (sit-up)",
+      "sled": "Sani",
+      "sledge_hammer": "Kladivo",
+      "squat": "Počep",
+      "stair_stepper": "Stepper",
+      "suspension": "Suspenzijske vaje",
+      "tire": "Pnevmatika",
+      "total_body": "Celo telo",
+      "triceps_extension": "Iztegovanje tricepsa",
+      "warm_up": "Ogrevanje"
+    }
   },
   "gear": {
     "title": "Oprema",
@@ -157,7 +212,8 @@
     "cancel": "Prekliči",
     "close": "Zapri",
     "deleteSuccess": "Aktivnost izbrisana",
-    "deleteError": "Aktivnosti ni bilo mogoče izbrisati"
+    "deleteError": "Aktivnosti ni bilo mogoče izbrisati",
+    "deleteMultisportBody": "Želite izbrisati \"{name}\" in vse njene etape? Tega dejanja ni mogoče razveljaviti."
   },
   "media": {
     "alt": "Fotografija aktivnosti",
@@ -211,11 +267,22 @@
     "hideGear": "Skrij opremo",
     "success": "Aktivnost posodobljena",
     "error": "Aktivnosti ni bilo mogoče posodobiti",
-    "staleError": "Ta aktivnost je bila med urejanjem spremenjena drugje. Tvoje spremembe niso bile shranjene. Ponovno jo odpri, da vidiš trenutno različico."
+    "staleError": "Ta aktivnost je bila med urejanjem spremenjena drugje. Tvoje spremembe niso bile shranjene. Ponovno jo odpri, da vidiš trenutno različico.",
+    "legPrivacyNote": "Zasebnost se nastavi pri večšportni dejavnosti in velja za vsako etapo.",
+    "multisportPrivacyNote": "Zasebnost velja za vsako etapo te dejavnosti."
   },
   "alerts": {
     "hidden": "Ta aktivnost je skrita. Vidite jo samo ti.",
     "privacy": "Nekateri podatki so skriti pred drugimi."
+  },
+  "multisport": {
+    "switcher": "Preklop med etapami",
+    "overview": "Pregled",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Del aktivnosti {name}",
+    "legs": "Etape",
+    "leg": "Etapa",
+    "error": "Etap ni bilo mogoče naložiti"
   },
   "error": {
     "title": "Te aktivnosti ni bilo mogoče naložiti",
@@ -274,6 +341,7 @@
     "snowShoeing": "Pohod s krpljami",
     "inlineSkating": "Rolkanje",
     "hiit": "HIIT",
-    "jumpRope": "Skakanje s kolebnico"
+    "jumpRope": "Skakanje s kolebnico",
+    "multisport": "Multišport"
   }
 }

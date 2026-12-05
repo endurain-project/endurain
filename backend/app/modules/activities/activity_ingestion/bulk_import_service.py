@@ -11,7 +11,7 @@ job row. A batch that leaves files over reports it to its caller, and the durabl
 subscriber ends the pass with ``ContinueJob`` so the same job runs the next batch.
 A large import therefore interleaves with everyone else's work instead of holding a
 worker, never outlives a job lease, and resumes from its cursor after a crash. Importing a file is idempotent
-(a content-derived dedup key), so a batch that is repeated after a crash costs
+(the file's hash is its source), so a batch that is repeated after a crash costs
 nothing but time.
 
 Without durable jobs there is no queue to yield to, so the same batch runs once with
@@ -159,9 +159,7 @@ def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
         is_activity_member=_is_supported_member,
         is_export_member=_is_supported_member,
         drop_directory=core_config.bulk_import_dir_for,
-        build_source=lambda user_id, import_initiated_time, _read_member: activity_ingestion_contracts.BulkImportSource(
-            import_initiated_time=import_initiated_time, user_id=user_id
-        ),
+        build_source=lambda user_id, _read_member: activity_ingestion_contracts.BulkImportSource(user_id=user_id),
     )
 
 
@@ -313,8 +311,12 @@ def accept_archive(
     bulk_format = resolve_format(source)
     if filename is None or os.path.splitext(filename)[1].lower() != ".zip":
         raise core_exceptions.InvalidInputError("A bulk import takes a .zip archive")
-    # A repeat of a request that is the running import must be answered with that import, so the key is
-    # looked up before the running-import refusal. Whether it is a repeat is decided once the archive is read.
+    # A repeat of a request that is the running import must be answered with that import, so the running import
+    # is refused only when no job holds the key. The running import is read first: each statement sees what was
+    # committed before it began, so a job the running read sees is one the key lookup sees too, and a repeat whose
+    # original commits between the two reads is still answered with it. Whether it is a repeat is decided once the
+    # archive is read.
+    running_id = activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)
     prior = (
         activity_ingestion_crud.get_job_for_idempotency(
             idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
@@ -322,8 +324,8 @@ def accept_archive(
         if idempotency_key
         else None
     )
-    if prior is None:
-        _ensure_none_running(user_id, db)
+    if prior is None and running_id is not None:
+        raise _already_running(running_id)
     # The check read, which holds a pooled connection until the transaction ends; the archive can be
     # 500 MiB, so staging it must not keep that connection.
     db.commit()
@@ -731,9 +733,7 @@ def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -
 
         with zipfile.ZipFile(archive_path) as archive:
             try:
-                source = bulk_format.build_source(
-                    state.user_id, state.created_at.isoformat(), _member_reader(archive, listed)
-                )
+                source = bulk_format.build_source(state.user_id, _member_reader(archive, listed))
             except core_exceptions.DomainError as err:
                 logger.warning(
                     "Bulk import archive is not a valid export",

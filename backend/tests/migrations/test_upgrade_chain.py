@@ -10,7 +10,8 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "3c9e5a7d1f20"
+_HEAD_REVISION = "e6b3f9a1c4d7"
+_REPROCESS_MIGRATION = {15: False}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 
@@ -52,6 +53,11 @@ _SERVER_SETTINGS_SEED = {
     "password_breach_check_enabled": False,
     "signup_sso_enabled": False,
     "require_mfa": "off",
+}
+#: The same row at the head: a fresh install keeps the original activity files forever.
+_HEAD_SERVER_SETTINGS_SEED = _SERVER_SETTINGS_SEED | {
+    "activity_file_retention": "forever",
+    "activity_file_retention_days": 365,
 }
 _MAIL_SETTINGS_SEED = {
     "id": 1,
@@ -126,16 +132,84 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
 
     differences = alembic_chain.schema_differences(upgrade_db)
     # An index difference is a tuple; a column difference is a list of the column's changes.
-    indexes = {(entry[0], entry[1].name) for entry in differences if isinstance(entry, tuple)}
+    indexes = {(entry[0], entry[1].name) for entry in differences if isinstance(entry, tuple) and "index" in entry[0]}
+    added = {
+        (entry[0], entry[2], getattr(entry[3], "name", None))
+        for entry in differences
+        if isinstance(entry, tuple) and entry[0] == "add_column"
+    }
+    removed = {
+        (entry[0], entry[2], entry[3].name)
+        for entry in differences
+        if isinstance(entry, tuple) and entry[0] == "remove_column"
+    }
+    foreign_keys = [entry[0] for entry in differences if isinstance(entry, tuple) and entry[0] == "add_fk"]
     columns = [
         (change[0], change[2], change[3], change[5], change[6])
         for entry in differences
         if isinstance(entry, list)
         for change in entry
     ]
-    # The baseline's nickname index is ``lower(nickname)``, and its workout step duration type is required.
-    assert indexes == {("remove_index", "uq_gear_user_nickname"), ("add_index", "uq_gear_user_nickname")}
-    assert columns == [("modify_nullable", "activity_workout_steps", "duration_type", False, True)]
+    # The baseline's nickname index is ``lower(nickname)``, its workout step duration type is required, and its
+    # speed columns are commented as seconds per meter, and its is_hidden comment names duplicate review.
+    assert indexes == {
+        ("remove_index", "uq_gear_user_nickname"),
+        ("add_index", "uq_gear_user_nickname"),
+        ("add_index", "ix_activities_user_id_parent_activity_id"),
+        ("add_index", "ix_activities_parent_activity_id"),
+        ("add_index", "ix_activities_analysis_version_id"),
+        ("add_index", "ix_activities_file_id"),
+        ("add_index", "ix_activity_files_user_id"),
+        ("add_index", "uq_activity_files_user_sha256_live"),
+        ("add_index", "ix_activity_files_state_updated_at"),
+        ("add_index", "uq_activity_sources_external"),
+        ("add_index", "uq_activity_sources_file"),
+        ("add_index", "ix_activity_sources_activity_id_kind"),
+        ("add_index", "uq_activity_sources_unknown"),
+        ("add_index", "ix_activities_user_id_start_time"),
+        ("add_index", "ix_activity_files_attached_created_at"),
+        ("add_index", "ix_activity_deletions_with_file_deleted_at_id"),
+    }
+    # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
+    # retention setting for them and no workout step name.
+    assert added == {
+        ("add_column", "activities", "parent_activity_id"),
+        ("add_column", "activities", "analysis_version"),
+        ("add_column", "activities", "start_latitude"),
+        ("add_column", "activities", "start_longitude"),
+        ("add_column", "activities", "file_id"),
+        ("add_column", "activity_deletions", "file_id"),
+        ("add_column", "activity_workout_steps", "name"),
+        ("add_column", "server_settings", "activity_file_retention"),
+        ("add_column", "server_settings", "activity_file_retention_days"),
+    }
+    # The baseline still holds the import record that v0.22 drops.
+    assert removed == {("remove_column", "activities", "import_info")}
+    assert foreign_keys == ["add_fk", "add_fk"]
+    assert columns == [
+        (
+            "modify_comment",
+            "activities",
+            "average_speed",
+            "Average speed seconds per meter (s/m)",
+            "Average speed in meters per second (m/s)",
+        ),
+        (
+            "modify_comment",
+            "activities",
+            "max_speed",
+            "Max speed seconds per meter (s/m)",
+            "Max speed in meters per second (m/s)",
+        ),
+        (
+            "modify_comment",
+            "activities",
+            "is_hidden",
+            "Indicates if the activity is hidden (e.g., duplicate activity waiting to be reviewed by the user)",
+            "Whether the owner hides the activity from everyone else",
+        ),
+        ("modify_nullable", "activity_workout_steps", "duration_type", False, True),
+    ]
     tables = _tables(upgrade_db)
     assert not tables & {*_SUBSTRATE_TABLES, "uuid_migration_ids"}
     assert not {name for name in tables if name.startswith("jasil_")}
@@ -146,10 +220,10 @@ def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
     alembic_chain.upgrade(upgrade_db, "head")
 
     counts = {name: count for name, count in alembic_chain.row_counts(upgrade_db).items() if count}
-    assert counts == {"mail_settings": 1, "server_settings": 1}
-    assert _row(upgrade_db, "server_settings") == _SERVER_SETTINGS_SEED
+    assert counts == {"mail_settings": 1, "migrations": 1, "server_settings": 1}
+    assert _row(upgrade_db, "server_settings") == _HEAD_SERVER_SETTINGS_SEED
     assert _row(upgrade_db, "mail_settings") == _MAIL_SETTINGS_SEED
-    assert _migrations_state(upgrade_db) == {}
+    assert _migrations_state(upgrade_db) == _REPROCESS_MIGRATION
 
 
 def test_the_baseline_seeds_the_rows_a_v0_21_install_has_before_its_data_migrations_run(upgrade_db):
@@ -182,7 +256,7 @@ def test_the_v0_22_upgrade_retires_the_v0_21_data_migrations_once_they_have_all_
 
     alembic_chain.upgrade(upgrade_db, "head")
 
-    assert _migrations_state(upgrade_db) == {}
+    assert _migrations_state(upgrade_db) == _REPROCESS_MIGRATION
     assert _scalar(upgrade_db, "SELECT to_regclass('uuid_migration_ids')") is None
     assert _scalar(upgrade_db, "SELECT count(*) FROM users") == 1
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION

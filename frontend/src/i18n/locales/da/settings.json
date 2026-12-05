@@ -407,7 +407,20 @@
     "retention": {
       "title": "Dataopbevaring",
       "readNotifications": "Slet læste notifikationer efter (dage)",
-      "readNotificationsHint": "0 beholder læste notifikationer for evigt. Ulæste notifikationer slettes aldrig."
+      "readNotificationsHint": "0 beholder læste notifikationer for evigt. Ulæste notifikationer slettes aldrig.",
+      "activityFiles": "Originale aktivitetsfiler",
+      "activityFilesHint": "Originale filer gør det muligt at genberegne en aktivitet efter en ændring af beregningerne, og de indgår i profileksporter. Uden dem er ingen af delene mulig, og hvis den samme fil uploades igen, genkendes den som den samme aktivitet og kommer ikke tilbage. En fil, hvis aktivitet stadig venter på at blive genberegnet efter en opgradering, beholdes indtil da.",
+      "activityFilesOptions": {
+        "forever": "Behold for evigt",
+        "days": "Behold i et antal dage",
+        "none": "Behold ikke"
+      },
+      "activityFilesDays": "Slet originale filer efter (dage)",
+      "activityFilesDaysHint": "Fra 1 til 3650, regnet fra filen blev gemt. Bruges, når originale filer beholdes i et antal dage.",
+      "activityFilesWarning": {
+        "days": "En fil, der har været gemt længere end dette, slettes ved næste daglige kørsel, også de filer, der allerede er gemt. Sletningen kan ikke fortrydes.",
+        "none": "Ingen originale filer beholdes. De allerede gemte filer slettes ved næste daglige kørsel, og sletningen kan ikke fortrydes."
+      }
     },
     "signup": {
       "title": "Registrering",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Rydde serverlogs?",
         "description": "Dette sletter logfilen og dens roterede sikkerhedskopier permanent. Download loggen først, hvis du kan få brug for den. Selve handlingen registreres i den nye log.",
-        "confirm": "Ryd logs",
-        "cancel": "Annullér",
-        "close": "Luk"
+        "confirm": "Ryd logs"
       },
       "loadError": "Kunne ikke indlæse logs.",
       "empty": "Ingen logposter fundet"
@@ -1039,7 +1050,8 @@
       "modeRange": "Datointerval",
       "days": "Antal dage",
       "startDate": "Startdato",
-      "endDate": "Slutdato"
+      "endDate": "Slutdato",
+      "rangeTooLong": "Vælg en periode på højst {count} dag. | Vælg en periode på højst {count} dage."
     },
     "strava": {
       "title": "Strava",

@@ -11,7 +11,7 @@ Export asks you to confirm your identity first: enter your password (or sign in 
 - your profile, privacy settings, goals, default gear and integration settings
 - gear and gear components
 - activities with their laps, sets, streams, workout steps and other detail
-- the original activity files and activity media
+- the original activity files that are still kept (an administrator can remove them after a number of days or not keep them, see [Data retention](server-settings.md#data-retention)) and activity media
 - weight, sleep, steps, water, fasting and bowel movement records, and health targets
 - your profile photo
 

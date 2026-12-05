@@ -184,7 +184,7 @@ def world(committed_sessions, sign_in) -> World:
         (laps_models.ActivityLaps, "activity_id", private.id),
         (sets_models.ActivitySets, "activity_id", private.id),
         (steps_models.ActivityWorkoutSteps, "activity_id", private.id),
-        (streams_models.ActivityStreams, "activity_id", private.id),
+        (streams_models.ActivitySamples, "activity_id", private.id),
         (laps_models.ActivityLaps, "activity_id", public.id),
         (gear_models.Gear, "id", gear.id),
         (gear_component_models.GearComponents, "id", component.id),
@@ -252,13 +252,14 @@ CASES: list[Case] = [
     Case(f"GET {_ACTIVITY}/detail"),
     Case(f"PATCH {_ACTIVITY}", body={"name": "hijacked"}),
     Case(f"DELETE {_ACTIVITY}"),
-    # A child collection answers a refusal with the empty page, as it answers an activity that has none.
-    Case(f"GET {_ACTIVITY}/laps", status=_EMPTY_PAGE_STATUS),
-    Case(f"GET {_ACTIVITY}/sets", status=_EMPTY_PAGE_STATUS),
-    Case(f"GET {_ACTIVITY}/workout-steps", status=_EMPTY_PAGE_STATUS),
+    # The collections of an activity and its streams answer a refusal with the 404 a missing activity gets.
+    Case(f"GET {_ACTIVITY}/laps"),
+    Case(f"GET {_ACTIVITY}/legs"),
+    Case(f"GET {_ACTIVITY}/sets"),
+    Case(f"GET {_ACTIVITY}/workout-steps"),
+    Case(f"GET {_ACTIVITY}/streams"),
+    # Media answers a refusal with the empty page, as it answers an activity that has none.
     Case(f"GET {_ACTIVITY}/media", status=_EMPTY_PAGE_STATUS),
-    Case(f"GET {_ACTIVITY}/streams", status=_EMPTY_PAGE_STATUS),
-    Case(f"GET {_ACTIVITY}/streams/{{stream_type}}"),
     Case(f"POST {_ACTIVITY}/media", **_UPLOAD),
     Case(f"DELETE {_ACTIVITY}/media/{{media_id}}"),
     Case("GET /gears/{gear_id}"),
@@ -306,9 +307,9 @@ REGISTER: dict[str, str] = {
     "GET /public/activities/{activity_id}": "public share link: served only while public links are on and public",
     "GET /public/activities/{activity_id}/detail": "public share link",
     "GET /public/activities/{activity_id}/laps": "public share link",
+    "GET /public/activities/{activity_id}/legs": "public share link",
     "GET /public/activities/{activity_id}/sets": "public share link",
     "GET /public/activities/{activity_id}/streams": "public share link",
-    "GET /public/activities/{activity_id}/streams/{stream_type}": "public share link",
     "GET /public/activities/{activity_id}/workout-steps": "public share link",
     "GET /public/idp/callback/{idp_slug}": "provider sign-in flow, no user-owned resource",
     "GET /public/idp/login/{idp_slug}": "provider sign-in flow, no user-owned resource",
@@ -411,11 +412,9 @@ class TestResourcesOfAnotherUser:
         before = _snapshot(committed_sessions, world)
         ids = {name: str(value) for name, value in world.ids.items()}
         ids.update({name: ids[source] for name, source in case.use.items()})
-        ids["stream_type"] = "heart_rate"
         absent = dict(ids)
         for name in _PLACEHOLDER.findall(case.route):
             absent[name] = str(uuid.uuid4())
-        absent["stream_type"] = "heart_rate"
 
         refused = _send(world.b_client, case.route, ids, case.body, case.files)
         missing = _send(world.b_client, case.route, absent, case.body, case.files)
@@ -538,16 +537,23 @@ class TestActivityVisibility:
 
     @pytest.mark.parametrize(
         ("activity", "stranger", "follower"),
-        [("activity_id", 0, 0), ("followers_activity_id", 0, 1), ("public_activity_id", 1, 1)],
+        [("activity_id", None, None), ("followers_activity_id", None, 1), ("public_activity_id", 1, 1)],
         ids=["private", "followers", "public"],
     )
     @pytest.mark.parametrize("collection", ["laps", "sets", "workout-steps"])
     def test_the_children_of_an_activity_follow_its_visibility(self, activity, stranger, follower, collection, world):
+        """A collection is a page for a viewer who reads the activity and `404` for one who does not."""
         url = f"{core_config.ROOT_PATH}/activities/{world.ids[activity]}/{collection}"
 
-        totals = (world.b_client.get(url).json()["total"], world.follower_client.get(url).json()["total"])
+        seen = [world.b_client.get(url), world.follower_client.get(url)]
 
-        assert totals == (stranger, follower)
+        assert [None if response.status_code == 404 else response.json()["total"] for response in seen] == [
+            stranger,
+            follower,
+        ]
+        assert [response.status_code for response in seen] == [
+            200 if total is not None else 404 for total in (stranger, follower)
+        ]
 
     @pytest.mark.parametrize("activity", ["followers_activity_id", "public_activity_id"])
     @pytest.mark.parametrize("viewer", ["b_client", "follower_client"])

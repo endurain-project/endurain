@@ -124,7 +124,62 @@
     "reps": "Herhalingen",
     "exercise": "Oefening",
     "stroke": "Slag",
-    "weight": "Gewicht"
+    "weight": "Gewicht",
+    "exerciseNeutral": "Oefening",
+    "exerciseCategories": {
+      "banded_exercises": "Oefeningen met weerstandsband",
+      "battle_rope": "Battle rope",
+      "bench_press": "Bankdrukken",
+      "bike": "Fiets",
+      "bike_outdoor": "Fietsen buiten",
+      "calf_raise": "Kuitheffen",
+      "cardio": "Cardio",
+      "cardio_sensors": "Cardiosensoren",
+      "carry": "Dragen",
+      "chop": "Chop",
+      "core": "Core",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Deadlift",
+      "elliptical": "Crosstrainer",
+      "floor_climb": "Verdiepingen klimmen",
+      "flye": "Flyes",
+      "hip_raise": "Heupheffen",
+      "hip_stability": "Heupstabiliteit",
+      "hip_swing": "Heupzwaai",
+      "hyperextension": "Hyperextensie",
+      "indoor_bike": "Binnenfietsen",
+      "indoor_row": "Binnenroeien",
+      "ladder": "Ladder",
+      "lateral_raise": "Zijwaarts heffen",
+      "leg_curl": "Beencurl",
+      "leg_raise": "Beenheffen",
+      "lunge": "Lunge",
+      "move": "Beweging",
+      "olympic_lift": "Olympisch heffen",
+      "plank": "Plank",
+      "plyo": "Plyometrie",
+      "pose": "Houding",
+      "pull_up": "Optrekken",
+      "push_up": "Push-up",
+      "row": "Roeien",
+      "run": "Hardlopen",
+      "run_indoor": "Binnen hardlopen",
+      "sandbag": "Zandzak",
+      "shoulder_press": "Schouderpress",
+      "shoulder_stability": "Schouderstabiliteit",
+      "shrug": "Schouderophalen",
+      "sit_up": "Sit-up",
+      "sled": "Slee",
+      "sledge_hammer": "Voorhamer",
+      "squat": "Squat",
+      "stair_stepper": "Stairstepper",
+      "suspension": "Suspensietraining",
+      "tire": "Band",
+      "total_body": "Hele lichaam",
+      "triceps_extension": "Triceps-extensie",
+      "warm_up": "Warming-up"
+    }
   },
   "gear": {
     "title": "Uitrusting",
@@ -157,7 +212,8 @@
     "cancel": "Annuleren",
     "close": "Sluiten",
     "deleteSuccess": "Activiteit verwijderd",
-    "deleteError": "Activiteit kon niet worden verwijderd"
+    "deleteError": "Activiteit kon niet worden verwijderd",
+    "deleteMultisportBody": "\"{name}\" en alle onderdelen verwijderen? Deze actie kan niet ongedaan worden gemaakt."
   },
   "media": {
     "alt": "Activiteitsfoto",
@@ -211,11 +267,22 @@
     "hideGear": "Uitrusting verbergen",
     "success": "Activiteit bijgewerkt",
     "error": "Activiteit kon niet worden bijgewerkt",
-    "staleError": "Deze activiteit is elders gewijzigd terwijl je hem bewerkte. Je wijzigingen zijn niet opgeslagen. Open hem opnieuw om de huidige versie te zien."
+    "staleError": "Deze activiteit is elders gewijzigd terwijl je hem bewerkte. Je wijzigingen zijn niet opgeslagen. Open hem opnieuw om de huidige versie te zien.",
+    "legPrivacyNote": "Privacy wordt ingesteld op de multisportactiviteit en geldt voor elk onderdeel.",
+    "multisportPrivacyNote": "Privacy geldt voor elk onderdeel van deze activiteit."
   },
   "alerts": {
     "hidden": "Deze activiteit is verborgen. Alleen jij kunt hem zien.",
     "privacy": "Sommige details zijn verborgen voor anderen."
+  },
+  "multisport": {
+    "switcher": "Wissel tussen onderdelen",
+    "overview": "Overzicht",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Onderdeel van {name}",
+    "legs": "Onderdelen",
+    "leg": "Onderdeel",
+    "error": "De onderdelen konden niet worden geladen"
   },
   "error": {
     "title": "Deze activiteit kon niet worden geladen",
@@ -274,6 +341,7 @@
     "snowShoeing": "Sneeuwschoenwandelen",
     "inlineSkating": "Inline skaten",
     "hiit": "HIIT",
-    "jumpRope": "Springtouw"
+    "jumpRope": "Springtouw",
+    "multisport": "Multisport"
   }
 }

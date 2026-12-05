@@ -65,6 +65,8 @@ function makeSettingsDto(overrides: Partial<ServerSettingsDto> = {}): ServerSett
     refresh_token_expire_days: 7,
     api_key_max_lifetime_days: 365,
     read_notification_retention_days: 90,
+    activity_file_retention: 'forever',
+    activity_file_retention_days: 365,
     geocoding_api_key_set: false,
     step_up_fields: ['sso_enabled'],
     logs_viewer_enabled: true,
@@ -140,6 +142,8 @@ describe('mapServerSettings', () => {
       refreshTokenExpireDays: 7,
       apiKeyMaxLifetimeDays: 365,
       readNotificationRetentionDays: 90,
+      activityFileRetention: 'forever',
+      activityFileRetentionDays: 365,
       geocodingApiKeySet: false,
       stepUpFields: ['ssoEnabled'],
       logsViewerEnabled: true,
@@ -249,6 +253,8 @@ describe('toServerSettingsWire', () => {
       refresh_token_expire_days: 7,
       api_key_max_lifetime_days: 365,
       read_notification_retention_days: 90,
+      activity_file_retention: 'forever',
+      activity_file_retention_days: 365,
     })
   })
 

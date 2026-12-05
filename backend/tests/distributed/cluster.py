@@ -17,6 +17,7 @@ import boto3
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, make_url
 
+import migrations.activity_reprocess as activity_reprocess
 import modules.activities.activity_thumbnail.subscribers as thumbnail_subscribers
 from tests._helpers.stand_ins import GeocodingServer, TileServer
 
@@ -28,10 +29,13 @@ _SUPPORT_DIR = Path(__file__).resolve().parent / "support"
 #: ``lease_seconds >= 3 * heartbeat_interval_seconds`` rule (15 s heartbeat).
 LEASE_SECONDS = 60
 
-#: The durable jobs an API process queues by itself when it starts (the thumbnail backfill request, one per hour). How
-#: many exist depends on how many processes started and in which hour, not on what a test did, so the counts of a
-#: test's jobs leave them out; they must still complete.
-STARTUP_SUBSCRIBERS = [thumbnail_subscribers.THUMBNAIL_BACKFILL_SUBSCRIBER_ID]
+#: The durable jobs an API process queues by itself when it starts (the thumbnail backfill and activity reprocess
+#: requests, one each per hour). How many exist depends on how many processes started and in which hour, not on what a
+#: test did, so the counts of a test's jobs leave them out; they must still complete.
+STARTUP_SUBSCRIBERS = [
+    thumbnail_subscribers.THUMBNAIL_BACKFILL_SUBSCRIBER_ID,
+    activity_reprocess.REPROCESS_SUBSCRIBER_ID,
+]
 
 _STARTUP_MARKER = "Application startup complete"
 

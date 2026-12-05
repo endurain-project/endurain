@@ -2,22 +2,27 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import type {
-  ActivityExerciseTitle,
-  ActivityWorkoutSet,
-  ActivityWorkoutStep,
-} from '@/features/activities/types'
+import type { ActivityWorkoutSet, ActivityWorkoutStep } from '@/features/activities/types'
 
 import { formatHmsDuration } from '@/features/activities/utils/format'
-import { expandWorkoutSteps, resolveExerciseName } from '@/features/activities/utils/workout'
+import {
+  expandWorkoutSteps,
+  workoutSetLabel,
+  workoutStepLabel,
+} from '@/features/activities/utils/workout'
 
 const props = defineProps<{
   workoutSteps: ActivityWorkoutStep[]
   workoutSets: ActivityWorkoutSet[]
-  exerciseTitles: ActivityExerciseTitle[]
 }>()
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+
+// A category with no translation in the active locale falls back to its humanised key.
+function lookupCategory(key: string): string | null {
+  const path = `activities.workout.exerciseCategories.${key}`
+  return te(path) ? t(path) : null
+}
 
 interface StepRow {
   index: number
@@ -37,7 +42,7 @@ const stepRows = computed<StepRow[]>(() =>
         ? formatHmsDuration(step.durationValue)
         : null,
     reps: step.durationType === 'reps' ? step.durationValue : null,
-    exercise: resolveExerciseName(props.exerciseTitles, step.exerciseName, step.exerciseCategory),
+    exercise: workoutStepLabel(step, lookupCategory),
     stroke: step.targetType === 'swim_stroke' ? step.secondaryTargetValue : null,
   })),
 )
@@ -59,9 +64,7 @@ const setRows = computed<SetRow[]>(() =>
       setType: set.setType,
       duration: formatHmsDuration(set.duration),
       reps: isRest ? null : set.repetitions,
-      exercise: isRest
-        ? null
-        : resolveExerciseName(props.exerciseTitles, set.categorySubtype, set.category),
+      exercise: isRest ? null : workoutSetLabel(set, props.workoutSteps, lookupCategory),
       weight: isRest ? null : set.weight,
     }
   }),
@@ -126,7 +129,10 @@ const showSetWeight = computed(() => setRows.value.some((row) => row.weight !== 
               </td>
               <td v-if="showStepReps" class="py-2 pe-3 text-foreground">{{ row.reps ?? '--' }}</td>
               <td v-if="showStepExercise" class="py-2 pe-3 text-foreground">
-                {{ row.exercise ?? '--' }}
+                {{
+                  row.exercise ??
+                  (row.intensity === 'rest' ? '--' : t('activities.workout.exerciseNeutral'))
+                }}
               </td>
               <td v-if="showStepStroke" class="py-2 pe-3 capitalize text-muted-foreground">
                 {{ row.stroke ?? '--' }}
@@ -169,7 +175,11 @@ const showSetWeight = computed(() => setRows.value.some((row) => row.weight !== 
               <td class="py-2 pe-3 text-foreground">{{ row.duration }}</td>
               <td v-if="showSetReps" class="py-2 pe-3 text-foreground">{{ row.reps ?? '--' }}</td>
               <td v-if="showSetExercise" class="py-2 pe-3 text-foreground">
-                {{ row.exercise ?? '--' }}
+                {{
+                  row.setType === 'rest'
+                    ? '--'
+                    : (row.exercise ?? t('activities.workout.exerciseNeutral'))
+                }}
               </td>
               <td v-if="showSetWeight" class="py-2 pe-3 text-muted-foreground">
                 {{ row.weight ?? '--' }}

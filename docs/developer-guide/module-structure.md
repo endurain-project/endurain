@@ -586,8 +586,8 @@ when it goes stale, not an exemption in the rule.
    list, so registering "in the API but not the worker" is not possible.
 6. Add startup backfills as `StartupTask`s on the same `RuntimeModule` entry.
 7. For an activity child parsed or archived as JSON, add the applicable
-   `ingestion_contributor`, `profile_contributor`, or
-   `profile_global_contributor` factory to `integration_service.py`, then register
+   `ingestion_contributor` or `profile_contributor`
+   factory to `integration_service.py`, then register
    that factory in `app/module_registry.py`. Do not register at import time.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one
@@ -670,7 +670,7 @@ one pattern. Recorded here so a review does not reopen them.
   key (`FollowRelationshipRead`: follower and followee) has no `id` and needs none. A shape that is written
   before it has an id (parsed, archived or restored data) is `<Thing>Create` in
   `contracts.py`, and both derive from a shared `<Thing>Base` in `schema.py`
-  (`activity_sets`, `activity_workout_steps`, `activity_exercise_titles`). An
+  (`activity_sets`, `activity_workout_steps`). An
   optional `id` on a read model is the symptom of one class doing both jobs.
 - **Status vocabularies.** A closed set a column stores (`FollowStatus`,
   `IngestionJobStatus`) is a `StrEnum` in `constants.py`, imported by `models`,
@@ -747,15 +747,31 @@ one pattern. Recorded here so a review does not reopen them.
   an argument.
 - **Contributor helper names and `contracts.py`.** The plain child collections (laps,
   sets, workout steps) share `child_*_contributor`, so each has `_store_*`,
-  `_list_*_for_activities` and `_parse_profile_record`. Streams, media and exercise
-  titles persist or restore something that is not a row-per-activity list, so their
+  `_list_*_for_activities` and `_parse_profile_record`. Streams and media
+  persist or restore something that is not a row-per-activity list, so their
   private helpers are named for that (`_persist_ingestion_component`,
   `_restore_profile_records`). A package has a `contracts.py` only when it defines an
   input shape its `schema.py` does not (`activity_sets`, `activity_streams`,
-  `activity_media`, `activity_workout_steps`, `activity_exercise_titles`, `activity_ingestion`);
+  `activity_media`, `activity_workout_steps`, `activity_ingestion`);
   laps hand their contributor plain dicts, so they have none.
-- **`activity_file_storage` has no `service.py`.** It is a leaf over
-  `StorageProvider` with no decision to arrange, so a service would only forward.
+- **`activity_file_storage` owns the `activity_files` table.** One row per retained original file (owner, SHA-256,
+  storage key, size, `pending`/`attached`/`deleting`), one live row per user and SHA-256, so every activity imported
+  from the same bytes shares it. Its `service` arranges the lifecycle: `stage_file` commits the row and then writes
+  the blob with no session open, the ingestion transaction attaches the row (`mark_attached`) with the activity,
+  and the `activity.deleted` subscriber removes a file no activity references any more. The package stays above the
+  activity core: the core holds only the opaque `activities.file_id` (a foreign key declared by string, never read as
+  a file) and never imports the package, so the pipeline, which sits above both, stages and attaches. A file stored
+  before rows existed has no `file_id` and is still addressed by activity id (`processed/{activity id}`) until the
+  reprocess data migration adopts it into a row that keeps that key; the subscriber, the reader and the `processed/`
+  listing sweep keep that path until the release after the migration has run. The sweep keeps a `processed/` blob
+  that a row names or whose activity has no file row, whichever activity the key carries, because activities of the
+  same bytes share the row of the first one adopted.
+- **The `activity` core owns `activity_sources`.** One row per source an activity came from (a Strava or Garmin
+  activity id kept as text, a file's SHA-256, or `unknown` for an activity nothing identifies, and how it arrived), unique per user, in `activity/models.py` with `source_crud.py` beside the
+  activity's own crud. The core owns it rather than a peer because the core's access rule (live Strava data is
+  owner-only) and its read schema need the rows, and a peer is not importable from the core. A file source copies the
+  hash and never references `activity_files`, so the core stays free of the file-storage package. Providers ask
+  whether a provider activity is stored through `activity_ingestion.integration_service`, never the table.
 - **Registration seams.** `RuntimeModule` in `app/module_registry.py` is the per-module manifest for bus,
   realtime and durable subscribers, nets, recurring jobs, startup tasks, audit actions and the shutdown of the
   module's in-process pools. Routers (`api.py`) and models (`model_registry.py`) remain separate composition

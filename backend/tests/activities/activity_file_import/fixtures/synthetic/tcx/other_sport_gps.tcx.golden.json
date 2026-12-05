@@ -1,0 +1,139 @@
+{
+  "activities": [
+    {
+      "activity": {
+        "activity_type": "workout",
+        "average_cad": null,
+        "average_hr": null,
+        "average_power": null,
+        "average_speed": 3.0,
+        "calories": null,
+        "city": null,
+        "country": null,
+        "created_at": null,
+        "description": null,
+        "distance": 177,
+        "elevation_gain": null,
+        "elevation_loss": null,
+        "end_time": "2026-06-20T08:00:59Z",
+        "garminconnect_activity_id": null,
+        "garminconnect_gear_id": null,
+        "gear_id": null,
+        "hide_cadence": null,
+        "hide_elevation": null,
+        "hide_gear": null,
+        "hide_hr": null,
+        "hide_laps": null,
+        "hide_location": null,
+        "hide_map": null,
+        "hide_pace": null,
+        "hide_power": null,
+        "hide_speed": null,
+        "hide_start_time": null,
+        "hide_workout_sets_steps": null,
+        "is_hidden": false,
+        "max_cad": null,
+        "max_hr": null,
+        "max_power": null,
+        "max_speed": 3.0,
+        "name": "Workout",
+        "normalized_power": null,
+        "pace": 0.333333,
+        "private_notes": null,
+        "start_latitude": 38.7,
+        "start_longitude": -9.1,
+        "start_time": "2026-06-20T08:00:00Z",
+        "strava_activity_id": null,
+        "strava_gear_id": null,
+        "timezone": "Europe/Lisbon",
+        "total_cycles": null,
+        "total_elapsed_time": 59.0,
+        "total_timer_time": 59.0,
+        "town": null,
+        "tracker_manufacturer": null,
+        "tracker_model": null,
+        "visibility": null,
+        "workout_feeling": null,
+        "workout_rpe": null
+      },
+      "laps": [
+        {
+          "avg_cadence": null,
+          "avg_fractional_cadence": null,
+          "avg_heart_rate": null,
+          "avg_power": null,
+          "avg_stance_time": null,
+          "avg_step_length": null,
+          "avg_vertical_oscillation": null,
+          "avg_vertical_ratio": null,
+          "end_position_lat": 38.7,
+          "end_position_long": -9.097963,
+          "enhanced_avg_pace": 0.333333,
+          "enhanced_avg_speed": 3.0,
+          "enhanced_max_altitude": null,
+          "enhanced_max_pace": 0.333333,
+          "enhanced_max_speed": 3.0,
+          "enhanced_min_altitude": null,
+          "intensity": "active",
+          "lap_trigger": "manual",
+          "max_cadence": null,
+          "max_fractional_cadence": null,
+          "max_heart_rate": null,
+          "max_power": null,
+          "normalized_power": null,
+          "sport": null,
+          "start_position_lat": 38.7,
+          "start_position_long": -9.1,
+          "start_time": "2026-06-20T08:00:00+00:00",
+          "sub_sport": null,
+          "total_ascent": null,
+          "total_calories": null,
+          "total_cycles": null,
+          "total_descent": null,
+          "total_distance": 177.0,
+          "total_elapsed_time": 59.0,
+          "total_timer_time": 59.0,
+          "total_work": null
+        }
+      ],
+      "samples": {
+        "channels": {
+          "latitude": {
+            "count": 60,
+            "max": 38.7,
+            "mean": 38.7,
+            "min": 38.7
+          },
+          "longitude": {
+            "count": 60,
+            "max": -9.097963,
+            "mean": -9.098981,
+            "min": -9.1
+          },
+          "speed": {
+            "count": 60,
+            "max": 3.0,
+            "mean": 3.0,
+            "min": 3.0
+          }
+        },
+        "count": 60,
+        "first": {
+          "latitude": 38.7,
+          "longitude": -9.1,
+          "offset_ms": 0,
+          "speed": 3.0
+        },
+        "last": {
+          "latitude": 38.7,
+          "longitude": -9.097963,
+          "offset_ms": 59000,
+          "speed": 3.0
+        },
+        "sha256": "13b1a44c707c4e3434e48f5f49f67ed9be558282f81c1fb7b781b3a22281bafe"
+      },
+      "sets": null,
+      "workout_steps": null
+    }
+  ]
+}

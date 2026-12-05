@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import i18n from '@/i18n'
 import StepUpDialog from '@/features/security/components/StepUpDialog.vue'
@@ -110,13 +110,15 @@ describe('StepUpDialog', () => {
     })
     expect(wrapper.text()).not.toContain('Continue with Keycloak')
     await wrapper.find('#stepup-mfa').setValue(' 123456 ')
-    await wrapper.find('form').trigger('submit')
-    expect(wrapper.emitted('confirm')?.[0]).toEqual([
-      {
-        currentPassword: null,
-        mfaCode: '123456',
-        idpReauth: { ticket: 't', codeVerifier: 'v' },
-      },
+    await flushPromises()
+    expect(wrapper.emitted('confirm')).toEqual([
+      [
+        {
+          currentPassword: null,
+          mfaCode: '123456',
+          idpReauth: { ticket: 't', codeVerifier: 'v' },
+        },
+      ],
     ])
   })
 
@@ -124,9 +126,9 @@ describe('StepUpDialog', () => {
     const wrapper = mountDialog({ requirePassword: true, requireMfa: true })
     await wrapper.find('#stepup-password').setValue('pw')
     await wrapper.find('#stepup-mfa').setValue('561 203')
-    await wrapper.find('form').trigger('submit')
+    await flushPromises()
     await wrapper.find('#stepup-mfa').setValue('abcd1234')
-    await wrapper.find('form').trigger('submit')
+    await flushPromises()
     expect(
       wrapper.emitted('confirm')?.map(([input]) => (input as { mfaCode: string }).mfaCode),
     ).toEqual(['561203', 'ABCD-1234'])
@@ -181,5 +183,31 @@ describe('StepUpDialog', () => {
     await wrapper.setProps({ open: false })
     await wrapper.setProps({ open: true })
     expect(wrapper.find<HTMLInputElement>('#stepup-confirm-phrase').element.value).toBe('')
+  })
+})
+
+describe('StepUpDialog second factor', () => {
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  })
+
+  it('clears the code once the action ends with the dialog still open', async () => {
+    const wrapper = mountDialog({ requireMfa: true })
+    await wrapper.find('#stepup-mfa').setValue('123456')
+    await wrapper.setProps({ pending: true })
+    await wrapper.setProps({ pending: false })
+    expect((wrapper.find('#stepup-mfa').element as HTMLInputElement).value).toBe('')
+  })
+
+  it.each([
+    [true, 0],
+    [false, 1],
+  ])('with destructive %j submits a whole code %j times', async (destructive, times) => {
+    const wrapper = mountDialog({ requirePassword: true, requireMfa: true, destructive })
+    document.body.appendChild(wrapper.element)
+    await wrapper.find('#stepup-password').setValue('pw')
+    await wrapper.find('#stepup-mfa').setValue('123456')
+    await flushPromises()
+    expect(wrapper.emitted('confirm')?.length ?? 0).toBe(times)
   })
 })

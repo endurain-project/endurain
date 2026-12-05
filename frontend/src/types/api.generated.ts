@@ -119,26 +119,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/activities/exercise-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Activity Exercise Titles
-         * @description Return one page of the activity exercise titles.
-         */
-        get: operations["list_activity_exercise_titles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/activities/feed": {
         parameters: {
             query?: never;
@@ -316,7 +296,7 @@ export interface paths {
         };
         /**
          * Read Activity Detail
-         * @description Return an activity with its laps, sets and workout steps in one read.
+         * @description Return an activity with its laps, sets, workout steps and legs in one read.
          *
          *     Equivalent to reading the activity and each collection separately, with the access decision made
          *     once. The activity carries its ``media`` when the caller owns it, and ``owner`` is the owner's
@@ -344,6 +324,29 @@ export interface paths {
          * @description Return one page of the given activity's laps, with the matching total.
          */
         get: operations["list_activity_laps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/legs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Legs
+         * @description List the legs of a multisport activity the requester owns or is permitted to see.
+         *
+         *     Items are summaries, earliest start first, masked as the same rows are in a list. An activity that is
+         *     not a multisport activity has no legs and answers an empty page, as does one the caller may not see.
+         */
+        get: operations["list_activity_legs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -467,35 +470,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Activity Streams
-         * @description Return one page of the given activity's streams, with the matching total.
-         */
-        get: operations["list_activity_streams"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/activities/{activity_id}/streams/{stream_type}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Activity Stream
-         * @description Get a specific stream type for an activity.
+         * Read Activity Streams
+         * @description Get an activity's streams: its samples on one timeline, a list per channel.
          *
-         *     Not found when the activity has no such stream or is not visible to the
-         *     caller. A single resource that does not exist is a ``404`` rather than
-         *     ``200 null``, and the two cases are indistinguishable so the endpoint cannot
-         *     be used to probe which activities exist.
+         *     Every list is aligned with `offsets_ms`, the sample times in milliseconds from the activity start. A channel the
+         *     activity does not have, or hides from the caller, is `null`. With `max_points` a longer activity is averaged over
+         *     that many equal-time buckets; the heart-rate zones always count every sample. The activity is `404` when it does
+         *     not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel
+         *     `null`.
          */
-        get: operations["read_activity_stream"];
+        get: operations["read_activity_streams"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2974,26 +2958,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/public/activities/exercise-titles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Public Activity Exercise Titles
-         * @description Return one page of the activity exercise titles via the public endpoint.
-         */
-        get: operations["list_public_activity_exercise_titles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/public/activities/{activity_id}": {
         parameters: {
             query?: never;
@@ -3027,7 +2991,7 @@ export interface paths {
         };
         /**
          * Read Public Activity Detail
-         * @description Return a shared activity with its laps, sets and workout steps in one read.
+         * @description Return a shared activity with its laps, sets, workout steps and legs in one read.
          *
          *     Answers 404 when the activity does not exist *or* is not public, so it cannot be used to
          *     enumerate which ids exist. A collection the owner hides is an empty page. ``owner`` is the owner's
@@ -3054,6 +3018,30 @@ export interface paths {
          * @description Return one page of public laps for an activity exposed via shareable link.
          */
         get: operations["list_public_activity_laps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/activities/{activity_id}/legs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Public Activity Legs
+         * @description List the legs of a public multisport activity.
+         *
+         *     Items are summaries, earliest start first. An activity that is not a multisport activity has no legs and
+         *     answers an empty page, as does one that does not exist or is not public, so the endpoint cannot be used to
+         *     enumerate activity ids.
+         */
+        get: operations["list_public_activity_legs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3090,34 +3078,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Public Activity Streams
-         * @description Return one page of a publicly shared activity's streams, with the matching total.
-         */
-        get: operations["list_public_activity_streams"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/public/activities/{activity_id}/streams/{stream_type}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Public Activity Stream
-         * @description Get a public stream by type for an activity.
+         * Read Public Activity Streams
+         * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
-         *     Not found when the activity has no such stream, is not public, or public links
-         *     are disabled. The cases are indistinguishable on purpose, since this endpoint
-         *     is unauthenticated.
+         *     The shape and `max_points` are those of the authenticated route. A channel the owner hides is `null`. The activity
+         *     is `404` when it is not public, public links are disabled or it does not exist, indistinguishably, since this
+         *     endpoint is unauthenticated.
          */
-        get: operations["read_public_activity_stream"];
+        get: operations["read_public_activity_streams"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3599,7 +3567,8 @@ export interface paths {
          * @description Update server settings.
          *
          *     Requires admin authentication with server-settings:write scope. A change to a setting that governs
-         *     sign-up, sign-in, sessions, the audit trail or the owner info on public links also needs the administrator's
+         *     sign-up, sign-in, sessions, the audit trail, the owner info on public links or the retention of the original
+         *     activity files also needs the administrator's
          *     own step-up verification in `step_up`; any other change needs none. The body replaces
          *     the whole configuration; only the API keys may be omitted, which keeps the stored
          *     ones. ``If-Match`` with the ETag from the read is required: a request without it is
@@ -4774,10 +4743,13 @@ export interface components {
          *         laps: The activity's laps.
          *         sets: The activity's performed workout sets.
          *         workout_steps: The activity's planned workout steps.
+         *         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
+         *             any other activity.
          */
         ActivityDetailRead: {
             activity: components["schemas"]["ActivityRead"];
             laps: components["schemas"]["Page_ActivityLapsRead_"];
+            legs: components["schemas"]["Page_ActivitySummaryRead_"];
             owner: components["schemas"]["UserPublicRead"] | null;
             sets: components["schemas"]["Page_ActivitySetsRead_"];
             workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
@@ -4850,23 +4822,6 @@ export interface components {
             visibility?: components["schemas"]["ActivityVisibility"] | null;
         };
         /**
-         * ActivityExerciseTitlesRead
-         * @description A stored exercise title, as the API returns it.
-         *
-         *     Attributes:
-         *         id: Database identifier.
-         */
-        ActivityExerciseTitlesRead: {
-            /** Exercise Category */
-            exercise_category: number;
-            /** Exercise Name */
-            exercise_name: number;
-            /** Id */
-            readonly id: number;
-            /** Wkt Step Name */
-            wkt_step_name: string;
-        };
-        /**
          * ActivityFeedPage
          * @description One keyset slice of the following feed.
          *
@@ -4894,6 +4849,17 @@ export interface components {
                 [key: string]: components["schemas"]["UserPublicRead"];
             };
         };
+        /**
+         * ActivityFileRetention
+         * @description How long the original activity files are kept.
+         *
+         *     Attributes:
+         *         FOREVER: Every file is kept until its activity is deleted.
+         *         DAYS: A file is removed once it has been stored for the configured number of days.
+         *         NONE: No file is kept after its import.
+         * @enum {string}
+         */
+        ActivityFileRetention: "forever" | "days" | "none";
         /**
          * ActivityIngestionJobRead
          * @description An accepted ingestion request and the current state of its import.
@@ -5219,7 +5185,7 @@ export interface components {
         };
         /**
          * ActivityNotificationOptions
-         * @description Options of a new or duplicate activity notification.
+         * @description Options of a new-activity notification.
          *
          *     Attributes:
          *         activity_id: The stored activity.
@@ -5234,7 +5200,7 @@ export interface components {
         };
         /**
          * ActivityNotificationRead
-         * @description A new-activity or duplicate-activity notification.
+         * @description A new-activity notification.
          */
         ActivityNotificationRead: {
             /**
@@ -5260,7 +5226,7 @@ export interface components {
              * @description Type of the notification (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            type: "duplicate_activity" | "new_activity";
+            type: "new_activity";
             /**
              * User Id
              * Format: uuid
@@ -5273,6 +5239,9 @@ export interface components {
          * @description Schema representing a stored fitness activity — what the API returns.
          *
          *     :class:`ActivityBase` plus the server-owned fields.
+         *
+         *     Attributes:
+         *         sources: Where the activity's data came from, oldest first; the owner's only, empty for anyone else.
          */
         ActivityRead: {
             activity_type: components["schemas"]["ActivityType"];
@@ -5361,10 +5330,6 @@ export interface components {
              * Format: uuid
              */
             readonly id: string;
-            /** Import Info */
-            import_info?: {
-                [key: string]: unknown;
-            } | null;
             /**
              * Is Hidden
              * @default false
@@ -5409,8 +5374,15 @@ export interface components {
              * @description Average pace in seconds per meter
              */
             pace?: number | null;
+            /** Parent Activity Id */
+            parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
+            /**
+             * Sources
+             * @description Where the activity's data came from, oldest first; the owner's only, empty for anyone else
+             */
+            sources?: components["schemas"]["ActivitySourceRead"][];
             /** Start Time */
             start_time?: string | null;
             /** Strava Activity Id */
@@ -5459,19 +5431,92 @@ export interface components {
             workout_rpe?: number | null;
         };
         /**
-         * ActivitySetsRead
-         * @description Schema for reading activity workout sets.
+         * ActivitySamplesRead
+         * @description An activity's streams: its samples on one timeline, one list per channel, all aligned with ``offsets_ms``.
          *
-         *     ``start_time`` crosses the API as a timezone-aware UTC instant, matching the
-         *     parent activity. Clients localize it for display using that activity's
-         *     ``timezone``; a pre-formatted wall clock would carry no offset and so could
-         *     not be converted or round-tripped.
+         *     A channel is ``null`` when the activity has none or hides it from the viewer, and an element is ``null`` where a
+         *     sample has no value.
          *
          *     Attributes:
-         *         id: Activity set primary key.
-         *         activity_id: Parent activity ID.
-         *         start_time: Set start as a timezone-aware UTC instant, or None when the
-         *             parent hides its start time from this viewer.
+         *         offsets_ms: Each sample's time in milliseconds from the activity start; empty when the activity has no
+         *             samples.
+         *         latitude: Latitude per sample, in degrees.
+         *         longitude: Longitude per sample, in degrees.
+         *         elevation: Elevation per sample, in meters.
+         *         heart_rate: Heart rate per sample, in beats per minute.
+         *         power: Power per sample, in watts.
+         *         cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+         *         speed: Speed per sample, in meters per second.
+         *         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
+         *         temperature: Temperature per sample, in degrees Celsius.
+         *         heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
+         *             sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
+         */
+        ActivitySamplesRead: {
+            /**
+             * Cadence
+             * @description Cadence per sample in revolutions per minute (steps per minute for running)
+             */
+            cadence: (number | null)[] | null;
+            /**
+             * Elevation
+             * @description Elevation per sample in meters
+             */
+            elevation: (number | null)[] | null;
+            /**
+             * Heart Rate
+             * @description Heart rate per sample in beats per minute
+             */
+            heart_rate: (number | null)[] | null;
+            /** @description Time in each heart-rate zone, from the owner's current thresholds; null when there is none */
+            heart_rate_zones: components["schemas"]["HrZoneBreakdown"] | null;
+            /**
+             * Latitude
+             * @description Latitude per sample in degrees
+             */
+            latitude: (number | null)[] | null;
+            /**
+             * Longitude
+             * @description Longitude per sample in degrees
+             */
+            longitude: (number | null)[] | null;
+            /**
+             * Offsets Ms
+             * @description Each sample's time in milliseconds from the activity start; empty when there are no samples
+             */
+            offsets_ms: number[];
+            /**
+             * Pace
+             * @description Pace per sample in seconds per meter, derived from the speed; null where the speed is not above 0
+             */
+            pace: (number | null)[] | null;
+            /**
+             * Power
+             * @description Power per sample in watts
+             */
+            power: (number | null)[] | null;
+            /**
+             * Speed
+             * @description Speed per sample in meters per second
+             */
+            speed: (number | null)[] | null;
+            /**
+             * Temperature
+             * @description Temperature per sample in degrees Celsius
+             */
+            temperature: (number | null)[] | null;
+        };
+        /**
+         * ActivitySetsRead
+         * @description A stored workout set, as the API returns it: the stored fields and the labels of its exercise codes.
+         *
+         *     The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
+         *
+         *     Attributes:
+         *         category_key: Canonical key of ``category``, the FIT exercise category (``bench_press``), or None when the
+         *             set has no category or the profile has no such category.
+         *         category_subtype_key: Canonical key of ``category_subtype``, the exercise within that category
+         *             (``barbell_bench_press``), or None when the set has no exercise or the profile has no such exercise.
          */
         ActivitySetsRead: {
             /**
@@ -5481,8 +5526,12 @@ export interface components {
             activity_id: string;
             /** Category */
             category?: number | null;
+            /** Category Key */
+            category_key?: string | null;
             /** Category Subtype */
             category_subtype?: number | null;
+            /** Category Subtype Key */
+            category_subtype_key?: string | null;
             /**
              * Duration
              * @description Duration of the set in seconds
@@ -5523,6 +5572,42 @@ export interface components {
          * @enum {string}
          */
         ActivitySortOrder: "asc" | "desc";
+        /**
+         * ActivitySourceRead
+         * @description Where an activity's data came from, and how it arrived.
+         *
+         *     Attributes:
+         *         kind: What the source is: an imported ``file``, a ``garmin`` or ``strava`` activity, or ``unknown`` when
+         *             nothing says where the recording came from.
+         *         external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
+         *         channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
+         *             ``garmin_sync``; null when it is not known.
+         *         received_at: When the source reached the activity.
+         */
+        ActivitySourceRead: {
+            /**
+             * Channel
+             * @description How the source reached the activity; null when it is not known
+             */
+            channel?: ("upload" | "bulk_import" | "strava_sync" | "garmin_sync") | null;
+            /**
+             * External Id
+             * @description The provider's activity id, for a Garmin or Strava source
+             */
+            external_id?: string | null;
+            /**
+             * Kind
+             * @description What the source is: an imported file, a Garmin or Strava activity, or unknown
+             * @enum {string}
+             */
+            kind: "file" | "garmin" | "strava" | "unknown";
+            /**
+             * Received At
+             * Format: date-time
+             * @description When the source reached the activity, a timezone-aware UTC instant
+             */
+            received_at: string;
+        };
         /**
          * ActivitySportStats
          * @description Aggregated stats for a single sport over a timeframe.
@@ -5592,38 +5677,9 @@ export interface components {
             walk?: components["schemas"]["ActivitySportStats"];
             windsurf?: components["schemas"]["ActivitySportStats"];
         };
-        ActivityStreamResponse: components["schemas"]["HeartRateStreamRead"] | components["schemas"]["PowerStreamRead"] | components["schemas"]["CadenceStreamRead"] | components["schemas"]["ElevationStreamRead"] | components["schemas"]["SpeedStreamRead"] | components["schemas"]["PaceStreamRead"] | components["schemas"]["MapStreamRead"] | components["schemas"]["TemperatureStreamRead"];
-        /**
-         * ActivityStreamType
-         * @description The kind of data a stream holds, which fixes the shape of the stream's waypoints.
-         *
-         *     ``stored`` is the integer in ``activity_streams.stream_type``.
-         *
-         *     Attributes:
-         *         HEART_RATE: Heart rate; waypoints carry ``hr``.
-         *         POWER: Power; waypoints carry ``power``.
-         *         CADENCE: Cadence; waypoints carry ``cad``.
-         *         ELEVATION: Elevation; waypoints carry ``ele``.
-         *         SPEED: Speed; waypoints carry ``vel``.
-         *         PACE: Pace; waypoints carry ``pace``.
-         *         MAP: GPS position; waypoints carry ``lat`` and ``lon``.
-         *         TEMPERATURE: Temperature; waypoints carry ``temp``.
-         * @enum {string}
-         */
-        ActivityStreamType: "heart_rate" | "power" | "cadence" | "elevation" | "speed" | "pace" | "map" | "temperature";
-        /**
-         * ActivityStreamZones
-         * @description A stream's zone breakdowns, by metric.
-         *
-         *     Attributes:
-         *         hr: The heart-rate zone breakdown.
-         */
-        ActivityStreamZones: {
-            hr: components["schemas"]["HrZoneBreakdown"];
-        };
         /**
          * ActivitySummaryRead
-         * @description A stored activity as the list responses return it: without ``private_notes`` and ``import_info``.
+         * @description A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
          *
          *     Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
          */
@@ -5758,6 +5814,8 @@ export interface components {
              * @description Average pace in seconds per meter
              */
             pace?: number | null;
+            /** Parent Activity Id */
+            parent_activity_id?: string | null;
             /** Start Time */
             start_time?: string | null;
             /** Strava Activity Id */
@@ -5812,7 +5870,7 @@ export interface components {
          *     ``label`` is the English name used for generated activity names and the type catalogue.
          * @enum {string}
          */
-        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope";
+        ActivityType: "run" | "trail_run" | "virtual_run" | "ride" | "gravel_ride" | "mtb_ride" | "virtual_ride" | "lap_swimming" | "open_water_swimming" | "workout" | "walk" | "hike" | "rowing" | "yoga" | "alpine_ski" | "nordic_ski" | "snowboard" | "transition" | "strength_training" | "crossfit" | "tennis" | "table_tennis" | "badminton" | "squash" | "racquetball" | "pickleball" | "commuting_ride" | "indoor_ride" | "mixed_surface_ride" | "windsurf" | "indoor_walk" | "stand_up_paddling" | "surf" | "track_run" | "ebike_ride" | "ebike_mountain_ride" | "ice_skate" | "soccer" | "padel" | "treadmill_run" | "cardio_training" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating" | "hiit" | "jump_rope" | "multisport";
         /**
          * ActivityVisibility
          * @description Who may see an activity; ``stored`` is the integer in ``activities.visibility``.
@@ -5826,11 +5884,15 @@ export interface components {
         ActivityVisibility: "public" | "followers" | "private";
         /**
          * ActivityWorkoutStepsRead
-         * @description A stored workout step, as the API returns it.
+         * @description A stored workout step, as the API returns it: the stored fields and the labels of its exercise codes.
+         *
+         *     The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
          *
          *     Attributes:
-         *         id: Primary key.
-         *         activity_id: FK to activities table.
+         *         exercise_category_key: Canonical key of ``exercise_category`` (``bench_press``), or None when the step has
+         *             no category or the profile has no such category.
+         *         exercise_name_key: Canonical key of ``exercise_name`` within its category (``barbell_bench_press``), or
+         *             None when the step has no exercise or the profile has no such exercise.
          */
         ActivityWorkoutStepsRead: {
             /**
@@ -5847,8 +5909,12 @@ export interface components {
             duration_value?: number | null;
             /** Exercise Category */
             exercise_category?: number | null;
+            /** Exercise Category Key */
+            exercise_category_key?: string | null;
             /** Exercise Name */
             exercise_name?: number | null;
+            /** Exercise Name Key */
+            exercise_name_key?: string | null;
             /**
              * Exercise Weight
              * @description Weight of the exercise in kilograms
@@ -5863,6 +5929,8 @@ export interface components {
             intensity?: string | null;
             /** Message Index */
             message_index: number;
+            /** Name */
+            name?: string | null;
             /** Notes */
             notes?: string | null;
             /** Secondary Target Value */
@@ -5995,49 +6063,6 @@ export interface components {
             authorization_url: string;
         };
         /**
-         * CadenceStreamRead
-         * @description The cadence stream (`cadence`).
-         */
-        CadenceStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["CadenceWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * CadenceWaypoint
-         * @description A sample of the cadence stream.
-         *
-         *     Attributes:
-         *         cad: Cadence in rpm (spm for running).
-         */
-        CadenceWaypoint: {
-            /**
-             * Cad
-             * @description Cadence in revolutions per minute (steps per minute for running)
-             */
-            cad?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * ChartBucket
          * @description Calendar span one chart point aggregates.
          *
@@ -6133,49 +6158,6 @@ export interface components {
              * @default 0
              */
             total_elevation_gain: number;
-        };
-        /**
-         * ElevationStreamRead
-         * @description The elevation stream (`elevation`).
-         */
-        ElevationStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["ElevationWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * ElevationWaypoint
-         * @description A sample of the elevation stream.
-         *
-         *     Attributes:
-         *         ele: Elevation in meters.
-         */
-        ElevationWaypoint: {
-            /**
-             * Ele
-             * @description Elevation in meters
-             */
-            ele?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
         };
         /**
          * EmailChange
@@ -9244,56 +9226,13 @@ export interface components {
             weight_kg?: number | null;
         };
         /**
-         * HeartRateStreamRead
-         * @description The heart-rate stream (`heart_rate`).
-         */
-        HeartRateStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["HeartRateWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * HeartRateWaypoint
-         * @description A sample of the heart-rate stream.
-         *
-         *     Attributes:
-         *         hr: Heart rate in bpm.
-         */
-        HeartRateWaypoint: {
-            /**
-             * Hr
-             * @description Heart rate in beats per minute
-             */
-            hr?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * HrZone
          * @description One heart-rate zone of a breakdown.
          *
          *     Attributes:
-         *         percent: Share of the heart-rate samples in the zone, 0-100.
+         *         percent: Share of the recorded heart-rate time spent in the zone, 0-100.
          *         hr: The zone's heart-rate range, e.g. ``"120 - 139"``.
-         *         time_seconds: Timer time spent in the zone, in seconds.
+         *         time_seconds: Time spent in the zone, in seconds.
          */
         HrZone: {
             /**
@@ -9303,12 +9242,12 @@ export interface components {
             hr: string;
             /**
              * Percent
-             * @description Share of the heart-rate samples in the zone, as a percentage (0-100)
+             * @description Share of the recorded heart-rate time spent in the zone, as a percentage (0-100)
              */
             percent: number;
             /**
              * Time Seconds
-             * @description Timer time spent in the zone in seconds
+             * @description Time spent in the zone in seconds, each sample counting the time it holds until the next
              */
             time_seconds: number;
         };
@@ -10568,55 +10507,6 @@ export interface components {
             username: string | null;
         };
         /**
-         * MapStreamRead
-         * @description The GPS map stream (`map`).
-         */
-        MapStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["MapWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * MapWaypoint
-         * @description A GPS sample of the map stream.
-         *
-         *     Attributes:
-         *         lat: Latitude in decimal degrees.
-         *         lon: Longitude in decimal degrees.
-         */
-        MapWaypoint: {
-            /**
-             * Lat
-             * @description Latitude in decimal degrees
-             */
-            lat?: number | null;
-            /**
-             * Lon
-             * @description Longitude in decimal degrees
-             */
-            lon?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * MediaType
          * @description The kind of an activity media item; ``stored`` is the integer in ``activity_media.media_type``.
          *
@@ -10902,62 +10792,6 @@ export interface components {
              */
             onboarding_required: boolean;
         };
-        /**
-         * PaceStreamRead
-         * @description The pace stream (`pace`).
-         */
-        PaceStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["PaceWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * PaceWaypoint
-         * @description A sample of the pace stream.
-         *
-         *     Attributes:
-         *         pace: Pace in s/m; 0 where the speed is 0.
-         */
-        PaceWaypoint: {
-            /**
-             * Pace
-             * @description Pace in seconds per meter; 0 where the speed is 0
-             */
-            pace?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /** Page[ActivityExerciseTitlesRead] */
-        Page_ActivityExerciseTitlesRead_: {
-            /** Items */
-            items: components["schemas"]["ActivityExerciseTitlesRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
         /** Page[ActivityLapsRead] */
         Page_ActivityLapsRead_: {
             /** Items */
@@ -10988,19 +10822,6 @@ export interface components {
         Page_ActivitySetsRead_: {
             /** Items */
             items: components["schemas"]["ActivitySetsRead"][];
-            /** Next */
-            next?: number | null;
-            /** Num Records */
-            num_records: number;
-            /** Page */
-            page: number;
-            /** Total */
-            total: number;
-        };
-        /** Page[ActivityStreamResponse] */
-        Page_ActivityStreamResponse_: {
-            /** Items */
-            items: components["schemas"]["ActivityStreamResponse"][];
             /** Next */
             next?: number | null;
             /** Num Records */
@@ -11364,49 +11185,6 @@ export interface components {
             token: string;
         };
         /**
-         * PowerStreamRead
-         * @description The power stream (`power`).
-         */
-        PowerStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["PowerWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * PowerWaypoint
-         * @description A sample of the power stream.
-         *
-         *     Attributes:
-         *         power: Power in watts.
-         */
-        PowerWaypoint: {
-            /**
-             * Power
-             * @description Power in watts
-             */
-            power?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * ProblemDetail
          * @description An RFC 9457 problem document, as returned for every API error.
          *
@@ -11682,6 +11460,13 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
+            activity_file_retention: components["schemas"]["ActivityFileRetention"];
+            /**
+             * Activity File Retention Days
+             * @description Days after which an original activity file is removed, counted from when it was stored; applies when the retention is days
+             */
+            activity_file_retention_days: number;
             /**
              * Api Key Max Lifetime Days
              * @description Longest lifetime of a new API key, and its default, in days
@@ -11870,6 +11655,13 @@ export interface components {
              * @description Access token lifetime in minutes
              */
             access_token_expire_minutes: number;
+            /** @description How long original activity files are kept: forever, days or none. A shorter retention also removes the files already stored, at the next daily run, and an activity whose file is gone is not recomputed by a later analysis version or exported with its original file */
+            activity_file_retention: components["schemas"]["ActivityFileRetention"];
+            /**
+             * Activity File Retention Days
+             * @description Days after which an original activity file is removed, counted from when it was stored; applies when the retention is days
+             */
+            activity_file_retention_days: number;
             /**
              * Api Key Max Lifetime Days
              * @description Longest lifetime of a new API key, and its default, in days
@@ -12211,49 +12003,6 @@ export interface components {
          */
         SleepStageType: "deep" | "light" | "rem" | "awake";
         /**
-         * SpeedStreamRead
-         * @description The speed stream (`speed`).
-         */
-        SpeedStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["SpeedWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * SpeedWaypoint
-         * @description A sample of the speed stream.
-         *
-         *     Attributes:
-         *         vel: Speed in m/s.
-         */
-        SpeedWaypoint: {
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-            /**
-             * Vel
-             * @description Speed in meters per second
-             */
-            vel?: number | null;
-        } & {
-            [key: string]: unknown;
-        };
-        /**
          * StatsPeriod
          * @description The periods the per-sport stats cover.
          *
@@ -12576,49 +12325,6 @@ export interface components {
          * @enum {string}
          */
         SyncType: "activity" | "health_weight" | "health_steps" | "health_sleep" | "health_water" | "health_poop" | "health_fasting" | "health_targets" | "gear" | "gear_component";
-        /**
-         * TemperatureStreamRead
-         * @description The temperature stream (`temperature`).
-         */
-        TemperatureStreamRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             */
-            activity_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            readonly id: string;
-            /** Strava Activity Stream Id */
-            strava_activity_stream_id?: number | null;
-            stream_type: components["schemas"]["ActivityStreamType"];
-            /** Stream Waypoints */
-            stream_waypoints: components["schemas"]["TemperatureWaypoint"][];
-            zone_percentages?: components["schemas"]["ActivityStreamZones"] | null;
-        };
-        /**
-         * TemperatureWaypoint
-         * @description A sample of the temperature stream.
-         *
-         *     Attributes:
-         *         temp: Temperature in degrees Celsius.
-         */
-        TemperatureWaypoint: {
-            /**
-             * Temp
-             * @description Temperature in degrees Celsius
-             */
-            temp?: number | null;
-            /**
-             * Time
-             * @description When the sample was taken: a UTC timestamp, or seconds from the start for a Strava stream
-             */
-            time?: string | number | null;
-        } & {
-            [key: string]: unknown;
-        };
         /**
          * TileMapsTemplate
          * @description Schema representing available tile map templates.
@@ -15375,93 +15081,6 @@ export interface operations {
             };
         };
     };
-    list_activity_exercise_titles: {
-        parameters: {
-            query?: {
-                page_number?: number | null;
-                num_records?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ActivityExerciseTitlesRead_"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
     list_feed: {
         parameters: {
             query?: {
@@ -16509,6 +16128,104 @@ export interface operations {
             };
         };
     };
+    list_activity_legs: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ActivitySummaryRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     list_activity_media: {
         parameters: {
             query?: {
@@ -17013,11 +16730,11 @@ export interface operations {
             };
         };
     };
-    list_activity_streams: {
+    read_activity_streams: {
         parameters: {
             query?: {
-                page_number?: number | null;
-                num_records?: number | null;
+                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, every sample is returned */
+                max_points?: number | null;
             };
             header?: never;
             path: {
@@ -17033,103 +16750,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityStreamResponse_"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The resource does not exist, or is concealed from the caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    read_activity_stream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activity_id: string;
-                stream_type: components["schemas"]["ActivityStreamType"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityStreamResponse"];
+                    "application/json": components["schemas"]["ActivitySamplesRead"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -31567,73 +31188,6 @@ export interface operations {
             };
         };
     };
-    list_public_activity_exercise_titles: {
-        parameters: {
-            query?: {
-                page_number?: number | null;
-                num_records?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Page_ActivityExerciseTitlesRead_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
     read_public_activity: {
         parameters: {
             query?: never;
@@ -31862,6 +31416,84 @@ export interface operations {
             };
         };
     };
+    list_public_activity_legs: {
+        parameters: {
+            query?: {
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ActivitySummaryRead_"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     list_public_activity_sets: {
         parameters: {
             query?: {
@@ -31940,11 +31572,11 @@ export interface operations {
             };
         };
     };
-    list_public_activity_streams: {
+    read_public_activity_streams: {
         parameters: {
             query?: {
-                page_number?: number | null;
-                num_records?: number | null;
+                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, every sample is returned */
+                max_points?: number | null;
             };
             header?: never;
             path: {
@@ -31960,83 +31592,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_ActivityStreamResponse_"];
-                };
-            };
-            /** @description The resource does not exist, or is concealed from the caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    read_public_activity_stream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activity_id: string;
-                stream_type: components["schemas"]["ActivityStreamType"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityStreamResponse"];
+                    "application/json": components["schemas"]["ActivitySamplesRead"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

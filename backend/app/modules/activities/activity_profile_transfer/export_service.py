@@ -1,7 +1,7 @@
 """Activity collection for the profile data export.
 
 Streams the user's activities and their components (laps, sets, streams, workout steps, media
-records, file-global records) into the export archive a page or batch at a time, so memory stays
+records) into the export archive a page or batch at a time, so memory stays
 bounded however many activities the user has. The retained source files and the media blobs are
 read from storage after the export's read transaction is committed.
 """
@@ -52,8 +52,6 @@ def export_profile(ctx: users_profile_contracts.ProfileExportContext) -> users_p
     else:
         logger.debug("No activities found for the user", extra=core_logger.context(user_id=ctx.user_id))
 
-    _write_global_components(ctx)
-
     if not activity_ids:
         return None
 
@@ -76,9 +74,8 @@ def _report_zero_counts(counts: dict[str, int]) -> None:
     counts["activity_files"] = 0
     counts["media"] = 0
     for contributor in activities_contributor_registry.profile_activity_contributors():
-        counts[contributor.count_key] = 0
-    for global_contributor in activities_contributor_registry.profile_global_contributors():
-        counts[global_contributor.count_key] = 0
+        if contributor.export is not None:
+            counts[contributor.count_key] = 0
 
 
 def _iter_activity_batches(
@@ -106,18 +103,6 @@ def _iter_activity_batches(
         yield batch
 
 
-def _write_global_components(ctx: users_profile_contracts.ProfileExportContext) -> None:
-    """Write the file-global activity package records once.
-
-    Args:
-        ctx: The export context.
-    """
-    for contributor in activities_contributor_registry.profile_global_contributors():
-        records = contributor.export(ctx.db)
-        ctx.archive.write_json(contributor.archive_path, records)
-        ctx.counts[contributor.count_key] = len(records)
-
-
 def _get_activities_batch(
     user_id: uuid.UUID, offset: int, limit: int, db: Session
 ) -> list[activity_schema.ActivityRead]:
@@ -130,17 +115,19 @@ def _get_activities_batch(
         db: Database session.
 
     Returns:
-        List of activity objects for the batch.
+        List of activity objects for the batch, without their sources.
     """
     # Convert offset to page number (1-based indexing)
     page_number = (offset // limit) + 1
 
-    return activity_integration.list_user_activities_page(
+    activities = activity_integration.list_user_activities_page(
         user_id,
         db,
         page_number=page_number,
         num_records=limit,
     )
+    # The sources have an archive entry of their own.
+    return [activity.model_copy(update={"sources": []}) for activity in activities]
 
 
 def _write_activity_components(
@@ -156,6 +143,8 @@ def _write_activity_components(
     batch_size = ctx.batch_size // 2
 
     for contributor in activities_contributor_registry.profile_activity_contributors():
+        if contributor.export is None:
+            continue
         # Large splittable components are written in chunks during collection
         if contributor.split:
             _write_component_chunked(
@@ -315,7 +304,8 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
     """Write each activity's retained source file into the archive.
 
     Reads the files through the platform ``StorageProvider`` (local disk or object storage) and writes
-    each under ``activity_files/{activity_id}{ext}``.
+    each under ``activity_files/{activity_id}{ext}``. Activities that share a file row (the several activities of one
+    multi-activity file) each get an entry, so the archive layout does not depend on how files are stored.
 
     Args:
         ctx: The export context.
@@ -323,22 +313,23 @@ def _write_activity_files(ctx: users_profile_contracts.ProfileExportContext, act
 
     Raises:
         OSError: When the archive cannot be written, so the export fails instead of ending partial.
+        StorageBackendUnavailableError: When storage cannot be read, so the export job fails or is retried instead
+            of leaving out a file that exists. A file that is absent is skipped.
     """
-    for activity_id in activity_ids:
-        try:
-            stored = activity_file_storage_integration.get_activity_file(activity_id, ctx.storage)
-        except platform_providers.StorageBackendUnavailableError as err:
-            logger.warning(
-                "Could not read an activity file; skipping it",
-                exc_info=err,
-                extra=core_logger.context(activity_id=activity_id),
-            )
-            continue
-        if stored is None:
-            continue
-        key, data = stored
-        ctx.archive.write_bytes(f"{constants.ACTIVITY_FILES_FOLDER}{key}", data)
-        ctx.counts["activity_files"] += 1
+    for start in range(0, len(activity_ids), ctx.batch_size):
+        batch = activity_ids[start : start + ctx.batch_size]
+        file_ids = activity_integration.get_file_ids(batch, ctx.db)
+        refs = activity_file_storage_integration.resolve_refs(list(set(file_ids.values())), ctx.db)
+        # End the read transaction: the storage reads below must not hold a connection.
+        ctx.db.rollback()
+        for activity_id in batch:
+            ref = refs.get(file_ids[activity_id]) if activity_id in file_ids else None
+            stored = activity_file_storage_integration.read_file(activity_id, ref, ctx.storage)
+            if stored is None:
+                continue
+            extension, data = stored
+            ctx.archive.write_bytes(f"{constants.ACTIVITY_FILES_FOLDER}{activity_id}{extension}", data)
+            ctx.counts["activity_files"] += 1
 
 
 def _write_activity_media(ctx: users_profile_contracts.ProfileExportContext, activity_ids: list[uuid.UUID]) -> None:

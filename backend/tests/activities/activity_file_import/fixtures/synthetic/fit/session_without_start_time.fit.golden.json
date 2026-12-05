@@ -1,0 +1,4 @@
+{
+  "error": "InvalidInputError",
+  "message": "A FIT session has no start time"
+}

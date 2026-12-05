@@ -169,6 +169,9 @@ def accept_upload(
     release_staged = False
     if idempotency_key:
         try:
+            # Counted before the key lookup: each statement sees what was committed before it began, so an
+            # original the count includes is one the lookup finds too, and its repeat is replayed, not refused.
+            open_uploads = activity_ingestion_crud.count_open_uploads(token_user_id, db)
             prior = activity_ingestion_crud.get_job_for_idempotency(
                 idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
             )
@@ -185,7 +188,7 @@ def accept_upload(
                     )
                     prior = None
             if prior is None:
-                _ensure_upload_room(token_user_id, db)
+                _refuse_past_upload_cap(open_uploads)
         except Exception:
             # The upload is on local disk and nothing else will remove it.
             activity_ingestion_upload_entry_service.discard_received_upload(received)
@@ -208,30 +211,40 @@ def accept_upload(
 
     try:
         # The count above was a cheap early refusal; this one decides. The lock is held until the commit
-        # below, so concurrent uploads of one user count and insert one at a time.
+        # below, so concurrent uploads of one user count and insert one at a time. A request with the same key
+        # that held the lock first has committed by now, so its job is looked up before the cap can refuse the
+        # repeat.
         activity_ingestion_crud.lock_user_uploads(token_user_id, db)
-        _ensure_upload_room(token_user_id, db)
-        activity_ingestion_crud.create_ingestion_job(
-            job_id,
-            token_user_id,
-            activity_ingestion_constants.IngestionJobKind.UPLOAD,
-            db,
-            # ``filename`` is non-None here: ``receive_upload`` rejects a missing one.
-            filename=str(filename),
-            staged_key=staged_key,
-            idempotency_key=idempotency_key,
-            request_fingerprint=received.fingerprint,
+        raced = (
+            activity_ingestion_crud.get_job_for_idempotency(
+                idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
+            )
+            if idempotency_key
+            else None
         )
-        # Durable profile: staged in the transactional outbox on this session
-        # and committed with the job row, then relayed into a retryable
-        # processing_jobs row. A staging failure propagates, so the caller gets
-        # a 500 rather than a 202 for an upload that was never queued.
-        activity_ingestion_dispatch_service.commit_or_publish(
-            db,
-            publish=lambda commit: activity_ingestion_event_publishers.publish_file_uploaded(
-                job_id, token_user_id, db, commit=commit
-            ),
-        )
+        if raced is None:
+            _ensure_upload_room(token_user_id, db)
+            activity_ingestion_crud.create_ingestion_job(
+                job_id,
+                token_user_id,
+                activity_ingestion_constants.IngestionJobKind.UPLOAD,
+                db,
+                # ``filename`` is non-None here: ``receive_upload`` rejects a missing one.
+                filename=str(filename),
+                staged_key=staged_key,
+                idempotency_key=idempotency_key,
+                request_fingerprint=received.fingerprint,
+            )
+            # Durable profile: staged in the transactional outbox on this session
+            # and committed with the job row, then relayed into a retryable
+            # processing_jobs row. A staging failure propagates, so the caller gets
+            # a 500 rather than a 202 for an upload that was never queued.
+            activity_ingestion_dispatch_service.commit_or_publish(
+                db,
+                publish=lambda commit: activity_ingestion_event_publishers.publish_file_uploaded(
+                    job_id, token_user_id, db, commit=commit
+                ),
+            )
     except IntegrityError:
         # Two requests carrying the same key raced past the check above. The
         # constraint is what actually decides; the loser reports the winner's job. The rollback comes
@@ -256,6 +269,13 @@ def accept_upload(
         db.rollback()
         activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
         raise
+    if raced is not None:
+        # The rollback releases the user's upload lock before the storage call.
+        db.rollback()
+        activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
+        replayed, fingerprint = raced
+        require_same_request(fingerprint, received.fingerprint)
+        return replayed
 
     # No durable worker drains the queue on the local profile, so the parse runs
     # on the background pool and leaves the request threadpool alone. In-flight
@@ -281,8 +301,20 @@ def _ensure_upload_room(user_id: uuid.UUID, db: Session) -> None:
     Raises:
         ConflictError: When the user's pending, processing and deferred uploads are at the cap.
     """
+    _refuse_past_upload_cap(activity_ingestion_crud.count_open_uploads(user_id, db))
+
+
+def _refuse_past_upload_cap(open_uploads: int) -> None:
+    """Refuse an upload when the user's open uploads are at the cap.
+
+    Args:
+        open_uploads: The user's pending, processing and deferred uploads.
+
+    Raises:
+        ConflictError: When ``open_uploads`` is at the cap.
+    """
     limit = activity_ingestion_constants.MAX_OPEN_UPLOADS_PER_USER
-    if activity_ingestion_crud.count_open_uploads(user_id, db) >= limit:
+    if open_uploads >= limit:
         raise core_exceptions.ConflictError(
             f"You already have {limit} uploads in progress. Wait for one to finish, then upload again"
         )
@@ -749,16 +781,20 @@ def release_ingestion_job(job_id: uuid.UUID) -> None:
 def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime) -> None:
     """Record that a claimed refresh waits for a provider's rate limit to clear.
 
+    ``retry_at`` comes from this process's clock, so only the wait it leaves is taken from it; the database counts
+    the wait from its own clock, which decides when the refresh is due.
+
     Args:
         job_id: The job identifier.
-        retry_at: When the refresh may run again.
+        retry_at: When the refresh may run again, by this process's clock.
     """
+    wait = max(retry_at - datetime.now(UTC), timedelta(0))
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_deferred(job_id, retry_at, db)
+        activity_ingestion_crud.mark_deferred(job_id, wait, db)
         db.commit()
     logger.info(
         "Provider refresh deferred until the rate limit clears",
-        extra=core_logger.context(job_id=job_id, retry_at=retry_at),
+        extra=core_logger.context(job_id=job_id, wait_seconds=round(wait.total_seconds())),
     )
 
 

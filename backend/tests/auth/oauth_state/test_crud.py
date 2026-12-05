@@ -1,6 +1,6 @@
 """The OAuth state of a login, link or step-up on the real database: its secrets, its claim and its purge."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
 
@@ -70,11 +70,13 @@ class TestCreating:
         assert (read.browser_binding_hash, read.user_id) == ("d" * 64, user.id)
 
     def test_a_state_expires_after_its_fixed_lifetime(self, db):
+        ttl = timedelta(seconds=oauth_state_constants.STATE_TTL_SECONDS)
+        before = datetime.now(UTC)
+
         created = _create(db)
 
-        remaining = (created.expires_at - created.created_at).total_seconds()
-
-        assert abs(remaining - oauth_state_constants.STATE_TTL_SECONDS) < 5
+        after = datetime.now(UTC)
+        assert before + ttl <= created.expires_at <= after + ttl
 
     def test_a_state_created_with_a_generation_keeps_it_and_one_made_without_is_stamped_later(self, db):
         stamped_at_creation = _create(db, "a" * 43, security_generation=0)

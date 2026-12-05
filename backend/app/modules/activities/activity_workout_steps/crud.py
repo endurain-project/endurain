@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
@@ -69,8 +69,8 @@ def count_activity_workout_steps(activity_id: uuid.UUID, db: Session) -> int:
 def get_activities_workout_steps(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_workout_steps_schema.ActivityWorkoutStepsRead]:
-    """Retrieve the workout steps of several activities at once.
+) -> list[activity_workout_steps_schema.ActivityWorkoutStepsExport]:
+    """Retrieve the workout steps of several activities at once, with their names, for the profile export.
 
     Performs no access check and joins no parent row: which activities the
     caller may read is decided before this is reached, by the activities
@@ -89,7 +89,7 @@ def get_activities_workout_steps(
     stmt = select(activity_workout_steps_models.ActivityWorkoutSteps).where(
         activity_workout_steps_models.ActivityWorkoutSteps.activity_id.in_(activity_ids)
     )
-    return [activity_workout_steps_serializers.to_read_schema(row) for row in db.scalars(stmt).all()]
+    return [activity_workout_steps_serializers.to_export_schema(row) for row in db.scalars(stmt).all()]
 
 
 def create_activity_workout_steps(
@@ -108,4 +108,19 @@ def create_activity_workout_steps(
     workout_steps = [activity_workout_steps_serializers.to_orm(step, activity_id) for step in activity_workout_steps]
 
     db.add_all(workout_steps)
+    db.flush()
+
+
+def delete_activity_workout_steps(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage the removal of every workout step of an activity (flushed, not committed).
+
+    Args:
+        activity_id: The parent activity ID.
+        db: Database session.
+    """
+    db.execute(
+        delete(activity_workout_steps_models.ActivityWorkoutSteps).where(
+            activity_workout_steps_models.ActivityWorkoutSteps.activity_id == activity_id
+        )
+    )
     db.flush()

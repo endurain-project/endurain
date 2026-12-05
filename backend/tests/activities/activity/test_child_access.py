@@ -1,9 +1,11 @@
 """Who may read an activity's child collections, on the real database: the shared gate and the child page read."""
 
+import uuid
 from datetime import UTC, datetime
 
 import pytest
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.child_access_service as child_access
 import modules.activities.activity.child_collection_service as child_collection
 import modules.activities.activity.constants as activity_constants
@@ -160,16 +162,13 @@ class TestChildCollectionForASignedInCaller:
         assert (len(first.items), first.total, first.next) == (2, 3, 2)
         assert (len(last.items), last.next) == (1, None)
 
-    def test_a_parent_the_caller_may_not_see_answers_with_the_empty_page_of_a_parent_without_laps(
-        self, db, owner, viewer
-    ):
+    def test_a_parent_the_caller_may_not_see_is_not_found_like_a_missing_one(self, db, owner, viewer):
         private = _with_laps(db, owner)
-        bare = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
 
-        refused = self._page(db, private, viewer)
-        none = self._page(db, bare, viewer)
-
-        assert refused.model_dump() == none.model_dump()
+        with pytest.raises(core_exceptions.NotFoundError):
+            self._page(db, private, viewer)
+        with pytest.raises(core_exceptions.NotFoundError):
+            _LAPS.list_for_requester(uuid.uuid4(), viewer.id, db, page_number=1, num_records=200)
 
     def test_the_hide_flag_refuses_a_non_owner_but_not_the_owner(self, db, owner, viewer):
         activity = _with_laps(db, owner, visibility=_Visibility.PUBLIC, hide_laps=True)
@@ -221,17 +220,19 @@ class TestChildCollectionForAnAnonymousViewer:
 
     def test_a_public_activitys_page_is_served_masked_once_links_are_shared(self, db, owner):
         activity = _with_laps(db, owner, visibility=_Visibility.PUBLIC, hide_hr=True)
-        assert self._public(db, activity).total == 0
+        with pytest.raises(core_exceptions.NotFoundError):
+            self._public(db, activity)
         edit_server_settings(db, public_shareable_links=True)
 
         page = self._public(db, activity)
 
         assert (page.total, page.items[0].avg_heart_rate, page.items[0].total_distance) == (1, None, 1000.0)
 
-    def test_a_non_public_parent_and_a_hidden_collection_answer_with_the_empty_page(self, db, owner):
+    def test_a_non_public_parent_is_not_found_and_a_hidden_collection_answers_with_the_empty_page(self, db, owner):
         edit_server_settings(db, public_shareable_links=True)
         private = _with_laps(db, owner)
         hidden = _with_laps(db, owner, visibility=_Visibility.PUBLIC, hide_laps=True)
 
-        assert self._public(db, private).total == 0
+        with pytest.raises(core_exceptions.NotFoundError):
+            self._public(db, private)
         assert self._public(db, hidden).total == 0

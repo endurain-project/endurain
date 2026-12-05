@@ -1,25 +1,30 @@
 """The activities' section of the profile import, on the real database and the platform's storage."""
 
+import hashlib
 import uuid
 from typing import Any
 
 import jasil.providers as platform_providers
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_exercise_titles.models as titles_models
-import modules.activities.activity_file_storage.integration_service as file_storage
+import modules.activities.activity_file_storage.models as file_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.integration_service as media_integration
 import modules.activities.activity_media.models as media_models
+import modules.activities.activity_streams.crud as streams_crud
+import modules.activities.activity_workout_steps.models as steps_models
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
 from tests._factories.gears import make_gear
+from tests._factories.ingestion import retain_file, retained_file
+from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
 
@@ -76,7 +81,7 @@ def _seed_source(db: Session, storage: platform_providers.StorageProvider) -> tu
         activity = make_activity(db, source.id, name=f"Ride {index}", distance=5000 + index)
         make_activity_children(db, activity)
         make_activity_media(db, activity, f"{activity.id}_photo.png")
-        file_storage.store_activity_file(activity.id, ".gpx", support.GPX, storage)
+        retain_file(source.id, activity.id, support.GPX, storage, extension=".gpx")
         media_integration.store_media_blob(activity.id, "photo", ".png", support.png(index), storage)
     return source.id, support.export_activities(db, source.id, storage, batch_size=2).entries
 
@@ -88,8 +93,9 @@ class TestRestoreProfile:
         restored = support.import_activities(db, user.id, storage, {"data/activities.json": []})
 
         assert restored.after_commit is None
-        assert set(restored.counts) >= support.COUNT_KEYS
-        assert all(restored.counts[key] == 0 for key in support.COUNT_KEYS)
+        keys = support.COUNT_KEYS | support.IMPORT_ONLY_COUNT_KEYS
+        assert set(restored.counts) >= keys
+        assert all(restored.counts[key] == 0 for key in keys)
         assert _restored(db, user.id) == []
 
     def test_an_archive_that_carries_other_files_has_no_deferred_work(self, db: Session, storage) -> None:
@@ -128,11 +134,61 @@ class TestRestoreProfile:
         assert restored.counts["activities"] == 2
         assert restored.counts["activity_laps"] == 2
         assert restored.counts["activity_sets"] == 2
-        assert restored.counts["activity_streams"] == 2
+        assert restored.counts["activity_samples"] == 2
+        assert restored.counts["activity_streams"] == 0
         assert restored.counts["activity_workout_steps"] == 2
         assert restored.counts["activity_media"] == 2
         lap_owners = db.scalars(select(laps_models.ActivityLaps.activity_id)).all()
         assert {activity.id for activity in rows} <= set(lap_owners)
+
+    def test_workout_step_names_are_restored_and_an_older_archive_without_them_still_imports(
+        self, db: Session, storage
+    ) -> None:
+        target = make_user(db)
+        step = {"id": str(uuid.uuid4()), "activity_id": str(_ARCHIVED_ACTIVITY), "message_index": 0}
+        entries = {
+            "data/activities.json": [_activity_row()],
+            "data/activity_workout_steps.json": [
+                {**step, "name": "Heavy day with Bob"},
+                {**step, "id": str(uuid.uuid4()), "message_index": 1},
+            ],
+        }
+
+        restored = support.import_activities(db, target.id, storage, entries)
+
+        names = db.execute(
+            select(steps_models.ActivityWorkoutSteps.message_index, steps_models.ActivityWorkoutSteps.name).order_by(
+                steps_models.ActivityWorkoutSteps.message_index
+            )
+        ).all()
+        assert [tuple(row) for row in names] == [(0, "Heavy day with Bob"), (1, None)]
+        assert restored.counts["activity_workout_steps"] == 2
+
+    def test_an_archive_with_old_streams_is_restored_as_samples(self, db: Session, storage) -> None:
+        target = make_user(db)
+        entries = {
+            "data/activities.json": [_activity_row()],
+            "data/activity_streams.json": [
+                {
+                    "id": str(uuid.uuid4()),
+                    "activity_id": str(_ARCHIVED_ACTIVITY),
+                    "stream_type": 1,
+                    "stream_waypoints": [
+                        {"time": "2024-01-01T08:00:00", "hr": 120},
+                        {"time": "2024-01-01T08:00:02", "hr": 130},
+                    ],
+                }
+            ],
+        }
+
+        restored = support.import_activities(db, target.id, storage, entries)
+
+        [activity] = _restored(db, target.id)
+        samples = streams_crud.get_activity_samples(activity.id, db)
+        assert samples is not None
+        assert (samples.offsets_ms, samples.heart_rate) == ([0, 2000], [120.0, 130.0])
+        assert (restored.counts["activity_streams"], restored.counts["activity_samples"]) == (1, 0)
+        assert streams_crud.get_activity_streams(activity.id, db) == []
 
     def test_the_files_and_media_are_stored_under_the_new_activity_ids(self, db: Session, storage) -> None:
         _, entries = _seed_source(db, storage)
@@ -141,11 +197,23 @@ class TestRestoreProfile:
         restored = support.import_activities(db, target.id, storage, entries)
 
         for activity in _restored(db, target.id):
-            assert file_storage.get_activity_file(activity.id, storage) == (f"{activity.id}.gpx", support.GPX)
+            assert retained_file(activity.id, storage) == (".gpx", support.GPX)
             blobs = media_integration.list_media_blobs(activity.id, storage)
             assert [key for key, _ in blobs] == [f"{activity.id}_photo.png"]
         assert restored.counts["activity_files"] == 2
         assert restored.counts["media"] == 2
+
+    def test_identical_archived_files_share_one_attached_row(self, db: Session, storage) -> None:
+        _, entries = _seed_source(db, storage)
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, entries)
+
+        restored = _restored(db, target.id)
+        rows = db.scalars(select(file_models.ActivityFile).where(file_models.ActivityFile.user_id == target.id)).all()
+        assert len(rows) == 1
+        assert rows[0].state == "attached"
+        assert {activity_integration.get_file_ids([a.id], db)[a.id] for a in restored} == {rows[0].id}
 
     def test_the_files_wait_for_the_deferred_work(self, db: Session, storage) -> None:
         _, entries = _seed_source(db, storage)
@@ -154,11 +222,26 @@ class TestRestoreProfile:
         restored = support.import_activities(db, target.id, storage, entries, run_after_commit=False)
 
         activity = _restored(db, target.id)[0]
-        assert file_storage.get_activity_file(activity.id, storage) is None
+        assert retained_file(activity.id, storage) is None
         assert restored.counts["activity_files"] == 0
         assert restored.after_commit is not None
         restored.after_commit()
-        assert file_storage.get_activity_file(activity.id, storage) is not None
+        assert retained_file(activity.id, storage) is not None
+
+    def test_a_file_attached_after_the_reprocess_visited_its_activity_has_it_visit_again(
+        self, db: Session, storage
+    ) -> None:
+        _, entries = _seed_source(db, storage)
+        target = make_user(db)
+        restored = support.import_activities(db, target.id, storage, entries, run_after_commit=False)
+        activity = _restored(db, target.id)[0]
+        activity_integration.stamp_analysis_version(activity.id, 1, None, db)
+        db.commit()
+
+        restored.after_commit()
+
+        db.expire_all()
+        assert db.get(activity_models.Activity, activity.id).analysis_version == 0
 
     def test_a_restore_publishes_no_activity_created_event(self, db: Session, storage, _publish_local_platform) -> None:
         published: list[object] = []
@@ -415,21 +498,16 @@ class TestComponents:
         ).all()
         assert stored == [f"{activity.id}_ok.jpg"]
 
-    def test_the_exercise_titles_are_restored_once(self, db: Session, storage) -> None:
+    def test_an_older_archives_exercise_titles_are_ignored(self, db: Session, storage) -> None:
         user = make_user(db)
-        titles = [
-            {"exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Bench"},
-            {"exercise_category": 3, "exercise_name": 4, "wkt_step_name": "Row"},
-        ]
-        before = db.scalar(select(func.count()).select_from(titles_models.ActivityExerciseTitles)) or 0
+        titles = [{"exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Bench"}]
 
         restored = support.import_activities(
             db, user.id, storage, {"data/activities.json": [], "data/activity_exercise_titles.json": titles}
         )
 
-        after = db.scalar(select(func.count()).select_from(titles_models.ActivityExerciseTitles)) or 0
-        assert restored.counts["activity_exercise_titles"] == 2
-        assert after - before == 2
+        assert restored.counts == dict.fromkeys(restored.counts, 0)
+        assert "activity_exercise_titles" not in restored.counts
 
 
 class TestRestoredFiles:
@@ -451,15 +529,33 @@ class TestRestoredFiles:
             db, storage, f"activity_files/{_ARCHIVED_ACTIVITY}{extension}", support.GPX
         )
 
-        assert file_storage.get_activity_file(activity_id, storage) == (f"{activity_id}{extension}", support.GPX)
+        assert retained_file(activity_id, storage) == (extension, support.GPX)
         assert restored.counts["activity_files"] == 1
+
+    def test_no_file_is_stored_when_the_server_keeps_none_and_the_file_still_identifies_the_activity(
+        self, db: Session, storage
+    ) -> None:
+        edit_server_settings(db, activity_file_retention="none")
+        db.commit()
+
+        restored, activity_id = self._import_file(db, storage, f"activity_files/{_ARCHIVED_ACTIVITY}.gpx", support.GPX)
+
+        assert retained_file(activity_id, storage) is None
+        assert restored.counts["activity_files"] == 0
+        assert db.scalars(select(file_models.ActivityFile)).all() == []
+        hashes = db.scalars(
+            select(activity_models.ActivitySource.file_sha256).where(
+                activity_models.ActivitySource.activity_id == activity_id
+            )
+        ).all()
+        assert hashes == [hashlib.sha256(support.GPX).hexdigest()]
 
     def test_an_invalid_file_is_dropped(self, db: Session, storage) -> None:
         restored, activity_id = self._import_file(
             db, storage, f"activity_files/{_ARCHIVED_ACTIVITY}.gpx", b"this is not an activity file"
         )
 
-        assert file_storage.get_activity_file(activity_id, storage) is None
+        assert retained_file(activity_id, storage) is None
         assert restored.counts["activity_files"] == 0
 
     @pytest.mark.parametrize(
@@ -474,7 +570,7 @@ class TestRestoredFiles:
     def test_a_file_that_names_no_restored_activity_is_skipped(self, db: Session, storage, name: str) -> None:
         restored, activity_id = self._import_file(db, storage, name, support.GPX)
 
-        assert file_storage.get_activity_file(activity_id, storage) is None
+        assert retained_file(activity_id, storage) is None
         assert restored.counts["activity_files"] == 0
 
     def test_a_valid_image_is_stored_under_the_new_id(self, db: Session, storage) -> None:

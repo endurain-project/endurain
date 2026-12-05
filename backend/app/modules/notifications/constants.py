@@ -8,7 +8,6 @@ class NotificationType(StoredStrEnum):
 
     Attributes:
         NEW_ACTIVITY: New activity notification.
-        DUPLICATE_ACTIVITY: Duplicate activity notification.
         NEW_FOLLOWER_REQUEST: New follower request notification.
         NEW_FOLLOWER_REQUEST_ACCEPTED: Follower request accepted notification.
         GARMIN_TOKEN_EXPIRED: Garmin Connect account unlinked after its token expired.
@@ -24,7 +23,6 @@ class NotificationType(StoredStrEnum):
     """
 
     NEW_ACTIVITY = ("new_activity", 1)
-    DUPLICATE_ACTIVITY = ("duplicate_activity", 2)
     NEW_FOLLOWER_REQUEST = ("new_follower_request", 11)
     NEW_FOLLOWER_REQUEST_ACCEPTED = ("new_follower_request_accepted", 12)
     GARMIN_TOKEN_EXPIRED = ("garmin_token_expired", 21)
@@ -39,7 +37,6 @@ class NotificationType(StoredStrEnum):
 
 # Websocket message types pushed to the browser alongside a stored notification.
 NEW_ACTIVITY_WS_MESSAGE = "NEW_ACTIVITY_NOTIFICATION"
-DUPLICATE_ACTIVITY_WS_MESSAGE = "NEW_DUPLICATE_ACTIVITY_START_TIME_NOTIFICATION"
 NEW_FOLLOWER_REQUEST_WS_MESSAGE = "NEW_FOLLOWER_REQUEST_NOTIFICATION"
 NEW_FOLLOWER_REQUEST_REMOVED_WS_MESSAGE = "NEW_FOLLOWER_REQUEST_REMOVED_NOTIFICATION"
 NEW_FOLLOWER_REQUEST_ACCEPTED_WS_MESSAGE = "NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION"

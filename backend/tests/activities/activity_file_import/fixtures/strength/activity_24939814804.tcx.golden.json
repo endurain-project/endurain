@@ -1,0 +1,123 @@
+{
+  "activities": [
+    {
+      "activity": {
+        "activity_type": "workout",
+        "average_cad": null,
+        "average_hr": 114,
+        "average_power": null,
+        "average_speed": null,
+        "calories": 149,
+        "city": null,
+        "country": null,
+        "created_at": null,
+        "description": null,
+        "distance": 0,
+        "elevation_gain": null,
+        "elevation_loss": null,
+        "end_time": "2026-11-02T14:18:00Z",
+        "garminconnect_activity_id": null,
+        "garminconnect_gear_id": null,
+        "gear_id": null,
+        "hide_cadence": null,
+        "hide_elevation": null,
+        "hide_gear": null,
+        "hide_hr": null,
+        "hide_laps": null,
+        "hide_location": null,
+        "hide_map": null,
+        "hide_pace": null,
+        "hide_power": null,
+        "hide_speed": null,
+        "hide_start_time": null,
+        "hide_workout_sets_steps": null,
+        "is_hidden": false,
+        "max_cad": null,
+        "max_hr": 131,
+        "max_power": null,
+        "max_speed": null,
+        "name": "Workout",
+        "normalized_power": null,
+        "pace": null,
+        "private_notes": null,
+        "start_latitude": null,
+        "start_longitude": null,
+        "start_time": "2026-11-02T13:57:00Z",
+        "strava_activity_id": null,
+        "strava_gear_id": null,
+        "timezone": "Europe/Lisbon",
+        "total_cycles": null,
+        "total_elapsed_time": 1260.0,
+        "total_timer_time": 1259.822,
+        "town": null,
+        "tracker_manufacturer": null,
+        "tracker_model": null,
+        "visibility": null,
+        "workout_feeling": null,
+        "workout_rpe": null
+      },
+      "laps": [
+        {
+          "avg_cadence": null,
+          "avg_fractional_cadence": null,
+          "avg_heart_rate": 114,
+          "avg_power": null,
+          "avg_stance_time": null,
+          "avg_step_length": null,
+          "avg_vertical_oscillation": null,
+          "avg_vertical_ratio": null,
+          "end_position_lat": null,
+          "end_position_long": null,
+          "enhanced_avg_pace": null,
+          "enhanced_avg_speed": null,
+          "enhanced_max_altitude": null,
+          "enhanced_max_pace": null,
+          "enhanced_max_speed": null,
+          "enhanced_min_altitude": null,
+          "intensity": "active",
+          "lap_trigger": "manual",
+          "max_cadence": null,
+          "max_fractional_cadence": null,
+          "max_heart_rate": 131,
+          "max_power": null,
+          "normalized_power": null,
+          "sport": null,
+          "start_position_lat": null,
+          "start_position_long": null,
+          "start_time": "2026-11-02T13:57:00+00:00",
+          "sub_sport": null,
+          "total_ascent": null,
+          "total_calories": 149,
+          "total_cycles": null,
+          "total_descent": null,
+          "total_distance": 0.0,
+          "total_elapsed_time": 1260.0,
+          "total_timer_time": 1259.822,
+          "total_work": null
+        }
+      ],
+      "samples": {
+        "channels": {
+          "heart_rate": {
+            "count": 586,
+            "max": 131,
+            "mean": 112.71843,
+            "min": 87
+          }
+        },
+        "count": 586,
+        "first": {
+          "heart_rate": 95,
+          "offset_ms": 0
+        },
+        "last": {
+          "heart_rate": 102,
+          "offset_ms": 1260000
+        },
+        "sha256": "919aabf7e0660fa4dc66e43e5ac82f28cdc91cc0095f70ebba491a27ea56b5f4"
+      },
+      "sets": null,
+      "workout_steps": null
+    }
+  ]
+}

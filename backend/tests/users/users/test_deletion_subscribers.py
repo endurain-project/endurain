@@ -94,7 +94,7 @@ class TestDurableHandler:
     ):
         user, job = queued
         monkeypatch.setattr(users_constants, "DELETION_BATCH_SIZE", 1)
-        monkeypatch.setattr(users_constants, "DELETION_PASS_MIN_SECONDS", 0)
+        monkeypatch.setattr(core_config, "PASS_MIN_SECONDS", 0)
         monkeypatch.setattr(core_config.settings, "JOBS_LEASE_SECONDS", 0)
         with committed_sessions() as db:
             for _ in range(3):

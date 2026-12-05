@@ -69,6 +69,9 @@ class TestConstraints:
             ("session_idle_timeout_hours", 0, "session_idle_timeout_hours_check"),
             ("session_absolute_timeout_hours", 8761, "session_absolute_timeout_hours_check"),
             ("read_notification_retention_days", 3651, "read_notification_retention_days_check"),
+            ("activity_file_retention", "week", "activity_file_retention_check"),
+            ("activity_file_retention_days", 0, "activity_file_retention_days_check"),
+            ("activity_file_retention_days", 3651, "activity_file_retention_days_check"),
         ],
     )
     def test_the_database_refuses_a_value_out_of_range(self, db, column, value, constraint):

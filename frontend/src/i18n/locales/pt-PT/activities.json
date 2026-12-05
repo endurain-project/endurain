@@ -124,7 +124,62 @@
     "reps": "Repetições",
     "exercise": "Exercício",
     "stroke": "Técnica",
-    "weight": "Peso"
+    "weight": "Peso",
+    "exerciseNeutral": "Exercício",
+    "exerciseCategories": {
+      "banded_exercises": "Exercícios com banda elástica",
+      "battle_rope": "Corda de batalha",
+      "bench_press": "Supino",
+      "bike": "Bicicleta",
+      "bike_outdoor": "Bicicleta ao ar livre",
+      "calf_raise": "Elevação de gémeos",
+      "cardio": "Cardio",
+      "cardio_sensors": "Sensores de cardio",
+      "carry": "Transporte de carga",
+      "chop": "Corte",
+      "core": "Core",
+      "crunch": "Abdominais",
+      "curl": "Curl",
+      "deadlift": "Peso morto",
+      "elliptical": "Elíptica",
+      "floor_climb": "Subida de andares",
+      "flye": "Aberturas",
+      "hip_raise": "Elevação da anca",
+      "hip_stability": "Estabilidade da anca",
+      "hip_swing": "Balanço da anca",
+      "hyperextension": "Hiperextensão",
+      "indoor_bike": "Bicicleta de interior",
+      "indoor_row": "Remo em interior",
+      "ladder": "Escada",
+      "lateral_raise": "Elevação lateral",
+      "leg_curl": "Curl de pernas",
+      "leg_raise": "Elevação de pernas",
+      "lunge": "Afundos",
+      "move": "Movimento",
+      "olympic_lift": "Levantamento olímpico",
+      "plank": "Prancha",
+      "plyo": "Pliometria",
+      "pose": "Postura",
+      "pull_up": "Elevações na barra",
+      "push_up": "Flexões",
+      "row": "Remo",
+      "run": "Corrida",
+      "run_indoor": "Corrida em interior",
+      "sandbag": "Saco de areia",
+      "shoulder_press": "Press de ombros",
+      "shoulder_stability": "Estabilidade dos ombros",
+      "shrug": "Encolhimentos",
+      "sit_up": "Abdominais completos",
+      "sled": "Trenó",
+      "sledge_hammer": "Marreta",
+      "squat": "Agachamento",
+      "stair_stepper": "Máquina de escadas",
+      "suspension": "Suspensão",
+      "tire": "Pneu",
+      "total_body": "Corpo inteiro",
+      "triceps_extension": "Extensão de tríceps",
+      "warm_up": "Aquecimento"
+    }
   },
   "gear": {
     "title": "Equipamento",
@@ -157,7 +212,8 @@
     "cancel": "Cancelar",
     "close": "Fechar",
     "deleteSuccess": "Atividade eliminada",
-    "deleteError": "Não foi possível eliminar a atividade"
+    "deleteError": "Não foi possível eliminar a atividade",
+    "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada."
   },
   "media": {
     "alt": "Foto da atividade",
@@ -211,11 +267,22 @@
     "hideGear": "Ocultar equipamento",
     "success": "Atividade atualizada",
     "error": "Não foi possível atualizar a atividade",
-    "staleError": "Esta atividade foi alterada noutro local enquanto a editavas. As tuas alterações não foram guardadas. Volta a abri-la para ver a versão atual."
+    "staleError": "Esta atividade foi alterada noutro local enquanto a editavas. As tuas alterações não foram guardadas. Volta a abri-la para ver a versão atual.",
+    "legPrivacyNote": "A privacidade é definida na atividade multidesporto e aplica-se a todas as etapas.",
+    "multisportPrivacyNote": "A privacidade aplica-se a todas as etapas desta atividade."
   },
   "alerts": {
     "hidden": "Esta atividade está oculta. Apenas tu a podes ver.",
     "privacy": "Alguns detalhes estão ocultos de outras pessoas."
+  },
+  "multisport": {
+    "switcher": "Alternar entre etapas",
+    "overview": "Resumo",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Parte de {name}",
+    "legs": "Etapas",
+    "leg": "Etapa",
+    "error": "Não foi possível carregar as etapas"
   },
   "error": {
     "title": "Não foi possível carregar esta atividade",
@@ -274,6 +341,7 @@
     "snowShoeing": "Raquetes de neve",
     "inlineSkating": "Patinagem em linha",
     "hiit": "HIIT",
-    "jumpRope": "Corda de saltar"
+    "jumpRope": "Corda de saltar",
+    "multisport": "Multidesporto"
   }
 }

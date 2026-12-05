@@ -407,7 +407,20 @@
     "retention": {
       "title": "Retención de datos",
       "readNotifications": "Eliminar notificacións lidas despois de (días)",
-      "readNotificationsHint": "0 mantén as notificacións lidas para sempre. As notificacións non lidas nunca se eliminan."
+      "readNotificationsHint": "0 mantén as notificacións lidas para sempre. As notificacións non lidas nunca se eliminan.",
+      "activityFiles": "Ficheiros orixinais das actividades",
+      "activityFilesHint": "Os ficheiros orixinais permiten recalcular unha actividade tras un cambio nos cálculos e inclúense nas exportacións do perfil. Sen eles non é posible ningunha das dúas cousas, e volver subir o mesmo ficheiro recoñécese como a mesma actividade e non o recupera. Un ficheiro cuxa actividade aínda agarda ser recalculada tras unha actualización consérvase ata entón.",
+      "activityFilesOptions": {
+        "forever": "Conservar para sempre",
+        "days": "Conservar durante un número de días",
+        "none": "Non conservar"
+      },
+      "activityFilesDays": "Eliminar ficheiros orixinais despois de (días)",
+      "activityFilesDaysHint": "De 1 a 3650, contados desde que se gardou o ficheiro. Aplícase cando os ficheiros orixinais se conservan durante un número de días.",
+      "activityFilesWarning": {
+        "days": "Un ficheiro gardado desde hai máis tempo elimínase na seguinte execución diaria, incluídos os ficheiros xa gardados. A eliminación non se pode desfacer.",
+        "none": "Non se conserva ningún ficheiro orixinal. Os ficheiros xa gardados elimínanse na seguinte execución diaria, e a eliminación non se pode desfacer."
+      }
     },
     "signup": {
       "title": "Rexistro",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Limpar os rexistros do servidor?",
         "description": "Isto elimina de forma permanente o ficheiro de rexistro e as súas copias rotadas. Descárgao primeiro se o podes necesitar. A propia acción queda rexistrada no novo rexistro.",
-        "confirm": "Limpar rexistros",
-        "cancel": "Cancelar",
-        "close": "Pechar"
+        "confirm": "Limpar rexistros"
       },
       "loadError": "Non se puideron cargar os rexistros.",
       "empty": "Non se atopou ningún rexistro"
@@ -1039,7 +1050,8 @@
       "modeRange": "Intervalo de datas",
       "days": "Número de días",
       "startDate": "Data de inicio",
-      "endDate": "Data de fin"
+      "endDate": "Data de fin",
+      "rangeTooLong": "Escolle un intervalo de ata {count} día. | Escolle un intervalo de ata {count} días."
     },
     "strava": {
       "title": "Strava",

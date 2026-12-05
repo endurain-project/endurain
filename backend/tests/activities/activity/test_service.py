@@ -191,7 +191,7 @@ class TestPages:
 
         assert (page.total, len(page.items), page.page, page.next) == (4, 2, 1, 2)
         assert not hasattr(page.items[0], "private_notes")
-        assert not hasattr(page.items[0], "import_info")
+        assert not hasattr(page.items[0], "sources")
 
     def test_the_owner_gets_a_thumbnail_url_and_the_photos_of_their_own_activities_only(self, db, owner, viewer):
         mine = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
@@ -443,6 +443,14 @@ class TestEdit:
         assert (row.target_type, row.target_id, row.target_owner_id) == ("activity", str(activity.id), str(owner.id))
         assert sorted(row.details["changed_fields"]) == ["hide_hr", "visibility"]
         assert "Renamed" not in str(row.details)
+
+    def test_hiding_an_activity_is_audited_by_field_name(self, db, owner):
+        activity = make_activity(db, owner.id)
+
+        self._edit(db, owner, activity, is_hidden=True)
+
+        [row] = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        assert row.details["changed_fields"] == ["is_hidden"]
 
     def test_an_edit_that_changes_no_visibility_field_is_not_audited(self, db, owner):
         activity = make_activity(db, owner.id)

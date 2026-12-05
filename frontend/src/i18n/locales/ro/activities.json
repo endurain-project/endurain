@@ -124,7 +124,62 @@
     "reps": "Repetări",
     "exercise": "Exercițiu",
     "stroke": "Procedeu",
-    "weight": "Greutate"
+    "weight": "Greutate",
+    "exerciseNeutral": "Exercițiu",
+    "exerciseCategories": {
+      "banded_exercises": "Exerciții cu bandă elastică",
+      "battle_rope": "Frânghie de luptă",
+      "bench_press": "Împins la bancă",
+      "bike": "Bicicletă",
+      "bike_outdoor": "Bicicletă în aer liber",
+      "calf_raise": "Ridicări pe vârfuri",
+      "cardio": "Cardio",
+      "cardio_sensors": "Senzori cardio",
+      "carry": "Transport de greutăți",
+      "chop": "Tăiere",
+      "core": "Core",
+      "crunch": "Abdomene",
+      "curl": "Flexii",
+      "deadlift": "Îndreptări",
+      "elliptical": "Eliptic",
+      "floor_climb": "Urcare de etaje",
+      "flye": "Fluturări",
+      "hip_raise": "Ridicări de șold",
+      "hip_stability": "Stabilitatea șoldului",
+      "hip_swing": "Balans al șoldului",
+      "hyperextension": "Hiperextensii",
+      "indoor_bike": "Bicicletă de interior",
+      "indoor_row": "Vâslit în interior",
+      "ladder": "Scară",
+      "lateral_raise": "Ridicări laterale",
+      "leg_curl": "Flexii pentru picioare",
+      "leg_raise": "Ridicări de picioare",
+      "lunge": "Fandări",
+      "move": "Mișcare",
+      "olympic_lift": "Ridicare olimpică",
+      "plank": "Plank",
+      "plyo": "Pliometrie",
+      "pose": "Poziție",
+      "pull_up": "Tracțiuni",
+      "push_up": "Flotări",
+      "row": "Vâslit",
+      "run": "Alergare",
+      "run_indoor": "Alergare în interior",
+      "sandbag": "Sac cu nisip",
+      "shoulder_press": "Împins deasupra capului",
+      "shoulder_stability": "Stabilitatea umerilor",
+      "shrug": "Ridicări de umeri",
+      "sit_up": "Sit-up",
+      "sled": "Sanie",
+      "sledge_hammer": "Ciocan",
+      "squat": "Genuflexiuni",
+      "stair_stepper": "Stepper",
+      "suspension": "Suspensie",
+      "tire": "Cauciuc",
+      "total_body": "Tot corpul",
+      "triceps_extension": "Extensii triceps",
+      "warm_up": "Încălzire"
+    }
   },
   "gear": {
     "title": "Echipament",
@@ -157,7 +212,8 @@
     "cancel": "Anulează",
     "close": "Închide",
     "deleteSuccess": "Activitate ștearsă",
-    "deleteError": "Nu am putut șterge activitatea"
+    "deleteError": "Nu am putut șterge activitatea",
+    "deleteMultisportBody": "Ștergi \"{name}\" și toate etapele sale? Această acțiune nu poate fi anulată."
   },
   "media": {
     "alt": "Fotografie a activității",
@@ -211,11 +267,22 @@
     "hideGear": "Ascunde echipamentul",
     "success": "Activitate actualizată",
     "error": "Nu am putut actualiza activitatea",
-    "staleError": "Această activitate a fost modificată în altă parte în timp ce o editai. Modificările tale nu au fost salvate. Redeschide-o pentru a vedea versiunea curentă."
+    "staleError": "Această activitate a fost modificată în altă parte în timp ce o editai. Modificările tale nu au fost salvate. Redeschide-o pentru a vedea versiunea curentă.",
+    "legPrivacyNote": "Confidențialitatea se setează pe activitatea multisport și se aplică fiecărei etape.",
+    "multisportPrivacyNote": "Confidențialitatea se aplică fiecărei etape a acestei activități."
   },
   "alerts": {
     "hidden": "Această activitate este ascunsă. Doar tu o poți vedea.",
     "privacy": "Unele detalii sunt ascunse de celelalte persoane."
+  },
+  "multisport": {
+    "switcher": "Comută între etape",
+    "overview": "Prezentare generală",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Parte din {name}",
+    "legs": "Etape",
+    "leg": "Etapă",
+    "error": "Etapele nu au putut fi încărcate"
   },
   "error": {
     "title": "Nu am putut încărca această activitate",
@@ -274,6 +341,7 @@
     "snowShoeing": "Mers cu rachete de zăpadă",
     "inlineSkating": "Role",
     "hiit": "HIIT",
-    "jumpRope": "Săritura cu frânghie"
+    "jumpRope": "Săritura cu frânghie",
+    "multisport": "Multisport"
   }
 }

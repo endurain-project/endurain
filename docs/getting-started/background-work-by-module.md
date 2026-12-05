@@ -180,7 +180,8 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Request a thumbnail backfill | 60 min | yes | Net for thumbnail generation; a subscriber renders up to 200 missing thumbnails. Requests made in the same hour, by the tick or by replicas starting, share one pass |
 | Reconcile the thumbnail storage | 24 h | yes | Net for thumbnail cleanup: removes thumbnails whose activity is gone and clears the reference of an activity whose thumbnail is missing, so the next backfill pass renders it again |
 | Backfill missing locations | 60 min | yes | Net for reverse geocoding |
-| Remove orphaned retained activity files | 24 h | yes | Net for file cleanup |
+| Request the activity reprocess | 60 min | yes | Net for the reprocess after the v0.22 upgrade: while any activity is below the current analysis version (one restored from a profile archive, one a stopped or dead-lettered pass left), requests a pass, which recomputes it from its original file. Requests made in the same hour, by the tick or by replicas starting, share one pass |
+| Remove retained activity files nothing references, and those past the retention | 24 h | yes | Net for file cleanup, and the retention of original files. When an administrator keeps original files for a number of days, or not at all, a database query first clears the file of every activity whose file is older than that, and moves those files to `deleting`; a file an activity below the current analysis version references is never expired. A database query moves crashed uploads (`pending` over a day), files no activity references and failed deletions to `deleting`, then deletes each blob and row; it lists no storage. A second pass lists the `processed/` files stored before v0.22 and deletes those no file row names whose activity is gone or already has a file row of its own |
 | Remove orphaned activity photos | 24 h | yes | Net for photo cleanup |
 | Remove activity deletion records past their retention | 24 h | yes | Retention |
 | Queue a provider refresh for every user with Strava or Garmin linked | 60 min | yes | Fan-out, one job per user |
@@ -235,7 +236,22 @@ Each section says what triggers the work, what happens locally and when distribu
 | Distributed | Durable job with retries. A lookup books its turn under the rate limit instead of waiting for it, and a lookup that the service refuses or fails also runs again when the service allows, without using up a retry. The rate limit holds for every replica and worker together |
 | If dropped | The hourly backfill fills in activities that still have no location, in batches that respect the rate limit |
 
-### Retained files and activity photos
+### Retained files
+
+| | |
+| --- | --- |
+| Trigger | `activity.deleted`, which names the file row the activity referenced |
+| Local | The handler locks the file row, asks whether another activity still references it and, if none does, marks it `deleting`, deletes the blob and then the row, on the subscriber pool |
+| Distributed | Durable job. A storage failure raises, so the runner retries; the retry finishes the removal |
+| If dropped | The daily sweep reads the deletion records of the last 7 days (each names the file its activity referenced), and removes the files no activity references any more; it also finishes every `deleting` row. Its cost follows the deletions of that window, not the number of files kept. A sweep skipped for up to a week still finds them |
+
+A recompute from a better source drops the old file from the activity and marks the file `deleting` in the same transaction when no other activity references it, and deletes its blob and row after the commit. A crash in between leaves a `deleting` row, which the sweep finishes. Retention does the same.
+
+Retention follows the same path. The daily job, when files are not kept forever, reads the `attached` rows older than the retention (by `created_at`, through a partial index), locks them, clears the file of each activity that references them without touching its `version` or `updated_at`, and marks the files `deleting` in one short transaction per page of 500; the sweep then deletes the blobs and rows with no session open. The first run after a shorter retention is set deletes every file past it, so it can take long on object storage. An import with *Do not keep* stages no row, so there is nothing to release.
+
+A file stored before v0.22 has no row until the reprocess after the upgrade has visited its activity (it adopts the file where it is). Until then its event carries no file, and the handler deletes `processed/<activity id>` by the activity id, with the daily `processed/` listing as its net.
+
+### Activity photos
 
 | | |
 | --- | --- |
@@ -300,7 +316,7 @@ This is a command with a state record that an administrator polls (the state liv
 | | |
 | --- | --- |
 | Local | Runs on a dedicated pool of 1 worker holding 5 deletions, in one pass to the end. A full pool refuses the request with `503` |
-| Distributed | Durable job. It runs in bounded passes (a third of the job lease, at least 30 seconds) and continues itself as the same job until the activities are gone, then erases the photo and the user. Between passes the deletion stays `running` and a reactivation still cancels it |
+| Distributed | Durable job. It runs in bounded passes (a third of the job lease, at least 30 seconds) and continues itself as the same job until the activities are gone, then erases the retained activity files and their rows, the photo and the user. Between passes the deletion stays `running` and a reactivation still cancels it |
 | If dropped | A dead-lettered deletion is closed as failed. The hourly sweep queues a stalled one again, up to 5 times, then an administrator deletes the account again |
 
 ### Server settings
@@ -323,7 +339,7 @@ Every durable job is one subscriber reacting to one event. The **subscriber id**
 
 "Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5.
 
-Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill` and `activity_geocoding.reverse_geocode` are on `enrichment`: nobody waits on them and they call outside servers at their pace. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
+Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_geocoding.reverse_geocode` and `migrations.activity_reprocess` are on `enrichment`: nobody waits on them, the first four call outside servers at their pace, and the reprocess after the v0.22 upgrade walks every activity in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
 | Subscriber id | Event | Runs without durable jobs | Repaired by | On dead-letter |
 | ------------- | ----- | ------------------------- | ----------- | -------------- |

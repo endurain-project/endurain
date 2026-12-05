@@ -325,6 +325,8 @@ class TestServerSettingsEdit:
             refresh_token_expire_days=7,
             api_key_max_lifetime_days=365,
             read_notification_retention_days=90,
+            activity_file_retention="forever",
+            activity_file_retention_days=365,
         )
         values.update(overrides)
         return values
@@ -567,6 +569,33 @@ class TestRetentionField:
 
     def test_the_public_settings_do_not_carry_it(self):
         assert "read_notification_retention_days" not in server_settings_schema.ServerSettingsReadPublic.model_fields
+
+
+class TestActivityFileRetentionFields:
+    @pytest.mark.parametrize("value", [0, 3651])
+    def test_days_out_of_range_are_rejected(self, value):
+        with pytest.raises(ValidationError):
+            server_settings_schema.ServerSettingsEdit(
+                **TestServerSettingsEdit._values(activity_file_retention_days=value)
+            )
+
+    @pytest.mark.parametrize("value", [1, 3650])
+    def test_the_day_bounds_are_accepted(self, value):
+        server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(activity_file_retention_days=value))
+
+    @pytest.mark.parametrize("mode", ["forever", "days", "none"])
+    def test_every_mode_is_accepted(self, mode):
+        edit = server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(activity_file_retention=mode))
+        assert edit.activity_file_retention == mode
+
+    def test_an_unknown_mode_is_rejected(self):
+        with pytest.raises(ValidationError):
+            server_settings_schema.ServerSettingsEdit(**TestServerSettingsEdit._values(activity_file_retention="week"))
+
+    def test_the_public_settings_do_not_carry_them(self):
+        public = server_settings_schema.ServerSettingsReadPublic.model_fields
+        assert "activity_file_retention" not in public
+        assert "activity_file_retention_days" not in public
 
 
 class TestPublicSignUpFlag:

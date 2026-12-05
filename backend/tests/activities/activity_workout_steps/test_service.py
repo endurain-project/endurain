@@ -2,7 +2,9 @@
 
 import pytest
 
+import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_workout_steps.crud as steps_crud
 import modules.activities.activity_workout_steps.service as steps_service
 from tests._factories.activities import DEFAULT_START, make_activity, make_workout_steps
 from tests._factories.followers import make_follow
@@ -58,12 +60,11 @@ class TestAuthenticatedRead:
 
         assert steps_service.list_activity_workout_steps(activity.id, follower.id, db).total == 1
 
-    def test_a_stranger_gets_the_page_of_an_activity_that_does_not_exist(self, db, owner):
+    def test_a_stranger_gets_not_found_for_an_activity_that_does_not_exist(self, db, owner):
         activity = _shared(db, owner)
 
-        refused = steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db)
-
-        assert (refused.items, refused.total, refused.next) == ([], 0, None)
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db)
 
     def test_the_steps_a_viewer_sees_with_the_activity_are_the_first_page_unless_hidden(self, db, owner, follower):
         activity = _shared(db, owner, hide_workout_sets_steps=True)
@@ -86,12 +87,13 @@ class TestPublicRead:
         assert step.notes == "easy"
 
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
-    def test_an_activity_that_is_not_public_serves_no_steps(self, db, owner, visibility):
+    def test_an_activity_that_is_not_public_is_not_found(self, db, owner, visibility):
         activity = _shared(db, owner, visibility)
 
-        assert steps_service.list_public_activity_workout_steps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_public_activity_workout_steps(activity.id, db)
 
-    def test_a_hidden_activity_and_a_hidden_collection_serve_no_steps(self, db, owner):
+    def test_a_hidden_activity_is_not_found_and_a_hidden_collection_serves_no_steps(self, db, owner):
         hidden = _shared(db, owner, _VISIBILITY.PUBLIC, is_hidden=True)
         collapsed = _shared(
             db,
@@ -102,11 +104,89 @@ class TestPublicRead:
             end_time=DEFAULT_START.replace(day=12, hour=9),
         )
 
-        assert steps_service.list_public_activity_workout_steps(hidden.id, db).total == 0
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_public_activity_workout_steps(hidden.id, db)
         assert steps_service.list_public_activity_workout_steps(collapsed.id, db).total == 0
 
-    def test_turning_public_links_off_serves_no_steps(self, db, owner):
+    def test_turning_public_links_off_makes_the_activity_not_found(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC)
         edit_server_settings(db, public_shareable_links=False)
 
-        assert steps_service.list_public_activity_workout_steps(activity.id, db).items == []
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_public_activity_workout_steps(activity.id, db)
+
+
+class TestExerciseLabels:
+    """A step carries its own name and the canonical keys of its FIT exercise codes."""
+
+    def _read(self, db, owner, *steps):
+        activity = make_activity(db, owner.id)
+        make_workout_steps(db, activity, [{"message_index": index, **step} for index, step in enumerate(steps)])
+        return steps_service.list_activity_workout_steps(activity.id, owner.id, db).items
+
+    def test_the_codes_resolve_to_their_catalogue_keys_and_the_name_is_carried(self, db, owner):
+        [step] = self._read(db, owner, {"exercise_category": 28, "exercise_name": 61, "name": "Heavy day with Bob"})
+
+        assert (step.exercise_category_key, step.exercise_name_key, step.name) == (
+            "squat",
+            "squat",
+            "Heavy day with Bob",
+        )
+
+    def test_category_zero_and_exercise_zero_are_real_codes(self, db, owner):
+        [step] = self._read(db, owner, {"exercise_category": 0, "exercise_name": 1})
+
+        assert (step.exercise_category_key, step.exercise_name_key) == ("bench_press", "barbell_bench_press")
+
+    def test_a_code_the_catalogue_does_not_know_has_no_key(self, db, owner):
+        [unknown_exercise, unknown_category] = self._read(
+            db,
+            owner,
+            {"exercise_category": 0, "exercise_name": 60000},
+            {"exercise_category": 60000, "exercise_name": 1},
+        )
+
+        assert (unknown_exercise.exercise_category_key, unknown_exercise.exercise_name_key) == ("bench_press", None)
+        assert (unknown_category.exercise_category_key, unknown_category.exercise_name_key) == (None, None)
+
+    def test_a_step_without_codes_has_no_keys_and_no_name(self, db, owner):
+        [step] = self._read(db, owner, {"duration_type": "time"})
+
+        assert (step.exercise_category_key, step.exercise_name_key, step.name) == (None, None, None)
+
+    def test_the_profile_export_shape_carries_no_keys(self, db, owner):
+        activity = make_activity(db, owner.id)
+        make_workout_steps(db, activity, [{"message_index": 0, "exercise_category": 28, "exercise_name": 61}])
+
+        [exported] = steps_crud.get_activities_workout_steps([activity.id], db)
+
+        assert "exercise_category_key" not in exported.model_dump()
+
+
+class TestNameFollowsTheStepsPrivacy:
+    def test_a_follower_reads_the_name_unless_the_steps_are_hidden(self, db, owner, follower):
+        shown = make_activity(db, owner.id, visibility=_VISIBILITY.FOLLOWERS)
+        make_workout_steps(db, shown, [{"message_index": 0, "name": "Heavy day with Bob"}])
+        hidden = make_activity(
+            db,
+            owner.id,
+            visibility=_VISIBILITY.FOLLOWERS,
+            hide_workout_sets_steps=True,
+            start_time=DEFAULT_START.replace(day=12),
+            end_time=DEFAULT_START.replace(day=12, hour=9),
+        )
+        make_workout_steps(db, hidden, [{"message_index": 0, "name": "Heavy day with Bob"}])
+
+        assert [s.name for s in steps_service.list_activity_workout_steps(shown.id, follower.id, db).items] == [
+            "Heavy day with Bob"
+        ]
+        assert steps_service.list_activity_workout_steps(hidden.id, follower.id, db).items == []
+        assert steps_service.list_for_activity(hidden, follower.id, db).items == []
+        assert steps_service.list_for_activity(hidden, None, db).items == []
+
+    def test_a_stranger_reads_no_name_of_a_private_activity(self, db, owner):
+        activity = make_activity(db, owner.id, visibility=_VISIBILITY.PRIVATE)
+        make_workout_steps(db, activity, [{"message_index": 0, "name": "Heavy day with Bob"}])
+
+        with pytest.raises(core_exceptions.NotFoundError):
+            steps_service.list_activity_workout_steps(activity.id, make_user(db).id, db)

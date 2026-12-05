@@ -94,7 +94,7 @@ class TestWhoSeesWhat:
         [item] = activity_crud.get_user_activities(owner.id, db, user_is_owner=False)
 
         assert (item.city, item.country, item.timezone, item.average_hr) == (None, None, None, None)
-        assert (item.private_notes, item.strava_gear_id, item.import_info) == (None, None, None)
+        assert (item.private_notes, item.strava_gear_id, item.sources) == (None, None, [])
 
     def test_the_owner_reads_the_activity_whole(self, db, owner):
         make_activity(db, owner.id, private_notes="for me", city="Porto", average_hr=150, hide_location=True)
@@ -242,6 +242,25 @@ class TestOrderAndPaging:
 
         assert [item.id for item in ordered] == [unplaced.id, placed.id]
 
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_a_reader_cannot_learn_a_hidden_pace_from_the_order_when_either_speed_or_pace_is_hidden(
+        self, db, owner, flag
+    ):
+        shown = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, pace=300.0)
+        hidden = make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), visibility=_Visibility.PUBLIC, pace=900.0, **{flag: True}
+        )
+
+        as_reader = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="pace", sort_order="desc", user_is_owner=False
+        )
+        as_owner = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="pace", sort_order="desc", user_is_owner=True
+        )
+
+        assert [item.id for item in as_reader] == [shown.id, hidden.id]
+        assert [item.id for item in as_owner] == [hidden.id, shown.id]
+
     def test_a_reader_cannot_learn_a_hidden_value_from_the_order(self, db, owner):
         shown = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, elevation_gain=10)
         hidden = make_activity_at(
@@ -329,17 +348,13 @@ class TestSingleReads:
         assert activity_crud.get_activity_by_id_if_is_public(hidden.id, db) is None
         assert activity_crud.get_activity_by_id_if_is_public(uuid.uuid4(), db) is None
 
-    def test_the_lookups_by_owner_and_by_provider_id_find_only_the_users_own_activity(self, db, owner, viewer):
-        mine = make_activity(db, owner.id, strava_activity_id=7, garminconnect_activity_id=8)
+    def test_the_lookups_by_owner_find_only_the_users_own_activity(self, db, owner, viewer):
+        mine = make_activity(db, owner.id)
 
         assert activity_crud.get_activity_by_id(mine.id, db).id == mine.id
         assert activity_crud.get_activity_by_id(uuid.uuid4(), db) is None
         assert activity_crud.get_activity_by_id_from_user_id(mine.id, owner.id, db).id == mine.id
         assert activity_crud.get_activity_by_id_from_user_id(mine.id, viewer.id, db) is None
-        assert activity_crud.get_activity_by_strava_id_from_user_id(7, owner.id, db).id == mine.id
-        assert activity_crud.get_activity_by_strava_id_from_user_id(7, viewer.id, db) is None
-        assert activity_crud.get_activity_by_garminconnect_id_from_user_id(8, owner.id, db).id == mine.id
-        assert activity_crud.get_activity_by_garminconnect_id_from_user_id(8, viewer.id, db) is None
 
     def test_which_of_some_ids_exist(self, db, owner):
         mine = make_activity(db, owner.id)

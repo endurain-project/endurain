@@ -13,8 +13,7 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_exercise_titles.contracts as activity_exercise_titles_contracts
-import modules.activities.activity_exercise_titles.crud as activity_exercise_titles_crud
+import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
 import modules.activities.activity_media.contracts as activity_media_contracts
@@ -23,9 +22,9 @@ import modules.activities.activity_media.service as activity_media_service
 import modules.activities.activity_sets.contracts as activity_sets_contracts
 import modules.activities.activity_sets.crud as activity_sets_crud
 import modules.activities.activity_sets.schema as activity_sets_schema
-import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 import modules.activities.activity_workout_steps.crud as activity_workout_steps_crud
@@ -40,6 +39,8 @@ def make_activity(
     user_id: uuid.UUID,
     *,
     visibility: activity_constants.ActivityVisibility = activity_constants.ActivityVisibility.PRIVATE,
+    parent_activity_id: uuid.UUID | None = None,
+    source: activity_contracts.NewSource | None = None,
     **overrides: object,
 ) -> activity_schema.ActivityRead:
     """Stage an activity through the module's create function (flushed, not committed).
@@ -48,6 +49,9 @@ def make_activity(
         db: Database session.
         user_id: The activity's owner.
         visibility: Who may see the activity; private by default, as for a new account.
+        parent_activity_id: The multisport activity the new activity is a leg of, when it is one.
+        source: The source it was recorded from, stored before the provider sources its ids name; with neither the
+            activity is stored with an unknown source.
         **overrides: Field values of :class:`~modules.activities.activity.contracts.ActivityCore`, which replace the
             defaults of a one-hour, 10 km run starting at :data:`DEFAULT_START` with nothing hidden.
 
@@ -80,11 +84,145 @@ def make_activity(
         "hide_gear": False,
     }
     values.update(overrides)
-    return activity_crud.create_activity(activity_contracts.ActivityCore.model_validate(values), db)
+    provider_sources = [] if source is None else [source]
+    provider_sources += [
+        activity_contracts.NewSource(kind, str(values[field]), None, None, precedence)
+        for kind, field, precedence in (
+            (activity_constants.SOURCE_KIND_STRAVA, "strava_activity_id", activity_constants.SOURCE_PRECEDENCE_API),
+            (
+                activity_constants.SOURCE_KIND_GARMIN,
+                "garminconnect_activity_id",
+                activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE,
+            ),
+        )
+        if values.get(field) is not None
+    ]
+    # An activity with no provider id is stored with an unknown source, as every activity nothing identifies is.
+    created = activity_crud.create_activity(
+        activity_contracts.ActivityCore.model_validate(values),
+        db,
+        source=provider_sources[0] if provider_sources else None,
+        parent_activity_id=parent_activity_id,
+    )
+    if len(provider_sources) < 2:
+        return created
+    row = db.get(activity_models.Activity, created.id)
+    assert row is not None
+    row.sources.extend(activity_source_crud.to_orm(user_id, source) for source in provider_sources[1:])
+    db.flush()
+    return activity_schema.ActivityRead.model_validate(row)
+
+
+#: The legs of a triathlon as ``make_multisport`` lays them out: swim, transition, bike, transition, run.
+TRIATHLON_LEGS: tuple[dict[str, object], ...] = (
+    {"activity_type": activity_constants.ActivityType.OPEN_WATER_SWIMMING.stored, "distance": 1500, "minutes": 30},
+    {"activity_type": activity_constants.ActivityType.TRANSITION.stored, "distance": 0, "minutes": 5},
+    {"activity_type": activity_constants.ActivityType.RIDE.stored, "distance": 40000, "minutes": 60},
+    {"activity_type": activity_constants.ActivityType.TRANSITION.stored, "distance": 0, "minutes": 3},
+    {"activity_type": activity_constants.ActivityType.RUN.stored, "distance": 10000, "minutes": 45},
+)
+
+
+def make_source(
+    db: Session,
+    activity: activity_schema.ActivityRead,
+    *,
+    kind: str,
+    external_id: str | None = None,
+    file_sha256: str | None = None,
+    session_start: datetime | None = None,
+    precedence: int = activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE,
+    channel: str | None = None,
+) -> activity_models.ActivitySource:
+    """Stage a source on a stored activity, as a merge of two recordings of one effort would (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The activity the source belongs to.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        external_id: The provider's activity id as text, for ``garmin`` and ``strava``.
+        file_sha256: The file's SHA-256, for ``file``.
+        session_start: The start of the recording, whole seconds, or ``None`` for a whole file or a Strava activity.
+        precedence: The source's precedence.
+        channel: How the source reached the activity, or ``None``.
+
+    Returns:
+        The staged source.
+    """
+    assert activity.id is not None and activity.user_id is not None
+    source = activity_models.ActivitySource(
+        activity_id=activity.id,
+        user_id=activity.user_id,
+        kind=kind,
+        external_id=external_id,
+        file_sha256=file_sha256,
+        session_start=session_start,
+        precedence=precedence,
+        channel=channel,
+    )
+    db.add(source)
+    db.flush()
+    return source
+
+
+def make_multisport(
+    db: Session,
+    user_id: uuid.UUID,
+    *,
+    start: datetime = DEFAULT_START,
+    legs: Sequence[Mapping[str, object]] = TRIATHLON_LEGS,
+    **overrides: object,
+) -> tuple[activity_schema.ActivityRead, list[activity_schema.ActivityRead]]:
+    """Stage a multisport activity and its legs, back to back from ``start`` (flushed, not committed).
+
+    The parent carries the sums of its legs, as a multisport file reports them.
+
+    Args:
+        db: Database session.
+        user_id: The activities' owner.
+        start: Where the first leg and the parent start.
+        legs: One mapping per leg: ``activity_type``, ``distance`` and ``minutes`` of duration, and any other
+            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_id`` ...) to set on the leg.
+        **overrides: Field values as for :func:`make_activity`, set on the parent and on every leg.
+
+    Returns:
+        The parent and its legs, in order.
+    """
+    durations = [timedelta(minutes=int(str(leg["minutes"]))) for leg in legs]
+    parent = make_activity(
+        db,
+        user_id,
+        name="Triathlon",
+        activity_type=activity_constants.ActivityType.MULTISPORT.stored,
+        distance=sum(int(str(leg["distance"])) for leg in legs),
+        start_time=start,
+        end_time=start + sum(durations, timedelta()),
+        total_elapsed_time=sum(duration.total_seconds() for duration in durations),
+        total_timer_time=sum(duration.total_seconds() for duration in durations),
+        **overrides,
+    )
+    leg_start = start
+    stored: list[activity_schema.ActivityRead] = []
+    for leg, duration in zip(legs, durations, strict=True):
+        fields = {name: value for name, value in leg.items() if name != "minutes"}
+        stored.append(
+            make_activity(
+                db,
+                user_id,
+                parent_activity_id=parent.id,
+                start_time=leg_start,
+                end_time=leg_start + duration,
+                total_elapsed_time=duration.total_seconds(),
+                total_timer_time=duration.total_seconds(),
+                **{**overrides, **fields},
+            )
+        )
+        leg_start += duration
+    return parent, stored
 
 
 def make_activity_children(db: Session, activity: activity_schema.ActivityRead) -> None:
-    """Stage one lap, one set, one workout step and one heart-rate stream for an activity (flushed, not committed).
+    """Stage one lap, one set, one workout step and one heart-rate sample for an activity (flushed, not committed).
 
     Args:
         db: Database session.
@@ -105,17 +243,7 @@ def make_activity_children(db: Session, activity: activity_schema.ActivityRead) 
         activity.id,
         db,
     )
-    activity_streams_crud.create_activity_streams(
-        [
-            activity_streams_contracts.ActivityStreamsCreate(
-                activity_id=activity.id,
-                stream_type=activity_streams_constants.STREAM_TYPE_HR,
-                stream_waypoints=[{"time": "2025-03-10T08:00:00", "hr": 120}],
-            )
-        ],
-        activity,
-        db,
-    )
+    make_samples(db, activity, [0], heart_rate=[120.0])
 
 
 def make_activity_media(
@@ -230,13 +358,60 @@ def make_workout_steps(
     return activity_workout_steps_crud.get_activity_workout_steps(activity.id, db)
 
 
+def make_samples(
+    db: Session,
+    activity: activity_schema.ActivityRead,
+    offsets_ms: Sequence[int],
+    **channels: list[float | None] | None,
+) -> activity_streams_models.ActivitySamples:
+    """Stage the columnar samples of an activity through the module's create function (flushed, not committed).
+
+    Positioned samples also set the activity's start point, and its multisport parent's when that has none yet, as an
+    import does.
+
+    Args:
+        db: Database session.
+        activity: The parent activity.
+        offsets_ms: Each sample's time in milliseconds from the activity start time.
+        **channels: The channels present, by name; any left out is absent.
+
+    Returns:
+        The samples row as staged.
+    """
+    row = activity_streams_crud.create_activity_samples(
+        activity.id, activity_streams_contracts.ParsedSamples(offsets_ms=list(offsets_ms), **channels), db
+    )
+    start = next(
+        (
+            (lat, lon)
+            for lat, lon in zip(row.latitude or [], row.longitude or [], strict=True)
+            if lat is not None and lon is not None
+        ),
+        None,
+    )
+    if start is not None:
+        model = activity_models.Activity
+        point = {"start_latitude": start[0], "start_longitude": start[1]}
+        db.execute(update(model).where(model.id == activity.id).values(**point))
+        if activity.parent_activity_id is not None:
+            db.execute(
+                update(model)
+                .where(model.id == activity.parent_activity_id, model.start_latitude.is_(None))
+                .values(**point)
+            )
+        db.flush()
+    return row
+
+
 def make_stream(
     db: Session,
     activity: activity_schema.ActivityRead,
     stream_type: int,
     waypoints: Sequence[Mapping[str, object]],
 ) -> activity_streams_schema.ActivityStreamsRead:
-    """Stage one stream for an activity through the module's create function (flushed, not committed).
+    """Stage one old-format stream for an activity, as an activity stored before v0.22 has it (flushed, not committed).
+
+    Nothing writes this format any more, so the row is added to the table directly.
 
     Args:
         db: Database session.
@@ -247,37 +422,12 @@ def make_stream(
     Returns:
         The stream as stored.
     """
-    activity_streams_crud.create_activity_streams(
-        [
-            activity_streams_contracts.ActivityStreamsCreate(
-                activity_id=activity.id, stream_type=stream_type, stream_waypoints=[dict(w) for w in waypoints]
-            )
-        ],
-        activity,
-        db,
+    row = activity_streams_models.ActivityStreams(
+        activity_id=activity.id, stream_type=stream_type, stream_waypoints=[dict(w) for w in waypoints]
     )
-    stored = activity_streams_crud.get_activity_stream_by_type(activity.id, stream_type, db)
-    assert stored is not None
-    return stored
-
-
-def make_exercise_titles(db: Session, titles: Sequence[tuple[int, int, str]]) -> None:
-    """Stage exercise titles through the module's create function (flushed, not committed).
-
-    Args:
-        db: Database session.
-        titles: ``(exercise_category, exercise_name, wkt_step_name)`` triples.
-    """
-    activity_exercise_titles_crud.create_activity_exercise_titles(
-        [
-            activity_exercise_titles_contracts.ActivityExerciseTitlesCreate(
-                exercise_category=category, exercise_name=name, wkt_step_name=step_name
-            )
-            for category, name, step_name in titles
-        ],
-        db,
-    )
+    db.add(row)
     db.flush()
+    return activity_streams_schema.ActivityStreamsRead.model_validate(row)
 
 
 def make_stored_media(

@@ -329,10 +329,28 @@ class ServerSettingsRetention(BaseModel):
 
     Attributes:
         read_notification_retention_days: Days after which read notifications are purged (0 disables pruning).
+        activity_file_retention: How long original activity files are kept (forever, days, none).
+        activity_file_retention_days: Days after which an original activity file is removed (1-3650); applies
+            when ``activity_file_retention`` is ``days``.
     """
 
     read_notification_retention_days: StrictInt = Field(
         ..., ge=0, le=3650, description="Days after which read notifications are purged (0 - never)"
+    )
+    activity_file_retention: server_settings_contracts.ActivityFileRetention = Field(
+        ...,
+        description=(
+            "How long original activity files are kept: forever, days or none. A shorter retention also removes "
+            "the files already stored, at the next daily run, and an activity whose file is gone is not recomputed "
+            "by a later analysis version or exported with its original file"
+        ),
+    )
+    activity_file_retention_days: StrictInt = Field(
+        ...,
+        ge=1,
+        le=3650,
+        description="Days after which an original activity file is removed, counted from when it was stored; "
+        "applies when the retention is days",
     )
 
 
