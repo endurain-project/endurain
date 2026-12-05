@@ -34,7 +34,6 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.crud as activity_laps_crud
-import modules.activities.activity_streams.constants as streams_constants
 import modules.activities.activity_streams.contracts as streams_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.auth.credentials.integration_service as credentials_integration
@@ -131,35 +130,34 @@ def _link_strava(db: Session, user_id: uuid.UUID, index: int) -> None:
     )
 
 
-def _waypoints(rng: random.Random, start: datetime, seconds: int, kind: str) -> list[dict[str, object]]:
-    """Build the samples of one stream: one per ``seconds / 120`` seconds.
+def _samples(rng: random.Random, seconds: int) -> streams_contracts.ParsedSamples:
+    """Build an activity's columnar samples: 120 of them, one per ``seconds / 120`` seconds.
 
     Args:
         rng: Source of randomness.
-        start: When the activity started.
-        seconds: How long it lasted.
-        kind: ``hr``, ``ele``, ``vel`` or ``map``.
+        seconds: How long the activity lasted.
 
     Returns:
-        120 samples.
+        The samples, with a position, an elevation, a heart rate and a speed each.
     """
     points = 120
-    step = seconds / points
-    out: list[dict[str, object]] = []
+    step_ms = seconds * 1000 / points
     lat, lon = _BASE_LAT + rng.uniform(-0.2, 0.2), _BASE_LON + rng.uniform(-0.2, 0.2)
-    for i in range(points):
-        stamp = (start + timedelta(seconds=i * step)).replace(tzinfo=None).isoformat()
-        if kind == "hr":
-            out.append({"time": stamp, "hr": int(125 + 35 * rng.random())})
-        elif kind == "ele":
-            out.append({"time": stamp, "ele": round(20 + 15 * (1 + (i % 30) / 30) + rng.random(), 1)})
-        elif kind == "vel":
-            out.append({"time": stamp, "vel": round(2.5 + rng.random(), 2)})
-        else:
-            lat += rng.uniform(-0.0003, 0.0004)
-            lon += rng.uniform(-0.0003, 0.0004)
-            out.append({"time": stamp, "lat": round(lat, 6), "lon": round(lon, 6)})
-    return out
+    latitude: list[float | None] = []
+    longitude: list[float | None] = []
+    for _ in range(points):
+        lat += rng.uniform(-0.0003, 0.0004)
+        lon += rng.uniform(-0.0003, 0.0004)
+        latitude.append(round(lat, 6))
+        longitude.append(round(lon, 6))
+    return streams_contracts.ParsedSamples(
+        offsets_ms=[round(i * step_ms) for i in range(points)],
+        latitude=latitude,
+        longitude=longitude,
+        elevation=[round(20 + 15 * (1 + (i % 30) / 30) + rng.random(), 1) for i in range(points)],
+        heart_rate=[float(int(125 + 35 * rng.random())) for _ in range(points)],
+        speed=[round(2.5 + rng.random(), 2) for _ in range(points)],
+    )
 
 
 def _stage_activities(
@@ -243,23 +241,7 @@ def _stage_activities(
                 db,
             )
         if rng.random() < args.streams_share:
-            streams_crud.create_activity_streams(
-                [
-                    streams_contracts.ActivityStreamsCreate(
-                        activity_id=activity.id,
-                        stream_type=stream_type,
-                        stream_waypoints=_waypoints(rng, start, seconds, kind),
-                    )
-                    for stream_type, kind in (
-                        (streams_constants.STREAM_TYPE_HR, "hr"),
-                        (streams_constants.STREAM_TYPE_ELEVATION, "ele"),
-                        (streams_constants.STREAM_TYPE_SPEED, "vel"),
-                        (streams_constants.STREAM_TYPE_MAP, "map"),
-                    )
-                ],
-                activity,
-                db,
-            )
+            streams_crud.create_activity_samples(activity.id, _samples(rng, seconds), db)
         if number % 50 == 49:
             db.flush()
     return args.activities_per_user
@@ -506,7 +488,7 @@ def main() -> int:
             # A sample of the user's activities, with whether each has streams and laps, for the Locust users to read.
             sample = db.execute(
                 text(
-                    "SELECT a.id::text, EXISTS (SELECT 1 FROM activities_streams s WHERE s.activity_id = a.id), "
+                    "SELECT a.id::text, EXISTS (SELECT 1 FROM activity_samples s WHERE s.activity_id = a.id), "
                     "EXISTS (SELECT 1 FROM activity_laps l WHERE l.activity_id = a.id) "
                     "FROM activities a WHERE a.user_id = :uid ORDER BY random() LIMIT :n"
                 ),

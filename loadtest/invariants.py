@@ -51,7 +51,7 @@ STALL_SECONDS = 180.0
 
 #: (child table, parent table, child column, parent column): rows whose parent is gone.
 ORPHAN_PAIRS = (
-    ("activities_streams", "activities", "activity_id", "id"),
+    ("activity_samples", "activities", "activity_id", "id"),
     ("activity_laps", "activities", "activity_id", "id"),
     ("activity_sets", "activities", "activity_id", "id"),
     ("activity_workout_steps", "activities", "activity_id", "id"),
