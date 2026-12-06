@@ -726,17 +726,21 @@ def regroup_legs(
     return activity_service.regroup_legs(parent, leg_ids, db, activity_id=activity_id, file_id=file_id)
 
 
-def get_leg_ids_by_parent(parent_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, list[uuid.UUID]]:
+def get_leg_ids_by_parent(
+    parent_ids: Sequence[uuid.UUID], db: Session, *, without_live_strava: bool = False
+) -> dict[uuid.UUID, list[uuid.UUID]]:
     """Return the legs of several multisport activities, each parent's in start order.
 
     Args:
         parent_ids: IDs of the activities to look the legs of up.
         db: Database session.
+        without_live_strava: Whether to leave out the legs that are live Strava API data, which only their owner may
+            see, for what is built from the legs to be shown to others.
 
     Returns:
-        The leg IDs by parent, earliest start first; an activity with no legs is absent.
+        The leg IDs by parent, earliest start first; an activity with no legs (left) is absent.
     """
-    return activity_crud.get_leg_ids_by_parent(parent_ids, db)
+    return activity_crud.get_leg_ids_by_parent(parent_ids, db, without_live_strava=without_live_strava)
 
 
 def get_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:

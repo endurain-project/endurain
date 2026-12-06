@@ -1014,15 +1014,19 @@ def get_activity_by_id(activity_id: uuid.UUID, db: Session) -> activity_schema.A
     return activity_serializers.to_read_schema(activity)
 
 
-def get_leg_ids_by_parent(parent_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, list[uuid.UUID]]:
+def get_leg_ids_by_parent(
+    parent_ids: Sequence[uuid.UUID], db: Session, *, without_live_strava: bool = False
+) -> dict[uuid.UUID, list[uuid.UUID]]:
     """Get the legs of several multisport activities, each parent's in start order.
 
     Args:
         parent_ids: IDs of the activities to look the legs of up.
         db: Database session.
+        without_live_strava: Whether to leave out the legs that are live Strava API data, which only their owner may
+            see.
 
     Returns:
-        The leg IDs by parent, earliest start first; an activity with no legs is absent.
+        The leg IDs by parent, earliest start first; an activity with no legs (left) is absent.
     """
     if not parent_ids:
         return {}
@@ -1031,6 +1035,8 @@ def get_leg_ids_by_parent(parent_ids: Sequence[uuid.UUID], db: Session) -> dict[
         .where(activity_models.Activity.parent_activity_id.in_(parent_ids))
         .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
     )
+    if without_live_strava:
+        stmt = stmt.where(_is_not_live_strava_api_activity())
     legs: dict[uuid.UUID, list[uuid.UUID]] = {}
     for parent_id, leg_id in db.execute(stmt).all():
         if parent_id is not None:
@@ -1167,20 +1173,40 @@ def _write_leg(
     return before, activity_serializers.to_read_schema(leg)
 
 
+def _legs_condition(parent_id: uuid.UUID, *, user_is_owner: bool) -> ColumnElement[bool]:
+    """Build the condition matching the legs of a multisport activity the requester may see.
+
+    The legs take their parent's privacy, so a requester who may see the parent may see them, except a leg that is
+    live Strava API data, which is its owner's only, as every such activity is.
+
+    Args:
+        parent_id: ID of the multisport activity.
+        user_is_owner: Whether the requester owns the activity.
+
+    Returns:
+        The condition.
+    """
+    is_leg = activity_models.Activity.parent_activity_id == parent_id
+    return is_leg if user_is_owner else and_(is_leg, _is_not_live_strava_api_activity())
+
+
 def get_legs_page(
     parent_id: uuid.UUID,
     db: Session,
     *,
     requester_user_id: uuid.UUID | None,
+    user_is_owner: bool,
     page_number: int,
     num_records: int,
 ) -> list[activity_schema.ActivityRead]:
-    """Get one page of a multisport activity's legs, earliest start first, masked for the requester.
+    """Get one page of the legs of a multisport activity the requester may see, earliest start first, masked for them.
 
     Args:
         parent_id: ID of the multisport activity.
         db: Database session.
         requester_user_id: The authenticated caller, or ``None`` for an anonymous one.
+        user_is_owner: Whether the requester owns the activity; any other requester does not get a leg that is live
+            Strava API data.
         page_number: 1-based page number.
         num_records: Records per page.
 
@@ -1189,7 +1215,7 @@ def get_legs_page(
     """
     stmt = (
         select(activity_models.Activity)
-        .where(activity_models.Activity.parent_activity_id == parent_id)
+        .where(_legs_condition(parent_id, user_is_owner=user_is_owner))
         .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
         .offset((page_number - 1) * num_records)
         .limit(num_records)
@@ -1198,12 +1224,13 @@ def get_legs_page(
     return activity_serializers.serialize_and_mask(list(legs), requester_user_id=requester_user_id)
 
 
-def count_legs(parent_id: uuid.UUID, db: Session) -> int:
-    """Count the legs of a multisport activity.
+def count_legs(parent_id: uuid.UUID, db: Session, *, user_is_owner: bool) -> int:
+    """Count the legs of a multisport activity the requester may see, as :func:`get_legs_page` lists them.
 
     Args:
         parent_id: ID of the multisport activity.
         db: Database session.
+        user_is_owner: Whether the requester owns the activity.
 
     Returns:
         The number of legs, zero for an activity that has none.
@@ -1211,7 +1238,7 @@ def count_legs(parent_id: uuid.UUID, db: Session) -> int:
     stmt = (
         select(func.count())
         .select_from(activity_models.Activity)
-        .where(activity_models.Activity.parent_activity_id == parent_id)
+        .where(_legs_condition(parent_id, user_is_owner=user_is_owner))
     )
     return db.execute(stmt).scalar_one()
 

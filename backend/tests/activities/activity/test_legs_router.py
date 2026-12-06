@@ -6,7 +6,7 @@ import pytest
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
-from tests._factories.activities import make_activity, make_multisport
+from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 
@@ -195,3 +195,39 @@ class TestPublic:
 
         assert response.status_code == 200
         assert response.json()["items"] == []
+
+
+class TestLiveStravaLeg:
+    """A leg whose only source is live Strava API data is its owner's to see, whatever the parent's visibility."""
+
+    @pytest.fixture
+    def strava_group(self, arrange, owner):
+        legs = [*TRIATHLON_LEGS[:-1], {**TRIATHLON_LEGS[-1], "strava_activity_id": 987654321}]
+        return arrange(lambda db: make_multisport(db, owner.id, start=_START, legs=legs, visibility=_Visibility.PUBLIC))
+
+    def test_the_public_legs_and_detail_leave_it_out_with_a_total_that_agrees(self, client, links_shared, strava_group):
+        parent, legs = strava_group
+
+        listed = client.get(f"{_PUBLIC_URL}/{parent.id}/legs")
+        detail = client.get(f"{_PUBLIC_URL}/{parent.id}/detail")
+
+        assert _ids(listed) == [str(leg.id) for leg in legs[:-1]]
+        assert listed.json()["total"] == len(legs) - 1
+        assert [item["id"] for item in detail.json()["legs"]["items"]] == [str(leg.id) for leg in legs[:-1]]
+        assert detail.json()["legs"]["total"] == len(legs) - 1
+
+    def test_another_user_does_not_get_it(self, sign_in, other, strava_group):
+        parent, legs = strava_group
+
+        response = sign_in(other).client.get(f"{_URL}/{parent.id}/legs")
+
+        assert _ids(response) == [str(leg.id) for leg in legs[:-1]]
+        assert response.json()["total"] == len(legs) - 1
+
+    def test_the_owner_still_gets_it(self, me, strava_group):
+        parent, legs = strava_group
+
+        response = me.client.get(f"{_URL}/{parent.id}/legs")
+
+        assert _ids(response) == [str(leg.id) for leg in legs]
+        assert response.json()["total"] == len(legs)

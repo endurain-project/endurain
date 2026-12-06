@@ -308,7 +308,9 @@ def _routes(
 ) -> dict[uuid.UUID, list[tuple[float, float]]]:
     """Return the route of several activities, a multisport activity's being its legs' joined in start order.
 
-    A multisport activity has no samples of its own; a leg without a position adds nothing.
+    A multisport activity has no samples of its own; a leg without a position adds nothing, and neither does a leg
+    that is live Strava API data: the multisport activity's thumbnail is shown to whoever may see it, and such a leg
+    only to its owner.
 
     Args:
         activity_ids: IDs of the activities to read.
@@ -318,7 +320,7 @@ def _routes(
     Returns:
         The route points by activity ID; an activity with no route is absent.
     """
-    legs = activity_integration.get_leg_ids_by_parent(activity_ids, db)
+    legs = activity_integration.get_leg_ids_by_parent(activity_ids, db, without_live_strava=True)
     own = own_routes([*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)])
     routes: dict[uuid.UUID, list[tuple[float, float]]] = {}
     for activity_id in activity_ids:
@@ -337,7 +339,7 @@ def get_routes_for_activities(activity_ids: list[uuid.UUID], db: Session) -> dic
 
     A route is the ``(latitude, longitude)`` of the samples that have a position, in order. A multisport activity
     has no samples of its own, so its route is its legs' routes joined in the legs' start order; a leg without a
-    position adds nothing. An activity with no route is absent from the result.
+    position or that is live Strava API data adds nothing. An activity with no route is absent from the result.
 
     Args:
         activity_ids: IDs of the activities to read.

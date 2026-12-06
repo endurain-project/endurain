@@ -746,17 +746,27 @@ def list_legs_for_activity(
         num_records: Page size.
 
     Returns:
-        The page envelope: list rows masked as for the viewer, empty for an activity with no legs.
+        The page envelope: list rows masked as for the viewer, without a leg that is live Strava API data unless the
+        viewer owns it; empty for an activity with no legs.
     """
+    user_is_owner = requester_user_id is not None and requester_user_id == activity.user_id
     legs = _with_thumbnail_urls(
         activity_crud.get_legs_page(
-            activity.id, db, requester_user_id=requester_user_id, page_number=page_number, num_records=num_records
+            activity.id,
+            db,
+            requester_user_id=requester_user_id,
+            user_is_owner=user_is_owner,
+            page_number=page_number,
+            num_records=num_records,
         )
     )
     if requester_user_id is not None:
         legs = with_media(legs, requester_user_id, db)
     return activity_schema.ActivityPage.build(
-        _to_summaries(legs), activity_crud.count_legs(activity.id, db), page_number, num_records
+        _to_summaries(legs),
+        activity_crud.count_legs(activity.id, db, user_is_owner=user_is_owner),
+        page_number,
+        num_records,
     )
 
 

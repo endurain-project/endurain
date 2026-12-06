@@ -10,7 +10,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.integration_service as streams_integration
-from tests._factories.activities import make_activity, make_multisport, make_samples, make_stream
+from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport, make_samples, make_stream
 from tests._factories.users import make_user
 
 _HR = stream_constants.STREAM_TYPE_HR
@@ -216,6 +216,19 @@ class TestRoutesFromSamples:
         found = streams_integration.get_routes_for_activities([parent.id, legs[4].id], db)
 
         assert found == {parent.id: [(1.0, 1.0), (1.5, 1.5), (3.0, 3.0), (5.0, 5.0)], legs[4].id: [(5.0, 5.0)]}
+
+    def test_a_multisport_route_leaves_out_a_leg_that_is_live_strava_data_whose_own_route_stays(self, db, activity):
+        # The parent's thumbnail is shown to whoever may see the parent; a live Strava leg is its owner's only.
+        legs_with_strava = [*TRIATHLON_LEGS[:2], {**TRIATHLON_LEGS[2], "strava_activity_id": 987654321}]
+        parent, legs = make_multisport(db, activity.user_id, legs=legs_with_strava)
+        make_samples(db, legs[0], [0], latitude=[1.0], longitude=[1.0])
+        make_samples(db, legs[2], [0], latitude=[3.0], longitude=[3.0])
+
+        found = streams_integration.get_routes_for_activities([parent.id, legs[2].id], db)
+        before_reprocess = streams_integration.get_routes_for_reprocess([parent.id], db)
+
+        assert found == {parent.id: [(1.0, 1.0)], legs[2].id: [(3.0, 3.0)]}
+        assert before_reprocess == {parent.id: [(1.0, 1.0)]}
 
     def test_a_multisport_activity_whose_legs_have_no_position_has_no_route(self, db, activity):
         parent, _legs = make_multisport(db, activity.user_id)
