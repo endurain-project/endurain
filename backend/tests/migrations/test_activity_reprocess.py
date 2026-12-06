@@ -990,14 +990,39 @@ class TestTwoPassesNeverRunAtOnce:
 
         assert lock.names == [reprocess_job.LOCK_NAME]
 
-    def test_a_durable_pass_does_nothing_while_another_pass_holds_the_lock(self, db, tmp_path, storage):
+    def test_a_durable_pass_defers_its_job_while_another_pass_holds_the_lock(self, db, tmp_path, storage):
         ids = _old_activities(db, tmp_path, storage, users=1)
         _use_lock(_HeldLock())
+        now = platform_runtime.get_active_platform().clock.now()
 
-        reprocess_job.handle_reprocess_requested(_event())
+        with pytest.raises(DeferJob) as deferred:
+            reprocess_job.handle_reprocess_requested(_event())
 
+        assert deferred.value.retry_at > now
         assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
         assert not _executed(db)
+
+    def test_a_job_that_finds_the_lock_held_keeps_the_walk_and_walks_it_once_the_lock_is_free(
+        self, db, tmp_path, storage, one_activity_per_pass
+    ):
+        # A pass of this job abandoned at the job cap may still hold the lock when the job is delivered again.
+        ids = _old_activities(db, tmp_path, storage, users=1)
+        walking = _event()
+        with pytest.raises(ContinueJob):
+            reprocess_job.handle_reprocess_requested(walking)
+        free = platform_runtime.get_active_platform().lock
+        _use_lock(_HeldLock())
+
+        with pytest.raises(DeferJob):
+            reprocess_job.handle_reprocess_requested(walking)
+
+        _use_lock(free)
+        reprocess_job.handle_reprocess_requested(_event())
+        assert [_reprocessed(db, activity_id) for activity_id in ids].count(True) == 1, "the walk is still held"
+        for _ in range(len(ids)):
+            with contextlib.suppress(ContinueJob):
+                reprocess_job.handle_reprocess_requested(walking)
+        assert all(_reprocessed(db, activity_id) for activity_id in ids)
 
     def test_a_pool_run_takes_the_same_lock_and_does_nothing_while_it_is_held(
         self, db, tmp_path, storage, pool, monkeypatch
@@ -1009,6 +1034,8 @@ class TestTwoPassesNeverRunAtOnce:
         reprocess_job.request_reprocess()
         pool.drain()
 
+        assert len(pool.futures) == 1, "a pass that finds the lock held queues no next one"
+        assert pool.futures[0].exception() is None
         assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
         assert not _executed(db)
 

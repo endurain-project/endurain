@@ -525,12 +525,15 @@ class TestTwoPassesNeverRunAtOnce:
 
         assert lock.names == [merge_job.LOCK_NAME]
 
-    def test_a_pass_does_nothing_while_another_pass_holds_the_lock(self, db, storage):
+    def test_a_pass_defers_its_job_while_another_pass_holds_the_lock(self, db, storage):
         owners = _owners(db, 1)
         _use_lock(_HeldLock())
+        now = platform_runtime.get_active_platform().clock.now()
 
-        merge_job.handle_merge_requested(_event())
+        with pytest.raises(DeferJob) as deferred:
+            merge_job.handle_merge_requested(_event())
 
+        assert deferred.value.retry_at > now
         assert _activity_counts(db, owners) == [2]
         assert not _executed(db)
 

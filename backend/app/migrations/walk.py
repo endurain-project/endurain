@@ -12,6 +12,7 @@ platform state, which every pass and replica shares, and decides which errors st
 (:func:`migrations.outages.is_outage`).
 """
 
+import enum
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -46,7 +47,7 @@ STATE_TTL_SECONDS = 30 * 24 * 3600
 #: letter, lost worker) gives the walk up after it, to the job of a later hourly request.
 CHAIN_LEASE_SECONDS = 3600
 
-#: How long a durable pass a busy dependency stopped waits before it runs again.
+#: How long a durable pass a busy dependency or a held lock stopped waits before it runs again.
 _BUSY_RETRY_SECONDS = 60
 
 
@@ -182,13 +183,27 @@ def finish(walk: Walk, state: platform_providers.StateProvider) -> None:
         )
 
 
+class PassOutcome(enum.Enum):
+    """How one pass of a walk ended.
+
+    Attributes:
+        WORK_LEFT: The pass spent its budget with work left, so another pass is to run.
+        ENDED: The walk has no work left.
+        LOCK_HELD: Another pass holds the walk's lock, so this one did nothing.
+    """
+
+    WORK_LEFT = enum.auto()
+    ENDED = enum.auto()
+    LOCK_HELD = enum.auto()
+
+
 def run_pass(
     walk: Walk,
     storage: platform_providers.StorageProvider,
     state: platform_providers.StateProvider,
     lock: platform_providers.LockProvider,
     time_budget: float | None,
-) -> bool:
+) -> PassOutcome:
     """Run one pass of a walk while holding its lock; a pass that finds the lock held does nothing.
 
     Args:
@@ -199,16 +214,15 @@ def run_pass(
         time_budget: Seconds after which the pass stops, or ``None`` to run to the end.
 
     Returns:
-        True when work is left and the caller must run another pass; False when the walk ended, or when another pass
-        holds the lock and walks instead.
+        How the pass ended.
     """
     with lock.try_acquire(walk.name) as acquired:
         if not acquired:
             logger.debug(
                 "Data migration pass skipped: another pass holds the lock", extra=core_logger.context(walk=walk.name)
             )
-            return False
-        return walk.run_batch(storage, state, time_budget)
+            return PassOutcome.LOCK_HELD
+        return PassOutcome.WORK_LEFT if walk.run_batch(storage, state, time_budget) else PassOutcome.ENDED
 
 
 def _run_pool_pass(
@@ -219,7 +233,8 @@ def _run_pool_pass(
 ) -> None:
     """Run one bounded pass on the walk's pool, and queue the next while work is left and the pool runs.
 
-    An outage ends the run with a warning; the hourly request starts it again.
+    An outage ends the run with a warning; the hourly request starts it again. A pass that finds the lock held ends
+    the run too: the pass holding it, on another process's pool, queues the next one itself.
 
     Args:
         walk: The walk.
@@ -231,7 +246,7 @@ def _run_pool_pass(
         Exception: Anything that is not an outage, which the pool logs.
     """
     try:
-        remaining = run_pass(walk, storage, state, lock, core_config.durable_pass_seconds())
+        outcome = run_pass(walk, storage, state, lock, core_config.durable_pass_seconds())
     except Exception as err:
         if not migrations_outages.is_outage(err):
             raise
@@ -241,7 +256,7 @@ def _run_pool_pass(
             extra=core_logger.context(walk=walk.name),
         )
         return
-    if not remaining:
+    if outcome is not PassOutcome.WORK_LEFT:
         return
     try:
         if walk.pool.submit_if_running(_run_pool_pass, walk, storage, state, lock) is None:
@@ -360,7 +375,9 @@ def handle_requested(walk: Walk, event: Event) -> None:
     Only the job holding the walk runs a pass (:func:`hold_chain`); the job of any other request ends at once. A pass
     that spends its budget with work left ends with ``ContinueJob``, so the same job walks the rest. A busy dependency
     defers the job without spending an attempt; any other outage propagates, and the worker defers the job for as
-    long as it lasts.
+    long as it lasts. A pass that finds the walk's lock held defers the job too, keeping the walk: the lock's holder
+    may be a pass of this same job that the worker gave up on (past the job's longest run or its lease) while its
+    thread still runs, and only this job continues the walk once that pass ends.
 
     Args:
         walk: The walk.
@@ -368,7 +385,7 @@ def handle_requested(walk: Walk, event: Event) -> None:
 
     Raises:
         ContinueJob: When work is left.
-        DeferJob: When a busy dependency stopped the pass.
+        DeferJob: When a busy dependency stopped the pass, or another pass holds the walk's lock.
     """
     platform_event_versioning.parse_payload(walk.payload, event)
     platform = platform_runtime.get_active_platform()
@@ -379,7 +396,7 @@ def handle_requested(walk: Walk, event: Event) -> None:
         )
         return
     try:
-        remaining = run_pass(walk, platform.storage, platform.state, platform.lock, core_config.durable_pass_seconds())
+        outcome = run_pass(walk, platform.storage, platform.state, platform.lock, core_config.durable_pass_seconds())
     except Exception as err:
         if not migrations_outages.is_busy(err):
             raise
@@ -387,7 +404,12 @@ def handle_requested(walk: Walk, event: Event) -> None:
             platform.clock.now() + timedelta(seconds=_BUSY_RETRY_SECONDS),
             reason=f"{walk.name} stopped by a busy dependency: {type(err).__name__}",
         ) from err
-    if remaining:
+    if outcome is PassOutcome.LOCK_HELD:
+        raise DeferJob(
+            platform.clock.now() + timedelta(seconds=_BUSY_RETRY_SECONDS),
+            reason=f"{walk.name} lock held by another pass",
+        )
+    if outcome is PassOutcome.WORK_LEFT:
         raise ContinueJob(reason=f"{walk.name} pass finished with work left")
     _release_chain(walk, event.event_id, platform.state)
 
