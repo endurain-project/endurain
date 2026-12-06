@@ -726,6 +726,19 @@ def apply_reprocessed_analysis(
     return activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
 
 
+def count_below_analysis_version(analysis_version: int, db: Session) -> int:
+    """Count the activities whose analysis version is below the given one, legs included.
+
+    Args:
+        analysis_version: The analysis version an activity must be below to be counted.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_below_analysis_version(analysis_version, db)
+
+
 def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:
     """Return the IDs of the activities whose analysis version is below the given one, legs after everything else.
 

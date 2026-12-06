@@ -181,6 +181,25 @@ class TestRunningABatch:
         assert summary.reprocessed == len(ids)
         assert list(state.iter_keys(reprocess_job._total_key(""))) == [], "the totals are cleared once reported"
 
+    def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
+        self, db, tmp_path, storage, state, caplog
+    ):
+        ids = _old_activities(db, tmp_path, storage)
+
+        with caplog.at_level("INFO"):
+            while reprocess_job.run_batch(storage, state, 0):
+                pass
+
+        walk = [r for r in caplog.records if r.getMessage().startswith("Activity reprocess")]
+        [started] = [r for r in walk if r.getMessage() == "Activity reprocess started"]
+        progress = [r for r in walk if r.getMessage() == "Activity reprocess in progress"]
+        [finished] = [r for r in walk if r.getMessage() == "Activity reprocess finished"]
+        assert started.due == len(ids)
+        # A zero budget settles one activity a pass; the pass after the last one finds none left and finishes.
+        assert [r.left for r in progress] == list(range(len(ids) - 1, -1, -1)), "one line per pass, with what is left"
+        assert [r.reprocessed + r.skipped for r in progress] == list(range(1, len(ids) + 1)), "the walk's totals so far"
+        assert all(r.levelname == "INFO" and r.console is True for r in (started, *progress, finished))
+
     @pytest.mark.parametrize("trial", range(4))
     def test_a_multisport_group_is_recomputed_whichever_ids_its_legs_have(self, db, tmp_path, storage, trial):
         user = make_user(db)

@@ -153,20 +153,38 @@ def _is_counted(err: Exception) -> bool:
     return _is_busy(err) or isinstance(err, platform_providers.StorageBackendUnavailableError)
 
 
-def _counts_context(counts: dict[str, int]) -> dict[str, object]:
+def _counts_context(counts: dict[str, int], *, console: bool = False, **fields: object) -> dict[str, object]:
     """Return the log context of a pass's or a walk's counts.
 
     Args:
         counts: The counts by name.
+        console: Mirror the record to the console, for a line the operator follows the walk by.
+        **fields: Further fields of the record.
 
     Returns:
         The context, with the migration it belongs to.
     """
-    return core_logger.context(counts, migration=MIGRATION_ID)
+    return core_logger.context(counts, migration=MIGRATION_ID, console=console, **fields)
 
 
 def _total_key(name: str) -> str:
     return core_attempt_state.key("migrations", "activity_reprocess:total", name)
+
+
+def _is_walk_start(state: platform_providers.StateProvider) -> bool:
+    """Return whether no pass of the walk has added to its totals yet, so this pass starts it.
+
+    Args:
+        state: The platform state provider the totals are kept in.
+
+    Returns:
+        True when the totals are not in the state; False while the state is out of reach, so a start is not reported
+        by every pass of an outage.
+    """
+    try:
+        return state.get(_total_key(_TOTALS[0])) is None
+    except platform_providers.StateBackendUnavailableError:
+        return False
 
 
 def _add_to_totals(counts: dict[str, int], state: platform_providers.StateProvider) -> dict[str, int] | None:
@@ -355,22 +373,34 @@ def run_batch(
         Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
     """
     deadline = None if time_budget is None else time.monotonic() + time_budget
+    if _is_walk_start(state):
+        logger.info(
+            "Activity reprocess started",
+            extra=core_logger.context(
+                due=activity_ingestion_migration.count_activities_to_reprocess(), migration=MIGRATION_ID, console=True
+            ),
+        )
     counts = dict.fromkeys(_TOTALS, 0)
     try:
         finished = _walk(storage, state, deadline, counts)
     finally:
         # Counted however the pass ends, an outage included, so the summary covers every activity the walk settled.
         totals = _add_to_totals(counts, state)
+    summary = totals if totals is not None else counts
     if not finished:
-        logger.debug("Activity reprocess pass ended with activities left", extra=_counts_context(counts))
+        logger.info(
+            "Activity reprocess in progress",
+            extra=_counts_context(
+                summary, console=True, left=activity_ingestion_migration.count_activities_to_reprocess()
+            ),
+        )
         return True
     _mark_executed()
-    summary = totals if totals is not None else counts
-    logger.info("Activity reprocess finished", extra=_counts_context(summary))
+    logger.info("Activity reprocess finished", extra=_counts_context(summary, console=True))
     if summary["failed"]:
         logger.error(
             "Activity reprocess finished with activities that kept data in the layout of an earlier release",
-            extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID),
+            extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
     _clear_totals(state)
     return False

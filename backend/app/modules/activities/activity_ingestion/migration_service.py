@@ -54,6 +54,16 @@ def convert_legacy_streams(activity_id: uuid.UUID) -> bool:
     return converted
 
 
+def count_activities_to_reprocess() -> int:
+    """Count the activities the reprocess has not visited yet: those below the current analysis version, legs included.
+
+    Returns:
+        How many are left.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.count_below_analysis_version(activities_computation.ANALYSIS_VERSION, db)
+
+
 def list_activities_to_reprocess(limit: int) -> list[uuid.UUID]:
     """Return the activities the reprocess has not visited yet, in id order, the legs of multisport activities last.
 

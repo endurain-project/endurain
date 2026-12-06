@@ -1618,6 +1618,20 @@ def list_effort_candidates(
     ]
 
 
+def count_below_analysis_version(analysis_version: int, db: Session) -> int:
+    """Count the activities whose analysis version is below the given one, legs included.
+
+    Args:
+        analysis_version: The analysis version an activity must be below to be counted.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    stmt = select(func.count()).where(activity_models.Activity.analysis_version < analysis_version)
+    return db.scalar(stmt) or 0
+
+
 def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:
     """Return the IDs of the activities whose analysis version is below the given one, legs after everything else.
 
