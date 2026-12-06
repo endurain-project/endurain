@@ -60,7 +60,9 @@ def preload(modules: Sequence[str]) -> None:
     """Import modules into the fork server when it starts, so every child has them without importing them itself.
 
     The process's entrypoint script is imported there too: a child whose fork server lacks it runs it again before
-    the work, and an entrypoint such as ``worker.py`` imports the whole application.
+    the work, and an entrypoint such as ``worker.py`` imports the whole application. It is imported as
+    ``__mp_main__``, so an entrypoint must start its process only under ``if __name__ == "__main__":``; one that does
+    not runs a second copy of itself inside the fork server, which then never starts a child.
 
     Takes effect only before the first isolated call of the process starts the fork server. A module that fails to
     import there is reported on stderr and imported by each child instead, which is slower but not wrong.
