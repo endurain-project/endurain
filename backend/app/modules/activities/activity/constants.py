@@ -270,6 +270,7 @@ ACTIVITY_NAME_TO_ID.update(
         "trailrun": 2,
         "trail": 2,
         "virtualrun": 3,
+        "virtual_run": 3,
         "cycling": 4,
         "biking": 4,
         "road": 4,
