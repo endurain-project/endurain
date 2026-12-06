@@ -29,34 +29,30 @@ import modules.users.users_privacy_settings.schema as users_privacy_settings_sch
 logger = core_logger.get_logger(__name__)
 
 
-def build_activity_privacy_kwargs(
+def apply_privacy_defaults(
+    activity: activity_contracts.ActivityCore,
     user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
-) -> dict[str, bool | activity_constants.ActivityVisibility]:
-    """Build privacy field kwargs for an Activity from the owner's privacy settings.
+) -> None:
+    """Give an activity its owner's privacy defaults, the ``visibility`` and every ``hide_*`` field, in place.
 
     Args:
+        activity: The activity to set them on (mutated in place).
         user_privacy_settings: The activity owner's privacy-settings DTO.
-
-    Returns:
-        A dict of the ``visibility`` + ``hide_*`` fields ready to apply to an
-        Activity.
     """
     ups = user_privacy_settings
-    return {
-        "visibility": users_privacy_settings_integration.resolve_visibility(ups.default_activity_visibility),
-        "hide_start_time": ups.hide_activity_start_time or False,
-        "hide_location": ups.hide_activity_location or False,
-        "hide_map": ups.hide_activity_map or False,
-        "hide_hr": ups.hide_activity_hr or False,
-        "hide_power": ups.hide_activity_power or False,
-        "hide_cadence": ups.hide_activity_cadence or False,
-        "hide_elevation": ups.hide_activity_elevation or False,
-        "hide_speed": ups.hide_activity_speed or False,
-        "hide_pace": ups.hide_activity_pace or False,
-        "hide_laps": ups.hide_activity_laps or False,
-        "hide_workout_sets_steps": (ups.hide_activity_workout_sets_steps or False),
-        "hide_gear": ups.hide_activity_gear or False,
-    }
+    activity.visibility = users_privacy_settings_integration.resolve_visibility(ups.default_activity_visibility)
+    activity.hide_start_time = ups.hide_activity_start_time or False
+    activity.hide_location = ups.hide_activity_location or False
+    activity.hide_map = ups.hide_activity_map or False
+    activity.hide_hr = ups.hide_activity_hr or False
+    activity.hide_power = ups.hide_activity_power or False
+    activity.hide_cadence = ups.hide_activity_cadence or False
+    activity.hide_elevation = ups.hide_activity_elevation or False
+    activity.hide_speed = ups.hide_activity_speed or False
+    activity.hide_pace = ups.hide_activity_pace or False
+    activity.hide_laps = ups.hide_activity_laps or False
+    activity.hide_workout_sets_steps = ups.hide_activity_workout_sets_steps or False
+    activity.hide_gear = ups.hide_activity_gear or False
 
 
 def resolve_gear_id(
@@ -125,8 +121,7 @@ def enrich_parsed_activity(
         garmin_connect_activity_id: The Garmin Connect activity id, for a Garmin
             sync.
     """
-    for key, value in build_activity_privacy_kwargs(user_privacy_settings).items():
-        setattr(activity, key, value)
+    apply_privacy_defaults(activity, user_privacy_settings)
 
     # A multisport activity has no gear of its own; its legs carry it.
     has_gear = activity.activity_type is not activity_constants.ActivityType.MULTISPORT

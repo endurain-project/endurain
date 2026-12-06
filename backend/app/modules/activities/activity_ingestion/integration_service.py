@@ -25,12 +25,14 @@ import modules.activities.activity_ingestion.background as activity_ingestion_ba
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
+import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
 import modules.activities.activity_ingestion.provider_entry_service as activity_ingestion_provider_entry_service
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.activities.activity_ingestion.window_service as activity_ingestion_window_service
 import modules.users.users.integration_service as users_integration
+import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 
 #: Where a file came from, and the metadata that source carries. Re-exported so a
 #: provider names one module rather than reaching for the package internals.
@@ -98,6 +100,19 @@ def attach_strava_activity_if_known(
         activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
     )
     return activity_integration.attach_if_same_effort(user_id, source, sport, start, end, db)
+
+
+def apply_privacy_defaults(
+    activity: activity_contracts.ActivityCore,
+    user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
+) -> None:
+    """Give an activity a provider built itself its owner's privacy defaults, as ingestion gives a parsed file's.
+
+    Args:
+        activity: The activity to set them on (mutated in place).
+        user_privacy_settings: The activity owner's privacy-settings DTO.
+    """
+    activity_ingestion_enrichment_service.apply_privacy_defaults(activity, user_privacy_settings)
 
 
 def ingest_activity_file(
