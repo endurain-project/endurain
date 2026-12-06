@@ -699,8 +699,10 @@ def test_a_spent_refusal_budget_refuses_later_requests_to_decorated_routes(enabl
     """
     client = TestClient(real_app, raise_server_exceptions=False)
     owner = real_app.dependency_overrides.pop(auth_dependencies.get_principal)
-    _refused_polls(client, 120)
-    real_app.dependency_overrides[auth_dependencies.get_principal] = owner
+    try:
+        _refused_polls(client, 120)
+    finally:
+        real_app.dependency_overrides[auth_dependencies.get_principal] = owner
 
     assert client.get(running_job).status_code == 429
 
