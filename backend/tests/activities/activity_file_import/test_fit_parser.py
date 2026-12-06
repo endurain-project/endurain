@@ -670,9 +670,25 @@ class TestParseFrameSession:
         """trail under walking stays a walk, not a trail run."""
         assert self._activity_type(sport="walking", sub_sport="trail") == "walking"
 
+    def test_cycling_mountain_returns_mountain(self):
+        """mountain under cycling is an MTB ride."""
+        assert self._activity_type(sport="cycling", sub_sport="mountain") == "mountain"
+
+    def test_swimming_open_water_returns_open_water(self):
+        """open_water under swimming is an open water swim."""
+        assert self._activity_type(sport="swimming", sub_sport="open_water") == "open_water"
+
     def test_training_yoga_returns_yoga(self):
         """A sport with no Endurain type of its own still takes the sub_sport's type."""
         assert self._activity_type(sport="training", sub_sport="yoga") == "yoga"
+
+    def test_unnamed_sport_takes_sub_sport(self):
+        """A numeric sport (no profile name) still takes a known sub_sport's type."""
+        assert self._activity_type(sport=70, sub_sport="trail") == "trail"
+
+    def test_sport_of_no_sport_group_takes_sub_sport(self):
+        """A sport whose type belongs to no sport still takes the sub_sport's type."""
+        assert self._activity_type(sport="tennis", sub_sport="pickleball") == "pickleball"
 
     def test_zero_workout_rpe_is_unset(self):
         """Polar writes workout_rpe=0 when no RPE was entered (#820); it is imported as None."""

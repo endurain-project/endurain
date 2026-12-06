@@ -10,14 +10,6 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
 
-# Reversed once at import so each activity type is bucketed by a dict lookup rather
-# than a scan of every sport's id list.
-_SPORT_BY_ACTIVITY_TYPE: dict[int, str] = {
-    activity_type: sport
-    for sport, activity_types in activity_constants.ACTIVITY_TYPES_BY_SPORT.items()
-    for activity_type in activity_types
-}
-
 
 def calculate_activity_stats(
     totals: Iterable[activity_contracts.ActivityTypeTotals],
@@ -33,7 +25,7 @@ def calculate_activity_stats(
     """
     stats = activity_schema.ActivityStatsRead()
     for total in totals:
-        sport = _SPORT_BY_ACTIVITY_TYPE.get(total.activity_type, activity_constants.OTHER_SPORT)
+        sport = activity_constants.SPORT_BY_ACTIVITY_TYPE.get(total.activity_type, activity_constants.OTHER_SPORT)
         bucket = getattr(stats, sport)
         bucket.distance += total.distance
         bucket.time += total.time
