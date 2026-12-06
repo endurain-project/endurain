@@ -235,6 +235,21 @@ def test_a_deleting_row_whose_blob_could_not_be_deleted_stays_and_is_retried(
     assert _ids(committed_sessions) == set()
 
 
+def test_an_unavailable_storage_logs_one_warning_for_the_files_it_could_not_delete(
+    storage, committed_sessions, user, break_storage, caplog
+):
+    for data in (b"a", b"b", b"c"):
+        file_storage.stage_file(user.id, _sha(data), ".fit", data, storage)
+    with committed_sessions() as db:
+        db.execute(text("UPDATE activity_files SET state = 'deleting'"))
+        db.commit()
+
+    assert file_storage_service.sweep(break_storage(delete=StorageBackendUnavailableError("down"))) == 0
+
+    assert [record.failed for record in caplog.records if record.levelname == "WARNING"] == [3]
+    assert len(_ids(committed_sessions)) == 3
+
+
 def test_the_row_sweep_lists_no_storage(storage, committed_sessions, user):
     crashed = file_storage.stage_file(user.id, _sha(b"a"), ".fit", b"a", storage)
     _age(committed_sessions, crashed.ref.file_id)

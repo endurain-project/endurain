@@ -128,6 +128,45 @@ class TestSweepUnreferencedBlobs:
         assert _keys(storage) == {"a"}
 
 
+class _Down:
+    """A storage that lists the real objects and refuses every delete, as one that is unavailable does."""
+
+    def __init__(self, storage) -> None:
+        self._storage = storage
+
+    def iter_objects(self, area, prefix=""):
+        return self._storage.iter_objects(area, prefix)
+
+    def delete(self, area, key):
+        raise StorageBackendUnavailableError("down")
+
+
+def _warnings(caplog) -> list:
+    return [r for r in caplog.records if r.name == blob_sweep.logger.name and r.levelname == "WARNING"]
+
+
+class TestAnUnavailableStorage:
+    @pytest.mark.parametrize(
+        "sweep",
+        [
+            pytest.param(
+                lambda storage: blob_sweep.sweep_unreferenced_blobs(storage, _AREA, lambda keys, db: set()),
+                id="unreferenced",
+            ),
+            pytest.param(lambda storage: blob_sweep.sweep_aged_blobs(storage, _AREA, 3600), id="aged"),
+        ],
+    )
+    def test_logs_one_warning_with_the_count_not_one_per_blob(self, storage, clock, caplog, sweep):
+        for key in ("a", "b", "c"):
+            storage.save(_AREA, key, b"x")
+        clock(2 * _HOUR)
+
+        assert sweep(_Down(storage)) == 0
+
+        assert [record.failed for record in _warnings(caplog)] == [3]
+        assert _keys(storage) == {"a", "b", "c"}
+
+
 class TestNoSessionAcrossStorageCalls:
     """A storage call on object storage is a network round trip, so no connection may wait on it."""
 

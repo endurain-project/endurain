@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
+import core.blob_sweep as core_blob_sweep
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
@@ -378,23 +379,17 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
     while True:
         with core_database.SessionLocal() as db:
             page = activity_file_storage_crud.list_deleting(after_id, batch, db)
-        deleted: list[uuid.UUID] = []
-        for ref in page:
-            try:
-                storage.delete(_AREA, ref.storage_key)
-            except platform_providers.StorageBackendUnavailableError as err:
-                logger.warning(
-                    "Could not delete a retained activity file; it is retried",
-                    exc_info=err,
-                    extra=core_logger.context(file_id=ref.file_id),
-                )
-            else:
-                deleted.append(ref.file_id)
+        # A blob the storage cannot delete keeps its row, so the next run retries it.
+        removed_keys = set(core_blob_sweep.delete_blobs(storage, _AREA, [ref.storage_key for ref in page]))
+        deleted = [ref.file_id for ref in page if ref.storage_key in removed_keys]
         with core_database.SessionLocal() as db:
             activity_file_storage_crud.delete_files(deleted, db, state=_State.DELETING)
             db.commit()
         removed += len(deleted)
         if len(page) < batch:
+            logger.debug(
+                "Deleted the retained activity files marked deleting", extra=core_logger.context(removed=removed)
+            )
             return removed
         after_id = page[-1].file_id
 

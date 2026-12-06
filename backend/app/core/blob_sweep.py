@@ -13,7 +13,7 @@ waits on an object-storage round trip.
 """
 
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from itertools import batched
 from time import time
 
@@ -28,6 +28,41 @@ logger = core_logger.get_logger(__name__)
 #: A blob younger than this is never swept, so a blob written moments before its
 #: row commits is not mistaken for an orphan.
 MIN_AGE_SECONDS = 3600
+
+
+def delete_blobs(storage: platform_providers.StorageProvider, area: str, keys: Sequence[str]) -> list[str]:
+    """Delete each blob, leaving in place one the storage backend cannot delete, and return the keys deleted.
+
+    One warning reports how many could not be deleted, with the first error, so an unavailable storage logs once per
+    call rather than once per blob.
+
+    Args:
+        storage: The blob-storage provider.
+        area: The storage area the keys live in.
+        keys: The keys to delete.
+
+    Returns:
+        The keys deleted, in the order given.
+    """
+    deleted: list[str] = []
+    first_error: platform_providers.StorageBackendUnavailableError | None = None
+    failed = 0
+    for key in keys:
+        try:
+            storage.delete(area, key)
+        except platform_providers.StorageBackendUnavailableError as err:
+            failed += 1
+            first_error = first_error or err
+        else:
+            deleted.append(key)
+    if first_error is not None:
+        logger.warning(
+            "Could not delete blobs; they are left for the next run",
+            exc_info=first_error,
+            extra=core_logger.context(area=area, failed=failed),
+        )
+    return deleted
+
 
 _BATCH_SIZE = 500
 
@@ -140,17 +175,7 @@ def sweep_unreferenced_blobs(
     for batch in batched(old_keys, _BATCH_SIZE, strict=False):
         with core_database.SessionLocal() as db:
             named = referenced_keys(list(batch), db)
-        for key in batch:
-            if key in named:
-                continue
-            try:
-                storage.delete(area, key)
-            except platform_providers.StorageBackendUnavailableError as err:
-                logger.warning(
-                    "Could not delete an unreferenced blob", exc_info=err, extra=core_logger.context(area=area)
-                )
-            else:
-                removed += 1
+        removed += len(delete_blobs(storage, area, [key for key in batch if key not in named]))
     return removed
 
 
@@ -169,12 +194,4 @@ def sweep_aged_blobs(storage: platform_providers.StorageProvider, area: str, old
     """
     cutoff = time() - older_than_seconds
     stale = [key for key, modified in storage.iter_objects(area) if modified < cutoff]
-    removed = 0
-    for key in stale:
-        try:
-            storage.delete(area, key)
-        except platform_providers.StorageBackendUnavailableError as err:
-            logger.warning("Could not delete a stale blob", exc_info=err, extra=core_logger.context(area=area))
-        else:
-            removed += 1
-    return removed
+    return len(delete_blobs(storage, area, stale))
