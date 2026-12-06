@@ -161,6 +161,14 @@ def test_a_jump_right_after_the_first_fix_is_dropped_and_the_first_fix_kept():
     assert samples.lat == (41.0, None, 41.0 + 3 / 111_195)
 
 
+def test_a_glitch_right_after_a_valid_first_fix_is_dropped_and_the_first_fix_kept_when_the_track_agrees_with_it():
+    glitch = 41.0 + 1000 / 111_195
+    track = 41.0 + 3 / 111_195
+    samples = _track("running", 41.0, glitch, track, track, track, track)
+
+    assert samples.lat == (41.0, None, track, track, track, track)
+
+
 def test_two_consecutive_bad_points_are_both_dropped():
     samples = _track("running", 41.0, 41.0 + _METRES_155, 41.0 + 2 * _METRES_155, 41.00003)
 
@@ -234,18 +242,20 @@ def test_a_transfer_during_a_pause_is_kept_as_the_track_after_it():
     assert all(value is not None for value in samples.lat)
 
 
-def test_a_step_is_compared_over_the_real_time_step_so_a_sub_second_step_is_stricter():
-    # 5 metres: 5 m/s over one second is a run, 10 m/s over half a second is a run, 20 m/s over a quarter is not.
-    metres_5 = 5 / 111_195
+def test_a_step_under_a_second_is_judged_over_a_second():
+    # A runner's cap is 12 m/s: 5 m in half a second is kept, and so is the 10 m after it, as a second's worth of
+    # time; the 15 m after that, 17 m/s over a second, is not.
+    metre = 1 / 111_195
     rows = [
         {"time": _at(0), "lat": 41.0, "lon": 10.0},
-        {"time": _at(0.5), "lat": 41.0 + metres_5, "lon": 10.0},
-        {"time": _at(0.75), "lat": 41.0 + 2 * metres_5, "lon": 10.0},
+        {"time": _at(0.5), "lat": 41.0 + 5 * metre, "lon": 10.0},
+        {"time": _at(0.75), "lat": 41.0 + 15 * metre, "lon": 10.0},
+        {"time": _at(1), "lat": 41.0 + 32 * metre, "lon": 10.0},
     ]
 
     samples = _clean(rows)
 
-    assert samples.lat == (41.0, 41.0 + metres_5, None)
+    assert samples.lat == (41.0, 41.0 + 5 * metre, 41.0 + 15 * metre, None)
 
 
 def test_a_gap_in_the_track_is_compared_with_the_last_kept_point_over_the_time_since_it():
@@ -367,3 +377,30 @@ def test_a_dropout_or_corrupt_reading_does_not_hide_the_real_one_it_shares_a_tim
     assert samples.cadence == (80.0, None)
     assert samples.temperature == (20.0, None)
     assert samples.power == (None, 200)
+
+
+def _fast_fixes(count: int, rate_hz: int, jitter: float = 1 / 111_195, glitch_at: int | None = None) -> list[dict]:
+    """Fixes at ``rate_hz`` standing still but for ``jitter`` degrees of latitude every other fix, and a 1 km glitch."""
+    return [
+        {
+            "time": _at(index / rate_hz),
+            "lat": 41.0 + (index % 2) * jitter + (1000 / 111_195 if index == glitch_at else 0),
+            "lon": 10.0,
+        }
+        for index in range(count)
+    ]
+
+
+def test_gps_jitter_between_fixes_less_than_a_second_apart_is_not_a_speed():
+    # 1 m of jitter in 0.05 s is 20 m/s, over a runner's cap, but it is noise, not a step.
+    samples = _clean(_fast_fixes(100, 20))
+
+    assert all(value is not None for value in samples.lat)
+
+
+@pytest.mark.parametrize("rate_hz", [20, 1])
+def test_a_one_sample_glitch_is_dropped_at_any_rate(rate_hz):
+    samples = _clean(_fast_fixes(100, rate_hz, glitch_at=50))
+
+    assert samples.lat[50] is None
+    assert sum(value is None for value in samples.lat) == 1

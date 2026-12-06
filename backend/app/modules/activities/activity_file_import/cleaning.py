@@ -18,9 +18,11 @@ The rules, applied in this order to each session's sample table:
   channels.
 * A negative speed or one above the sport's cap is not recorded speed: the device speed of that row is dropped, and so
   is a position that implies a speed above the cap from the last kept position, which is how a one-sample GPS jump is
-  removed while the track goes on from the point before it. The first position is only provisional: a watch's first
-  fix can be where it last saw the sky, so when the step away from it is too fast but the next position agrees with
-  the one after it, the first fix is the one dropped. A device ``distance`` within range is never changed.
+  removed while the track goes on from the point before it. A step is judged over at least one second, so the wander
+  of a high-rate recording is not a speed. The first position is only provisional: a watch's first fix can be where it
+  last saw the sky, so when the step away from it is too fast but the track that follows (past any glitches) is
+  not, the first fix is kept, and when the track is not reachable from it, the first fix is the one dropped. A device
+  ``distance`` within range is never changed.
 """
 
 import dataclasses
@@ -66,6 +68,11 @@ def is_water_sport(sport: str | None) -> bool:
 
 #: The fewest consecutive agreeing fixes that make a stretch of the track rather than a glitch.
 _MIN_TRACK_FIXES = 3
+
+#: The shortest time in seconds a step between two fixes counts for when its speed is judged. A GPS wanders by a metre
+#: or so, which is no speed over a second but looks like one over the 0.05 s between the fixes of a 20 Hz recording; a
+#: jump of a kilometre is still far above any cap over a second.
+_MIN_STEP_SECONDS = 1.0
 
 
 def _max_speed(sport: str | None) -> float:
@@ -233,7 +240,8 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
 
     def too_fast(first: int, second: int) -> bool:
         """Return whether going from one positioned row to a later one is faster than the sport's cap."""
-        return metres_between(first, second) / (samples.time[second] - samples.time[first]).total_seconds() > cap
+        seconds = max((samples.time[second] - samples.time[first]).total_seconds(), _MIN_STEP_SECONDS)
+        return metres_between(first, second) / seconds > cap
 
     # Consecutive positioned fixes that agree with one another (no step above the cap) form a run. A short run that
     # does not agree with the track around it is a glitch; a long one, or a run the track returns from, is not.
@@ -243,15 +251,17 @@ def clean_session(session: activity_file_import_recording.Session) -> activity_f
             runs[-1].append(row)
         else:
             runs.append([row])
-    # Whether a run of at least the track's fewest fixes comes after each run, in one pass from the end.
-    track_follows = [False] * len(runs)
+    # The first run of at least the track's fewest fixes after each run, in one pass from the end.
+    track_after: list[int | None] = [None] * len(runs)
     for index in range(len(runs) - 2, -1, -1):
-        track_follows[index] = track_follows[index + 1] or len(runs[index + 1]) >= _MIN_TRACK_FIXES
+        track_after[index] = index + 1 if len(runs[index + 1]) >= _MIN_TRACK_FIXES else track_after[index + 1]
     anchor: int | None = None
     for index, run in enumerate(runs):
         if anchor is None:
-            # The first fixes can be where the device last saw the sky; the track that follows agrees with itself.
-            keep = len(run) >= _MIN_TRACK_FIXES or not track_follows[index]
+            # The first fixes can be where the device last saw the sky; the track that follows agrees with itself. A
+            # short first run the track is reachable from, past the glitches between them, is the track's start.
+            track = track_after[index]
+            keep = len(run) >= _MIN_TRACK_FIXES or track is None or not too_fast(run[-1], runs[track][0])
         elif not too_fast(anchor, run[0]):
             keep = True
         else:
