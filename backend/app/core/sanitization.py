@@ -78,24 +78,31 @@ def sanitize_markdown(content: str | None) -> str | None:
     if not isinstance(content, str):
         return None
 
-    cleaned = _clean_markdown(content)
-    if len(cleaned) <= MAX_MARKDOWN_LENGTH:
-        return cleaned
-
     # Cleaning drops markup but escapes text (``&`` becomes ``&amp;``), so the
-    # cleaned length is not the input length: search for the longest input
-    # prefix whose cleaned form fits.
-    fits, too_long = 0, len(content)
+    # cleaned length is not the input length. Double a prefix from the limit
+    # until its cleaned form no longer fits, then binary search below it: only
+    # prefixes up to about twice the kept length are cleaned, however long the
+    # input. The cleaned length does not strictly grow with the prefix (a cut
+    # inside a tag drops it, unclosed tags gain closing tags), so the result
+    # always fits but can be a little shorter than the longest prefix that does.
+    fits, too_long = 0, MAX_MARKDOWN_LENGTH
+    while too_long < len(content) and len(clean_markdown(content[:too_long])) <= MAX_MARKDOWN_LENGTH:
+        fits, too_long = too_long, too_long * 2
+    if too_long >= len(content):
+        cleaned = clean_markdown(content)
+        if len(cleaned) <= MAX_MARKDOWN_LENGTH:
+            return cleaned
+        too_long = len(content)
     while too_long - fits > 1:
         middle = (fits + too_long) // 2
-        if len(_clean_markdown(content[:middle])) <= MAX_MARKDOWN_LENGTH:
+        if len(clean_markdown(content[:middle])) <= MAX_MARKDOWN_LENGTH:
             fits = middle
         else:
             too_long = middle
-    return _clean_markdown(content[:fits])
+    return clean_markdown(content[:fits])
 
 
-def _clean_markdown(content: str) -> str:
+def clean_markdown(content: str) -> str:
     """Return markdown content with only the allowed tags, attributes and URL schemes.
 
     Args:

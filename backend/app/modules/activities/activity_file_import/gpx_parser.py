@@ -270,8 +270,8 @@ def _process_track_metadata(
     """
     state.activity_name = track.name or gpx.name or activity_constants.DEFAULT_ACTIVITY_NAME
     # Sanitized here, as storage would, so a long file description (such as a generated stats table) is cleaned
-    # and cut to the contract's length limit instead of failing the whole import.
-    state.activity_description = core_sanitization.sanitize_markdown(track.description or gpx.description)
+    # and cut to the contract's length limit instead of failing the whole import. One left empty is no description.
+    state.activity_description = core_sanitization.sanitize_markdown(track.description or gpx.description) or None
     state.activity_type = track.type or "Workout"
 
     calories = _extract_track_calories(track)

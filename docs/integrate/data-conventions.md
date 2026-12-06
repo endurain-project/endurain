@@ -46,6 +46,10 @@ Three vocabularies name activities, and they do not all mean the same thing:
 
 So `run`, `bike`, `swim` and `walk` mean a group of types in the stats and in the goals, while the activity type `run` is only plain running.
 
+## Activity text
+
+An activity's `description` and `private_notes` are stored sanitized: HTML outside a small set of formatting tags is removed and text is escaped, so `&` is stored as `&amp;`. Each holds at most 2500 characters after sanitizing. A `PATCH /activities/{activity_id}` whose `description` or `private_notes` is longer than that once sanitized is refused with `422`, even when the text sent is within 2500 characters.
+
 ## Units and money
 
 - **A measurement states its unit** in the field description of the OpenAPI document: meters for distance and elevation, seconds for time, meters per second for speed, seconds per meter for pace, watts for power, beats per minute for heart rate. Where the name can carry the unit it does (`weight_kg`, `amount_ml`, `total_sleep_seconds`, `body_fat_percent`).

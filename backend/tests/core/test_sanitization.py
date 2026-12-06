@@ -138,6 +138,20 @@ class TestSanitizeMarkdown:
         assert result.count("Distance") == 60
         assert result.endswith("</table>")
 
+    def test_sanitize_markdown_cleans_only_a_bounded_prefix_of_long_content(self, monkeypatch):
+        """Test that long content is not cleaned in full, only prefixes near the kept length."""
+        cleaned_lengths = []
+        clean = sanitization.nh3.clean
+
+        def recording_clean(content, **kwargs):
+            cleaned_lengths.append(len(content))
+            return clean(content, **kwargs)
+
+        monkeypatch.setattr(sanitization.nh3, "clean", recording_clean)
+        result = sanitization.sanitize_markdown("a" * 1_000_000)
+        assert result == "a" * sanitization.MAX_MARKDOWN_LENGTH
+        assert max(cleaned_lengths) <= 2 * sanitization.MAX_MARKDOWN_LENGTH
+
     def test_sanitize_markdown_empty_string(self):
         """Test that empty string is handled correctly."""
         result = sanitization.sanitize_markdown("")

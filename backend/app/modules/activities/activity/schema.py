@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -24,6 +25,7 @@ from pydantic import (
 import core.job_status as core_job_status
 import core.pagination as core_pagination
 import core.partial_update as core_partial_update
+import core.sanitization as core_sanitization
 import core.timezone as core_timezone
 import core.types as core_types
 import modules.activities.activity.constants as activity_constants
@@ -40,7 +42,33 @@ StoredMediaType = Annotated[activity_constants.MediaType, BeforeValidator(activi
 StoredActivityVisibility = Annotated[
     activity_constants.ActivityVisibility, BeforeValidator(activity_constants.ActivityVisibility.accept_stored)
 ]
-LongText = Annotated[StrictStr, Field(max_length=2500)]
+
+
+def _fits_once_sanitized(text: str) -> str:
+    """Refuse text whose sanitized form is longer than storage keeps.
+
+    Sanitizing escapes text (``&`` becomes ``&amp;``), so text within the length limit can outgrow it; storing it
+    would cut the end off without telling the client.
+
+    Args:
+        text: The client-sent text.
+
+    Returns:
+        The text, unchanged.
+
+    Raises:
+        ValueError: The sanitized text is longer than :data:`core.sanitization.MAX_MARKDOWN_LENGTH`.
+    """
+    if len(core_sanitization.clean_markdown(text)) > core_sanitization.MAX_MARKDOWN_LENGTH:
+        raise ValueError(
+            f"Text must be at most {core_sanitization.MAX_MARKDOWN_LENGTH} characters once HTML special characters "
+            "are escaped"
+        )
+    return text
+
+
+#: A client-sent description or note: at most 2500 characters, also once sanitized for storage.
+LongText = Annotated[StrictStr, Field(max_length=2500), AfterValidator(_fits_once_sanitized)]
 ActivityName = core_types.DisplayName
 
 
