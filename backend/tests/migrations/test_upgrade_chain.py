@@ -11,8 +11,9 @@ from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
 _HEAD_REVISION = "c3d8f1a6b2e9"
-#: The v0.22 data migrations an upgrade registers as pending: the reprocess and the merge after it.
-_V0_22_DATA_MIGRATIONS = {15: False, 16: False}
+#: The v0.22 data migrations an upgrade registers as pending: the reprocess, the merge after it, and the startup one
+#: that makes private the activities that lost a shared Strava id.
+_V0_22_DATA_MIGRATIONS = {15: False, 16: False, 17: False}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 

@@ -1162,6 +1162,34 @@ def edit_activity(
     return _with_thumbnail_urls([updated])[0]
 
 
+def make_private(activity_id: uuid.UUID, db: Session, *, source: str) -> bool:
+    """Stage making an activity private, for a data migration that finds it should be its owner's alone.
+
+    Its ``version`` moves, the change of who can see it gets an audit row and it publishes ``activity.updated``. The
+    caller commits.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+        source: Origin label of the operation, for event-log correlation.
+
+    Returns:
+        True when the activity was made private; False when it is gone or already private.
+    """
+    private = activity_constants.ActivityVisibility.PRIVATE
+    before = activity_crud.get_activity_by_id(activity_id, db)
+    if before is None or before.user_id is None or before.visibility == private:
+        return False
+    after = activity_crud.edit_activity(
+        before.user_id, activity_id, activity_schema.ActivityEdit(visibility=private), db, if_match="*"
+    )
+    activity_privacy_service.stage_visibility_update(activity_id, before.user_id, before, after, ["visibility"], db)
+    activity_event_publishers.publish_activity_updated(
+        activity_id, before.user_id, db, changed_fields=["visibility"], source=source
+    )
+    return True
+
+
 def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
     """Delete one of the user's activities and publish ``activity.deleted``.
 

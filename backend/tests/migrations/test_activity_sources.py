@@ -226,31 +226,30 @@ class TestTheConversion:
         assert not {newer, negative, fraction, text, none} & set(sources)
         assert sources[known] == [("strava", "9", None, None, 0, "strava_sync")], "the key's source keeps its channel"
 
-    def test_a_copy_that_loses_a_shared_strava_id_becomes_private(self, upgrade_db):
+    def test_a_copy_that_loses_a_shared_strava_id_is_recorded_for_the_startup_migration_to_make_private(
+        self, upgrade_db
+    ):
         """One activity holds the id; a copy with no other origin was Strava data, which only its owner saw.
 
-        The copy that changes takes a new version and update time, so a client's cached copy and its ``ETag`` go stale.
+        The revision changes no visibility: it records the copy and registers the data migration that makes it private
+        through the activity service, with the audit row a revision cannot write.
         """
         alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
         user_id = _insert_user(upgrade_db)
-        kept = _insert_activity(upgrade_db, user_id, strava_id=42, age_days=2)
+        _insert_activity(upgrade_db, user_id, strava_id=42, age_days=2)
         copy = _insert_activity(upgrade_db, user_id, strava_id=42)
-        export = _insert_activity(upgrade_db, user_id, strava_id=42, import_info={"imported": True})
-        recorded = _insert_activity(upgrade_db, user_id, strava_id=42, dedup_key=f"file:{_SHA}")
-        with upgrade_db.begin() as connection:
-            connection.execute(sa.text("UPDATE activities SET updated_at = :then"), {"then": _START})
+        _insert_activity(upgrade_db, user_id, strava_id=42, import_info={"imported": True})
+        _insert_activity(upgrade_db, user_id, strava_id=42, dedup_key=f"file:{_SHA}")
 
         alembic_chain.upgrade(upgrade_db, _REVISION)
 
         with upgrade_db.connect() as connection:
-            rows = connection.execute(sa.text("SELECT id, visibility, version, updated_at FROM activities")).all()
-        assert {row.id: row.visibility for row in rows} == {kept: 0, copy: 2, export: 0, recorded: 0}
-        assert {row.id: (row.version, row.updated_at > _START) for row in rows} == {
-            kept: (1, False),
-            copy: (2, True),
-            export: (1, False),
-            recorded: (1, False),
-        }
+            visibilities = set(connection.scalars(sa.text("SELECT DISTINCT visibility FROM activities")))
+            recorded = list(connection.scalars(sa.text("SELECT activity_id FROM migration_lost_strava_copies")))
+            pending = connection.execute(sa.text("SELECT name, executed FROM migrations WHERE id = 17")).one()
+        assert visibilities == {0}
+        assert recorded == [copy]
+        assert (pending.name, pending.executed) == ("v0.22.0", False)
 
     def test_a_multisport_parent_and_its_legs_keep_the_identity_their_keys_named(self, upgrade_db):
         alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
@@ -421,7 +420,10 @@ class TestTheDowngrade:
 
         alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
 
-        assert "activity_sources" not in set(sa.inspect(upgrade_db).get_table_names())
+        tables = set(sa.inspect(upgrade_db).get_table_names())
+        assert not {"activity_sources", "migration_lost_strava_copies"} & tables
+        with upgrade_db.connect() as connection:
+            assert connection.scalar(sa.text("SELECT count(*) FROM migrations WHERE id = 17")) == 0
         assert _dedup_key(upgrade_db, strava) == "strava:9000000001"
         assert _dedup_key(upgrade_db, file_salted) == f"file:{_SHA}:{_EPOCH}"
         assert _dedup_key(upgrade_db, garmin_bare) == "garmin:77"

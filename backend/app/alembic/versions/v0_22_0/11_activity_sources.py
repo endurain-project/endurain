@@ -28,8 +28,16 @@ A file from a Strava export kept the Strava activity id only in ``import_info``;
 activity beside its file source (precedence 0, channel ``bulk_import``, the activity's creation as its arrival). When
 activities share an id the oldest keeps it.
 
+An activity with a Strava id and still no source shares the id with the activity that took it. Its data came from
+Strava, which only its owner sees, and without the source that says so it would follow its own visibility; the
+revision records it in ``migration_lost_strava_copies`` and registers the data migration (id 17) that makes it private
+at the next start, before the API serves, through the activity service, so its ``version`` moves, it publishes
+``activity.updated`` and the change of who can see it gets an audit row, which a revision cannot write. A Strava export
+import's is the user's own file and is not recorded.
+
 Rows already hidden as start-time duplicates are converted like any other. The downgrade rebuilds ``dedup_key`` from
-the oldest source of every activity that has none, so an older release identifies them again, and drops the table.
+the oldest source of every activity that has none, so an older release identifies them again, drops the table, and
+drops ``migration_lost_strava_copies`` and the data migration row; an activity already made private stays private.
 
 Revision ID: 9e3b7a2c5d18
 Revises: 7d4a9c1e6b52
@@ -112,17 +120,20 @@ ON CONFLICT DO NOTHING
 """
 
 
-#: An activity with a Strava id and still no source shares the id with the activity that took it. Its data came from
-#: Strava, which only its owner sees; without the source that says so, it is made private. A Strava export import's is
-#: the user's own file. Bumping ``version`` and ``updated_at`` makes a client's ``ETag`` and synced copy stale.
-_PRIVATE_LOST_STRAVA_COPIES = """
-UPDATE activities a
-   SET visibility = 2, version = version + 1, updated_at = now()
+#: An activity with a Strava id and still no source shares the id with the activity that took it; one not imported
+#: from a Strava export, whose file is the user's own, is recorded for the data migration that makes it private.
+_RECORD_LOST_STRAVA_COPIES = """
+INSERT INTO migration_lost_strava_copies (activity_id)
+SELECT a.id
+  FROM activities a
  WHERE a.strava_activity_id IS NOT NULL
    AND a.garminconnect_activity_id IS NULL
    AND coalesce(a.import_info->>'imported', '') <> 'true'
    AND NOT EXISTS (SELECT 1 FROM activity_sources s WHERE s.activity_id = a.id)
 """
+
+#: The ``migrations`` row of the data migration that makes the recorded copies private.
+_LOST_STRAVA_COPIES_MIGRATION_ID = 17
 
 
 def upgrade() -> None:
@@ -212,11 +223,30 @@ def upgrade() -> None:
     for kind, precedence in (("strava", 0), ("garmin", 2)):
         op.execute(sa.text(_FROM_PROVIDER_COLUMN).bindparams(kind=kind, precedence=precedence))
     op.execute(sa.text(_FROM_IMPORT_INFO))
-    op.execute(sa.text(_PRIVATE_LOST_STRAVA_COPIES))
+    op.create_table(
+        "migration_lost_strava_copies",
+        sa.Column(
+            "activity_id",
+            sa.Uuid(),
+            sa.ForeignKey("activities.id", ondelete="CASCADE"),
+            nullable=False,
+            comment="Activity that lost its shared Strava id, to be made private",
+        ),
+        sa.PrimaryKeyConstraint("activity_id"),
+    )
+    op.execute(sa.text(_RECORD_LOST_STRAVA_COPIES))
+    op.execute(
+        sa.text(
+            "INSERT INTO migrations (id, name, description, executed) VALUES "
+            "(:id, 'v0.22.0', 'Make private the activities that lost a shared Strava id', false)"
+        ).bindparams(id=_LOST_STRAVA_COPIES_MIGRATION_ID)
+    )
 
 
 def downgrade() -> None:
-    """Rebuild ``dedup_key`` for the activities that have none, then drop ``activity_sources``."""
+    """Rebuild ``dedup_key`` for the activities that have none, then drop ``activity_sources`` and the lost copies."""
+    op.execute(sa.text("DELETE FROM migrations WHERE id = :id").bindparams(id=_LOST_STRAVA_COPIES_MIGRATION_ID))
+    op.drop_table("migration_lost_strava_copies")
     op.execute(
         sa.text(
             """

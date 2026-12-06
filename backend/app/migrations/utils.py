@@ -7,11 +7,14 @@ from sqlalchemy.orm import Session
 
 import core.logger as core_logger
 import migrations.crud as migrations_crud
+import migrations.lost_strava_copies as migrations_lost_strava_copies
 
 logger = core_logger.get_logger(__name__)
 
 # Migration handlers keyed by migration ID. A migration ID with no handler is skipped here; a job of its own runs it.
-_SYNC_MIGRATIONS: dict[int, Callable[[Session], None]] = {}
+_SYNC_MIGRATIONS: dict[int, Callable[[Session], None]] = {
+    migrations_lost_strava_copies.MIGRATION_ID: migrations_lost_strava_copies.make_lost_strava_copies_private,
+}
 
 
 async def check_migrations_not_executed(

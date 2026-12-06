@@ -28,5 +28,6 @@ def test_only_the_migrations_not_yet_executed_are_pending(db):
     make_migration(db, 1, executed=True)
     pending = make_migration(db, 2)
 
-    # The v0.22 reprocess (id 15) and merge (id 16) are pending in a freshly migrated database.
-    assert {row.id for row in migrations_crud.get_migrations_not_executed(db)} == {15, 16, pending.id}
+    # The v0.22 reprocess (id 15), merge (id 16) and lost Strava copies (id 17) are pending in a freshly migrated
+    # database.
+    assert {row.id for row in migrations_crud.get_migrations_not_executed(db)} == {15, 16, 17, pending.id}
