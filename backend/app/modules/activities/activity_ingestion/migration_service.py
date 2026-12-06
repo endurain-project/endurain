@@ -17,9 +17,6 @@ import modules.activities.computation as activities_computation
 ReprocessOutcome = activity_ingestion_reprocess_service.ReprocessOutcome
 MergeCounts = activity_ingestion_merge_service.MergeCounts
 
-#: The analysis version activities are reprocessed up to.
-ANALYSIS_VERSION = activities_computation.ANALYSIS_VERSION
-
 
 def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> ReprocessOutcome:
     """Recompute one activity from its retained file and write it over the stored values.

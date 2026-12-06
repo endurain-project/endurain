@@ -42,6 +42,7 @@ import migrations.events as migrations_events
 import migrations.outages as migrations_outages
 import migrations.walk as migrations_walk
 import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
+import modules.activities.computation as activities_computation
 
 logger = core_logger.get_logger(__name__)
 
@@ -352,7 +353,7 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
 
 
 def _request_id(now: datetime) -> str:
-    return f"activity-reprocess-v{activity_ingestion_migration.ANALYSIS_VERSION}-{now:%Y%m%d%H}"
+    return f"activity-reprocess-v{activities_computation.ANALYSIS_VERSION}-{now:%Y%m%d%H}"
 
 
 WALK = migrations_walk.Walk(
