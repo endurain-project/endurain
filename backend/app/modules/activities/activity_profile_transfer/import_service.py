@@ -500,7 +500,9 @@ def _attach_activity_file(
 
     Runs once the restored rows are committed. Identical archived files share one row. An activity that has no source
     yet takes the file's as its own. A file that turns out to have
-    no activity to attach to is removed again when this call created its row.
+    no activity to attach to is removed again when this call created its row. A staged row released before the attach
+    (shared with an activity deleted meanwhile, or expired by retention) is staged again once: nothing retries the
+    files of an import whose rows are committed.
 
     Args:
         ctx: The import context.
@@ -519,10 +521,37 @@ def _attach_activity_file(
         )
         return
     staged = activity_file_storage_integration.stage_file(ctx.user_id, sha256, extension, file_bytes, ctx.storage)
+    try:
+        attached = _attach_staged_file(activity_id, extension, sha256, staged.ref.file_id)
+    except core_exceptions.StagedFileReleasedError:
+        # The released row is ``deleting``, so the new stage takes another live row or makes one.
+        staged = activity_file_storage_integration.stage_file(ctx.user_id, sha256, extension, file_bytes, ctx.storage)
+        attached = _attach_staged_file(activity_id, extension, sha256, staged.ref.file_id)
+    if attached:
+        ctx.counts["activity_files"] += 1
+    elif staged.created:
+        activity_file_storage_integration.release_unattached(staged.ref.file_id, ctx.storage)
+
+
+def _attach_staged_file(activity_id: uuid.UUID, extension: str, sha256: str, file_id: uuid.UUID) -> bool:
+    """Attach a staged file row to a restored activity and commit.
+
+    Args:
+        activity_id: The restored activity.
+        extension: The file's extension.
+        sha256: The file's hash.
+        file_id: The staged file row.
+
+    Returns:
+        True when the activity references the row; False when it is gone or already has a file.
+
+    Raises:
+        StagedFileReleasedError: When the row was released before the attach; nothing was committed.
+    """
     with core_database.SessionLocal() as db:
-        attached = activity_integration.set_file_id(activity_id, staged.ref.file_id, db)
+        attached = activity_integration.set_file_id(activity_id, file_id, db)
         if attached:
-            activity_file_storage_integration.mark_attached(staged.ref.file_id, db)
+            activity_file_storage_integration.mark_attached(file_id, db)
             # An archive written before sources existed carries none, so the file identifies the activity; one that
             # has a source keeps it.
             activity_integration.add_restored_file_source(activity_id, extension, sha256, db)
@@ -531,12 +560,9 @@ def _attach_activity_file(
         db.commit()
     logger.debug(
         "Retained the source file of a restored activity",
-        extra=core_logger.context(activity_id=activity_id, file_id=staged.ref.file_id, attached=attached),
+        extra=core_logger.context(activity_id=activity_id, file_id=file_id, attached=attached),
     )
-    if attached:
-        ctx.counts["activity_files"] += 1
-    elif staged.created:
-        activity_file_storage_integration.release_unattached(staged.ref.file_id, ctx.storage)
+    return attached
 
 
 def _restore_activity_media(

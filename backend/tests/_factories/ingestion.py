@@ -18,6 +18,7 @@ from pathlib import Path
 
 import jasil.jobs.models as jobs_models
 import jasil.providers as platform_providers
+import pytest
 from jasil.events import Event
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -25,6 +26,7 @@ from sqlalchemy.orm import Session, sessionmaker
 import core.database as core_database
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.crud as file_storage_crud
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_file_storage.models as file_storage_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
@@ -666,6 +668,28 @@ def retain_file(
         file_storage_integration.mark_attached(staged.ref.file_id, db)
         db.commit()
     return staged.ref.file_id
+
+
+def release_staged_row_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the next attach find its staged file row being deleted, then let every later attach run as it is.
+
+    It is what happens when the activity that shared the row is deleted, or retention expires the row, between the
+    stage and the attach.
+
+    Args:
+        monkeypatch: The test's monkeypatch fixture.
+    """
+    original = file_storage_crud.mark_attached
+    released = False
+
+    def mark_attached(file_id: uuid.UUID, db: Session) -> bool:
+        nonlocal released
+        if not released:
+            released = True
+            db.execute(text("UPDATE activity_files SET state = 'deleting' WHERE id = :id"), {"id": file_id})
+        return original(file_id, db)
+
+    monkeypatch.setattr(file_storage_crud, "mark_attached", mark_attached)
 
 
 def store_legacy_file(

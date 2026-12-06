@@ -841,7 +841,9 @@ def _import_member(
 
     One bad file must not stop the rest, so any failure of the file itself is logged and its bytes are
     kept. A database or storage outage is not the file's fault and would fail every following file
-    too, so it is raised for the batch's caller to retry from its cursor.
+    too, so it is raised for the batch's caller to retry from its cursor. A staged file row released
+    before the file's activity referenced it is not the file's fault either: on a worker that retries it
+    is raised the same way, and the retry stages the file again; without one it fails the file.
 
     Args:
         archive: The open archive.
@@ -858,6 +860,8 @@ def _import_member(
         OperationalError: When the database is unreachable.
         InterfaceError: When the database connection is unusable.
         StorageBackendUnavailableError: When the storage backend is unreachable.
+        StagedFileReleasedError: When the file's staged row was released before the attach, on a worker that
+            retries.
     """
     base_name = os.path.basename(member.name)
     with tempfile.TemporaryDirectory(prefix="bulk-member-") as member_dir:
@@ -874,6 +878,11 @@ def _import_member(
         except _OUTAGE_ERRORS:
             raise
         except Exception as err:
+            if (
+                isinstance(err, core_exceptions.StagedFileReleasedError)
+                and activity_ingestion_dispatch_service.worker_retries()
+            ):
+                raise
             _log_bulk_failure(
                 "Bulk import: a file could not be imported", err, user_id=user_id, job_id=job_id, file=base_name
             )

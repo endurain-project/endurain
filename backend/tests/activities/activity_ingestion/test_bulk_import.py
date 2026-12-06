@@ -42,6 +42,7 @@ from tests._factories.ingestion import (
     fit_file,
     queued_events,
     read_job,
+    release_staged_row_once,
     stage_blob,
     stage_job,
     staged_keys,
@@ -185,6 +186,17 @@ class TestAnImportedArchive:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.error_code) == ("failed", "processing_failed")
         assert activities_of(committed_sessions, me.user.id) == []
+
+    def test_a_file_whose_staged_row_is_released_is_counted_failed_since_nothing_retries(
+        self, me, pool, committed_sessions, monkeypatch
+    ):
+        release_staged_row_once(monkeypatch)
+
+        response = _import(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_done, row.files_failed) == ("completed", 1, 1)
 
 
 class TestARefusedArchive:
@@ -494,6 +506,21 @@ class TestInBatches:
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.files_done, row.files_failed) == ("completed", 3, 0)
         assert len(activities_of(committed_sessions, me.user.id)) == 3
+
+    def test_a_file_whose_staged_row_is_released_is_left_for_the_retry_which_imports_it(
+        self, me, committed_sessions, storage, monkeypatch
+    ):
+        job_id = self._accept(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        release_staged_row_once(monkeypatch)
+
+        with pytest.raises(core_exceptions.StagedFileReleasedError):
+            bulk.run_bulk_import_job(job_id, storage)
+
+        assert read_job(committed_sessions, job_id).status == "pending", "released for the retry to claim"
+        assert bulk.run_bulk_import_job(job_id, storage) is False
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_done, row.files_failed) == ("completed", 2, 0)
+        assert len(activities_of(committed_sessions, me.user.id)) == 2
 
     def test_a_failed_file_that_cannot_be_kept_does_not_stop_the_batch(self, me, committed_sessions, storage, caplog):
         job_id = self._accept(me, {"a.gpx": EMPTY_GPX, "b.gpx": _ride(2)})

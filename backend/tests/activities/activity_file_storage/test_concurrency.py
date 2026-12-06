@@ -62,7 +62,7 @@ def test_an_upload_meeting_a_file_the_cleanup_removed_is_refused_and_stages_a_ne
     file_storage_service.release_unreferenced(file_id, storage)
 
     assert storage.get(_AREA, f"files/{file_id}.fit") is None
-    with committed_sessions() as db, pytest.raises(core_exceptions.ProcessingError):
+    with committed_sessions() as db, pytest.raises(core_exceptions.StagedFileReleasedError):
         file_storage.mark_attached(file_id, db)
     staged = file_storage.stage_file(user.id, hashlib.sha256(b"shared").hexdigest(), ".fit", b"shared", storage)
     assert staged.created is True

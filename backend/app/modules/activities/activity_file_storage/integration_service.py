@@ -97,7 +97,7 @@ def mark_attached(file_id: uuid.UUID, db: Session) -> None:
         db: Database session.
 
     Raises:
-        ProcessingError: When the row is gone or being deleted, so the caller's job runs again and stages a new row.
+        StagedFileReleasedError: When the row is gone or being deleted, so the caller runs again and stages a new row.
     """
     activity_file_storage_service.mark_attached(file_id, db)
 

@@ -607,6 +607,14 @@ class ServiceUnavailableError(DomainError):
     default_detail = "Service Unavailable"
 
 
+class StagedFileReleasedError(ServiceUnavailableError):
+    """A file row staged for an activity was released before the activity referenced it.
+
+    The row was shared with an activity deleted meanwhile, or retention expired it, between the stage and the attach.
+    Staging the file again makes a new row, so the caller runs again rather than failing the file.
+    """
+
+
 class UpstreamError(DomainError):
     """An external system the server called (mail relay, provider) failed."""
 

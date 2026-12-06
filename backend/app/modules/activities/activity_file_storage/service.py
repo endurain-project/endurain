@@ -179,11 +179,11 @@ def mark_attached(file_id: uuid.UUID, db: Session) -> None:
         db: Database session, in the transaction that stores the activity.
 
     Raises:
-        ProcessingError: When the row is gone or being deleted, so the caller's job runs again and stages a new row.
+        StagedFileReleasedError: When the row is gone or being deleted, so the caller runs again and stages a new row.
     """
     if not activity_file_storage_crud.mark_attached(file_id, db):
         logger.debug("The activity source file row is no longer live", extra=core_logger.context(file_id=file_id))
-        raise core_exceptions.ProcessingError()
+        raise core_exceptions.StagedFileReleasedError("The activity source file was released before it was attached")
 
 
 def release_unattached(file_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:

@@ -21,7 +21,15 @@ import modules.activities.activity_ingestion.integration_service as ingestion_in
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
 from tests._factories.garmin import EMPTY_GPX, activity_gpx, zip_of
-from tests._factories.ingestion import activities_of, file_rows, fit_file, long_gpx, read_job, retained_file
+from tests._factories.ingestion import (
+    activities_of,
+    file_rows,
+    fit_file,
+    long_gpx,
+    read_job,
+    release_staged_row_once,
+    retained_file,
+)
 
 _API = core_config.ROOT_PATH
 
@@ -357,6 +365,19 @@ class TestAProviderFile:
             ingestion_integration.ingest_activity_file(
                 me.user.id, str(good), db, source=ingestion_integration.UploadSource()
             )
+
+    def test_a_staged_row_released_before_the_attach_is_raised_so_the_window_retries(
+        self, me, committed_sessions, tmp_path, monkeypatch
+    ):
+        good = tmp_path / "good.gpx"
+        good.write_bytes(activity_gpx())
+        release_staged_row_once(monkeypatch)
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.StagedFileReleasedError):
+            ingestion_integration.ingest_activity_file(
+                me.user.id, str(good), db, source=ingestion_integration.UploadSource()
+            )
+        assert activities_of(committed_sessions, me.user.id) == []
 
     def test_a_file_with_an_unsupported_extension_is_refused_and_the_session_stays_usable(
         self, me, committed_sessions, tmp_path

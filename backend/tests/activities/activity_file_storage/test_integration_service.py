@@ -119,12 +119,15 @@ class TestMarkAttached:
             db.execute(text("UPDATE activity_files SET state = 'deleting'"))
             db.commit()
 
-        with committed_sessions() as db, pytest.raises(core_exceptions.ProcessingError):
+        with committed_sessions() as db, pytest.raises(core_exceptions.StagedFileReleasedError):
             file_storage.mark_attached(staged.ref.file_id, db)
 
     def test_refuses_a_row_that_is_gone(self, committed_sessions):
-        with committed_sessions() as db, pytest.raises(core_exceptions.ProcessingError):
+        with committed_sessions() as db, pytest.raises(core_exceptions.StagedFileReleasedError):
             file_storage.mark_attached(uuid.uuid4(), db)
+
+    def test_the_refusal_is_transient_so_every_retrying_caller_runs_again(self):
+        assert issubclass(core_exceptions.StagedFileReleasedError, core_exceptions.ServiceUnavailableError)
 
 
 class TestReadFile:

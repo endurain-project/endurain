@@ -23,7 +23,7 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
 from tests._factories.gears import make_gear
-from tests._factories.ingestion import retain_file, retained_file
+from tests._factories.ingestion import release_staged_row_once, retain_file, retained_file
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
@@ -214,6 +214,21 @@ class TestRestoreProfile:
         assert len(rows) == 1
         assert rows[0].state == "attached"
         assert {activity_integration.get_file_ids([a.id], db)[a.id] for a in restored} == {rows[0].id}
+
+    def test_a_file_whose_staged_row_is_released_before_the_attach_is_staged_again_and_attached(
+        self, db: Session, storage, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _, entries = _seed_source(db, storage)
+        target = make_user(db)
+        release_staged_row_once(monkeypatch)
+
+        restored = support.import_activities(db, target.id, storage, entries)
+
+        for activity in _restored(db, target.id):
+            assert retained_file(activity.id, storage) == (".gpx", support.GPX)
+        rows = db.scalars(select(file_models.ActivityFile).where(file_models.ActivityFile.user_id == target.id)).all()
+        assert [row.state for row in rows] == ["attached"]
+        assert restored.counts["activity_files"] == 2
 
     def test_the_files_wait_for_the_deferred_work(self, db: Session, storage) -> None:
         _, entries = _seed_source(db, storage)
