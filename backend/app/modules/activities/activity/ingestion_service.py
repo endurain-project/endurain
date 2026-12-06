@@ -40,7 +40,7 @@ def _channel(source: activity_contracts.ImportSource | None) -> str | None:
     Returns:
         The channel the provenance names, or ``None`` for a file read again and for a recording with no provenance.
     """
-    return source.kind if source is not None and source.kind in activity_constants.SOURCE_CHANNELS else None
+    return source.channel if source is not None and source.channel in activity_constants.SOURCE_CHANNELS else None
 
 
 def _identity(
@@ -198,14 +198,10 @@ def _stage_activity(
         )
         raise core_exceptions.ProcessingError("Error creating activity")
 
-    source_kind = source.kind if source is not None else "unknown"
+    channel = source.channel if source is not None else "unknown"
     logger.debug(
         "Created activity from parsed file",
-        extra=core_logger.context(
-            activity_id=created_activity.id,
-            user_id=created_activity.user_id,
-            source_kind=source_kind,
-        ),
+        extra=core_logger.context(activity_id=created_activity.id, user_id=created_activity.user_id, channel=channel),
     )
 
     # Contributors only stage, so the parent and children land in one
@@ -232,7 +228,7 @@ def _stage_activity(
         created_activity.id,
         created_activity.user_id,
         db=db,
-        source=f"ingest:{source_kind}",
+        source=f"ingest:{channel}",
         parent_activity_id=created_activity.parent_activity_id,
     )
     return created_activity
@@ -867,7 +863,7 @@ def _regroup_in_place(
             user_id,
             db,
             changed_fields=["parent_activity_id", *changed],
-            source=f"ingest:{parent.source.kind if parent.source is not None else 'unknown'}",
+            source=f"ingest:{parent.source.channel if parent.source is not None else 'unknown'}",
         )
         adopted[after.id] = after
     file_ids = activity_crud.get_file_ids(list(adopted), db)

@@ -369,7 +369,7 @@ def store_activities_from_file(
     # provider id instead, so skip the hash there.
     file_sha256 = core_file_uploads.sha256_file(file_path)
     import_source = activity_contracts.ImportSource(
-        kind=source.kind,
+        channel=source.channel,
         content_hash=None if garmin_source else file_sha256,
         precedence=activity_constants.file_source_precedence(file_extension),
         linked_sources=_linked_sources(activity_metadata),

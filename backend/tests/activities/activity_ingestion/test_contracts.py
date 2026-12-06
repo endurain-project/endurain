@@ -33,10 +33,10 @@ _GEAR_ID = uuid.uuid4()
 
 
 class TestSourceKinds:
-    def test_each_source_names_its_provenance(self):
-        assert sources.UploadSource().kind == "upload"
-        assert sources.GarminSource(activity_id=1).kind == "garmin_sync"
-        assert sources.BulkImportSource().kind == "bulk_import"
+    def test_each_source_names_its_channel(self):
+        assert sources.UploadSource().channel == "upload"
+        assert sources.GarminSource(activity_id=1).channel == "garmin_sync"
+        assert sources.BulkImportSource().channel == "bulk_import"
 
 
 class TestGarminSource:

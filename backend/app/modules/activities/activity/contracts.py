@@ -212,8 +212,8 @@ class ImportSource:
     """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
     Attributes:
-        kind: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, or ``"reprocess"`` for a file read
-            again. It is the channel the stored source records, and is logged.
+        channel: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records,
+            or ``"reprocess"`` for a file read again, which records none. It is logged either way.
         content_hash: SHA-256 of the parsed file's contents, set by the file ingestion path for sources that carry no
             provider id (upload, bulk import). The ingestion service turns it into the activity's file source, so
             importing the same file again is a no-op. ``None`` for provider syncs, which are identified by their id.
@@ -225,7 +225,7 @@ class ImportSource:
             recording ends in, whatever the outcome; one the user already holds is left as it is.
     """
 
-    kind: str
+    channel: str
     content_hash: str | None = None
     precedence: int = activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
     retained_file_id: uuid.UUID | None = None

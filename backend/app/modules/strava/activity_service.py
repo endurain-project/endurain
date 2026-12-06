@@ -653,7 +653,7 @@ def save_activity_streams_laps(
         activity=activity,
         components={"samples": _parsed_samples(stream_data), "laps": laps},
         source=activity_contracts.ImportSource(
-            kind=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+            channel=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
             precedence=activity_constants.SOURCE_PRECEDENCE_API,
         ),
     )

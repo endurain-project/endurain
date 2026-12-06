@@ -46,7 +46,7 @@ def _recording(user_id, *, start=DEFAULT_START, minutes=60, sport=_Type.RUN, sou
 
 
 def _file(content_hash: str, precedence: int = 2) -> activity_contracts.ImportSource:
-    return activity_contracts.ImportSource(kind="upload", content_hash=content_hash, precedence=precedence)
+    return activity_contracts.ImportSource(channel="upload", content_hash=content_hash, precedence=precedence)
 
 
 def _stored_with_file(db, owner, content_hash="a" * 64, precedence=2, **fields):

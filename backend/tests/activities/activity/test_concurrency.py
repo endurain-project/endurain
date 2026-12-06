@@ -234,7 +234,7 @@ class TestStravaId:
 
         def parsed(user_id):
             return make_parsed_activity(
-                user_id, source=activity_contracts.ImportSource(kind="strava_sync"), strava_activity_id=9_000_000_001
+                user_id, source=activity_contracts.ImportSource(channel="strava_sync"), strava_activity_id=9_000_000_001
             )
 
         with committed_sessions() as db:
@@ -258,7 +258,7 @@ class TestStravaId:
 def _parsed(user_id: uuid.UUID, file_hash: str) -> activity_contracts.ParsedActivity:
     return make_parsed_activity(
         user_id,
-        source=activity_contracts.ImportSource(kind="upload", content_hash=file_hash),
+        source=activity_contracts.ImportSource(channel="upload", content_hash=file_hash),
         start=datetime(2026, 7, 28, 9, 0, tzinfo=UTC),
     )
 

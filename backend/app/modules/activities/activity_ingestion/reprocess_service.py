@@ -377,7 +377,7 @@ def _regroup(
         return None
     work = activity_ingestion_recompute_service.plan(list(zip(siblings, parsed_file.activities, strict=True)))
     source = activity_contracts.ImportSource(
-        kind="reprocess", content_hash=content_hash, precedence=activity_constants.file_source_precedence(extension)
+        channel="reprocess", content_hash=content_hash, precedence=activity_constants.file_source_precedence(extension)
     )
     parent_id = uuid.uuid4()
     staged_file = activity_file_storage_integration.stage_file(target.user_id, content_hash, extension, data, storage)

@@ -25,7 +25,7 @@ _LAP = {"start_time": DEFAULT_START, "total_distance": 1000.0}
 
 def _group(user_id, *, hash_="abc", parent_fields=None, leg_fields=None):
     """The parsed parent and legs of a file of three 20-minute legs, as the pipeline hands them over."""
-    source = activity_contracts.ImportSource(kind="upload", content_hash=hash_)
+    source = activity_contracts.ImportSource(channel="upload", content_hash=hash_)
     legs = [
         make_parsed_activity(
             user_id,

@@ -48,7 +48,7 @@ def other(db):
 
 def _upload(user_id: uuid.UUID, file_hash: str = _SHA, start: datetime = DEFAULT_START, **fields):
     return make_parsed_activity(
-        user_id, source=activity_contracts.ImportSource(kind="upload", content_hash=file_hash), start=start, **fields
+        user_id, source=activity_contracts.ImportSource(channel="upload", content_hash=file_hash), start=start, **fields
     )
 
 
@@ -387,7 +387,7 @@ class TestRegroupingLegs:
     def _parent(owner_id, **source):
         return make_parsed_activity(
             owner_id,
-            source=activity_contracts.ImportSource(kind="reprocess", **source),
+            source=activity_contracts.ImportSource(channel="reprocess", **source),
             activity_type=activity_constants.ActivityType.MULTISPORT.stored,
         )
 

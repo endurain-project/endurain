@@ -115,7 +115,7 @@ class TestAFileOfALinkedImport:
                 end_time=expected.end_time,
                 activity_type=expected.activity_type.stored,
                 source=activity_contracts.ImportSource(
-                    kind=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+                    channel=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
                     precedence=activity_constants.SOURCE_PRECEDENCE_API,
                 ),
             ),
@@ -227,7 +227,7 @@ class TestTheCore:
             channel="bulk_import",
         )
         parsed = make_parsed_activity(
-            owner.id, source=activity_contracts.ImportSource(kind="bulk_import", linked_sources=(linked,))
+            owner.id, source=activity_contracts.ImportSource(channel="bulk_import", linked_sources=(linked,))
         )
         result = activity_contracts.IngestResult([first, second], activity_contracts.IngestOutcome.EXISTING)
 
@@ -249,7 +249,7 @@ class TestTheCore:
             make_parsed_activity(
                 owner.id,
                 source=activity_contracts.ImportSource(
-                    kind="bulk_import", content_hash="a" * 64, linked_sources=(linked,)
+                    channel="bulk_import", content_hash="a" * 64, linked_sources=(linked,)
                 ),
             ),
             db,

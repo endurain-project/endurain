@@ -47,7 +47,7 @@ class TestStoring:
         owner = make_user(db)
 
         stored = ingestion_service.store_parsed_activity(
-            make_parsed_activity(owner.id, source=activity_contracts.ImportSource(kind="upload")), db
+            make_parsed_activity(owner.id, source=activity_contracts.ImportSource(channel="upload")), db
         )
         db.commit()
 
@@ -96,7 +96,7 @@ class TestFailures:
         assert published[activity_events.ACTIVITY_CREATED] == []
 
     def test_an_unknown_component_is_refused_even_when_the_activity_is_already_stored(self, user, committed_sessions):
-        source = activity_contracts.ImportSource(kind="upload", content_hash="k")
+        source = activity_contracts.ImportSource(channel="upload", content_hash="k")
         with committed_sessions() as db:
             ingestion_service.store_parsed_activity(make_parsed_activity(user.id, source=source), db)
             db.commit()
@@ -131,7 +131,7 @@ class TestReimport:
     def test_a_file_hash_makes_a_second_import_a_no_op_that_returns_the_first(
         self, user, committed_sessions, published
     ):
-        source = activity_contracts.ImportSource(kind="upload", content_hash="same-key")
+        source = activity_contracts.ImportSource(channel="upload", content_hash="same-key")
         with committed_sessions() as db:
             first = ingestion_service.store_parsed_activity(make_parsed_activity(user.id, source=source), db)
             db.commit()
@@ -148,7 +148,7 @@ class TestReimport:
 
     def test_the_same_key_of_another_user_is_a_different_activity(self, user, arrange, committed_sessions):
         other = arrange(lambda db: make_user(db))
-        source = activity_contracts.ImportSource(kind="upload", content_hash="same-key")
+        source = activity_contracts.ImportSource(channel="upload", content_hash="same-key")
         with committed_sessions() as db:
             first = ingestion_service.store_parsed_activity(make_parsed_activity(user.id, source=source), db)
             second = ingestion_service.store_parsed_activity(make_parsed_activity(other.id, source=source), db)
@@ -171,37 +171,41 @@ class TestReimport:
             ),
             (
                 {},
-                activity_contracts.ImportSource(kind="upload", content_hash="abc", precedence=1),
+                activity_contracts.ImportSource(channel="upload", content_hash="abc", precedence=1),
                 ("file", None, "abc", DEFAULT_START.replace(microsecond=0), 1, "upload"),
             ),
             (
                 {"strava_activity_id": 7},
-                activity_contracts.ImportSource(kind="upload", content_hash="abc"),
+                activity_contracts.ImportSource(channel="upload", content_hash="abc"),
                 ("strava", "7", None, None, 0, "upload"),
             ),
             (
                 {},
-                activity_contracts.ImportSource(kind="bulk_import", content_hash="abc"),
+                activity_contracts.ImportSource(channel="bulk_import", content_hash="abc"),
                 ("file", None, "abc", DEFAULT_START.replace(microsecond=0), 2, "bulk_import"),
             ),
             (
                 {"strava_activity_id": 7},
-                activity_contracts.ImportSource(kind="strava_sync", precedence=0),
+                activity_contracts.ImportSource(channel="strava_sync", precedence=0),
                 ("strava", "7", None, None, 0, "strava_sync"),
             ),
             (
                 {"garminconnect_activity_id": 8},
-                activity_contracts.ImportSource(kind="garmin_sync"),
+                activity_contracts.ImportSource(channel="garmin_sync"),
                 ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
             ),
             (
                 {"garminconnect_activity_id": 8},
-                activity_contracts.ImportSource(kind="reprocess"),
+                activity_contracts.ImportSource(channel="reprocess"),
                 ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
             ),
-            ({}, activity_contracts.ImportSource(kind="upload"), ("unknown", None, None, None, 2, "upload")),
-            ({}, activity_contracts.ImportSource(kind="bulk_import"), ("unknown", None, None, None, 2, "bulk_import")),
-            ({}, activity_contracts.ImportSource(kind="reprocess"), ("unknown", None, None, None, 2, None)),
+            ({}, activity_contracts.ImportSource(channel="upload"), ("unknown", None, None, None, 2, "upload")),
+            (
+                {},
+                activity_contracts.ImportSource(channel="bulk_import"),
+                ("unknown", None, None, None, 2, "bulk_import"),
+            ),
+            ({}, activity_contracts.ImportSource(channel="reprocess"), ("unknown", None, None, None, 2, None)),
             ({}, None, ("unknown", None, None, None, 2, None)),
         ],
     )
@@ -218,8 +222,8 @@ class TestReimport:
 
     def test_the_same_provider_id_stored_twice_is_a_no_op(self, db):
         owner = make_user(db)
-        strava = activity_contracts.ImportSource(kind="strava_sync", precedence=0)
-        garmin = activity_contracts.ImportSource(kind="garmin_sync")
+        strava = activity_contracts.ImportSource(channel="strava_sync", precedence=0)
+        garmin = activity_contracts.ImportSource(channel="garmin_sync")
 
         def store():
             return [
@@ -259,7 +263,7 @@ class TestIntegrityFailures:
             ingestion_service.store_parsed_activity(make_parsed_activity(uuid.uuid4()), db)
 
     def test_an_owner_who_does_not_exist_with_a_source_nobody_stored_is_a_processing_failure(self, committed_sessions):
-        source = activity_contracts.ImportSource(kind="upload", content_hash="orphan")
+        source = activity_contracts.ImportSource(channel="upload", content_hash="orphan")
 
         with committed_sessions() as db, pytest.raises(core_exceptions.ProcessingError):
             ingestion_service.store_parsed_activity(make_parsed_activity(uuid.uuid4(), source=source), db)
@@ -286,12 +290,12 @@ class TestAnalysisVersionStamp:
     @pytest.mark.parametrize(
         "source",
         [
-            activity_contracts.ImportSource(kind="upload", content_hash="abc"),
-            activity_contracts.ImportSource(kind="bulk_import", content_hash="abd"),
-            activity_contracts.ImportSource(kind="garmin_sync"),
-            activity_contracts.ImportSource(kind="strava_sync"),
+            activity_contracts.ImportSource(channel="upload", content_hash="abc"),
+            activity_contracts.ImportSource(channel="bulk_import", content_hash="abd"),
+            activity_contracts.ImportSource(channel="garmin_sync"),
+            activity_contracts.ImportSource(channel="strava_sync"),
         ],
-        ids=lambda source: source.kind,
+        ids=lambda source: source.channel,
     )
     def test_an_ingested_activity_is_stamped_with_the_current_analysis_version(self, db, source):
         owner = make_user(db)

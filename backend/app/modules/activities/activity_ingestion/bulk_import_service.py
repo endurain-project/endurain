@@ -229,7 +229,7 @@ def _ensure_none_running(user_id: uuid.UUID, db: Session) -> None:
 def _stage_import_request(
     job_id: uuid.UUID,
     user_id: uuid.UUID,
-    source: activity_ingestion_audit_actions.ImportSource,
+    source: activity_ingestion_audit_actions.BulkImportOrigin,
     file_count: int | None,
     db: Session,
 ) -> None:
@@ -372,7 +372,9 @@ def accept_archive(
             idempotency_key=idempotency_key,
             request_fingerprint=fingerprint,
         )
-        _stage_import_request(job_id, user_id, activity_ingestion_audit_actions.ImportSource.ARCHIVE, files_total, db)
+        _stage_import_request(
+            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.ARCHIVE, files_total, db
+        )
         activity_ingestion_dispatch_service.commit_or_publish(
             db,
             publish=lambda commit: activity_ingestion_event_publishers.publish_bulk_import_continue(
@@ -451,7 +453,9 @@ def start_from_directory(
             db,
             import_source=bulk_format.name,
         )
-        _stage_import_request(job_id, user_id, activity_ingestion_audit_actions.ImportSource.SERVER_DIRECTORY, None, db)
+        _stage_import_request(
+            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY, None, db
+        )
         db.commit()
     except IntegrityError as err:
         db.rollback()

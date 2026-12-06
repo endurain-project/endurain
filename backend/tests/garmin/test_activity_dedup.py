@@ -58,7 +58,7 @@ def _garmin_activity(user_id: uuid.UUID, garmin_id: int, start: datetime = _STAR
             **{flag: False for flag in _PRIVACY_FLAGS},
         ),
         components={},
-        source=activity_contracts.ImportSource(kind="garmin_sync"),
+        source=activity_contracts.ImportSource(channel="garmin_sync"),
     )
 
 

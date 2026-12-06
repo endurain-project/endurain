@@ -271,7 +271,7 @@ class TestABetterSourceArrivingLater:
         strava = ingestion_service.ingest(
             make_parsed_activity(
                 owner.id,
-                source=activity_contracts.ImportSource(kind="strava_sync", precedence=0),
+                source=activity_contracts.ImportSource(channel="strava_sync", precedence=0),
                 start=expected_row.start_time,
                 end_time=expected_row.end_time,
                 activity_type=activity_constants.ActivityType.RUN.stored,
@@ -308,7 +308,7 @@ class TestABetterSourceArrivingLater:
         strava = ingestion_service.ingest(
             make_parsed_activity(
                 owner.id,
-                source=activity_contracts.ImportSource(kind="strava_sync", precedence=0),
+                source=activity_contracts.ImportSource(channel="strava_sync", precedence=0),
                 start=expected_row.start_time,
                 end_time=expected_row.end_time,
                 activity_type=activity_constants.ActivityType.RUN.stored,
@@ -332,7 +332,7 @@ class TestABetterSourceArrivingLater:
         ingestion_service.ingest(
             make_parsed_activity(
                 owner.id,
-                source=activity_contracts.ImportSource(kind="strava_sync", precedence=0),
+                source=activity_contracts.ImportSource(channel="strava_sync", precedence=0),
                 start=_row(db, tcx.id).start_time,
                 end_time=_row(db, tcx.id).end_time,
                 activity_type=activity_constants.ActivityType.RUN.stored,

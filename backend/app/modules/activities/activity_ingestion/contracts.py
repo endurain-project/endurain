@@ -84,7 +84,7 @@ class UploadSource:
     #: Optional override for the parsed activity's name.
     activity_name: str | None = None
 
-    kind = activity_constants.SOURCE_CHANNEL_UPLOAD
+    channel = activity_constants.SOURCE_CHANNEL_UPLOAD
 
 
 @dataclass(frozen=True)
@@ -125,7 +125,7 @@ class GarminSource:
     activity_name: str | None = None
     leg_gear: tuple[LegGear, ...] = ()
 
-    kind = activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
+    channel = activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
 
 
 @dataclass(frozen=True)
@@ -142,7 +142,7 @@ class BulkImportSource:
 
     user_id: uuid.UUID | None = None
 
-    kind = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+    channel = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
     def metadata_for(self, file_base_name: str) -> dict[str, Any]:
         """Build the supplemental metadata to apply to activities from one file.
