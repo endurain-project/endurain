@@ -343,8 +343,9 @@ export interface paths {
          * List Activity Legs
          * @description List the legs of a multisport activity the requester owns or is permitted to see.
          *
-         *     Items are summaries, earliest start first, masked as the same rows are in a list. An activity that is
-         *     not a multisport activity has no legs and answers an empty page, as does one the caller may not see.
+         *     Items are summaries, earliest start first, masked as the same rows are in a list. An activity that is not a
+         *     multisport activity has no legs and answers an empty page. One the caller may not see answers 404, exactly
+         *     like one that does not exist.
          */
         get: operations["list_activity_legs"];
         put?: never;
@@ -3038,8 +3039,8 @@ export interface paths {
          * @description List the legs of a public multisport activity.
          *
          *     Items are summaries, earliest start first. An activity that is not a multisport activity has no legs and
-         *     answers an empty page, as does one that does not exist or is not public, so the endpoint cannot be used to
-         *     enumerate activity ids.
+         *     answers an empty page. One that is not public answers 404, exactly like one that does not exist, so the
+         *     endpoint cannot be used to enumerate activity ids.
          */
         get: operations["list_public_activity_legs"];
         put?: never;

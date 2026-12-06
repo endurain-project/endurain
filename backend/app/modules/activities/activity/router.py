@@ -193,8 +193,9 @@ def list_activity_legs(
 ) -> activity_schema.ActivityPage:
     """List the legs of a multisport activity the requester owns or is permitted to see.
 
-    Items are summaries, earliest start first, masked as the same rows are in a list. An activity that is
-    not a multisport activity has no legs and answers an empty page, as does one the caller may not see.
+    Items are summaries, earliest start first, masked as the same rows are in a list. An activity that is not a
+    multisport activity has no legs and answers an empty page. One the caller may not see answers 404, exactly
+    like one that does not exist.
     """
     return activity_service.list_legs(
         activity_id, token_user_id, db, page_number=page.page_number, num_records=page.num_records

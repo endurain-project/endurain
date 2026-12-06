@@ -49,8 +49,8 @@ def list_public_activity_legs(
     """List the legs of a public multisport activity.
 
     Items are summaries, earliest start first. An activity that is not a multisport activity has no legs and
-    answers an empty page, as does one that does not exist or is not public, so the endpoint cannot be used to
-    enumerate activity ids.
+    answers an empty page. One that is not public answers 404, exactly like one that does not exist, so the
+    endpoint cannot be used to enumerate activity ids.
     """
     return activity_service.list_public_legs(
         activity_id, db, page_number=page.page_number, num_records=page.num_records
