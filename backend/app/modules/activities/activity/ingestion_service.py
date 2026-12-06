@@ -970,6 +970,28 @@ def _holds(value: object) -> bool:
     return value is not None and value != ""
 
 
+def _carried_fields(
+    kept: activity_contracts.MergeCandidate, merged: activity_contracts.MergeCandidate
+) -> tuple[str, ...]:
+    """Return the owner-filled fields a merge carries from the merged activity to the kept one.
+
+    The description of live Strava data is Strava API data, which only its owner may see. A kept activity that is
+    not live Strava data is not after the merge either, so others may see it: it does not take such a description,
+    and one that differs from its own is no conflict. Two live Strava copies merge into live Strava data, which stays
+    its owner's only, so their fields carry as any pair's do.
+
+    Args:
+        kept: The activity the merge keeps.
+        merged: The activity merged into it.
+
+    Returns:
+        The fields, in the order of :data:`~modules.activities.activity.constants.MERGE_CARRIED_FIELDS`.
+    """
+    if merged.is_live_strava and not kept.is_live_strava:
+        return tuple(field for field in activity_constants.MERGE_CARRIED_FIELDS if field != "description")
+    return activity_constants.MERGE_CARRIED_FIELDS
+
+
 def _merge_plan_of(
     first: activity_contracts.MergeCandidate, second: activity_contracts.MergeCandidate
 ) -> activity_contracts.MergePlan | None:
@@ -983,7 +1005,8 @@ def _merge_plan_of(
         second: The other.
 
     Returns:
-        The plan, with the owner-filled fields both hold with different values; ``None`` when they do not merge.
+        The plan, with the carried fields (:func:`_carried_fields`) both hold with different values; ``None`` when
+        they do not merge.
     """
     multisport = activity_constants.ActivityType.MULTISPORT.stored
     if (first.activity_type == multisport) != (second.activity_type == multisport):
@@ -996,7 +1019,7 @@ def _merge_plan_of(
     )
     conflicts = tuple(
         field
-        for field in activity_constants.MERGE_CARRIED_FIELDS
+        for field in _carried_fields(kept, merged)
         if _holds(getattr(kept, field))
         and _holds(getattr(merged, field))
         and getattr(kept, field) != getattr(merged, field)
@@ -1063,10 +1086,10 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
     """Stage the merge of two activities of one effort, and publish what it changed.
 
     The pair is locked and planned again, so a merge only goes ahead while the activities still exist, are still of
-    one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each
-    owner-filled field it has none of from the other, and the strictest privacy of the two: it is hidden when either
-    is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`). The caller
-    holds the owner's matching lock and commits.
+    one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each carried
+    field (:func:`_carried_fields`) it has none of from the other, and the strictest privacy of the two: it is hidden
+    when either is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`).
+    The caller holds the owner's matching lock and commits.
 
     Args:
         plan: The pair, as :func:`plan_merges` gave it.
@@ -1085,7 +1108,7 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
         return False
     values: dict[str, object] = {
         field: getattr(merged, field)
-        for field in activity_constants.MERGE_CARRIED_FIELDS
+        for field in _carried_fields(kept, merged)
         if not _holds(getattr(kept, field)) and _holds(getattr(merged, field))
     }
     reads = [activity_crud.get_activity_by_id(activity_id, db) for activity_id in (plan.kept_id, plan.merged_id)]

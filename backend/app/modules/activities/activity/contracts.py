@@ -378,6 +378,8 @@ class MergeCandidate(EffortCandidate):
         description: Its description.
         private_notes: Its private notes.
         gear_id: Its gear.
+        is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
+            and no other.
     """
 
     created_at: datetime
@@ -385,6 +387,7 @@ class MergeCandidate(EffortCandidate):
     description: str | None
     private_notes: str | None
     gear_id: uuid.UUID | None
+    is_live_strava: bool
 
 
 @dataclass(frozen=True)

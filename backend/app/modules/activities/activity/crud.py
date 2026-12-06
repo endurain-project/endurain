@@ -1699,6 +1699,7 @@ def _merge_candidates_query(user_id: uuid.UUID) -> Select[*tuple[Any, ...]]:
             activity_models.Activity.description,
             activity_models.Activity.private_notes,
             activity_models.Activity.gear_id,
+            activity_query.is_live_strava_data().label("is_live_strava"),
         )
         .join(best, best.c.activity_id == activity_models.Activity.id)
         .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
@@ -1717,6 +1718,7 @@ def _to_merge_candidate(row: Row[*tuple[Any, ...]]) -> activity_contracts.MergeC
         row.description,
         row.private_notes,
         row.gear_id,
+        row.is_live_strava,
     )
 
 

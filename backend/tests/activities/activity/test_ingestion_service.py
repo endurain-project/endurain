@@ -15,7 +15,13 @@ import modules.activities.activity.ingestion_service as ingestion_service
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.computation as computation
-from tests._factories.activities import DEFAULT_START, make_parsed_activity
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity_at,
+    make_parsed_activity,
+    set_activity_created_at,
+)
+from tests._factories.gears import make_gear
 from tests._factories.users import make_user
 
 _LAP = {"start_time": DEFAULT_START, "total_distance": 1000.0}
@@ -304,3 +310,57 @@ class TestAnalysisVersionStamp:
 
         assert db.get(activity_models.Activity, stored.id).analysis_version == computation.ANALYSIS_VERSION
         assert computation.ANALYSIS_VERSION >= 1
+
+
+class TestMergeOfALiveStravaCopy:
+    """A live Strava copy merged into an activity of another origin, which others may see: Strava's text stays out."""
+
+    _GARMIN = activity_contracts.NewSource(
+        "garmin", "25303695872", None, DEFAULT_START, activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE, "garmin_sync"
+    )
+
+    @staticmethod
+    def _strava(external_id: str) -> activity_contracts.NewSource:
+        return activity_contracts.NewSource(
+            "strava", external_id, None, None, activity_constants.SOURCE_PRECEDENCE_API, "strava_sync"
+        )
+
+    def _merge_pair(self, db, owner, *, kept_source=None, kept_description=None, **strava_fields):
+        kept = make_activity_at(
+            db, owner.id, DEFAULT_START, source=kept_source or self._GARMIN, description=kept_description
+        )
+        # Stored first, so it is the kept one of two copies whose sources rank the same.
+        set_activity_created_at(db, kept.id, DEFAULT_START - timedelta(days=1))
+        make_activity_at(db, owner.id, DEFAULT_START, source=self._strava("9"), **strava_fields)
+        [plan] = ingestion_service.plan_merges(owner.id, db)
+        assert plan.kept_id == kept.id
+        merged = ingestion_service.merge(plan, owner.id, db, source="test")
+        db.expire_all()
+        return plan, merged, db.get(activity_models.Activity, kept.id)
+
+    def test_the_strava_description_is_not_carried_and_the_owners_fields_are(self, db):
+        owner = make_user(db, timezone="UTC")
+        gear = make_gear(db, owner.id)
+
+        plan, merged, kept = self._merge_pair(
+            db, owner, description="From Strava", private_notes="Felt great", gear_id=gear.id
+        )
+
+        assert (plan.conflicts, merged) == ((), True)
+        assert (kept.description, kept.private_notes, kept.gear_id) == (None, "Felt great", gear.id)
+
+    def test_a_strava_description_unlike_the_kept_ones_is_no_conflict_and_the_kept_one_stays(self, db):
+        owner = make_user(db, timezone="UTC")
+
+        plan, merged, kept = self._merge_pair(db, owner, kept_description="Race day", description="From Strava")
+
+        assert (plan.conflicts, merged) == ((), True)
+        assert kept.description == "Race day"
+
+    def test_two_live_strava_copies_merge_as_any_pair_since_the_kept_one_stays_its_owners_only(self, db):
+        owner = make_user(db, timezone="UTC")
+
+        plan, merged, kept = self._merge_pair(db, owner, kept_source=self._strava("8"), description="From Strava")
+
+        assert (plan.conflicts, merged) == ((), True)
+        assert kept.description == "From Strava"
