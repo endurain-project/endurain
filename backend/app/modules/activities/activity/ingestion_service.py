@@ -22,6 +22,7 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.event_publishers as activity_event_publishers
 import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.computation as activities_computation
 import modules.activities.contributor_registry as activities_contributor_registry
@@ -966,3 +967,124 @@ def restore_match(
     ]
     match = _best_match(activity.activity_type.stored, start, end, candidates)
     return None if match is None else match.id
+
+
+def _holds(value: object) -> bool:
+    """Return whether an owner-filled field holds a value: an empty text holds none."""
+    return value is not None and value != ""
+
+
+def _merge_plan_of(
+    first: activity_contracts.MergeCandidate, second: activity_contracts.MergeCandidate
+) -> activity_contracts.MergePlan | None:
+    """Return how two activities would merge, when they are of one effort and of the same structure.
+
+    The kept activity is the one with the better source, then a visible one before a hidden one (a duplicate stored
+    hidden before v0.22), then the one stored first. A multisport activity merges only with a multisport activity.
+
+    Args:
+        first: One activity.
+        second: The other.
+
+    Returns:
+        The plan, with the owner-filled fields both hold with different values; ``None`` when they do not merge.
+    """
+    multisport = activity_constants.ActivityType.MULTISPORT.stored
+    if (first.activity_type == multisport) != (second.activity_type == multisport):
+        return None
+    if not _is_match(first.activity_type, first.start_time, first.end_time, second):
+        return None
+    kept, merged = sorted(
+        (first, second),
+        key=lambda candidate: (-candidate.precedence, candidate.is_hidden, candidate.created_at, candidate.id),
+    )
+    conflicts = tuple(
+        field
+        for field in activity_constants.MERGE_CARRIED_FIELDS
+        if _holds(getattr(kept, field))
+        and _holds(getattr(merged, field))
+        and getattr(kept, field) != getattr(merged, field)
+    )
+    return activity_contracts.MergePlan(kept.id, merged.id, conflicts)
+
+
+def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
+    """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
+
+    Each activity, earliest start first, is paired with the best of the later ones it merges with: one with no
+    conflict before one with, then the same rank ingestion matches by. An activity of more than two of one effort is
+    paired again once its pair is merged.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        The pairs, those with conflicts included.
+    """
+    candidates = activity_crud.list_merge_candidates(user_id, db)
+    paired: set[uuid.UUID] = set()
+    plans: list[activity_contracts.MergePlan] = []
+    for index, first in enumerate(candidates):
+        if first.id in paired:
+            continue
+        best: tuple[tuple[bool, bool, float], activity_contracts.MergePlan] | None = None
+        for second in candidates[index + 1 :]:
+            # Earliest start first: none after this one overlaps, and one of no length matches only within its second.
+            if second.start_time.replace(microsecond=0) > first.end_time:
+                break
+            plan = None if second.id in paired else _merge_plan_of(first, second)
+            if plan is None:
+                continue
+            rank = (not plan.conflicts, *_rank(first.start_time, first.end_time, second))
+            if best is None or rank > best[0]:
+                best = (rank, plan)
+        if best is not None:
+            plans.append(best[1])
+            paired.update((best[1].kept_id, best[1].merged_id))
+    return plans
+
+
+def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
+    """Stage the merge of two activities of one effort, and publish what it changed.
+
+    The pair is locked and planned again, so a merge only goes ahead while the activities still exist, are still of
+    one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each
+    owner-filled field it has none of from the other, and the strictest privacy of the two, except that it is hidden
+    only when both are: a duplicate stored hidden before v0.22 does not hide the activity it merges into. The caller
+    holds the owner's matching lock and commits.
+
+    Args:
+        plan: The pair, as :func:`plan_merges` gave it.
+        user_id: The owner.
+        db: Database session.
+        source: The caller recorded on the published events.
+
+    Returns:
+        True when the activities were merged; False when the pair no longer merges as planned.
+    """
+    locked = activity_crud.lock_merge_candidates(user_id, (plan.kept_id, plan.merged_id), db)
+    if len(locked) != 2:
+        return False
+    kept, merged = locked[plan.kept_id], locked[plan.merged_id]
+    if _merge_plan_of(kept, merged) != activity_contracts.MergePlan(plan.kept_id, plan.merged_id, ()):
+        return False
+    values: dict[str, object] = {
+        field: getattr(merged, field)
+        for field in activity_constants.MERGE_CARRIED_FIELDS
+        if not _holds(getattr(kept, field)) and _holds(getattr(merged, field))
+    }
+    reads = [activity_crud.get_activity_by_id(activity_id, db) for activity_id in (plan.kept_id, plan.merged_id)]
+    privacy = activity_serializers.to_update_values(
+        activity_privacy_service.most_private([read for read in reads if read is not None])
+    )
+    values.update({field: value for field, value in privacy.items() if field in activity_constants.PRIVACY_FIELDS})
+    values["is_hidden"] = kept.is_hidden and merged.is_hidden
+    before, after, deleted = activity_privacy_service.merge(plan.kept_id, plan.merged_id, user_id, values, db)
+    changed = sorted(field for field in values if getattr(before, field) != getattr(after, field))
+    if changed:
+        activity_event_publishers.publish_activity_updated(
+            plan.kept_id, user_id, db, changed_fields=changed, source=source
+        )
+    activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
+    return True

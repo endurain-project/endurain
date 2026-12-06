@@ -20,6 +20,7 @@ import core.logger as core_logger
 import core.mail as core_mail
 import core.process_isolation as core_process_isolation
 import core.scheduler as core_scheduler
+import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
@@ -555,6 +556,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_reprocess.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_merge",
+        register_durable=migrations_activity_merge.register_durable_handlers,
+        nets=migrations_activity_merge.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_merge.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_merge",
+                "Requesting the merge of the activities of one effort stored before v0.22",
+                migrations_activity_merge.request_merge,
+            ),
+        ),
+        shutdown=migrations_activity_merge.shutdown_pool,
     ),
     RuntimeModule(
         name="websocket",

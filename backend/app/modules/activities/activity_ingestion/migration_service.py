@@ -1,4 +1,4 @@
-"""The ingestion operations the reprocess data migration needs, and nothing else.
+"""The ingestion operations the reprocess and merge data migrations need, and nothing else.
 
 Imported only by ``app/migrations``. Each write is a wrapper that owns its commit, which CRUD never performs.
 """
@@ -9,11 +9,13 @@ import jasil.providers as platform_providers
 
 import core.database as core_database
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_ingestion.merge_service as activity_ingestion_merge_service
 import modules.activities.activity_ingestion.reprocess_service as activity_ingestion_reprocess_service
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.computation as activities_computation
 
 ReprocessOutcome = activity_ingestion_reprocess_service.ReprocessOutcome
+MergeCounts = activity_ingestion_merge_service.MergeCounts
 
 #: The analysis version activities are reprocessed up to.
 ANALYSIS_VERSION = activities_computation.ANALYSIS_VERSION
@@ -107,3 +109,45 @@ def mark_reprocess_visited(activity_id: uuid.UUID, file_id: uuid.UUID | None) ->
     with core_database.SessionLocal() as db:
         activity_integration.stamp_analysis_version(activity_id, activities_computation.ANALYSIS_VERSION, file_id, db)
         db.commit()
+
+
+def count_owners_after(after: uuid.UUID | None) -> int:
+    """Count the users who own activities after a position, in id order.
+
+    Args:
+        after: Count the users after this id; ``None`` counts them all.
+
+    Returns:
+        How many there are.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.count_owners_after(after, db)
+
+
+def list_owner_ids_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the users who own activities, in id order, after a position.
+
+    Args:
+        after: List the users after this id; ``None`` from the first.
+        limit: The most ids to return.
+
+    Returns:
+        Up to ``limit`` user ids.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_integration.list_owner_ids_after(after, limit, db)
+
+
+def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StorageProvider) -> MergeCounts:
+    """Merge every pair of a user's activities that are of one effort, the owner-filled fields of which do not conflict.
+
+    Opens its own short sessions, so none is held while media blobs are copied, and commits one transaction per pair.
+
+    Args:
+        user_id: The owner.
+        storage: The blob-storage provider the media is stored in.
+
+    Returns:
+        What was done.
+    """
+    return activity_ingestion_merge_service.merge_same_efforts(user_id, storage)

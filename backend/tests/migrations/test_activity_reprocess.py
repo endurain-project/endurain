@@ -29,6 +29,7 @@ import core.scheduler as core_scheduler
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
+import migrations.outages as migrations_outages
 import module_registry
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
@@ -377,7 +378,7 @@ class TestRunningABatch:
 class TestTellingARetryableErrorFromADefect:
     @pytest.mark.parametrize("error", _BUSY_DATABASE, ids=_BUSY_DATABASE_IDS)
     def test_a_busy_database_is_retried(self, error):
-        assert reprocess_job._is_outage(error)
+        assert migrations_outages.is_outage(error)
 
     @pytest.mark.parametrize(
         "error",
@@ -390,7 +391,7 @@ class TestTellingARetryableErrorFromADefect:
         ids=["unique violation", "another server error", "a bug", "a domain error"],
     )
     def test_anything_else_is_not(self, error):
-        assert not reprocess_job._is_outage(error)
+        assert not migrations_outages.is_outage(error)
 
 
 class TestABusyDatabase:

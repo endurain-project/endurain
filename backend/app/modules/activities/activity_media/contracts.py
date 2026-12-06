@@ -13,6 +13,7 @@ reader had to null-check fields that are in fact always present on a read.
 """
 
 import uuid
+from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -67,3 +68,17 @@ class ActivityMediaRecord(BaseModel):
     media_path: str = Field(min_length=1, max_length=250)
     media_type: activity_schema.StoredMediaType
     content_hash: str | None = Field(default=None, max_length=64)
+
+
+class MediaMove(NamedTuple):
+    """A media record that moves to another activity, and the key its blob is copied to there.
+
+    Attributes:
+        media_id: The record.
+        old_path: The key the blob is stored under now.
+        new_path: The key under the other activity.
+    """
+
+    media_id: uuid.UUID
+    old_path: str
+    new_path: str

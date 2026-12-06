@@ -322,6 +322,61 @@ def attach_if_same_effort(
     return activity_ingestion_service.attach_if_same_effort(user_id, source, sport, start, end, db)
 
 
+def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
+    """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        The pairs, those whose owner-filled fields conflict included.
+    """
+    return activity_ingestion_service.plan_merges(user_id, db)
+
+
+def merge_activities(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
+    """Stage the merge of two activities of one effort, with its events; the caller holds the matching lock and commits.
+
+    Args:
+        plan: The pair, as :func:`plan_merges` gave it.
+        user_id: The owner.
+        db: Database session.
+        source: The caller recorded on the published events.
+
+    Returns:
+        True when the activities were merged; False when the pair no longer merges as planned.
+    """
+    return activity_ingestion_service.merge(plan, user_id, db, source=source)
+
+
+def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the users who own activities after a position, in id order.
+
+    Args:
+        after: Count the users after this id; ``None`` counts them all.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_owners_after(after, db)
+
+
+def list_owner_ids_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the users who own activities, in id order, after a position.
+
+    Args:
+        after: List the users after this id; ``None`` from the first.
+        limit: The most ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` user ids.
+    """
+    return activity_crud.list_owner_ids_after(after, limit, db)
+
+
 def restore_match(
     user_id: uuid.UUID,
     activity: activity_contracts.ActivityCore,

@@ -31,7 +31,6 @@ from dataclasses import dataclass
 from datetime import UTC, timedelta
 
 import jasil.event_versioning as platform_event_versioning
-import jasil.orm as jasil_orm
 import jasil.providers as platform_providers
 import jasil.publisher as platform_publisher
 import jasil.runtime as platform_runtime
@@ -39,18 +38,17 @@ from jasil.events import Event
 from jasil.jobs import ContinueJob, DeferJob
 from jasil.jobs.reconciliation import DurableSubscriberNet
 from jasil.jobs.registry import JobHandlerRegistry
-from sqlalchemy.exc import DBAPIError
 
 import core.attempt_state as core_attempt_state
 import core.config as core_config
 import core.database as core_database
-import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.scheduler as core_scheduler
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
+import migrations.outages as migrations_outages
 import migrations.service as migrations_service
 import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 
@@ -69,11 +67,6 @@ _BATCH_SIZE = 50
 
 #: How long a durable pass a busy dependency stopped waits before it runs again.
 _BUSY_RETRY_SECONDS = 60
-
-#: PostgreSQL SQLSTATEs of a statement a later pass gets past: a lock or statement timeout
-#: (:data:`core.exceptions.DATABASE_TIMEOUT_SQLSTATES`, which an HTTP request answers as 503), and deadlock_detected and
-#: serialization_failure, which an HTTP request answers as 500 but a pass retries.
-_BUSY_DATABASE_SQLSTATES = core_exceptions.DATABASE_TIMEOUT_SQLSTATES | {"40P01", "40001"}
 
 #: Counted failures (:func:`_is_counted`) of one activity after which it is settled as a failure instead of retried.
 _MAX_RETRIED_FAILURES = 5
@@ -103,40 +96,6 @@ def shutdown_pool() -> None:
     _pool.shutdown()
 
 
-def _is_busy(err: Exception) -> bool:
-    """Return whether an error means a dependency is busy for now, which a retry after a short wait gets past.
-
-    Args:
-        err: What a pass raised.
-
-    Returns:
-        True for a service that is unavailable, and for a deadlock, a serialization failure, a lock timeout or a
-        statement timeout in the database.
-    """
-    if isinstance(err, core_exceptions.ServiceUnavailableError):
-        return True
-    return isinstance(err, DBAPIError) and getattr(err.orig, "sqlstate", None) in _BUSY_DATABASE_SQLSTATES
-
-
-def _is_outage(err: Exception) -> bool:
-    """Return whether an error means a dependency is out of reach or busy, so a later pass may get past it.
-
-    Storage refusals count too: a misconfigured store would otherwise mark every activity as visited without
-    reprocessing it. :func:`_is_retried` still settles an activity storage keeps refusing.
-
-    Args:
-        err: What reprocessing one activity raised.
-
-    Returns:
-        True for storage or the database that is unavailable, and for a busy dependency (:func:`_is_busy`).
-    """
-    return (
-        isinstance(err, platform_providers.StorageBackendUnavailableError)
-        or jasil_orm.is_database_unavailable(err)
-        or _is_busy(err)
-    )
-
-
 def _is_counted(err: Exception) -> bool:
     """Return whether an outage is counted against the activity it stopped.
 
@@ -145,12 +104,12 @@ def _is_counted(err: Exception) -> bool:
     counted there too, settling at most one activity every :data:`_MAX_RETRIED_FAILURES` passes.
 
     Args:
-        err: An outage (:func:`_is_outage`).
+        err: An outage (:func:`migrations.outages.is_outage`).
 
     Returns:
         True for a busy dependency and for a storage error; False for a database out of reach.
     """
-    return _is_busy(err) or isinstance(err, platform_providers.StorageBackendUnavailableError)
+    return migrations_outages.is_busy(err) or isinstance(err, platform_providers.StorageBackendUnavailableError)
 
 
 def _counts_context(counts: dict[str, int], *, console: bool = False, **fields: object) -> dict[str, object]:
@@ -245,7 +204,7 @@ def _is_retried(err: Exception, activity_id: uuid.UUID, state: platform_provider
     Returns:
         True when the pass is to stop with the activity unstamped; False when the error is a failure of the activity.
     """
-    if not _is_outage(err):
+    if not migrations_outages.is_outage(err):
         return False
     if not _is_counted(err):
         return True
@@ -500,7 +459,7 @@ def _run_pool_pass(
     try:
         remaining = run_pass(storage, state, lock, core_config.durable_pass_seconds())
     except Exception as err:
-        if not _is_outage(err):
+        if not migrations_outages.is_outage(err):
             raise
         logger.warning(
             "Activity reprocess stopped by an unavailable or busy dependency; the hourly request resumes it",
@@ -585,7 +544,7 @@ def handle_reprocess_requested(event: Event) -> None:
     try:
         remaining = run_pass(platform.storage, platform.state, platform.lock, core_config.durable_pass_seconds())
     except Exception as err:
-        if not _is_busy(err):
+        if not migrations_outages.is_busy(err):
             raise
         raise DeferJob(
             platform.clock.now() + timedelta(seconds=_BUSY_RETRY_SECONDS),

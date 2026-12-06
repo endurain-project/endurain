@@ -50,6 +50,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.backfill",
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
+    "migrations.activity_merge",
 }
 
 
@@ -381,6 +382,7 @@ class TestShutdownModulePools:
             "users",
             "users_profile",
             "migrations",
+            "migrations_activity_merge",
         } <= declared
 
 

@@ -368,6 +368,40 @@ class EffortCandidate:
     is_hidden: bool
 
 
+@dataclass(frozen=True)
+class MergeCandidate(EffortCandidate):
+    """A stored top-level activity that may be merged with another activity of its effort.
+
+    Attributes:
+        created_at: When it was stored.
+        precedence: The precedence of its best source.
+        description: Its description.
+        private_notes: Its private notes.
+        gear_id: Its gear.
+    """
+
+    created_at: datetime
+    precedence: int
+    description: str | None
+    private_notes: str | None
+    gear_id: uuid.UUID | None
+
+
+@dataclass(frozen=True)
+class MergePlan:
+    """Two activities of one effort, and which of them a merge keeps.
+
+    Attributes:
+        kept_id: The activity that stays and takes the other's sources.
+        merged_id: The activity whose sources and media move to the kept one before it is deleted.
+        conflicts: The owner-filled fields both activities hold with different values; a pair with any is not merged.
+    """
+
+    kept_id: uuid.UUID
+    merged_id: uuid.UUID
+    conflicts: tuple[str, ...]
+
+
 #: A provider's activity id as text: a whole number of up to 19 digits, without leading zeros.
 PROVIDER_ACTIVITY_ID_PATTERN = r"^(0|[1-9][0-9]{0,18})$"
 

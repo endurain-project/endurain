@@ -291,6 +291,10 @@ PRIVACY_FIELDS = frozenset(
     }
 )
 
+#: The owner-filled activity fields a merge of two activities of one effort carries to the activity it keeps when
+#: that one has none; two different values are a conflict, and the pair is not merged.
+MERGE_CARRIED_FIELDS = ("description", "private_notes", "gear_id")
+
 #: The activity columns a file analysis computes, which a reprocess rewrites; the start point is derived from the
 #: samples. Everything else is the owner's (``ActivityEdit``), a provider's (ids), geocoding's (city, town, country) or
 #: fixed at import (start time, owner).

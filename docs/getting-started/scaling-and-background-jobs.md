@@ -174,7 +174,7 @@ A worker claims up to `JOBS_BATCH_SIZE` jobs at a time and runs them one after a
 | --- | --- | --- |
 | `default` | Everything a user waits on: an upload's import, a provider sync, an email, a notification | Short; it must never wait behind the others |
 | `background` | A bulk import, a profile export or import, a gear or account deletion | A user asked for it and waits for it to finish, but it can take minutes |
-| `enrichment` | Map thumbnails and reverse geocoding of stored activities, and the reprocess of every activity after the v0.22 upgrade | Nobody waits on it. Thumbnails and geocoding call outside servers at their pace: a lookup books its turn under the geocoding rate limit (one a second for the public Nominatim) and the job runs again then, so a burst of uploads leaves a geocoding backlog that drains at that rate without holding the worker. The reprocess runs one bounded pass at a time, each ending after about a third of `JOBS_LEASE_SECONDS` |
+| `enrichment` | Map thumbnails and reverse geocoding of stored activities, and the reprocess of every activity and the merge of the activities of one effort stored apart after the v0.22 upgrade | Nobody waits on it. Thumbnails and geocoding call outside servers at their pace: a lookup books its turn under the geocoding rate limit (one a second for the public Nominatim) and the job runs again then, so a burst of uploads leaves a geocoding backlog that drains at that rate without holding the worker. The reprocess and the merge each run one bounded pass at a time, each ending after about a third of `JOBS_LEASE_SECONDS` |
 
 Give each queue workers of its own:
 

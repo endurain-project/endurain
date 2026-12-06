@@ -1,13 +1,13 @@
 """Who may see an activity: the audit row of a change and the privacy a group of activities shares.
 
-An edit, the reprocess walk that regroups legs stored on their own and an import that regroups them all change who
-can see an activity. The rules they share are here once: the strictest privacy of several activities, and the audit
-row a change of visibility stages. A source that ends an activity being its owner's
-alone is attached here, with its audit row. Nothing here commits or publishes.
+An edit, the reprocess walk that regroups legs stored on their own, an import that regroups them all and a merge of
+two activities of one effort change who can see an activity. The rules they share are here once: the strictest
+privacy of several activities, and the audit row a change of visibility stages. A source that ends an activity being
+its owner's alone is attached here, with its audit row. Nothing here commits or publishes.
 """
 
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
@@ -144,3 +144,26 @@ def attach_source(
             ),
         )
     return activity
+
+
+def merge(
+    kept_id: uuid.UUID, merged_id: uuid.UUID, user_id: uuid.UUID, values: Mapping[str, object], db: Session
+) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead, list[activity_contracts.DeletedActivity]]:
+    """Stage the merge of an activity into another of its effort, with the audit row of a change of who can see it.
+
+    The kept activity has the best source of the two, so it is never an activity whose only sources are Strava's
+    taking another kind of source: no merge ends an activity being its owner's alone.
+
+    Args:
+        kept_id: The activity that stays, locked by the caller.
+        merged_id: The activity whose sources move to the kept one before it is deleted, locked by the caller.
+        user_id: The owner of both.
+        values: The column values the kept activity takes.
+        db: Database session; the caller commits.
+
+    Returns:
+        The kept activity before and after, and the deleted activity followed by the legs deleted with it.
+    """
+    before, after, deleted = activity_crud.merge_into(kept_id, merged_id, user_id, values, db)
+    stage_visibility_update(kept_id, user_id, before, after, sorted(activity_constants.PRIVACY_FIELDS), db)
+    return before, after, deleted

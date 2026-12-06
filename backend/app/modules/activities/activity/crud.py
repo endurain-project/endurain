@@ -1618,6 +1618,177 @@ def list_effort_candidates(
     ]
 
 
+def _merge_candidates_query(user_id: uuid.UUID) -> Select[*tuple[Any, ...]]:
+    """Build the query of a user's top-level activities as merge candidates, with the precedence of each one's best.
+
+    Args:
+        user_id: The owner.
+
+    Returns:
+        The query; every activity has a source, so each one is in it.
+    """
+    best = (
+        select(
+            activity_models.ActivitySource.activity_id,
+            func.max(activity_models.ActivitySource.precedence).label("precedence"),
+        )
+        .where(activity_models.ActivitySource.user_id == user_id)
+        .group_by(activity_models.ActivitySource.activity_id)
+        .subquery()
+    )
+    return (
+        select(
+            activity_models.Activity.id,
+            activity_models.Activity.start_time,
+            activity_models.Activity.end_time,
+            activity_models.Activity.activity_type,
+            activity_models.Activity.is_hidden,
+            activity_models.Activity.created_at,
+            best.c.precedence,
+            activity_models.Activity.description,
+            activity_models.Activity.private_notes,
+            activity_models.Activity.gear_id,
+        )
+        .join(best, best.c.activity_id == activity_models.Activity.id)
+        .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
+    )
+
+
+def _to_merge_candidate(row: Row[*tuple[Any, ...]]) -> activity_contracts.MergeCandidate:
+    return activity_contracts.MergeCandidate(
+        row.id,
+        row.start_time,
+        row.end_time,
+        row.activity_type,
+        row.is_hidden,
+        row.created_at,
+        row.precedence,
+        row.description,
+        row.private_notes,
+        row.gear_id,
+    )
+
+
+def list_merge_candidates(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergeCandidate]:
+    """List a user's top-level activities as candidates for a merge of two activities of one effort.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        Every top-level activity of the user, earliest start first.
+    """
+    query = _merge_candidates_query(user_id).order_by(activity_models.Activity.start_time, activity_models.Activity.id)
+    return [_to_merge_candidate(row) for row in db.execute(query).all()]
+
+
+def lock_merge_candidates(
+    user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_contracts.MergeCandidate]:
+    """Lock a user's top-level activities, in id order, and read them as merge candidates.
+
+    Args:
+        user_id: The owner.
+        activity_ids: The activities.
+        db: Database session, in the transaction that merges them.
+
+    Returns:
+        The activities that exist, are the user's and are not legs, by id.
+    """
+    query = (
+        _merge_candidates_query(user_id)
+        .where(activity_models.Activity.id.in_(activity_ids))
+        .order_by(activity_models.Activity.id)
+        .with_for_update(of=activity_models.Activity)
+    )
+    return {row.id: _to_merge_candidate(row) for row in db.execute(query).all()}
+
+
+def merge_into(
+    kept_id: uuid.UUID, merged_id: uuid.UUID, user_id: uuid.UUID, values: Mapping[str, object], db: Session
+) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead, list[activity_contracts.DeletedActivity]]:
+    """Stage the merge of one activity into another of its effort: its sources move, then it is deleted.
+
+    The merged activity's ``unknown`` source, if it has one, goes with it: what it stood for is the kept activity now.
+    The kept activity takes ``values`` through the ORM, so its ``version`` moves when one of them changes it; its
+    ``updated_at`` moves either way, as its sources changed. The caller has locked both rows.
+
+    Args:
+        kept_id: The activity that stays.
+        merged_id: The activity whose sources move to the kept one before it is deleted.
+        user_id: The owner of both.
+        values: The column values the kept activity takes, as :func:`activity_serializers.to_update_values` gives them.
+        db: Database session; the caller commits.
+
+    Returns:
+        The kept activity before and after, and the deleted activity followed by the legs deleted with it.
+
+    Raises:
+        NotFoundError: When either activity is missing or not the user's.
+    """
+    rows = {
+        row.id: row
+        for row in db.scalars(
+            select(activity_models.Activity).where(
+                activity_models.Activity.user_id == user_id,
+                activity_models.Activity.id.in_((kept_id, merged_id)),
+            )
+        ).all()
+    }
+    kept, merged = rows.get(kept_id), rows.get(merged_id)
+    if kept is None or merged is None:
+        raise core_exceptions.NotFoundError("An activity of the merge is gone")
+    before = activity_serializers.to_read_schema(kept)
+    moved = [source for source in merged.sources if source.kind != activity_constants.SOURCE_KIND_UNKNOWN]
+    for source in moved:
+        merged.sources.remove(source)
+    kept.sources.extend(moved)
+    for key, value in values.items():
+        if getattr(kept, key) != value:
+            setattr(kept, key, value)
+    deleted = [activity_contracts.DeletedActivity(merged.id, merged.file_id), *_legs_of([merged.id], user_id, db)]
+    db.delete(merged)
+    _record_deletions(deleted, user_id, db)
+    db.flush()
+    touch_activity(kept_id, db)
+    db.refresh(kept)
+    return before, activity_serializers.to_read_schema(kept), deleted
+
+
+def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the users who own activities after a position, in id order.
+
+    Args:
+        after: Count the users after this id; ``None`` counts them all.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    stmt = select(func.count(activity_models.Activity.user_id.distinct()))
+    if after is not None:
+        stmt = stmt.where(activity_models.Activity.user_id > after)
+    return db.scalar(stmt) or 0
+
+
+def list_owner_ids_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the users who own activities, in id order, after a position.
+
+    Args:
+        after: List the users after this id; ``None`` from the first.
+        limit: The most ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` user ids.
+    """
+    stmt = select(activity_models.Activity.user_id).where(activity_models.Activity.user_id.is_not(None)).distinct()
+    if after is not None:
+        stmt = stmt.where(activity_models.Activity.user_id > after)
+    return list(db.scalars(stmt.order_by(activity_models.Activity.user_id).limit(limit)).all())
+
+
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:
     """Count the activities whose analysis version is below the given one, legs included.
 
