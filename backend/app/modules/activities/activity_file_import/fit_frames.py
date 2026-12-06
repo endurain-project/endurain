@@ -248,6 +248,33 @@ class FitRestingHeartRate(TypedDict):
     current_day_resting_heart_rate: int | None
 
 
+def _sport_family(activity_type_id: int) -> str | None:
+    """Return the ``ACTIVITY_TYPES_BY_SPORT`` family an activity type belongs to, if any."""
+    for family, type_ids in activity_constants.ACTIVITY_TYPES_BY_SPORT.items():
+        if activity_type_id in type_ids:
+            return family
+    return None
+
+
+def _sub_sport_refines(sport: Any, sub_sport: str) -> bool:
+    """Tell whether a FIT sub_sport names a more precise type of the same sport.
+
+    Several sub_sports are shared by unrelated sports: ``trail`` is written for
+    trail runs and for hikes, ``road`` for road runs and road rides, ``mountain``
+    for MTB rides and mountain hikes. Taken alone they name a type of one sport
+    only, so they replace the sport only when both belong to the same sport, or
+    when the sport has no Endurain type of its own (``training`` + ``yoga``).
+    """
+    sub_sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sub_sport.lower())
+    if sub_sport_id is None:
+        return False
+    sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sport.lower()) if isinstance(sport, str) else None
+    if sport_id is None:
+        return True
+    sport_family = _sport_family(sport_id)
+    return sport_family is None or sport_family == _sport_family(sub_sport_id)
+
+
 def parse_frame_session(frame: fitdecode.FitDataMessage) -> FitSessionFields:
     """Extract the session summary fields from a FIT session frame.
 
@@ -277,7 +304,7 @@ def parse_frame_session(frame: fitdecode.FitDataMessage) -> FitSessionFields:
             activity_type = "hiit"
         elif activity_type == 64 and sub_sport == 85:
             activity_type = "padel"
-        elif isinstance(sub_sport, str) and sub_sport.lower() in activity_constants.ACTIVITY_NAME_TO_ID:
+        elif isinstance(sub_sport, str) and _sub_sport_refines(activity_type, sub_sport):
             activity_type = sub_sport
 
     # Extracting time values

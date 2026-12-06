@@ -648,6 +648,32 @@ class TestParseFrameSession:
         """street sub_sport (regression for #866) keeps the original sport value."""
         assert self._activity_type(sport="running", sub_sport="street") == "running"
 
+    # ── sub_sports shared by several sports ─────────────────────────────
+
+    def test_running_trail_returns_trail(self):
+        """trail under running is a trail run."""
+        assert self._activity_type(sport="running", sub_sport="trail") == "trail"
+
+    def test_hiking_trail_returns_hiking(self):
+        """trail under hiking (Suunto writes it for hikes) stays a hike, not a trail run."""
+        assert self._activity_type(sport="hiking", sub_sport="trail") == "hiking"
+
+    def test_hiking_mountain_returns_hiking(self):
+        """mountain under hiking stays a hike, not an MTB ride."""
+        assert self._activity_type(sport="hiking", sub_sport="mountain") == "hiking"
+
+    def test_running_road_returns_running(self):
+        """road under running stays a run, not a ride."""
+        assert self._activity_type(sport="running", sub_sport="road") == "running"
+
+    def test_walking_trail_returns_walking(self):
+        """trail under walking stays a walk, not a trail run."""
+        assert self._activity_type(sport="walking", sub_sport="trail") == "walking"
+
+    def test_training_yoga_returns_yoga(self):
+        """A sport with no Endurain type of its own still takes the sub_sport's type."""
+        assert self._activity_type(sport="training", sub_sport="yoga") == "yoga"
+
     def test_zero_workout_rpe_is_unset(self):
         """Polar writes workout_rpe=0 when no RPE was entered (#820); it is imported as None."""
         assert fit_frames.parse_frame_session(self._frame(workout_rpe=0))[20] is None
