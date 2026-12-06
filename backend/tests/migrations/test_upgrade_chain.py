@@ -11,6 +11,9 @@ from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
 _HEAD_REVISION = "c3d8f1a6b2e9"
+#: The revision before the one that builds ``ix_activities_user_id_start_time``.
+_BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
+_START_TIME_INDEX = "ix_activities_user_id_start_time"
 #: The v0.22 data migrations an upgrade registers as pending: the reprocess, the merge after it, and the startup one
 #: that makes private the activities that lost a shared Strava id.
 _V0_22_DATA_MIGRATIONS = {15: False, 16: False, 17: False}
@@ -262,6 +265,24 @@ def test_the_v0_22_upgrade_retires_the_v0_21_data_migrations_once_they_have_all_
     assert _scalar(upgrade_db, "SELECT to_regclass('uuid_migration_ids')") is None
     assert _scalar(upgrade_db, "SELECT count(*) FROM users") == 1
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
+
+
+def test_each_revision_commits_on_its_own_so_a_failure_rolls_back_only_the_revision_that_failed(upgrade_db):
+    # A single transaction would hold the ACCESS EXCLUSIVE lock an early revision takes on ``activities`` until the
+    # last revision commits.
+    alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
+
+    @sa.event.listens_for(upgrade_db, "before_cursor_execute")
+    def fail_the_start_time_index(_connection, _cursor, statement, *_args):
+        if statement.startswith(f"CREATE INDEX {_START_TIME_INDEX}"):
+            raise RuntimeError("the index build failed")
+
+    with pytest.raises(RuntimeError, match="the index build failed"):
+        alembic_chain.upgrade(upgrade_db, "head")
+
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _BEFORE_START_TIME_INDEX
+    assert "parent_activity_id" in {column["name"] for column in sa.inspect(upgrade_db).get_columns("activities")}
+    assert _START_TIME_INDEX not in {index["name"] for index in sa.inspect(upgrade_db).get_indexes("activities")}
 
 
 def test_startup_refuses_a_database_at_an_unknown_revision_before_any_revision_runs(upgrade_db, monkeypatch):

@@ -45,13 +45,16 @@ def run_migrations_online() -> None:
     """
 
     # A caller that owns the connection (the upgrade tests) passes it in and keeps it open afterwards; Alembic
-    # still owns the transaction. Otherwise use the existing engine from database configuration.
+    # still owns the transactions. Otherwise use the existing engine from database configuration.
     given = config.attributes.get("connection")
     with nullcontext(given) if given is not None else engine.connect() as connection:
+        # Each revision commits with its alembic_version update, so the locks one takes (ACCESS EXCLUSIVE on a table
+        # it alters) end with it rather than with the last revision, and a failure rolls back only that revision.
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
             include_object=include_object,
+            transaction_per_migration=True,
         )
 
         with context.begin_transaction():

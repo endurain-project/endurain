@@ -4,8 +4,8 @@
 the user's activities that start in a window before the new recording's end. Without it that look scans all of a
 user's activities.
 
-The index is built and dropped inside the upgrade's transaction, like every other revision, so a failed upgrade rolls
-back whole and never leaves the schema ahead of ``alembic_version``.
+The index is built and dropped inside its revision's transaction, like every other revision, so a failure never
+leaves the schema ahead of ``alembic_version``.
 
 Revision ID: 4f8c2b6d1a93
 Revises: 9e3b7a2c5d18

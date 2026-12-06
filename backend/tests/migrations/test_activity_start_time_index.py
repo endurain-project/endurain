@@ -1,4 +1,4 @@
-"""The start time index revision builds and drops ``ix_activities_user_id_start_time`` inside the upgrade."""
+"""The start time index revision builds and drops ``ix_activities_user_id_start_time`` inside its transaction."""
 
 from pathlib import Path
 
@@ -29,8 +29,8 @@ def test_the_upgrade_builds_a_valid_index_on_the_user_and_the_start(upgrade_db):
     assert valid is True
 
 
-def test_the_revision_builds_its_index_inside_the_upgrades_transaction():
-    """A revision that commits in the middle of an upgrade leaves the schema ahead of ``alembic_version`` on failure."""
+def test_the_revision_builds_its_index_inside_its_own_transaction():
+    """A revision that commits before it ends leaves the schema ahead of ``alembic_version`` on failure."""
     script = alembic_chain.script_directory().get_revision(_REVISION)
     assert script is not None
     code = Path(script.path).read_text().split('"""', 2)[2]
