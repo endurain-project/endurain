@@ -882,7 +882,7 @@ def _window_end(entry: _SessionEntry, next_start: datetime | None) -> tuple[date
 
     A session runs to its own end (start plus elapsed time, inclusive): records the device wrote after it ended
     belong to no session. A next session starting sooner cuts it at that start, exclusive. A session without an
-    elapsed time runs to the next start, or to the end of the file.
+    elapsed time, or with a zero one, runs to the next start, or to the end of the file.
 
     Args:
         entry: The session.
@@ -892,7 +892,7 @@ def _window_end(entry: _SessionEntry, next_start: datetime | None) -> tuple[date
         The end instant (``None`` for the end of the file) and whether it is inclusive.
     """
     elapsed = entry.summary.total_elapsed_time
-    own_end = None if elapsed is None else entry.start_time + timedelta(seconds=elapsed)
+    own_end = entry.start_time + timedelta(seconds=elapsed) if elapsed else None
     if own_end is not None and (next_start is None or own_end < next_start):
         return own_end, True
     return next_start, False

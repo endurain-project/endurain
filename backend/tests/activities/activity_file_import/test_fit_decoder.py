@@ -204,6 +204,18 @@ class TestSyntheticFiles:
         assert decoded.summary.total_timer_time is None
         assert decoded.summary.total_elapsed_time == 60
 
+    def test_a_session_with_a_zero_elapsed_time_keeps_the_records_after_its_start(self, tmp_path):
+        start = datetime(2026, 6, 20, 8, 0, 0, tzinfo=UTC)
+        records = [
+            fit_files.message("record", 1, timestamp=start + timedelta(seconds=second), heart_rate=150)
+            for second in range(5)
+        ]
+        session = fit_files.message("session", 3, timestamp=start, start_time=start, total_elapsed_time=0, sport=1)
+
+        (decoded,) = _decode(tmp_path, fit_files.fit_file(*records, session)).sessions
+
+        assert len(decoded.samples) == 5
+
 
 class TestFileLimits:
     def test_a_file_past_the_sample_limit_is_refused(self, tmp_path, monkeypatch):
