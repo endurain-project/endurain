@@ -326,7 +326,7 @@ A change to the tile server publishes `server_settings.tile_settings_changed` in
 
 ### Followers and activities
 
-These modules publish events and subscribe to none. `activity.created`, `activity.updated` and `activity.deleted` and the follower events are consumed by the modules above.
+These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above; nothing subscribes to `activity.updated`.
 
 ### Realtime hints
 

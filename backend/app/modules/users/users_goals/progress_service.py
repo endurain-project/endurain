@@ -115,8 +115,7 @@ def calculate_goal_progress_by_activity_type(
     # Get activity types based on goal.activity_type
     activity_types = _ACTIVITY_TYPE_MAP.get(goal.activity_type, _DEFAULT_ACTIVITY_TYPES)
 
-    # Summed by the database in a single query (exclude hidden to avoid
-    # counting duplicate imports from multiple sources)
+    # Summed by the database in a single query; an activity its owner hid does not count
     totals = activity_integration.total_user_activities_in_timeframe_by_types(
         goal.user_id,
         activity_types,

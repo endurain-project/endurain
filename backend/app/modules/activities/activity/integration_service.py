@@ -201,8 +201,7 @@ def total_user_activities_in_timeframe_by_types(
 ) -> activity_contracts.ActivityTotals:
     """Add up a user's own activities of the given types within a window.
 
-    Used by goal progress. Hidden activities are excluded by default so a
-    duplicate import from a second source cannot count twice towards a goal.
+    Used by goal progress. Activities their owner hid are excluded by default.
     The database does the summing, so the cost does not grow with the activities.
 
     Args:

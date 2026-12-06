@@ -358,7 +358,7 @@ class EffortCandidate:
         start_time: When it starts.
         end_time: When it ends.
         activity_type: Its stored sport type.
-        is_hidden: Whether it is hidden, as a duplicate stored before v0.22 is.
+        is_hidden: Whether it is hidden: by its owner, or as a duplicate stored before v0.22 is until it is merged.
     """
 
     id: uuid.UUID
