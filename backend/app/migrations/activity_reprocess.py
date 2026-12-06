@@ -10,10 +10,10 @@ session, an unreadable file, an unexpected failure) is stamped here so it is not
 executed only when nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what
 is left. A dependency that is unavailable or busy (storage, the platform state, a service, the database unreachable, a
 deadlock, a serialization failure, a lock or statement timeout) stops the pass with the activity it hit unstamped, so
-a later pass retries it. A busy dependency or a storage error is counted per activity in the platform state, shared
+a later pass retries it. A busy dependency or a storage refusal is counted per activity in the platform state, shared
 by every replica: an activity it stops :data:`_MAX_RETRIED_FAILURES` times is settled as a failure, so one that always
-meets, say, a statement timeout or a file storage refuses does not hold back the activities listed after it. An
-unreachable database or platform state is never counted: it stops every activity alike.
+meets, say, a statement timeout or a file storage refuses does not hold back the activities listed after it. Storage,
+a database or a platform state out of reach is never counted: it stops every activity alike.
 
 It also leaves no visited activity in the storage layout of an earlier release. An activity's file stored before file
 rows existed is adopted into an ``activity_files`` row at the key it has, whatever the file yields, and its file
@@ -74,17 +74,22 @@ def shutdown_pool() -> None:
 def _is_counted(err: Exception) -> bool:
     """Return whether an outage is counted against the activity it stopped.
 
-    A storage error can be one object's: a file a permission or a bucket policy refuses while every other file reads.
-    Counting it lets the walk settle that activity; a store-wide outage stops each pass at its first activity and is
-    counted there too, settling at most one activity every :data:`_MAX_RETRIED_FAILURES` passes.
+    A storage refusal can be one object's: a file a permission or a bucket policy refuses while every other file
+    reads. Counting it lets the walk settle that activity. Storage out of reach (no connection, a timeout, a 5xx, a
+    throttled call) stops each pass at its first activity whichever it is, so it is not counted, and the walk resumes
+    where it stopped once storage is back (:func:`jasil.providers.is_storage_unavailable` tells the two apart).
 
     Args:
         err: An outage (:func:`migrations.outages.is_outage`).
 
     Returns:
-        True for a busy dependency and for a storage error; False for a database or platform state out of reach.
+        True for a busy dependency and for a storage refusal; False for storage, a database or a platform state out of
+        reach.
     """
-    return migrations_outages.is_busy(err) or isinstance(err, platform_providers.StorageBackendUnavailableError)
+    return migrations_outages.is_busy(err) or (
+        isinstance(err, platform_providers.StorageBackendUnavailableError)
+        and not platform_providers.is_storage_unavailable(err)
+    )
 
 
 def _retried_count_key(activity_id: uuid.UUID) -> str:

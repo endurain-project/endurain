@@ -458,12 +458,9 @@ def _busy_counts(state) -> dict[str, bytes | None]:
     return {key: state.get(key) for key in state.iter_keys("endurain:") if "activity_reprocess:retried" in key}
 
 
-#: Storage refusing or failing one activity's file, while every other file reads.
-_STORAGE_REFUSALS = [
-    platform_providers.StorageBackendUnavailableError("access denied", transient=False),
-    platform_providers.StorageBackendUnavailableError("permission denied", transient=True),
-]
-_STORAGE_REFUSAL_IDS = ["refused", "failing"]
+#: Storage refusing one activity's file, while every other file reads.
+_STORAGE_REFUSALS = [platform_providers.StorageBackendUnavailableError("access denied", transient=False)]
+_STORAGE_REFUSAL_IDS = ["refused"]
 
 
 class TestAnActivityThatKeepsStoppingThePass:
@@ -513,6 +510,21 @@ class TestAnActivityThatKeepsStoppingThePass:
         assert summary.failed == 1
         assert _executed(db)
         assert _busy_counts(state) == {}
+
+    def test_storage_out_of_reach_is_retried_and_never_counted(self, db, tmp_path, storage, state, monkeypatch):
+        # A store-wide outage stops every pass at its first activity; counting it would settle that one as failed.
+        poison, *_others = sorted(_old_activities(db, tmp_path, storage, users=1))
+        error = platform_providers.StorageBackendUnavailableError("storage is down")
+        _busy_for(monkeypatch, poison, error, failures=reprocess_job._MAX_RETRIED_FAILURES + 1)
+
+        for _ in range(reprocess_job._MAX_RETRIED_FAILURES + 1):
+            with pytest.raises(type(error)):
+                reprocess_job.run_batch(storage, state, None)
+            assert _row(db, poison).analysis_version == 0
+        assert _busy_counts(state) == {}
+
+        assert reprocess_job.run_batch(storage, state, None) is False
+        assert _reprocessed(db, poison)
 
     def test_the_count_is_kept_in_the_state_provider_the_pass_is_given(self, db, tmp_path, storage, state, monkeypatch):
         poison, *_others = sorted(_old_activities(db, tmp_path, storage, users=1))
