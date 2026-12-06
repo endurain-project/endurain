@@ -130,7 +130,12 @@ def is_walk_start(walk: Walk, state: platform_providers.StateProvider) -> bool:
     """
     try:
         return state.get(_total_key(walk, walk.totals[0])) is None
-    except platform_providers.StateBackendUnavailableError:
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.debug(
+            "Could not read whether a data migration walk has started; the start is not reported",
+            exc_info=err,
+            extra=core_logger.context(walk=walk.name, migration=walk.migration_id),
+        )
         return False
 
 

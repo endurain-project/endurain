@@ -1040,6 +1040,20 @@ class TestTwoPassesNeverRunAtOnce:
         assert not _executed(db)
 
 
+class TestTheWalkStart:
+    def test_a_state_out_of_reach_reports_no_start_and_logs_why_at_debug(self, caplog):
+        state = MagicMock()
+        error = platform_providers.StateBackendUnavailableError("state is down")
+        state.get.side_effect = error
+
+        with caplog.at_level("DEBUG", logger=migrations_walk.logger.name):
+            assert migrations_walk.is_walk_start(reprocess_job.WALK, state) is False
+
+        [record] = [r for r in caplog.records if r.name == migrations_walk.logger.name]
+        assert record.levelname == "DEBUG"
+        assert record.exc_info is not None and record.exc_info[1] is error
+
+
 class TestShutdown:
     def test_stops_the_pool(self, monkeypatch):
         stub = MagicMock()
