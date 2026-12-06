@@ -1,10 +1,14 @@
 """Tests that isolated work runs in a child process the caller can time out, cap in memory and survive."""
 
+import asyncio
 import os
 import signal
+import sys
+import textwrap
 import threading
 import time
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -171,3 +175,39 @@ def test_killing_one_call_leaves_another_running():
     worker.join()
 
     assert len(results) == 1
+
+
+_ENTRYPOINT = """
+    import os
+    import sys
+
+    with open(sys.argv[1] if __name__ == "__main__" else os.environ["IMPORTS_LOG"], "a") as log:
+        log.write(__name__ + "\\n")
+
+    if __name__ == "__main__":
+        import core.process_isolation as core_process_isolation
+
+        core_process_isolation.preload(("json",))
+        for _ in range(3):
+            core_process_isolation.run(os.getpid, timeout=30.0, memory_limit=512 * 1024 * 1024)
+"""
+
+
+async def test_the_entrypoint_is_imported_into_the_fork_server_once_and_not_by_each_child(tmp_path):
+    # A process's entrypoint (worker.py) imports the whole application; a child that imported it again would spend
+    # that start-up on every call.
+    entrypoint = tmp_path / "entrypoint.py"
+    entrypoint.write_text(textwrap.dedent(_ENTRYPOINT))
+    imports = tmp_path / "imports.log"
+    app = Path(core_process_isolation.__file__).parents[1]
+
+    process = await asyncio.create_subprocess_exec(
+        sys.executable,
+        str(entrypoint),
+        str(imports),
+        env={**os.environ, "PYTHONPATH": str(app), "IMPORTS_LOG": str(imports)},
+    )
+    await asyncio.wait_for(process.wait(), timeout=60)
+
+    assert process.returncode == 0
+    assert imports.read_text().split() == ["__main__", "__mp_main__"]
