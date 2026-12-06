@@ -56,18 +56,35 @@ def _unpicklable() -> object:
     return threading.Lock()
 
 
+def _refuse_to_load() -> None:
+    raise TypeError("cannot be rebuilt")
+
+
+class _Unloadable:
+    """Pickles in the child, but cannot be rebuilt in the caller."""
+
+    def __reduce__(self):
+        return (_refuse_to_load, ())
+
+
+def _unloadable() -> object:
+    return _Unloadable()
+
+
 def _warn(*messages: str) -> int:
     for message in messages:
         warnings.warn(message, stacklevel=1)
     return len(messages)
 
 
-def _run(target, *args, timeout: float = 30.0, memory_limit: int = _LIMIT):
-    return core_process_isolation.run(target, *args, timeout=timeout, memory_limit=memory_limit).value
+def _run(target, *args, cpu_limit: int = 30, timeout: float = 30.0, memory_limit: int = _LIMIT):
+    return core_process_isolation.run(
+        target, *args, cpu_limit=cpu_limit, timeout=timeout, memory_limit=memory_limit
+    ).value
 
 
 def _run_isolated(target, *args):
-    return core_process_isolation.run(target, *args, timeout=30.0, memory_limit=_LIMIT)
+    return core_process_isolation.run(target, *args, cpu_limit=30, timeout=30.0, memory_limit=_LIMIT)
 
 
 def _children() -> set[int]:
@@ -113,11 +130,22 @@ def test_only_the_first_distinct_warnings_come_back_with_the_count_of_all_distin
     assert isolated.warning_count == len(messages)
 
 
-def test_a_target_past_the_timeout_is_killed_and_reaped():
+def test_a_target_past_its_cpu_limit_is_killed_and_reaped():
     started = time.perf_counter()
 
-    with pytest.raises(core_process_isolation.IsolationTimeoutError, match=r"longer than 1\.0 s"):
-        _run(_spin, timeout=1.0)
+    with pytest.raises(core_process_isolation.IsolationTimeoutError, match=r"more than 1 s of CPU time"):
+        _run(_spin, cpu_limit=1)
+
+    assert time.perf_counter() - started < 5.0
+    assert _children() == set()
+
+
+def test_a_target_past_the_timeout_within_its_cpu_limit_is_stalled_killed_and_reaped():
+    # The work waited rather than computed, as it does on a host too busy to run it: that says nothing of the input.
+    started = time.perf_counter()
+
+    with pytest.raises(core_process_isolation.IsolationStalledError, match=r"longer than 1\.0 s"):
+        _run(_sleep, 10, timeout=1.0)
 
     assert time.perf_counter() - started < 5.0
     assert _children() == set()
@@ -145,6 +173,26 @@ def test_a_result_that_cannot_cross_back_is_a_crash():
         _run(_unpicklable)
 
 
+def test_a_result_the_caller_cannot_rebuild_is_a_crash():
+    with pytest.raises(core_process_isolation.IsolationCrashedError) as raised:
+        _run(_unloadable)
+
+    assert isinstance(raised.value.__cause__, TypeError)
+    assert _children() == set()
+
+
+def test_a_child_that_cannot_start_is_a_crash(monkeypatch):
+    def fork_server_gone(_process) -> None:
+        raise EOFError("unexpected EOF")
+
+    monkeypatch.setattr(core_process_isolation._CONTEXT.Process, "start", fork_server_gone)
+
+    with pytest.raises(core_process_isolation.IsolationCrashedError) as raised:
+        _run(_add, 2, 3)
+
+    assert isinstance(raised.value.__cause__, EOFError)
+
+
 def test_another_thread_keeps_running_while_the_caller_waits():
     ticks: list[None] = []
     done = threading.Event()
@@ -170,8 +218,8 @@ def test_killing_one_call_leaves_another_running():
     worker = threading.Thread(target=lambda: results.append(_run(_sleep, 1.5)))
     worker.start()
 
-    with pytest.raises(core_process_isolation.IsolationTimeoutError):
-        _run(_spin, timeout=0.5)
+    with pytest.raises(core_process_isolation.IsolationStalledError):
+        _run(_sleep, 10, timeout=0.5)
     worker.join()
 
     assert len(results) == 1
@@ -189,7 +237,7 @@ _ENTRYPOINT = """
 
         core_process_isolation.preload(("json",))
         for _ in range(3):
-            core_process_isolation.run(os.getpid, timeout=30.0, memory_limit=512 * 1024 * 1024)
+            core_process_isolation.run(os.getpid, cpu_limit=30, timeout=30.0, memory_limit=512 * 1024 * 1024)
 """
 
 

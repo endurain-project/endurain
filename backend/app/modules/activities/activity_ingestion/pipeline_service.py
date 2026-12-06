@@ -52,9 +52,13 @@ import modules.users.users_privacy_settings.integration_service as users_privacy
 
 logger = core_logger.get_logger(__name__)
 
-#: How long one file may take to parse. A file at the sample cap parses in about 35 s on a desktop CPU; this leaves
+#: The CPU time one file's parse may spend. A file at the sample cap parses in about 35 s on a desktop CPU; this leaves
 #: room for a slower host (a small arm64 board) while bounding what one hostile file can hold.
-_PARSE_TIMEOUT_SECONDS = 300.0
+_PARSE_CPU_SECONDS = 300
+
+#: How long the pipeline waits for a parse: twice its CPU time, so a host busy with other work does not hold a parse
+#: past the wait before it has spent its CPU time. A parse that is still waiting then is retried, not refused.
+_PARSE_TIMEOUT_SECONDS = 2.0 * _PARSE_CPU_SECONDS
 
 #: How much data one file's parse may allocate. A file at the sample cap peaks at about 715 MB.
 _PARSE_MEMORY_LIMIT_BYTES = 1536 * 1024 * 1024
@@ -88,10 +92,11 @@ def parse_file(
 
     Raises:
         UnsupportedFormatError: When no parser is registered for the extension.
-        InvalidInputError: When the file's content cannot be parsed, or its parse runs past
-            :data:`_PARSE_TIMEOUT_SECONDS` or needs more than :data:`_PARSE_MEMORY_LIMIT_BYTES`.
+        InvalidInputError: When the file's content cannot be parsed, or its parse spends more than
+            :data:`_PARSE_CPU_SECONDS` of CPU time or needs more than :data:`_PARSE_MEMORY_LIMIT_BYTES`.
         ProcessingError: When the file cannot be read.
-        ServiceUnavailableError: When the parser's process crashed or could not start.
+        ServiceUnavailableError: When the parser's process crashed, could not start, sent a result that cannot be
+            read, or was still running after :data:`_PARSE_TIMEOUT_SECONDS`.
     """
     context = core_logger.context(file=Path(filename).name, user_id=token_user_id)
     try:
@@ -112,13 +117,14 @@ def parse_file(
             activity_name,
             default_timezone or core_config.settings.TZ,
             lap_distance_km,
+            cpu_limit=_PARSE_CPU_SECONDS,
             timeout=_PARSE_TIMEOUT_SECONDS,
             memory_limit=_PARSE_MEMORY_LIMIT_BYTES,
         )
     except core_exceptions.DomainError:
         raise
     except core_process_isolation.IsolationTimeoutError as err:
-        # A parse is deterministic: a retry would spend the same time again, so the file is refused.
+        # The CPU a parse spends is the file's: a retry would spend the same again, so the file is refused.
         logger.warning("An activity file took too long to parse", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file took too long to read") from err
     except core_process_isolation.IsolationMemoryError as err:
@@ -130,9 +136,9 @@ def parse_file(
         logger.warning("Could not parse an activity file", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file could not be read") from err
     except (OSError, RuntimeError) as err:
-        # Server-side and possibly transient (a parser process that crashed or could not start included), so it says
-        # nothing of the file and a later attempt may get past it; the job runner logs it with this context's
-        # traceback.
+        # Server-side and possibly transient (a parser process that crashed, could not start, sent a result that cannot
+        # be read or waited past the timeout on a busy host included), so it says nothing of the file and a later
+        # attempt may get past it; the job runner logs it with this context's traceback.
         logger.debug("Failed to read an activity file", exc_info=err, extra=context)
         raise core_exceptions.ServiceUnavailableError("The activity file could not be parsed now") from err
     if isolated.warning_count:

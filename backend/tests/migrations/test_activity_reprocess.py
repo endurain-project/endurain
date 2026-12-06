@@ -536,8 +536,9 @@ class TestAParseThatCouldNotRun:
         [
             core_process_isolation.IsolationCrashedError("the isolated work ended without an answer (exit code -9)"),
             OSError(errno.EAGAIN, "Resource temporarily unavailable"),
+            core_process_isolation.IsolationStalledError("the isolated work took longer than 600.0 s"),
         ],
-        ids=["crashed", "not started"],
+        ids=["crashed", "not started", "stalled on a busy host"],
     )
     def test_leaves_the_activity_unstamped_for_the_next_pass(self, db, tmp_path, storage, state, monkeypatch, error):
         ids = _old_activities(db, tmp_path, storage, users=1)
