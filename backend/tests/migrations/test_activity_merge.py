@@ -27,7 +27,7 @@ import migrations.activity_merge as merge_job
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
-import migrations.utils as migrations_utils
+import migrations.walk as migrations_walk
 import module_registry
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -177,7 +177,7 @@ class TestRunningABatch:
             0,
         )
         assert all(r.levelname == "INFO" and r.console is True for r in (started, *progress, finished))
-        assert list(state.iter_keys(merge_job._state_key(""))) == [], (
+        assert list(state.iter_keys(migrations_walk.state_key(merge_job.WALK, ""))) == [], (
             "the position and totals are cleared once reported"
         )
 
@@ -265,7 +265,7 @@ def durable_jobs(monkeypatch) -> None:
 @pytest.fixture
 def pool(monkeypatch):
     recorded = _RecordedPool()
-    monkeypatch.setattr(merge_job, "_pool", recorded)
+    monkeypatch.setattr(merge_job, "WALK", dataclasses.replace(merge_job.WALK, pool=recorded))
     yield recorded
     recorded.shutdown(wait=True)
 
@@ -401,7 +401,7 @@ class TestTheDurableHandler:
         with pytest.raises(ContinueJob):
             merge_job.handle_merge_requested(stopped)
 
-        platform_runtime.get_active_platform().clock.advance(migrations_utils.CHAIN_LEASE_SECONDS + 1)
+        platform_runtime.get_active_platform().clock.advance(migrations_walk.CHAIN_LEASE_SECONDS + 1)
         taking_over = _event()
         with pytest.raises(ContinueJob):
             merge_job.handle_merge_requested(taking_over)
@@ -488,7 +488,7 @@ class TestThePoolRun:
 
         assert len(pool.futures) == 1
         assert pool.futures[0].exception() is None
-        assert [r.levelname for r in caplog.records if r.name == merge_job.logger.name] == ["WARNING"]
+        assert [r.levelname for r in caplog.records if r.name == migrations_walk.logger.name] == ["WARNING"]
         assert _activity_counts(db, [owner]) == [2]
 
 
@@ -538,7 +538,7 @@ class TestTwoPassesNeverRunAtOnce:
 class TestShutdown:
     def test_stops_the_pool(self, monkeypatch):
         stub = MagicMock()
-        monkeypatch.setattr(merge_job, "_pool", stub)
+        monkeypatch.setattr(merge_job, "WALK", dataclasses.replace(merge_job.WALK, pool=stub))
 
         merge_job.shutdown_pool()
 

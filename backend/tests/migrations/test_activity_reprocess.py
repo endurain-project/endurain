@@ -32,7 +32,7 @@ import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
 import migrations.outages as migrations_outages
-import migrations.utils as migrations_utils
+import migrations.walk as migrations_walk
 import module_registry
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
@@ -183,7 +183,9 @@ class TestRunningABatch:
         [summary] = [r for r in caplog.records if r.getMessage() == "Activity reprocess finished"]
         assert (summary.reprocessed + summary.skipped, summary.failed) == (len(ids), 0)
         assert summary.reprocessed == len(ids)
-        assert list(state.iter_keys(reprocess_job._total_key(""))) == [], "the totals are cleared once reported"
+        assert list(state.iter_keys(migrations_walk.state_key(reprocess_job.WALK, "total:"))) == [], (
+            "the totals are cleared once reported"
+        )
 
     def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
         self, db, tmp_path, storage, state, caplog
@@ -357,9 +359,10 @@ class TestRunningABatch:
             platform_providers.StorageBackendUnavailableError("storage is down"),
             core_exceptions.ServiceUnavailableError("busy"),
             OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True),
+            platform_providers.StateBackendUnavailableError("state is down"),
             *_BUSY_DATABASE,
         ],
-        ids=["storage", "service", "database", *_BUSY_DATABASE_IDS],
+        ids=["storage", "service", "database", "state", *_BUSY_DATABASE_IDS],
     )
     def test_an_outage_propagates_so_the_attempt_is_retried_and_the_activity_is_not_stamped(
         self, db, tmp_path, storage, monkeypatch, outage
@@ -623,7 +626,7 @@ def durable_jobs(monkeypatch) -> None:
 @pytest.fixture
 def pool(monkeypatch):
     recorded = _RecordedPool()
-    monkeypatch.setattr(reprocess_job, "_pool", recorded)
+    monkeypatch.setattr(reprocess_job, "WALK", dataclasses.replace(reprocess_job.WALK, pool=recorded))
     yield recorded
     recorded.shutdown(wait=True)
 
@@ -826,7 +829,7 @@ class TestTheDurableHandler:
         with pytest.raises(ContinueJob):
             reprocess_job.handle_reprocess_requested(stopped)
 
-        platform_runtime.get_active_platform().clock.advance(migrations_utils.CHAIN_LEASE_SECONDS + 1)
+        platform_runtime.get_active_platform().clock.advance(migrations_walk.CHAIN_LEASE_SECONDS + 1)
         taking_over = _event()
         with pytest.raises(ContinueJob):
             reprocess_job.handle_reprocess_requested(taking_over)
@@ -913,7 +916,7 @@ class TestThePoolRun:
             budgets.append(time_budget)
             return real(provider, state, time_budget)
 
-        monkeypatch.setattr(reprocess_job, "run_batch", recorded)
+        monkeypatch.setattr(reprocess_job, "WALK", dataclasses.replace(reprocess_job.WALK, run_batch=recorded))
 
         reprocess_job.request_reprocess()
         pool.drain()
@@ -933,7 +936,7 @@ class TestThePoolRun:
             reprocess_job.shutdown_pool()
             return True
 
-        monkeypatch.setattr(reprocess_job, "run_pass", pass_then_stop)
+        monkeypatch.setattr(reprocess_job, "WALK", dataclasses.replace(reprocess_job.WALK, run_batch=pass_then_stop))
 
         reprocess_job.request_reprocess()
         pool.drain()
@@ -962,7 +965,7 @@ class TestThePoolRun:
 
         assert len(pool.futures) == 1
         assert pool.futures[0].exception() is None
-        assert [r.levelname for r in caplog.records if r.name == reprocess_job.logger.name] == ["WARNING"]
+        assert [r.levelname for r in caplog.records if r.name == migrations_walk.logger.name] == ["WARNING"]
         assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
 
 
@@ -1001,7 +1004,7 @@ class TestTwoPassesNeverRunAtOnce:
 class TestShutdown:
     def test_stops_the_pool(self, monkeypatch):
         stub = MagicMock()
-        monkeypatch.setattr(reprocess_job, "_pool", stub)
+        monkeypatch.setattr(reprocess_job, "WALK", dataclasses.replace(reprocess_job.WALK, pool=stub))
 
         reprocess_job.shutdown_pool()
 

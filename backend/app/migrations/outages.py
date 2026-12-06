@@ -30,16 +30,20 @@ def is_busy(err: Exception) -> bool:
 def is_outage(err: Exception) -> bool:
     """Return whether an error means a dependency is out of reach or busy, so a later pass may get past it.
 
-    Storage refusals count too: a misconfigured store would otherwise settle every item without doing its work.
+    Storage refusals count too: a misconfigured store would otherwise settle every item without doing its work. So does
+    the platform state, which a walk keeps its totals and position in and which the work it settles may read.
 
     Args:
         err: What settling one item raised.
 
     Returns:
-        True for storage or the database that is unavailable, and for a busy dependency (:func:`is_busy`).
+        True for storage, the platform state or the database that is unavailable, and for a busy dependency
+        (:func:`is_busy`).
     """
     return (
-        isinstance(err, platform_providers.StorageBackendUnavailableError)
+        isinstance(
+            err, platform_providers.StorageBackendUnavailableError | platform_providers.StateBackendUnavailableError
+        )
         or jasil_orm.is_database_unavailable(err)
         or is_busy(err)
     )
