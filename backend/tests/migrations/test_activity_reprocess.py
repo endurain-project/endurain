@@ -32,6 +32,7 @@ import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
 import migrations.outages as migrations_outages
+import migrations.utils as migrations_utils
 import module_registry
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
@@ -786,17 +787,52 @@ class TestTheDurableHandler:
         self, db, tmp_path, storage, one_activity_per_pass
     ):
         ids = _old_activities(db, tmp_path, storage, users=1)
+        # A continued job runs again with its own event.
+        event = _event()
 
         with pytest.raises(ContinueJob) as continued:
-            reprocess_job.handle_reprocess_requested(_event())
+            reprocess_job.handle_reprocess_requested(event)
 
         assert continued.value.delay_seconds == 0
         assert not _executed(db)
         for _ in range(len(ids)):
             with contextlib.suppress(ContinueJob):
-                reprocess_job.handle_reprocess_requested(_event())
+                reprocess_job.handle_reprocess_requested(event)
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _executed(db)
+
+    def test_the_job_of_a_later_request_ends_at_once_while_another_walks(
+        self, db, tmp_path, storage, one_activity_per_pass
+    ):
+        ids = _old_activities(db, tmp_path, storage, users=1)
+        walking = _event()
+        with pytest.raises(ContinueJob):
+            reprocess_job.handle_reprocess_requested(walking)
+
+        reprocess_job.handle_reprocess_requested(_event())
+
+        assert [_reprocessed(db, activity_id) for activity_id in ids].count(True) == 1
+        for _ in range(len(ids)):
+            with contextlib.suppress(ContinueJob):
+                reprocess_job.handle_reprocess_requested(walking)
+        assert all(_reprocessed(db, activity_id) for activity_id in ids)
+
+    def test_a_walk_whose_job_stopped_is_taken_over_once_its_lease_lapses(
+        self, db, tmp_path, storage, one_activity_per_pass
+    ):
+        ids = _old_activities(db, tmp_path, storage, users=1)
+        stopped = _event()
+        with pytest.raises(ContinueJob):
+            reprocess_job.handle_reprocess_requested(stopped)
+
+        platform_runtime.get_active_platform().clock.advance(migrations_utils.CHAIN_LEASE_SECONDS + 1)
+        taking_over = _event()
+        with pytest.raises(ContinueJob):
+            reprocess_job.handle_reprocess_requested(taking_over)
+        reprocess_job.handle_reprocess_requested(stopped)
+
+        assert all(_reprocessed(db, activity_id) for activity_id in ids)
+        assert not _executed(db), "the job that took over marks the migration executed on its next pass"
 
     def test_a_pass_that_finishes_everything_ends_without_continuing(self, db, tmp_path, storage):
         ids = _old_activities(db, tmp_path, storage, users=1)

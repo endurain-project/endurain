@@ -27,6 +27,7 @@ import migrations.activity_merge as merge_job
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
+import migrations.utils as migrations_utils
 import module_registry
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -367,16 +368,47 @@ class TestTheDurableHandler:
         self, db, storage, one_user_per_pass
     ):
         owners = _owners(db)
+        # A continued job runs again with its own event.
+        event = _event()
 
         with pytest.raises(ContinueJob):
-            merge_job.handle_merge_requested(_event())
+            merge_job.handle_merge_requested(event)
 
         assert not _executed(db)
         for _ in owners:
             with contextlib.suppress(ContinueJob):
-                merge_job.handle_merge_requested(_event())
+                merge_job.handle_merge_requested(event)
         assert _activity_counts(db, owners) == [1, 1]
         assert _executed(db)
+
+    def test_the_job_of_a_later_request_ends_at_once_while_another_walks(self, db, storage, one_user_per_pass):
+        owners = _owners(db)
+        walking = _event()
+        with pytest.raises(ContinueJob):
+            merge_job.handle_merge_requested(walking)
+
+        merge_job.handle_merge_requested(_event())
+
+        assert sorted(_activity_counts(db, owners)) == [1, 2]
+        for _ in owners:
+            with contextlib.suppress(ContinueJob):
+                merge_job.handle_merge_requested(walking)
+        assert _activity_counts(db, owners) == [1, 1]
+
+    def test_a_walk_whose_job_stopped_is_taken_over_once_its_lease_lapses(self, db, storage, one_user_per_pass):
+        owners = _owners(db)
+        stopped = _event()
+        with pytest.raises(ContinueJob):
+            merge_job.handle_merge_requested(stopped)
+
+        platform_runtime.get_active_platform().clock.advance(migrations_utils.CHAIN_LEASE_SECONDS + 1)
+        taking_over = _event()
+        with pytest.raises(ContinueJob):
+            merge_job.handle_merge_requested(taking_over)
+        merge_job.handle_merge_requested(stopped)
+
+        assert _activity_counts(db, owners) == [1, 1]
+        assert not _executed(db), "the job that took over marks the migration executed on its next pass"
 
     @pytest.mark.parametrize(
         "error",

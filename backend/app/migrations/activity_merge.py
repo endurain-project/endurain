@@ -43,6 +43,7 @@ import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
 import migrations.service as migrations_service
+import migrations.utils as migrations_utils
 import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 
 logger = core_logger.get_logger(__name__)
@@ -374,7 +375,8 @@ def request_merge() -> None:
 
     A startup task and an hourly scheduled job, so it must return at once. With durable jobs it publishes one request
     named after the hour it is made in, so every replica starting within the hour and the hourly tick queue a single
-    pass between them, and a request lost or dead-lettered is replaced the next hour. Without them it hands a pass to
+    pass between them, and a request lost or dead-lettered is replaced by a later hour's once its job's hold on the
+    walk lapses (:func:`migrations.utils.hold_chain`). Without them it hands a pass to
     the module's pool; a pass already queued there makes the request redundant.
     """
     if not _is_due():
@@ -419,9 +421,10 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
 def handle_merge_requested(event: Event) -> None:
     """Durable handler: run one bounded pass of the merge; an exception makes the worker retry it.
 
-    A pass that spends its budget with users left ends with ``ContinueJob``, so the same job walks the rest. A busy
-    dependency defers the job without spending an attempt; storage or the database out of reach propagates, and the
-    worker defers the job for as long as the outage lasts.
+    Only the job holding the walk runs a pass (:func:`migrations.utils.hold_chain`); the job of any other request ends
+    at once. A pass that spends its budget with users left ends with ``ContinueJob``, so the same job walks the rest.
+    A busy dependency defers the job without spending an attempt; storage or the database out of reach propagates,
+    and the worker defers the job for as long as the outage lasts.
 
     Args:
         event: The ``migrations.activity_merge_requested`` event.
@@ -432,6 +435,9 @@ def handle_merge_requested(event: Event) -> None:
     """
     platform_event_versioning.parse_payload(migrations_events.ActivityMergeRequestedPayload, event)
     platform = platform_runtime.get_active_platform()
+    if not migrations_utils.hold_chain(LOCK_NAME, event.event_id, platform.state):
+        logger.debug("Activity merge: the job of another request walks the users")
+        return
     try:
         remaining = run_pass(platform.storage, platform.state, platform.lock, core_config.durable_pass_seconds())
     except Exception as err:
@@ -443,6 +449,7 @@ def handle_merge_requested(event: Event) -> None:
         ) from err
     if remaining:
         raise ContinueJob(reason="activity merge pass finished with users left")
+    migrations_utils.release_chain(LOCK_NAME, event.event_id, platform.state)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
