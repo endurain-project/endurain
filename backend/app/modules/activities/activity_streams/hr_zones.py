@@ -125,9 +125,9 @@ def compute_hr_zone_breakdown_sync(
 
     Each sample holds its heart rate until the next sample, capped at the pause threshold of the heart-rate samples,
     so a smart recording that stores a value for ten seconds counts ten seconds, and a pause adds no more than the
-    threshold.
-    Samples sharing an instant share it. A heart rate of 0 is a dropout: it is left out together with its time, as is
-    a sample without a heart rate.
+    threshold. Samples sharing an instant share it. A sample without a heart rate is another channel's: the heart rate
+    before it holds through it. A heart rate of 0 is a dropout: it is left out together with its time, so the heart
+    rate before it gains none of it.
 
     Args:
         offsets_ms: Each sample's time, in milliseconds from the activity start.
@@ -142,10 +142,12 @@ def compute_hr_zone_breakdown_sync(
     threshold = activities_computation.pause_threshold_seconds(
         [_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
     )
-    kept = [(offset / 1000, hr) for offset, hr in measured if hr]
+    # Held over every heart-rate sample, dropouts included, so a dropout keeps its own time and is then left out.
+    held_all = activities_computation.held_seconds([offset / 1000 for offset, _ in measured], threshold)
+    kept = [(hr, seconds) for (_, hr), seconds in zip(measured, held_all, strict=True) if hr]
     if not kept:
         return None
-    held = activities_computation.held_seconds([seconds for seconds, _ in kept], threshold)
+    held = np.array([seconds for _, seconds in kept])
     total = float(held.sum())
     if total == 0.0:
         return None
@@ -155,7 +157,7 @@ def compute_hr_zone_breakdown_sync(
     zone_3 = _zone_floor(max_heart_rate, _HR_ZONE_3_PERCENT)
     zone_4 = _zone_floor(max_heart_rate, _HR_ZONE_4_PERCENT)
 
-    zone_of = np.searchsorted([zone_1, zone_2, zone_3, zone_4], np.array([float(hr) for _, hr in kept]), side="right")
+    zone_of = np.searchsorted([zone_1, zone_2, zone_3, zone_4], np.array([float(hr) for hr, _ in kept]), side="right")
     zone_time = np.bincount(zone_of, weights=held, minlength=5)
     zone_percentages = [round(float(seconds) / total * 100, 2) for seconds in zone_time]
     zone_time_seconds = [round(float(seconds)) for seconds in zone_time]

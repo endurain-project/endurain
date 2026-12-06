@@ -58,11 +58,12 @@ class TestZoneBreakdown:
         assert _seconds(result) == [0, 10, 10, 0, 0]
         assert _percents(result) == [0.0, 50.0, 50.0, 0.0, 0.0]
 
-    def test_a_heart_rate_of_zero_is_a_dropout_that_adds_no_time_and_is_not_zone_1(self):
+    def test_a_heart_rate_of_zero_is_a_dropout_left_out_with_its_time_and_not_zone_1(self):
+        # The 150 bpm before the dropout holds its own second, not the two seconds of the dropout.
         result = _zones(_series((0, 150), (1, 0), (2, 0), (3, 150), (4, 150)))
 
         assert result is not None
-        assert _seconds(result) == [0, 0, 4, 0, 0]
+        assert _seconds(result) == [0, 0, 2, 0, 0]
         assert _percents(result) == [0.0, 0.0, 100.0, 0.0, 0.0]
 
     def test_a_pause_adds_at_most_the_pause_threshold_to_the_zone_before_it(self):
@@ -99,7 +100,7 @@ class TestZoneBreakdown:
         assert sum(_percents(result)) == pytest.approx(100.0, abs=0.02)
         assert sum(_seconds(result)) == 3
 
-    def test_samples_without_a_heart_rate_are_left_out_with_their_time(self):
+    def test_samples_without_a_heart_rate_leave_the_heart_rate_before_them_held(self):
         result = _zones(_series((0, 100), (1, None), (2, None), (3, 190), (4, 190)))
 
         assert result is not None
