@@ -13,6 +13,7 @@ from jasil.backends.storage_local import LocalStorage
 import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import modules.activities.activity_media.constants as media_constants
+import modules.activities.activity_media.contracts as media_contracts
 import modules.activities.activity_media.crud as media_crud
 import modules.activities.activity_media.service as media_service
 import modules.activities.activity_media.signing as media_signing
@@ -491,3 +492,14 @@ class TestSweep:
 
         assert media_service.sweep_orphaned_media(plain_storage) == 1
         assert not plain_storage.exists(_AREA, "not-a-media-key.png")
+
+
+def test_blobs_missing_behind_their_keys_are_one_warning_with_their_count(storage, caplog):
+    moves = [media_contracts.MediaMove(uuid.uuid4(), f"gone/{n}.jpg", f"new/{n}.jpg") for n in range(3)]
+
+    with caplog.at_level("DEBUG", logger=media_service.logger.name):
+        media_service.copy_media_blobs(moves, storage)
+
+    warnings = [record for record in caplog.records if record.levelname == "WARNING"]
+    assert len(warnings) == 1
+    assert warnings[0].missing == 3

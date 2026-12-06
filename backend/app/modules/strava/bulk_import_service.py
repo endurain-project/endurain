@@ -81,6 +81,7 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
     strava_activities_file_name = os.path.basename(manifest_path)
     try:
         strava_activities_dict: StravaActivitiesManifest = {}
+        ignored_ids = 0
         for row in core_text_imports.read_bounded_csv(manifest_path):
             # Check to see if file has headers that will be used during parsing of the file.
             missing_headers = _STRAVA_ACTIVITIES_HEADERS - row.keys()
@@ -101,6 +102,13 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
                 return None
             _, strava_act_file_name = os.path.split(row["Filename"])  # strips path, returns filename with extension.
             strava_activities_dict[strava_act_file_name] = row
+            if (row["Activity ID"] or "").strip() and _strava_activity_id(strava_act_file_name, row) is None:
+                ignored_ids += 1
+        if ignored_ids:
+            logger.warning(
+                "Strava bulk import: invalid Strava activity ids ignored",
+                extra=core_logger.context(console=True, file_name=strava_activities_file_name, ignored=ignored_ids),
+            )
         logger.info(
             "Strava bulk import: activities.csv parsed",
             extra=core_logger.context(console=True, row_count=len(strava_activities_dict)),
@@ -227,9 +235,8 @@ def _strava_activity_id(file_base_name: str, strava_row: dict[str, str]) -> str 
         and activity_id_value.isdigit()
         and re.fullmatch(activity_contracts.PROVIDER_ACTIVITY_ID_PATTERN, str(int(activity_id_value)))
     ):
-        logger.warning(
-            "Bulk file import: ignoring invalid Strava activity id",
-            extra=core_logger.context(console=True, file_name=file_base_name),
+        logger.debug(
+            "Bulk file import: ignoring invalid Strava activity id", extra=core_logger.context(file_name=file_base_name)
         )
         return None
     return str(int(activity_id_value))

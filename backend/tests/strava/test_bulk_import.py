@@ -272,6 +272,19 @@ class TestManifest:
 
         assert strava_bulk.parse_activities_manifest(self._write(tmp_path, oversized)) is None
 
+    def test_the_invalid_activity_ids_of_a_manifest_are_one_warning_with_their_count(self, tmp_path, caplog):
+        rows = [
+            _row(Filename=f"activities/{n}.fit", **{"Activity ID": value}) for n, value in enumerate(("x", "-5", "7"))
+        ]
+        path = self._write(tmp_path, _csv(*rows))
+
+        with caplog.at_level("DEBUG", logger=strava_bulk.logger.name):
+            strava_bulk.parse_activities_manifest(path)
+
+        warnings = [record for record in caplog.records if record.levelname == "WARNING"]
+        assert len(warnings) == 1
+        assert warnings[0].ignored == 2
+
     def test_a_manifest_that_cannot_be_opened_is_refused_not_raised(self, tmp_path):
         assert strava_bulk.parse_activities_manifest(str(tmp_path / "missing.csv")) is None
 

@@ -77,7 +77,7 @@ def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StoragePr
             tried.add(_pair(plan))
             if plan.conflicts:
                 counts.conflicts += 1
-                logger.warning(
+                logger.debug(
                     "Two activities of one effort were not merged: the owner filled a field differently in each",
                     extra=_plan_context(plan, user_id, fields=list(plan.conflicts)),
                 )
@@ -88,11 +88,18 @@ def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StoragePr
                 merged_any = True
             elif outcome is _PairOutcome.UNMOVABLE:
                 counts.unmovable += 1
-                logger.warning(
+                logger.debug(
                     "Two activities of one effort were not merged: a media record cannot be moved",
                     extra=_plan_context(plan, user_id),
                 )
         if not merged_any:
+            if counts.conflicts or counts.unmovable:
+                logger.warning(
+                    "Activities of one effort were left apart",
+                    extra=core_logger.context(
+                        console=True, user_id=user_id, conflicts=counts.conflicts, unmovable=counts.unmovable
+                    ),
+                )
             return counts
 
 
@@ -101,9 +108,9 @@ def _pair(plan: activity_contracts.MergePlan) -> tuple[uuid.UUID, uuid.UUID]:
 
 
 def _plan_context(plan: activity_contracts.MergePlan, user_id: uuid.UUID, **fields: object) -> dict[str, object]:
-    """Return the log context of a pair, mirrored to the console for the operator to follow up on."""
+    """Return the log context of a pair."""
     return core_logger.context(
-        kept_activity_id=plan.kept_id, merged_activity_id=plan.merged_id, user_id=user_id, console=True, **fields
+        {"kept_activity_id": plan.kept_id, "merged_activity_id": plan.merged_id, "user_id": user_id, **fields}
     )
 
 

@@ -13,6 +13,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_ingestion.merge_service as activity_ingestion_merge_service
 import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.crud as activity_media_crud
@@ -260,6 +261,18 @@ class TestWhatIsNotMerged:
 
         assert len(_activities(db, owner)) == 2
         assert (counts.merged, counts.conflicts) == (0, 1)
+
+    def test_the_pairs_left_apart_are_one_warning_per_user_with_their_counts(self, db, owner, storage, caplog):
+        _run(db, owner, _garmin(), description="Race day")
+        _run(db, owner, _gpx(), description="Easy run")
+
+        with caplog.at_level("DEBUG", logger=activity_ingestion_merge_service.logger.name):
+            _merge(owner, storage)
+
+        warnings = [record for record in caplog.records if record.levelname == "WARNING"]
+        assert len(warnings) == 1
+        assert (warnings[0].conflicts, warnings[0].unmovable) == (1, 0)
+        assert any(record.levelname == "DEBUG" and "not merged" in record.message for record in caplog.records)
 
     def test_two_different_gears_leave_the_pair_apart(self, db, owner, storage):
         _run(db, owner, _garmin(), gear_id=make_gear(db, owner.id, nickname="Road bike").id)

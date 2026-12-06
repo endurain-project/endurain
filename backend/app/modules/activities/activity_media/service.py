@@ -692,13 +692,17 @@ def copy_media_blobs(
         storage: The blob-storage provider.
     """
     area = activity_media_constants.MEDIA_STORAGE_AREA
+    missing = 0
     for move in moves:
         data = storage.get(area, move.old_path)
         if data is None:
             # The record names no blob wherever it is, so it moves as it is.
-            logger.warning("Media blob is missing behind its key", extra=core_logger.context(storage_key=move.old_path))
+            missing += 1
+            logger.debug("Media blob is missing behind its key", extra=core_logger.context(storage_key=move.old_path))
             continue
         storage.save(area, move.new_path, data)
+    if missing:
+        logger.warning("Media blobs are missing behind their keys", extra=core_logger.context(missing=missing))
 
 
 def move_media(
