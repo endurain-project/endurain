@@ -26,9 +26,10 @@ NotificationsEraser = Callable[[uuid.UUID, Session], None]
 #: runs after the deletion is committed, so it logs a failure instead of raising.
 StagedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider], None]
 
-#: ``(user_id, storage)`` -> removes the files other modules keep for the user, and the rows that name them. Runs
-#: before the user row is deleted, so a failure propagates and the deletion runs again.
-OwnedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider], None]
+#: ``(user_id, storage, time_budget)`` -> removes the files other modules keep for the user, and the rows that name
+#: them, until none are left or the time budget in seconds (``None`` for none) is spent; returns whether files may be
+#: left. Runs before the user row is deleted, so a failure propagates and the deletion runs again.
+OwnedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider, float | None], bool]
 
 #: ``(user_id, db)`` -> stages the per-user rows other modules keep for a newly created user and returns what
 #: it staged; never commits, so the rows land in the creating transaction.

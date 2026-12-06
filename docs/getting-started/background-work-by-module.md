@@ -317,7 +317,7 @@ This is a command with a state record that an administrator polls (the state liv
 | | |
 | --- | --- |
 | Local | Runs on a dedicated pool of 1 worker holding 5 deletions, in one pass to the end. A full pool refuses the request with `503` |
-| Distributed | Durable job. It runs in bounded passes (a third of the job lease, at least 30 seconds) and continues itself as the same job until the activities are gone, then erases the retained activity files and their rows, the photo and the user. Between passes the deletion stays `running` and a reactivation still cancels it |
+| Distributed | Durable job. It runs in bounded passes (a third of the job lease, at least 30 seconds) and continues itself as the same job until the activities are gone, then the retained activity files and their rows, then erases the photo and the user. Between passes the deletion stays `running` and a reactivation still cancels it |
 | If dropped | A dead-lettered deletion is closed as failed. The hourly sweep queues a stalled one again, up to 5 times, then an administrator deletes the account again |
 
 ### Server settings

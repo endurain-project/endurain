@@ -222,7 +222,7 @@ class TestEraseUserFiles:
             db.commit()
         kept = file_storage.stage_file(other.id, _sha(b"a"), ".fit", b"a", storage)
 
-        file_storage.erase_user_files(user.id, storage)
+        assert file_storage.erase_user_files(user.id, storage, None) is False
 
         assert storage.get(AREA, pending.ref.storage_key) is None
         assert storage.get(AREA, deleting.ref.storage_key) is None

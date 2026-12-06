@@ -192,13 +192,19 @@ def delete_legacy_activity_file(
     activity_file_storage_service.delete_legacy_files(activity_id, storage)
 
 
-def erase_user_files(user_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
-    """Delete every retained file a user has, with its row, for account erasure.
+def erase_user_files(
+    user_id: uuid.UUID, storage: platform_providers.StorageProvider, time_budget: float | None
+) -> bool:
+    """Delete every retained file a user has, with its row, for account erasure, within a time budget.
 
     Commits its own short transactions and deletes blobs with no session open.
 
     Args:
         user_id: The user.
         storage: The blob-storage provider.
+        time_budget: Seconds after which to stop, or ``None`` to delete them all.
+
+    Returns:
+        True when the time budget ran out with files possibly left, so the caller runs it again; False when none are.
     """
-    activity_file_storage_service.erase_user_files(user_id, storage)
+    return activity_file_storage_service.erase_user_files(user_id, storage, time_budget)

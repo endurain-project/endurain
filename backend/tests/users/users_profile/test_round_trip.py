@@ -421,7 +421,7 @@ def _wipe(factory: sessionmaker[Session], storage: platform_providers.StoragePro
     with factory() as db:
         db.execute(text("DELETE FROM activities WHERE user_id = :id"), {"id": user_id})
         db.commit()
-    activity_file_storage_integration.erase_user_files(user_id, storage)
+    activity_file_storage_integration.erase_user_files(user_id, storage, None)
     with factory() as db:
         users_crud.delete_user(user_id, db)
         db.commit()

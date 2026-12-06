@@ -13,6 +13,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.constants as file_storage_constants
 import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.auth.account_security.integration_service as account_security_integration
 import modules.auth.schema as auth_schema
@@ -403,7 +404,7 @@ class TestRunDeletion:
         retain_file(user.id, activity.id, b"attached", platform.storage)
         job = _queue(committed_sessions, states, user)
 
-        def fail(_user_id, _storage) -> None:
+        def fail(_user_id, _storage, _time_budget) -> bool:
             raise RuntimeError("storage is down")
 
         _erasers_with(delete_activity_files=fail)
@@ -639,6 +640,24 @@ class TestRunDeletionInPasses:
 
         assert _run(platform, states, user, job, time_budget=3600.0) is False
 
+        assert _row(committed_sessions, user.id) is None
+
+    def test_a_pass_that_spends_its_budget_with_retained_files_left_continues_and_keeps_the_row(
+        self, committed_sessions, monkeypatch, platform, states, user
+    ):
+        monkeypatch.setattr(file_storage_constants, "BATCH_SIZE", 1)
+        for data in (b"a", b"b", b"c"):
+            file_storage_integration.stage_file(user.id, data.hex() * 32, ".fit", data, platform.storage)
+        job = _queue(committed_sessions, states, user)
+
+        assert _run(platform, states, user, job, time_budget=0.0) is True
+        assert len(file_rows(committed_sessions)) == 2
+        assert _row(committed_sessions, user.id) is not None
+
+        while _run(platform, states, user, job, time_budget=0.0):
+            pass
+
+        assert file_rows(committed_sessions) == []
         assert _row(committed_sessions, user.id) is None
 
     def test_a_reactivation_between_passes_cancels_the_deletion(

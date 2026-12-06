@@ -5,6 +5,7 @@ A file row moves ``pending`` (row and blob written, no activity yet) to ``attach
 session open: a short transaction decides, the blob call follows, and a second short transaction records it.
 """
 
+import time
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
@@ -394,17 +395,23 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
         after_id = page[-1].file_id
 
 
-def erase_user_files(user_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
-    """Delete every retained file a user has, in whatever state, with its row.
+def erase_user_files(
+    user_id: uuid.UUID, storage: platform_providers.StorageProvider, time_budget: float | None
+) -> bool:
+    """Delete every retained file a user has, in whatever state, with its row, a batch at a time.
 
     Account erasure runs it once the user's activities are gone and before the user row is deleted. A storage
-    failure propagates so the deletion job runs again.
+    failure propagates so the deletion job runs again. At least one batch runs, so every pass makes progress.
 
     Args:
         user_id: The user.
         storage: The blob-storage provider.
+        time_budget: Seconds after which to stop, or ``None`` to delete them all.
 
+    Returns:
+        True when the time budget ran out with files possibly left; False when none are.
     """
+    deadline = None if time_budget is None else time.monotonic() + time_budget
     removed = 0
     while True:
         with core_database.SessionLocal() as db:
@@ -413,13 +420,19 @@ def erase_user_files(user_id: uuid.UUID, storage: platform_providers.StorageProv
             logger.debug(
                 "Erased the retained files of a user", extra=core_logger.context(user_id=user_id, count=removed)
             )
-            return
+            return False
         for ref in refs:
             storage.delete(_AREA, ref.storage_key)
         with core_database.SessionLocal() as db:
             activity_file_storage_crud.delete_files([ref.file_id for ref in refs], db)
             db.commit()
         removed += len(refs)
+        if deadline is not None and time.monotonic() >= deadline:
+            logger.debug(
+                "Erased a share of the retained files of a user",
+                extra=core_logger.context(user_id=user_id, count=removed),
+            )
+            return True
 
 
 def resolve_refs(
