@@ -89,10 +89,11 @@ def list_activity_sets(
         num_records: Page size.
 
     Returns:
-        The page envelope. An empty page when the activity is not visible to the
-        caller, its sets are hidden, or it has none — deliberately
-        indistinguishable, so the endpoint cannot be used to probe which
-        activities exist.
+        The page envelope, empty when the activity hides its sets from the caller or has none.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not visible to the caller, indistinguishable on
+            purpose so the endpoint cannot be used to probe which activities exist.
     """
     return _COLLECTION.list_for_requester(
         activity_id,
@@ -119,8 +120,11 @@ def list_public_activity_sets(
         num_records: Page size.
 
     Returns:
-        The page envelope, empty when the activity is not found, hidden, or not
-        publicly visible.
+        The page envelope, empty when the activity hides its sets or has none.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not publicly shareable, indistinguishable on
+            purpose since the route is unauthenticated.
     """
     return _COLLECTION.list_public(activity_id, db, page_number=page_number, num_records=num_records)
 
