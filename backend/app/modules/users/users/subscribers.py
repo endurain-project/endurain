@@ -44,7 +44,7 @@ def process_deletion_requested_for_event(event: Event) -> None:
         time_budget=core_config.durable_pass_seconds(),
     )
     if activities_left:
-        raise ContinueJob(reason="account deletion pass finished with activities left")
+        raise ContinueJob(reason="account deletion pass finished with activities or retained files left")
     logger.debug("Account deletion job finished", extra=core_logger.context(user_id=payload.user_id))
 
 
