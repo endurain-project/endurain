@@ -362,6 +362,22 @@ class TestDeviceSettingsOffset:
     def test_an_invalid_offset_reads_as_none(self, tmp_path):
         assert _decode(tmp_path, self._settings(None), _session()).device_time_offset is None
 
+    @pytest.mark.parametrize(
+        ("active_zone", "offsets", "expected"),
+        [
+            pytest.param([], (3600, 7200), 3600, id="no active zone reads the first"),
+            pytest.param([(0, _UINT8, None)], (3600, 7200), 3600, id="an invalid active zone reads the first"),
+            pytest.param([(0, _UINT8, 1)], (3600, 7200), 7200, id="the active zone picks its offset"),
+            pytest.param([(0, _UINT8, 1)], (3600, 2**32 - 3600), -3600, id="the active offset is read as signed"),
+            pytest.param([(0, _UINT8, 1)], (3600, 0xFFFFFFFF), None, id="an invalid active offset reads as none"),
+            pytest.param([(0, _UINT8, 5)], (3600, 7200), None, id="an active zone past the offsets reads as none"),
+        ],
+    )
+    def test_an_offset_per_time_zone_reads_the_active_one(self, tmp_path, active_zone, offsets, expected):
+        settings = fit_files.raw_message(_DEVICE_SETTINGS, [*active_zone, (2, _UINT32, offsets)])
+
+        assert _decode(tmp_path, settings, _session()).device_time_offset == expected
+
     def test_a_negative_offset_names_a_fixed_offset_zone_for_a_session_without_gps(self, tmp_path):
         activity = _payload(tmp_path, self._settings(2**32 - 5 * 3600), _session(), timezone="Europe/Paris")["activity"]
 

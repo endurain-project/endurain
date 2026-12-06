@@ -248,15 +248,22 @@ def parse_frame_exercise_title(frame: fitdecode.FitDataMessage) -> _ExerciseTitl
 
 
 def parse_frame_device_settings(frame: fitdecode.FitDataMessage) -> int | None:
-    """Extract the time offset from a FIT device-settings frame.
+    """Extract the active time zone's offset from a FIT device-settings frame.
+
+    The profile gives ``time_offset`` one value per time zone the device keeps and ``active_time_zone`` the index of
+    the one in use; a device that keeps one zone writes a single value and no index.
 
     Args:
         frame: The decoded FIT data message.
 
     Returns:
-        The raw time offset, or None when absent.
+        The raw time offset of the active zone, or None when it is absent, invalid or the index names no offset.
     """
-    return get_value_from_frame(frame, "time_offset")
+    offsets = get_value_from_frame(frame, "time_offset")
+    if not isinstance(offsets, tuple):
+        return offsets
+    zone = get_value_from_frame(frame, "active_time_zone") or 0
+    return offsets[zone] if zone < len(offsets) else None
 
 
 #: The longest step name stored; longer text is cut.
