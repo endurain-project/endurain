@@ -88,8 +88,6 @@ _ARCHIVE_KEY_PREFIX = "bulk-"
 # job lease, so a batch can never be mistaken for a dead worker.
 _BATCH_MAX_FILES = 200
 _PROGRESS_EVERY_FILES = 10
-_MIN_BATCH_SECONDS = 30
-_LEASE_FRACTION = 3
 
 # While a folder is packed and staged, the job is touched this often. The stale-job reaper fails a
 # folder import that has been quiet for longer than a few of these, so it must stay well below that.
@@ -675,8 +673,7 @@ def _batch_budget() -> tuple[int, float | None]:
     """
     if not activity_ingestion_dispatch_service.worker_retries():
         return 10**9, None
-    lease = core_config.settings.JOBS_LEASE_SECONDS
-    return _BATCH_MAX_FILES, float(max(_MIN_BATCH_SECONDS, lease // _LEASE_FRACTION))
+    return _BATCH_MAX_FILES, core_config.durable_pass_seconds()
 
 
 def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
