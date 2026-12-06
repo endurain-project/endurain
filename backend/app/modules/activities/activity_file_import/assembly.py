@@ -1132,18 +1132,19 @@ def _step_distances(
         threshold: The session's pause threshold in seconds.
 
     Returns:
-        The increments of the device's distance samples when the session has any, else the geodesic length of each
-        moving step.
+        The increments of the device's distance samples when the session has any, the first sample adding none, else
+        the geodesic length of each moving step.
     """
     samples = session.samples
     if any(value for value in samples.distance):
-        previous = 0.0
+        previous: float | None = None
         increments: list[float] = []
         for value in samples.distance:
             if value is None:
                 increments.append(0.0)
                 continue
-            increments.append(max(value - previous, 0.0))
+            # The first sample adds nothing: a counter that runs on from an earlier activity has covered that already.
+            increments.append(0.0 if previous is None else max(value - previous, 0.0))
             previous = value
         return increments
     return activities_computation.moving_step_distances(

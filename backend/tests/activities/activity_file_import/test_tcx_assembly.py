@@ -675,3 +675,37 @@ class TestLaps:
         assert lap["enhanced_avg_speed"] == 3.5
         assert lap["avg_cadence"] == 170
         assert lap["max_cadence"] == 180
+
+
+class TestSecondActivityDistances:
+    """A trackpoint counter that runs on from an earlier activity adds nothing at its first trackpoint."""
+
+    @staticmethod
+    def _activity(start: float, counter: float) -> str:
+        """A running activity of two laps of 60 s and 150 m, the second with no total of its own."""
+
+        def points(first: float, metres: float) -> str:
+            return "".join(
+                _tp(first + step * 10, lat=41.0 + (metres + step * 30) / 111_195, lon=10.0, hr=150).replace(
+                    "</Trackpoint>", f"<DistanceMeters>{counter + metres + step * 30}</DistanceMeters></Trackpoint>"
+                )
+                for step in range(6)
+            )
+
+        lap_one = _lap(
+            start, points(start, 0), "<TotalTimeSeconds>60</TotalTimeSeconds><DistanceMeters>150</DistanceMeters>"
+        )
+        lap_two = _lap(start + 60, points(start + 60, 150), "<TotalTimeSeconds>60</TotalTimeSeconds>")
+        return f'<Activity Sport="Running"><Id>{_stamp(start)}</Id>{lap_one}{lap_two}</Activity>'
+
+    def test_a_lap_without_a_total_reads_its_distance_from_the_counter_that_started_at_5000(
+        self, tmp_path: Path
+    ) -> None:
+        activities = self._activity(0, 0) + self._activity(1000, 5000)
+        document = f"{_ROOT}<Activities>{activities}</Activities></TrainingCenterDatabase>"
+
+        first, second = _assemble(tmp_path, document)
+
+        assert [lap["total_distance"] for lap in second.components["laps"]] == [
+            lap["total_distance"] for lap in first.components["laps"]
+        ]
