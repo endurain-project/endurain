@@ -3,7 +3,9 @@
 import uuid
 from datetime import timedelta
 
+import jasil.event_versioning as platform_event_versioning
 import pytest
+from jasil.events import Event
 
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.event_publishers as event_publishers
@@ -112,3 +114,24 @@ class TestBatches:
         db.commit()
 
         assert published[activity_events.ACTIVITY_UPDATED] == published[activity_events.ACTIVITY_DELETED] == []
+
+
+def test_a_created_payload_written_with_a_duplicate_start_time_is_upgraded_without_it():
+    activity_id, user_id = uuid.uuid4(), uuid.uuid4()
+    event = Event(
+        event_id=str(uuid.uuid4()),
+        event_type=activity_events.ACTIVITY_CREATED,
+        source="test",
+        timestamp="2026-01-01T00:00:00+00:00",
+        payload={"activity_id": str(activity_id), "user_id": str(user_id), "duplicate_start_time": "2026-01-01"},
+        schema_version=1,
+    )
+
+    assert activity_events.ActivityCreatedPayload.UPGRADERS[1](event.payload) == {
+        "activity_id": str(activity_id),
+        "user_id": str(user_id),
+    }
+    parsed = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
+
+    assert (parsed.activity_id, parsed.user_id, parsed.parent_activity_id) == (activity_id, user_id, None)
+    assert event.payload["duplicate_start_time"] == "2026-01-01"

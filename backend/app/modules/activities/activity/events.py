@@ -15,7 +15,8 @@ this necessary.
 """
 
 import uuid
-from typing import ClassVar
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 from jasil.event_versioning import VersionedPayload
 from pydantic import ConfigDict, Field
@@ -43,6 +44,11 @@ ACTIVITY_DELETED = "activity.deleted"
 ACTIVITIES_VISIBILITY_EDIT_REQUESTED = "activities.visibility_edit_requested"
 
 
+def _drop_duplicate_start_time(payload: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade a v1 created payload, which carried ``duplicate_start_time``, to v2, which does not."""
+    return {key: value for key, value in payload.items() if key != "duplicate_start_time"}
+
+
 class ActivityCreatedPayload(VersionedPayload):
     """Validated payload for the ``activity.created`` event.
 
@@ -61,7 +67,8 @@ class ActivityCreatedPayload(VersionedPayload):
 
     model_config = ConfigDict(extra="ignore")
 
-    SCHEMA_VERSION: ClassVar[int] = 1
+    SCHEMA_VERSION: ClassVar[int] = 2
+    UPGRADERS: ClassVar[dict[int, Callable[[dict[str, Any]], dict[str, Any]]]] = {1: _drop_duplicate_start_time}
 
     activity_id: uuid.UUID
     user_id: uuid.UUID
