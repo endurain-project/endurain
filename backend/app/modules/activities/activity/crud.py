@@ -1120,27 +1120,51 @@ def adopt_legs(
     Returns:
         The ``(before, after)`` of each leg, in id order.
     """
-    values = {
-        key: value
-        for key, value in activity_serializers.to_update_values(privacy).items()
-        if key in activity_constants.PRIVACY_FIELDS
-    }
+    values = {**_privacy_values(privacy), "parent_activity_id": parent_activity_id}
     legs = db.scalars(
         select(activity_models.Activity)
         .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(leg_ids))
         .order_by(activity_models.Activity.id)
         .with_for_update()
     ).all()
-    adopted: list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]] = []
-    for leg in legs:
-        before = activity_serializers.to_read_schema(leg)
-        leg.parent_activity_id = parent_activity_id
-        for key, value in values.items():
-            setattr(leg, key, value)
-        db.flush()
-        db.refresh(leg)
-        adopted.append((before, activity_serializers.to_read_schema(leg)))
-    return adopted
+    return [_write_leg(leg, values, db) for leg in legs]
+
+
+def _privacy_values(edit: activity_schema.ActivityEdit) -> dict[str, object]:
+    """Return the privacy fields an edit sets, by column, for the legs that take their parent's privacy.
+
+    Args:
+        edit: The edit.
+
+    Returns:
+        The column values of the edit's privacy fields.
+    """
+    return {
+        key: value
+        for key, value in activity_serializers.to_update_values(edit).items()
+        if key in activity_constants.PRIVACY_FIELDS
+    }
+
+
+def _write_leg(
+    leg: activity_models.Activity, values: dict[str, object], db: Session
+) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]:
+    """Stage column values on a locked leg through the ORM, so its ``version`` moves and ``updated_at`` is stamped.
+
+    Args:
+        leg: The leg, locked by the caller.
+        values: The column values to set.
+        db: Database session.
+
+    Returns:
+        The leg before and after the write.
+    """
+    before = activity_serializers.to_read_schema(leg)
+    for key, value in values.items():
+        setattr(leg, key, value)
+    db.flush()
+    db.refresh(leg)
+    return before, activity_serializers.to_read_schema(leg)
 
 
 def get_legs_page(
@@ -2231,11 +2255,7 @@ def edit_legs_privacy(
     Returns:
         The ``(before, after)`` of each leg the edit changed, in id order.
     """
-    values = {
-        key: value
-        for key, value in activity_serializers.to_update_values(activity_attributes).items()
-        if key in activity_constants.PRIVACY_FIELDS
-    }
+    values = _privacy_values(activity_attributes)
     legs = db.scalars(
         select(activity_models.Activity)
         .where(
@@ -2245,17 +2265,11 @@ def edit_legs_privacy(
         .order_by(activity_models.Activity.id)
         .with_for_update()
     ).all()
-    changed: list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]] = []
-    for leg in legs:
-        if all(getattr(leg, key) == value for key, value in values.items()):
-            continue
-        before = activity_serializers.to_read_schema(leg)
-        for key, value in values.items():
-            setattr(leg, key, value)
-        db.flush()
-        db.refresh(leg)
-        changed.append((before, activity_serializers.to_read_schema(leg)))
-    return changed
+    return [
+        _write_leg(leg, values, db)
+        for leg in legs
+        if not all(getattr(leg, key) == value for key, value in values.items())
+    ]
 
 
 def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequence[uuid.UUID] | None = None) -> None:
