@@ -1045,13 +1045,31 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
     return plans
 
 
+def _stored_as_duplicate_of(
+    activity: activity_contracts.MergeCandidate, other: activity_contracts.MergeCandidate
+) -> bool:
+    """Return whether an activity was stored as a duplicate of the other before v0.22, which stored such one hidden.
+
+    Before v0.22 an activity was stored hidden when another of its owner's activities already started at the same
+    instant, so an activity hidden for that reason, and not by its owner, is one stored after the other at its start.
+
+    Args:
+        activity: The activity that may be the duplicate.
+        other: The activity of the same effort it is merged with.
+
+    Returns:
+        True when the activity starts at the other's start and was stored after it.
+    """
+    return activity.start_time == other.start_time and activity.created_at > other.created_at
+
+
 def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
     """Stage the merge of two activities of one effort, and publish what it changed.
 
     The pair is locked and planned again, so a merge only goes ahead while the activities still exist, are still of
     one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each
-    owner-filled field it has none of from the other, and the strictest privacy of the two, except that it is hidden
-    only when both are: a duplicate stored hidden before v0.22 does not hide the activity it merges into. The caller
+    owner-filled field it has none of from the other, and the strictest privacy of the two: it is hidden when either
+    is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`). The caller
     holds the owner's matching lock and commits.
 
     Args:
@@ -1079,7 +1097,10 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
         activity_privacy_service.most_private([read for read in reads if read is not None])
     )
     values.update({field: value for field, value in privacy.items() if field in activity_constants.PRIVACY_FIELDS})
-    values["is_hidden"] = kept.is_hidden and merged.is_hidden
+    values["is_hidden"] = any(
+        activity.is_hidden and not _stored_as_duplicate_of(activity, other)
+        for activity, other in ((kept, merged), (merged, kept))
+    )
     before, after, deleted = activity_privacy_service.merge(plan.kept_id, plan.merged_id, user_id, values, db)
     changed = sorted(field for field in values if getattr(before, field) != getattr(after, field))
     if changed:

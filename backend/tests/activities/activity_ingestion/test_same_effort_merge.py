@@ -339,12 +339,39 @@ class TestWhatTheKeptActivityTakes:
         )
 
     def test_a_hidden_duplicate_does_not_hide_the_activity_it_merges_into(self, db, owner, storage):
+        # v0.21 stored an activity hidden when another of the owner's already started at the same instant.
         garmin = _run(db, owner, _garmin())
+        _stored_before(db, garmin.id, _START)
         _run(db, owner, _gpx(), is_hidden=True)
 
         _merge(owner, storage)
 
         assert _activities(db, owner)[garmin.id].is_hidden is False
+
+    def test_a_kept_activity_hidden_as_a_duplicate_is_not_hidden_by_the_merge(self, db, owner, storage):
+        gpx = _run(db, owner, _gpx())
+        _stored_before(db, gpx.id, _START)
+        garmin = _run(db, owner, _garmin(), is_hidden=True)
+
+        _merge(owner, storage)
+
+        assert _activities(db, owner)[garmin.id].is_hidden is False
+
+    def test_a_kept_activity_its_owner_hid_stays_hidden(self, db, owner, storage):
+        garmin = _run(db, owner, _garmin(), start=_START + timedelta(seconds=1), is_hidden=True)
+        _run(db, owner, _gpx())
+
+        _merge(owner, storage)
+
+        assert _activities(db, owner)[garmin.id].is_hidden is True
+
+    def test_a_merged_activity_its_owner_hid_hides_the_activity_it_merges_into(self, db, owner, storage):
+        garmin = _run(db, owner, _garmin())
+        _run(db, owner, _gpx(), start=_START + timedelta(seconds=1), is_hidden=True)
+
+        _merge(owner, storage)
+
+        assert _activities(db, owner)[garmin.id].is_hidden is True
 
     def test_two_hidden_activities_stay_hidden(self, db, owner, storage):
         garmin = _run(db, owner, _garmin(), is_hidden=True)
