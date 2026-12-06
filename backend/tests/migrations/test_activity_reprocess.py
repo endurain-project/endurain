@@ -2,6 +2,7 @@
 
 import contextlib
 import dataclasses
+import errno
 import uuid
 from concurrent.futures import Future
 from pathlib import Path
@@ -25,6 +26,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
+import core.process_isolation as core_process_isolation
 import core.scheduler as core_scheduler
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
@@ -525,6 +527,36 @@ class TestAnActivityThatKeepsStoppingThePass:
 
         assert reprocess_job.run_batch(storage, state, None) is False
         assert _row(db, poison).analysis_version == _CURRENT
+
+
+class TestAParseThatCouldNotRun:
+    @pytest.mark.parametrize(
+        "error",
+        [
+            core_process_isolation.IsolationCrashedError("the isolated work ended without an answer (exit code -9)"),
+            OSError(errno.EAGAIN, "Resource temporarily unavailable"),
+        ],
+        ids=["crashed", "not started"],
+    )
+    def test_leaves_the_activity_unstamped_for_the_next_pass(self, db, tmp_path, storage, state, monkeypatch, error):
+        ids = _old_activities(db, tmp_path, storage, users=1)
+        real = core_process_isolation.run
+        failures: list[None] = []
+
+        def fails_once(*args, **kwargs):
+            if not failures:
+                failures.append(None)
+                raise error
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(core_process_isolation, "run", fails_once)
+
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
+            reprocess_job.run_batch(storage, state, None)
+        assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
+
+        assert reprocess_job.run_batch(storage, state, None) is False
+        assert all(_reprocessed(db, activity_id) for activity_id in ids)
 
 
 class _HeldLock:

@@ -531,6 +531,10 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
 
     Returns:
         What was done; for anything but ``REPROCESSED`` no derived value was written.
+
+    Raises:
+        ServiceUnavailableError: When the parse could not run (its process crashed or could not start), which says
+            nothing of the file, so the walk retries the activity.
     """
     target = _read_target(activity_id)
     stored_file = (
@@ -562,6 +566,8 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
             regrouped = _regroup(activity_id, target, parsed_file, parsed_file.parent, extension, data, storage)
             if regrouped is not None:
                 return regrouped
+    except core_exceptions.ServiceUnavailableError:
+        raise
     except core_exceptions.DomainError as err:
         refusal = err
 

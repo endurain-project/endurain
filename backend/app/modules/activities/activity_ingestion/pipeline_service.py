@@ -90,7 +90,8 @@ def parse_file(
         UnsupportedFormatError: When no parser is registered for the extension.
         InvalidInputError: When the file's content cannot be parsed, or its parse runs past
             :data:`_PARSE_TIMEOUT_SECONDS` or needs more than :data:`_PARSE_MEMORY_LIMIT_BYTES`.
-        ProcessingError: When the file cannot be read or the parser's process crashed.
+        ProcessingError: When the file cannot be read.
+        ServiceUnavailableError: When the parser's process crashed or could not start.
     """
     context = core_logger.context(file=Path(filename).name, user_id=token_user_id)
     try:
@@ -129,10 +130,11 @@ def parse_file(
         logger.warning("Could not parse an activity file", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file could not be read") from err
     except (OSError, RuntimeError) as err:
-        # Server-side and possibly transient (a crashed parser process included); the job runner logs it with this
-        # context's traceback.
+        # Server-side and possibly transient (a parser process that crashed or could not start included), so it says
+        # nothing of the file and a later attempt may get past it; the job runner logs it with this context's
+        # traceback.
         logger.debug("Failed to read an activity file", exc_info=err, extra=context)
-        raise core_exceptions.ProcessingError() from err
+        raise core_exceptions.ServiceUnavailableError("The activity file could not be parsed now") from err
     if isolated.warning_count:
         # The parser read past a defect in the file (fitdecode warns on a field its type cannot hold, for one); the
         # activities are still imported, so the file is named here for whoever wonders what its device wrote.
