@@ -2,35 +2,13 @@
 
 Separate from ``schema.py`` (the client-facing stream payloads) because these
 never reach a client. They carry parser output into generic activity ingestion.
-The waypoint shapes are the series a parser's analysis reads.
 """
 
 from dataclasses import dataclass
-from typing import TypedDict
 
 import numpy as np
 
 import modules.activities.activity_streams.constants as activity_streams_constants
-
-
-class TimedWaypoint(TypedDict):
-    """The key every stream sample carries.
-
-    Attributes:
-        time: UTC timestamp of the sample, as ``YYYY-MM-DDTHH:MM:SS``.
-    """
-
-    time: str
-
-
-class ElevationWaypoint(TimedWaypoint):
-    """A sample of the elevation stream.
-
-    Attributes:
-        ele: Elevation in meters.
-    """
-
-    ele: float
 
 
 @dataclass(frozen=True)

@@ -34,7 +34,6 @@ STREAM_TYPE_POWER: int = ActivityStreamType.POWER.stored
 STREAM_TYPE_CADENCE: int = ActivityStreamType.CADENCE.stored
 STREAM_TYPE_ELEVATION: int = ActivityStreamType.ELEVATION.stored
 STREAM_TYPE_SPEED: int = ActivityStreamType.SPEED.stored
-STREAM_TYPE_PACE: int = ActivityStreamType.PACE.stored
 STREAM_TYPE_MAP: int = ActivityStreamType.MAP.stored
 STREAM_TYPE_TEMPERATURE: int = ActivityStreamType.TEMPERATURE.stored
 
