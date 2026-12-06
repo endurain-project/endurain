@@ -219,6 +219,16 @@ def test_values_are_cleaned_per_channel(tmp_path: Path) -> None:
     assert session.start_time == datetime(2026, 6, 20, 8, 0, 1, tzinfo=UTC)
 
 
+@pytest.mark.parametrize("cadence", ["<Cadence/>", "<Cadence></Cadence>", "<Cadence>abc</Cadence>"])
+def test_a_cadence_without_a_number_leaves_the_run_cadence_read(tmp_path: Path, cadence: str) -> None:
+    point = (
+        f"<Trackpoint><Time>2026-06-20T08:00:01Z</Time>{cadence}"
+        "<Extensions><x:TPX><x:RunCadence>85</x:RunCadence></x:TPX></Extensions></Trackpoint>"
+    )
+
+    assert _decode_text(tmp_path, _activity(point)).sessions[0].samples.cadence == (85.0,)
+
+
 def test_lap_fields_and_notes(tmp_path: Path) -> None:
     lap_body = (
         "<TotalTimeSeconds>60.5</TotalTimeSeconds><DistanceMeters>200</DistanceMeters>"

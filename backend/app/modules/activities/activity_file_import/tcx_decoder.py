@@ -267,9 +267,11 @@ class _ActivityReader:
             values.get(("Position", "LatitudeDegrees")), values.get(("Position", "LongitudeDegrees"))
         )
         tpx = ("Extensions", "TPX")
-        cadence = activity_file_import_xml_values.non_negative(
-            _number(values[("Cadence",)]) if ("Cadence",) in values else _number(values.get((*tpx, "RunCadence")))
-        )
+        # A Cadence element without a number (empty, or not a number) leaves the running cadence read.
+        cadence_value = _number(values.get(("Cadence",)))
+        if cadence_value is None:
+            cadence_value = _number(values.get((*tpx, "RunCadence")))
+        cadence = activity_file_import_xml_values.non_negative(cadence_value)
         if cadence is not None:
             self._lap_has_cadence = True
         self._builder.append(
