@@ -69,7 +69,7 @@ class TestLongText:
 
         (payload,) = assemble_recording(recorded)
 
-        activity = payload["activity"]
+        activity = payload.activity
         assert (len(activity.description), len(activity.name), len(activity.tracker_model)) == (2500, 250, 250)
 
 
@@ -79,8 +79,8 @@ class TestZeroDeviceSpeed:
 
         (payload,) = assemble_recording(make_recording(session(rows), fmt="gpx"))
 
-        assert payload["activity"].distance == pytest.approx(300, abs=3)
-        assert payload["activity"].max_speed == pytest.approx(3, abs=0.1)
+        assert payload.activity.distance == pytest.approx(300, abs=3)
+        assert payload.activity.max_speed == pytest.approx(3, abs=0.1)
 
     def test_a_device_summary_speed_of_zero_is_missing_and_computed_from_the_samples(self):
         rows = [{"time": _at(i), "lat": 41.0 + i * 3 / 111_195, "lon": 10.0} for i in range(101)]
@@ -88,8 +88,8 @@ class TestZeroDeviceSpeed:
 
         (payload,) = assemble_recording(make_recording(session(rows, summary=summary), fmt="fit"))
 
-        assert payload["activity"].average_speed == pytest.approx(3, abs=0.1)
-        assert payload["activity"].max_speed == pytest.approx(3, abs=0.1)
+        assert payload.activity.average_speed == pytest.approx(3, abs=0.1)
+        assert payload.activity.max_speed == pytest.approx(3, abs=0.1)
 
     def test_a_device_timer_of_zero_is_missing_and_computed_from_the_samples(self):
         rows = [{"time": _at(i), "lat": 41.0 + i * 3 / 111_195, "lon": 10.0} for i in range(101)]
@@ -97,8 +97,8 @@ class TestZeroDeviceSpeed:
 
         (payload,) = assemble_recording(make_recording(session(rows, summary=summary), fmt="fit"))
 
-        assert payload["activity"].total_timer_time == pytest.approx(100, abs=1)
-        assert payload["activity"].pace == pytest.approx(1 / 3, abs=0.01)
+        assert payload.activity.total_timer_time == pytest.approx(100, abs=1)
+        assert payload.activity.pace == pytest.approx(1 / 3, abs=0.01)
 
 
 class TestSparseStandingStill:
@@ -107,7 +107,7 @@ class TestSparseStandingStill:
 
         (payload,) = assemble_recording(make_recording(session(rows), fmt="gpx"))
 
-        assert payload["activity"].distance == 0
+        assert payload.activity.distance == 0
 
 
 class TestExcludedValuesKeepTheirTime:
@@ -117,7 +117,7 @@ class TestExcludedValuesKeepTheirTime:
 
         (payload,) = assemble_recording(make_recording(session(rows, sport="cycling")))
 
-        assert payload["activity"].average_cad == 63
+        assert payload.activity.average_cad == 63
 
 
 class TestTheLastSampleOfALap:
@@ -130,7 +130,7 @@ class TestTheLastSampleOfALap:
 
         (payload,) = assemble_recording(make_recording(session(rows, laps=laps)))
 
-        assert payload["laps"][0]["avg_heart_rate"] == 150
+        assert payload.components["laps"][0]["avg_heart_rate"] == 150
 
 
 class TestImpossibleAltitude:
@@ -149,7 +149,7 @@ class TestImpossibleAltitude:
 
         (payload,) = assemble_recording(decoded)
 
-        assert (payload["activity"].elevation_gain, payload["activity"].elevation_loss) == (0, 0)
+        assert (payload.activity.elevation_gain, payload.activity.elevation_loss) == (0, 0)
 
 
 class TestAutomaticLapLimit:
@@ -166,7 +166,7 @@ def test_a_single_activity_typed_multisport_is_not_a_multisport_without_legs():
 
     (payload,) = assemble_recording(make_recording(session(rows, sport="multisport"), fmt="gpx"))
 
-    assert payload["activity"].activity_type == ActivityType.WORKOUT
+    assert payload.activity.activity_type == ActivityType.WORKOUT
 
 
 class TestFitSessionsStartingTogether:
@@ -227,9 +227,9 @@ class TestImplausibleNumbers:
         (decoded_session,) = decoded.sessions
         assert set(decoded_session.samples.heart_rate) == {None}
         assert (decoded_session.summary.total_elapsed_time, decoded_session.summary.calories) == (None, None)
-        assert payload["activity"].total_elapsed_time == 59
-        assert payload["activity"].calories is None
-        assert payload["activity"].average_power == 200
+        assert payload.activity.total_elapsed_time == 59
+        assert payload.activity.calories is None
+        assert payload.activity.average_power == 200
 
     def test_a_tcx_file_with_huge_lap_and_trackpoint_values_keeps_the_rest(self, tmp_path):
         points = "".join(
@@ -246,7 +246,7 @@ class TestImplausibleNumbers:
 
         (payload,) = assemble_recording(decoded)
 
-        activity = payload["activity"]
+        activity = payload.activity
         assert (activity.distance, activity.calories, activity.average_hr) == (180, None, None)
         assert activity.total_elapsed_time == 60
 
@@ -263,4 +263,4 @@ class TestImplausibleNumbers:
 
         (payload,) = assemble_recording(gpx_decoder.decode_gpx(str(path)))
 
-        assert payload["activity"].calories is None
+        assert payload.activity.calories is None

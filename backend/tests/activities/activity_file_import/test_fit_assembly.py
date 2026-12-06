@@ -48,7 +48,7 @@ def _assemble(rows=(), *, sport=None, summary=None, rec_fields=None, timezone=_O
 
 
 def _activity(*args, **kwargs):
-    return _assemble(*args, **kwargs)["activity"]
+    return _assemble(*args, **kwargs).activity
 
 
 class TestIdentity:
@@ -126,8 +126,8 @@ class TestSpeed:
         """Without distance there is no pace to invert, so the average and maximum are missing, not 0."""
         payload = _assemble(_rows(2, speed=[2.0, 4.0]))
 
-        assert payload["activity"].average_speed is None
-        assert payload["activity"].max_speed is None
+        assert payload.activity.average_speed is None
+        assert payload.activity.max_speed is None
         assert assembled.values(payload, "speed") == [2.0, 4.0]
 
     def test_a_device_speed_of_zero_on_a_session_without_distance_is_no_speed(self):
@@ -184,15 +184,15 @@ class TestCadence:
         )
 
         # (85 + 0.328125) * 2 = 170.66 -> 171 ; (93 + 0) * 2 = 186.
-        assert payload["activity"].average_cad == 171
-        assert payload["activity"].max_cad == 186
+        assert payload.activity.average_cad == 171
+        assert payload.activity.max_cad == 186
         assert assembled.values(payload, "cadence") == [168, 180]
         # (84 + 0.5) * 2 = 169 ; (88 + 0) * 2 = 176.
-        assert payload["laps"][0]["avg_cadence"] == 169
-        assert payload["laps"][0]["max_cadence"] == 176
+        assert payload.components["laps"][0]["avg_cadence"] == 169
+        assert payload.components["laps"][0]["max_cadence"] == 176
         # The fraction is folded into avg/max_cadence above.
-        assert payload["laps"][0]["avg_fractional_cadence"] is None
-        assert payload["laps"][0]["max_fractional_cadence"] is None
+        assert payload.components["laps"][0]["avg_fractional_cadence"] is None
+        assert payload.components["laps"][0]["max_fractional_cadence"] is None
 
     def test_running_zero_session_cadence_falls_back_to_the_samples(self):
         """A zero session cadence counts as missing, so the stream is used before doubling."""
@@ -210,9 +210,9 @@ class TestCadence:
             _rows(2, cadence=[128, None]), sport="treadmill", summary=_summary(avg_cadence=130, max_cadence=140)
         )
 
-        assert payload["activity"].activity_type == "treadmill_run"
-        assert payload["activity"].average_cad == 260
-        assert payload["activity"].max_cad == 280
+        assert payload.activity.activity_type == "treadmill_run"
+        assert payload.activity.average_cad == 260
+        assert payload.activity.max_cad == 280
         # A sample with no cadence is not a stream point.
         assert assembled.values(payload, "cadence") == [256]
 
@@ -272,11 +272,11 @@ class TestElevation:
         lap = recording.Lap(start_time=_START, total_elapsed_time=50.0)
         payload = _assemble(_rows(6, heart_rate=140), laps=(lap,))
 
-        assert payload["activity"].elevation_gain is None
-        assert payload["activity"].elevation_loss is None
+        assert payload.activity.elevation_gain is None
+        assert payload.activity.elevation_loss is None
         assert not assembled.has(payload, "elevation")
-        assert payload["laps"][0]["total_ascent"] is None
-        assert payload["laps"][0]["total_descent"] is None
+        assert payload.components["laps"][0]["total_ascent"] is None
+        assert payload.components["laps"][0]["total_descent"] is None
 
 
 class TestDistance:
@@ -335,10 +335,10 @@ class TestLapElevation:
 
         payload = _assemble(_rows(121, step=1, altitude=altitudes), laps=(lap,))
 
-        assert payload["laps"][0]["total_ascent"] is not None
-        assert payload["laps"][0]["total_ascent"] > 0
-        assert payload["laps"][0]["total_descent"] is not None
-        assert payload["laps"][0]["total_descent"] > 0
+        assert payload.components["laps"][0]["total_ascent"] is not None
+        assert payload.components["laps"][0]["total_ascent"] > 0
+        assert payload.components["laps"][0]["total_descent"] is not None
+        assert payload.components["laps"][0]["total_descent"] > 0
 
     def test_laps_without_ascent_partition_the_activity_gain_and_loss(self):
         # 1 Hz: 100 m up and 100 m down, cut into two laps at the top and a third of the way down.
@@ -350,10 +350,10 @@ class TestLapElevation:
 
         payload = _assemble(_rows(201, step=1, altitude=altitudes), laps=laps)
 
-        first, second = payload["laps"]
+        first, second = payload.components["laps"]
         # Each lap value is a rounded int, so the sums match the activity's within rounding.
-        assert abs(first["total_ascent"] + second["total_ascent"] - payload["activity"].elevation_gain) <= 1
-        assert abs(first["total_descent"] + second["total_descent"] - payload["activity"].elevation_loss) <= 1
+        assert abs(first["total_ascent"] + second["total_ascent"] - payload.activity.elevation_gain) <= 1
+        assert abs(first["total_descent"] + second["total_descent"] - payload.activity.elevation_loss) <= 1
         # The smoothing shaves the sharp peak by about 2.5 m and the hysteresis leaves under 3 m uncounted at each end.
         assert first["total_ascent"] == pytest.approx(100, abs=8)
         assert second["total_descent"] == pytest.approx(100, abs=8)
@@ -363,24 +363,24 @@ class TestLapElevation:
 
         payload = _assemble(_rows(5, altitude=[100, 110, 120, 110, 100]), laps=(lap,))
 
-        assert payload["laps"][0]["total_ascent"] == 250
-        assert payload["laps"][0]["total_descent"] is not None
+        assert payload.components["laps"][0]["total_ascent"] == 250
+        assert payload.components["laps"][0]["total_descent"] is not None
 
     def test_lap_elevation_stays_none_without_an_altitude_stream(self):
         lap = recording.Lap(start_time=_START, total_elapsed_time=80.0)
 
         payload = _assemble(laps=(lap,))
 
-        assert payload["laps"][0]["total_ascent"] is None
-        assert payload["laps"][0]["total_descent"] is None
+        assert payload.components["laps"][0]["total_ascent"] is None
+        assert payload.components["laps"][0]["total_descent"] is None
 
     def test_a_flat_lap_stores_zero(self):
         lap = recording.Lap(start_time=_START, total_elapsed_time=50.0)
 
         payload = _assemble(_rows(6, altitude=100.0), laps=(lap,))
 
-        assert payload["laps"][0]["total_ascent"] == 0
-        assert payload["laps"][0]["total_descent"] == 0
+        assert payload.components["laps"][0]["total_ascent"] == 0
+        assert payload.components["laps"][0]["total_descent"] == 0
 
     def test_a_lap_that_claims_past_the_next_laps_start_counts_only_its_own_samples(self):
         # 1 Hz: 100 m up then 100 m down; the first lap's elapsed time runs into the second lap, as its statistics
@@ -393,8 +393,8 @@ class TestLapElevation:
 
         payload = _assemble(_rows(201, step=1, altitude=altitudes), laps=laps)
 
-        first, second = payload["laps"]
-        assert abs(first["total_descent"] + second["total_descent"] - payload["activity"].elevation_loss) <= 1
+        first, second = payload.components["laps"]
+        assert abs(first["total_descent"] + second["total_descent"] - payload.activity.elevation_loss) <= 1
         assert first["total_descent"] == pytest.approx(0, abs=3)
 
 
@@ -406,27 +406,27 @@ class TestDeviceLapsAsAutoLaps:
 
         payload = _assemble(_track([3.0] * 120), laps=(lap,))
 
-        assert payload["laps"][0]["enhanced_max_speed"] == pytest.approx(3.0, abs=0.1)
+        assert payload.components["laps"][0]["enhanced_max_speed"] == pytest.approx(3.0, abs=0.1)
 
     def test_a_device_lap_without_a_distance_takes_it_from_the_samples(self):
         lap = recording.Lap(start_time=_START, total_elapsed_time=120.0)
 
         payload = _assemble(_track([3.0] * 120), laps=(lap,))
 
-        assert payload["laps"][0]["total_distance"] == pytest.approx(360, abs=5)
+        assert payload.components["laps"][0]["total_distance"] == pytest.approx(360, abs=5)
 
     def test_a_device_lap_distance_wins(self):
         lap = recording.Lap(start_time=_START, total_elapsed_time=120.0, total_distance=400.0)
 
         payload = _assemble(_track([3.0] * 120), laps=(lap,))
 
-        assert payload["laps"][0]["total_distance"] == 400.0
+        assert payload.components["laps"][0]["total_distance"] == 400.0
 
     def test_device_and_automatic_laps_both_start_at_a_utc_datetime(self):
         device = _assemble(_track([3.0] * 120), laps=(recording.Lap(start_time=_START, total_elapsed_time=120.0),))
         automatic = _assemble(_track([3.0] * 1200), summary=_NO_DEVICE_TIMES)
 
-        for row in (device["laps"][0], automatic["laps"][0]):
+        for row in (device.components["laps"][0], automatic.components["laps"][0]):
             assert isinstance(row["start_time"], datetime)
             assert row["start_time"].utcoffset() == timedelta(0)
 
@@ -437,7 +437,7 @@ class TestLapSpeed:
     @staticmethod
     def _lap(**fields):
         lap = recording.Lap(start_time=_START, total_elapsed_time=300.0, **fields)
-        return _assemble(laps=(lap,))["laps"][0]
+        return _assemble(laps=(lap,)).components["laps"][0]
 
     def test_the_device_speed_gives_the_pace_as_its_reciprocal(self):
         lap = self._lap(avg_speed=4.0, max_speed=5.0)
@@ -620,7 +620,7 @@ class TestMaxSpeed:
 
         payload = _assemble(_track(self._spike_ride(), speed=device), summary=_NO_DEVICE_TIMES, laps=(lap,))
 
-        assert payload["laps"][0]["enhanced_max_speed"] == pytest.approx(7.0, rel=0.01)
+        assert payload.components["laps"][0]["enhanced_max_speed"] == pytest.approx(7.0, rel=0.01)
 
     def test_a_device_lap_maximum_wins_over_the_samples(self):
         device = [5.0, *self._spike_ride()]
@@ -628,7 +628,7 @@ class TestMaxSpeed:
 
         payload = _assemble(_track(self._spike_ride(), speed=device), summary=_NO_DEVICE_TIMES, laps=(lap,))
 
-        assert payload["laps"][0]["enhanced_max_speed"] == 8.0
+        assert payload.components["laps"][0]["enhanced_max_speed"] == 8.0
 
     def test_an_automatic_lap_takes_the_window_mean_of_its_derived_speeds(self):
         speeds = [5.0] * 400
@@ -637,7 +637,7 @@ class TestMaxSpeed:
 
         (payload,) = assemble_recording(make_recording(one), timezone=_OWNER_TZ, lap_distance_km=0.5)
 
-        assert payload["laps"][0]["enhanced_max_speed"] == pytest.approx(7.0, rel=0.01)
+        assert payload.components["laps"][0]["enhanced_max_speed"] == pytest.approx(7.0, rel=0.01)
 
 
 class TestLapSwimPace:
@@ -734,8 +734,8 @@ class TestPerSessionTimezone:
 
         first, second = assemble_recording(make_recording(positioned, indoor), timezone="Europe/Madrid")
 
-        assert first["activity"].timezone == "Asia/Tokyo"
-        assert second["activity"].timezone == "Europe/Madrid"
+        assert first.activity.timezone == "Asia/Tokyo"
+        assert second.activity.timezone == "Europe/Madrid"
 
     def test_an_unresolvable_offset_keeps_the_default(self):
         activity = _activity(rec_fields={"local_time_offset": 1234}, timezone="Europe/Madrid")
@@ -792,7 +792,7 @@ class TestOffsetVersusAthleteTimezone:
         one = session([{"time": when}], sport="running", start_time=when, summary=_summary())
         rec = make_recording(one, device_time_offset=offset_seconds)
         (payload,) = assemble_recording(rec, timezone=default)
-        return payload["activity"].timezone
+        return payload.activity.timezone
 
     def test_prefers_the_athlete_zone_when_the_offset_agrees(self):
         # Los Angeles is UTC-8 in January.
@@ -866,9 +866,9 @@ class TestName:
         (from_file,) = assemble_recording(make_recording(one, name="Base"))
         (default,) = assemble_recording(make_recording(one))
 
-        assert named["activity"].name == "Mine"
-        assert from_file["activity"].name == "Base"
-        assert default["activity"].name == "Workout"
+        assert named.activity.name == "Mine"
+        assert from_file.activity.name == "Base"
+        assert default.activity.name == "Workout"
 
 
 def _timed_rows(steps: list[tuple[float, dict]]) -> list[dict]:
@@ -929,8 +929,8 @@ class TestTimeWeightedAverages:
         payload = _assemble(rows, sport="cycling", summary=_summary(**_NO_DEVICE_STATS))
 
         assert assembled.values(payload, "cadence") == [0, 60, 60, 0, 60]
-        assert payload["activity"].average_cad == 60
-        assert payload["activity"].max_cad == 60
+        assert payload.activity.average_cad == 60
+        assert payload.activity.max_cad == 60
 
     def test_power_zeros_count_in_the_average(self):
         rows = _rows(5, step=1, power=[0, 200, 200, 200, 200])
@@ -953,7 +953,7 @@ class TestTimeWeightedAverages:
 
         payload = _assemble(rows, summary=_summary(**_NO_DEVICE_STATS), laps=(lap,))
 
-        (row,) = payload["laps"]
+        (row,) = payload.components["laps"]
         assert (row["avg_power"], row["max_power"], row["normalized_power"]) == (0, 0, 0)
 
     def test_a_ride_spent_coasting_has_a_cadence_maximum_of_zero(self):
@@ -987,7 +987,7 @@ class TestTimeWeightedAverages:
 
         payload = _assemble(rows, sport="cycling", summary=_summary(**_NO_DEVICE_STATS), laps=(lap,))
 
-        (row,) = payload["laps"]
+        (row,) = payload.components["laps"]
         assert (row["avg_heart_rate"], row["max_heart_rate"]) == (150, 200)
         assert (row["avg_power"], row["max_power"]) == (150, 200)
         # The cadence zeros are left out of the average with their time: 90 is the only kept sample.
@@ -1070,7 +1070,7 @@ class TestMaxSpeedFromPositions:
 
         (payload,) = assemble_recording(make_recording(one), timezone=_OWNER_TZ, lap_distance_km=0.05)
 
-        assert 1.4 <= max(lap["enhanced_max_speed"] or 0.0 for lap in payload["laps"]) <= 1.55
+        assert 1.4 <= max(lap["enhanced_max_speed"] or 0.0 for lap in payload.components["laps"]) <= 1.55
 
     def test_a_device_recorded_speed_keeps_its_own_maximum(self):
         rows = _track([1.4] * 120, speed=[1.4] * 60 + [3.0] * 61)
@@ -1085,7 +1085,7 @@ class TestAutomaticLapsSumToTheActivityDistance:
     def _laps(rows, summary=_NO_DEVICE_TIMES, lap_km=0.5):
         one = session(rows, sport="cycling", summary=summary, start_time=_START)
         (payload,) = assemble_recording(make_recording(one), timezone=_OWNER_TZ, lap_distance_km=lap_km)
-        return payload["activity"], payload["laps"]
+        return payload.activity, payload.components["laps"]
 
     def test_with_positions_only_the_laps_sum_to_the_moving_distance(self):
         activity, laps = self._laps(_track([3.3] * 1000))
@@ -1133,9 +1133,9 @@ class TestAStationaryRecording:
     def test_a_fix_flipping_between_two_points_stores_no_distance_and_no_max_speed(self):
         payload = self._stationary(lambda second: (0.0, 2.0 if second % 2 else -2.0))
 
-        assert payload["activity"].distance == 0
-        assert payload["activity"].max_speed is None
-        assert payload["laps"] == []
+        assert payload.activity.distance == 0
+        assert payload.activity.max_speed is None
+        assert payload.components["laps"] == []
 
     # About 7 % of seeds drift 5 m apart within some 10 s window, which is a real 0.5 m/s displacement; these do not.
     @pytest.mark.parametrize("seed", [1, 2, 3, 4, 6])
@@ -1145,9 +1145,9 @@ class TestAStationaryRecording:
 
         payload = self._stationary(lambda second: (float(offsets[second][0]), float(offsets[second][1])))
 
-        assert payload["activity"].distance == 0
-        assert payload["activity"].max_speed is None
-        assert payload["laps"] == []
+        assert payload.activity.distance == 0
+        assert payload.activity.max_speed is None
+        assert payload.components["laps"] == []
 
 
 class TestGeodesicPasses:
@@ -1164,7 +1164,7 @@ class TestGeodesicPasses:
         monkeypatch.setattr(activities_computation, "geodesic", counting)
         rows = [{"time": _START + timedelta(seconds=i), "lat": 38.0, "lon": -9.0 + i * 0.00005} for i in range(40)]
 
-        payload = _assemble(rows, sport="running")["activity"]
+        payload = _assemble(rows, sport="running").activity
 
         assert payload.distance > 0
         assert len(calls) == 39
@@ -1184,7 +1184,7 @@ class TestOverlappingDeviceLaps:
 
         (payload,) = assemble_recording(make_recording(recorded))
 
-        assert [lap["avg_heart_rate"] for lap in payload["laps"]] == [100, 150]
+        assert [lap["avg_heart_rate"] for lap in payload.components["laps"]] == [100, 150]
 
     def test_many_laps_that_each_span_the_whole_session_take_time_linear_in_the_samples(self):
         import time
@@ -1199,7 +1199,7 @@ class TestOverlappingDeviceLaps:
         (payload,) = assemble_recording(make_recording(recorded))
         elapsed = time.perf_counter() - started
 
-        assert len(payload["laps"]) == 400
+        assert len(payload.components["laps"]) == 400
         assert elapsed < 4.0
 
 
@@ -1224,12 +1224,12 @@ class TestSessionDistanceFromLaps:
     def test_a_distance_counter_that_restarts_each_lap_does_not_shorten_the_activity(self):
         (payload,) = assemble_recording(make_recording(self._session(0.0, True), fmt="tcx"))
 
-        assert payload["activity"].distance == 2000
+        assert payload.activity.distance == 2000
 
     def test_a_distance_counter_that_starts_late_does_not_lengthen_the_activity(self):
         (payload,) = assemble_recording(make_recording(self._session(5000.0, False), fmt="tcx"))
 
-        assert payload["activity"].distance == 2000
+        assert payload.activity.distance == 2000
 
 
 class TestTcxDistanceWithoutLapTotals:
@@ -1244,10 +1244,10 @@ class TestTcxDistanceWithoutLapTotals:
     def test_a_counter_that_starts_late_counts_from_its_first_value(self):
         payload = self._assembled([5000.0 + 10 * i for i in range(101)])
 
-        assert payload["activity"].distance == 1000
-        assert sum(lap["total_distance"] for lap in payload["laps"]) == pytest.approx(1000)
+        assert payload.activity.distance == 1000
+        assert sum(lap["total_distance"] for lap in payload.components["laps"]) == pytest.approx(1000)
 
     def test_a_counter_that_restarts_keeps_what_it_had_counted(self):
         payload = self._assembled([10.0 * i for i in range(51)] + [10.0 * i for i in range(51)])
 
-        assert payload["activity"].distance == 1000
+        assert payload.activity.distance == 1000

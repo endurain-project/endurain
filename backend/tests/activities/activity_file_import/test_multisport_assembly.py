@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import modules.activities.activity.constants as activity_constants
-import modules.activities.activity_file_import.assembly as assembly
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.fit_decoder as fit_decoder
 import modules.activities.activity_file_import.recording as recording
 from tests.activities.activity_file_import.assembled import assemble_file, make_recording, session
@@ -64,7 +64,7 @@ class TestParentTotals:
         parent = assemble_file(_multisport(_run(), _ride())).parent
 
         assert parent is not None
-        activity = parent["activity"]
+        activity = parent.activity
         assert activity.activity_type == _MULTISPORT
         assert activity.start_time == _START
         assert activity.end_time == _START + timedelta(seconds=1900)
@@ -76,7 +76,7 @@ class TestParentTotals:
         run = dataclasses.replace(run, summary=dataclasses.replace(run.summary, total_elapsed_time=600.7))
         ride = _leg("cycling", 600, 1200)
 
-        activity = assemble_file(_multisport(run, ride, timer_time=1800.7)).parent["activity"]
+        activity = assemble_file(_multisport(run, ride, timer_time=1800.7)).parent.activity
 
         assert activity.total_timer_time == 1800.7
         assert activity.total_elapsed_time == 1800.7
@@ -84,8 +84,8 @@ class TestParentTotals:
     def test_totals_are_the_sums_over_the_legs(self):
         result = assemble_file(_multisport(_run(), _ride()))
 
-        activity = result.parent["activity"]
-        legs = [leg["activity"] for leg in result.activities]
+        activity = result.parent.activity
+        legs = [leg.activity for leg in result.activities]
         assert activity.distance == sum(leg.distance for leg in legs) == 22000
         assert activity.calories == 600
         assert activity.elevation_gain == sum(leg.elevation_gain for leg in legs)
@@ -93,19 +93,19 @@ class TestParentTotals:
         assert activity.total_timer_time == 1800
 
     def test_the_devices_whole_timer_wins_over_the_sum(self):
-        activity = assemble_file(_multisport(_run(), _ride(), timer_time=1850.5)).parent["activity"]
+        activity = assemble_file(_multisport(_run(), _ride(), timer_time=1850.5)).parent.activity
 
         assert activity.total_timer_time == 1850.5
 
     def test_heart_rate_is_timer_weighted_and_the_maximum_is_the_largest(self):
-        activity = assemble_file(_multisport(_run(), _ride())).parent["activity"]
+        activity = assemble_file(_multisport(_run(), _ride())).parent.activity
 
         # (150 * 600 + 130 * 1200) / 1800
         assert activity.average_hr == 137
         assert activity.max_hr == 170
 
     def test_power_averages_over_the_legs_that_have_it(self):
-        activity = assemble_file(_multisport(_run(), _ride())).parent["activity"]
+        activity = assemble_file(_multisport(_run(), _ride())).parent.activity
 
         assert activity.average_power == 200
         assert activity.max_power == 300
@@ -113,7 +113,7 @@ class TestParentTotals:
     def test_a_total_no_leg_has_is_none(self):
         bare = [_leg("running", 0, 60), _leg("cycling", 60, 60)]
 
-        activity = assemble_file(_multisport(*bare)).parent["activity"]
+        activity = assemble_file(_multisport(*bare)).parent.activity
 
         assert activity.calories is None
         assert activity.average_hr is None
@@ -122,7 +122,7 @@ class TestParentTotals:
         assert activity.max_power is None
 
     def test_what_a_leg_measures_alone_stays_empty_on_the_parent(self):
-        activity = assemble_file(_multisport(_run(), _ride())).parent["activity"]
+        activity = assemble_file(_multisport(_run(), _ride())).parent.activity
 
         assert activity.average_speed is None
         assert activity.max_speed is None
@@ -134,8 +134,8 @@ class TestParentTotals:
     def test_timezone_and_tracker_come_from_the_first_leg_and_the_file(self):
         result = assemble_file(_multisport(_run(), _ride()), timezone="Europe/Lisbon")
 
-        activity = result.parent["activity"]
-        assert activity.timezone == result.activities[0]["activity"].timezone
+        activity = result.parent.activity
+        assert activity.timezone == result.activities[0].activity.timezone
         assert activity.tracker_manufacturer == "garmin"
         assert activity.tracker_model == "3990"
 
@@ -143,29 +143,29 @@ class TestParentTotals:
         parent = assemble_file(_multisport(_run(), _ride())).parent
 
         assert parent is not None
-        assert parent["samples"] is None
-        assert parent["laps"] == []
-        assert "sets" not in parent
-        assert "workout_steps" not in parent
+        assert parent.components["samples"] is None
+        assert parent.components["laps"] == []
+        assert parent.components["sets"] is None
+        assert parent.components["workout_steps"] is None
 
 
 class TestNames:
     def test_a_multisport_parent_defaults_to_the_multisport_workout_name_and_legs_to_their_sport(self):
         result = assemble_file(_multisport(_run(), _ride()))
 
-        assert result.parent["activity"].name == "Multisport workout"
-        assert [leg["activity"].name for leg in result.activities] == ["Run", "Ride"]
+        assert result.parent.activity.name == "Multisport workout"
+        assert [leg.activity.name for leg in result.activities] == ["Run", "Ride"]
 
     def test_the_file_name_names_the_parent(self):
         parent = assemble_file(_multisport(_run(), _ride(), name="Sunday duathlon")).parent
 
-        assert parent["activity"].name == "Sunday duathlon"
+        assert parent.activity.name == "Sunday duathlon"
 
     def test_the_callers_name_wins_for_the_parent_and_the_legs_keep_their_sport_names(self):
         result = assemble_file(_multisport(_run(), _ride(), name="Sunday duathlon"), name="Race day")
 
-        assert result.parent["activity"].name == "Race day"
-        assert [leg["activity"].name for leg in result.activities] == ["Run", "Ride"]
+        assert result.parent.activity.name == "Race day"
+        assert [leg.activity.name for leg in result.activities] == ["Run", "Ride"]
 
 
 class TestWhenThereIsNoParent:
@@ -173,13 +173,13 @@ class TestWhenThereIsNoParent:
         result = assemble_file(_multisport(_run(), name="Morning"))
 
         assert result.parent is None
-        assert [leg["activity"].name for leg in result.activities] == ["Morning"]
+        assert [leg.activity.name for leg in result.activities] == ["Morning"]
 
     def test_a_multi_session_file_that_is_not_multisport_has_no_parent_and_keeps_todays_names(self):
         result = assemble_file(make_recording(_run(), _ride(), name="Brick"))
 
         assert result.parent is None
-        assert [leg["activity"].name for leg in result.activities] == ["Brick", "Brick"]
+        assert [leg.activity.name for leg in result.activities] == ["Brick", "Brick"]
 
 
 class TestTriathlonFile:
@@ -189,9 +189,9 @@ class TestTriathlonFile:
 
         result = assemble_file(rec, timezone="Europe/Lisbon")
 
-        assert isinstance(result, assembly.AssembledFile)
-        parent = result.parent["activity"]
-        legs = [leg["activity"] for leg in result.activities]
+        assert isinstance(result, activity_contracts.ParsedFile)
+        parent = result.parent.activity
+        legs = [leg.activity for leg in result.activities]
         assert len(legs) == 5
         assert parent.total_timer_time == pytest.approx(2302.548)
         assert parent.distance == sum(leg.distance for leg in legs)
@@ -230,9 +230,9 @@ class TestDistanceCountedAcrossSessions:
 
         result = assemble_file(_multisport(first, second))
 
-        distances = [round(a["activity"].distance) for a in result.activities]
+        distances = [round(a.activity.distance) for a in result.activities]
         assert distances == [1000, 30]
-        assert round(result.parent["activity"].distance) == 1030
+        assert round(result.parent.activity.distance) == 1030
 
     def test_a_counter_that_restarts_in_the_next_session_is_taken_as_it_is(self):
         first = self._counting(0, 0.0, 1000.0)
@@ -240,4 +240,4 @@ class TestDistanceCountedAcrossSessions:
 
         result = assemble_file(_multisport(first, second))
 
-        assert [round(a["activity"].distance) for a in result.activities] == [1000, 30]
+        assert [round(a.activity.distance) for a in result.activities] == [1000, 30]

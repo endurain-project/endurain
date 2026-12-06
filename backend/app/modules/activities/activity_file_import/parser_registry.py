@@ -8,8 +8,7 @@ format is a **registration** here rather than an edit to the dispatch logic.
 Each registered parser is exposed through the uniform :class:`FileParser`
 signature ``(path, user_id, activity_name, default_timezone, lap_distance_km) -> ParsedFile``. A format's decoder
 reads the file into a :class:`~modules.activities.activity_file_import.recording.Recording`, ``assembly`` turns every
-session of the recording into an activity, and the adapter converts each into the canonical shape; only the decoder
-differs per format.
+session of the recording into a parsed activity; only the decoder differs per format.
 
 Returning a uniform ``ParsedFile`` is what keeps "how many activities are in this
 file" a parser detail: the ingestion core iterates ``parsed_file.activities`` and
@@ -31,7 +30,6 @@ from collections.abc import Callable
 from typing import Protocol
 
 import modules.activities.activity.contracts as activity_contracts
-import modules.activities.activity_file_import.adapter as activity_file_import_adapter
 import modules.activities.activity_file_import.assembly as activity_file_import_assembly
 import modules.activities.activity_file_import.fit_decoder as activity_file_import_fit_decoder
 import modules.activities.activity_file_import.gpx_decoder as activity_file_import_gpx_decoder
@@ -100,16 +98,8 @@ def _parser(decode: Callable[[str], activity_file_import_recording.Recording]) -
             The parsed file, one entry per session and the multisport parent when the file has one.
         """
         recording = decode(path)
-        assembled = activity_file_import_assembly.assemble(
+        return activity_file_import_assembly.assemble(
             recording, user_id, activity_name, default_timezone, lap_distance_km
-        )
-        return activity_contracts.ParsedFile(
-            activities=[
-                activity_file_import_adapter.parsed_info_to_parsed_activity(payload) for payload in assembled.activities
-            ],
-            parent=None
-            if assembled.parent is None
-            else activity_file_import_adapter.parsed_info_to_parsed_activity(assembled.parent),
         )
 
     return parse

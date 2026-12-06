@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.assembly as assembly
 import modules.activities.activity_file_import.fit_decoder as fit_decoder
 import modules.activities.activity_file_import.gpx_decoder as gpx_decoder
@@ -26,7 +27,7 @@ def assemble_file(
     timezone: str = OWNER_TIMEZONE,
     lap_distance_km: float = 1.0,
     user_id: uuid.UUID = MOCK_USER_ID,
-) -> assembly.AssembledFile:
+) -> activity_contracts.ParsedFile:
     """Assemble a recording into its multisport parent, when it has one, and its activities.
 
     Args:
@@ -42,7 +43,7 @@ def assemble_file(
     return assembly.assemble(rec, user_id, name, timezone, lap_distance_km)
 
 
-def assemble_recording(rec: recording.Recording, **kwargs: Any) -> list[assembly.ActivityFilePayload]:
+def assemble_recording(rec: recording.Recording, **kwargs: Any) -> list[activity_contracts.ParsedActivity]:
     """Assemble every session of a recording.
 
     Args:
@@ -55,7 +56,7 @@ def assemble_recording(rec: recording.Recording, **kwargs: Any) -> list[assembly
     return assemble_file(rec, **kwargs).activities
 
 
-def assemble_gpx(path: str, **kwargs: Any) -> assembly.ActivityFilePayload:
+def assemble_gpx(path: str, **kwargs: Any) -> activity_contracts.ParsedActivity:
     """Decode a GPX file and assemble its one activity.
 
     Args:
@@ -69,7 +70,7 @@ def assemble_gpx(path: str, **kwargs: Any) -> assembly.ActivityFilePayload:
     return payload
 
 
-def assemble_tcx(path: str, **kwargs: Any) -> list[assembly.ActivityFilePayload]:
+def assemble_tcx(path: str, **kwargs: Any) -> list[activity_contracts.ParsedActivity]:
     """Decode a TCX file and assemble its activities.
 
     Args:
@@ -82,7 +83,7 @@ def assemble_tcx(path: str, **kwargs: Any) -> list[assembly.ActivityFilePayload]
     return assemble_recording(tcx_decoder.decode_tcx(path), **kwargs)
 
 
-def assemble_fit(path: str, **kwargs: Any) -> list[assembly.ActivityFilePayload]:
+def assemble_fit(path: str, **kwargs: Any) -> list[activity_contracts.ParsedActivity]:
     """Decode a FIT file and assemble its activities.
 
     Args:
@@ -151,7 +152,7 @@ def make_recording(
     return recording.Recording(format=fmt, sessions=sessions, **fields)
 
 
-def has(payload: assembly.ActivityFilePayload, channel: str) -> bool:
+def has(payload: activity_contracts.ParsedActivity, channel: str) -> bool:
     """Whether a payload's samples carry a channel.
 
     Args:
@@ -161,11 +162,11 @@ def has(payload: assembly.ActivityFilePayload, channel: str) -> bool:
     Returns:
         True when the payload has samples and the channel is not ``None``.
     """
-    samples = payload["samples"]
+    samples = payload.components["samples"]
     return samples is not None and getattr(samples, channel) is not None
 
 
-def values(payload: assembly.ActivityFilePayload, channel: str) -> list[float]:
+def values(payload: activity_contracts.ParsedActivity, channel: str) -> list[float]:
     """The values a payload's samples hold on a channel, in order, leaving out the samples that have none.
 
     Args:
@@ -175,12 +176,12 @@ def values(payload: assembly.ActivityFilePayload, channel: str) -> list[float]:
     Returns:
         The values; empty when the payload has no such channel.
     """
-    samples = payload["samples"]
+    samples = payload.components["samples"]
     column = None if samples is None else getattr(samples, channel)
     return [] if column is None else [value for value in column if value is not None]
 
 
-def positions(payload: assembly.ActivityFilePayload) -> list[tuple[float, float]]:
+def positions(payload: activity_contracts.ParsedActivity) -> list[tuple[float, float]]:
     """The ``(latitude, longitude)`` of the samples that have a position, in order.
 
     Args:
@@ -189,7 +190,7 @@ def positions(payload: assembly.ActivityFilePayload) -> list[tuple[float, float]
     Returns:
         The positions; empty when the payload has none.
     """
-    samples = payload["samples"]
+    samples = payload.components["samples"]
     if samples is None or samples.latitude is None or samples.longitude is None:
         return []
     return [
@@ -199,7 +200,7 @@ def positions(payload: assembly.ActivityFilePayload) -> list[tuple[float, float]
     ]
 
 
-def pace(payload: assembly.ActivityFilePayload) -> list[float]:
+def pace(payload: activity_contracts.ParsedActivity) -> list[float]:
     """The pace of each sample whose speed is above zero, in s/m, derived from the speed channel.
 
     Args:

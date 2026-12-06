@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 import core.exceptions as core_exceptions
-import modules.activities.activity_file_import.assembly as assembly
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_file_import.fit_decoder as fit_decoder
 import modules.activities.activity_file_import.parser_registry as registry
 import modules.activities.activity_file_import.recording as recording
@@ -109,11 +109,11 @@ def _decode(tmp_path: Path, *messages: bytes) -> recording.Recording:
     return fit_decoder.decode_fit(_write(tmp_path, fit_files.fit_file(*messages)))
 
 
-def _assemble(tmp_path: Path, *messages: bytes, timezone: str = "UTC") -> list[assembly.ActivityFilePayload]:
+def _assemble(tmp_path: Path, *messages: bytes, timezone: str = "UTC") -> list[activity_contracts.ParsedActivity]:
     return assembled.assemble_fit(_write(tmp_path, fit_files.fit_file(*messages)), timezone=timezone)
 
 
-def _payload(tmp_path: Path, *messages: bytes, timezone: str = "UTC") -> assembly.ActivityFilePayload:
+def _payload(tmp_path: Path, *messages: bytes, timezone: str = "UTC") -> activity_contracts.ParsedActivity:
     [payload] = _assemble(tmp_path, *messages, timezone=timezone)
     return payload
 
@@ -210,7 +210,7 @@ class TestSetMessages:
             ],
         )
 
-        [decoded] = _payload(tmp_path, exercise_set, _session())["sets"]
+        [decoded] = _payload(tmp_path, exercise_set, _session()).components["sets"]
 
         # Duration in seconds, repetitions, weight in kg, set type, start, raw category and sub category.
         assert decoded == [30.0, 10, 20.0, "active", _T0, 28, 3]
@@ -218,26 +218,26 @@ class TestSetMessages:
     def test_a_rest_set_has_no_category(self, tmp_path):
         rest = fit_files.raw_message(_SET, [(0, _UINT32, 30_000), (5, _ENUM, 0)])
 
-        [decoded] = _payload(tmp_path, rest, _session())["sets"]
+        [decoded] = _payload(tmp_path, rest, _session()).components["sets"]
 
         assert decoded == [30.0, None, None, "rest", None, None, None]
 
     def test_a_set_with_a_sub_category_but_no_category_takes_category_zero(self, tmp_path):
         exercise_set = fit_files.raw_message(_SET, [(0, _UINT32, 30_000), (8, _UINT16, 3)])
 
-        [decoded] = _payload(tmp_path, exercise_set, _session())["sets"]
+        [decoded] = _payload(tmp_path, exercise_set, _session()).components["sets"]
 
         assert decoded == [30.0, None, None, None, None, 0, 3]
 
     def test_a_set_with_category_zero_keeps_it(self, tmp_path):
         exercise_set = fit_files.raw_message(_SET, [(7, _UINT16, 0), (8, _UINT16, 1)])
 
-        [decoded] = _payload(tmp_path, exercise_set, _session())["sets"]
+        [decoded] = _payload(tmp_path, exercise_set, _session()).components["sets"]
 
         assert decoded[5:] == [0, 1]
 
     def test_a_session_without_sets_has_no_sets_key(self, tmp_path):
-        assert "sets" not in _payload(tmp_path, _session())
+        assert _payload(tmp_path, _session()).components["sets"] is None
 
 
 class TestWorkoutStepMessages:
@@ -247,7 +247,7 @@ class TestWorkoutStepMessages:
         return fit_files.raw_message(_WORKOUT_STEP, [(1, _ENUM, 0), *fields])
 
     def _decoded(self, tmp_path: Path, step: bytes):
-        [decoded] = _payload(tmp_path, step, _session())["workout_steps"]
+        [decoded] = _payload(tmp_path, step, _session()).components["workout_steps"]
         return decoded
 
     def test_a_step_is_decoded_with_its_targets_and_exercise(self, tmp_path):
@@ -379,17 +379,17 @@ class TestDeviceSettingsOffset:
         assert _decode(tmp_path, settings, _session()).device_time_offset == expected
 
     def test_a_negative_offset_names_a_fixed_offset_zone_for_a_session_without_gps(self, tmp_path):
-        activity = _payload(tmp_path, self._settings(2**32 - 5 * 3600), _session(), timezone="Europe/Paris")["activity"]
+        activity = _payload(tmp_path, self._settings(2**32 - 5 * 3600), _session(), timezone="Europe/Paris").activity
 
         assert activity.timezone == "Etc/GMT+5"
 
     def test_an_offset_beyond_every_real_zone_keeps_the_default_timezone(self, tmp_path):
-        activity = _payload(tmp_path, self._settings(15 * 3600), _session(), timezone="Europe/Paris")["activity"]
+        activity = _payload(tmp_path, self._settings(15 * 3600), _session(), timezone="Europe/Paris").activity
 
         assert activity.timezone == "Europe/Paris"
 
     def test_a_half_hour_offset_names_a_zone_with_that_offset(self, tmp_path):
-        activity = _payload(tmp_path, self._settings(19_800), _session(), timezone="Europe/Paris")["activity"]
+        activity = _payload(tmp_path, self._settings(19_800), _session(), timezone="Europe/Paris").activity
 
         assert activity.start_time.astimezone(ZoneInfo(activity.timezone)).utcoffset() == timedelta(seconds=19_800)
 
@@ -399,12 +399,12 @@ class TestTimezoneName:
     def test_a_whole_hour_offset_in_range_maps_to_its_fixed_offset_zone(self, tmp_path, hours, zone):
         settings = fit_files.raw_message(_DEVICE_SETTINGS, [(2, _UINT32, hours * 3600)])
 
-        assert _payload(tmp_path, settings, _session())["activity"].timezone == zone
+        assert _payload(tmp_path, settings, _session()).activity.timezone == zone
 
     def test_a_whole_hour_offset_past_every_zone_names_none(self, tmp_path):
         settings = fit_files.raw_message(_DEVICE_SETTINGS, [(2, _UINT32, 15 * 3600)])
 
-        assert _payload(tmp_path, settings, _session(), timezone="Europe/Paris")["activity"].timezone == "Europe/Paris"
+        assert _payload(tmp_path, settings, _session(), timezone="Europe/Paris").activity.timezone == "Europe/Paris"
 
 
 class TestPoolSwimming:
@@ -459,7 +459,7 @@ class TestPoolSwimming:
             self._length(1, 0, 10),
             self._length(2, 1, 30),
             self._swim_session(60),
-        )["activity"]
+        ).activity
 
         assert activity.activity_type.name == "LAP_SWIMMING"
         assert activity.distance == 50
@@ -474,7 +474,7 @@ class TestPoolSwimming:
             self._length(1, 1, 10, timed=False),
             self._length(2, 1, 30),
             self._swim_session(60),
-        )["activity"]
+        ).activity
 
         assert activity.total_timer_time == 58
         assert activity.pace == pytest.approx(58 / 50)
@@ -484,7 +484,7 @@ class TestSessionSport:
     def test_the_padel_sport_with_the_padel_sub_sport_is_padel(self, tmp_path):
         session = _session(40, (5, _ENUM, _SPORT_PADEL), (6, _ENUM, _SUB_SPORT_PADEL))
 
-        assert _payload(tmp_path, session)["activity"].activity_type.name == "PADEL"
+        assert _payload(tmp_path, session).activity.activity_type.name == "PADEL"
 
     def test_a_virtual_ride_does_not_take_its_timezone_from_the_gps_track(self, tmp_path):
         position = [(0, _SINT32, _semicircles(40)), (1, _SINT32, _semicircles(-3))]
@@ -493,7 +493,7 @@ class TestSessionSport:
             _session(40, (5, _ENUM, _SPORT_CYCLING), (6, _ENUM, _SUB_SPORT_VIRTUAL_ACTIVITY)),
         ]
 
-        activity = _payload(tmp_path, *messages, timezone="Europe/Lisbon")["activity"]
+        activity = _payload(tmp_path, *messages, timezone="Europe/Lisbon").activity
 
         assert activity.activity_type.name == "VIRTUAL_RIDE"
         assert activity.timezone == "Europe/Lisbon"
@@ -503,7 +503,7 @@ class TestSessionSport:
 
         activity = _payload(
             tmp_path, _record(0, *position), _session(40, (5, _ENUM, _SPORT_CYCLING)), timezone="Europe/Lisbon"
-        )["activity"]
+        ).activity
 
         assert activity.timezone == "Europe/Madrid"
 
@@ -525,7 +525,7 @@ class TestSessionSummaryFallbacks:
         return [_record(2 * i, (7, _UINT16, watts)) for i in range(count)]
 
     def test_a_session_without_power_takes_the_average_maximum_and_normalised_power_of_the_records(self, tmp_path):
-        activity = _payload(tmp_path, *self._power_records(200), _session())["activity"]
+        activity = _payload(tmp_path, *self._power_records(200), _session()).activity
 
         assert (activity.average_power, activity.max_power, activity.normalized_power) == (200, 200, 200)
 
@@ -533,25 +533,25 @@ class TestSessionSummaryFallbacks:
         watts = _on_off_watts(600)
         records = [_record(i, (7, _UINT16, w)) for i, w in enumerate(watts)]
 
-        activity = _payload(tmp_path, *records, _session(600))["activity"]
+        activity = _payload(tmp_path, *records, _session(600)).activity
 
         # The raw 4th-power mean would give 331.
         assert activity.normalized_power == round(_coggan_np(watts))
 
     def test_a_session_with_only_an_average_power_gets_the_maximum_and_normalised_power_computed(self, tmp_path):
-        activity = _payload(tmp_path, *self._power_records(200), _session(40, (20, _UINT16, 150)))["activity"]
+        activity = _payload(tmp_path, *self._power_records(200), _session(40, (20, _UINT16, 150))).activity
 
         assert (activity.average_power, activity.max_power, activity.normalized_power) == (150, 200, 200)
 
     def test_a_session_with_only_a_normalised_power_gets_the_average_and_maximum_computed(self, tmp_path):
-        activity = _payload(tmp_path, *self._power_records(200), _session(40, (34, _UINT16, 160)))["activity"]
+        activity = _payload(tmp_path, *self._power_records(200), _session(40, (34, _UINT16, 160))).activity
 
         assert (activity.average_power, activity.max_power, activity.normalized_power) == (200, 200, 160)
 
     def test_a_session_with_every_power_figure_keeps_them(self, tmp_path):
         session = _session(40, (20, _UINT16, 150), (21, _UINT16, 300), (34, _UINT16, 160))
 
-        activity = _payload(tmp_path, *self._power_records(200), session)["activity"]
+        activity = _payload(tmp_path, *self._power_records(200), session).activity
 
         assert (activity.average_power, activity.max_power, activity.normalized_power) == (150, 300, 160)
 
@@ -562,7 +562,7 @@ class TestSessionSummaryFallbacks:
 
         payload = _payload(tmp_path, *records, _session(40, (16, _UINT8, 120), (17, _UINT8, 150)))
 
-        activity = payload["activity"]
+        activity = payload.activity
         assert (activity.average_hr, activity.max_hr) == (120, 150)
         # The zeros are dropouts, so the stream has no heart rate while the device's summary stays.
         assert assembled.values(payload, "heart_rate") == []
@@ -570,7 +570,7 @@ class TestSessionSummaryFallbacks:
     def test_heart_rate_zeros_do_not_count_in_the_average_computed_from_the_records(self, tmp_path):
         records = [_record(10 * i, (3, _UINT8, hr)) for i, hr in enumerate([0, 100, 140, 140, 0])]
 
-        activity = _payload(tmp_path, *records, _session())["activity"]
+        activity = _payload(tmp_path, *records, _session()).activity
 
         # 100, 140 and 140 hold 10 s each; the zeros' time counts for nobody.
         assert (activity.average_hr, activity.max_hr) == (127, 140)
@@ -578,8 +578,8 @@ class TestSessionSummaryFallbacks:
     def test_the_cadence_the_session_misses_comes_from_the_records(self, tmp_path):
         records = [_record(5 * i, (4, _UINT8, 80 + 5 * i)) for i in range(8)]
 
-        no_max = _payload(tmp_path, *records, _session(40, (18, _UINT8, 85)))["activity"]
-        no_avg = _payload(tmp_path, *records, _session(40, (19, _UINT8, 99)))["activity"]
+        no_max = _payload(tmp_path, *records, _session(40, (18, _UINT8, 85))).activity
+        no_avg = _payload(tmp_path, *records, _session(40, (19, _UINT8, 99))).activity
 
         # The records run from 80 to 115 rpm; the last holds no time, so the average of 80..110 is 95.
         assert (no_max.average_cad, no_max.max_cad) == (85, 115)
@@ -590,7 +590,7 @@ class TestSessionSummaryFallbacks:
         moved = [(0, _SINT32, _semicircles(40.001)), (1, _SINT32, _semicircles(-3))]
         records = [_record(second, *still) for second in range(6)] + [_record(6, *moved)]
 
-        activity = _payload(tmp_path, *records, _session(40, (14, _UINT16, 2_000)))["activity"]
+        activity = _payload(tmp_path, *records, _session(40, (14, _UINT16, 2_000))).activity
 
         assert activity.average_speed == 2.0
         assert activity.max_speed is None
@@ -607,13 +607,13 @@ class TestSessionSummaryFallbacks:
             ],
         )
 
-        activity = _payload(tmp_path, session)["activity"]
+        activity = _payload(tmp_path, session).activity
 
         assert (activity.total_elapsed_time, activity.total_timer_time, activity.distance) == (40, 40, 50)
         assert activity.pace == pytest.approx(0.8)
 
     def test_a_session_without_a_distance_has_no_pace_or_speeds(self, tmp_path):
-        activity = _payload(tmp_path, _record(0, (3, _UINT8, 100)), _session())["activity"]
+        activity = _payload(tmp_path, _record(0, (3, _UINT8, 100)), _session()).activity
 
         assert (activity.distance, activity.pace, activity.average_speed, activity.max_speed) == (0, None, None, None)
 
@@ -625,13 +625,13 @@ class TestLapElevation:
         return [_record(second, (78, _UINT32, (100 + second + 500) * 5)) for second in range(seconds)]
 
     def test_a_lap_without_ascent_takes_it_from_the_records_within_the_lap(self, tmp_path):
-        [lap] = _payload(tmp_path, *self._climb(100), _lap(0, 100), _session(100))["laps"]
+        [lap] = _payload(tmp_path, *self._climb(100), _lap(0, 100), _session(100)).components["laps"]
 
         assert lap["total_descent"] == 0
         assert 60 <= lap["total_ascent"] <= 99
 
     def test_a_lap_reporting_only_its_descent_gets_the_ascent_computed(self, tmp_path):
-        [lap] = _payload(tmp_path, *self._climb(100), _lap(0, 100, (22, _UINT16, 7)), _session(100))["laps"]
+        [lap] = _payload(tmp_path, *self._climb(100), _lap(0, 100, (22, _UINT16, 7)), _session(100)).components["laps"]
 
         assert lap["total_descent"] == 7
         assert 60 <= lap["total_ascent"] <= 99
@@ -639,7 +639,7 @@ class TestLapElevation:
     def test_a_lap_with_no_record_inside_it_stays_without_ascent(self, tmp_path):
         payload = _payload(tmp_path, *self._climb(100), _lap(0, 100), _lap(150, 50), _session(200))
 
-        first, second = payload["laps"]
+        first, second = payload.components["laps"]
         assert first["total_ascent"] is not None
         assert (second["total_ascent"], second["total_descent"]) == (None, None)
 
@@ -651,16 +651,16 @@ class TestSplittingSessions:
         recorded = _decode(tmp_path, lap, _session())
 
         assert recorded.sessions[0].laps == ()
-        assert _payload(tmp_path, lap, _session())["laps"] == []
+        assert _payload(tmp_path, lap, _session()).components["laps"] == []
 
     def test_a_lap_starting_after_the_session_ended_belongs_to_the_last_session(self, tmp_path):
-        [lap] = _payload(tmp_path, _lap(100, 20), _session(40))["laps"]
+        [lap] = _payload(tmp_path, _lap(100, 20), _session(40)).components["laps"]
 
         assert lap["start_time"] == _at(100)
         assert lap["total_elapsed_time"] == 20
 
     def test_a_file_without_laps_gives_an_activity_without_laps(self, tmp_path):
-        assert _payload(tmp_path, _session())["laps"] == []
+        assert _payload(tmp_path, _session()).components["laps"] == []
 
     def test_a_session_start_position_is_kept_in_the_recording(self, tmp_path):
         position = [(0, _SINT32, _semicircles(40)), (1, _SINT32, _semicircles(-3))]
@@ -714,7 +714,7 @@ class TestSplittingSessions:
             assert len(assembled.values(first, channel)) == 2
             assert len(assembled.values(second, channel)) == 1
         # Each session's samples count from its own start.
-        assert (first["samples"].offsets_ms, second["samples"].offsets_ms) == ([0, 10_000], [0])
+        assert (first.components["samples"].offsets_ms, second.components["samples"].offsets_ms) == ([0, 10_000], [0])
         assert assembled.values(first, "temperature") == [21, 21]
         assert assembled.has(second, "temperature")
 
@@ -735,7 +735,7 @@ class TestSplittingSessions:
         payload = _payload(tmp_path, _record(0, (3, _UINT8, 100)), _record(55, (3, _UINT8, 120)), later)
 
         assert assembled.values(payload, "heart_rate") == [120]
-        assert payload["samples"].offsets_ms == [5_000]
+        assert payload.components["samples"].offsets_ms == [5_000]
 
 
 class TestRecordEncodings:
@@ -749,7 +749,7 @@ class TestRecordEncodings:
 
         payload = _payload(tmp_path, full, second, third, _session())
 
-        assert payload["samples"].offsets_ms == [0, 5_000, 30_000]
+        assert payload.components["samples"].offsets_ms == [0, 5_000, 30_000]
         assert assembled.values(payload, "heart_rate") == [100, 110, 120]
 
     def test_a_compressed_timestamp_offset_that_wrapped_carries_into_the_next_block(self, tmp_path):
@@ -759,7 +759,7 @@ class TestRecordEncodings:
 
         payload = _payload(tmp_path, full, wrapped, _session())
 
-        first, second = payload["samples"].offsets_ms
+        first, second = payload.components["samples"].offsets_ms
         assert second - first == 6_000
 
     def test_a_big_endian_file_decodes_like_a_little_endian_one(self, tmp_path):
@@ -798,7 +798,7 @@ class TestRecordEncodings:
 
         payload = _payload(tmp_path, record, _session())
 
-        assert payload["samples"] is None
+        assert payload.components["samples"] is None
         assert not any(
             assembled.has(payload, channel)
             for channel in ("heart_rate", "power", "elevation", "latitude", "temperature", "cadence")
@@ -808,7 +808,7 @@ class TestRecordEncodings:
         payload = _payload(tmp_path, _record(0, (2, _UINT16, (300 + 500) * 5)), _session())
 
         assert assembled.values(payload, "elevation") == [300.0]
-        assert payload["samples"].offsets_ms == [0]
+        assert payload.components["samples"].offsets_ms == [0]
 
     def test_a_developer_field_leaves_the_standard_fields_decoded(self, tmp_path):
         developer_id = fit_files.raw_message(_DEVELOPER_DATA_ID, [(3, _UINT8, 0)], local_type=4)

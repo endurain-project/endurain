@@ -1,8 +1,8 @@
 """Assemble the activities a file holds from its :class:`~modules.activities.activity_file_import.recording.Recording`.
 
-One assembly serves every format: each session of a recording becomes one activity payload. The device's own totals win
+One assembly serves every format: each session of a recording becomes one parsed activity. The device's own totals win
 wherever the file carries them; a value the file leaves out is computed from the samples with the shared math in
-``computation``. The module is pure: it reads the recording and builds the payload, with no
+``computation``. The module is pure: it reads the recording and builds the parsed activities, with no
 logging, no database and no provider.
 """
 
@@ -12,7 +12,6 @@ import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import NotRequired, TypedDict
 from zoneinfo import ZoneInfo
 
 import core.exceptions as core_exceptions
@@ -23,7 +22,6 @@ import modules.activities.activity_file_import.cleaning as activity_file_import_
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
-import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 import modules.activities.computation as activities_computation
 
 #: The sport name FIT gives a lap-swimming session, whose working time comes from its lengths or split summaries.
@@ -43,38 +41,6 @@ _MIN_LEGS = 2
 
 #: The FIT split type of a rest interval.
 _REST_SPLIT = "interval_rest"
-
-
-class ActivityFilePayload(TypedDict):
-    """One assembled activity as the adapter takes it.
-
-    Attributes:
-        activity: The ingestion contract.
-        samples: The session's columnar samples on one timeline; ``None`` when it has no sample with a value.
-        laps: The activity's laps.
-        sets: The workout sets; absent when the session has none.
-        workout_steps: The planned workout steps; absent when the session has none.
-    """
-
-    activity: activity_contracts.ActivityCore
-    samples: activity_streams_contracts.ParsedSamples | None
-    laps: list[Mapping[str, object]]
-    sets: NotRequired[list[list[object]]]
-    workout_steps: NotRequired[list[activity_workout_steps_contracts.ActivityWorkoutStepsCreate]]
-
-
-@dataclass(frozen=True, slots=True)
-class AssembledFile:
-    """What a recording assembles into: the activities of its sessions, under a parent when it is multisport.
-
-    Attributes:
-        parent: The multisport activity over the legs; ``None`` unless the recording is multisport with at least two
-            sessions.
-        activities: One payload per session, in time order; the legs when there is a parent.
-    """
-
-    parent: ActivityFilePayload | None
-    activities: list[ActivityFilePayload]
 
 
 @dataclass(frozen=True, slots=True)
@@ -1372,8 +1338,8 @@ def _assemble_session(
     lap_distance_km: float,
     *,
     is_leg: bool,
-) -> ActivityFilePayload:
-    """Assemble one session into an activity payload.
+) -> activity_contracts.ParsedActivity:
+    """Assemble one session into a parsed activity.
 
     Args:
         recording: The recording the session belongs to.
@@ -1385,7 +1351,7 @@ def _assemble_session(
         is_leg: Whether the session is a leg of a multisport parent, which is named for its sport.
 
     Returns:
-        The payload.
+        The parsed activity, its components keyed ``samples``, ``laps``, ``sets`` and ``workout_steps``.
     """
     summary = session.summary
     streams = _build_streams(session)
@@ -1447,16 +1413,15 @@ def _assemble_session(
         start_latitude=streams.start_position[0] if streams.start_position else None,
         start_longitude=streams.start_position[1] if streams.start_position else None,
     )
-    payload: ActivityFilePayload = {
-        "activity": activity,
-        "samples": _build_samples(session, streams, start, running=running),
-        "laps": laps,
-    }
-    if session.sets:
-        payload["sets"] = list(session.sets)
-    if session.workout_steps:
-        payload["workout_steps"] = list(session.workout_steps)
-    return payload
+    return activity_contracts.ParsedActivity(
+        activity=activity,
+        components={
+            "samples": _build_samples(session, streams, start, running=running),
+            "laps": laps,
+            "sets": list(session.sets) if session.sets else None,
+            "workout_steps": list(session.workout_steps) if session.workout_steps else None,
+        },
+    )
 
 
 def _sum_or_none(values: Iterable[int | None]) -> int | None:
@@ -1506,10 +1471,10 @@ def _timer_weighted_average(legs: Sequence[activity_contracts.ActivityCore], fie
 
 def _assemble_parent(
     recording: activity_file_import_recording.Recording,
-    legs: Sequence[ActivityFilePayload],
+    legs: Sequence[activity_contracts.ParsedActivity],
     user_id: uuid.UUID,
     activity_name: str | None,
-) -> ActivityFilePayload:
+) -> activity_contracts.ParsedActivity:
     """Assemble the multisport activity over a recording's legs.
 
     Args:
@@ -1519,9 +1484,9 @@ def _assemble_parent(
         activity_name: The name the caller gave, if any.
 
     Returns:
-        The parent payload: the legs' totals and no streams, samples, laps, sets or workout steps.
+        The parent activity: the legs' totals and no samples, laps, sets or workout steps.
     """
-    activities = [leg["activity"] for leg in legs]
+    activities = [leg.activity for leg in legs]
     first, last = activities[0], activities[-1]
     start_point = next((leg for leg in activities if leg.start_latitude is not None), first)
     start = first.start_time
@@ -1557,11 +1522,10 @@ def _assemble_parent(
         start_latitude=start_point.start_latitude,
         start_longitude=start_point.start_longitude,
     )
-    return {
-        "activity": activity,
-        "samples": None,
-        "laps": [],
-    }
+    return activity_contracts.ParsedActivity(
+        activity=activity,
+        components={"samples": None, "laps": [], "sets": None, "workout_steps": None},
+    )
 
 
 def _own_distances(
@@ -1658,7 +1622,7 @@ def assemble(
     activity_name: str | None,
     default_timezone: str,
     lap_distance_km: float,
-) -> AssembledFile:
+) -> activity_contracts.ParsedFile:
     """Assemble the activities of a recording, one per session, under a parent when it is multisport.
 
     Each session is cleaned first, see ``cleaning``. Privacy defaults, gear and provider ids are attached later by
@@ -1691,4 +1655,4 @@ def assemble(
         )
     ]
     parent = _assemble_parent(recording, activities, user_id, activity_name) if grouped else None
-    return AssembledFile(parent=parent, activities=activities)
+    return activity_contracts.ParsedFile(activities=activities, parent=parent)

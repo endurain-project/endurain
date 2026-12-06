@@ -101,12 +101,12 @@ class TestNormalizedPower:
 
         result = _powered_ride(tmp_path, watts)
 
-        assert result["activity"].normalized_power == round(_coggan_np(watts))
+        assert result.activity.normalized_power == round(_coggan_np(watts))
 
     def test_a_full_auto_lap_gets_coggans_from_the_samples_inside_it(self, tmp_path):
         watts = _on_off_watts(600)
 
-        first = _powered_ride(tmp_path, watts)["laps"][0]
+        first = _powered_ride(tmp_path, watts).components["laps"][0]
 
         # The lap is the first ~100 s; its window ends within a second of the lap's elapsed time.
         window = watts[: round(first["total_elapsed_time"])]
@@ -121,18 +121,18 @@ class TestAutoLapDistance:
     def test_metric_laps_close_every_km(self, tmp_path):
         result = _six_km_track(tmp_path)
 
-        full = [lap for lap in result["laps"] if lap["total_distance"] >= 990]
+        full = [lap for lap in result.components["laps"] if lap["total_distance"] >= 990]
         assert len(full) == 6
 
     def test_imperial_laps_close_every_mile(self, tmp_path):
         result = _six_km_track(tmp_path, lap_distance_km=1.609344)
 
-        distances = [lap["total_distance"] for lap in result["laps"]]
+        distances = [lap["total_distance"] for lap in result.components["laps"]]
         assert len(distances) == 4
         # A lap closes at the first sample past a multiple of a mile and keeps the whole 100 m step that closes it.
         assert all(1500 <= d < 1720 for d in distances[:3])
         assert distances[3] < 1609
-        assert sum(distances) == pytest.approx(result["activity"].distance, abs=0.5)
+        assert sum(distances) == pytest.approx(result.activity.distance, abs=0.5)
 
 
 class TestDistanceAndTime:
@@ -148,12 +148,12 @@ class TestDistanceAndTime:
         result = _gpx(tmp_path, body)
 
         expected = geodesic((0.0, 0.0), (0.0, 0.001)).meters + geodesic((0.01, 0.0), (0.01, 0.001)).meters
-        assert result["activity"].distance == round(expected)
+        assert result.activity.distance == round(expected)
         # The first point of each segment has no previous point: a 0 placeholder.
         assert assembled.values(result, "speed")[0] == 0
         assert assembled.values(result, "speed")[2] == 0
-        assert result["activity"].max_speed < 20
-        assert all(lap["total_distance"] < 1000 for lap in result["laps"])
+        assert result.activity.max_speed < 20
+        assert all(lap["total_distance"] < 1000 for lap in result.components["laps"])
 
     def test_sums_distance_over_multiple_points_in_one_segment(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:10", ""), (0.002, "00:00:20", ""), (0.004, "00:00:40", "")]
@@ -165,7 +165,7 @@ class TestDistanceAndTime:
             + geodesic((0.0, 0.001), (0.0, 0.002)).meters
             + geodesic((0.0, 0.002), (0.0, 0.004)).meters
         )
-        assert result["activity"].distance == round(expected)
+        assert result.activity.distance == round(expected)
 
     def test_excludes_pause_gap_from_timer_and_distance(self, tmp_path):
         """Issue #571: a 300 s recording pause inside one segment is not active time or distance."""
@@ -174,13 +174,13 @@ class TestDistanceAndTime:
         result = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")
 
         expected = geodesic((0.0, 0.0), (0.0, 0.001)).meters + geodesic((0.0, 0.010), (0.0, 0.011)).meters
-        activity = result["activity"]
+        activity = result.activity
         assert activity.distance == round(expected)
         assert activity.total_elapsed_time == 320
         assert activity.total_timer_time == 20
         assert activity.pace == pytest.approx(20 / expected, rel=0.01)
         assert assembled.values(result, "speed")[2] == 0
-        assert all(lap["total_distance"] < 1000 for lap in result["laps"])
+        assert all(lap["total_distance"] < 1000 for lap in result.components["laps"])
 
     def test_sparse_track_is_not_split_into_pauses(self, tmp_path):
         rows = [(0.001 * i, f"00:{(30 * i) // 60:02d}:{(30 * i) % 60:02d}", "") for i in range(5)]
@@ -188,11 +188,11 @@ class TestDistanceAndTime:
         result = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")
 
         expected = 4 * geodesic((0.0, 0.0), (0.0, 0.001)).meters
-        activity = result["activity"]
+        activity = result.activity
         assert activity.distance == round(expected)
         assert activity.total_timer_time == 120
         assert activity.pace == pytest.approx(120 / expected, rel=0.01)
-        assert result["laps"]
+        assert result.components["laps"]
 
     def test_timer_excludes_inter_segment_gap(self, tmp_path):
         body = (
@@ -201,7 +201,7 @@ class TestDistanceAndTime:
             + f"<trkseg>{_points([(0.010, '00:10:10', ''), (0.011, '00:10:20', '')])}</trkseg></trk>"
         )
 
-        activity = _gpx(tmp_path, body)["activity"]
+        activity = _gpx(tmp_path, body).activity
 
         assert activity.total_elapsed_time == 620
         assert activity.total_timer_time == 20
@@ -209,7 +209,7 @@ class TestDistanceAndTime:
     def test_gap_equal_to_threshold_counts_as_moving(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:15", ""), (0.002, "00:00:30", "")]
 
-        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>").activity
 
         expected = geodesic((0.0, 0.0), (0.0, 0.001)).meters + geodesic((0.0, 0.001), (0.0, 0.002)).meters
         assert activity.distance == round(expected)
@@ -218,7 +218,7 @@ class TestDistanceAndTime:
     def test_all_paused_falls_back_to_elapsed_and_has_no_pace_or_speed(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:01:40", "")]
 
-        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>").activity
 
         assert activity.total_elapsed_time == 100
         assert activity.total_timer_time == 100
@@ -231,7 +231,7 @@ class TestDistanceAndTime:
     def test_duplicate_timestamps_do_not_inflate_timer(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:00", ""), (0.002, "00:00:10", "")]
 
-        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>").activity
 
         assert activity.total_elapsed_time == 10
         assert activity.total_timer_time == 10
@@ -239,7 +239,7 @@ class TestDistanceAndTime:
     def test_out_of_order_timestamp_does_not_inflate_timer(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:10", ""), (0.002, "00:00:05", ""), (0.003, "00:00:15", "")]
 
-        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>").activity
 
         assert activity.total_timer_time == 15
 
@@ -248,7 +248,7 @@ class TestDistanceAndTime:
 
         result = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>")
 
-        activity = result["activity"]
+        activity = result.activity
         expected = geodesic((0.0, 0.0), (0.0, 0.003)).meters / 30
         assert activity.average_speed == pytest.approx(expected, rel=0.01)
 
@@ -261,10 +261,10 @@ class TestDistanceAndTime:
 
         result = _gpx(tmp_path, trk)
 
-        assert result["activity"].start_time == datetime(2026, 3, 28, 15, 19, 19, tzinfo=UTC)
-        assert result["activity"].end_time == datetime(2026, 3, 28, 15, 19, 29, tzinfo=UTC)
-        assert result["samples"].offsets_ms == [0, 10_000]
-        assert result["laps"][0]["start_time"] == datetime(2026, 3, 28, 15, 19, 19, tzinfo=UTC)
+        assert result.activity.start_time == datetime(2026, 3, 28, 15, 19, 19, tzinfo=UTC)
+        assert result.activity.end_time == datetime(2026, 3, 28, 15, 19, 29, tzinfo=UTC)
+        assert result.components["samples"].offsets_ms == [0, 10_000]
+        assert result.components["laps"][0]["start_time"] == datetime(2026, 3, 28, 15, 19, 19, tzinfo=UTC)
 
 
 def _clock(seconds: int) -> str:
@@ -280,7 +280,7 @@ class TestMovingTime:
         step = 1.2 / 111_319.49
         walk = [(step * (i + 1), _clock(300 + i), "") for i in range(60)]
 
-        activity = _gpx(tmp_path, f"<trk><type>Walk</type><trkseg>{_points(jitter + walk)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Walk</type><trkseg>{_points(jitter + walk)}</trkseg></trk>").activity
 
         assert activity.total_elapsed_time == 359
         assert activity.total_timer_time == pytest.approx(60.0, abs=1.0)
@@ -292,7 +292,7 @@ class TestMovingTime:
         step = 1.2 / 111_319.49
         walk = [(step * (i + 1), _clock(300 + i), "") for i in range(60)]
 
-        activity = _gpx(tmp_path, f"<trk><type>Walk</type><trkseg>{_points(jitter + walk)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Walk</type><trkseg>{_points(jitter + walk)}</trkseg></trk>").activity
 
         assert activity.total_timer_time == pytest.approx(60.0, abs=6.0)
         # Only the walk covers ground: 60 steps of 1.2 m, not the 300 jitter steps of 2.5 m as well.
@@ -305,7 +305,7 @@ class TestMovingTime:
         step = 0.4 / 111_319.49
         rows = [(step * i, _clock(i), "") for i in range(121)]
 
-        activity = _gpx(tmp_path, f"<trk><type>{kind}</type><trkseg>{_points(rows)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>{kind}</type><trkseg>{_points(rows)}</trkseg></trk>").activity
 
         # A walk that never moves falls back to its elapsed time, so it is told by its distance instead.
         if timed:
@@ -318,7 +318,7 @@ class TestMovingTime:
         rows += [(step * 100, _clock(i), "") for i in range(101, 221)]
         rows += [(step * (100 + i - 220), _clock(i), "") for i in range(221, 321)]
 
-        activity = _gpx(tmp_path, f"<trk><type>Ride</type><trkseg>{_points(rows)}</trkseg></trk>")["activity"]
+        activity = _gpx(tmp_path, f"<trk><type>Ride</type><trkseg>{_points(rows)}</trkseg></trk>").activity
 
         assert activity.total_timer_time == pytest.approx(200.0, abs=1.0)
         assert activity.average_speed == pytest.approx(5.0, rel=0.02)
@@ -337,16 +337,16 @@ class TestTrackMetadata:
 
         result = _gpx(tmp_path, body)
 
-        assert result["activity"].name == "First"
-        assert result["activity"].description == "One"
-        assert result["activity"].activity_type == "run"
+        assert result.activity.name == "First"
+        assert result.activity.description == "One"
+        assert result.activity.activity_type == "run"
 
     def test_road_biking_type_resolves_to_ride(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:10", "")]
 
         result = _gpx(tmp_path, f"<trk><type>road_biking</type><trkseg>{_points(rows)}</trkseg></trk>")
 
-        assert result["activity"].activity_type == "ride"
+        assert result.activity.activity_type == "ride"
 
     def test_reads_track_level_calories(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:10", "")]
@@ -356,7 +356,7 @@ class TestTrackMetadata:
             f"</gpxtrkx:TrackStatsExtension></extensions><trkseg>{_points(rows)}</trkseg></trk>"
         )
 
-        assert _gpx(tmp_path, trk)["activity"].calories == 123
+        assert _gpx(tmp_path, trk).activity.calories == 123
 
 
 class TestElevation:
@@ -373,9 +373,9 @@ class TestElevation:
         result = _gpx(tmp_path, f"<trk><trkseg>{_points(rows)}</trkseg></trk>")
 
         # Only the two plausible altitudes are samples' values, each at its own time.
-        assert result["samples"].offsets_ms[0] == 0
-        assert result["samples"].offsets_ms[-1] == 30_000
-        assert [value is not None for value in result["samples"].elevation] == [True, False, False, True]
+        assert result.components["samples"].offsets_ms[0] == 0
+        assert result.components["samples"].offsets_ms[-1] == 30_000
+        assert [value is not None for value in result.components["samples"].elevation] == [True, False, False, True]
 
     def test_flat_track_stores_zero_elevation_gain(self, tmp_path):
         points = "".join(
@@ -386,11 +386,11 @@ class TestElevation:
 
         result = _gpx(tmp_path, f"<trk><name>Flat ride</name><trkseg>{points}</trkseg></trk>")
 
-        assert result["activity"].elevation_gain == 0
-        assert result["activity"].elevation_loss == 0
-        assert result["laps"]
-        assert all(lap["total_ascent"] == 0 for lap in result["laps"])
-        assert all(lap["total_descent"] == 0 for lap in result["laps"])
+        assert result.activity.elevation_gain == 0
+        assert result.activity.elevation_loss == 0
+        assert result.components["laps"]
+        assert all(lap["total_ascent"] == 0 for lap in result.components["laps"])
+        assert all(lap["total_descent"] == 0 for lap in result.components["laps"])
 
     def test_invalid_elevation_stream_stores_none(self, tmp_path):
         rows = [(0.0, "00:00:00", "<ele>n/a</ele>"), (0.001, "00:01:00", "<ele>n/a</ele>")]
@@ -398,8 +398,8 @@ class TestElevation:
         result = _gpx(tmp_path, f"<trk><type>Ride</type><trkseg>{_points(rows)}</trkseg></trk>")
 
         assert not assembled.has(result, "elevation")
-        assert result["activity"].elevation_gain is None
-        assert result["activity"].elevation_loss is None
+        assert result.activity.elevation_gain is None
+        assert result.activity.elevation_loss is None
 
 
 class TestSensorStreams:
@@ -416,8 +416,8 @@ class TestSensorStreams:
         assert assembled.values(result, "cadence") == []
         assert not assembled.has(result, "power")
         assert not assembled.has(result, "temperature")
-        assert result["activity"].average_hr is None
-        assert result["activity"].max_hr is None
+        assert result.activity.average_hr is None
+        assert result.activity.max_hr is None
 
     def test_hr_only_extensions_omit_cadence_stream(self, tmp_path):
         rows = [
@@ -430,8 +430,8 @@ class TestSensorStreams:
         assert assembled.has(result, "heart_rate")
         assert len(assembled.values(result, "heart_rate")) == 2
         # The last sample holds no time.
-        assert result["activity"].average_hr == 140
-        assert result["activity"].max_hr == 150
+        assert result.activity.average_hr == 140
+        assert result.activity.max_hr == 150
         assert not assembled.has(result, "cadence")
         assert assembled.values(result, "cadence") == []
 
@@ -447,7 +447,7 @@ class TestSensorStreams:
         assert assembled.has(result, "cadence")
         assert assembled.values(result, "cadence") == [80, 90]
         # The 80 holds until the next kept sample, its 20 s capped at the 15 s pause threshold; 90 is last.
-        assert result["activity"].average_cad == 80
+        assert result.activity.average_cad == 80
 
     def test_doubles_running_cadence_to_spm(self, tmp_path):
         rows = [
@@ -459,10 +459,10 @@ class TestSensorStreams:
             tmp_path, f"<trk><name>Cadence run</name><type>running</type><trkseg>{_points(rows)}</trkseg></trk>"
         )
 
-        assert result["activity"].activity_type == "run"
+        assert result.activity.activity_type == "run"
         assert assembled.values(result, "cadence") == [170, 190]
-        assert result["activity"].average_cad == 170
-        assert result["activity"].max_cad == 190
+        assert result.activity.average_cad == 170
+        assert result.activity.max_cad == 190
 
     def test_all_zero_hr_has_no_stream_and_no_average(self, tmp_path):
         rows = [
@@ -475,8 +475,8 @@ class TestSensorStreams:
         # Zero is a dropout, so the stream has no heart rate at all.
         assert not assembled.has(result, "heart_rate")
         assert assembled.values(result, "heart_rate") == []
-        assert result["activity"].average_hr is None
-        assert result["activity"].max_hr is None
+        assert result.activity.average_hr is None
+        assert result.activity.max_hr is None
 
     def test_zero_hr_samples_are_dropouts_left_out_of_stream_average_and_maximum(self, tmp_path):
         ext = "<extensions><TrackPointExtension><hr>{}</hr></TrackPointExtension></extensions>"
@@ -485,8 +485,8 @@ class TestSensorStreams:
         result = _gpx(tmp_path, f"<trk><trkseg>{_points(rows)}</trkseg></trk>")
 
         assert assembled.values(result, "heart_rate") == [140, 160, 160]
-        assert result["activity"].average_hr == 150
-        assert result["activity"].max_hr == 160
+        assert result.activity.average_hr == 150
+        assert result.activity.max_hr == 160
 
     def test_reads_namespaced_nested_values(self, tmp_path):
         ext = (
@@ -579,12 +579,12 @@ class TestMaxSpeed:
 
         # The fix is dropped as a jump, so no speed between the neighbours' track shows it.
         assert max(assembled.values(result, "speed")) < 4
-        assert result["activity"].max_speed == pytest.approx(3, abs=0.5)
+        assert result.activity.max_speed == pytest.approx(3, abs=0.5)
 
     def test_two_adjacent_spiked_fixes_are_ignored(self, tmp_path):
         result = _gpx(tmp_path, _steady_run(30, {15: 0.00045, 16: 0.00045}))
 
-        assert result["activity"].max_speed == pytest.approx(3, abs=0.5)
+        assert result.activity.max_speed == pytest.approx(3, abs=0.5)
 
     def test_sustained_fast_stretch_is_reported(self, tmp_path):
         step = 0.0000269
@@ -601,13 +601,13 @@ class TestMaxSpeed:
         result = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{points}</trkseg></trk>")
 
         # Four seconds at ~9 m/s and one at ~3 fill the best 5 s window: (4 x 9 + 3) / 5.
-        assert result["activity"].max_speed == pytest.approx(7.8, abs=0.1)
+        assert result.activity.max_speed == pytest.approx(7.8, abs=0.1)
 
     def test_fewer_than_window_samples_use_plain_max(self, tmp_path):
         result = _gpx(tmp_path, _steady_run(4, {2: 0.00006}))  # one fix ~6.7 m ahead, a ~10 m/s step
 
-        assert result["activity"].max_speed == max(assembled.values(result, "speed"))
-        assert result["activity"].max_speed > 9
+        assert result.activity.max_speed == max(assembled.values(result, "speed"))
+        assert result.activity.max_speed > 9
 
 
 def _segments(segments: list[list[tuple[float, str]]]) -> str:
@@ -647,7 +647,7 @@ class TestMaxSpeedSegmentPlaceholders:
     def test_many_short_segments_report_the_measured_speed(self, tmp_path):
         result = _gpx(tmp_path, self._short_segments())
 
-        assert result["activity"].max_speed == pytest.approx(3, abs=0.5)
+        assert result.activity.max_speed == pytest.approx(3, abs=0.5)
 
     def test_stored_speed_stream_keeps_the_placeholders_and_pace_has_none(self, tmp_path):
         result = _gpx(tmp_path, self._short_segments())
@@ -662,7 +662,7 @@ class TestMaxSpeedSegmentPlaceholders:
     def test_average_speed_is_distance_over_timer_not_the_mean_of_samples(self, tmp_path):
         result = _gpx(tmp_path, self._short_segments())
 
-        activity = result["activity"]
+        activity = result.activity
         assert activity.total_timer_time
         assert activity.average_speed == pytest.approx(activity.distance / activity.total_timer_time, rel=0.01)
         vels = assembled.values(result, "speed")
@@ -672,7 +672,7 @@ class TestMaxSpeedSegmentPlaceholders:
         result = _gpx(tmp_path, self._short_segments())
 
         # The segments are one run of recording for the laps: 15 m of moving distance make one lap.
-        (lap,) = result["laps"]
+        (lap,) = result.components["laps"]
         assert lap["enhanced_max_speed"] == pytest.approx(3, abs=0.5)
 
     def test_non_advancing_clock_gives_no_measured_speed(self, tmp_path):
@@ -686,7 +686,7 @@ class TestMaxSpeedSegmentPlaceholders:
             ),
         )
 
-        assert result["activity"].max_speed is None
+        assert result.activity.max_speed is None
 
     def test_single_point_segments_do_not_raise(self, tmp_path):
         result = _gpx(
@@ -700,15 +700,15 @@ class TestMaxSpeedSegmentPlaceholders:
             ),
         )
 
-        assert result["activity"].max_speed == pytest.approx(3, abs=0.5)
+        assert result.activity.max_speed == pytest.approx(3, abs=0.5)
 
     def test_repeated_timestamps_leave_lap_and_max_speed_at_the_measured_speed(self, tmp_path):
         points = [(i * self._STEP, f"00:00:{i:02d}") for i in range(20) for _ in range(3)]
 
         result = _gpx(tmp_path, _segments([points]))
 
-        assert result["activity"].max_speed == pytest.approx(3, abs=0.5)
-        assert result["laps"][0]["enhanced_avg_speed"] == pytest.approx(3, abs=0.05)
+        assert result.activity.max_speed == pytest.approx(3, abs=0.5)
+        assert result.components["laps"][0]["enhanced_avg_speed"] == pytest.approx(3, abs=0.05)
 
     def test_a_dropped_gps_jump_leaves_the_step_across_it_its_full_time(self, tmp_path):
         # 3 m/s, with the fix at 10 s 100 m off (cleaning drops it) and a 12 m step from 9 s to 11 s across it.
@@ -721,7 +721,7 @@ class TestMaxSpeedSegmentPlaceholders:
 
         points = [(x(i), f"00:00:{i:02d}") for i in range(20)]
 
-        activity = _gpx(tmp_path, _segments([points]))["activity"]
+        activity = _gpx(tmp_path, _segments([points])).activity
 
         # The best 5 s holds three 3 m/s seconds and the 2 s at 6 m/s: 4.2 m/s.
         assert activity.max_speed == pytest.approx(4.2, rel=0.02)
@@ -730,7 +730,7 @@ class TestMaxSpeedSegmentPlaceholders:
         # Half-second samples whose position changes every other one: steps of 0 and 6 m/s, a 3 m/s rider.
         points = [(((k + 1) // 2) * self._STEP, f"00:00:{k / 2:04.1f}") for k in range(20)]
 
-        activity = _gpx(tmp_path, _segments([points]))["activity"]
+        activity = _gpx(tmp_path, _segments([points])).activity
 
         assert activity.total_timer_time == pytest.approx(9.5, abs=1.0)
         # Not twice the speed, as when the 0 m/s steps were taken for standing still.
@@ -742,11 +742,11 @@ class TestMaxSpeedSegmentPlaceholders:
 
         result = _gpx(tmp_path, _segments([points]))
 
-        assert result["activity"].max_speed == pytest.approx(3, abs=0.5)
+        assert result.activity.max_speed == pytest.approx(3, abs=0.5)
         # The rider covers 3 m every second: 0 and 6 m/s over half-seconds. A lap averages its distance over its timer,
         # as the activity does, and the timer counts only the moving half-seconds.
-        lap = result["laps"][0]
-        assert lap["total_timer_time"] == pytest.approx(result["activity"].total_timer_time)
+        lap = result.components["laps"][0]
+        assert lap["total_timer_time"] == pytest.approx(result.activity.total_timer_time)
         assert lap["enhanced_avg_speed"] == pytest.approx(lap["total_distance"] / lap["total_timer_time"])
         assert lap["enhanced_avg_pace"] is not None
 
@@ -774,7 +774,7 @@ class TestTimeWeightedAutoLaps:
 
         result = _gpx(tmp_path, f"<trk><type>Run</type><trkseg>{_points(rows)}</trkseg></trk>", lap_distance_km=10.0)
 
-        (lap,) = result["laps"]
+        (lap,) = result.components["laps"]
         # Samples at 0..5 s hold 1 s (100 each, the 5 s one holds 10 s); 15 s holds 1 s; 16 s is last.
         assert lap["avg_heart_rate"] == round((5 * 100 + 10 * 100 + 1 * 200) / 16)
         assert lap["avg_power"] == round((5 * 100 + 10 * 100 + 1 * 300) / 16)
@@ -839,7 +839,7 @@ def _lap_track(
 
 
 def _lap_km(result) -> list[float]:
-    return [lap["total_distance"] / 1000 for lap in result["laps"]]
+    return [lap["total_distance"] / 1000 for lap in result.components["laps"]]
 
 
 class TestAutoLapsOverTheWholeActivity:
@@ -849,20 +849,20 @@ class TestAutoLapsOverTheWholeActivity:
         result = _lap_track(tmp_path)
 
         assert _lap_km(result) == pytest.approx([1.0, 1.0, 1.0, 0.5], abs=0.03)
-        assert sum(lap["total_distance"] for lap in result["laps"]) == pytest.approx(
-            result["activity"].distance, abs=0.5
+        assert sum(lap["total_distance"] for lap in result.components["laps"]) == pytest.approx(
+            result.activity.distance, abs=0.5
         )
 
     def test_a_pause_inside_a_lap_changes_neither_the_laps_nor_their_distances(self, tmp_path):
         steady = _lap_track(tmp_path)
         paused = _lap_track(tmp_path, pause_at=70)
 
-        assert len(paused["laps"]) == 4
+        assert len(paused.components["laps"]) == 4
         assert _lap_km(paused) == pytest.approx(_lap_km(steady), abs=1e-6)
 
     def test_the_lap_across_a_pause_counts_it_as_elapsed_time_but_not_as_timer_time(self, tmp_path):
-        steady = _lap_track(tmp_path)["laps"][1]
-        paused = _lap_track(tmp_path, pause_at=70)["laps"][1]
+        steady = _lap_track(tmp_path).components["laps"][1]
+        paused = _lap_track(tmp_path, pause_at=70).components["laps"][1]
 
         assert paused["total_elapsed_time"] == steady["total_elapsed_time"] + 600
         assert paused["total_timer_time"] == steady["total_timer_time"]
@@ -872,10 +872,10 @@ class TestAutoLapsOverTheWholeActivity:
         steady = _lap_track(tmp_path)
         standing = _lap_track(tmp_path, stand_at=70)
 
-        assert len(standing["laps"]) == 4
+        assert len(standing.components["laps"]) == 4
         # Only the seconds around the stop, where the window still sees the walk, add a few metres of jitter.
         assert _lap_km(standing) == pytest.approx(_lap_km(steady), abs=0.06)
-        assert standing["activity"].distance == pytest.approx(steady["activity"].distance, abs=60)
+        assert standing.activity.distance == pytest.approx(steady.activity.distance, abs=60)
 
     def test_the_closing_sample_belongs_to_one_lap_only(self, tmp_path):
         # Lap 1 closes at the 45th step (45 x 22.5 m = 1012.5 m), whose sample carries a heart-rate spike.
@@ -887,7 +887,7 @@ class TestAutoLapsOverTheWholeActivity:
             ),
         )
 
-        first, second, *_ = result["laps"]
+        first, second, *_ = result.components["laps"]
         assert first["max_heart_rate"] == 200
         assert second["max_heart_rate"] == 100
         assert second["avg_heart_rate"] == 100
@@ -895,17 +895,17 @@ class TestAutoLapsOverTheWholeActivity:
     def test_the_laps_elevation_adds_up_to_the_activity_gain(self, tmp_path):
         result = _lap_track(tmp_path, extra=lambda i: f"<ele>{100 + 0.25 * i + (3 if i % 2 else 0)}</ele>")
 
-        gain = result["activity"].elevation_gain
+        gain = result.activity.elevation_gain
         assert gain
-        assert abs(sum(lap["total_ascent"] for lap in result["laps"]) - gain) <= 2
+        assert abs(sum(lap["total_ascent"] for lap in result.components["laps"]) - gain) <= 2
 
     def test_the_laps_timers_add_up_to_the_activity_timer_across_a_pause(self, tmp_path):
         result = _lap_track(tmp_path, pause_at=70)
 
-        assert sum(lap["total_timer_time"] for lap in result["laps"]) == pytest.approx(
-            result["activity"].total_timer_time
+        assert sum(lap["total_timer_time"] for lap in result.components["laps"]) == pytest.approx(
+            result.activity.total_timer_time
         )
-        assert sum(lap["total_elapsed_time"] for lap in result["laps"]) == result["activity"].total_elapsed_time
+        assert sum(lap["total_elapsed_time"] for lap in result.components["laps"]) == result.activity.total_elapsed_time
 
     def test_water_sports_move_from_0_3_metres_per_second_and_land_sports_from_0_5(self, tmp_path):
         slow = 0.4 * _STEP_SECONDS / 111_320
@@ -913,12 +913,12 @@ class TestAutoLapsOverTheWholeActivity:
         swim = _lap_track(tmp_path, sport="swimming", step_degrees=slow, steps=300, lap_distance_km=0.2)
         walk = _lap_track(tmp_path, sport="Run", step_degrees=slow, steps=300, lap_distance_km=0.2)
 
-        assert len(swim["laps"]) == 3
-        assert walk["laps"] == []
+        assert len(swim.components["laps"]) == 3
+        assert walk.components["laps"] == []
 
     def test_a_flat_lap_has_zero_ascent_and_descent_and_no_elevation_leaves_them_none(self, tmp_path):
         flat = _lap_track(tmp_path, extra=lambda i: "<ele>100</ele>")
         without = _lap_track(tmp_path)
 
-        assert all(lap["total_ascent"] == 0 and lap["total_descent"] == 0 for lap in flat["laps"])
-        assert all(lap["total_ascent"] is None and lap["total_descent"] is None for lap in without["laps"])
+        assert all(lap["total_ascent"] == 0 and lap["total_descent"] == 0 for lap in flat.components["laps"])
+        assert all(lap["total_ascent"] is None and lap["total_descent"] is None for lap in without.components["laps"])

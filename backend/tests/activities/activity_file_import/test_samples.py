@@ -97,15 +97,15 @@ class TestBuiltSamples:
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["activity"].start_time == _START
-        assert payload["samples"].offsets_ms == [250, 1999, 3000]
+        assert payload.activity.start_time == _START
+        assert payload.components["samples"].offsets_ms == [250, 1999, 3000]
 
     def test_a_channel_the_session_never_has_is_none_and_a_dropout_is_a_none_element(self):
         rec = make_recording(session(_rows(3, heart_rate=[100, None, 120])))
 
         (payload,) = assemble_file(rec).activities
 
-        samples = payload["samples"]
+        samples = payload.components["samples"]
         assert samples.heart_rate == [100, None, 120]
         assert samples.power is None
         assert samples.latitude is None
@@ -116,27 +116,27 @@ class TestBuiltSamples:
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["samples"].cadence == [170, 173]
+        assert payload.components["samples"].cadence == [170, 173]
 
     def test_a_cycling_session_stores_cadence_as_recorded(self):
         rec = make_recording(session(_rows(2, cadence=[85, 90]), sport="cycling"))
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["samples"].cadence == [85, 90]
+        assert payload.components["samples"].cadence == [85, 90]
 
     def test_a_sample_with_only_one_coordinate_has_neither(self):
         rec = make_recording(session(_rows(3, lat=[38.0, 38.1, None], lon=[-9.0, None, -9.2])))
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["samples"].latitude == [38.0, None, None]
-        assert payload["samples"].longitude == [-9.0, None, None]
+        assert payload.components["samples"].latitude == [38.0, None, None]
+        assert payload.components["samples"].longitude == [-9.0, None, None]
 
     def test_a_session_without_samples_has_no_samples(self):
         (payload,) = assemble_file(make_recording(session([]))).activities
 
-        assert payload["samples"] is None
+        assert payload.components["samples"] is None
 
 
 class TestSpeedChannel:
@@ -145,14 +145,14 @@ class TestSpeedChannel:
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["samples"].speed == [2.0, None, 4.0]
+        assert payload.components["samples"].speed == [2.0, None, 4.0]
 
     def test_a_speed_derived_from_positions_has_a_zero_placeholder_for_the_first_fix(self):
         rec = make_recording(session(_rows(3, lat=[40.0, 40.0001, 40.0002], lon=[-3.0, -3.0, -3.0])))
 
         (payload,) = assemble_file(rec).activities
 
-        speed = payload["samples"].speed
+        speed = payload.components["samples"].speed
         assert speed[0] == 0
         assert speed[1:] == pytest.approx([11.1, 11.1], abs=0.2)
 
@@ -161,7 +161,7 @@ class TestSpeedChannel:
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["samples"].speed is None
+        assert payload.components["samples"].speed is None
 
 
 class TestElevationChannel:
@@ -171,7 +171,7 @@ class TestElevationChannel:
 
         (payload,) = assemble_file(rec).activities
 
-        elevation = payload["samples"].elevation
+        elevation = payload.components["samples"].elevation
         assert len(elevation) == 20
         # The step is averaged over the 10 s around each sample, so the middle of the step is no longer 0 or 11.
         assert 0 < elevation[10] < 11
@@ -182,7 +182,7 @@ class TestElevationChannel:
 
         (payload,) = assemble_file(rec).activities
 
-        assert payload["samples"].elevation[1] is None
+        assert payload.components["samples"].elevation[1] is None
 
 
 class TestStartPoint:
@@ -191,13 +191,13 @@ class TestStartPoint:
 
         (payload,) = assemble_file(rec).activities
 
-        assert (payload["activity"].start_latitude, payload["activity"].start_longitude) == (38.1, -9.1)
+        assert (payload.activity.start_latitude, payload.activity.start_longitude) == (38.1, -9.1)
 
     def test_an_indoor_session_has_no_start_point(self):
         (payload,) = assemble_file(make_recording(session(_rows(3, heart_rate=[100, 101, 102])))).activities
 
-        assert payload["activity"].start_latitude is None
-        assert payload["activity"].start_longitude is None
+        assert payload.activity.start_latitude is None
+        assert payload.activity.start_longitude is None
 
     def test_a_multisport_parent_takes_the_start_point_of_its_first_leg_that_has_one(self):
         indoor = session(_rows(2, heart_rate=[100, 101]), sport="cycling", start_time=_START, summary=_summary(60))
@@ -217,11 +217,11 @@ class TestStartPoint:
         assembled = assemble_file(make_recording(indoor, run, ride, multisport=True))
 
         assert assembled.parent is not None
-        assert (assembled.parent["activity"].start_latitude, assembled.parent["activity"].start_longitude) == (
+        assert (assembled.parent.activity.start_latitude, assembled.parent.activity.start_longitude) == (
             38.5,
             -9.5,
         )
-        assert assembled.parent["samples"] is None
+        assert assembled.parent.components["samples"] is None
 
 
 def _summary(elapsed: int):
