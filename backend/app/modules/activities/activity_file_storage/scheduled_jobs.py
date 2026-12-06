@@ -26,22 +26,31 @@ def sweep_orphaned_activity_files() -> None:
     ``processed/`` prefix, the files stored before rows existed, and deletes those no row names and whose activity is
     gone or is a top-level activity with a file row of its own; a leg's is kept (see ``live_processed_keys``).
     Scheduler-invoked, with no request to carry the provider, so this entry point resolves it; the scheduler's lock
-    keeps it to one replica.
+    keeps it to one replica. A step that fails does not stop the others, and the failure is still raised.
     """
     storage = platform_runtime.get_active_platform().storage
-    expire_retained_files()
-    removed_files = activity_file_storage_service.sweep(storage)
-    removed_legacy = core_blob_sweep.sweep_unreferenced_blobs(
-        storage,
-        activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA,
-        activity_file_storage_service.live_processed_keys,
-        prefix="processed/",
-    )
-    if removed_files or removed_legacy:
-        logger.info(
-            "Removed orphaned activity source files",
-            extra=core_logger.context(removed=removed_files, removed_legacy=removed_legacy),
-        )
+    removed_files = removed_legacy = 0
+    try:
+        expire_retained_files()
+    finally:
+        # Each step runs when an earlier one raised; the error then reaches the scheduler once, chained to the
+        # later one, which logs the whole chain.
+        try:
+            removed_files = activity_file_storage_service.sweep(storage)
+        finally:
+            try:
+                removed_legacy = core_blob_sweep.sweep_unreferenced_blobs(
+                    storage,
+                    activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA,
+                    activity_file_storage_service.live_processed_keys,
+                    prefix="processed/",
+                )
+            finally:
+                if removed_files or removed_legacy:
+                    logger.info(
+                        "Removed orphaned activity source files",
+                        extra=core_logger.context(removed=removed_files, removed_legacy=removed_legacy),
+                    )
 
 
 def expire_retained_files() -> None:
