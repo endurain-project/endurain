@@ -792,6 +792,32 @@ def _max_speed(
     )
 
 
+def _pace(seconds_per_metre: float | None) -> float | None:
+    """Return a pace, or ``None`` for none or one slower than :data:`~recording.MAX_PACE`.
+
+    Args:
+        seconds_per_metre: The pace.
+
+    Returns:
+        The pace when it is a pace a session can hold.
+    """
+    if not seconds_per_metre or seconds_per_metre > activity_file_import_recording.MAX_PACE:
+        return None
+    return seconds_per_metre
+
+
+def _pace_of(speed: float | None) -> float | None:
+    """Return the pace of a speed in metres per second, ``None`` for none or one too slow to give a pace.
+
+    Args:
+        speed: The speed.
+
+    Returns:
+        Its pace in seconds per metre.
+    """
+    return _pace(1 / speed) if speed else None
+
+
 def _speeds(
     session: activity_file_import_recording.Session,
     streams: _Streams,
@@ -1119,8 +1145,8 @@ def _device_lap(
         "max_fractional_cadence": fractions[1],
         "enhanced_avg_speed": avg_speed,
         "enhanced_max_speed": max_speed,
-        "enhanced_avg_pace": 1 / avg_speed if avg_speed else None,
-        "enhanced_max_pace": 1 / max_speed if max_speed else None,
+        "enhanced_avg_pace": _pace_of(avg_speed),
+        "enhanced_max_pace": _pace_of(max_speed),
         "enhanced_min_altitude": lap.min_altitude,
         "enhanced_max_altitude": lap.max_altitude,
         "avg_vertical_ratio": lap.avg_vertical_ratio,
@@ -1246,9 +1272,9 @@ def _auto_laps(
                 "total_ascent": None if elevation is None else round(elevation[0]),
                 "total_descent": None if elevation is None else round(elevation[1]),
                 "normalized_power": sampled.normalized_power,
-                "enhanced_avg_pace": 1 / avg_speed if avg_speed else None,
+                "enhanced_avg_pace": _pace_of(avg_speed),
                 "enhanced_avg_speed": avg_speed,
-                "enhanced_max_pace": 1 / sampled.max_speed if sampled.max_speed else None,
+                "enhanced_max_pace": _pace_of(sampled.max_speed),
                 "enhanced_max_speed": sampled.max_speed,
             }
         )
@@ -1378,7 +1404,7 @@ def _assemble_session(
     timer = _timer_time(session, streams, elapsed, threshold)
     distance = _distance(session, streams, timer, threshold, laps_first=recording.format == "tcx")
     active_time = _active_time(session, distance, timer)
-    pace = activities_computation.calculate_pace_from_duration(distance, active_time) or None
+    pace = _pace(activities_computation.calculate_pace_from_duration(distance, active_time))
     avg_speed, max_speed = _speeds(session, streams, distance, pace, threshold)
     avg_hr, max_hr = _heart_rate(session, threshold)
     avg_power, max_power, normalized_power = _power(session, threshold)

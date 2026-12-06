@@ -584,6 +584,19 @@ class TestLaps:
         assert lap["enhanced_avg_speed"] == pytest.approx(6795.94 / 2423)
         assert lap["enhanced_avg_pace"] == pytest.approx(2423 / 6795.94)
 
+    def test_a_distance_too_short_for_its_time_gives_no_pace(self, tmp_path: Path) -> None:
+        """A pace slower than one metre in the longest session is no pace; it would not fit the pace columns."""
+        body = (
+            "<TotalTimeSeconds>1000</TotalTimeSeconds><DistanceMeters>0.000000001</DistanceMeters>"
+            "<Extensions><x:LX><x:AvgSpeed>0.000000000001</x:AvgSpeed></x:LX></Extensions>"
+        )
+
+        (payload,) = _assemble(tmp_path, _document(_lap(0, _tp(0, hr=100) + _tp(1000, hr=100), body)))
+
+        assert payload["activity"].pace is None
+        (lap,) = payload["laps"]
+        assert (lap["enhanced_avg_pace"], lap["enhanced_max_pace"]) == (None, None)
+
     def test_lap_without_trackpoints_has_no_positions(self, tmp_path: Path) -> None:
         document = _document(
             f'<Lap StartTime="{_stamp(0)}"><TotalTimeSeconds>60</TotalTimeSeconds></Lap>',

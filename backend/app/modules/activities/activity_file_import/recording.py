@@ -36,6 +36,10 @@ MAX_POWER = 3_000
 #: The farthest a session can go in metres: its longest duration at the fastest speed.
 MAX_DISTANCE = MAX_SESSION_SECONDS * MAX_SPEED
 
+#: The slowest pace in seconds per metre: one metre in the longest a session may last. A slower one, from a distance of
+#: a fraction of a metre, is no pace.
+MAX_PACE = float(MAX_SESSION_SECONDS)
+
 #: The largest whole number an activity's integer columns hold.
 _MAX_WHOLE = 2**31 - 1
 
