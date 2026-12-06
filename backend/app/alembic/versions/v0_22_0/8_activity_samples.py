@@ -9,7 +9,8 @@ does not touch the old one.
 CHECK constraints keep every present channel the length of ``offsets_ms`` and latitude and longitude together. Each
 array column is stored with ``lz4`` compression, which PostgreSQL applies to values that go out of line.
 
-The downgrade drops the table.
+The downgrade drops the table and loses data: an activity stored after this revision has its samples only here, and
+the reprocess deletes the old streams of every activity it visits, so either is left with samples in neither table.
 
 Revision ID: 3c1f5a7d9e24
 Revises: 069908f3eab8

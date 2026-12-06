@@ -6,7 +6,8 @@ while the blob is removed). A user has one live row per SHA-256. ``activities.fi
 activity was imported from; it is NULL for every activity that exists before this revision, whose files a later data
 migration adopts, and stays NULL for a multisport leg.
 
-The downgrade drops the column and the table; the blobs stay in storage.
+The downgrade drops the column and the table and loses data: every file row, the adopted ones included, and each
+activity's link to its file go; the blobs stay in storage.
 
 Revision ID: 7d4a9c1e6b52
 Revises: 5b8e2d4f6a13
