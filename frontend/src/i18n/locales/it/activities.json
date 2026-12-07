@@ -217,7 +217,14 @@
     "downloadOriginal": "Scarica il file originale ({format})",
     "exportGpx": "Esporta come GPX",
     "exportTcx": "Esporta come TCX",
-    "downloadError": "Impossibile scaricare il file"
+    "downloadError": "Impossibile scaricare il file",
+    "refetchFromGarmin": "Recupera il file originale da Garmin Connect",
+    "refetchStarted": "Recupero del file originale da Garmin Connect…",
+    "refetchSuccess": "File originale recuperato da Garmin Connect",
+    "refetchGrouped": "File originale recuperato. Le sue frazioni ora sono un'unica attività multisport",
+    "refetchError": "Impossibile recuperare il file originale da Garmin Connect",
+    "originalMissingRefetch": "Il file originale non è presente sul server. Recuperalo di nuovo da Garmin Connect da questo menu",
+    "originalMissingUpload": "Il file originale non è presente sul server. Carica di nuovo lo stesso file per ripristinarlo"
   },
   "media": {
     "alt": "Foto dell'attività",

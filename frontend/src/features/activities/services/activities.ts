@@ -298,6 +298,47 @@ export function downloadActivityFile(id: string, signal?: AbortSignal): Promise<
   return apiFetch<Blob>(`/activities/${id}/file`, { responseType: 'blob', timeoutMs: 0, signal })
 }
 
+/** How often the job fetching an activity's original file from Garmin Connect again is read. */
+const GARMIN_REFETCH_POLL_MS = 1_500
+
+/** How long that job is followed before giving up on it. */
+const GARMIN_REFETCH_TIMEOUT_MS = 120_000
+
+/**
+ * Fetches the original file of one of the caller's Garmin Connect activities again, for one whose
+ * file is missing, and follows the queued job until it finishes. Legs of a Garmin Connect
+ * multisport activity stored on their own are grouped under a new multisport activity that keeps
+ * the file.
+ *
+ * @param id - Activity identifier.
+ * @returns The activity read again; its `parentActivityId` names the multisport activity it was
+ *   grouped under, if any. `null` when it is gone.
+ * @throws {HttpError} When the request is refused: 409 for a leg, an activity not from Garmin
+ *   Connect, a server that keeps no files, or while another refetch runs.
+ * @throws {Error} When the job fails on the server or does not finish in time.
+ */
+export async function refetchActivityFileFromGarmin(id: string): Promise<Activity | null> {
+  const queued = await apiFetch<Schemas['GarminSyncStatus']>(
+    `/garmin/activities/${id}/refetch-file`,
+    { method: 'POST' },
+  )
+  let job: JobOf<'garmin_sync_activity_file'>
+  try {
+    job = await followJob<'garmin_sync_activity_file'>(queued.id, {
+      intervalMs: GARMIN_REFETCH_POLL_MS,
+      timeoutMs: GARMIN_REFETCH_TIMEOUT_MS,
+    })
+  } catch (error) {
+    throw error instanceof JobTimeoutError
+      ? new Error('Fetching the original file from Garmin Connect did not finish in time')
+      : error
+  }
+  if (job.status === 'failed') {
+    throw new Error('Fetching the original file from Garmin Connect failed')
+  }
+  return fetchActivity(id)
+}
+
 /**
  * Downloads one of the caller's activities written as a GPX or TCX file. The timeout is disabled
  * because the server writes a long activity a sample at a time.

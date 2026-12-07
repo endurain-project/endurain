@@ -217,7 +217,14 @@
     "downloadOriginal": "Prenesi izvirno datoteko ({format})",
     "exportGpx": "Izvozi kot GPX",
     "exportTcx": "Izvozi kot TCX",
-    "downloadError": "Datoteke ni bilo mogoče prenesti"
+    "downloadError": "Datoteke ni bilo mogoče prenesti",
+    "refetchFromGarmin": "Pridobi izvirno datoteko iz Garmin Connect",
+    "refetchStarted": "Pridobivanje izvirne datoteke iz Garmin Connect…",
+    "refetchSuccess": "Izvirna datoteka je bila pridobljena iz Garmin Connect",
+    "refetchGrouped": "Izvirna datoteka je bila pridobljena. Njeni odseki so zdaj ena večšportna dejavnost",
+    "refetchError": "Izvirne datoteke ni bilo mogoče pridobiti iz Garmin Connect",
+    "originalMissingRefetch": "Izvirna datoteka manjka na strežniku. Znova jo pridobite iz Garmin Connect v tem meniju",
+    "originalMissingUpload": "Izvirna datoteka manjka na strežniku. Za obnovitev znova naložite isto datoteko"
   },
   "media": {
     "alt": "Fotografija aktivnosti",

@@ -132,6 +132,10 @@ const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
 const downloads = computed<ActivityDownloads>(() => ({
   originalFormat: originalFileFormat.value ?? null,
   canExportGpx: trackPoints.value.length > 0,
+  canRefetchFromGarmin:
+    !!activity.value?.garminActivityId &&
+    activity.value.parentActivityId === null &&
+    !!currentUser.value?.isGarminConnectLinked,
 }))
 
 const streamCharts = computed(() => {

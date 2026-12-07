@@ -217,7 +217,14 @@
     "downloadOriginal": "下載原始檔案（{format}）",
     "exportGpx": "匯出為 GPX",
     "exportTcx": "匯出為 TCX",
-    "downloadError": "無法下載檔案"
+    "downloadError": "無法下載檔案",
+    "refetchFromGarmin": "從 Garmin Connect 取得原始檔案",
+    "refetchStarted": "正在從 Garmin Connect 取得原始檔案…",
+    "refetchSuccess": "已從 Garmin Connect 取得原始檔案",
+    "refetchGrouped": "已取得原始檔案。其各分段現已合併為一個多項運動活動",
+    "refetchError": "無法從 Garmin Connect 取得原始檔案",
+    "originalMissingRefetch": "伺服器上缺少原始檔案。請在此選單中從 Garmin Connect 重新取得",
+    "originalMissingUpload": "伺服器上缺少原始檔案。重新上傳同一檔案即可還原"
   },
   "media": {
     "alt": "活動照片",

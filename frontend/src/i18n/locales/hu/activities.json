@@ -217,7 +217,14 @@
     "downloadOriginal": "Eredeti fájl letöltése ({format})",
     "exportGpx": "Exportálás GPX-ként",
     "exportTcx": "Exportálás TCX-ként",
-    "downloadError": "Nem sikerült letölteni a fájlt"
+    "downloadError": "Nem sikerült letölteni a fájlt",
+    "refetchFromGarmin": "Eredeti fájl lekérése a Garmin Connectből",
+    "refetchStarted": "Az eredeti fájl lekérése a Garmin Connectből…",
+    "refetchSuccess": "Az eredeti fájl lekérve a Garmin Connectből",
+    "refetchGrouped": "Az eredeti fájl lekérve. A szakaszai most egy multisport tevékenységet alkotnak",
+    "refetchError": "Nem sikerült lekérni az eredeti fájlt a Garmin Connectből",
+    "originalMissingRefetch": "Az eredeti fájl hiányzik a szerverről. Kérd le újra a Garmin Connectből ebben a menüben",
+    "originalMissingUpload": "Az eredeti fájl hiányzik a szerverről. A visszaállításhoz töltsd fel újra ugyanazt a fájlt"
   },
   "media": {
     "alt": "Tevékenység fényképe",

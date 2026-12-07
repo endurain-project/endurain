@@ -217,7 +217,14 @@
     "downloadOriginal": "Preuzmi izvornu datoteku ({format})",
     "exportGpx": "Izvezi kao GPX",
     "exportTcx": "Izvezi kao TCX",
-    "downloadError": "Datoteku nije moguće preuzeti"
+    "downloadError": "Datoteku nije moguće preuzeti",
+    "refetchFromGarmin": "Dohvati izvornu datoteku s Garmin Connecta",
+    "refetchStarted": "Dohvaćanje izvorne datoteke s Garmin Connecta…",
+    "refetchSuccess": "Izvorna datoteka dohvaćena je s Garmin Connecta",
+    "refetchGrouped": "Izvorna datoteka je dohvaćena. Njezine dionice sada su jedna višesportska aktivnost",
+    "refetchError": "Nije moguće dohvatiti izvornu datoteku s Garmin Connecta",
+    "originalMissingRefetch": "Izvorna datoteka nedostaje na poslužitelju. Ponovno je dohvatite s Garmin Connecta u ovom izborniku",
+    "originalMissingUpload": "Izvorna datoteka nedostaje na poslužitelju. Ponovno prenesite istu datoteku da biste je vratili"
   },
   "media": {
     "alt": "Fotografija aktivnosti",

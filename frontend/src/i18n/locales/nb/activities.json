@@ -217,7 +217,14 @@
     "downloadOriginal": "Last ned originalfil ({format})",
     "exportGpx": "Eksporter som GPX",
     "exportTcx": "Eksporter som TCX",
-    "downloadError": "Kunne ikke laste ned filen"
+    "downloadError": "Kunne ikke laste ned filen",
+    "refetchFromGarmin": "Hent originalfilen fra Garmin Connect",
+    "refetchStarted": "Henter originalfilen fra Garmin Connect…",
+    "refetchSuccess": "Originalfilen er hentet fra Garmin Connect",
+    "refetchGrouped": "Originalfilen er hentet. Etappene er nå én multisportaktivitet",
+    "refetchError": "Kunne ikke hente originalfilen fra Garmin Connect",
+    "originalMissingRefetch": "Originalfilen mangler på serveren. Hent den på nytt fra Garmin Connect i denne menyen",
+    "originalMissingUpload": "Originalfilen mangler på serveren. Last opp den samme filen på nytt for å gjenopprette den"
   },
   "media": {
     "alt": "Aktivitetsbilde",

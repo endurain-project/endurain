@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { Download, EllipsisVertical, ImagePlus, Pencil, Trash2 } from '@lucide/vue'
+import { CloudDownload, Download, EllipsisVertical, ImagePlus, Pencil, Trash2 } from '@lucide/vue'
 
 import type { Activity, ActivityDownloads, ActivitySummary } from '@/features/activities/types'
 
@@ -20,8 +20,10 @@ import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import {
   type ActivityFileDownload,
+  isOriginalFileMissing,
   useDeleteActivityMutation,
   useDownloadActivityFileMutation,
+  useRefetchActivityFileMutation,
   useUploadActivityMediaMutation,
 } from '@/features/activities/composables/useActivityDetail'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
@@ -41,6 +43,7 @@ const toasts = useToasts()
 const deleteMutation = useDeleteActivityMutation()
 const uploadMutation = useUploadActivityMediaMutation(() => props.activity.id)
 const downloadMutation = useDownloadActivityFileMutation()
+const refetchMutation = useRefetchActivityFileMutation()
 const isDeleteOpen = ref(false)
 const isEditOpen = ref(false)
 /** A leg is deleted only with its multisport activity, so it offers no delete. */
@@ -51,6 +54,11 @@ const deleteBodyKey = computed(() =>
     : 'activities.actions.deleteBody',
 )
 const fileInput = ref<HTMLInputElement | null>(null)
+/** Offered while the original file is missing and Garmin Connect can serve it again. */
+const canRefetch = computed(
+  () =>
+    !!props.downloads && !props.downloads.originalFormat && props.downloads.canRefetchFromGarmin,
+)
 
 /** Opens the native file picker for the Add photo action. */
 function openFilePicker(): void {
@@ -87,8 +95,34 @@ async function download(file: ActivityFileDownload, extension: string): Promise<
   try {
     const blob = await downloadMutation.mutateAsync({ id: props.activity.id, file })
     downloadBlob(blob, `activity_${props.activity.id}.${extension}`)
+  } catch (error) {
+    if (!isOriginalFileMissing(error)) {
+      toasts.error(t('activities.actions.downloadError'))
+    } else if (props.downloads?.canRefetchFromGarmin) {
+      toasts.error(t('activities.actions.originalMissingRefetch'))
+    } else {
+      toasts.error(t('activities.actions.originalMissingUpload'))
+    }
+  }
+}
+
+/**
+ * Fetches the missing original file from Garmin Connect again. When the activity was a leg of a
+ * Garmin Connect multisport activity stored on its own, it is now grouped under a new multisport
+ * activity, which is opened.
+ */
+async function refetchOriginal(): Promise<void> {
+  toasts.info(t('activities.actions.refetchStarted'))
+  try {
+    const refetched = await refetchMutation.mutateAsync(props.activity.id)
+    if (refetched?.parentActivityId) {
+      toasts.success(t('activities.actions.refetchGrouped'))
+      await router.push({ name: 'activity', params: { id: refetched.parentActivityId } })
+    } else {
+      toasts.success(t('activities.actions.refetchSuccess'))
+    }
   } catch {
-    toasts.error(t('activities.actions.downloadError'))
+    toasts.error(t('activities.actions.refetchError'))
   }
 }
 
@@ -141,6 +175,14 @@ async function confirmDelete(): Promise<void> {
               format: downloads.originalFormat.toUpperCase(),
             })
           }}</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          v-if="canRefetch"
+          :disabled="refetchMutation.isPending.value"
+          @select="refetchOriginal"
+        >
+          <CloudDownload class="size-4" />
+          <span>{{ t('activities.actions.refetchFromGarmin') }}</span>
         </DropdownMenuItem>
         <DropdownMenuItem
           v-if="downloads.canExportGpx"

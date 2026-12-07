@@ -217,7 +217,14 @@
     "downloadOriginal": "Изтегляне на оригиналния файл ({format})",
     "exportGpx": "Експортиране като GPX",
     "exportTcx": "Експортиране като TCX",
-    "downloadError": "Файлът не можа да бъде изтеглен"
+    "downloadError": "Файлът не можа да бъде изтеглен",
+    "refetchFromGarmin": "Изтегляне на оригиналния файл от Garmin Connect",
+    "refetchStarted": "Изтегляне на оригиналния файл от Garmin Connect…",
+    "refetchSuccess": "Оригиналният файл е изтеглен от Garmin Connect",
+    "refetchGrouped": "Оригиналният файл е изтеглен. Етапите му вече са една мултиспорт активност",
+    "refetchError": "Оригиналният файл не можа да бъде изтеглен от Garmin Connect",
+    "originalMissingRefetch": "Оригиналният файл липсва на сървъра. Изтеглете го отново от Garmin Connect от това меню",
+    "originalMissingUpload": "Оригиналният файл липсва на сървъра. Качете същия файл отново, за да го възстановите"
   },
   "media": {
     "alt": "Снимка на активността",

@@ -217,7 +217,14 @@
     "downloadOriginal": "Baixa el fitxer original ({format})",
     "exportGpx": "Exporta com a GPX",
     "exportTcx": "Exporta com a TCX",
-    "downloadError": "No s'ha pogut baixar el fitxer"
+    "downloadError": "No s'ha pogut baixar el fitxer",
+    "refetchFromGarmin": "Obtén el fitxer original de Garmin Connect",
+    "refetchStarted": "S'està obtenint el fitxer original de Garmin Connect…",
+    "refetchSuccess": "S'ha obtingut el fitxer original de Garmin Connect",
+    "refetchGrouped": "S'ha obtingut el fitxer original. Les seves etapes ara són una activitat multiesport",
+    "refetchError": "No s'ha pogut obtenir el fitxer original de Garmin Connect",
+    "originalMissingRefetch": "El fitxer original no és al servidor. Torna'l a obtenir de Garmin Connect des d'aquest menú",
+    "originalMissingUpload": "El fitxer original no és al servidor. Torna a pujar el mateix fitxer per restaurar-lo"
   },
   "media": {
     "alt": "Foto de l'activitat",

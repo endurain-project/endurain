@@ -217,7 +217,14 @@
     "downloadOriginal": "Orijinal dosyayı indir ({format})",
     "exportGpx": "GPX olarak dışa aktar",
     "exportTcx": "TCX olarak dışa aktar",
-    "downloadError": "Dosya indirilemedi"
+    "downloadError": "Dosya indirilemedi",
+    "refetchFromGarmin": "Orijinal dosyayı Garmin Connect'ten al",
+    "refetchStarted": "Orijinal dosya Garmin Connect'ten alınıyor…",
+    "refetchSuccess": "Orijinal dosya Garmin Connect'ten alındı",
+    "refetchGrouped": "Orijinal dosya alındı. Etapları artık tek bir çoklu spor aktivitesi",
+    "refetchError": "Orijinal dosya Garmin Connect'ten alınamadı",
+    "originalMissingRefetch": "Orijinal dosya sunucuda yok. Bu menüden Garmin Connect'ten yeniden alın",
+    "originalMissingUpload": "Orijinal dosya sunucuda yok. Geri yüklemek için aynı dosyayı yeniden yükleyin"
   },
   "media": {
     "alt": "Etkinlik fotoğrafı",

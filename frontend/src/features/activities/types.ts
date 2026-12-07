@@ -361,10 +361,13 @@ export interface ActivityDetail {
  *
  * @property originalFormat - The format of the original file, or `null` when there is none.
  * @property canExportGpx - Whether the activity has a position, which a GPX file needs.
+ * @property canRefetchFromGarmin - Whether a missing original file can be fetched from Garmin
+ *   Connect again: the activity was synced from it, is not a leg, and the owner is linked.
  */
 export interface ActivityDownloads {
   originalFormat: string | null
   canExportGpx: boolean
+  canRefetchFromGarmin: boolean
 }
 
 /**

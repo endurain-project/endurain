@@ -217,7 +217,14 @@
     "downloadOriginal": "Descarcă fișierul original ({format})",
     "exportGpx": "Exportă ca GPX",
     "exportTcx": "Exportă ca TCX",
-    "downloadError": "Fișierul nu a putut fi descărcat"
+    "downloadError": "Fișierul nu a putut fi descărcat",
+    "refetchFromGarmin": "Obține fișierul original din Garmin Connect",
+    "refetchStarted": "Se obține fișierul original din Garmin Connect…",
+    "refetchSuccess": "Fișierul original a fost obținut din Garmin Connect",
+    "refetchGrouped": "Fișierul original a fost obținut. Etapele sale sunt acum o singură activitate multisport",
+    "refetchError": "Fișierul original nu a putut fi obținut din Garmin Connect",
+    "originalMissingRefetch": "Fișierul original lipsește de pe server. Obține-l din nou din Garmin Connect din acest meniu",
+    "originalMissingUpload": "Fișierul original lipsește de pe server. Încarcă din nou același fișier pentru a-l restaura"
   },
   "media": {
     "alt": "Fotografie a activității",

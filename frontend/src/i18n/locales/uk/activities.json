@@ -217,7 +217,14 @@
     "downloadOriginal": "Завантажити оригінальний файл ({format})",
     "exportGpx": "Експортувати як GPX",
     "exportTcx": "Експортувати як TCX",
-    "downloadError": "Не вдалося завантажити файл"
+    "downloadError": "Не вдалося завантажити файл",
+    "refetchFromGarmin": "Отримати оригінальний файл із Garmin Connect",
+    "refetchStarted": "Отримання оригінального файлу з Garmin Connect…",
+    "refetchSuccess": "Оригінальний файл отримано з Garmin Connect",
+    "refetchGrouped": "Оригінальний файл отримано. Його етапи тепер одна мультиспортивна активність",
+    "refetchError": "Не вдалося отримати оригінальний файл із Garmin Connect",
+    "originalMissingRefetch": "Оригінального файлу немає на сервері. Отримайте його знову з Garmin Connect у цьому меню",
+    "originalMissingUpload": "Оригінального файлу немає на сервері. Завантажте той самий файл знову, щоб відновити його"
   },
   "media": {
     "alt": "Фото активності",

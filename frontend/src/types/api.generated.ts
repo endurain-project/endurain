@@ -350,7 +350,10 @@ export interface paths {
          *
          *     Answers 404 for an activity of another user, and for one with no original file: an activity from a provider's
          *     API, one whose file the server's retention deleted, and a multisport leg, whose file is the multisport
-         *     activity's. The activity detail's `original_file_format` says whether there is one.
+         *     activity's. The activity detail's `original_file_format` says whether there is one. A file the server records
+         *     but whose bytes are gone from its storage answers 404 with the `original-file-missing` problem type; uploading the
+         *     same file again restores it, and an activity from Garmin Connect can fetch it again with
+         *     `POST /garmin/activities/{activity_id}/refetch-file`.
          */
         get: operations["download_activity_file"];
         put?: never;
@@ -789,6 +792,34 @@ export interface paths {
          *     request or an API worker thread.
          */
         post: operations["garminconnect_retrieve_activities_days"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/garmin/activities/{activity_id}/refetch-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Garminconnect Refetch Activity File
+         * @description Queue fetching the original file of one of your Garmin Connect activities again; a background job runs it.
+         *
+         *     For an activity whose original file is missing: one synced before files were kept, the legs of a multisport
+         *     activity synced on their own before v0.22, which are regrouped under one multisport activity that keeps the file,
+         *     or a file gone from the server's storage (its download answers 404 with `original-file-missing`). An activity that
+         *     still has its file is left as it is. Poll `GET /jobs/{job_id}`: `succeeded` once the activity has its file,
+         *     `failed` when Garmin Connect is not linked or served no file that records the activity. Answers 404 for an
+         *     activity of another user, and 409 for a multisport leg (its file is the multisport activity's), an activity not
+         *     synced from Garmin Connect, a server that keeps no original files, and while another refetch is pending.
+         */
+        post: operations["garminconnect_refetch_activity_file"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6528,7 +6559,7 @@ export interface components {
         };
         /**
          * GarminSyncStatus
-         * @description Where a queued Garmin Connect gear or health sync is.
+         * @description Where a queued Garmin Connect gear, health or activity file sync is.
          *
          *     Attributes:
          *         kind: What the sync pulls, as its job kind.
@@ -6560,7 +6591,7 @@ export interface components {
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            kind: "garmin_sync_gear" | "garmin_sync_health";
+            kind: "garmin_sync_activity_file" | "garmin_sync_gear" | "garmin_sync_health";
             /** @description Where the job is */
             status: components["schemas"]["JobState"];
         };
@@ -10014,6 +10045,7 @@ export interface components {
          *         GARMIN_LINK: A Garmin Connect login, which may wait for an MFA code.
          *         GARMIN_SYNC_GEAR: A pull of gear from Garmin Connect.
          *         GARMIN_SYNC_HEALTH: A pull of health data from Garmin Connect.
+         *         GARMIN_SYNC_ACTIVITY_FILE: A fetch of one activity's original file from Garmin Connect.
          *         STRAVA_LINK: A Strava account link.
          *         STRAVA_GEAR: A pull of gear from Strava.
          *         STRAVA_UNLINK: A Strava account unlink.
@@ -10022,7 +10054,7 @@ export interface components {
          *         PROFILE_IMPORT: A profile export archive being imported.
          * @enum {string}
          */
-        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
+        JobKind: "activity_upload" | "activity_refresh" | "activity_bulk_import" | "activities_bulk_edit" | "gear_deletion" | "garmin_link" | "garmin_sync_gear" | "garmin_sync_health" | "garmin_sync_activity_file" | "strava_link" | "strava_gear" | "strava_unlink" | "user_deletion" | "profile_export" | "profile_import";
         /**
          * JobPage
          * @description A keyset slice of the caller's jobs, newest first.
@@ -18058,6 +18090,114 @@ export interface operations {
             };
             /** @description The caller is signed in but not allowed, for example a scope is missing. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    garminconnect_refetch_activity_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted. The work runs in the background as a job; `Content-Location` names where to poll it. */
+            202: {
+                headers: {
+                    /** @description Path of the job to poll for the outcome, `/jobs/{job_id}`. */
+                    "Content-Location"?: string;
+                    /** @description Seconds to wait before the first poll. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GarminSyncStatus"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

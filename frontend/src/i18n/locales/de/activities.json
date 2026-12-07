@@ -217,7 +217,14 @@
     "downloadOriginal": "Originaldatei herunterladen ({format})",
     "exportGpx": "Als GPX exportieren",
     "exportTcx": "Als TCX exportieren",
-    "downloadError": "Datei konnte nicht heruntergeladen werden"
+    "downloadError": "Datei konnte nicht heruntergeladen werden",
+    "refetchFromGarmin": "Originaldatei von Garmin Connect abrufen",
+    "refetchStarted": "Originaldatei wird von Garmin Connect abgerufen…",
+    "refetchSuccess": "Originaldatei von Garmin Connect abgerufen",
+    "refetchGrouped": "Originaldatei abgerufen. Ihre Etappen sind jetzt eine Multisport-Aktivität",
+    "refetchError": "Originaldatei konnte nicht von Garmin Connect abgerufen werden",
+    "originalMissingRefetch": "Die Originaldatei fehlt auf dem Server. Rufe sie in diesem Menü erneut von Garmin Connect ab",
+    "originalMissingUpload": "Die Originaldatei fehlt auf dem Server. Lade dieselbe Datei erneut hoch, um sie wiederherzustellen"
   },
   "media": {
     "alt": "Aktivitätsfoto",

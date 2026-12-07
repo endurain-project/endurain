@@ -23,6 +23,7 @@ import {
   mapActivitySummary,
   mapActivityLap,
   mapActivityStreams,
+  refetchActivityFileFromGarmin,
   searchActivitiesByName,
   setActivityGear,
   updateUserActivitiesVisibility,
@@ -1033,5 +1034,41 @@ describe('activity file downloads', () => {
       `/activities/${ACTIVITY_ID}/export?format=gpx`,
       { responseType: 'blob', timeoutMs: 0, signal: undefined },
     )
+  })
+})
+
+describe('refetchActivityFileFromGarmin', () => {
+  const refetch = (status: string) => ({
+    id: '00000000-0000-4000-8000-0000000000b1',
+    kind: 'garmin_sync_activity_file',
+    status,
+    created_at: '2026-01-01T00:00:00Z',
+  })
+
+  it('queues the refetch, follows its job, then reads the activity again', async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(refetch('queued'))
+      .mockResolvedValueOnce(refetch('succeeded'))
+      .mockResolvedValueOnce({ ...activityDto, parent_activity_id: activityUuid(9) })
+
+    const activity = await refetchActivityFileFromGarmin(ACTIVITY_ID)
+
+    expect(apiFetch).toHaveBeenNthCalledWith(1, `/garmin/activities/${ACTIVITY_ID}/refetch-file`, {
+      method: 'POST',
+    })
+    expect(apiFetch).toHaveBeenNthCalledWith(2, '/jobs/00000000-0000-4000-8000-0000000000b1', {
+      signal: undefined,
+    })
+    expect(apiFetch).toHaveBeenNthCalledWith(3, `/activities/${ACTIVITY_ID}`)
+    expect(activity?.parentActivityId).toBe(activityUuid(9))
+  })
+
+  it('reports a refetch that failed on the server, without reading the activity', async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(refetch('queued'))
+      .mockResolvedValueOnce(refetch('failed'))
+
+    await expect(refetchActivityFileFromGarmin(ACTIVITY_ID)).rejects.toThrow(/failed/)
+    expect(apiFetch).toHaveBeenCalledTimes(2)
   })
 })

@@ -23,6 +23,7 @@ import type { Units } from '@/features/activities/utils/format'
 
 import { ACTIVITY_ROW_INDEPENDENT_KEYS, queryKeys } from '@/services/queryKeys'
 import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
+import { isProblem } from '@/services/problems'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import {
   DEFAULT_PUBLIC_SERVER_SETTINGS,
@@ -43,6 +44,7 @@ import {
   fetchActivitySets,
   fetchActivityStreams,
   fetchActivityWorkoutSteps,
+  refetchActivityFileFromGarmin,
   setActivityGear,
 } from '@/features/activities/services/activities'
 import {
@@ -554,8 +556,41 @@ export type ActivityFileDownload = 'original' | ActivityExportFormat
  * @returns The TanStack mutation that produces the file.
  */
 export function useDownloadActivityFileMutation() {
+  const client = useQueryClient()
   return useMutation<Blob, Error, { id: string; file: ActivityFileDownload }>({
     mutationFn: ({ id, file }) =>
       file === 'original' ? downloadActivityFile(id) : exportActivityFile(id, file),
+    onError: (error, { id }) => {
+      // The file is recorded but its bytes are gone from storage: stop offering it to download.
+      if (isOriginalFileMissing(error)) {
+        client.setQueryData(queryKeys.activities.originalFile(id), null)
+      }
+    },
+  })
+}
+
+/**
+ * Whether a download failed because the activity's original file is recorded but gone from the
+ * server's storage.
+ *
+ * @param error - What the download threw.
+ * @returns `true` for the `original-file-missing` problem.
+ */
+export function isOriginalFileMissing(error: unknown): boolean {
+  return isProblem(error, 'original-file-missing')
+}
+
+/**
+ * Fetches an activity's missing original file from Garmin Connect again, following the job until
+ * it finishes, then refreshes every activity view: the activity has its file, or it is now a leg of
+ * a new multisport activity.
+ *
+ * @returns The TanStack mutation; it resolves with the activity read again (`null` when it is gone).
+ */
+export function useRefetchActivityFileMutation() {
+  const client = useQueryClient()
+  return useMutation<Activity | null, Error, string>({
+    mutationFn: (id) => refetchActivityFileFromGarmin(id),
+    onSuccess: () => invalidateActivityData(client),
   })
 }

@@ -217,7 +217,14 @@
     "downloadOriginal": "Stiahnuť pôvodný súbor ({format})",
     "exportGpx": "Exportovať ako GPX",
     "exportTcx": "Exportovať ako TCX",
-    "downloadError": "Súbor sa nepodarilo stiahnuť"
+    "downloadError": "Súbor sa nepodarilo stiahnuť",
+    "refetchFromGarmin": "Načítať pôvodný súbor z Garmin Connect",
+    "refetchStarted": "Načítava sa pôvodný súbor z Garmin Connect…",
+    "refetchSuccess": "Pôvodný súbor bol načítaný z Garmin Connect",
+    "refetchGrouped": "Pôvodný súbor bol načítaný. Jeho úseky sú teraz jedna multišportová aktivita",
+    "refetchError": "Pôvodný súbor sa nepodarilo načítať z Garmin Connect",
+    "originalMissingRefetch": "Pôvodný súbor na serveri chýba. Načítajte ho znova z Garmin Connect v tejto ponuke",
+    "originalMissingUpload": "Pôvodný súbor na serveri chýba. Obnovíte ho opätovným nahraním toho istého súboru"
   },
   "media": {
     "alt": "Fotka aktivity",

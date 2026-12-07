@@ -217,7 +217,14 @@
     "downloadOriginal": "Descargar o ficheiro orixinal ({format})",
     "exportGpx": "Exportar como GPX",
     "exportTcx": "Exportar como TCX",
-    "downloadError": "Non se puido descargar o ficheiro"
+    "downloadError": "Non se puido descargar o ficheiro",
+    "refetchFromGarmin": "Obter o ficheiro orixinal de Garmin Connect",
+    "refetchStarted": "Obtendo o ficheiro orixinal de Garmin Connect…",
+    "refetchSuccess": "Obtívose o ficheiro orixinal de Garmin Connect",
+    "refetchGrouped": "Obtívose o ficheiro orixinal. As súas etapas agora son unha actividade multideporte",
+    "refetchError": "Non se puido obter o ficheiro orixinal de Garmin Connect",
+    "originalMissingRefetch": "Falta o ficheiro orixinal no servidor. Volve obtelo de Garmin Connect desde este menú",
+    "originalMissingUpload": "Falta o ficheiro orixinal no servidor. Volve subir o mesmo ficheiro para restauralo"
   },
   "media": {
     "alt": "Foto da actividade",
