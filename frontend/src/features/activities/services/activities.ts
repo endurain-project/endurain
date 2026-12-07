@@ -22,6 +22,7 @@ import type {
   ActivityDto,
   ActivityEditDto,
   ActivityEditInput,
+  ActivityExportFormat,
   ActivityFeedSlice,
   ActivityLap,
   ActivityLapDto,
@@ -274,6 +275,7 @@ export async function fetchActivityDetail(
       workoutSteps: completeRows(dto.workout_steps, mapActivityWorkoutStep),
       legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
+      originalFileFormat: dto.original_file_format ?? null,
     }
   } catch (error) {
     if (isProblem(error, 'not-found', 'validation-failed')) {
@@ -281,6 +283,42 @@ export async function fetchActivityDetail(
     }
     throw error
   }
+}
+
+/**
+ * Downloads the original file of one of the caller's activities. The timeout is disabled because
+ * a large file can take a while to arrive.
+ *
+ * @param id - Activity identifier.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The file as a {@link Blob}.
+ * @throws {HttpError} When the activity has no original file or is not the caller's.
+ */
+export function downloadActivityFile(id: string, signal?: AbortSignal): Promise<Blob> {
+  return apiFetch<Blob>(`/activities/${id}/file`, { responseType: 'blob', timeoutMs: 0, signal })
+}
+
+/**
+ * Downloads one of the caller's activities written as a GPX or TCX file. The timeout is disabled
+ * because the server writes a long activity a sample at a time.
+ *
+ * @param id - Activity identifier.
+ * @param format - The file format.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The file as a {@link Blob}.
+ * @throws {HttpError} When the activity is not the caller's, or has no position for a GPX file.
+ */
+export function exportActivityFile(
+  id: string,
+  format: ActivityExportFormat,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const params = new URLSearchParams({ format })
+  return apiFetch<Blob>(`/activities/${id}/export?${params.toString()}`, {
+    responseType: 'blob',
+    timeoutMs: 0,
+    signal,
+  })
 }
 
 /**

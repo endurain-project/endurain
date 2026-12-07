@@ -213,7 +213,11 @@
     "close": "Sulje",
     "deleteSuccess": "Aktiviteetti poistettu",
     "deleteError": "Aktiviteettia ei voitu poistaa",
-    "deleteMultisportBody": "Poistetaanko \"{name}\" ja kaikki sen osuudet? Toimintoa ei voi perua."
+    "deleteMultisportBody": "Poistetaanko \"{name}\" ja kaikki sen osuudet? Toimintoa ei voi perua.",
+    "downloadOriginal": "Lataa alkuperäinen tiedosto ({format})",
+    "exportGpx": "Vie GPX-muodossa",
+    "exportTcx": "Vie TCX-muodossa",
+    "downloadError": "Tiedoston lataaminen epäonnistui"
   },
   "media": {
     "alt": "Aktiviteetin valokuva",

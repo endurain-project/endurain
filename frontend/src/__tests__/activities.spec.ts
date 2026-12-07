@@ -8,6 +8,8 @@ import {
   deleteActivity,
   editActivity,
   fetchActivity,
+  downloadActivityFile,
+  exportActivityFile,
   fetchActivityDetail,
   fetchActivityLaps,
   fetchActivityLegs,
@@ -270,6 +272,17 @@ describe('fetchActivityDetail', () => {
 
     expect(shown?.owner).toMatchObject({ name: 'Jane Runner', username: 'jane' })
     expect(hidden?.owner).toBeNull()
+  })
+
+  it('maps the format of the original file, and null when there is none', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, original_file_format: 'gpx' })
+    vi.mocked(apiFetch).mockResolvedValueOnce(detailDto)
+
+    const withFile = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+    const withoutFile = await fetchActivityDetail(ACTIVITY_ID, { authenticated: true })
+
+    expect(withFile?.originalFileFormat).toBe('gpx')
+    expect(withoutFile?.originalFileFormat).toBeNull()
   })
 
   it('reads the activity and its collections in one request', async () => {
@@ -993,5 +1006,32 @@ describe('conditional activity writes', () => {
 
   it('maps the version off the wire so it can be echoed back', async () => {
     expect(mapActivity({ ...activityDto, version: 9 }).version).toBe(9)
+  })
+})
+
+describe('activity file downloads', () => {
+  it('downloads the original file as a blob, with no timeout', async () => {
+    const blob = new Blob(['fit'])
+    vi.mocked(apiFetch).mockResolvedValueOnce(blob)
+
+    await expect(downloadActivityFile(ACTIVITY_ID)).resolves.toBe(blob)
+
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith(`/activities/${ACTIVITY_ID}/file`, {
+      responseType: 'blob',
+      timeoutMs: 0,
+      signal: undefined,
+    })
+  })
+
+  it('downloads the activity written as the asked format', async () => {
+    const blob = new Blob(['<gpx/>'])
+    vi.mocked(apiFetch).mockResolvedValueOnce(blob)
+
+    await expect(exportActivityFile(ACTIVITY_ID, 'gpx')).resolves.toBe(blob)
+
+    expect(apiFetch).toHaveBeenCalledExactlyOnceWith(
+      `/activities/${ACTIVITY_ID}/export?format=gpx`,
+      { responseType: 'blob', timeoutMs: 0, signal: undefined },
+    )
   })
 })

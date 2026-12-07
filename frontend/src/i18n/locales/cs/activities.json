@@ -213,7 +213,11 @@
     "close": "Zavřít",
     "deleteSuccess": "Aktivita smazána",
     "deleteError": "Nepodařilo se smazat aktivitu",
-    "deleteMultisportBody": "Smazat \"{name}\" i všechny její úseky? Tuto akci nelze vrátit zpět."
+    "deleteMultisportBody": "Smazat \"{name}\" i všechny její úseky? Tuto akci nelze vrátit zpět.",
+    "downloadOriginal": "Stáhnout původní soubor ({format})",
+    "exportGpx": "Exportovat jako GPX",
+    "exportTcx": "Exportovat jako TCX",
+    "downloadError": "Soubor se nepodařilo stáhnout"
   },
   "media": {
     "alt": "Fotografie aktivity",

@@ -213,7 +213,11 @@
     "close": "Fechar",
     "deleteSuccess": "Atividade eliminada",
     "deleteError": "Não foi possível eliminar a atividade",
-    "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada."
+    "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada.",
+    "downloadOriginal": "Transferir ficheiro original ({format})",
+    "exportGpx": "Exportar como GPX",
+    "exportTcx": "Exportar como TCX",
+    "downloadError": "Não foi possível transferir o ficheiro"
   },
   "media": {
     "alt": "Foto da atividade",

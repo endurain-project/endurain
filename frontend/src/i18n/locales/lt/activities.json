@@ -213,7 +213,11 @@
     "close": "Uždaryti",
     "deleteSuccess": "Veikla ištrinta",
     "deleteError": "Nepavyko ištrinti veiklos",
-    "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima."
+    "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima.",
+    "downloadOriginal": "Atsisiųsti originalų failą ({format})",
+    "exportGpx": "Eksportuoti kaip GPX",
+    "exportTcx": "Eksportuoti kaip TCX",
+    "downloadError": "Nepavyko atsisiųsti failo"
   },
   "media": {
     "alt": "Veiklos nuotrauka",

@@ -213,7 +213,11 @@
     "close": "Zavrieť",
     "deleteSuccess": "Aktivita odstránená",
     "deleteError": "Aktivitu sa nepodarilo odstrániť",
-    "deleteMultisportBody": "Odstrániť \"{name}\" a všetky jej úseky? Túto akciu nemožno vrátiť späť."
+    "deleteMultisportBody": "Odstrániť \"{name}\" a všetky jej úseky? Túto akciu nemožno vrátiť späť.",
+    "downloadOriginal": "Stiahnuť pôvodný súbor ({format})",
+    "exportGpx": "Exportovať ako GPX",
+    "exportTcx": "Exportovať ako TCX",
+    "downloadError": "Súbor sa nepodarilo stiahnuť"
   },
   "media": {
     "alt": "Fotka aktivity",

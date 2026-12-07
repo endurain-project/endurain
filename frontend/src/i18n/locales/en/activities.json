@@ -213,7 +213,11 @@
     "close": "Close",
     "deleteSuccess": "Activity deleted",
     "deleteError": "Couldn't delete the activity",
-    "deleteMultisportBody": "Delete \"{name}\" and all of its legs? This action can't be undone."
+    "deleteMultisportBody": "Delete \"{name}\" and all of its legs? This action can't be undone.",
+    "downloadOriginal": "Download original file ({format})",
+    "exportGpx": "Export as GPX",
+    "exportTcx": "Export as TCX",
+    "downloadError": "Couldn't download the file"
   },
   "media": {
     "alt": "Activity photo",

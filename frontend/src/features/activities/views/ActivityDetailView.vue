@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
 
-import type { ActivityOwner, HrZoneBucket } from '@/features/activities/types'
+import type { ActivityDownloads, ActivityOwner, HrZoneBucket } from '@/features/activities/types'
 import type { StreamChart } from '@/features/activities/utils/streams'
 
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,7 @@ import {
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityLegsTrack,
+  useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
   useActivitySetsQuery,
@@ -126,6 +127,12 @@ const trackPoints = computed(() =>
   isMultisport.value ? legsTrackPoints.value : extractTrackPoints(streams.value),
 )
 const showMap = computed(() => canViewMap.value && trackPoints.value.length > 0)
+
+const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
+const downloads = computed<ActivityDownloads>(() => ({
+  originalFormat: originalFileFormat.value ?? null,
+  canExportGpx: trackPoints.value.length > 0,
+}))
 
 const streamCharts = computed(() => {
   if (!activity.value || !streams.value) {
@@ -322,6 +329,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           :units="units"
           :current-user-id="currentUserId"
           :owner="owner"
+          :downloads="downloads"
         />
         <div class="border-t border-border pt-4">
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />

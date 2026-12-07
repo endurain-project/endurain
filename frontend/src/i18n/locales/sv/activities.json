@@ -213,7 +213,11 @@
     "close": "Stäng",
     "deleteSuccess": "Aktivitet borttagen",
     "deleteError": "Kunde inte ta bort aktiviteten",
-    "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra."
+    "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra.",
+    "downloadOriginal": "Ladda ned originalfil ({format})",
+    "exportGpx": "Exportera som GPX",
+    "exportTcx": "Exportera som TCX",
+    "downloadError": "Det gick inte att ladda ned filen"
   },
   "media": {
     "alt": "Aktivitetsfoto",

@@ -213,7 +213,11 @@
     "close": "Cerrar",
     "deleteSuccess": "Actividad eliminada",
     "deleteError": "No se pudo eliminar la actividad",
-    "deleteMultisportBody": "¿Eliminar \"{name}\" y todos sus tramos? Esta acción no se puede deshacer."
+    "deleteMultisportBody": "¿Eliminar \"{name}\" y todos sus tramos? Esta acción no se puede deshacer.",
+    "downloadOriginal": "Descargar archivo original ({format})",
+    "exportGpx": "Exportar como GPX",
+    "exportTcx": "Exportar como TCX",
+    "downloadError": "No se pudo descargar el archivo"
   },
   "media": {
     "alt": "Foto de la actividad",

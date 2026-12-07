@@ -213,7 +213,11 @@
     "close": "Bezárás",
     "deleteSuccess": "Tevékenység törölve",
     "deleteError": "Nem sikerült törölni a tevékenységet",
-    "deleteMultisportBody": "Törli a(z) \"{name}\" tevékenységet és minden szakaszát? Ez a művelet nem vonható vissza."
+    "deleteMultisportBody": "Törli a(z) \"{name}\" tevékenységet és minden szakaszát? Ez a művelet nem vonható vissza.",
+    "downloadOriginal": "Eredeti fájl letöltése ({format})",
+    "exportGpx": "Exportálás GPX-ként",
+    "exportTcx": "Exportálás TCX-ként",
+    "downloadError": "Nem sikerült letölteni a fájlt"
   },
   "media": {
     "alt": "Tevékenység fényképe",

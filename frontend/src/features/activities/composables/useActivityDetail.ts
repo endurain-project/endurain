@@ -13,6 +13,7 @@ import type { GeoPoint } from '@/composables/useMapProvider'
 import type {
   Activity,
   ActivityEditInput,
+  ActivityExportFormat,
   ActivityMedia,
   ActivityOwner,
   ActivitySummary,
@@ -32,7 +33,9 @@ import { fetchGearsByType } from '@/features/gears/services/gears'
 import { unpinActivity } from '@/features/upload/composables/usePinnedActivities'
 import {
   deleteActivity,
+  downloadActivityFile,
   editActivity,
+  exportActivityFile,
   fetchActivity,
   fetchActivityDetail,
   fetchActivityLaps,
@@ -60,8 +63,9 @@ function resolveId(id: MaybeRefOrGetter<string | null>): string {
  * the public shareable-link endpoint otherwise, so the same route serves owners
  * and public viewers. Gated on a valid id.
  *
- * The response also carries the activity's laps, sets, workout steps and legs, its media and its owner,
- * which are seeded into the caches of their own queries, so those make no request. A collection
+ * The response also carries the activity's laps, sets, workout steps and legs, its media, its owner
+ * and the format of its original file, which are seeded into the caches of their own queries, so
+ * those make no request. A collection
  * that did not arrive in full is left to its own query, which reads every page. The media is
  * seeded for a signed-in viewer only (the media query is disabled for anonymous ones); it is empty
  * unless the viewer owns the activity, which is also what the media route answers.
@@ -89,6 +93,10 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       }
       if (auth.isAuthenticated) {
         client.setQueryData(queryKeys.activities.media(activityId), detail.activity.media)
+        client.setQueryData(
+          queryKeys.activities.originalFile(activityId),
+          detail.originalFileFormat,
+        )
       }
       if (detail.laps) {
         client.setQueryData(queryKeys.activities.laps(activityId), detail.laps)
@@ -105,6 +113,21 @@ export function useActivityQuery(id: MaybeRefOrGetter<string | null>) {
       return detail.activity
     },
     enabled: computed(() => resolveId(id) !== ''),
+  })
+}
+
+/**
+ * Reads the format of the activity's original file from the cache the activity detail seeds; it
+ * makes no request of its own.
+ *
+ * @param id - Reactive activity id.
+ * @returns The TanStack query result; data is the format (`fit`, `gpx` or `tcx`), `null` when the
+ *   activity has none or the viewer is not its owner, and `undefined` until the detail is read.
+ */
+export function useActivityOriginalFileQuery(id: MaybeRefOrGetter<string | null>) {
+  return useQuery<string | null>({
+    queryKey: computed(() => queryKeys.activities.originalFile(resolveId(id))),
+    queryFn: skipToken,
   })
 }
 
@@ -517,5 +540,22 @@ export function useEditActivityMutation() {
     },
     onError: (_error, { id }) => refetchActivity(client, id),
     onSettled: () => invalidateActivityAggregates(client),
+  })
+}
+
+/** A file the owner downloads from an activity: its original, or the activity written as a format. */
+export type ActivityFileDownload = 'original' | ActivityExportFormat
+
+/**
+ * Download mutation for an activity's files. Resolves with the file; the caller saves it (e.g. via
+ * `downloadBlob`). Modelled as a mutation for the in-flight and error state only: it changes no
+ * server state.
+ *
+ * @returns The TanStack mutation that produces the file.
+ */
+export function useDownloadActivityFileMutation() {
+  return useMutation<Blob, Error, { id: string; file: ActivityFileDownload }>({
+    mutationFn: ({ id, file }) =>
+      file === 'original' ? downloadActivityFile(id) : exportActivityFile(id, file),
   })
 }

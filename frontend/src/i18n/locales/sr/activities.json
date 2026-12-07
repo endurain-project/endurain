@@ -213,7 +213,11 @@
     "close": "Zatvori",
     "deleteSuccess": "Aktivnost je obrisana",
     "deleteError": "Nije moguće obrisati aktivnost",
-    "deleteMultisportBody": "Obrisati \"{name}\" i sve njene deonice? Ova radnja se ne može poništiti."
+    "deleteMultisportBody": "Obrisati \"{name}\" i sve njene deonice? Ova radnja se ne može poništiti.",
+    "downloadOriginal": "Preuzmi originalnu datoteku ({format})",
+    "exportGpx": "Izvezi kao GPX",
+    "exportTcx": "Izvezi kao TCX",
+    "downloadError": "Datoteku nije moguće preuzeti"
   },
   "media": {
     "alt": "Fotografija aktivnosti",

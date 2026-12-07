@@ -18,6 +18,7 @@ import {
   useActivityLapsQuery,
   useActivityLegsQuery,
   useActivityMediaQuery,
+  useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
   useActivitySetsQuery,
@@ -58,6 +59,7 @@ const detail: ActivityDetail = {
   workoutSteps: [],
   legs: [],
   owner: null,
+  originalFileFormat: null,
 }
 
 let wrapper: ReturnType<typeof mount> | undefined
@@ -159,6 +161,25 @@ describe('useActivityQuery', () => {
     expect(media?.fetchStatus.value).toBe('idle')
     expect(owner?.fetchStatus.value).toBe('idle')
     expect(fetchActivityMedia).not.toHaveBeenCalled()
+  })
+
+  it('seeds the format of the original file it carried, so the download menu makes no request', async () => {
+    vi.mocked(fetchActivityDetail).mockResolvedValue({ ...detail, originalFileFormat: 'fit' })
+    const queryClient = new QueryClient()
+    mountWith(queryClient, () => {
+      useActivityQuery(ACTIVITY_ID)
+    })
+    await flushPromises()
+    wrapper?.unmount()
+
+    let original: ReturnType<typeof useActivityOriginalFileQuery> | undefined
+    mountWith(queryClient, () => {
+      original = useActivityOriginalFileQuery(ACTIVITY_ID)
+    })
+    await flushPromises()
+
+    expect(original?.data.value).toBe('fit')
+    expect(original?.fetchStatus.value).toBe('idle')
   })
 
   it('keeps a hidden owner as null rather than looking it up', async () => {

@@ -312,6 +312,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/{activity_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Activity File
+         * @description Download one of your activities written as a GPX or TCX file from what the server stores.
+         *
+         *     The file carries the activity's name, samples and, in TCX, its laps; a multisport activity is written with one
+         *     track or activity per leg. It reflects your edits and the server's processing, so it differs from the original
+         *     file. The server keeps no pauses, so a pause is a gap between two samples. GPX holds positioned samples only:
+         *     an activity without a position answers 400. Answers 404 for an activity of another user.
+         */
+        get: operations["export_activity_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Activity File
+         * @description Download the original file of one of your activities, as it was uploaded or synced: FIT, GPX or TCX.
+         *
+         *     Answers 404 for an activity of another user, and for one with no original file: an activity from a provider's
+         *     API, one whose file the server's retention deleted, and a multisport leg, whose file is the multisport
+         *     activity's. The activity detail's `original_file_format` says whether there is one.
+         */
+        get: operations["download_activity_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/{activity_id}/laps": {
         parameters: {
             query?: never;
@@ -4746,11 +4795,18 @@ export interface components {
          *         workout_steps: The activity's planned workout steps.
          *         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
          *             any other activity.
+         *         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
+         *             ``tcx``), for its owner only.
          */
         ActivityDetailRead: {
             activity: components["schemas"]["ActivityRead"];
             laps: components["schemas"]["Page_ActivityLapsRead_"];
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
+            /**
+             * Original File Format
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             */
+            original_file_format?: string | null;
             owner: components["schemas"]["UserPublicRead"] | null;
             sets: components["schemas"]["Page_ActivitySetsRead_"];
             workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
@@ -6258,6 +6314,16 @@ export interface components {
          * @enum {string}
          */
         ExportFailure: "timed_out" | "processing_failed";
+        /**
+         * ExportFormat
+         * @description A file format a stored activity is written as.
+         *
+         *     Attributes:
+         *         GPX: GPX 1.1, which holds positioned samples only.
+         *         TCX: TCX v2, which holds laps and samples with or without a position.
+         * @enum {string}
+         */
+        ExportFormat: "gpx" | "tcx";
         /**
          * FastingStatus
          * @description Enumeration of fasting session statuses.
@@ -15954,6 +16020,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityDetailRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    export_activity_file: {
+        parameters: {
+            query: {
+                /** @description The file format to write the activity as: `gpx` or `tcx`. */
+                format: components["schemas"]["ExportFormat"];
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity written as the requested format. */
+            200: {
+                headers: {
+                    /** @description `no-store`: no cache may keep the response, which carries a token or a secret. */
+                    "Cache-Control"?: string;
+                    /** @description `no-cache`, for HTTP/1.0 caches. */
+                    Pragma?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gpx+xml": string;
+                    "application/vnd.garmin.tcx+xml": string;
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    download_activity_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The activity's original file. */
+            200: {
+                headers: {
+                    /** @description `no-store`: no cache may keep the response, which carries a token or a secret. */
+                    "Cache-Control"?: string;
+                    /** @description `no-cache`, for HTTP/1.0 caches. */
+                    Pragma?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/gpx+xml": string;
+                    "application/vnd.ant.fit": string;
+                    "application/vnd.garmin.tcx+xml": string;
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

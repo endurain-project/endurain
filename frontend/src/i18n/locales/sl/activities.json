@@ -213,7 +213,11 @@
     "close": "Zapri",
     "deleteSuccess": "Aktivnost izbrisana",
     "deleteError": "Aktivnosti ni bilo mogoče izbrisati",
-    "deleteMultisportBody": "Želite izbrisati \"{name}\" in vse njene etape? Tega dejanja ni mogoče razveljaviti."
+    "deleteMultisportBody": "Želite izbrisati \"{name}\" in vse njene etape? Tega dejanja ni mogoče razveljaviti.",
+    "downloadOriginal": "Prenesi izvirno datoteko ({format})",
+    "exportGpx": "Izvozi kot GPX",
+    "exportTcx": "Izvozi kot TCX",
+    "downloadError": "Datoteke ni bilo mogoče prenesti"
   },
   "media": {
     "alt": "Fotografija aktivnosti",

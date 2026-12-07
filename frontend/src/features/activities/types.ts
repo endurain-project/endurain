@@ -18,6 +18,9 @@ export type ActivitySetDto = Schemas['ActivitySetsRead']
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
 
+/** A format the server writes an activity as for download. */
+export type ActivityExportFormat = Schemas['ExportFormat']
+
 /** Who may see an activity. */
 export type ActivityVisibility = Schemas['ActivityVisibility']
 
@@ -340,6 +343,8 @@ export interface ActivityEditInput {
  *   first page.
  * @property legs - Every leg of a multisport activity, or `null` when the response held only the
  *   first page.
+ * @property originalFileFormat - The format of the activity's original file (`fit`, `gpx` or `tcx`),
+ *   for its owner; `null` when it has none, and for anyone else.
  */
 export interface ActivityDetail {
   activity: Activity
@@ -348,6 +353,18 @@ export interface ActivityDetail {
   workoutSteps: ActivityWorkoutStep[] | null
   legs: ActivitySummary[] | null
   owner: ActivityOwner | null
+  originalFileFormat: string | null
+}
+
+/**
+ * The files the owner can download from the activity's page.
+ *
+ * @property originalFormat - The format of the original file, or `null` when there is none.
+ * @property canExportGpx - Whether the activity has a position, which a GPX file needs.
+ */
+export interface ActivityDownloads {
+  originalFormat: string | null
+  canExportGpx: boolean
 }
 
 /**

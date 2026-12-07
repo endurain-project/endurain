@@ -213,7 +213,11 @@
     "close": "Lukk",
     "deleteSuccess": "Aktivitet slettet",
     "deleteError": "Kunne ikke slette aktiviteten",
-    "deleteMultisportBody": "Slette \"{name}\" og alle etappene? Denne handlingen kan ikke angres."
+    "deleteMultisportBody": "Slette \"{name}\" og alle etappene? Denne handlingen kan ikke angres.",
+    "downloadOriginal": "Last ned originalfil ({format})",
+    "exportGpx": "Eksporter som GPX",
+    "exportTcx": "Eksporter som TCX",
+    "downloadError": "Kunne ikke laste ned filen"
   },
   "media": {
     "alt": "Aktivitetsbilde",

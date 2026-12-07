@@ -213,7 +213,11 @@
     "close": "Kapat",
     "deleteSuccess": "Etkinlik silindi",
     "deleteError": "Etkinlik silinemedi",
-    "deleteMultisportBody": "\"{name}\" ve tüm etapları silinsin mi? Bu işlem geri alınamaz."
+    "deleteMultisportBody": "\"{name}\" ve tüm etapları silinsin mi? Bu işlem geri alınamaz.",
+    "downloadOriginal": "Orijinal dosyayı indir ({format})",
+    "exportGpx": "GPX olarak dışa aktar",
+    "exportTcx": "TCX olarak dışa aktar",
+    "downloadError": "Dosya indirilemedi"
   },
   "media": {
     "alt": "Etkinlik fotoğrafı",

@@ -213,7 +213,11 @@
     "close": "Zamknij",
     "deleteSuccess": "Usunięto aktywność",
     "deleteError": "Nie udało się usunąć aktywności",
-    "deleteMultisportBody": "Usunąć \"{name}\" i wszystkie jej etapy? Tej czynności nie można cofnąć."
+    "deleteMultisportBody": "Usunąć \"{name}\" i wszystkie jej etapy? Tej czynności nie można cofnąć.",
+    "downloadOriginal": "Pobierz oryginalny plik ({format})",
+    "exportGpx": "Eksportuj jako GPX",
+    "exportTcx": "Eksportuj jako TCX",
+    "downloadError": "Nie udało się pobrać pliku"
   },
   "media": {
     "alt": "Zdjęcie aktywności",

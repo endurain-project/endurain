@@ -213,7 +213,11 @@
     "close": "Schließen",
     "deleteSuccess": "Aktivität gelöscht",
     "deleteError": "Aktivität konnte nicht gelöscht werden",
-    "deleteMultisportBody": "\"{name}\" und alle Abschnitte löschen? Diese Aktion kann nicht rückgängig gemacht werden."
+    "deleteMultisportBody": "\"{name}\" und alle Abschnitte löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "downloadOriginal": "Originaldatei herunterladen ({format})",
+    "exportGpx": "Als GPX exportieren",
+    "exportTcx": "Als TCX exportieren",
+    "downloadError": "Datei konnte nicht heruntergeladen werden"
   },
   "media": {
     "alt": "Aktivitätsfoto",

@@ -213,7 +213,11 @@
     "close": "Sulge",
     "deleteSuccess": "Tegevus kustutatud",
     "deleteError": "Tegevust ei õnnestunud kustutada",
-    "deleteMultisportBody": "Kas kustutada \"{name}\" ja kõik selle etapid? Seda toimingut ei saa tagasi võtta."
+    "deleteMultisportBody": "Kas kustutada \"{name}\" ja kõik selle etapid? Seda toimingut ei saa tagasi võtta.",
+    "downloadOriginal": "Laadi alla algne fail ({format})",
+    "exportGpx": "Ekspordi GPX-ina",
+    "exportTcx": "Ekspordi TCX-ina",
+    "downloadError": "Faili allalaadimine ebaõnnestus"
   },
   "media": {
     "alt": "Tegevuse foto",

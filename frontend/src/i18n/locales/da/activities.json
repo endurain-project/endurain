@@ -213,7 +213,11 @@
     "close": "Luk",
     "deleteSuccess": "Aktivitet slettet",
     "deleteError": "Kunne ikke slette aktiviteten",
-    "deleteMultisportBody": "Slet \"{name}\" og alle dens etaper? Denne handling kan ikke fortrydes."
+    "deleteMultisportBody": "Slet \"{name}\" og alle dens etaper? Denne handling kan ikke fortrydes.",
+    "downloadOriginal": "Download originalfil ({format})",
+    "exportGpx": "Eksportér som GPX",
+    "exportTcx": "Eksportér som TCX",
+    "downloadError": "Filen kunne ikke downloades"
   },
   "media": {
     "alt": "Aktivitetsbillede",

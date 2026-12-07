@@ -213,7 +213,11 @@
     "close": "Aizvērt",
     "deleteSuccess": "Aktivitāte dzēsta",
     "deleteError": "Neizdevās dzēst aktivitāti",
-    "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt."
+    "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt.",
+    "downloadOriginal": "Lejupielādēt oriģinālo failu ({format})",
+    "exportGpx": "Eksportēt kā GPX",
+    "exportTcx": "Eksportēt kā TCX",
+    "downloadError": "Neizdevās lejupielādēt failu"
   },
   "media": {
     "alt": "Aktivitātes fotoattēls",

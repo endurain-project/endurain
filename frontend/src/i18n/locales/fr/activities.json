@@ -213,7 +213,11 @@
     "close": "Fermer",
     "deleteSuccess": "Activité supprimée",
     "deleteError": "Impossible de supprimer l'activité",
-    "deleteMultisportBody": "Supprimer \"{name}\" et toutes ses étapes ? Cette action est irréversible."
+    "deleteMultisportBody": "Supprimer \"{name}\" et toutes ses étapes ? Cette action est irréversible.",
+    "downloadOriginal": "Télécharger le fichier original ({format})",
+    "exportGpx": "Exporter en GPX",
+    "exportTcx": "Exporter en TCX",
+    "downloadError": "Impossible de télécharger le fichier"
   },
   "media": {
     "alt": "Photo de l'activité",

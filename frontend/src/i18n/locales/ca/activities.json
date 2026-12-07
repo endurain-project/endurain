@@ -213,7 +213,11 @@
     "close": "Tanca",
     "deleteSuccess": "Activitat eliminada",
     "deleteError": "No s'ha pogut eliminar l'activitat",
-    "deleteMultisportBody": "Vols eliminar \"{name}\" i tots els seus trams? Aquesta acció no es pot desfer."
+    "deleteMultisportBody": "Vols eliminar \"{name}\" i tots els seus trams? Aquesta acció no es pot desfer.",
+    "downloadOriginal": "Baixa el fitxer original ({format})",
+    "exportGpx": "Exporta com a GPX",
+    "exportTcx": "Exporta com a TCX",
+    "downloadError": "No s'ha pogut baixar el fitxer"
   },
   "media": {
     "alt": "Foto de l'activitat",

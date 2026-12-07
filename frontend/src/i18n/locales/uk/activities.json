@@ -213,7 +213,11 @@
     "close": "Закрити",
     "deleteSuccess": "Активність видалено",
     "deleteError": "Не вдалося видалити активність",
-    "deleteMultisportBody": "Видалити \"{name}\" і всі її етапи? Цю дію не можна скасувати."
+    "deleteMultisportBody": "Видалити \"{name}\" і всі її етапи? Цю дію не можна скасувати.",
+    "downloadOriginal": "Завантажити оригінальний файл ({format})",
+    "exportGpx": "Експортувати як GPX",
+    "exportTcx": "Експортувати як TCX",
+    "downloadError": "Не вдалося завантажити файл"
   },
   "media": {
     "alt": "Фото активності",
