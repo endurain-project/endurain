@@ -35,7 +35,7 @@
     "chartjs-plugin-zoom": "^2.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.0",
     "leaflet": "^1.9.4",
     "marked": "^18.2.1",
     "pinia": "^4.1.0",
