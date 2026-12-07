@@ -3598,6 +3598,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/upgrade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Upgrade Status
+         * @description Report whether the server is upgrading its stored data to this release, the step it is at and what is left.
+         *
+         *     While the upgrade runs every other API route answers 503 with the `upgrade-in-progress` problem type; this route,
+         *     `/about` and `/health` keep answering. The PUBLIC_READ per-IP rate limit applies.
+         */
+        get: operations["read_upgrade_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/server-settings": {
         parameters: {
             query?: never;
@@ -12591,6 +12614,33 @@ export interface components {
          * @enum {string}
          */
         Units: "metric" | "imperial";
+        /**
+         * UpgradeStatus
+         * @description How far the upgrade of the stored data to this release is; the API is refused while it runs.
+         *
+         *     Attributes:
+         *         in_progress: Whether the upgrade runs.
+         *         step: The data migration walk it is at, an open set (``activity_reprocess`` recomputes every activity, then
+         *             ``activity_merge`` merges the activities of one effort stored apart). ``None`` once it is done.
+         *         remaining: What the step has left, in the step's own unit (activities, users). ``None`` once it is done.
+         */
+        UpgradeStatus: {
+            /**
+             * In Progress
+             * @description Whether the upgrade runs
+             */
+            in_progress: boolean;
+            /**
+             * Remaining
+             * @description What the step has left, in its own unit
+             */
+            remaining: number | null;
+            /**
+             * Step
+             * @description The data migration the upgrade is at; an open set
+             */
+            step: string | null;
+        };
         /**
          * UserAccessType
          * @description User access level enumeration.
@@ -33574,6 +33624,61 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_upgrade_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradeStatus"];
                 };
             };
             /** @description The rate limit was reached. */

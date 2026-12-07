@@ -20,6 +20,15 @@
   },
   "staleError": "Acest lucru a fost modificat în altă parte în timp ce îl vizualizai, așa că nimic nu a fost salvat. Versiunea actuală a fost încărcată. Verifică-o și încearcă din nou.",
   "sessionRestoreError": "Nu am putut verifica dacă ești autentificat. Serverul sau conexiunea ta ar putea fi indisponibile.",
+  "upgrade": {
+    "title": "Endurain se actualizează",
+    "message": "Serverul îți actualizează datele pentru această versiune. Endurain nu este disponibil până la finalizare, iar această pagină se va reîncărca singură atunci.",
+    "steps": {
+      "activityReprocess": "Activități rămase de recalculat: {remaining}",
+      "activityMerge": "Utilizatori rămași de verificat pentru activități duplicate: {remaining}"
+    },
+    "stepOther": "Rămase în acest pas: {remaining}"
+  },
   "fieldError": {
     "required": "Acest câmp este obligatoriu",
     "tooShort": "Această valoare este prea scurtă",

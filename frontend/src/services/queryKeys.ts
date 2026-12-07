@@ -41,6 +41,8 @@ export const queryKeys = {
     identityProviders: () => ['public-identity-providers'] as const,
     /** Whether the installation still needs its first administrator. */
     onboarding: () => ['public-onboarding'] as const,
+    /** How far the server's upgrade of its stored data is. */
+    upgrade: () => ['public-upgrade'] as const,
   },
 
   /**

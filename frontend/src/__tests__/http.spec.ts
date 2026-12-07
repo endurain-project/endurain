@@ -4,6 +4,7 @@ import { clearAuthTokens, getAccessToken, setAuthTokens } from '@/services/authT
 import { apiFetch, HttpError } from '@/services/http'
 import { onMfaEnrolmentRequired } from '@/services/mfaEnrolment'
 import { onSessionExpired } from '@/services/sessionExpiry'
+import { onUpgradeInProgress } from '@/services/upgradeInProgress'
 
 vi.mock('@/services/runtime', () => ({
   getApiBaseUrl: () => '',
@@ -58,6 +59,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   onSessionExpired(null)
   onMfaEnrolmentRequired(null)
+  onUpgradeInProgress(null)
 })
 
 describe('apiFetch', () => {
@@ -551,5 +553,35 @@ describe('apiFetch when the server requires MFA enrolment', () => {
     fetchMock.mockResolvedValue(jsonResponse({ type: ENROLMENT_REQUIRED, detail: 'Set up' }, 403))
 
     await expect(apiFetch('/data')).rejects.toBeInstanceOf(HttpError)
+  })
+})
+
+describe('apiFetch while the server upgrades its stored data', () => {
+  const UPGRADE_IN_PROGRESS = 'urn:endurain:error:upgrade-in-progress'
+
+  it('signals once and still rejects with the problem type', async () => {
+    const onUpgrade = vi.fn<() => void>()
+    onUpgradeInProgress(onUpgrade)
+    fetchMock.mockResolvedValue(
+      jsonResponse({ type: UPGRADE_IN_PROGRESS, detail: 'Upgrading' }, 503),
+    )
+
+    await expect(apiFetch('/data')).rejects.toMatchObject({
+      status: 503,
+      type: UPGRADE_IN_PROGRESS,
+    })
+    expect(onUpgrade).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not signal for any other 503', async () => {
+    const onUpgrade = vi.fn<() => void>()
+    onUpgradeInProgress(onUpgrade)
+    fetchMock.mockResolvedValue(
+      jsonResponse({ type: 'urn:endurain:error:service-unavailable', detail: 'down' }, 503),
+    )
+
+    await expect(apiFetch('/data')).rejects.toMatchObject({ status: 503 })
+    expect(onUpgrade).not.toHaveBeenCalled()
   })
 })

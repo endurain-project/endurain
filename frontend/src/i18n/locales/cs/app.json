@@ -20,6 +20,15 @@
   },
   "staleError": "Toto bylo změněno jinde, zatímco jste na to koukali, takže nic nebylo uloženo. Byla načtena aktuální verze. Zkontrolujte ji a zkuste to znovu.",
   "sessionRestoreError": "Nepodařilo se ověřit, zda jste přihlášeni. Server nebo vaše připojení může být nedostupné.",
+  "upgrade": {
+    "title": "Probíhá aktualizace Endurain",
+    "message": "Server aktualizuje vaše data pro tuto verzi. Do dokončení je Endurain nedostupný a tato stránka se poté sama znovu načte.",
+    "steps": {
+      "activityReprocess": "Aktivity zbývající k přepočítání: {remaining}",
+      "activityMerge": "Uživatelé zbývající ke kontrole duplicitních aktivit: {remaining}"
+    },
+    "stepOther": "Zbývá v tomto kroku: {remaining}"
+  },
   "fieldError": {
     "required": "Toto pole je povinné",
     "tooShort": "Tato hodnota je příliš krátká",

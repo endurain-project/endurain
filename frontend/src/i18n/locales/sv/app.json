@@ -20,6 +20,15 @@
   },
   "staleError": "Detta ändrades på annat håll medan du tittade på det, så inget sparades. Den aktuella versionen har lästs in. Granska den och försök igen.",
   "sessionRestoreError": "Vi kunde inte kontrollera om du är inloggad. Servern eller din anslutning kan vara otillgänglig.",
+  "upgrade": {
+    "title": "Endurain uppgraderas",
+    "message": "Servern uppdaterar dina data för den här versionen. Endurain är otillgängligt tills det är klart, och sidan laddas sedan om av sig själv.",
+    "steps": {
+      "activityReprocess": "Aktiviteter kvar att räkna om: {remaining}",
+      "activityMerge": "Användare kvar att kontrollera för dubbla aktiviteter: {remaining}"
+    },
+    "stepOther": "Kvar i det här steget: {remaining}"
+  },
   "fieldError": {
     "required": "Det här fältet är obligatoriskt",
     "tooShort": "Värdet är för kort",
