@@ -35,6 +35,7 @@ from tests._factories.ingestion import file_rows, retain_file
 from tests._factories.server_settings import edit_mail_settings
 from tests._factories.tokens import make_sign_up_token
 from tests._factories.users import PASSWORD, make_admin, make_user
+from tests._helpers.pools import DrainedPool, full_pool
 
 _Status = users_constants.DeletionStatus
 _Kind = users_constants.DeletionKind.ACCOUNT
@@ -54,7 +55,7 @@ def states(platform):
 @pytest.fixture
 def deletion_pool(monkeypatch):
     """Replace the module's in-process pool with one of its own, which the test drains before it reads."""
-    pool = core_local_pool.BoundedPool("user-deletion-test", workers=1, max_pending=5)
+    pool = DrainedPool("user-deletion-test", workers=1, max_pending=5)
     monkeypatch.setattr(job_service, "_deletion_pool", pool)
     yield pool
     pool.shutdown(wait=True)
@@ -170,7 +171,7 @@ class TestRequestDeletion:
             result = job_service.request_deletion(
                 user.id, user.id, states, platform.storage, platform.mail, db, if_match="*"
             )
-        deletion_pool.shutdown(wait=True)
+        deletion_pool.drain()
 
         assert (result.kind, result.status) == (users_constants.DELETION_JOB, _Status.QUEUED)
         assert states.get(user.id, _Kind, job_id=result.id).status == _Status.SUCCEEDED
@@ -264,12 +265,13 @@ class TestRequestDeletion:
     def test_a_full_local_pool_refuses_before_the_claim_is_taken(
         self, committed_sessions, monkeypatch, platform, states, user
     ):
-        monkeypatch.setattr(
-            job_service, "_deletion_pool", core_local_pool.BoundedPool("full", workers=1, max_pending=0)
-        )
+        with full_pool() as pool:
+            monkeypatch.setattr(job_service, "_deletion_pool", pool)
 
-        with committed_sessions() as db, pytest.raises(core_local_pool.PoolFullError):
-            job_service.request_deletion(user.id, user.id, states, platform.storage, platform.mail, db, if_match="*")
+            with committed_sessions() as db, pytest.raises(core_local_pool.PoolFullError):
+                job_service.request_deletion(
+                    user.id, user.id, states, platform.storage, platform.mail, db, if_match="*"
+                )
 
         assert states.get(user.id, _Kind) is None
         assert _row(committed_sessions, user.id).active is True
@@ -323,7 +325,7 @@ class TestRequestDeletionByAdministrator:
         self, committed_sessions, platform, states, deletion_pool, store, admin, user
     ):
         result = self._request(committed_sessions, platform, states, store, admin, user)
-        deletion_pool.shutdown(wait=True)
+        deletion_pool.drain()
 
         assert states.get(user.id, _Kind, job_id=result.id).status == _Status.SUCCEEDED
         assert _row(committed_sessions, user.id) is None
@@ -725,7 +727,7 @@ class TestRequeueStalledDeletions:
         self._stalled(committed_sessions, user)
 
         assert self._sweep(platform, states) == 1
-        deletion_pool.shutdown(wait=True)
+        deletion_pool.drain()
 
         assert _row(committed_sessions, user.id) is None
 
@@ -847,12 +849,12 @@ class TestRequeueStalledDeletions:
     def test_a_full_pool_stops_the_pass_before_an_attempt_is_spent(
         self, committed_sessions, monkeypatch, platform, states, user
     ):
-        monkeypatch.setattr(
-            job_service, "_deletion_pool", core_local_pool.BoundedPool("full", workers=1, max_pending=0)
-        )
         self._stalled(committed_sessions, user)
 
-        assert self._sweep(platform, states) == 0
+        with full_pool() as pool:
+            monkeypatch.setattr(job_service, "_deletion_pool", pool)
+
+            assert self._sweep(platform, states) == 0
 
         assert _row(committed_sessions, user.id).deletion_attempts == 0
         assert states.get(user.id, _Kind) is None

@@ -8,7 +8,6 @@ import pytest
 from sqlalchemy import select, update
 
 import core.config as core_config
-import modules.activities.activity.bulk_edit_job_service as bulk_edit_job_service
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.models as activity_models
@@ -567,13 +566,13 @@ class TestDelete:
 
 class TestBulkVisibilityEdit:
     def test_the_edit_is_accepted_with_a_job_and_changes_every_activity_of_the_caller(
-        self, me, owner, other, arrange, committed_sessions
+        self, me, owner, other, arrange, committed_sessions, bulk_edit_pool
     ):
         mine = arrange(lambda db: [make_activity_at(db, owner.id, _DAY + timedelta(days=n)).id for n in range(2)])
         theirs = arrange(lambda db: make_activity(db, other.id).id)
 
         response = me.client.patch(_URL, json={"visibility": "followers"})
-        bulk_edit_job_service.shutdown_pool(wait=True)
+        bulk_edit_pool.drain()
 
         assert response.status_code == 202
         body = response.json()

@@ -200,25 +200,25 @@ class TestDurableHandlers:
         )
 
 
-def test_the_link_and_sync_pools_stop_and_start_again_for_a_later_job():
+def test_the_link_and_sync_pools_stop_and_start_again_for_a_later_job(link_pool, sync_pool):
     strava_integration.shutdown_pools()
     ran = threading.Event()
 
-    strava_sync_service._sync_pool.submit(ran.set)
-    strava_sync_service.shutdown_sync_pool(wait=True)
+    sync_pool.submit(ran.set)
+    sync_pool.drain()
 
     assert ran.is_set()
 
 
 class TestRequestedWithoutDurableJobs:
     def test_a_gear_sync_runs_on_the_in_process_pool_and_its_job_reports_the_outcome(
-        self, committed_sessions, sign_in, user, strava
+        self, committed_sessions, sign_in, user, strava, sync_pool
     ):
         _arrange_one_bike(strava)
         client = sign_in(user).client
 
         response = client.post(f"{_API}/strava/gear")
-        strava_sync_service.shutdown_sync_pool(wait=True)
+        sync_pool.drain()
 
         assert response.status_code == 202, response.text
         assert _gear_names(user.id) == {"Road bike"}
@@ -226,13 +226,13 @@ class TestRequestedWithoutDurableJobs:
         assert (job.status_code, job.json()["status"]) == (200, "succeeded")
 
     def test_an_unlink_runs_on_the_pool_and_is_audited_once_the_pool_took_it(
-        self, committed_sessions, sign_in, user, strava
+        self, committed_sessions, sign_in, user, strava, sync_pool
     ):
         strava.on("POST", "/oauth/deauthorize", strava_factories.ok({}))
         client = sign_in(user).client
 
         response = client.post(f"{_API}/strava/unlink", json=_STEP_UP)
-        strava_sync_service.shutdown_sync_pool(wait=True)
+        sync_pool.drain()
 
         assert response.status_code == 202, response.text
         with committed_sessions() as db:
@@ -242,37 +242,37 @@ class TestRequestedWithoutDurableJobs:
         assert (row.outcome, row.target_owner_id) == ("success", str(user.id))
 
     def test_an_unlink_whose_step_up_is_refused_queues_and_audits_nothing(
-        self, committed_sessions, sign_in, user, strava
+        self, committed_sessions, sign_in, user, strava, sync_pool
     ):
         _arrange_one_bike(strava)
         client = sign_in(user).client
 
         refused = client.post(f"{_API}/strava/unlink", json={"step_up": {"current_password": "wrong"}})
         queued_after = client.post(f"{_API}/strava/gear")
-        strava_sync_service.shutdown_sync_pool(wait=True)
+        sync_pool.drain()
 
         assert refused.status_code in (401, 403), refused.text
         assert _audit(committed_sessions, _UNLINK_AUDIT) == []
         assert queued_after.status_code == 202
 
     def test_a_full_pool_refuses_the_unlink_without_auditing_it_and_frees_the_user_to_retry(
-        self, committed_sessions, sign_in, user, strava
+        self, committed_sessions, sign_in, user, strava, sync_pool
     ):
         release = threading.Event()
         for _ in range(core_attempt_capacity()):
-            strava_sync_service._sync_pool.submit(release.wait)
+            sync_pool.submit(release.wait)
         client = sign_in(user).client
         try:
             full = client.post(f"{_API}/strava/unlink", json=_STEP_UP)
         finally:
             release.set()
-            strava_sync_service.shutdown_sync_pool(wait=True)
+            sync_pool.drain()
 
         assert full.status_code == 503, full.text
         assert _audit(committed_sessions, _UNLINK_AUDIT) == []
         strava.on("POST", "/oauth/deauthorize", strava_factories.ok({}))
         assert client.post(f"{_API}/strava/unlink", json=_STEP_UP).status_code == 202
-        strava_sync_service.shutdown_sync_pool(wait=True)
+        sync_pool.drain()
 
 
 def core_attempt_capacity() -> int:

@@ -26,6 +26,7 @@ import modules.users.users.schema as users_schema
 import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool
 
 
 class UnavailableState:
@@ -121,9 +122,9 @@ class BlockedPools:
     def __init__(self) -> None:
         """Start with no pool and the jobs held."""
         self.release = threading.Event()
-        self.pools: list[core_local_pool.BoundedPool] = []
+        self.pools: list[DrainedPool] = []
 
-    def __call__(self, max_pending: int) -> core_local_pool.BoundedPool:
+    def __call__(self, max_pending: int) -> DrainedPool:
         """Build a pool of the given size, with one worker per slot.
 
         Args:
@@ -132,11 +133,11 @@ class BlockedPools:
         Returns:
             The pool.
         """
-        pool = core_local_pool.BoundedPool("test-garmin", workers=max_pending, max_pending=max_pending)
+        pool = DrainedPool("test-garmin", workers=max_pending, max_pending=max_pending)
         self.pools.append(pool)
         return pool
 
-    def with_held_worker(self, max_pending: int) -> core_local_pool.BoundedPool:
+    def with_held_worker(self, max_pending: int) -> DrainedPool:
         """Build a one-worker pool whose worker is held, so the jobs submitted next wait queued.
 
         Args:
@@ -145,7 +146,7 @@ class BlockedPools:
         Returns:
             The pool.
         """
-        pool = core_local_pool.BoundedPool("test-garmin", workers=1, max_pending=max_pending)
+        pool = DrainedPool("test-garmin", workers=1, max_pending=max_pending)
         self.pools.append(pool)
         pool.submit(self.release.wait, 10)
         return pool
@@ -175,18 +176,26 @@ def closed_pool() -> core_local_pool.BoundedPool:
 
 
 @pytest.fixture
-def link_pool(committed_sessions, monkeypatch) -> Iterator[core_local_pool.BoundedPool]:
-    """The login pool of the module, replaced by a fresh one that is drained before the database is reset."""
-    pool = core_sync_runner.link_pool("test-garmin-link")
+def link_pool(committed_sessions, monkeypatch) -> Iterator[DrainedPool]:
+    """The module's login pool, replaced by a drainable one of its shape and shut down before the database is reset."""
+    pool = DrainedPool(
+        "test-garmin-link",
+        workers=core_sync_runner.MAX_CONCURRENT_LINKS,
+        max_pending=core_sync_runner.MAX_CONCURRENT_LINKS,
+    )
     monkeypatch.setattr(garmin_link_service, "_link_pool", pool)
     yield pool
     pool.shutdown(wait=True)
 
 
 @pytest.fixture
-def sync_pool(committed_sessions, monkeypatch) -> Iterator[core_local_pool.BoundedPool]:
-    """The sync pool of the module, replaced by a fresh one that is drained before the database is reset."""
-    pool = core_sync_runner.sync_pool("test-garmin-sync")
+def sync_pool(committed_sessions, monkeypatch) -> Iterator[DrainedPool]:
+    """The module's sync pool, replaced by a drainable one of its shape and shut down before the database is reset."""
+    pool = DrainedPool(
+        "test-garmin-sync",
+        workers=core_sync_runner.LOCAL_SYNC_WORKERS,
+        max_pending=core_sync_runner.MAX_PENDING_LOCAL_SYNCS,
+    )
     monkeypatch.setattr(garmin_sync_service, "_sync_pool", pool)
     yield pool
     pool.shutdown(wait=True)

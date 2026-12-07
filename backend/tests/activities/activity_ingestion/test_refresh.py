@@ -21,7 +21,7 @@ import modules.activities.activity_ingestion.service as ingestion_service
 from tests._factories.garmin import activity_gpx
 from tests._factories.ingestion import StubProvider, activities_of, all_jobs, database_now, read_job, stage_job
 from tests._factories.users import make_user
-from tests.activities.activity_ingestion.conftest import DrainedPool
+from tests._helpers.pools import DrainedPool
 
 _API = core_config.ROOT_PATH
 _JOBS = f"{_API}/jobs"
@@ -374,7 +374,7 @@ class TestTheScheduledFanOut:
     def test_a_full_pool_is_waited_on_so_every_linked_user_is_refreshed(
         self, stub_provider, committed_sessions, storage, monkeypatch
     ):
-        busy = DrainedPool(workers=1, max_pending=3)
+        busy = DrainedPool("test-ingestion", workers=1, max_pending=3)
         monkeypatch.setattr(ingestion_background, "_pool", busy)
         with committed_sessions() as db:
             created = [make_user(db, timezone="UTC") for _ in range(7)]

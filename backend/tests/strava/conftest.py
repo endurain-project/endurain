@@ -7,10 +7,14 @@ import jasil.settings as jasil_settings
 import pytest
 
 import core.config as core_config
+import core.sync_runner as core_sync_runner
+import modules.strava.link_service as strava_link_service
 import modules.strava.rate_limit_store as strava_rate_limit_store
 import modules.strava.subscribers as strava_subscribers
+import modules.strava.sync_service as strava_sync_service
 from tests._factories import strava as strava_factories
 from tests._helpers.clock import platform_clock
+from tests._helpers.pools import DrainedPool
 
 
 @pytest.fixture
@@ -41,3 +45,29 @@ def durable_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = jasil_settings.get_settings()
     jasil_settings.configure(dataclasses.replace(settings, jobs=dataclasses.replace(settings.jobs, enabled=True)))
     strava_subscribers.register_durable_handlers(jobs_registry.registry)
+
+
+@pytest.fixture
+def link_pool(committed_sessions, monkeypatch: pytest.MonkeyPatch) -> Iterator[DrainedPool]:
+    """The module's link pool, replaced by a drainable one of its shape and shut down before the database is reset."""
+    pool = DrainedPool(
+        "test-strava-link",
+        workers=core_sync_runner.MAX_CONCURRENT_LINKS,
+        max_pending=core_sync_runner.MAX_CONCURRENT_LINKS,
+    )
+    monkeypatch.setattr(strava_link_service, "_link_pool", pool)
+    yield pool
+    pool.shutdown(wait=True)
+
+
+@pytest.fixture
+def sync_pool(committed_sessions, monkeypatch: pytest.MonkeyPatch) -> Iterator[DrainedPool]:
+    """The module's sync pool, replaced by a drainable one of its shape and shut down before the database is reset."""
+    pool = DrainedPool(
+        "test-strava-sync",
+        workers=core_sync_runner.LOCAL_SYNC_WORKERS,
+        max_pending=core_sync_runner.MAX_PENDING_LOCAL_SYNCS,
+    )
+    monkeypatch.setattr(strava_sync_service, "_sync_pool", pool)
+    yield pool
+    pool.shutdown(wait=True)

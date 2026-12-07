@@ -46,6 +46,7 @@ import modules.activities.computation as activities_computation
 from tests._factories.activities import make_activity
 from tests._factories.reprocess import BOGUS_DERIVED, OLD, RUN, STRENGTH, TRIATHLON, degrade, import_fixture
 from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool
 
 _CURRENT = activities_computation.ANALYSIS_VERSION
 
@@ -600,32 +601,6 @@ def _use_lock(lock) -> None:
     platform_runtime.set_active_platform(dataclasses.replace(platform_runtime.get_active_platform(), lock=lock))
 
 
-class _RecordedPool(core_local_pool.BoundedPool):
-    """The reprocess pool, whose jobs a test waits for."""
-
-    def __init__(self) -> None:
-        super().__init__("test-reprocess", workers=1, max_pending=2)
-        self.futures: list[Future] = []
-
-    def submit_waiting(self, wait_seconds, run, /, *args, **kwargs):
-        future = super().submit_waiting(wait_seconds, run, *args, **kwargs)
-        self.futures.append(future)
-        return future
-
-    def submit_if_running(self, run, /, *args, **kwargs):
-        future = super().submit_if_running(run, *args, **kwargs)
-        if future is not None:
-            self.futures.append(future)
-        return future
-
-    def drain(self) -> None:
-        # A pass may queue the next one while it runs, so the list grows as it is drained.
-        index = 0
-        while index < len(self.futures):
-            self.futures[index].exception(timeout=60)
-            index += 1
-
-
 @pytest.fixture
 def durable_jobs(monkeypatch) -> None:
     """Run the test on the durable profile: the request is staged in the outbox for a worker."""
@@ -637,7 +612,7 @@ def durable_jobs(monkeypatch) -> None:
 
 @pytest.fixture
 def pool(monkeypatch):
-    recorded = _RecordedPool()
+    recorded = DrainedPool("test-reprocess", workers=1, max_pending=2)
     monkeypatch.setattr(reprocess_job, "WALK", dataclasses.replace(reprocess_job.WALK, pool=recorded))
     yield recorded
     recorded.shutdown(wait=True)

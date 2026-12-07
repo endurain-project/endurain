@@ -58,11 +58,11 @@ def _payload(job_id, user_id, visibility=_PUBLIC):
 
 class TestRequest:
     def test_without_durable_jobs_the_edit_runs_on_the_pool_and_every_activity_of_the_owner_changes(
-        self, committed_sessions, owner, other, library, states
+        self, committed_sessions, owner, other, library, states, bulk_edit_pool
     ):
         with committed_sessions() as db:
             queued = job_service.request_visibility_edit(owner.id, _PUBLIC, states, db)
-        job_service.shutdown_pool(wait=True)
+        bulk_edit_pool.drain()
 
         assert queued.status == _Status.QUEUED
         assert queued.kind == bulk_edit_constants.BULK_EDIT_JOB
@@ -71,7 +71,7 @@ class TestRequest:
         assert states.get(owner.id, _Kind).status == _Status.SUCCEEDED
 
     def test_each_changed_activity_gets_a_new_version_and_one_update_event(
-        self, committed_sessions, owner, library, states, _publish_local_platform
+        self, committed_sessions, owner, library, states, _publish_local_platform, bulk_edit_pool
     ):
         delivered: list = []
         _publish_local_platform.events.subscribe(activity_events.ACTIVITY_UPDATED, delivered.append)
@@ -79,7 +79,7 @@ class TestRequest:
 
         with committed_sessions() as db:
             job_service.request_visibility_edit(owner.id, _PUBLIC, states, db)
-        job_service.shutdown_pool(wait=True)
+        bulk_edit_pool.drain()
 
         with committed_sessions() as db:
             versions = set(
@@ -92,13 +92,13 @@ class TestRequest:
 
     @pytest.mark.parametrize("durable", [True, False])
     def test_the_request_is_audited_with_the_visibility_and_the_job_writes_no_row_per_activity(
-        self, committed_sessions, owner, library, states, monkeypatch, durable
+        self, committed_sessions, owner, library, states, monkeypatch, durable, bulk_edit_pool
     ):
         monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", durable)
 
         with committed_sessions() as db:
             job_service.request_visibility_edit(owner.id, _PUBLIC, states, db)
-        job_service.shutdown_pool(wait=True)
+        bulk_edit_pool.drain()
 
         with committed_sessions() as db:
             rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_BULK_UPDATE.id)
@@ -299,13 +299,13 @@ class TestDurableHandlers:
 
 class TestPool:
     def test_the_pool_can_be_shut_down_through_the_surface_and_takes_the_next_edit_afterwards(
-        self, committed_sessions, owner, library, states
+        self, committed_sessions, owner, library, states, bulk_edit_pool
     ):
         activity_integration.shutdown_bulk_edit_pool()
 
         with committed_sessions() as db:
             job_service.request_visibility_edit(owner.id, _PUBLIC, states, db)
-        job_service.shutdown_pool(wait=True)
+        bulk_edit_pool.drain()
 
         assert _visibilities(committed_sessions, owner.id) == [_PUBLIC] * 3
 

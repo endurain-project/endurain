@@ -1,13 +1,29 @@
 """Fixtures shared by the activity tests: committed users, a signed-in client and a way to arrange committed rows."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
 
+import modules.activities.activity.bulk_edit_constants as bulk_edit_constants
+import modules.activities.activity.bulk_edit_job_service as bulk_edit_job_service
 import modules.activities.activity.events as activity_events
 import tests._factories.activities as activity_factories
 from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool
+
+
+@pytest.fixture
+def bulk_edit_pool(committed_sessions, monkeypatch) -> Iterator[DrainedPool]:
+    """The bulk edit pool replaced by one a test can drain, shut down before the database is reset."""
+    drained = DrainedPool(
+        "test-bulk-edit",
+        workers=bulk_edit_constants.BULK_EDIT_POOL_WORKERS,
+        max_pending=bulk_edit_constants.BULK_EDIT_POOL_MAX_PENDING,
+    )
+    monkeypatch.setattr(bulk_edit_job_service, "_pool", drained)
+    yield drained
+    drained.shutdown(wait=True)
 
 
 @pytest.fixture

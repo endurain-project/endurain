@@ -61,7 +61,7 @@ class TestLink:
             False,
         )
         assert response.headers["Content-Location"] == f"{core_config.ROOT_PATH}/jobs/{body['id']}"
-        link_pool.shutdown(wait=True)
+        link_pool.drain()
         polled = me.client.get(response.headers["Content-Location"]).json()
         assert (polled["id"], polled["status"]) == (body["id"], "succeeded")
         assert stored_access_token(committed_sessions, me.user.id) == "login-access"
@@ -84,7 +84,7 @@ class TestLink:
 
         account.login_script = refuse
         first = me.client.post(f"{_URL}/link", json=_BODY)
-        link_pool.shutdown(wait=True)
+        link_pool.drain()
 
         polled = me.client.get(first.headers["Content-Location"]).json()
         assert (polled["status"], polled["error_code"]) == ("failed", "invalid_credentials")
@@ -121,7 +121,7 @@ class TestMfa:
         assert waiting.wait(10)
 
         response = me.client.post(f"{_URL}/mfa", json={"mfa_code": "123 456"})
-        link_pool.shutdown(wait=True)
+        link_pool.drain()
 
         assert response.status_code == 204
         assert received == ["123456"]
@@ -137,7 +137,7 @@ class TestSyncRoutes:
 
         response = linked_me.client.post(f"{_URL}/gear")
         body = response.json()
-        sync_pool.shutdown(wait=True)
+        sync_pool.drain()
 
         assert response.status_code == 202
         assert (body["kind"], body["status"]) == ("garmin_sync_gear", "queued")
@@ -156,7 +156,7 @@ class TestSyncRoutes:
         day = _today().isoformat()
 
         response = linked_me.client.post(f"{_URL}/health", params={"start_date": day, "end_date": day})
-        sync_pool.shutdown(wait=True)
+        sync_pool.drain()
 
         body = response.json()
         assert response.status_code == 202

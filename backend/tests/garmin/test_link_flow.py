@@ -274,7 +274,7 @@ class TestStartLink:
         self, committed_sessions, account, unlinked, mfa_codes, link_states, link_pool
     ):
         started = garmin_link_service.start_link(unlinked.id, _LOGIN, mfa_codes, link_states)
-        link_pool.shutdown(wait=True)
+        link_pool.drain()
 
         assert (started.kind, started.status) == ("garmin_link", Status.RUNNING)
         assert link_states.current_job(unlinked.id).id == started.id

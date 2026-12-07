@@ -7,7 +7,6 @@ import sqlalchemy as sa
 from jasil.audit.models import AuditLog
 
 import core.config as core_config
-import core.local_pool as core_local_pool
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.mfa.integration_service as mfa_integration
 import modules.auth.sessions.models as sessions_models
@@ -22,6 +21,7 @@ from tests._factories.server_settings import edit_mail_settings, edit_server_set
 from tests._factories.tokens import make_mfa
 from tests._factories.users import PASSWORD, make_admin, make_sign_up, make_user
 from tests._helpers import images
+from tests._helpers.pools import DrainedPool
 
 _URL = f"{core_config.ROOT_PATH}/users"
 _JOBS = f"{core_config.ROOT_PATH}/jobs"
@@ -752,7 +752,7 @@ class TestIdentityProviders:
 class TestDeleteUser:
     @pytest.fixture
     def deletion_pool(self, monkeypatch):
-        pool = core_local_pool.BoundedPool("user-deletion-router-test", workers=1, max_pending=5)
+        pool = DrainedPool("user-deletion-router-test", workers=1, max_pending=5)
         monkeypatch.setattr(users_deletion_job_service, "_deletion_pool", pool)
         yield pool
         pool.shutdown(wait=True)
@@ -786,7 +786,7 @@ class TestDeleteUser:
         self, me, committed_sessions, deletion_pool, subject
     ):
         body = self._delete(me, subject).json()
-        deletion_pool.shutdown(wait=True)
+        deletion_pool.drain()
 
         job = me.client.get(f"{_JOBS}/{body['id']}")
 

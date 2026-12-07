@@ -561,7 +561,7 @@ class TestRecentHealth:
         threading.Timer(0.05, blocked_pool.release.set).start()
 
         garmin_sync_service.sync_recent_health(sync_states, rate_limits)
-        pool.shutdown(wait=True)
+        pool.drain()
 
         assert sync_states.get(linked.id, Kind.HEALTH).status == Status.SUCCEEDED
 

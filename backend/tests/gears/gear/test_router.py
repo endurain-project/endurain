@@ -5,7 +5,6 @@ import uuid
 import pytest
 
 import core.config as core_config
-import core.local_pool as core_local_pool
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.constants as gears_constants
 import modules.gears.gear.crud as gears_crud
@@ -14,6 +13,7 @@ import modules.gears.gear.deletion_state_store as deletion_state_store
 from tests._factories.activities import make_activity
 from tests._factories.gears import make_gear, make_gear_component
 from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool
 
 _URL = f"{core_config.ROOT_PATH}/gears"
 _JOBS = f"{core_config.ROOT_PATH}/jobs"
@@ -62,7 +62,7 @@ def _stored(committed_sessions, owner, gear_id):
 @pytest.fixture
 def deletion_pool(monkeypatch):
     """Replace the module's in-process deletion pool with one of its own, which the test drains before it reads."""
-    pool = core_local_pool.BoundedPool("gear-deletion-test", workers=1, max_pending=2)
+    pool = DrainedPool("gear-deletion-test", workers=1, max_pending=2)
     monkeypatch.setattr(deletion_job_service, "_pool", pool)
     yield pool
     pool.shutdown(wait=True)
@@ -252,7 +252,7 @@ class TestDelete:
         assert (job["kind"], job["status"]) == (gears_constants.DELETION_JOB, "queued")
         assert response.headers["Content-Location"].endswith(f"{_JOBS}/{job['id']}")
         assert response.headers["Retry-After"] == str(gears_constants.DELETION_POLL_SECONDS)
-        deletion_pool.shutdown(wait=True)
+        deletion_pool.drain()
         polled = me.client.get(f"{_JOBS}/{job['id']}").json()
         assert polled["status"] == "succeeded"
         assert _stored(committed_sessions, user, gear.id) is None

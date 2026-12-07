@@ -3,7 +3,6 @@
 import contextlib
 import dataclasses
 import uuid
-from concurrent.futures import Future
 from datetime import UTC, datetime, timedelta
 from unittest.mock import MagicMock
 
@@ -22,7 +21,6 @@ from sqlalchemy.orm import Session
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
-import core.local_pool as core_local_pool
 import migrations.activity_merge as merge_job
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
@@ -35,6 +33,7 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity_ingestion.migration_service as ingestion_migration
 from tests._factories.activities import make_activity_at
 from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool
 
 _START = datetime(2026, 12, 5, 19, 15, 25, tzinfo=UTC)
 
@@ -227,32 +226,6 @@ class TestRunningABatch:
         assert _executed(db)
 
 
-class _RecordedPool(core_local_pool.BoundedPool):
-    """The merge pool, whose jobs a test waits for."""
-
-    def __init__(self) -> None:
-        super().__init__("test-merge", workers=1, max_pending=2)
-        self.futures: list[Future] = []
-
-    def submit_waiting(self, wait_seconds, run, /, *args, **kwargs):
-        future = super().submit_waiting(wait_seconds, run, *args, **kwargs)
-        self.futures.append(future)
-        return future
-
-    def submit_if_running(self, run, /, *args, **kwargs):
-        future = super().submit_if_running(run, *args, **kwargs)
-        if future is not None:
-            self.futures.append(future)
-        return future
-
-    def drain(self) -> None:
-        # A pass may queue the next one while it runs, so the list grows as it is drained.
-        index = 0
-        while index < len(self.futures):
-            self.futures[index].exception(timeout=60)
-            index += 1
-
-
 @pytest.fixture
 def durable_jobs(monkeypatch) -> None:
     """Run the test on the durable profile: the request is staged in the outbox for a worker."""
@@ -264,7 +237,7 @@ def durable_jobs(monkeypatch) -> None:
 
 @pytest.fixture
 def pool(monkeypatch):
-    recorded = _RecordedPool()
+    recorded = DrainedPool("test-merge", workers=1, max_pending=2)
     monkeypatch.setattr(merge_job, "WALK", dataclasses.replace(merge_job.WALK, pool=recorded))
     yield recorded
     recorded.shutdown(wait=True)

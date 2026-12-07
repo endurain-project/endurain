@@ -64,11 +64,6 @@ def _link_body(state: str, **overrides) -> dict:
     return {"state": state, "code": "authorization-code", "scope": _SCOPES, **overrides}
 
 
-def _finish_links() -> None:
-    """Wait for the links the route queued on the pool."""
-    strava_link_service.shutdown_link_pool(wait=True)
-
-
 class TestOAuthState:
     def test_a_state_is_issued_unguessable_and_different_each_time_and_a_new_one_replaces_the_old(
         self, sign_in, user, with_client, strava
@@ -155,7 +150,7 @@ class TestClientCredentials:
 
 class TestLinkRefusals:
     def test_a_grant_missing_a_required_scope_is_refused_audited_and_leaves_the_state_for_a_retry(
-        self, sign_in, user, with_client, committed_sessions, strava
+        self, sign_in, user, with_client, committed_sessions, strava, link_pool
     ):
         client = sign_in(user).client
         state = _state(client)
@@ -169,26 +164,26 @@ class TestLinkRefusals:
         assert (row.outcome, row.details) == ("failure", {"reason": "insufficient_scope"})
         strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
         retried = client.post(f"{_API}/strava/link", json=_link_body(state))
-        _finish_links()
+        link_pool.drain()
         assert retried.status_code == 202, retried.text
 
-    def test_a_grant_with_extra_scopes_is_accepted(self, sign_in, user, with_client, strava):
+    def test_a_grant_with_extra_scopes_is_accepted(self, sign_in, user, with_client, strava, link_pool):
         strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
         client = sign_in(user).client
 
         response = client.post(
             f"{_API}/strava/link", json=_link_body(_state(client), scope=f"{_SCOPES},activity:write")
         )
-        _finish_links()
+        link_pool.drain()
 
         assert response.status_code == 202, response.text
 
-    def test_a_state_is_good_for_one_link_only(self, sign_in, user, with_client, strava):
+    def test_a_state_is_good_for_one_link_only(self, sign_in, user, with_client, strava, link_pool):
         strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
         client = sign_in(user).client
         state = _state(client)
         first = client.post(f"{_API}/strava/link", json=_link_body(state))
-        _finish_links()
+        link_pool.drain()
 
         replay = client.post(f"{_API}/strava/link", json=_link_body(state))
 
@@ -216,7 +211,7 @@ class TestLinkRefusals:
 
         assert response.status_code == 422, response.text
 
-    def test_a_link_already_running_is_a_conflict(self, sign_in, user, with_client, strava):
+    def test_a_link_already_running_is_a_conflict(self, sign_in, user, with_client, strava, link_pool):
         in_exchange, release = threading.Event(), threading.Event()
 
         def hold_the_exchange(_call):
@@ -232,32 +227,34 @@ class TestLinkRefusals:
             second = client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
         finally:
             release.set()
-            _finish_links()
+            link_pool.drain()
 
         assert (first.status_code, second.status_code) == (202, 409)
 
-    def test_a_full_pool_refuses_the_link_and_leaves_the_state_unused(self, sign_in, user, with_client, strava):
+    def test_a_full_pool_refuses_the_link_and_leaves_the_state_unused(
+        self, sign_in, user, with_client, strava, link_pool
+    ):
         release = threading.Event()
         for _ in range(strava_link_service.core_sync_runner.MAX_CONCURRENT_LINKS):
-            strava_link_service._link_pool.submit(release.wait)
+            link_pool.submit(release.wait)
         client = sign_in(user).client
         state = _state(client)
         try:
             full = client.post(f"{_API}/strava/link", json=_link_body(state))
         finally:
             release.set()
-            _finish_links()
+            link_pool.drain()
         strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
 
         retried = client.post(f"{_API}/strava/link", json=_link_body(state))
-        _finish_links()
+        link_pool.drain()
 
         assert (full.status_code, retried.status_code) == (503, 202)
 
 
 class TestLinkExchange:
     def test_a_successful_exchange_stores_the_tokens_audits_the_link_and_completes_the_job(
-        self, sign_in, user, with_client, committed_sessions, strava
+        self, sign_in, user, with_client, committed_sessions, strava, link_pool
     ):
         strava.on(
             "POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("linked", "linked-refresh"))
@@ -265,7 +262,7 @@ class TestLinkExchange:
         client = sign_in(user).client
 
         response = client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
-        _finish_links()
+        link_pool.drain()
 
         assert response.status_code == 202, response.text
         assert (response.json()["kind"], response.json()["status"]) == ("strava_link", "queued")
@@ -294,13 +291,13 @@ class TestLinkExchange:
         ids=["rejected", "unauthorized", "rate-limited"],
     )
     def test_a_code_strava_refuses_fails_the_job_audits_the_reason_and_keeps_the_client(
-        self, sign_in, user, with_client, committed_sessions, strava, reply, reason
+        self, sign_in, user, with_client, committed_sessions, strava, reply, reason, link_pool
     ):
         strava.on("POST", "/oauth/token", reply)
         client = sign_in(user).client
 
         response = client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
-        _finish_links()
+        link_pool.drain()
 
         stored = _integrations(committed_sessions, user.id)
         assert (stored.strava_token, stored.strava_client_id is not None) == (None, True)
@@ -309,18 +306,20 @@ class TestLinkExchange:
         assert client.get(response.headers["Content-Location"]).json()["status"] == "failed"
 
     def test_a_failure_that_is_not_a_refusal_fails_the_job_and_leaves_no_row(
-        self, sign_in, user, with_client, committed_sessions, strava
+        self, sign_in, user, with_client, committed_sessions, strava, link_pool
     ):
         strava.on("POST", "/oauth/token", strava_factories.refused(500))
         client = sign_in(user).client
 
         response = client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
-        _finish_links()
+        link_pool.drain()
 
         assert client.get(response.headers["Content-Location"]).json()["status"] == "failed"
         assert _audit(committed_sessions, _LINK_AUDIT) == []
 
-    def test_no_database_session_is_open_while_strava_exchanges_the_code(self, sign_in, user, with_client, strava):
+    def test_no_database_session_is_open_while_strava_exchanges_the_code(
+        self, sign_in, user, with_client, strava, link_pool
+    ):
         import core.database as core_database
 
         open_connections = []
@@ -340,7 +339,7 @@ class TestLinkExchange:
             client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
         finally:
             request_done.set()
-            _finish_links()
+            link_pool.drain()
 
         assert open_connections == [0]
 
@@ -406,11 +405,13 @@ class TestGearImport:
         assert response.status_code == 422, response.text
 
 
-def test_the_job_a_link_queued_is_only_readable_by_its_owner(sign_in, user, with_client, committed_sessions, strava):
+def test_the_job_a_link_queued_is_only_readable_by_its_owner(
+    sign_in, user, with_client, committed_sessions, strava, link_pool
+):
     strava.on("POST", "/oauth/token", strava_factories.ok(strava_factories.token_payload("a", "r")))
     client = sign_in(user).client
     response = client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
-    _finish_links()
+    link_pool.drain()
     with committed_sessions() as db:
         stranger = make_user(db)
         db.commit()

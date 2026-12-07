@@ -26,6 +26,7 @@ import modules.gears.gear.subscribers as gears_subscribers
 from tests._factories.activities import make_activity
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool, full_pool
 
 _Status = core_job_status.JobState
 
@@ -51,7 +52,7 @@ def states(state):
 @pytest.fixture
 def deletion_pool(monkeypatch):
     """Replace the module's in-process pool with one of its own, which the test drains before it reads."""
-    pool = core_local_pool.BoundedPool("gear-deletion-test", workers=1, max_pending=2)
+    pool = DrainedPool("gear-deletion-test", workers=1, max_pending=2)
     monkeypatch.setattr(job_service, "_pool", pool)
     yield pool
     pool.shutdown(wait=True)
@@ -105,7 +106,7 @@ class TestRequestGearDeletion:
 
         with committed_sessions() as db:
             result = job_service.request_gear_deletion(gear_id, owner.id, states, db, if_match='"1"')
-        deletion_pool.shutdown(wait=True)
+        deletion_pool.drain()
 
         assert (result.kind, result.status) == (gears_constants.DELETION_JOB, _Status.QUEUED)
         assert states.get(gear_id).status == _Status.SUCCEEDED
@@ -164,11 +165,13 @@ class TestRequestGearDeletion:
         assert refused.value.job_id == running.id
 
     def test_a_full_pool_refuses_before_the_claim_is_taken(self, committed_sessions, monkeypatch, owner, states):
-        monkeypatch.setattr(job_service, "_pool", core_local_pool.BoundedPool("full", workers=1, max_pending=0))
         gear_id, _ = _gear_with_activities(committed_sessions, owner, 0)
 
-        with committed_sessions() as db, pytest.raises(core_local_pool.PoolFullError):
-            job_service.request_gear_deletion(gear_id, owner.id, states, db, if_match="*")
+        with full_pool() as pool:
+            monkeypatch.setattr(job_service, "_pool", pool)
+
+            with committed_sessions() as db, pytest.raises(core_local_pool.PoolFullError):
+                job_service.request_gear_deletion(gear_id, owner.id, states, db, if_match="*")
 
         assert states.get(gear_id) is None
 
@@ -369,6 +372,6 @@ def test_shutting_the_pool_down_leaves_it_able_to_take_the_next_deletion(
 
     with committed_sessions() as db:
         job_service.request_gear_deletion(gear_id, owner.id, states, db, if_match="*")
-    deletion_pool.shutdown(wait=True)
+    deletion_pool.drain()
 
     assert states.get(gear_id).status == _Status.SUCCEEDED

@@ -1,9 +1,7 @@
 """Fixtures for the ingestion tests: the in-process pool that runs jobs on the local profile, and signed-in users."""
 
 import dataclasses
-import threading
 from collections.abc import Callable, Iterator
-from concurrent.futures import Future
 
 import jasil.jobs.registry as jobs_registry
 import jasil.runtime as jasil_runtime
@@ -12,51 +10,18 @@ import jasil.testing as jasil_testing
 import pytest
 
 import core.config as core_config
-import core.local_pool as core_local_pool
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.provider_registry as ingestion_provider_registry
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
 from tests._factories.ingestion import StubProvider
 from tests._factories.profile import FaultyStorage
-
-
-class DrainedPool(core_local_pool.BoundedPool):
-    """The ingestion pool of the local profile, whose jobs a test waits for instead of polling.
-
-    Attributes:
-        futures: Every job the pool was given, in order.
-    """
-
-    def __init__(self, *, workers: int = 2, max_pending: int = 100) -> None:
-        """Build a pool of the production shape.
-
-        Args:
-            workers: Jobs that run at once.
-            max_pending: Jobs held at once, running and queued.
-        """
-        super().__init__("test-ingestion", workers=workers, max_pending=max_pending)
-        self.futures: list[Future] = []
-        self._recorded = threading.Lock()
-
-    def submit_waiting(self, wait_seconds, run, /, *args, **kwargs):
-        """Run a job as the pool does, remembering its future."""
-        future = super().submit_waiting(wait_seconds, run, *args, **kwargs)
-        with self._recorded:
-            self.futures.append(future)
-        return future
-
-    def drain(self) -> None:
-        """Wait until every job given so far has finished; a job that raised is logged by the pool, not here."""
-        with self._recorded:
-            pending = list(self.futures)
-        for future in pending:
-            future.exception(timeout=30)
+from tests._helpers.pools import DrainedPool
 
 
 @pytest.fixture
 def pool(committed_sessions, monkeypatch) -> Iterator[DrainedPool]:
     """The ingestion pool replaced by one a test can drain, shut down before the database is reset."""
-    drained = DrainedPool()
+    drained = DrainedPool("test-ingestion")
     monkeypatch.setattr(ingestion_background, "_pool", drained)
     yield drained
     drained.shutdown(wait=True)

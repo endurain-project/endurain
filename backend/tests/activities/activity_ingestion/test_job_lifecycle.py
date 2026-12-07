@@ -376,12 +376,21 @@ class TestPassesWithNothingToDo:
 class TestTheBackgroundPoolsLifecycle:
     def test_shutting_the_pool_down_waits_for_the_running_job_and_a_later_job_starts_it_again(self, pool):
         ran: list[str] = []
+        running, release = threading.Event(), threading.Event()
 
-        pool.submit(ran.append, "before")
+        def before() -> None:
+            running.set()
+            release.wait(10)
+            ran.append("before")
+
+        pool.submit(before)
+        assert running.wait(10)
+        threading.Timer(0.05, release.set).start()
         ingestion_integration.shutdown_background_ingestion(wait=True)
+
+        assert ran == ["before"]
         pool.submit(ran.append, "after")
         pool.drain()
-
         assert ran == ["before", "after"]
 
 
