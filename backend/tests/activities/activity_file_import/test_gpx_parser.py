@@ -8,6 +8,7 @@ from geopy.distance import geodesic
 from tests._helpers.auth import MOCK_USER_ID
 
 import core.exceptions as core_exceptions
+import core.sanitization as core_sanitization
 import modules.activities.activity_file_import.gpx_parser as gpx_parser
 import modules.activities.computation as activities_computation
 
@@ -623,6 +624,38 @@ class TestParseGpxFile:
         result = gpx_parser.parse_gpx_file(gpx_path, user_id=MOCK_USER_ID, default_timezone=_SERVER_TZ)
 
         assert result["activity"].calories == 123
+
+    def test_parse_gpx_file_imports_a_description_over_the_length_limit(self, tmp_path, monkeypatch):
+        """
+        Test a long generated description (Locus Map's stats table) is sanitized to fit, not rejected.
+        """
+        _patch_parser_side_effects(monkeypatch)
+        row = '<tr><td align="left" valign="center"><small><b>Distance</b></small></td><td>5,2 km</td></tr>'
+        description = f"<!-- desc_gen:start --><table>{row * 40}</table><!-- desc_gen:end -->"
+        assert len(description) > core_sanitization.MAX_MARKDOWN_LENGTH
+        gpx_path = _write_gpx(
+            tmp_path,
+            f"""
+            <gpx version="1.1" creator="pytest">
+              <trk>
+                <name>Walk</name>
+                <desc><![CDATA[{description}]]></desc>
+                <trkseg>
+                  <trkpt lat="0.0" lon="0.0"><time>2025-01-01T00:00:00Z</time></trkpt>
+                  <trkpt lat="0.0" lon="0.001"><time>2025-01-01T00:00:10Z</time></trkpt>
+                </trkseg>
+              </trk>
+            </gpx>
+            """.strip(),
+        )
+
+        result = gpx_parser.parse_gpx_file(gpx_path, user_id=MOCK_USER_ID, default_timezone=_SERVER_TZ)
+
+        stored = result["activity"].description
+        assert stored is not None
+        assert len(stored) <= core_sanitization.MAX_MARKDOWN_LENGTH
+        assert stored.count("Distance") == 40
+        assert "desc_gen" not in stored
 
     def test_parse_gpx_file_without_extensions_creates_no_hr_or_cadence_stream(
         self,

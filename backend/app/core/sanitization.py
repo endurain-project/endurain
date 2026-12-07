@@ -69,8 +69,8 @@ def sanitize_markdown(content: str | None) -> str | None:
         content: The raw markdown/HTML content to sanitize.
 
     Returns:
-        Sanitized content safe for storage and display,
-        or None if input is None.
+        Sanitized content safe for storage and display, at most
+        :data:`MAX_MARKDOWN_LENGTH` characters, or None if input is None.
     """
     if content is None:
         return None
@@ -78,9 +78,32 @@ def sanitize_markdown(content: str | None) -> str | None:
     if not isinstance(content, str):
         return None
 
-    # Strip content that exceeds max length
-    content = content[:MAX_MARKDOWN_LENGTH]
+    cleaned = _clean_markdown(content)
+    if len(cleaned) <= MAX_MARKDOWN_LENGTH:
+        return cleaned
 
+    # Cleaning drops markup but escapes text (``&`` becomes ``&amp;``), so the
+    # cleaned length is not the input length: search for the longest input
+    # prefix whose cleaned form fits.
+    fits, too_long = 0, len(content)
+    while too_long - fits > 1:
+        middle = (fits + too_long) // 2
+        if len(_clean_markdown(content[:middle])) <= MAX_MARKDOWN_LENGTH:
+            fits = middle
+        else:
+            too_long = middle
+    return _clean_markdown(content[:fits])
+
+
+def _clean_markdown(content: str) -> str:
+    """Return markdown content with only the allowed tags, attributes and URL schemes.
+
+    Args:
+        content: The raw markdown/HTML content.
+
+    Returns:
+        The cleaned content.
+    """
     return nh3.clean(
         content,
         tags=ALLOWED_TAGS,

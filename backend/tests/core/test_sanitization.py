@@ -124,6 +124,20 @@ class TestSanitizeMarkdown:
         result = sanitization.sanitize_markdown(content)
         assert len(result) == 2500
 
+    def test_sanitize_markdown_escaped_content_fits_max_length(self):
+        """Test that content lengthened by escaping is still cut to max length."""
+        result = sanitization.sanitize_markdown("&" * 2500)
+        assert result == "&amp;" * 500
+
+    def test_sanitize_markdown_keeps_content_that_fits_once_cleaned(self):
+        """Test that content over max length is kept whole when cleaning brings it under."""
+        row = '<tr><td align="left" valign="center">Distance</td></tr>'
+        content = "<table>" + row * 60 + "</table>"
+        assert len(content) > sanitization.MAX_MARKDOWN_LENGTH
+        result = sanitization.sanitize_markdown(content)
+        assert result.count("Distance") == 60
+        assert result.endswith("</table>")
+
     def test_sanitize_markdown_empty_string(self):
         """Test that empty string is handled correctly."""
         result = sanitization.sanitize_markdown("")
