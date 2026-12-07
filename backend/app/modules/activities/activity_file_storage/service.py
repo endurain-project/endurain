@@ -40,9 +40,9 @@ def stage_file(
     """Record a user's file and store its blob, ready for an activity to attach it.
 
     The row is committed in its own short transaction before the blob is written, so no session is open across the
-    storage call. Bytes the user already retained take the existing row and, when it is attached, write nothing. A
-    row taken again is held by every upload that took it: the creator's :func:`release_unattached` leaves it, so a
-    blob written after that call never lacks its row.
+    storage call. Bytes the user already retained take the existing row and, when it is attached, write its blob only
+    when storage lost it, so uploading the same file again restores it. A row taken again is held by every upload that
+    took it: the creator's :func:`release_unattached` leaves it, so a blob written after that call never lacks its row.
 
     Args:
         user_id: The owner.
@@ -57,7 +57,7 @@ def stage_file(
     with core_database.SessionLocal() as db:
         ref, state, created = activity_file_storage_crud.take_live_file(user_id, sha256, extension, len(data), db)
         db.commit()
-    if state != _State.ATTACHED:
+    if state != _State.ATTACHED or not storage.exists(_AREA, ref.storage_key):
         storage.save(_AREA, ref.storage_key, data)
     logger.debug(
         "Staged the activity source file",

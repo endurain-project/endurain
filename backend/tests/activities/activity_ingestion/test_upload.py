@@ -15,8 +15,12 @@ import pytest
 from jasil.providers import StorageBackendUnavailableError
 
 import core.config as core_config
+import core.database as core_database
 import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
+import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_file_storage.constants as file_storage_constants
+import modules.activities.activity_file_storage.integration_service as file_storage_integration
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.service as ingestion_service
@@ -106,6 +110,23 @@ class TestAnImportedFile:
         pool.drain()
 
         assert _job_state(me, second.json()["id"])["activity_ids"] == _job_state(me, first.json()["id"])["activity_ids"]
+        assert len(activities_of(committed_sessions, me.user.id)) == 1
+
+    def test_uploaded_again_after_its_file_was_lost_from_storage_the_file_is_restored(
+        self, me, pool, committed_sessions, storage
+    ):
+        _upload(me, "ride.gpx", activity_gpx())
+        pool.drain()
+        (activity,) = activities_of(committed_sessions, me.user.id)
+        with core_database.SessionLocal() as db:
+            file_id = activity_integration.get_file_ids([activity.id], db)[activity.id]
+            ref = file_storage_integration.resolve_refs([file_id], db)[file_id]
+        storage.delete(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, ref.storage_key)
+
+        _upload(me, "again.gpx", activity_gpx())
+        pool.drain()
+
+        assert retained_file(activity.id, storage) == (".gpx", activity_gpx())
         assert len(activities_of(committed_sessions, me.user.id)) == 1
 
     def test_is_never_visible_to_another_user(self, me, make_signed_in, pool, committed_sessions):
