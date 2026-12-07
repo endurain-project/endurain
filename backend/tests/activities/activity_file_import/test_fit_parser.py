@@ -7,6 +7,7 @@ import pytest
 from tests._helpers.auth import MOCK_USER_ID
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_file_import.fit_frames as fit_frames
 import modules.activities.activity_file_import.fit_parser as fit_parser
 import modules.activities.computation as activities_computation
@@ -593,6 +594,14 @@ class TestParseFrameSession:
     def _activity_type(self, **kwargs):
         """Call parse_frame_session and return only the activity_type (index 2)."""
         return fit_frames.parse_frame_session(self._frame(**kwargs))[2]
+
+    # ── running sub_sports ──────────────────────────────────────────────
+
+    def test_running_virtual_activity_returns_virtual_run(self):
+        """virtual_activity under running (Zwift Run) is a Virtual run, not a Run."""
+        activity_type = self._activity_type(sport="running", sub_sport="virtual_activity")
+        virtual_run_id = activity_constants.ActivityType.VIRTUAL_RUN.stored
+        assert activity_constants.define_activity_type(activity_type) == virtual_run_id
 
     # ── cycling sub_sports ──────────────────────────────────────────────
 

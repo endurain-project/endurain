@@ -258,6 +258,13 @@ def _sub_sport_refines(sport: FitEnum, sub_sport: str) -> bool:
     same ``SPORT_BY_ACTIVITY_TYPE`` sport, when the sport has no Endurain type
     (``training`` + ``yoga``), or when the sport's type belongs to no sport
     (``tennis`` + ``pickleball``).
+
+    Args:
+        sport: The session's FIT sport, a profile name or a raw number.
+        sub_sport: The session's FIT sub_sport profile name.
+
+    Returns:
+        ``True`` when the sub_sport's activity type should replace the sport's.
     """
     sub_sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sub_sport.lower())
     if sub_sport_id is None:
@@ -290,6 +297,8 @@ def parse_frame_session(frame: fitdecode.FitDataMessage) -> FitSessionFields:
     if sub_sport and sub_sport != "generic":
         if activity_type == "cycling" and sub_sport == "virtual_activity":
             activity_type = "virtual_ride"
+        elif activity_type == "running" and sub_sport == "virtual_activity":
+            activity_type = "virtual_run"
         elif activity_type == "cycling" and sub_sport == "commuting":
             activity_type = "commuting_ride"
         elif activity_type == "cycling" and sub_sport == "mixed_surface":
