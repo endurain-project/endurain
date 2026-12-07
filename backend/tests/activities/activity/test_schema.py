@@ -129,3 +129,17 @@ class TestActivityEditName:
     @pytest.mark.parametrize("name", ["Morning run", "می‌خواهم", "👨‍👩‍👧"])
     def test_an_ordinary_name_is_kept(self, name):
         assert activity_schema.ActivityEdit(name=name).name == name
+
+
+class TestActivityEditLongText:
+    """A client-sent description or note fits its column once sanitized, so storing it never cuts it."""
+
+    @pytest.mark.parametrize("field", ["description", "private_notes"])
+    def test_text_that_escaping_lengthens_past_the_limit_is_refused(self, field):
+        with pytest.raises(ValidationError):
+            activity_schema.ActivityEdit(**{field: "&" * 2500})
+
+    @pytest.mark.parametrize("field", ["description", "private_notes"])
+    def test_text_that_fits_once_sanitized_is_kept(self, field):
+        text = "Fish & chips " + "a" * 2400
+        assert getattr(activity_schema.ActivityEdit(**{field: text}), field) == text

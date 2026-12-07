@@ -8,6 +8,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_media.integration_service as media_integration
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
+import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
@@ -53,9 +54,9 @@ class TestWhatTheArchiveHolds:
 
         exported = support.export_activities(db, owner.id, storage)
 
-        assert len(exported.json("data/activity_laps.json")) == 1
-        assert len(exported.json("data/activity_sets.json")) == 1
-        assert len(exported.json("data/activity_samples.json")) == 1
+        assert len(exported.json("data/activity_laps_000.json")) == 1
+        assert len(exported.json("data/activity_sets_000.json")) == 1
+        assert len(exported.json("data/activity_samples_000.json")) == 1
         assert "data/activity_streams.json" not in exported.names
         assert len(exported.json("data/activity_workout_steps.json")) == 1
         assert exported.counts["activity_laps"] == 1
@@ -72,7 +73,7 @@ class TestWhatTheArchiveHolds:
 
         assert [row["name"] for row in exported.json("data/activity_workout_steps.json")] == ["Heavy day with Bob"]
 
-    def test_a_large_component_is_split_into_numbered_parts_and_a_small_one_stays_whole(
+    def test_a_large_component_is_written_in_numbered_parts_and_a_small_one_stays_whole(
         self, db: Session, storage
     ) -> None:
         owner = make_user(db)
@@ -81,32 +82,39 @@ class TestWhatTheArchiveHolds:
 
         exported = support.export_activities(db, owner.id, storage, batch_size=2)
 
-        parts = [name for name in exported.names if name.startswith("data/activity_laps_")]
-        assert parts == ["data/activity_laps_000.json", "data/activity_laps_001.json", "data/activity_laps_002.json"]
-        assert "data/activity_laps.json" not in exported.names
+        assert [name for name in exported.names if name.startswith("data/activity_laps")] == [
+            "data/activity_laps_000.json"
+        ]
+        assert len(exported.json("data/activity_laps_000.json")) == 3
         assert exported.counts["activity_laps"] == 3
         assert len(exported.json("data/activity_workout_steps.json")) == 3
 
-    def test_the_remainder_of_a_split_component_goes_in_a_last_shorter_part(self, db: Session, storage) -> None:
+    def test_the_record_that_fills_a_part_closes_it(self, db: Session, storage, monkeypatch) -> None:
         owner = make_user(db)
         for _ in range(3):
             make_activity_children(db, make_activity(db, owner.id))
-
-        exported = support.export_activities(db, owner.id, storage, batch_size=4)
-
-        assert len(exported.json("data/activity_laps_000.json")) == 2
-        assert len(exported.json("data/activity_laps_001.json")) == 1
-        assert exported.counts["activity_laps"] == 3
-
-    def test_a_component_that_fits_one_batch_keeps_its_plain_name(self, db: Session, storage) -> None:
-        owner = make_user(db)
-        for _ in range(2):
-            make_activity_children(db, make_activity(db, owner.id))
+        monkeypatch.setattr(users_profile_constants, "ARCHIVE_PART_TARGET_BYTES", 1)
 
         exported = support.export_activities(db, owner.id, storage)
 
-        assert len(exported.json("data/activity_laps.json")) == 2
-        assert not [name for name in exported.names if name.startswith("data/activity_laps_")]
+        parts = [name for name in exported.names if name.startswith("data/activity_laps")]
+        assert parts == ["data/activity_laps_000.json", "data/activity_laps_001.json", "data/activity_laps_002.json"]
+        assert all(len(exported.json(part)) == 1 for part in parts)
+        assert exported.counts["activity_laps"] == 3
+
+    def test_a_large_component_is_read_one_activity_at_a_time(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            make_activity_children(db, make_activity(db, owner.id))
+        operations: list[str] = []
+
+        support.export_activities(db, owner.id, storage, batch_size=10, check_memory=operations.append)
+
+        assert [operation for operation in operations if operation.startswith("activity_laps ")] == [
+            "activity_laps activity 1",
+            "activity_laps activity 2",
+            "activity_laps activity 3",
+        ]
 
     def test_a_component_nobody_has_still_gets_an_empty_entry(self, db: Session, storage) -> None:
         owner = make_user(db)

@@ -7,6 +7,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import select
 
+import core.file_uploads as core_file_uploads
 import modules.auth.identity_provider_links.models as identity_link_models
 import modules.users.users.integration_service as users_integration
 import modules.users.users_default_gear.integration_service as default_gear_integration
@@ -522,3 +523,11 @@ class TestPerformanceConfig:
         monkeypatch.setattr("psutil.virtual_memory", lambda: Memory())
 
         assert import_service.ImportPerformanceConfig.get_auto_config().batch_size == batch_size
+
+    @pytest.mark.parametrize("tier", ["high", "medium", "low"])
+    def test_every_tier_reads_what_the_upload_accepts(self, tier: str) -> None:
+        config = import_service.ImportPerformanceConfig._get_tier_configs()[tier]
+        accepted = core_file_uploads._profile_archive_validator.config.limits
+
+        assert config.max_uncompressed_mb * 1024 * 1024 == accepted.max_uncompressed_size
+        assert config.max_entries == accepted.max_zip_entries == accepted.max_total_entries_recursive

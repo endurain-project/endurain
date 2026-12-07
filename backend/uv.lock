@@ -616,6 +616,7 @@ distributed = [
 [package.dev-dependencies]
 dev = [
     { name = "boto3" },
+    { name = "filelock" },
     { name = "hatch" },
     { name = "httpx2" },
     { name = "hypothesis" },
@@ -646,6 +647,7 @@ lint = [
 ]
 test = [
     { name = "boto3" },
+    { name = "filelock" },
     { name = "httpx2" },
     { name = "hypothesis" },
     { name = "import-linter" },
@@ -713,6 +715,7 @@ provides-extras = ["distributed"]
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3", specifier = ">=1.43.126" },
+    { name = "filelock", specifier = ">=4.2.9" },
     { name = "hatch", specifier = ">=1.18.2" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "hypothesis", specifier = ">=6.170.15" },
@@ -741,6 +744,7 @@ docs = [
 lint = [{ name = "ruff", specifier = ">=0.17.4" }]
 test = [
     { name = "boto3", specifier = ">=1.43.126" },
+    { name = "filelock", specifier = ">=4.2.9" },
     { name = "httpx2", specifier = ">=2.16.0" },
     { name = "hypothesis", specifier = ">=6.170.15" },
     { name = "import-linter", specifier = ">=2.16" },

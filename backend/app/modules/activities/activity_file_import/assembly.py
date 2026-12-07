@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import core.exceptions as core_exceptions
+import core.sanitization as core_sanitization
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -27,9 +28,8 @@ import modules.activities.computation as activities_computation
 #: The sport name FIT gives a lap-swimming session, whose working time comes from its lengths or split summaries.
 _LAP_SWIMMING = "lap_swimming"
 
-#: The longest name, tracker manufacturer and tracker model, and the longest description, an activity holds.
+#: The longest name, tracker manufacturer and tracker model an activity holds.
 _MAX_TEXT_LENGTH = 250
-_MAX_DESCRIPTION_LENGTH = 2500
 
 #: The name of a multisport activity the file and the caller leave unnamed.
 _MULTISPORT_NAME = activity_constants.set_activity_name_based_on_activity_type(
@@ -1308,6 +1308,21 @@ def _cut(text: str | None, length: int) -> str | None:
     return None if text is None else text[:length]
 
 
+def _description(recording: activity_file_import_recording.Recording) -> str | None:
+    """Clean a file's description as storage does, then fit it to what an activity holds.
+
+    A generated description (a stats table, say) is mostly markup, so cutting it before cleaning would lose text
+    that fits once cleaned.
+
+    Args:
+        recording: The recording, for its description.
+
+    Returns:
+        The cleaned description, ``None`` when the file gives none or nothing is left once cleaned.
+    """
+    return core_sanitization.sanitize_markdown(recording.description) or None
+
+
 def _name(
     recording: activity_file_import_recording.Recording,
     activity_name: str | None,
@@ -1385,7 +1400,7 @@ def _assemble_session(
     activity = activity_contracts.ActivityCore(
         user_id=user_id,
         name=stored_type.label if is_leg else _name(recording, activity_name),
-        description=_cut(recording.description, _MAX_DESCRIPTION_LENGTH),
+        description=_description(recording),
         distance=round(distance) if distance else 0,
         activity_type=stored_type,
         start_time=start,
@@ -1503,7 +1518,7 @@ def _assemble_parent(
     activity = activity_contracts.ActivityCore(
         user_id=user_id,
         name=_name(recording, activity_name, _MULTISPORT_NAME),
-        description=_cut(recording.description, _MAX_DESCRIPTION_LENGTH),
+        description=_description(recording),
         distance=sum(leg.distance for leg in activities),
         activity_type=activity_constants.ActivityType.MULTISPORT,
         start_time=start,

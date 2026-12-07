@@ -1,6 +1,7 @@
 """The activities' section of the profile import, on the real database and the platform's storage."""
 
 import hashlib
+import json
 import uuid
 from typing import Any
 
@@ -451,23 +452,50 @@ class TestComponents:
         assert restored.counts["activity_laps"] == 1
         assert restored.counts["activities"] == 1
 
-    def test_a_part_larger_than_the_json_limit_is_skipped(self, db: Session, storage) -> None:
+    def test_a_part_larger_than_the_json_limit_fails_the_restore_instead_of_dropping_records(
+        self, db: Session, storage
+    ) -> None:
         user = make_user(db)
         lap = {"activity_id": str(_ARCHIVED_ACTIVITY), "start_time": "2024-01-01T08:00:00"}
+
+        with pytest.raises(profile_exceptions.FileSizeError):
+            support.import_activities(
+                db,
+                user.id,
+                storage,
+                {
+                    "data/activities.json": [_activity_row()],
+                    "data/activity_laps_000.json": [lap] * 200,
+                    "data/activity_laps_001.json": [lap],
+                },
+                max_json_bytes=1000,
+            )
+
+    def test_every_entry_is_read_once_however_many_activity_batches_there_are(self, db: Session, storage) -> None:
+        """Each read counts against the archive-wide cap, so a cap that fits one reading of the archive is enough."""
+        user = make_user(db)
+        ids = [uuid.UUID(int=index + 1) for index in range(4)]
+        entries: dict[str, Any] = {
+            "data/activities.json": [_activity_row(id=str(archived), name=f"Run {archived.int}") for archived in ids],
+            **{
+                f"data/activity_laps_{part:03d}.json": [
+                    {"activity_id": str(archived), "start_time": "2024-01-01T08:00:00"} for archived in ids[part::2]
+                ]
+                for part in range(2)
+            },
+        }
 
         restored = support.import_activities(
             db,
             user.id,
             storage,
-            {
-                "data/activities.json": [_activity_row()],
-                "data/activity_laps_000.json": [lap] * 200,
-                "data/activity_laps_001.json": [lap],
-            },
-            max_json_bytes=1000,
+            entries,
+            batch_size=1,
+            max_uncompressed_bytes=sum(len(json.dumps(content)) for content in entries.values()),
         )
 
-        assert restored.counts["activity_laps"] == 1
+        assert restored.counts["activities"] == 4
+        assert restored.counts["activity_laps"] == 4
 
     def test_a_part_that_is_not_a_list_is_skipped(self, db: Session, storage) -> None:
         user = make_user(db)

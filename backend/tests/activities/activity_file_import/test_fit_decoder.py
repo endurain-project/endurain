@@ -396,6 +396,10 @@ class TestSportResolution:
     def test_cycling_virtual_activity_is_virtual_ride(self):
         assert self._sport("cycling", "virtual_activity") == "virtual_ride"
 
+    def test_running_virtual_activity_is_virtual_run(self):
+        """Regression for #939: a Zwift run."""
+        assert self._sport("running", "virtual_activity") == "virtual_run"
+
     def test_cycling_commuting_is_commuting_ride(self):
         assert self._sport("cycling", "commuting") == "commuting_ride"
 
@@ -426,6 +430,32 @@ class TestSportResolution:
     def test_running_street_sub_sport_keeps_the_sport(self):
         """Regression for #866."""
         assert self._sport("running", "street") == "running"
+
+    # A sub sport several sports share names a type of one of them only (#935).
+
+    @pytest.mark.parametrize(
+        ("sport", "sub_sport", "expected"),
+        [
+            ("running", "trail", "trail"),
+            ("hiking", "trail", "hiking"),
+            ("hiking", "mountain", "hiking"),
+            ("running", "road", "running"),
+            ("walking", "trail", "walking"),
+            ("cycling", "mountain", "mountain"),
+            ("swimming", "open_water", "open_water"),
+        ],
+    )
+    def test_a_shared_sub_sport_refines_only_a_sport_of_its_own(self, sport, sub_sport, expected):
+        assert self._sport(sport, sub_sport) == expected
+
+    def test_a_sport_without_a_type_of_its_own_takes_the_sub_sport(self):
+        assert self._sport("training", "yoga") == "yoga"
+
+    def test_a_sport_the_profile_does_not_name_takes_the_sub_sport(self):
+        assert self._sport(70, "trail") == "trail"
+
+    def test_a_sport_whose_type_belongs_to_no_sport_takes_the_sub_sport(self):
+        assert self._sport("tennis", "pickleball") == "pickleball"
 
     def test_a_frame_without_sport_is_a_workout(self):
         assert fit_decoder.resolve_sport(_MockFrame()) == "Workout"

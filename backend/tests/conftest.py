@@ -6,6 +6,7 @@ import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from filelock import FileLock
 from pwdlib.hashers.argon2 import Argon2Hasher
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -22,6 +23,21 @@ from tests._helpers.auth import MOCK_USER_ID
 
 #: The hasher the application ships with, kept for the test that pins its Argon2 cost.
 PRODUCTION_PASSWORD_HASHER = credentials_password_hasher.password_hasher
+
+
+@pytest.fixture(autouse=True)
+def _distributed_lock(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Run a ``distributed`` test only while it holds a lock every ``-n`` worker shares.
+
+    Those tests flush one Redis database and empty one S3 bucket, so two of them must never run side by side. Autouse
+    fixtures are set up first and torn down last, so the lock also covers the test's cluster fixture. The lock file
+    sits in the temporary directory that all workers of one run share.
+    """
+    if request.node.get_closest_marker("distributed") is None:
+        yield
+        return
+    with FileLock(tmp_path_factory.getbasetemp().parent / "distributed.lock"):
+        yield
 
 
 @pytest.fixture(scope="session", autouse=True)

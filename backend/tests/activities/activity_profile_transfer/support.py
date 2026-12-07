@@ -143,6 +143,7 @@ def import_activities(
     max_activities: int = 10_000,
     batch_size: int = 125,
     max_json_bytes: int = 128 * 1024 * 1024,
+    max_uncompressed_bytes: int = 1024 * 1024 * 1024,
     run_after_commit: bool = True,
     check_memory: Callable[[str], None] = _no_check,
     check_timeout: Callable[[], None] = _no_check,
@@ -158,6 +159,7 @@ def import_activities(
         max_activities: The most activities the archive may list.
         batch_size: How many activities the section holds at a time.
         max_json_bytes: The most one JSON entry may decompress to.
+        max_uncompressed_bytes: The most the whole archive may decompress to, over every read.
         run_after_commit: Whether to run the deferred file and media work.
         check_memory: The context's memory check.
         check_timeout: The context's time check.
@@ -172,7 +174,7 @@ def import_activities(
     archive = profile_utils.ZipArchiveReader(
         zipfile.ZipFile(io.BytesIO(buffer.getvalue())),
         max_json_bytes=max_json_bytes,
-        max_uncompressed_bytes=1024 * 1024 * 1024,
+        max_uncompressed_bytes=max_uncompressed_bytes,
         max_memory_mb=1024,
         enable_memory_monitoring=False,
     )

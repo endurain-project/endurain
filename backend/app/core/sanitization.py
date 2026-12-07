@@ -71,8 +71,8 @@ def sanitize_markdown(content: str | None) -> str | None:
         content: The raw markdown/HTML content to sanitize.
 
     Returns:
-        Sanitized content safe for storage and display,
-        or None if input is None.
+        Sanitized content safe for storage and display, at most
+        :data:`MAX_MARKDOWN_LENGTH` characters, or None if input is None.
     """
     if content is None:
         return None
@@ -80,9 +80,39 @@ def sanitize_markdown(content: str | None) -> str | None:
     if not isinstance(content, str):
         return None
 
-    # Strip content that exceeds max length
-    content = content[:MAX_MARKDOWN_LENGTH]
+    # Cleaning drops markup but escapes text (``&`` becomes ``&amp;``), so the
+    # cleaned length is not the input length. Double a prefix from the limit
+    # until its cleaned form no longer fits, then binary search below it: only
+    # prefixes up to about twice the kept length are cleaned, however long the
+    # input. The cleaned length does not strictly grow with the prefix (a cut
+    # inside a tag drops it, unclosed tags gain closing tags), so the result
+    # always fits but can be a little shorter than the longest prefix that does.
+    fits, too_long = 0, MAX_MARKDOWN_LENGTH
+    while too_long < len(content) and len(clean_markdown(content[:too_long])) <= MAX_MARKDOWN_LENGTH:
+        fits, too_long = too_long, too_long * 2
+    if too_long >= len(content):
+        cleaned = clean_markdown(content)
+        if len(cleaned) <= MAX_MARKDOWN_LENGTH:
+            return cleaned
+        too_long = len(content)
+    while too_long - fits > 1:
+        middle = (fits + too_long) // 2
+        if len(clean_markdown(content[:middle])) <= MAX_MARKDOWN_LENGTH:
+            fits = middle
+        else:
+            too_long = middle
+    return clean_markdown(content[:fits])
 
+
+def clean_markdown(content: str) -> str:
+    """Return markdown content with only the allowed tags, attributes and URL schemes.
+
+    Args:
+        content: The raw markdown/HTML content.
+
+    Returns:
+        The cleaned content.
+    """
     return nh3.clean(
         content,
         tags=ALLOWED_TAGS,

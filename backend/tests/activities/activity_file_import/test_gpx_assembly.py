@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from geopy.distance import geodesic
 
+import core.sanitization as core_sanitization
 from tests.activities.activity_file_import import assembled
 
 #: Longitude added to every equator point a test builds, so none sits at (0, 0), which cleaning drops as null island.
@@ -340,6 +341,29 @@ class TestTrackMetadata:
         assert result.activity.name == "First"
         assert result.activity.description == "One"
         assert result.activity.activity_type == "run"
+
+    def test_a_description_over_the_length_limit_is_cleaned_before_it_is_cut(self, tmp_path):
+        """A generated stats table (Locus Map's) is mostly markup: cleaned, all of its text fits."""
+        row = '<tr><td align="left" valign="center"><small><b>Distance</b></small></td><td>5,2 km</td></tr>'
+        description = f"<!-- desc_gen:start --><table>{row * 40}</table><!-- desc_gen:end -->"
+        assert len(description) > core_sanitization.MAX_MARKDOWN_LENGTH
+        points = _points([(0.0, "00:00:00", ""), (0.001, "00:00:10", "")])
+
+        result = _gpx(tmp_path, f"<trk><desc><![CDATA[{description}]]></desc><trkseg>{points}</trkseg></trk>")
+
+        stored = result.activity.description
+        assert stored is not None
+        assert len(stored) <= core_sanitization.MAX_MARKDOWN_LENGTH
+        assert stored.count("Distance") == 40
+        assert "desc_gen" not in stored
+
+    def test_a_description_of_only_markup_the_cleaning_drops_is_no_description(self, tmp_path):
+        points = _points([(0.0, "00:00:00", ""), (0.001, "00:00:10", "")])
+        desc = "<![CDATA[<!-- desc_gen:start --><!-- desc_gen:end -->]]>"
+
+        result = _gpx(tmp_path, f"<trk><desc>{desc}</desc><trkseg>{points}</trkseg></trk>")
+
+        assert result.activity.description is None
 
     def test_road_biking_type_resolves_to_ride(self, tmp_path):
         rows = [(0.0, "00:00:00", ""), (0.001, "00:00:10", "")]

@@ -50,6 +50,10 @@ Three vocabularies name activities, and they do not all mean the same thing:
 
 So `run`, `bike`, `swim` and `walk` mean a group of types in the stats and in the goals, while the activity type `run` is only plain running.
 
+## Activity text
+
+An activity's `description` and `private_notes` are stored sanitized: HTML outside a small set of formatting tags is removed and text is escaped, so `&` is stored as `&amp;`. Each holds at most 2500 characters after sanitizing. A `PATCH /activities/{activity_id}` whose `description` or `private_notes` is longer than that once sanitized is refused with `422`, even when the text sent is within 2500 characters.
+
 ## Multisport activities
 
 A multisport activity, such as a triathlon, is stored as one activity of type `multisport` and its legs: ordinary activities (swim, transition, bike, transition, run) whose `parent_activity_id` is the id of the multisport activity. Every other activity has `parent_activity_id` `null`, and a leg of a leg does not exist. `parent_activity_id` is read-only: no request carries it. The multisport activity holds the sums of its legs and has no streams, laps, sets, workout steps or gear of its own.

@@ -193,6 +193,14 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "inline_skating": (45,),
 }
 
+#: ``ACTIVITY_TYPES_BY_SPORT`` reversed: the sport of each activity type that has one,
+#: so a lookup is a dict access rather than a scan of every sport's ids.
+SPORT_BY_ACTIVITY_TYPE: dict[int, str] = {
+    activity_type: sport
+    for sport, activity_types in ACTIVITY_TYPES_BY_SPORT.items()
+    for activity_type in activity_types
+}
+
 
 def sports_compatible(activity_type_a: int, activity_type_b: int) -> bool:
     """Return whether two activity types can be recordings of one effort.
@@ -394,6 +402,7 @@ ACTIVITY_NAME_TO_ID.update(
         "trailrun": 2,
         "trail": 2,
         "virtualrun": 3,
+        "virtual_run": 3,
         "cycling": 4,
         "biking": 4,
         "road": 4,

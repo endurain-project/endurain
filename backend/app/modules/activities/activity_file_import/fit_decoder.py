@@ -397,6 +397,32 @@ def convert_coordinates_to_degrees(
     return lat, lon
 
 
+def _sub_sport_refines(sport: FitEnum, sub_sport: str) -> bool:
+    """Tell whether a FIT sub sport names a more precise type of the same sport.
+
+    Several sub sports are shared by unrelated sports: ``trail`` is written for trail runs and for hikes, ``road`` for
+    road runs and road rides, ``mountain`` for MTB rides and mountain hikes. Taken alone they name a type of one sport
+    only, so a known sub sport replaces the sport when both types belong to the same ``SPORT_BY_ACTIVITY_TYPE`` sport,
+    when the sport has no Endurain type (``training`` + ``yoga``), or when the sport's type belongs to no sport
+    (``tennis`` + ``pickleball``).
+
+    Args:
+        sport: The frame's FIT sport, a profile name or a raw number.
+        sub_sport: The frame's FIT sub sport profile name.
+
+    Returns:
+        ``True`` when the sub sport's activity type should replace the sport's.
+    """
+    sub_sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sub_sport.lower())
+    if sub_sport_id is None:
+        return False
+    sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sport.lower()) if isinstance(sport, str) else None
+    if sport_id is None:
+        return True
+    sport_group = activity_constants.SPORT_BY_ACTIVITY_TYPE.get(sport_id)
+    return sport_group is None or sport_group == activity_constants.SPORT_BY_ACTIVITY_TYPE.get(sub_sport_id)
+
+
 def resolve_sport(frame: fitdecode.FitDataMessage) -> FitEnum:
     """Resolve the activity type name of a FIT session or lap frame from its sport and sub sport.
 
@@ -412,13 +438,15 @@ def resolve_sport(frame: fitdecode.FitDataMessage) -> FitEnum:
     if sub_sport and sub_sport != "generic":
         if activity_type == "cycling" and sub_sport == "virtual_activity":
             activity_type = "virtual_ride"
+        elif activity_type == "running" and sub_sport == "virtual_activity":
+            activity_type = "virtual_run"
         elif activity_type == "cycling" and sub_sport == "commuting":
             activity_type = "commuting_ride"
         elif activity_type == "cycling" and sub_sport == "mixed_surface":
             activity_type = "mixed_surface_ride"
         elif activity_type == "generic" and sub_sport == "breathing":
             activity_type = "hiit"
-        elif isinstance(sub_sport, str) and sub_sport.lower() in activity_constants.ACTIVITY_NAME_TO_ID:
+        elif isinstance(sub_sport, str) and _sub_sport_refines(activity_type, sub_sport):
             activity_type = sub_sport
     return activity_type
 

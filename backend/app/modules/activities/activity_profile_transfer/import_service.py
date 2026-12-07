@@ -1,13 +1,14 @@
 """Activity restore for the profile data import.
 
-Stages the archived activities and their components in batches, so memory stays bounded however many
-activities the archive lists. The retained source files and the media are written after the import has
-committed, because they attach to the restored activity ids.
+Stages the archived activities with their sources, then their other components one archive entry at a time, so a
+single entry of component records is held however many activities the archive lists. The retained source files and
+the media are written after the import has committed, because they attach to the restored activity ids.
 """
 
 import hashlib
 import os
 import uuid
+from collections import defaultdict
 from typing import Any
 
 import core.database as core_database
@@ -23,6 +24,7 @@ import modules.activities.activity_file_storage.integration_service as activity_
 import modules.activities.activity_media.integration_service as activity_media_integration
 import modules.activities.activity_profile_transfer.constants as constants
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.activities.contributors as activities_contributors
 import modules.gears.gear.constants as gear_constants
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users_profile.contracts as users_profile_contracts
@@ -42,13 +44,16 @@ def restore_profile(ctx: users_profile_contracts.ProfileImportContext) -> users_
 
     Raises:
         ActivityLimitError: If the archive lists too many activities.
+        FileSizeError: If an entry or the archive exceeds the allowed size.
         ImportTimeoutError: If the import runs out of time.
         MemoryAllocationError: If the memory limit is exceeded.
     """
     _report_zero_counts(ctx.counts)
 
     ctx.check_timeout()
-    activities_id_mapping = _restore_activities(ctx, ctx.ids.get(gear_constants.PROFILE_ARCHIVE_KEY, {}))
+    restored = _restore_activities(ctx, ctx.ids.get(gear_constants.PROFILE_ARCHIVE_KEY, {}))
+    _restore_activity_components(ctx, restored)
+    activities_id_mapping = {archived_id: activity.id for archived_id, activity in restored.items()}
 
     folders = (constants.ACTIVITY_FILES_FOLDER, constants.ACTIVITY_MEDIA_FOLDER)
     if not any(name.startswith(folders) for name in ctx.archive.names):
@@ -78,33 +83,10 @@ def _report_zero_counts(counts: dict[str, int]) -> None:
         counts[contributor.count_key] = 0
 
 
-def _restore_activity_components(
-    ctx: users_profile_contracts.ProfileImportContext,
-    component_data: dict[str, list[dict[str, Any]]],
-    original_activity_id: uuid.UUID,
-    new_activity: activity_schema.ActivityRead,
-) -> None:
-    """Restore the contributed components for a single restored activity.
-
-    Args:
-        ctx: The import context.
-        component_data: Records keyed by profile contributor key.
-        original_activity_id: Archived ID of the activity.
-        new_activity: New activity object.
-    """
-    for contributor in activities_contributor_registry.profile_activity_contributors():
-        ctx.counts[contributor.count_key] += contributor.restore(
-            component_data.get(contributor.key, []),
-            original_activity_id,
-            new_activity,
-            ctx.db,
-        )
-
-
 def _restore_activities(
     ctx: users_profile_contracts.ProfileImportContext, gears_id_mapping: dict[uuid.UUID, uuid.UUID]
-) -> dict[uuid.UUID, uuid.UUID]:
-    """Restore the archived activities in batches to manage memory.
+) -> dict[uuid.UUID, activity_schema.ActivityRead]:
+    """Restore the archived activities and their sources, without their other components.
 
     The activities that name no parent are restored first, so each leg finds its parent. A row is restored as a leg only
     when its archived parent was restored in this import as a top-level multisport activity; any other row, one whose
@@ -121,13 +103,13 @@ def _restore_activities(
         gears_id_mapping: Mapping of old to new gear IDs.
 
     Returns:
-        Dictionary mapping old activity IDs to new IDs.
+        The restored activities, keyed by their archived IDs.
 
     Raises:
         ActivityLimitError: If too many activities.
         ImportTimeoutError: If operation times out.
     """
-    activities_id_mapping: dict[uuid.UUID, uuid.UUID] = {}
+    restored: dict[uuid.UUID, activity_schema.ActivityRead] = {}
     #: The archived ids of the activities the account already has, which are not restored.
     skipped: set[uuid.UUID] = set()
     #: The restored top-level multisport activities by archived id, the only rows a leg may be restored under.
@@ -138,62 +120,19 @@ def _restore_activities(
     activities_data = ctx.archive.load_json(constants.ACTIVITIES_PATH)
     if not activities_data:
         logger.debug("No activities data to import")
-        return activities_id_mapping
+        return restored
 
     ctx.check_activity_count(len(activities_data))
     activities_data.sort(key=lambda row: row.get(constants.ACTIVITY_PARENT_FIELD) is not None)
 
-    contributors = activities_contributor_registry.profile_activity_contributors()
-    component_files: dict[str, list[str]] = {}
-    component_records: dict[str, list[dict[str, Any]]] = {}
-    for contributor in contributors:
-        if contributor.split:
-            component_files[contributor.key] = _get_split_files_list(
-                ctx.archive.names,
-                contributor.archive_path.removesuffix(".json"),
-            )
-        else:
-            component_records[contributor.key] = ctx.archive.load_json(
-                contributor.archive_path,
-                check_memory=False,
-            )
-
-    logger.debug(
-        "Importing activities with batched component loading", extra=core_logger.context(count=len(activities_data))
-    )
+    sources_contributor = _sources_contributor()
+    sources = _load_archived_sources(ctx, sources_contributor, activities_data)
 
     batch_size = ctx.batch_size
     for batch_start in range(0, len(activities_data), batch_size):
         ctx.check_timeout()
 
-        batch_end = min(batch_start + batch_size, len(activities_data))
-        activities_batch = activities_data[batch_start:batch_end]
-
-        logger.debug(
-            "Processing an activities batch",
-            extra=core_logger.context(
-                batch_number=batch_start // batch_size + 1, batch_start=batch_start, batch_end=batch_end
-            ),
-        )
-
-        batch_components: dict[str, list[dict[str, Any]]] = {}
-        for contributor in contributors:
-            if contributor.split:
-                batch_components[contributor.key] = _load_components_for_batch(
-                    ctx,
-                    component_files[contributor.key],
-                    activities_batch,
-                    contributor.key,
-                )
-            else:
-                batch_components[contributor.key] = _filter_components_for_batch(
-                    component_records.get(contributor.key, []),
-                    activities_batch,
-                )
-
-        _derive_provider_sources(batch_components, activities_batch)
-
-        for activity_data in activities_batch:
+        for activity_data in activities_data[batch_start : batch_start + batch_size]:
             archived_gear_id = users_profile_contracts.archived_id(activity_data.get("gear_id"))
             activity_data["gear_id"] = gears_id_mapping.get(archived_gear_id) if archived_gear_id else None
 
@@ -204,6 +143,7 @@ def _restore_activities(
                 for key, value in users_profile_contracts.without_row_identity(activity_data).items()
                 if key not in constants.ACTIVITY_READ_FIELDS and key != constants.ACTIVITY_PARENT_FIELD
             }
+            source_records = sources.get(original_activity_id, []) if original_activity_id is not None else []
 
             activity = activity_contracts.ActivityCore(**fields, user_id=ctx.user_id)
             parent = parents.get(archived_parent_id) if archived_parent_id else None
@@ -213,9 +153,9 @@ def _restore_activities(
                 held = activity_integration.restore_match(
                     ctx.user_id,
                     activity,
-                    _archived_sources(batch_components, original_activity_id),
+                    _archived_sources(source_records),
                     ctx.db,
-                    exclude={*activities_id_mapping.values(), *adopted},
+                    exclude={*(restored_activity.id for restored_activity in restored.values()), *adopted},
                 )
             if held is not None and parent is not None:
                 # The leg is not restored: the activity the account has on its own becomes the leg.
@@ -231,34 +171,65 @@ def _restore_activities(
             new_activity = activity_integration.restore_activity(activity, ctx.db, parent=parent)
 
             if original_activity_id is not None and new_activity.id is not None:
-                activities_id_mapping[original_activity_id] = new_activity.id
+                restored[original_activity_id] = new_activity
                 if (
                     new_activity.parent_activity_id is None
                     and new_activity.activity_type is activity_constants.ActivityType.MULTISPORT
                 ):
                     parents[original_activity_id] = new_activity
-                _restore_activity_components(ctx, batch_components, original_activity_id, new_activity)
+                ctx.counts[sources_contributor.count_key] += sources_contributor.restore(
+                    source_records, original_activity_id, new_activity, ctx.db
+                )
 
             ctx.counts["activities"] += 1
 
-        del batch_components
         ctx.check_memory(f"activities batch {batch_start // batch_size + 1}")
 
     for parent_id, leg_ids in adoptions.items():
         activity_integration.regroup_restored_legs(parent_id, leg_ids, ctx.db)
 
     logger.debug("Imported activities", extra=core_logger.context(count=ctx.counts["activities"]))
-    return activities_id_mapping
+    return restored
 
 
-def _archived_sources(
-    batch_components: dict[str, list[dict[str, Any]]], original_activity_id: uuid.UUID | None
-) -> list[activity_contracts.NewSource]:
+def _sources_contributor() -> activities_contributors.ProfileActivityContributor:
+    """Return the activity-sources profile contribution, which the activities themselves need to be restored.
+
+    Returns:
+        The contributor.
+    """
+    return next(
+        contributor
+        for contributor in activities_contributor_registry.profile_activity_contributors()
+        if contributor.key == constants.SOURCES_COMPONENT_KEY
+    )
+
+
+def _load_archived_sources(
+    ctx: users_profile_contracts.ProfileImportContext,
+    contributor: activities_contributors.ProfileActivityContributor,
+    activities_data: list[dict[str, Any]],
+) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    """Read the archived source records once, with the provider sources an older archive leaves out.
+
+    Args:
+        ctx: The import context.
+        contributor: The activity-sources profile contribution.
+        activities_data: The archived activities.
+
+    Returns:
+        The source records of each archived activity.
+    """
+    records = ctx.archive.load_json(contributor.archive_path, check_memory=False)
+    _derive_provider_sources(records, activities_data)
+    return _group_by_activity(records)
+
+
+def _archived_sources(records: list[dict[str, Any]]) -> list[activity_contracts.NewSource]:
     """Read the identities an archive lists for one activity.
 
     Args:
-        batch_components: Records of the batch keyed by profile contributor key, with the sources of its activities.
-        original_activity_id: The activity's archived id.
+        records: The activity's archived source records.
 
     Returns:
         Its sources.
@@ -267,18 +238,11 @@ def _archived_sources(
         activity_contracts.NewSource(
             record.kind, record.external_id, record.file_sha256, record.session_start, record.precedence
         )
-        for record in (
-            activity_contracts.SourceArchiveRecord.model_validate(raw)
-            for raw in batch_components.get(constants.SOURCES_COMPONENT_KEY, [])
-            if original_activity_id is not None
-            and users_profile_contracts.archived_id(raw.get("activity_id")) == original_activity_id
-        )
+        for record in (activity_contracts.SourceArchiveRecord.model_validate(raw) for raw in records)
     ]
 
 
-def _derive_provider_sources(
-    batch_components: dict[str, list[dict[str, Any]]], activities_batch: list[dict[str, Any]]
-) -> None:
+def _derive_provider_sources(sources: list[dict[str, Any]], activities_data: list[dict[str, Any]]) -> None:
     """Add the provider sources an archive written before sources existed leaves out.
 
     An activity that has no archived source and carries a Strava or Garmin Connect id takes a source from that id, as it
@@ -287,12 +251,11 @@ def _derive_provider_sources(
     channel.
 
     Args:
-        batch_components: Records keyed by profile contributor key; the derived sources are added to ``sources``.
-        activities_batch: The archived activities of the batch.
+        sources: The archived source records; the derived sources are added to them.
+        activities_data: The archived activities.
     """
-    sources = batch_components.setdefault(constants.SOURCES_COMPONENT_KEY, [])
     archived = {users_profile_contracts.archived_id(record.get("activity_id")) for record in sources}
-    for activity_data in activities_batch:
+    for activity_data in activities_data:
         original_activity_id = users_profile_contracts.archived_id(activity_data.get("id"))
         if original_activity_id is None or original_activity_id in archived:
             continue
@@ -341,29 +304,83 @@ def _strava_export_activity_id(activity_data: dict[str, Any]) -> str | None:
     return str(int(text)) if text.isascii() and text.isdigit() else None
 
 
-def _filter_components_for_batch(
-    records: list[dict[str, Any]],
-    activities_batch: list[dict[str, Any]],
-) -> list[dict[str, Any]]:
-    """Filter in-memory component records to the current activity batch.
+def _restore_activity_components(
+    ctx: users_profile_contracts.ProfileImportContext, restored: dict[uuid.UUID, activity_schema.ActivityRead]
+) -> None:
+    """Restore the contributed components of the restored activities, other than the sources restored with them.
+
+    Each archive entry is read once and held alone: reading it again would count it again against the archive-wide
+    size limit.
 
     Args:
-        records: Every archived record of the component.
-        activities_batch: Activities in the current batch.
+        ctx: The import context.
+        restored: The restored activities, keyed by their archived IDs.
+
+    Raises:
+        FileSizeError: If an entry or the archive exceeds the allowed size.
+        ImportTimeoutError: If operation times out.
+        MemoryAllocationError: If the memory limit is exceeded.
+    """
+    if not restored:
+        return
+
+    for contributor in activities_contributor_registry.profile_activity_contributors():
+        if contributor.key == constants.SOURCES_COMPONENT_KEY:
+            continue
+        if contributor.split:
+            entries = _get_split_files_list(ctx.archive.names, contributor.archive_path.removesuffix(".json"))
+        else:
+            entries = [contributor.archive_path]
+
+        for position, entry in enumerate(entries, start=1):
+            ctx.check_timeout()
+            _restore_component_entry(ctx, contributor, entry, restored)
+            ctx.check_memory(f"{contributor.key} part {position}")
+
+
+def _restore_component_entry(
+    ctx: users_profile_contracts.ProfileImportContext,
+    contributor: activities_contributors.ProfileActivityContributor,
+    entry: str,
+    restored: dict[uuid.UUID, activity_schema.ActivityRead],
+) -> None:
+    """Restore the records one archive entry holds for the restored activities.
+
+    The records are released when this returns, before the next entry is read.
+
+    Args:
+        ctx: The import context.
+        contributor: The component the entry belongs to.
+        entry: Entry path inside the archive.
+        restored: The restored activities, keyed by their archived IDs.
+
+    Raises:
+        FileSizeError: If the entry or the archive exceeds the allowed size.
+    """
+    records = (
+        ctx.archive.load_json_part(entry) if contributor.split else ctx.archive.load_json(entry, check_memory=False)
+    )
+    for archived_id, activity_records in _group_by_activity(records).items():
+        if new_activity := restored.get(archived_id):
+            ctx.counts[contributor.count_key] += contributor.restore(
+                activity_records, archived_id, new_activity, ctx.db
+            )
+
+
+def _group_by_activity(records: list[dict[str, Any]]) -> dict[uuid.UUID, list[dict[str, Any]]]:
+    """Group component records by the archived activity they belong to.
+
+    Args:
+        records: The records of one archive entry.
 
     Returns:
-        The records that belong to the batch's activities.
+        The records of each activity, in the order the entry lists them; a record naming no activity is left out.
     """
-    activity_ids = {
-        archived
-        for activity in activities_batch
-        if (archived := users_profile_contracts.archived_id(activity.get("id")))
-    }
-    return [
-        record
-        for record in records
-        if isinstance(record, dict) and users_profile_contracts.archived_id(record.get("activity_id")) in activity_ids
-    ]
+    grouped: defaultdict[uuid.UUID, list[dict[str, Any]]] = defaultdict(list)
+    for record in records:
+        if archived_id := users_profile_contracts.archived_id(record.get("activity_id")):
+            grouped[archived_id].append(record)
+    return grouped
 
 
 def _get_split_files_list(file_list: frozenset[str], base_filename: str) -> list[str]:
@@ -384,58 +401,6 @@ def _get_split_files_list(file_list: frozenset[str], base_filename: str) -> list
     if single_file in file_list:
         return [single_file]
     return []
-
-
-def _load_components_for_batch(
-    ctx: users_profile_contracts.ProfileImportContext,
-    component_files: list[str],
-    activities_batch: list[dict[str, Any]],
-    component_name: str,
-) -> list[dict[str, Any]]:
-    """Load components only for activities in current batch.
-
-    Args:
-        ctx: The import context.
-        component_files: List of component file paths.
-        activities_batch: Activities in current batch.
-        component_name: Name of component type.
-
-    Returns:
-        List of component data for batch activities.
-    """
-    if not component_files:
-        return []
-
-    batch_activity_ids = {
-        archived
-        for activity in activities_batch
-        if (archived := users_profile_contracts.archived_id(activity.get("id")))
-    }
-
-    all_components = []
-
-    for filename in component_files:
-        components = ctx.archive.load_json_part(filename)
-        # Only keep components for activities in this batch
-        filtered = [
-            component
-            for component in components
-            if users_profile_contracts.archived_id(component.get("activity_id")) in batch_activity_ids
-        ]
-        all_components.extend(filtered)
-
-        if filtered:
-            logger.debug(
-                "Loaded components for the batch",
-                extra=core_logger.context(
-                    count=len(filtered),
-                    total_count=len(components),
-                    component_name=component_name,
-                    filename=filename,
-                ),
-            )
-
-    return all_components
 
 
 def _restore_activity_files(

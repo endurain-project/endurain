@@ -80,6 +80,7 @@ test = [
     "redis>=8.1.0",
     "pytest-xdist>=3.8.0",
     "testcontainers[postgres]>=4.15.0",
+    "filelock>=4.2.9",
 ]
 dev = [
     "hatch>=1.18.2",
