@@ -14782,7 +14782,8 @@ export interface operations {
     list_own_activities: {
         parameters: {
             query?: {
-                type?: components["schemas"]["ActivityType"] | null;
+                /** @description Keep only activities of this type; repeat to keep any of several types */
+                type?: components["schemas"]["ActivityType"][] | null;
                 /** @description Keep only activities whose name contains this text */
                 name_contains?: string | null;
                 sort_by?: components["schemas"]["ActivitySortField"] | null;
@@ -36176,7 +36177,8 @@ export interface operations {
     list_user_activities: {
         parameters: {
             query?: {
-                type?: components["schemas"]["ActivityType"] | null;
+                /** @description Keep only activities of this type; repeat to keep any of several types */
+                type?: components["schemas"]["ActivityType"][] | null;
                 /** @description Keep only activities whose name contains this text */
                 name_contains?: string | null;
                 sort_by?: components["schemas"]["ActivitySortField"] | null;

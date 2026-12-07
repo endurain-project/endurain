@@ -116,6 +116,15 @@ const RACQUET_TYPES = new Set<ActivityType>([
 ])
 const ROWING_TYPES = new Set<ActivityType>(['rowing', 'kayaking'])
 const SNOW_SKIING_TYPES = new Set<ActivityType>(['alpine_ski', 'nordic_ski', 'snow_shoeing'])
+const FITNESS_TYPES = new Set<ActivityType>([
+  'workout',
+  'yoga',
+  'strength_training',
+  'crossfit',
+  'cardio_training',
+  'hiit',
+  'jump_rope',
+])
 
 const MULTISPORT_TYPE: ActivityType = 'multisport'
 const SNOWBOARD_TYPE: ActivityType = 'snowboard'
@@ -151,6 +160,11 @@ export function activityTypeIsWalking(type: ActivityType): boolean {
 /** @returns Whether the type is a racquet sport. */
 export function activityTypeIsRacquet(type: ActivityType): boolean {
   return RACQUET_TYPES.has(type)
+}
+
+/** @returns Whether the type is a gym or fitness session (workout, strength, yoga, HIIT, ...). */
+export function activityTypeIsFitness(type: ActivityType): boolean {
+  return FITNESS_TYPES.has(type)
 }
 
 /** @returns Whether the type is a multisport activity, the parent of its legs. */

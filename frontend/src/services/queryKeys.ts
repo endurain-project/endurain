@@ -169,11 +169,6 @@ export const queryKeys = {
     list: (filters: Record<string, unknown> = {}) => ['activities', 'list', filters] as const,
     details: () => ['activities', 'detail'] as const,
     /**
-     * @param name - The activity-name search term.
-     * @returns A query key for a name "contains" search.
-     */
-    search: (name: string) => ['activities', 'search', name] as const,
-    /**
      * @param id - Activity identifier.
      * @returns A detail query key for a single activity.
      */

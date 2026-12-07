@@ -304,7 +304,7 @@ const activityRange = computed<{ startDate: string | null; endDate: string | nul
 })
 
 const activityFilters = computed<ActivityListFilters>(() => ({
-  type: selectedType.value,
+  types: selectedType.value ? [selectedType.value] : [],
   startDate: activityRange.value.startDate,
   endDate: activityRange.value.endDate,
   nameSearch: null,

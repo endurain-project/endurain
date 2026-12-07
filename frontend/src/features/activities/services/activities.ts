@@ -362,28 +362,6 @@ export function exportActivityFile(
   })
 }
 
-/**
- * Searches the viewer's own activities whose name contains the given term.
- *
- * @param name - The search term.
- * @param signal - Optional abort signal for cancellation.
- * @returns The matching activities, mapped to the clean model.
- * @throws {HttpError} When the request fails.
- */
-export async function searchActivitiesByName(
-  name: string,
-  signal?: AbortSignal,
-): Promise<ActivitySummary[]> {
-  const params = new URLSearchParams({ name_contains: name })
-  const page_ = await apiFetch<Schemas['Page_ActivitySummaryRead_']>(
-    `/activities?${params.toString()}`,
-    {
-      signal,
-    },
-  )
-  return (page_.items ?? []).map(mapActivitySummary)
-}
-
 /** A timeframe accepted by the activity stats endpoints. */
 export type ActivityStatsTimeframe = Schemas['StatsPeriod']
 
@@ -486,8 +464,8 @@ export type ActivitySortOrder = 'asc' | 'desc'
 
 /** Server-side filters for the user activities list. */
 export interface ActivityListFilters {
-  /** Activity type, or `null` for all types. */
-  type: ActivityType | null
+  /** Activity types an activity may be of; empty for all types. */
+  types: ActivityType[]
   /** Inclusive start date (`YYYY-MM-DD`), or `null`. */
   startDate: string | null
   /** Inclusive end date (`YYYY-MM-DD`), or `null`. */
@@ -520,8 +498,8 @@ export interface ActivityListParams {
  * @param filters - The active filters.
  */
 function appendActivityFilters(params: URLSearchParams, filters: ActivityListFilters): void {
-  if (filters.type !== null) {
-    params.set('type', filters.type)
+  for (const type of filters.types) {
+    params.append('type', type)
   }
   if (filters.startDate) {
     params.set('start_date', filters.startDate)

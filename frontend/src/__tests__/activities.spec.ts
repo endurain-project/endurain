@@ -24,7 +24,6 @@ import {
   mapActivityLap,
   mapActivityStreams,
   refetchActivityFileFromGarmin,
-  searchActivitiesByName,
   setActivityGear,
   updateUserActivitiesVisibility,
 } from '@/features/activities/services/activities'
@@ -352,36 +351,6 @@ describe('fetchActivityDetail', () => {
     await expect(fetchActivityDetail(ACTIVITY_ID, { authenticated: true })).rejects.toBeInstanceOf(
       HttpError,
     )
-  })
-})
-
-describe('searchActivitiesByName', () => {
-  it('encodes the name search term and maps the results', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({
-      items: [activityDto],
-      total: 1,
-      page: 1,
-      num_records: 25,
-      next: null,
-    })
-    const result = await searchActivitiesByName('morning run')
-    expect(apiFetch).toHaveBeenCalledWith(
-      '/activities?name_contains=morning+run',
-      expect.objectContaining({ signal: undefined }),
-    )
-    expect(result).toHaveLength(1)
-    expect(result[0]?.id).toBe(ACTIVITY_ID)
-  })
-
-  it('treats an empty page as no matches', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({
-      items: [],
-      total: 0,
-      page: 1,
-      num_records: 25,
-      next: null,
-    })
-    await expect(searchActivitiesByName('x')).resolves.toEqual([])
   })
 })
 
@@ -758,7 +727,12 @@ describe('fetchUserActivitiesPage', () => {
       userId: userUuid(7),
       page: 2,
       numRecords: 25,
-      filters: { type: 'run', startDate: '2024-01-01', endDate: '2024-12-31', nameSearch: ' run ' },
+      filters: {
+        types: ['run', 'trail_run'],
+        startDate: '2024-01-01',
+        endDate: '2024-12-31',
+        nameSearch: ' run ',
+      },
       sortBy: 'distance',
       sortOrder: 'asc',
     })
@@ -767,7 +741,7 @@ describe('fetchUserActivitiesPage', () => {
     // cannot drift between a list call and a separate count call.
     expect(apiFetch).toHaveBeenCalledTimes(1)
     expect(apiFetch).toHaveBeenCalledWith(
-      '/activities?type=run&start_date=2024-01-01&end_date=2024-12-31&name_contains=run&sort_by=distance&sort_order=asc&page_number=2&num_records=25',
+      '/activities?type=run&type=trail_run&start_date=2024-01-01&end_date=2024-12-31&name_contains=run&sort_by=distance&sort_order=asc&page_number=2&num_records=25',
       expect.objectContaining({ signal: undefined }),
     )
     expect(result.total).toBe(42)
@@ -788,7 +762,7 @@ describe('fetchUserActivitiesPage', () => {
       userId: userUuid(3),
       page: 1,
       numRecords: 10,
-      filters: { type: null, startDate: null, endDate: null, nameSearch: null },
+      filters: { types: [], startDate: null, endDate: null, nameSearch: null },
       sortBy: 'start_time',
       sortOrder: 'desc',
     })
@@ -801,7 +775,7 @@ describe('fetchUserActivitiesPage', () => {
     expect(result).toEqual({ records: [], total: 0 })
   })
 
-  it('treats the "all types" sentinel (0) as no type filter', async () => {
+  it('treats no types as no type filter', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
       items: [],
       total: 0,
@@ -814,7 +788,7 @@ describe('fetchUserActivitiesPage', () => {
       userId: userUuid(1),
       page: 1,
       numRecords: 25,
-      filters: { type: null, startDate: null, endDate: null, nameSearch: null },
+      filters: { types: [], startDate: null, endDate: null, nameSearch: null },
       sortBy: 'name',
       sortOrder: 'asc',
     })
