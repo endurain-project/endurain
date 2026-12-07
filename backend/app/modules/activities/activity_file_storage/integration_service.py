@@ -195,6 +195,35 @@ def read_file(
     return activity_file_storage_service.read_file(activity_id, ref, storage)
 
 
+def has_blob(ref: activity_file_storage_contracts.ActivityFileRef, storage: platform_providers.StorageProvider) -> bool:
+    """Return whether a file row's blob is in storage.
+
+    Args:
+        ref: The file row.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the blob is stored under the row's key.
+    """
+    return activity_file_storage_service.has_blob(ref, storage)
+
+
+def restore_blob(
+    ref: activity_file_storage_contracts.ActivityFileRef, data: bytes, storage: platform_providers.StorageProvider
+) -> bool:
+    """Write a file row's bytes back under its key, for a row whose blob was lost.
+
+    Args:
+        ref: The file row.
+        data: The file's bytes, fetched again from where it came from.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the bytes are the row's and were written, ``False`` when they differ and nothing was written.
+    """
+    return activity_file_storage_service.restore_blob(ref, data, storage)
+
+
 def delete_legacy_activity_file(
     activity_id: uuid.UUID,
     storage: platform_providers.StorageProvider,

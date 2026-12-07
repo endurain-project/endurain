@@ -283,6 +283,11 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(garmin_router.garminconnect_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-gear"),
     pytest.param(
+        garmin_router.garminconnect_refetch_activity_file,
+        core_rate_limit.PROVIDER_SYNC,
+        id="garmin-refetch-activity-file",
+    ),
+    pytest.param(
         garmin_router.garminconnect_retrieve_health_days, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-health"
     ),
     pytest.param(garmin_router.garminconnect_link, core_rate_limit.SENSITIVE, id="garmin-link"),

@@ -5,6 +5,7 @@ A file row moves ``pending`` (row and blob written, no activity yet) to ``attach
 session open: a short transaction decides, the blob call follows, and a second short transaction records it.
 """
 
+import hashlib
 import time
 import uuid
 from collections.abc import Sequence
@@ -473,3 +474,38 @@ def read_file(
         logger.warning("A retained activity file has no blob", extra=core_logger.context(file_id=ref.file_id))
         return None
     return ref.extension, data
+
+
+def has_blob(ref: activity_file_storage_contracts.ActivityFileRef, storage: platform_providers.StorageProvider) -> bool:
+    """Return whether a file row's blob is in storage.
+
+    Args:
+        ref: The file row.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the blob is stored under the row's key.
+    """
+    return storage.exists(_AREA, ref.storage_key)
+
+
+def restore_blob(
+    ref: activity_file_storage_contracts.ActivityFileRef, data: bytes, storage: platform_providers.StorageProvider
+) -> bool:
+    """Write a file row's bytes back under its key, for a row whose blob was lost.
+
+    Opens no session: the row already names the key, and only bytes with the row's SHA-256 are written.
+
+    Args:
+        ref: The file row.
+        data: The file's bytes, fetched again from where it came from.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the bytes are the row's and were written, ``False`` when they differ and nothing was written.
+    """
+    if hashlib.sha256(data).hexdigest() != ref.sha256:
+        return False
+    storage.save(_AREA, ref.storage_key, data)
+    logger.info("Restored the blob of a retained activity file", extra=core_logger.context(file_id=ref.file_id))
+    return True

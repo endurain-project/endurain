@@ -159,3 +159,21 @@ class IngestionJobErrorCode(StrEnum):
     NO_ACTIVITIES_FOUND = "no_activities_found"
     PROCESSING_FAILED = "processing_failed"
     PROVIDER_UNAVAILABLE = "provider_unavailable"
+
+
+class RestoreOutcome(StrEnum):
+    """What restoring an activity's original file, fetched again from where it came from, did.
+
+    Attributes:
+        RESTORED: The file is retained again: its lost blob was written back, or the activity (a group of legs stored
+            on their own before groups regrouped under a new multisport activity) took it and was recomputed from it.
+        PRESENT: The activity still has its file; nothing was written.
+        NO_MATCH: The file cannot be read or holds no session that starts where the activity does; nothing was kept.
+        CHANGED: The activity is gone, is a leg (its file is its multisport activity's), or changed while the file was
+            read; nothing was kept.
+    """
+
+    RESTORED = "restored"
+    PRESENT = "present"
+    NO_MATCH = "no_match"
+    CHANGED = "changed"

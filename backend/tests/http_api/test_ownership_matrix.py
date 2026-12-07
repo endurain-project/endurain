@@ -263,6 +263,7 @@ CASES: list[Case] = [
     # A file carries every stored value, so even an activity B may see is refused.
     Case(f"GET {_ACTIVITY}/file"),
     Case(f"GET {_ACTIVITY}/export", query={"format": "tcx"}),
+    Case(f"POST /garmin{_ACTIVITY}/refetch-file"),
     # Media answers a refusal with the empty page, as it answers an activity that has none.
     Case(f"GET {_ACTIVITY}/media", status=_EMPTY_PAGE_STATUS),
     Case(f"POST {_ACTIVITY}/media", **_UPLOAD),

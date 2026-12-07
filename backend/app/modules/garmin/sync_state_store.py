@@ -1,4 +1,4 @@
-"""Shared state of a queued Garmin Connect gear or health sync.
+"""Shared state of a queued Garmin Connect gear, health or activity file sync.
 
 The state is what ``GET /jobs/{job_id}`` reads back, and its claim keeps a user from
 queueing the same kind twice. See :class:`core.attempt_state.SyncStateStore`.

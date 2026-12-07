@@ -1,9 +1,9 @@
-"""Queue Garmin Connect activity, gear and health syncs so they never run on an API thread.
+"""Queue Garmin Connect activity, gear, health and activity file syncs so they never run on an API thread.
 
 On the durable profile (``JOBS_ENABLED``) the request stages a ``garmin.sync_requested`` event
 and a worker runs it, surviving a restart. Otherwise the same body runs on a small in-process
-pool that is not the request threadpool. Either way a gear or health sync is recorded in the
-shared sync state, which the client polls and which stops a user queueing the same sync twice.
+pool that is not the request threadpool. Either way a gear, health or activity file sync is recorded
+in the shared sync state, which the client polls and which stops a user queueing the same sync twice.
 """
 
 import uuid
@@ -19,8 +19,10 @@ import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.sync_runner as core_sync_runner
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
+import modules.garmin.activity_service as garmin_activity_service
 import modules.garmin.constants as garmin_constants
 import modules.garmin.event_publishers as garmin_event_publishers
 import modules.garmin.events as garmin_events
@@ -30,6 +32,8 @@ import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.schema as garmin_schema
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
+import modules.server_settings.contracts as server_settings_contracts
+import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users.integration_service as users_integration
 import modules.websocket.constants as websocket_constants
 import modules.websocket.integration_service as websocket_integration
@@ -78,13 +82,15 @@ def run_sync(
     """
 
     def work() -> bool:
-        """Run the gear or health sync the payload asks for.
+        """Run the gear, health or activity file sync the payload asks for.
 
         Returns:
             Whether the sync did anything.
         """
         if payload.kind == garmin_constants.SyncKind.GEAR:
             return garmin_gear_service.get_user_gear(payload.user_id, rate_limits)
+        if payload.kind == garmin_constants.SyncKind.ACTIVITY_FILE and payload.activity_id is not None:
+            return garmin_activity_service.refetch_activity_file(payload.user_id, payload.activity_id, rate_limits)
         if payload.start_date is not None and payload.end_date is not None:
             return garmin_health_service.sync_health_for_dates(
                 payload.start_date, payload.end_date, payload.user_id, rate_limits
@@ -111,8 +117,9 @@ def run_sync(
         refusals=(garminconnect.GarminConnectTooManyRequestsError, core_exceptions.TooManyRequestsError),
         on_refused=record_refusal,
     )
-    if synced:
-        # Best effort: the synced rows are already committed, so a lost hint only delays the refresh.
+    if synced and payload.kind != garmin_constants.SyncKind.ACTIVITY_FILE:
+        # Best effort: the synced rows are already committed, so a lost hint only delays the refresh. An activity
+        # file sync has none: the client that asked for it follows its job.
         websocket_integration.push_to_user(
             payload.user_id,
             {
@@ -150,6 +157,7 @@ def _queue(
     *,
     source: str = garmin_constants.SYNC_SOURCE_API,
     wait_seconds: float = 0,
+    activity_id: uuid.UUID | None = None,
 ) -> garmin_schema.GarminSyncStatus:
     """Hand a sync to a worker, or to the in-process pool without durable jobs.
 
@@ -163,6 +171,7 @@ def _queue(
         db: Database session.
         source: Who asked for the sync, as recorded on the event.
         wait_seconds: How long to wait for a pool slot when the pool is full.
+        activity_id: The activity whose original file to fetch again, for an activity file sync.
 
     Returns:
         The sync's initial status.
@@ -178,13 +187,18 @@ def _queue(
         "Garmin Connect",
         durable=core_config.settings.JOBS_ENABLED,
         publish=lambda job: garmin_event_publishers.publish_sync_requested(
-            user_id, job.id, kind, start_date, end_date, db, commit=db.commit, source=source
+            user_id, job.id, kind, start_date, end_date, db, commit=db.commit, source=source, activity_id=activity_id
         ),
         submit=lambda job: _sync_pool.submit_waiting(
             wait_seconds,
             run_sync,
             garmin_events.SyncRequestedPayload(
-                user_id=user_id, job_id=job.id, kind=kind, start_date=start_date, end_date=end_date
+                user_id=user_id,
+                job_id=job.id,
+                kind=kind,
+                start_date=start_date,
+                end_date=end_date,
+                activity_id=activity_id,
             ),
             states,
             rate_limits,
@@ -251,6 +265,50 @@ def request_health_sync(
         users_integration.local_today(user_id, db),
     )
     return _queue(user_id, garmin_constants.SyncKind.HEALTH, start_date, end_date, states, rate_limits, db)
+
+
+def request_activity_file_refetch(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    states: garmin_sync_state_store.GarminSyncStateStore,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+    db: Session,
+) -> garmin_schema.GarminSyncStatus:
+    """Queue fetching the original file of one of the user's Garmin Connect activities again.
+
+    For an activity whose file is missing: one synced before files were kept, legs of a multisport activity synced on
+    their own before groups existed, or a file lost from storage. The job finds out which, so a file that is still
+    there is left as it is.
+
+    Args:
+        user_id: The owner.
+        activity_id: The activity.
+        states: Shared store of the sync's state.
+        rate_limits: The shared Garmin Connect rate-limit state.
+        db: Database session.
+
+    Returns:
+        The sync's initial status.
+
+    Raises:
+        NotFoundError: When the activity does not exist or another user owns it.
+        ConflictError: When the activity is a leg (its file is its multisport activity's), was not synced from Garmin
+            Connect, or the server keeps no original files.
+        JobAlreadyRunningError: When an activity file sync is already pending for the user.
+    """
+    activity = activity_integration.get_activity(activity_id, db)
+    if activity is None or activity.user_id != user_id:
+        raise core_exceptions.NotFoundError("Activity not found")
+    if activity.parent_activity_id is not None:
+        raise core_exceptions.ConflictError("A leg's original file is its multisport activity's")
+    if activity.garminconnect_activity_id is None:
+        raise core_exceptions.ConflictError("The activity was not synced from Garmin Connect")
+    retention = server_settings_integration.get_activity_file_retention(db)
+    if retention.mode == server_settings_contracts.ActivityFileRetention.NONE:
+        raise core_exceptions.ConflictError("The server keeps no original activity files")
+    return _queue(
+        user_id, garmin_constants.SyncKind.ACTIVITY_FILE, None, None, states, rate_limits, db, activity_id=activity_id
+    )
 
 
 def request_activities_sync(

@@ -160,9 +160,9 @@ class FakeGarmin:
         """Answer the gear used on an activity."""
         return self._answer("get_activity_gear", activity_id, self._account.activity_gear.get(activity_id, []))
 
-    def download_activity(self, activity_id: int, dl_fmt: object = None) -> bytes:
-        """Answer the archive of an activity's original file."""
-        return self._answer("download_activity", activity_id, self._account.archives.get(activity_id, b""))
+    def download_activity(self, activity_id: str, dl_fmt: object = None) -> bytes:
+        """Answer the archive of an activity's original file, whose id the client takes as text."""
+        return self._answer("download_activity", int(activity_id), self._account.archives.get(int(activity_id), b""))
 
     def get_device_last_used(self) -> dict[str, Any]:
         """Answer the device the account last used."""

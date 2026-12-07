@@ -6,6 +6,7 @@ the source types they need to describe where a file came from, including the
 :class:`BulkImportSource` base a provider export subclasses.
 """
 
+import os
 import uuid
 from collections.abc import Callable, Collection, Iterable
 from datetime import UTC, date, datetime
@@ -28,6 +29,7 @@ import modules.activities.activity_ingestion.crud as activity_ingestion_crud
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
 import modules.activities.activity_ingestion.provider_entry_service as activity_ingestion_provider_entry_service
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
+import modules.activities.activity_ingestion.reprocess_service as activity_ingestion_reprocess_service
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.activities.activity_ingestion.window_service as activity_ingestion_window_service
@@ -149,6 +151,34 @@ def ingest_activity_file(
     platform = platform_runtime.get_active_platform()
     return activity_ingestion_provider_entry_service.store_activity_file(
         user_id, file_path, platform.storage, platform.isolation, db, source=source
+    )
+
+
+def restore_activity_file(
+    activity_id: uuid.UUID, file_path: str, *, channel: str
+) -> activity_ingestion_constants.RestoreOutcome:
+    """Retain again an activity's original file, fetched again from the provider it came from.
+
+    For an activity whose file is missing: one with no file, legs of a multisport activity synced on their own before
+    groups existed, which are regrouped, or a file whose blob was lost from storage. Opens its own short sessions and
+    none across the parse or a storage call; call it from a worker, never a request.
+
+    Args:
+        activity_id: The activity, not a leg.
+        file_path: The validated file on disk; its extension names its format.
+        channel: How the file arrived, one of the ``SOURCE_CHANNEL_*`` constants.
+
+    Returns:
+        What was done.
+
+    Raises:
+        ServiceUnavailableError: When the parse could not run, which says nothing of the file.
+    """
+    platform = platform_runtime.get_active_platform()
+    with open(file_path, "rb") as file:
+        data = file.read()
+    return activity_ingestion_reprocess_service.restore_file(
+        activity_id, os.path.splitext(file_path)[1].lower(), data, channel, platform.storage, platform.isolation
     )
 
 
