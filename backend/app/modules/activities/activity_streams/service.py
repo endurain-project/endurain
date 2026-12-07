@@ -109,7 +109,7 @@ def _zones_of(
     )
 
 
-def _stored_samples_of(
+def stored_samples_of(
     activity: activity_schema.ActivityRead, db: Session
 ) -> activity_streams_contracts.ParsedSamples | None:
     """Read an activity's samples.
@@ -159,7 +159,7 @@ def _serve(
         The streams: an empty timeline with every channel ``null`` when the activity has no samples.
     """
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
-    samples = _stored_samples_of(activity, db) or activity_streams_contracts.ParsedSamples(offsets_ms=[])
+    samples = stored_samples_of(activity, db) or activity_streams_contracts.ParsedSamples(offsets_ms=[])
     zones = None if "heart_rate" in hidden else _zones_of(samples, activity, db)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 

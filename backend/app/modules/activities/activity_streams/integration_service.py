@@ -14,6 +14,7 @@ import modules.activities.activity_streams.contracts as activity_streams_contrac
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
+import modules.activities.activity_streams.service as activity_streams_service
 import modules.activities.contributors as activities_contributors
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -379,3 +380,19 @@ def get_routes_for_reprocess(activity_ids: list[uuid.UUID], db: Session) -> dict
         }
 
     return _routes(activity_ids, own_routes, db)
+
+
+def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity_streams_contracts.ParsedSamples | None:
+    """Return an activity's samples, unmasked, for a caller that has already decided the requester owns it.
+
+    An activity stored before v0.22 that the reprocess has not converted yet has its old waypoint streams converted,
+    without persisting the result.
+
+    Args:
+        activity: The activity.
+        db: Database session.
+
+    Returns:
+        The samples, or ``None`` when the activity has none.
+    """
+    return activity_streams_service.stored_samples_of(activity, db)

@@ -16,18 +16,19 @@ def get_activity_laps(
     db: Session,
     *,
     page_number: int = 1,
-    num_records: int = 200,
+    num_records: int | None = 200,
 ) -> list[activity_laps_schema.ActivityLapsRead]:
-    """Retrieve one page of an activity's laps, in recorded order.
+    """Retrieve one page of an activity's laps, or all of them, in recorded order.
 
     Performs no access check: whether the caller may read these rows is decided
-    by :mod:`modules.activities.activity_laps.service`.
+    by the caller (:mod:`modules.activities.activity_laps.service`, or the
+    surface caller that checked ownership).
 
     Args:
         activity_id: The activity ID.
         db: Database session.
         page_number: 1-based page number.
-        num_records: Page size.
+        num_records: Page size; ``None`` reads every lap.
 
     Returns:
         The page of laps, empty when the activity has none.
@@ -37,9 +38,9 @@ def get_activity_laps(
         .where(activity_laps_models.ActivityLaps.activity_id == activity_id)
         # Laps are recorded in start order; the id only breaks a tie so paging is stable.
         .order_by(activity_laps_models.ActivityLaps.start_time, activity_laps_models.ActivityLaps.id)
-        .offset((page_number - 1) * num_records)
-        .limit(num_records)
     )
+    if num_records is not None:
+        stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
     activity_laps = db.scalars(stmt).all()
 
     return [activity_laps_serializers.to_read_schema(lap) for lap in activity_laps]
