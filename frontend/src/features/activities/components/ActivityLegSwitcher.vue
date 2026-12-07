@@ -2,10 +2,17 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { LayoutList } from '@lucide/vue'
+import { Check, ChevronDown, LayoutList } from '@lucide/vue'
 
 import type { ActivitySummary } from '@/features/activities/types'
 
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { tabsListClass, tabsTriggerClass } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { presentActivityType } from '@/features/activities/utils/activityType'
@@ -37,6 +44,9 @@ const links = computed(() => [
   ),
 ])
 
+/** The page on show, named in the mobile menu trigger. */
+const activeLink = computed(() => links.value.find((link) => link.id === props.activeId))
+
 /** A link drawn as a tab; the page on show is the active one. */
 const linkClass = cn(
   tabsTriggerClass,
@@ -46,7 +56,43 @@ const linkClass = cn(
 
 <template>
   <nav :aria-label="t('activities.multisport.switcher')">
-    <div :class="cn(tabsListClass, 'max-w-full overflow-x-auto')">
+    <!-- Below lg: a menu button, like the settings zone menu, instead of a tab row that scrolls. -->
+    <div class="lg:hidden">
+      <DropdownMenu>
+        <DropdownMenuTrigger as-child>
+          <Button variant="outline" class="w-full justify-between">
+            <span class="flex min-w-0 items-center gap-2">
+              <component
+                :is="activeLink?.icon ?? LayoutList"
+                class="size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="truncate">{{ activeLink?.label }}</span>
+            </span>
+            <ChevronDown class="size-4 shrink-0 opacity-60" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" class="w-56">
+          <DropdownMenuItem v-for="link in links" :key="link.id" as-child>
+            <RouterLink
+              :to="{ name: 'activity', params: { id: link.id } }"
+              :aria-current="link.id === activeId ? 'page' : undefined"
+            >
+              <component :is="link.icon" class="size-4 shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ link.label }}</span>
+              <Check
+                v-if="link.id === activeId"
+                class="ml-auto size-4 shrink-0"
+                aria-hidden="true"
+              />
+            </RouterLink>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+
+    <!-- lg and up: the tab row. -->
+    <div :class="cn(tabsListClass, 'hidden max-w-full overflow-x-auto lg:inline-flex')">
       <RouterLink
         v-for="link in links"
         :key="link.id"

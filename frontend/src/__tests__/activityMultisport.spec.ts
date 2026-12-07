@@ -310,6 +310,47 @@ describe('ActivityLegSwitcher', () => {
       undefined,
     ])
   })
+
+  it('collapses below lg to a menu button naming the page on show, listing every page', () => {
+    const passthrough = { template: '<div><slot /></div>' }
+    const wrapper = mount(ActivityLegSwitcher, {
+      props: {
+        parentId: PARENT_ID,
+        activeId: BIKE_ID,
+        legs: LEG_TYPES.map(([id, type]) => makeActivitySummary({ id, activityType: type })),
+      },
+      global: {
+        plugins: [i18n],
+        stubs: {
+          DropdownMenu: passthrough,
+          DropdownMenuContent: passthrough,
+          DropdownMenuTrigger: passthrough,
+          DropdownMenuItem: passthrough,
+          RouterLink: { props: ['to'], template: '<a :data-id="to.params.id"><slot /></a>' },
+        },
+      },
+    })
+    const menu = wrapper.get('nav > [class~="lg:hidden"]')
+    const items = menu.findAll('a')
+
+    expect(menu.get('button').text()).toBe(t('activities.types.ride'))
+    expect(items.map((item) => item.attributes('data-id'))).toEqual([
+      PARENT_ID,
+      SWIM_ID,
+      T1_ID,
+      BIKE_ID,
+      T2_ID,
+      RUN_ID,
+    ])
+    expect(items.map((item) => item.attributes('aria-current'))).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      'page',
+      undefined,
+      undefined,
+    ])
+  })
 })
 
 describe('ActivityLegsTable', () => {
