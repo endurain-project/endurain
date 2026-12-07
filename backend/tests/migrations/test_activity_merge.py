@@ -51,6 +51,11 @@ def storage():
 
 
 @pytest.fixture
+def isolation():
+    return platform_runtime.get_active_platform().isolation
+
+
+@pytest.fixture
 def state():
     return platform_runtime.get_active_platform().state
 
@@ -122,41 +127,45 @@ def _failing_for(monkeypatch, user_id: uuid.UUID, error: Exception, failures: in
 
 
 class TestRunningABatch:
-    def test_merges_the_duplicates_of_every_user_and_marks_the_migration_executed(self, db, storage, state):
+    def test_merges_the_duplicates_of_every_user_and_marks_the_migration_executed(self, db, storage, isolation, state):
         owners = _owners(db)
 
-        assert merge_job.run_batch(storage, state, None) is False
+        assert merge_job.run_batch(storage, isolation, state, None) is False
 
         assert _activity_counts(db, owners) == [1, 1]
         assert _executed(db)
 
-    def test_walks_more_than_one_listed_batch(self, db, storage, state, monkeypatch):
+    def test_walks_more_than_one_listed_batch(self, db, storage, isolation, state, monkeypatch):
         monkeypatch.setattr(merge_job, "_BATCH_SIZE", 1)
         owners = _owners(db, 3)
 
-        assert merge_job.run_batch(storage, state, None) is False
+        assert merge_job.run_batch(storage, isolation, state, None) is False
 
         assert _activity_counts(db, owners) == [1, 1, 1]
 
-    def test_a_pass_that_spends_its_budget_finishes_one_user_and_the_next_resumes_after_it(self, db, storage, state):
+    def test_a_pass_that_spends_its_budget_finishes_one_user_and_the_next_resumes_after_it(
+        self, db, storage, isolation, state
+    ):
         owners = _owners(db)
 
-        assert merge_job.run_batch(storage, state, 0) is True
+        assert merge_job.run_batch(storage, isolation, state, 0) is True
 
         assert _activity_counts(db, owners) == [1, 2]
         assert not _executed(db)
 
-        assert merge_job.run_batch(storage, state, 0) is True
-        assert merge_job.run_batch(storage, state, 0) is False
+        assert merge_job.run_batch(storage, isolation, state, 0) is True
+        assert merge_job.run_batch(storage, isolation, state, 0) is False
 
         assert _activity_counts(db, owners) == [1, 1]
         assert _executed(db)
 
-    def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(self, db, storage, state, caplog):
+    def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
+        self, db, storage, isolation, state, caplog
+    ):
         owners = _owners(db)
 
         with caplog.at_level("INFO"):
-            results = [merge_job.run_batch(storage, state, 0) for _ in range(len(owners) + 1)]
+            results = [merge_job.run_batch(storage, isolation, state, 0) for _ in range(len(owners) + 1)]
 
         assert results[-1] is False
         walk = [r for r in caplog.records if r.getMessage().startswith("Activity merge")]
@@ -181,14 +190,14 @@ class TestRunningABatch:
         )
 
     def test_a_user_whose_merge_fails_is_logged_and_counted_and_the_walk_goes_on(
-        self, db, storage, state, monkeypatch, caplog
+        self, db, storage, isolation, state, monkeypatch, caplog
     ):
         bad, good = _owners(db)
         error = RuntimeError("boom")
         _failing_for(monkeypatch, bad, error)
 
         with caplog.at_level("INFO"):
-            assert merge_job.run_batch(storage, state, None) is False
+            assert merge_job.run_batch(storage, isolation, state, None) is False
 
         assert _activity_counts(db, [bad, good]) == [2, 1]
         [record] = [r for r in caplog.records if getattr(r, "user_id", None) == bad]
@@ -209,18 +218,18 @@ class TestRunningABatch:
         ids=["storage", "state", "service", "database", *_BUSY_DATABASE_IDS],
     )
     def test_an_outage_stops_the_pass_and_the_next_one_merges_the_user_it_hit(
-        self, db, storage, state, monkeypatch, outage
+        self, db, storage, isolation, state, monkeypatch, outage
     ):
         first, second = _owners(db)
         _failing_for(monkeypatch, second, outage, failures=1)
 
         with pytest.raises(type(outage)):
-            merge_job.run_batch(storage, state, None)
+            merge_job.run_batch(storage, isolation, state, None)
 
         assert _activity_counts(db, [first, second]) == [1, 2]
         assert not _executed(db)
 
-        assert merge_job.run_batch(storage, state, None) is False
+        assert merge_job.run_batch(storage, isolation, state, None) is False
 
         assert _activity_counts(db, [first, second]) == [1, 1]
         assert _executed(db)

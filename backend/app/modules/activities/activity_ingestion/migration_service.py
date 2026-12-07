@@ -18,7 +18,11 @@ ReprocessOutcome = activity_ingestion_reprocess_service.ReprocessOutcome
 MergeCounts = activity_ingestion_merge_service.MergeCounts
 
 
-def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> ReprocessOutcome:
+def reprocess_activity(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> ReprocessOutcome:
     """Recompute one activity from its retained file and write it over the stored values.
 
     Opens its own short sessions, so none is held while the file is read, parsed or adopted, and commits one transaction
@@ -29,11 +33,12 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
     Args:
         activity_id: The activity to reprocess.
         storage: The blob-storage provider the source file is retained in.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
         What was done.
     """
-    return activity_ingestion_reprocess_service.reprocess_activity(activity_id, storage)
+    return activity_ingestion_reprocess_service.reprocess_activity(activity_id, storage, isolation)
 
 
 def convert_legacy_streams(activity_id: uuid.UUID) -> bool:

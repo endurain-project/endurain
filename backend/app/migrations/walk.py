@@ -63,7 +63,7 @@ class Walk:
         payload: The request event's payload model.
         request_id: The event id of a request made at an instant, the same for every request of one hour.
         is_due: Whether the walk has work, so a pass is requested.
-        run_batch: One pass: ``(storage, state, time_budget)`` -> whether work is left. It raises an outage
+        run_batch: One pass: ``(storage, isolation, state, time_budget)`` -> whether work is left. It raises an outage
             (:func:`migrations.outages.is_outage`) for a later pass to retry.
         pool: The pool that runs the passes without durable jobs. One pass at a time is all the lock allows, so it
             holds the pass running and one queued after it; a request beyond that is dropped, as the queued pass walks
@@ -79,7 +79,15 @@ class Walk:
     payload: type[VersionedPayload]
     request_id: Callable[[datetime], str]
     is_due: Callable[[], bool]
-    run_batch: Callable[[platform_providers.StorageProvider, platform_providers.StateProvider, float | None], bool]
+    run_batch: Callable[
+        [
+            platform_providers.StorageProvider,
+            platform_providers.IsolationProvider,
+            platform_providers.StateProvider,
+            float | None,
+        ],
+        bool,
+    ]
     pool: core_local_pool.BoundedPool
     totals: tuple[str, ...]
     kept_state: tuple[str, ...]
@@ -205,6 +213,7 @@ class PassOutcome(enum.Enum):
 def run_pass(
     walk: Walk,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     state: platform_providers.StateProvider,
     lock: platform_providers.LockProvider,
     time_budget: float | None,
@@ -214,6 +223,7 @@ def run_pass(
     Args:
         walk: The walk.
         storage: The blob-storage provider.
+        isolation: The isolation provider the pass runs work on untrusted input on.
         state: The platform state provider.
         lock: The coordination lock provider.
         time_budget: Seconds after which the pass stops, or ``None`` to run to the end.
@@ -227,12 +237,13 @@ def run_pass(
                 "Data migration pass skipped: another pass holds the lock", extra=core_logger.context(walk=walk.name)
             )
             return PassOutcome.LOCK_HELD
-        return PassOutcome.WORK_LEFT if walk.run_batch(storage, state, time_budget) else PassOutcome.ENDED
+        return PassOutcome.WORK_LEFT if walk.run_batch(storage, isolation, state, time_budget) else PassOutcome.ENDED
 
 
 def _run_pool_pass(
     walk: Walk,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     state: platform_providers.StateProvider,
     lock: platform_providers.LockProvider,
 ) -> None:
@@ -244,6 +255,7 @@ def _run_pool_pass(
     Args:
         walk: The walk.
         storage: The blob-storage provider.
+        isolation: The isolation provider the pass runs work on untrusted input on.
         state: The platform state provider.
         lock: The coordination lock provider.
 
@@ -251,7 +263,7 @@ def _run_pool_pass(
         Exception: Anything that is not an outage, which the pool logs.
     """
     try:
-        outcome = run_pass(walk, storage, state, lock, core_config.durable_pass_seconds())
+        outcome = run_pass(walk, storage, isolation, state, lock, core_config.durable_pass_seconds())
     except Exception as err:
         if not migrations_outages.is_outage(err):
             raise
@@ -264,7 +276,7 @@ def _run_pool_pass(
     if outcome is not PassOutcome.WORK_LEFT:
         return
     try:
-        if walk.pool.submit_if_running(_run_pool_pass, walk, storage, state, lock) is None:
+        if walk.pool.submit_if_running(_run_pool_pass, walk, storage, isolation, state, lock) is None:
             logger.debug(
                 "Data migration: the pool is shutting down, so no next pass is queued",
                 extra=core_logger.context(walk=walk.name),
@@ -303,7 +315,7 @@ def request(walk: Walk) -> None:
             )
         return
     try:
-        walk.pool.submit(_run_pool_pass, walk, platform.storage, platform.state, platform.lock)
+        walk.pool.submit(_run_pool_pass, walk, platform.storage, platform.isolation, platform.state, platform.lock)
     except core_local_pool.PoolFullError:
         logger.debug("Data migration: a pass is already queued", extra=core_logger.context(walk=walk.name))
 
@@ -401,7 +413,14 @@ def handle_requested(walk: Walk, event: Event) -> None:
         )
         return
     try:
-        outcome = run_pass(walk, platform.storage, platform.state, platform.lock, core_config.durable_pass_seconds())
+        outcome = run_pass(
+            walk,
+            platform.storage,
+            platform.isolation,
+            platform.state,
+            platform.lock,
+            core_config.durable_pass_seconds(),
+        )
     except Exception as err:
         if not migrations_outages.is_busy(err):
             raise

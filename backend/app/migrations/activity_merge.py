@@ -79,7 +79,10 @@ def _write_position(user_id: uuid.UUID, state: platform_providers.StateProvider)
 
 
 def run_batch(
-    storage: platform_providers.StorageProvider, state: platform_providers.StateProvider, time_budget: float | None
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+    state: platform_providers.StateProvider,
+    time_budget: float | None,
 ) -> bool:
     """Merge the activities of one effort of the users after the walk's position, and complete the migration at the end.
 
@@ -88,6 +91,7 @@ def run_batch(
 
     Args:
         storage: The blob-storage provider the activities' media is stored in.
+        isolation: Unused: the merge parses no file, but every walk's pass is handed it.
         state: The platform state provider the walk's position and totals are kept in.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 

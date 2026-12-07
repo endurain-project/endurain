@@ -493,36 +493,38 @@ class TestInBatches:
         assert (row.files_done, row.files_failed, row.cursor) == (2, 0, "c.gpx")
 
     def test_an_outage_is_left_for_the_retry_which_resumes_without_counting_a_file_twice(
-        self, me, committed_sessions, storage
+        self, me, committed_sessions, storage, isolation
     ):
         job_id = self._accept(me, {"a.gpx": _ride(1), "b.gpx": _ride(2), "c.gpx": _ride(3)})
         down = FaultyStorage(storage, faults={"save": StorageBackendUnavailableError("storage is down")})
 
         with pytest.raises(StorageBackendUnavailableError):
-            bulk.run_bulk_import_job(job_id, down)
+            bulk.run_bulk_import_job(job_id, down, isolation)
 
         assert read_job(committed_sessions, job_id).status == "pending", "released for the retry to claim"
-        assert bulk.run_bulk_import_job(job_id, storage) is False
+        assert bulk.run_bulk_import_job(job_id, storage, isolation) is False
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.files_done, row.files_failed) == ("completed", 3, 0)
         assert len(activities_of(committed_sessions, me.user.id)) == 3
 
     def test_a_file_whose_staged_row_is_released_is_left_for_the_retry_which_imports_it(
-        self, me, committed_sessions, storage, monkeypatch
+        self, me, committed_sessions, storage, isolation, monkeypatch
     ):
         job_id = self._accept(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
         release_staged_row_once(monkeypatch)
 
         with pytest.raises(core_exceptions.StagedFileReleasedError):
-            bulk.run_bulk_import_job(job_id, storage)
+            bulk.run_bulk_import_job(job_id, storage, isolation)
 
         assert read_job(committed_sessions, job_id).status == "pending", "released for the retry to claim"
-        assert bulk.run_bulk_import_job(job_id, storage) is False
+        assert bulk.run_bulk_import_job(job_id, storage, isolation) is False
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.files_done, row.files_failed) == ("completed", 2, 0)
         assert len(activities_of(committed_sessions, me.user.id)) == 2
 
-    def test_a_failed_file_that_cannot_be_kept_does_not_stop_the_batch(self, me, committed_sessions, storage, caplog):
+    def test_a_failed_file_that_cannot_be_kept_does_not_stop_the_batch(
+        self, me, committed_sessions, storage, isolation, caplog
+    ):
         job_id = self._accept(me, {"a.gpx": EMPTY_GPX, "b.gpx": _ride(2)})
 
         class _KeepingFails(FaultyStorage):
@@ -538,20 +540,20 @@ class TestInBatches:
                 return super().__getattr__(name)
 
         with caplog.at_level(logging.WARNING, logger=bulk.logger.name):
-            bulk.run_bulk_import_job(job_id, _KeepingFails(storage))
+            bulk.run_bulk_import_job(job_id, _KeepingFails(storage), isolation)
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.files_done, row.files_failed) == ("completed", 1, 1)
         assert any("could not keep a failed file" in record.getMessage() for record in caplog.records)
 
     def test_an_internal_failure_of_a_file_is_an_error_with_a_traceback_and_the_file_is_counted_failed(
-        self, me, committed_sessions, storage, caplog
+        self, me, committed_sessions, storage, isolation, caplog
     ):
         job_id = self._accept(me, {"a.gpx": _ride(1)})
         broken = FaultyStorage(storage, faults={"save": OSError("disk full")})
 
         with caplog.at_level(logging.WARNING, logger=bulk.logger.name):
-            bulk.run_bulk_import_job(job_id, broken)
+            bulk.run_bulk_import_job(job_id, broken, isolation)
 
         row = read_job(committed_sessions, job_id)
         assert (row.files_done, row.files_failed) == (0, 1)
@@ -770,12 +772,12 @@ class TestALostFolderPack:
         assert len(_beat_warnings(caplog)) >= 2
 
     def test_a_pack_finishing_after_the_job_was_failed_neither_imports_nor_consumes_the_files(
-        self, me, committed_sessions, platform, storage
+        self, me, committed_sessions, platform, storage, isolation
     ):
         job_id, folder = self._folder_job(me, committed_sessions, idle_minutes=60)
         self._reap(platform, storage)
 
-        bulk.feed_archive_from_directory(job_id, me.user.id, "generic", str(folder), storage)
+        bulk.feed_archive_from_directory(job_id, me.user.id, "generic", str(folder), storage, isolation)
 
         assert (folder / "a.gpx").exists()
         assert activities_of(committed_sessions, me.user.id) == []
@@ -783,7 +785,7 @@ class TestALostFolderPack:
         assert staged_keys(storage) == []
 
     def test_a_folder_the_user_filled_wrongly_is_a_warning_and_a_staging_failure_an_error(
-        self, me, committed_sessions, storage, caplog
+        self, me, committed_sessions, storage, isolation, caplog
     ):
         job_id, folder = self._folder_job(me, committed_sessions, idle_minutes=1)
 
@@ -794,6 +796,7 @@ class TestALostFolderPack:
                 "generic",
                 str(folder),
                 FaultyStorage(storage, faults={"save_stream": OSError("disk full")}),
+                isolation,
             )
 
         failure = next(record for record in caplog.records if "Could not stage" in record.getMessage())
@@ -866,16 +869,16 @@ class TestRunningAJobThatCannotRun:
         """A worker runs these, as the handler does."""
 
     def test_a_folder_job_still_being_packed_is_left_for_when_its_archive_is_staged(
-        self, me, committed_sessions, storage
+        self, me, committed_sessions, storage, isolation
     ):
         with committed_sessions() as db:
             packing = stage_job(db, me.user.id, kind=_Kind.BULK_IMPORT, import_source="generic")
             db.commit()
 
-        assert bulk.run_bulk_import_job(packing.id, storage) is False
+        assert bulk.run_bulk_import_job(packing.id, storage, isolation) is False
         assert read_job(committed_sessions, packing.id).status == "pending"
 
-    def test_a_batch_another_worker_holds_is_not_run_twice(self, me, committed_sessions, storage):
+    def test_a_batch_another_worker_holds_is_not_run_twice(self, me, committed_sessions, storage, isolation):
         with committed_sessions() as db:
             held = stage_job(
                 db,
@@ -888,11 +891,11 @@ class TestRunningAJobThatCannotRun:
             )
             db.commit()
 
-        assert bulk.run_bulk_import_job(held.id, storage) is False
+        assert bulk.run_bulk_import_job(held.id, storage, isolation) is False
         assert read_job(committed_sessions, held.id).status == "processing"
 
     def test_a_format_this_process_does_not_know_fails_the_job_and_drops_its_archive(
-        self, me, providers, committed_sessions, storage
+        self, me, providers, committed_sessions, storage, isolation
     ):
         key = f"bulk-{uuid.uuid4()}.zip"
         stage_blob(storage, key, archive_of({"a.gpx": _ride(1)}))
@@ -902,13 +905,13 @@ class TestRunningAJobThatCannotRun:
             )
             db.commit()
 
-        assert bulk.run_bulk_import_job(job.id, storage) is False
+        assert bulk.run_bulk_import_job(job.id, storage, isolation) is False
 
         row = read_job(committed_sessions, job.id)
         assert (row.status, row.error_code) == ("failed", "processing_failed")
         assert staged_keys(storage) == []
 
-    def test_an_archive_that_is_gone_fails_the_job_as_an_invalid_file(self, me, committed_sessions, storage):
+    def test_an_archive_that_is_gone_fails_the_job_as_an_invalid_file(self, me, committed_sessions, storage, isolation):
         with committed_sessions() as db:
             job = stage_job(
                 db,
@@ -920,7 +923,7 @@ class TestRunningAJobThatCannotRun:
             )
             db.commit()
 
-        assert bulk.run_bulk_import_job(job.id, storage) is False
+        assert bulk.run_bulk_import_job(job.id, storage, isolation) is False
 
         row = read_job(committed_sessions, job.id)
         assert (row.status, row.error_code) == ("failed", "invalid_file")

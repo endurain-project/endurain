@@ -290,14 +290,14 @@ class TestStagingAnUpload:
         assert _incoming_files() == []
 
     def test_a_staged_upload_that_is_gone_when_the_job_runs_fails_it_as_an_invalid_file(
-        self, me, pool, committed_sessions, storage, durable_jobs
+        self, me, pool, committed_sessions, storage, isolation, durable_jobs
     ):
         response = _upload(me, "ride.gpx", activity_gpx())
         job_id = uuid.UUID(response.json()["id"])
         for key in staged_keys(storage):
             storage.delete("activity_files", f"upload_staging/{key}")
 
-        ingestion_service.run_upload_job(job_id, storage)
+        ingestion_service.run_upload_job(job_id, storage, isolation)
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.error_code) == ("failed", "invalid_file")
@@ -315,22 +315,26 @@ class TestStagingAnUpload:
 
 
 class TestReceivingAnUpload:
-    def test_a_request_without_a_filename_is_refused_before_anything_is_read(self, me, committed_sessions, storage):
+    def test_a_request_without_a_filename_is_refused_before_anything_is_read(
+        self, me, committed_sessions, storage, isolation
+    ):
         def never_called(**_options) -> str:
             raise AssertionError("the upload must not be read")
 
         with committed_sessions() as db, pytest.raises(core_exceptions.InvalidInputError):
-            ingestion_service.accept_upload(me.user.id, None, never_called, storage, db)
+            ingestion_service.accept_upload(me.user.id, None, never_called, storage, isolation, db)
 
         assert all_jobs(committed_sessions) == []
 
-    def test_a_file_that_cannot_be_fingerprinted_is_not_left_behind_or_queued(self, me, committed_sessions, storage):
+    def test_a_file_that_cannot_be_fingerprinted_is_not_left_behind_or_queued(
+        self, me, committed_sessions, storage, isolation
+    ):
         def saves_nothing(*, kind, upload_dir, filename) -> str:
             return os.path.join(upload_dir, "never-written.gpx")
 
         with committed_sessions() as db, pytest.raises(OSError):
             ingestion_service.accept_upload(
-                me.user.id, "ride.gpx", saves_nothing, storage, db, idempotency_key="needs-a-fingerprint"
+                me.user.id, "ride.gpx", saves_nothing, storage, isolation, db, idempotency_key="needs-a-fingerprint"
             )
 
         assert all_jobs(committed_sessions) == []

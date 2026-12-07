@@ -26,7 +26,6 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
-import core.process_isolation as core_process_isolation
 import core.scheduler as core_scheduler
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
@@ -54,6 +53,11 @@ _CURRENT = activities_computation.ANALYSIS_VERSION
 @pytest.fixture
 def storage():
     return platform_runtime.get_active_platform().storage
+
+
+@pytest.fixture
+def isolation():
+    return platform_runtime.get_active_platform().isolation
 
 
 def _state() -> platform_providers.StateProvider:
@@ -140,45 +144,49 @@ def _logged(caplog, activity_id: uuid.UUID) -> list:
 
 class TestRunningABatch:
     def test_reprocesses_every_old_activity_of_several_users_and_marks_the_migration_executed(
-        self, db, tmp_path, storage
+        self, db, tmp_path, storage, isolation
     ):
         ids = _old_activities(db, tmp_path, storage)
         assert not _executed(db)
 
-        remaining = reprocess_job.run_batch(storage, _state(), None)
+        remaining = reprocess_job.run_batch(storage, isolation, _state(), None)
 
         assert remaining is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _executed(db)
 
-    def test_walks_more_than_one_listed_batch(self, db, tmp_path, storage, monkeypatch):
+    def test_walks_more_than_one_listed_batch(self, db, tmp_path, storage, isolation, monkeypatch):
         monkeypatch.setattr(reprocess_job, "_BATCH_SIZE", 1)
         ids = _old_activities(db, tmp_path, storage)
 
-        assert reprocess_job.run_batch(storage, _state(), None) is False
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
 
-    def test_a_pass_that_spends_its_budget_stops_part_way_and_the_next_one_finishes(self, db, tmp_path, storage):
+    def test_a_pass_that_spends_its_budget_stops_part_way_and_the_next_one_finishes(
+        self, db, tmp_path, storage, isolation
+    ):
         ids = _old_activities(db, tmp_path, storage)
 
-        first = reprocess_job.run_batch(storage, _state(), 0)
+        first = reprocess_job.run_batch(storage, isolation, _state(), 0)
 
         assert first is True
         assert 0 < sum(_reprocessed(db, activity_id) for activity_id in ids) < len(ids)
         assert not _executed(db)
 
-        results = [reprocess_job.run_batch(storage, _state(), 0) for _ in range(len(ids))]
+        results = [reprocess_job.run_batch(storage, isolation, _state(), 0) for _ in range(len(ids))]
 
         assert results[-1] is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _executed(db)
 
-    def test_the_summary_counts_the_whole_walk_not_only_its_last_pass(self, db, tmp_path, storage, state, caplog):
+    def test_the_summary_counts_the_whole_walk_not_only_its_last_pass(
+        self, db, tmp_path, storage, isolation, state, caplog
+    ):
         ids = _old_activities(db, tmp_path, storage)
 
         with caplog.at_level("INFO"):
-            while reprocess_job.run_batch(storage, state, 0):
+            while reprocess_job.run_batch(storage, isolation, state, 0):
                 pass
 
         [summary] = [r for r in caplog.records if r.getMessage() == "Activity reprocess finished"]
@@ -189,12 +197,12 @@ class TestRunningABatch:
         )
 
     def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
-        self, db, tmp_path, storage, state, caplog
+        self, db, tmp_path, storage, isolation, state, caplog
     ):
         ids = _old_activities(db, tmp_path, storage)
 
         with caplog.at_level("INFO"):
-            while reprocess_job.run_batch(storage, state, 0):
+            while reprocess_job.run_batch(storage, isolation, state, 0):
                 pass
 
         walk = [r for r in caplog.records if r.getMessage().startswith("Activity reprocess")]
@@ -208,7 +216,9 @@ class TestRunningABatch:
         assert all(r.levelname == "INFO" and r.console is True for r in (started, *progress, finished))
 
     @pytest.mark.parametrize("trial", range(4))
-    def test_a_multisport_group_is_recomputed_whichever_ids_its_legs_have(self, db, tmp_path, storage, trial):
+    def test_a_multisport_group_is_recomputed_whichever_ids_its_legs_have(
+        self, db, tmp_path, storage, isolation, trial
+    ):
         user = make_user(db)
         groups = [import_fixture(db, user.id, TRIATHLON, tmp_path, storage)[0] for _ in range(2)]
         legs = [
@@ -222,23 +232,23 @@ class TestRunningABatch:
             degrade(db, activity_id)
         db.commit()
 
-        assert reprocess_job.run_batch(storage, _state(), None) is False
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         assert all(_reprocessed(db, activity_id) for activity_id in (*groups, *legs))
         assert _executed(db)
 
-    def test_a_second_full_run_changes_nothing(self, db, tmp_path, storage):
+    def test_a_second_full_run_changes_nothing(self, db, tmp_path, storage, isolation):
         ids = _old_activities(db, tmp_path, storage)
-        reprocess_job.run_batch(storage, _state(), None)
+        reprocess_job.run_batch(storage, isolation, _state(), None)
         after_first = _snapshot(db, ids)
 
-        assert reprocess_job.run_batch(storage, _state(), None) is False
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         assert _snapshot(db, ids) == after_first
         assert _executed(db)
 
     def test_an_activity_without_a_file_and_a_strava_activity_are_stamped_and_keep_their_values(
-        self, db, tmp_path, storage
+        self, db, tmp_path, storage, isolation
     ):
         user = make_user(db)
         manual = make_activity(db, user.id, start_time=OLD)
@@ -247,13 +257,13 @@ class TestRunningABatch:
         ids = [manual.id, strava.id]
         before = _values(db, ids)
 
-        reprocess_job.run_batch(storage, _state(), None)
+        reprocess_job.run_batch(storage, isolation, _state(), None)
 
         assert _values(db, ids) == before
         assert all(_row(db, activity_id).analysis_version == _CURRENT for activity_id in ids)
         assert _executed(db)
 
-    def test_a_corrupted_file_is_stamped_and_logged_and_the_run_goes_on(self, db, tmp_path, storage, caplog):
+    def test_a_corrupted_file_is_stamped_and_logged_and_the_run_goes_on(self, db, tmp_path, storage, isolation, caplog):
         broken, healthy = _old_activities(db, tmp_path, storage, users=1)
         file_id = activity_integration.get_file_ids([broken], db)[broken]
         storage.save(
@@ -263,7 +273,7 @@ class TestRunningABatch:
         )
         before = _values(db, [broken])
 
-        reprocess_job.run_batch(storage, _state(), None)
+        reprocess_job.run_batch(storage, isolation, _state(), None)
 
         assert _row(db, broken).analysis_version == _CURRENT
         assert _values(db, [broken]) == before
@@ -277,19 +287,19 @@ class TestRunningABatch:
         ids=["a bug", "a regroup parent key taken by a concurrent import"],
     )
     def test_an_exception_in_one_activity_is_isolated_logged_and_the_activity_stamped(
-        self, db, tmp_path, storage, monkeypatch, caplog, error
+        self, db, tmp_path, storage, isolation, monkeypatch, caplog, error
     ):
         bad, *others = sorted(_old_activities(db, tmp_path, storage))
         real = ingestion_migration.reprocess_activity
 
-        def flaky(activity_id, provider):
+        def flaky(activity_id, provider, isolation):
             if activity_id == bad:
                 raise error
-            return real(activity_id, provider)
+            return real(activity_id, provider, isolation)
 
         monkeypatch.setattr(ingestion_migration, "reprocess_activity", flaky)
 
-        assert reprocess_job.run_batch(storage, _state(), None) is False
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         assert _row(db, bad).analysis_version == _CURRENT
         assert all(_reprocessed(db, activity_id) for activity_id in others)
@@ -297,7 +307,9 @@ class TestRunningABatch:
         assert record.exc_info is not None
         assert _executed(db)
 
-    def test_a_strava_activity_has_its_old_streams_converted_and_the_summary_counts_it(self, db, storage, caplog):
+    def test_a_strava_activity_has_its_old_streams_converted_and_the_summary_counts_it(
+        self, db, storage, isolation, caplog
+    ):
         user = make_user(db)
         strava = make_activity(db, user.id, start_time=OLD, strava_activity_id=1234)
         db.commit()
@@ -311,7 +323,7 @@ class TestRunningABatch:
         db.commit()
 
         with caplog.at_level("INFO"):
-            reprocess_job.run_batch(storage, _state(), None)
+            reprocess_job.run_batch(storage, isolation, _state(), None)
 
         db.expire_all()
         assert db.get(stream_models.ActivitySamples, strava.id) is not None
@@ -321,7 +333,7 @@ class TestRunningABatch:
         assert (summary.converted, summary.failed) == (1, 0)
 
     def test_a_failed_conversion_is_logged_once_in_the_summary_and_the_walk_still_ends(
-        self, db, storage, monkeypatch, caplog
+        self, db, storage, isolation, monkeypatch, caplog
     ):
         user = make_user(db)
         strava = make_activity(db, user.id, start_time=OLD, strava_activity_id=1234)
@@ -332,7 +344,7 @@ class TestRunningABatch:
 
         monkeypatch.setattr(ingestion_migration, "convert_legacy_streams", broken)
 
-        assert reprocess_job.run_batch(storage, _state(), None) is False
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         assert _row(db, strava.id).analysis_version == _CURRENT
         assert _executed(db)
@@ -340,7 +352,7 @@ class TestRunningABatch:
         assert not hasattr(summary, "activity_id")
 
     def test_an_activity_is_stamped_whatever_its_outcome_so_the_walk_always_ends(
-        self, db, tmp_path, storage, monkeypatch
+        self, db, tmp_path, storage, isolation, monkeypatch
     ):
         # A reprocess that reports success without stamping would otherwise be listed again and again.
         activity_id, *_ = sorted(_old_activities(db, tmp_path, storage, users=1))
@@ -350,7 +362,7 @@ class TestRunningABatch:
             lambda _activity_id, _provider: ingestion_migration.ReprocessOutcome.REPROCESSED,
         )
 
-        reprocess_job.run_batch(storage, _state(), 0)
+        reprocess_job.run_batch(storage, isolation, _state(), 0)
 
         assert _row(db, activity_id).analysis_version == _CURRENT
 
@@ -366,7 +378,7 @@ class TestRunningABatch:
         ids=["storage", "service", "database", "state", *_BUSY_DATABASE_IDS],
     )
     def test_an_outage_propagates_so_the_attempt_is_retried_and_the_activity_is_not_stamped(
-        self, db, tmp_path, storage, monkeypatch, outage
+        self, db, tmp_path, storage, isolation, monkeypatch, outage
     ):
         ids = _old_activities(db, tmp_path, storage, users=1)
 
@@ -376,7 +388,7 @@ class TestRunningABatch:
         monkeypatch.setattr(ingestion_migration, "reprocess_activity", down)
 
         with pytest.raises(type(outage)):
-            reprocess_job.run_batch(storage, _state(), None)
+            reprocess_job.run_batch(storage, isolation, _state(), None)
 
         assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
         assert not _executed(db)
@@ -403,7 +415,7 @@ class TestTellingARetryableErrorFromADefect:
 
 class TestABusyDatabase:
     def test_a_lock_timeout_on_a_row_the_reprocess_replaces_leaves_the_activity_unstamped_for_the_next_pass(
-        self, committed_sessions, tmp_path, storage, monkeypatch
+        self, committed_sessions, tmp_path, storage, isolation, monkeypatch
     ):
         with committed_sessions() as db:
             ids = _old_activities(db, tmp_path, storage, users=1)
@@ -423,7 +435,7 @@ class TestABusyDatabase:
                 .with_for_update()
             )
             with pytest.raises(OperationalError) as raised:
-                reprocess_job.run_batch(storage, _state(), None)
+                reprocess_job.run_batch(storage, isolation, _state(), None)
         finally:
             holder.rollback()
             holder.close()
@@ -435,7 +447,7 @@ class TestABusyDatabase:
             assert _row(db, locked).analysis_version == 0
             assert not _executed(db)
 
-        assert reprocess_job.run_batch(storage, _state(), None) is False
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         with committed_sessions() as db:
             assert all(_reprocessed(db, activity_id) for activity_id in ids)
@@ -446,11 +458,11 @@ def _busy_for(monkeypatch, activity_id: uuid.UUID, error: Exception, failures: i
     real = ingestion_migration.reprocess_activity
     attempts: list[None] = []
 
-    def flaky(reprocessed_id, provider):
+    def flaky(reprocessed_id, provider, isolation):
         if reprocessed_id == activity_id and len(attempts) < failures:
             attempts.append(None)
             raise error
-        return real(reprocessed_id, provider)
+        return real(reprocessed_id, provider, isolation)
 
     monkeypatch.setattr(ingestion_migration, "reprocess_activity", flaky)
 
@@ -470,16 +482,18 @@ class TestAnActivityThatKeepsStoppingThePass:
         [core_exceptions.ServiceUnavailableError("busy"), *_BUSY_DATABASE, *_STORAGE_REFUSALS],
         ids=["service", *_BUSY_DATABASE_IDS, *_STORAGE_REFUSAL_IDS],
     )
-    def test_four_failures_then_a_success_reprocess_it(self, db, tmp_path, storage, state, monkeypatch, error):
+    def test_four_failures_then_a_success_reprocess_it(
+        self, db, tmp_path, storage, isolation, state, monkeypatch, error
+    ):
         ids = sorted(_old_activities(db, tmp_path, storage, users=1))
         _busy_for(monkeypatch, ids[0], error, failures=4)
 
         for _ in range(4):
             with pytest.raises(type(error)):
-                reprocess_job.run_batch(storage, state, None)
+                reprocess_job.run_batch(storage, isolation, state, None)
             assert _row(db, ids[0]).analysis_version == 0
 
-        assert reprocess_job.run_batch(storage, state, None) is False
+        assert reprocess_job.run_batch(storage, isolation, state, None) is False
 
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _busy_counts(state) == {}, "the count is dropped once the activity is settled"
@@ -490,17 +504,17 @@ class TestAnActivityThatKeepsStoppingThePass:
         ids=["service", *_BUSY_DATABASE_IDS, *_STORAGE_REFUSAL_IDS],
     )
     def test_the_fifth_failure_stamps_it_failed_and_the_walk_goes_on(
-        self, db, tmp_path, storage, state, monkeypatch, caplog, error
+        self, db, tmp_path, storage, isolation, state, monkeypatch, caplog, error
     ):
         poison, *others = sorted(_old_activities(db, tmp_path, storage, users=1))
         _busy_for(monkeypatch, poison, error, failures=100)
         before = _values(db, [poison])
         for _ in range(4):
             with pytest.raises(type(error)):
-                reprocess_job.run_batch(storage, state, None)
+                reprocess_job.run_batch(storage, isolation, state, None)
 
         with caplog.at_level("INFO"):
-            assert reprocess_job.run_batch(storage, state, None) is False
+            assert reprocess_job.run_batch(storage, isolation, state, None) is False
 
         assert _row(db, poison).analysis_version == _CURRENT
         assert _values(db, [poison]) == before
@@ -512,7 +526,9 @@ class TestAnActivityThatKeepsStoppingThePass:
         assert _executed(db)
         assert _busy_counts(state) == {}
 
-    def test_storage_out_of_reach_is_retried_and_never_counted(self, db, tmp_path, storage, state, monkeypatch):
+    def test_storage_out_of_reach_is_retried_and_never_counted(
+        self, db, tmp_path, storage, isolation, state, monkeypatch
+    ):
         # A store-wide outage stops every pass at its first activity; counting it would settle that one as failed.
         poison, *_others = sorted(_old_activities(db, tmp_path, storage, users=1))
         error = platform_providers.StorageBackendUnavailableError("storage is down")
@@ -520,60 +536,68 @@ class TestAnActivityThatKeepsStoppingThePass:
 
         for _ in range(reprocess_job._MAX_RETRIED_FAILURES + 1):
             with pytest.raises(type(error)):
-                reprocess_job.run_batch(storage, state, None)
+                reprocess_job.run_batch(storage, isolation, state, None)
             assert _row(db, poison).analysis_version == 0
         assert _busy_counts(state) == {}
 
-        assert reprocess_job.run_batch(storage, state, None) is False
+        assert reprocess_job.run_batch(storage, isolation, state, None) is False
         assert _reprocessed(db, poison)
 
-    def test_the_count_is_kept_in_the_state_provider_the_pass_is_given(self, db, tmp_path, storage, state, monkeypatch):
+    def test_the_count_is_kept_in_the_state_provider_the_pass_is_given(
+        self, db, tmp_path, storage, isolation, state, monkeypatch
+    ):
         poison, *_others = sorted(_old_activities(db, tmp_path, storage, users=1))
         error = core_exceptions.ServiceUnavailableError("busy")
         _busy_for(monkeypatch, poison, error, failures=100)
         for _ in range(4):
             with pytest.raises(type(error)):
-                reprocess_job.run_batch(storage, state, None)
+                reprocess_job.run_batch(storage, isolation, state, None)
         [count] = _busy_counts(state).values()
         assert count == b"4"
 
         # Another state store, empty as a replica sees it when the shared one was cleared, starts the count afresh.
         with pytest.raises(type(error)):
-            reprocess_job.run_batch(storage, MemoryState(platform_runtime.get_active_platform().clock), None)
+            reprocess_job.run_batch(storage, isolation, MemoryState(platform_runtime.get_active_platform().clock), None)
         assert _row(db, poison).analysis_version == 0
 
-        assert reprocess_job.run_batch(storage, state, None) is False
+        assert reprocess_job.run_batch(storage, isolation, state, None) is False
         assert _row(db, poison).analysis_version == _CURRENT
+
+
+class _FailsOnce:
+    """An isolation provider whose first call fails as a parse that could not run does; the later ones run."""
+
+    def __init__(self, error: Exception, isolation: platform_providers.IsolationProvider) -> None:
+        self.error = error
+        self.isolation = isolation
+        self.failed = False
+
+    def run(self, target, /, *args, timeout, memory_limit=None, cpu_limit=None):
+        if not self.failed:
+            self.failed = True
+            raise self.error
+        return self.isolation.run(target, *args, timeout=timeout, memory_limit=memory_limit, cpu_limit=cpu_limit)
 
 
 class TestAParseThatCouldNotRun:
     @pytest.mark.parametrize(
         "error",
         [
-            core_process_isolation.IsolationCrashedError("the isolated work ended without an answer (exit code -9)"),
+            platform_providers.IsolationCrashedError("the isolated call ended without an answer", signal=9),
             OSError(errno.EAGAIN, "Resource temporarily unavailable"),
-            core_process_isolation.IsolationStalledError("the isolated work took longer than 600.0 s"),
+            platform_providers.IsolationTimeoutError("the isolated call ran past its timeout of 600 s"),
         ],
-        ids=["crashed", "not started", "stalled on a busy host"],
+        ids=["crashed", "not started", "timed out on a busy host"],
     )
-    def test_leaves_the_activity_unstamped_for_the_next_pass(self, db, tmp_path, storage, state, monkeypatch, error):
+    def test_leaves_the_activity_unstamped_for_the_next_pass(self, db, tmp_path, storage, isolation, state, error):
         ids = _old_activities(db, tmp_path, storage, users=1)
-        real = core_process_isolation.run
-        failures: list[None] = []
-
-        def fails_once(*args, **kwargs):
-            if not failures:
-                failures.append(None)
-                raise error
-            return real(*args, **kwargs)
-
-        monkeypatch.setattr(core_process_isolation, "run", fails_once)
+        failing = _FailsOnce(error, isolation)
 
         with pytest.raises(core_exceptions.ServiceUnavailableError):
-            reprocess_job.run_batch(storage, state, None)
+            reprocess_job.run_batch(storage, failing, state, None)
         assert all(_row(db, activity_id).analysis_version == 0 for activity_id in ids)
 
-        assert reprocess_job.run_batch(storage, state, None) is False
+        assert reprocess_job.run_batch(storage, failing, state, None) is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
 
 
@@ -899,9 +923,9 @@ class TestThePoolRun:
         budgets: list[float | None] = []
         real = reprocess_job.run_batch
 
-        def recorded(provider, state, time_budget):
+        def recorded(provider, isolation, state, time_budget):
             budgets.append(time_budget)
-            return real(provider, state, time_budget)
+            return real(provider, isolation, state, time_budget)
 
         monkeypatch.setattr(reprocess_job, "WALK", dataclasses.replace(reprocess_job.WALK, run_batch=recorded))
 

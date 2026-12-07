@@ -29,7 +29,9 @@ from core.database import SessionLocal
 user_id = uuid.UUID(sys.argv[1])
 model_registry.import_all_models()
 substrate_settings = core_platform_settings.build_jasil_settings(
-    core_config.settings, plain_areas=module_registry.storage_plain_areas()
+    core_config.settings,
+    plain_areas=module_registry.storage_plain_areas(),
+    isolation_preload=module_registry.isolation_preload(),
 )
 jasil_settings.configure(substrate_settings)
 platform = container.build_platform(substrate_settings)

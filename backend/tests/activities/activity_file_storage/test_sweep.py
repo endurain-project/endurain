@@ -342,7 +342,7 @@ class TestAdoptedLegacyFiles:
         assert storage.get(AREA, f"processed/{second.id}.gpx") is None
 
     def test_the_blob_of_a_leg_whose_visit_failed_is_kept(
-        self, storage, committed_sessions, user, tmp_path, monkeypatch
+        self, storage, isolation, committed_sessions, user, tmp_path, monkeypatch
     ):
         # The failure stamps the leg with no file row; its blob may be its own recording, so the sweep keeps it.
         with committed_sessions() as db:
@@ -355,7 +355,7 @@ class TestAdoptedLegacyFiles:
             raise RuntimeError("boom")
 
         monkeypatch.setattr(ingestion_migration, "reprocess_activity", broken)
-        reprocess_job.run_batch(storage, platform_runtime.get_active_platform().state, None)
+        reprocess_job.run_batch(storage, isolation, platform_runtime.get_active_platform().state, None)
         with committed_sessions() as db:
             row = db.get(activity_models.Activity, leg.id)
             assert (row.analysis_version, row.file_id) == (activities_computation.ANALYSIS_VERSION, None)

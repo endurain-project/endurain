@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import jasil.runtime as platform_runtime
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -47,7 +48,12 @@ def _import(db: Session, user_id: uuid.UUID, path: Path, tmp_path: Path, storage
     staged = tmp_path / f"{uuid.uuid4().hex}{path.suffix}"
     shutil.copyfile(path, staged)
     created = pipeline_service.validate_prepare_and_store_file(
-        user_id, str(staged), db, source=source or _ListedSource(), storage=storage
+        user_id,
+        str(staged),
+        db,
+        source=source or _ListedSource(),
+        storage=storage,
+        isolation=platform_runtime.get_active_platform().isolation,
     )
     db.commit()
     assert created

@@ -10,6 +10,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
+import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import text
@@ -152,14 +153,14 @@ class TestAskingAboutJobsThatAreNotThere:
         assert ingestion_crud.get_referenced_staged_keys([], db) == set()
 
     def test_a_job_another_worker_runs_is_not_run_again_by_a_duplicate_upload_event(
-        self, committed_sessions, owner, storage
+        self, committed_sessions, owner, storage, isolation
     ):
         stage_blob(storage, "a.gpx", activity_gpx())
         with committed_sessions() as db:
             running = stage_job(db, owner.id, status="processing", staged_key="a.gpx")
             db.commit()
 
-        ingestion_service.run_upload_job(running.id, storage)
+        ingestion_service.run_upload_job(running.id, storage, isolation)
 
         assert read_job(committed_sessions, running.id).status == "processing"
         assert activities_of(committed_sessions, owner.id) == []
@@ -523,7 +524,9 @@ class TestScheduledEntryPoints:
 
 def _resume(storage) -> int:
     """Run the startup pass as startup does, returning how many jobs it submitted."""
-    return ingestion_service.resume_orphaned_local_jobs(storage, bulk.run_bulk_import_job)
+    return ingestion_service.resume_orphaned_local_jobs(
+        storage, platform_runtime.get_active_platform().isolation, bulk.run_bulk_import_job
+    )
 
 
 class TestJobsLostWithThePool:

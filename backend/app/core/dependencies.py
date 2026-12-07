@@ -64,6 +64,22 @@ def get_storage() -> platform_providers.StorageProvider:
 Storage = Annotated[platform_providers.StorageProvider, Depends(get_storage)]
 
 
+def get_isolation() -> platform_providers.IsolationProvider:
+    """Return the active platform's isolation provider, which runs work on untrusted input away from the process.
+
+    Routers declare it with ``Depends`` so the provider reaches services as an
+    argument and a test can override it without patching the runtime.
+
+    Returns:
+        The isolation provider.
+    """
+    return platform_runtime.get_active_platform().isolation
+
+
+#: The active platform's isolation provider, injected into a route or dependency.
+Isolation = Annotated[platform_providers.IsolationProvider, Depends(get_isolation)]
+
+
 def get_platform_state() -> platform_providers.StateProvider:
     """Return the active platform's ephemeral-state provider.
 

@@ -4,6 +4,7 @@ import shutil
 import uuid
 from pathlib import Path
 
+import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import select, update
@@ -60,7 +61,12 @@ def _import(db: Session, user_id: uuid.UUID, path: Path, tmp_path: Path, storage
     staged = tmp_path / f"{uuid.uuid4().hex}{path.suffix}"
     shutil.copyfile(path, staged)
     created = pipeline_service.validate_prepare_and_store_file(
-        user_id, str(staged), db, source=source or ingestion_contracts.UploadSource(), storage=storage
+        user_id,
+        str(staged),
+        db,
+        source=source or ingestion_contracts.UploadSource(),
+        storage=storage,
+        isolation=platform_runtime.get_active_platform().isolation,
     )
     db.commit()
     assert created

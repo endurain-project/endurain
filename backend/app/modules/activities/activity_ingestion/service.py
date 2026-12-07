@@ -110,6 +110,7 @@ def accept_upload(
     filename: str | None,
     save_upload: activity_ingestion_upload_entry_service.UploadSaver,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
     *,
     idempotency_key: str | None = None,
@@ -142,6 +143,7 @@ def accept_upload(
         filename: The client-supplied filename.
         save_upload: Validates the request's upload and streams it to disk.
         storage: The blob-storage provider the upload is staged in.
+        isolation: The isolation provider the upload is parsed on.
         db: Database session.
         idempotency_key: Client-supplied key identifying this request.
 
@@ -280,7 +282,7 @@ def accept_upload(
     # No durable worker drains the queue on the local profile, so the parse runs
     # on the background pool and leaves the request threadpool alone. In-flight
     # work is lost on restart, which is the reliability gap durable jobs close.
-    run_in_background_or_fail(run_upload_job, job_id, storage)
+    run_in_background_or_fail(run_upload_job, job_id, storage, isolation)
 
     logger.info(
         "Activity upload accepted for background import",
@@ -647,7 +649,9 @@ def redispatch_deferred_refreshes(
     return released
 
 
-def run_upload_job(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
+def run_upload_job(
+    job_id: uuid.UUID, storage: platform_providers.StorageProvider, isolation: platform_providers.IsolationProvider
+) -> None:
     """Import a staged upload, recording the outcome on the job row.
 
     The job body for both executors. Opens its own session because neither the
@@ -664,6 +668,7 @@ def run_upload_job(job_id: uuid.UUID, storage: platform_providers.StorageProvide
     Args:
         job_id: The ``activity_upload_jobs`` row to process.
         storage: The blob-storage provider the upload was staged in.
+        isolation: The isolation provider the upload is parsed on.
 
     Raises:
         Exception: Whatever the import raised, so the caller can retry.
@@ -691,7 +696,9 @@ def run_upload_job(job_id: uuid.UUID, storage: platform_providers.StorageProvide
 
     with core_database.SessionLocal() as db:
         try:
-            created = activity_ingestion_upload_entry_service.process_staged_upload(user_id, staged_key, storage, db)
+            created = activity_ingestion_upload_entry_service.process_staged_upload(
+                user_id, staged_key, storage, isolation, db
+            )
         except (
             core_exceptions.UnsupportedFormatError,
             core_exceptions.InvalidInputError,
@@ -798,10 +805,11 @@ def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime) -> None:
     )
 
 
-def run_in_background_or_fail(
-    run: Callable[[uuid.UUID, platform_providers.StorageProvider], object],
+def run_in_background_or_fail[*Ts](
+    run: Callable[[uuid.UUID, platform_providers.StorageProvider, *Ts], object],
     job_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
+    *providers: *Ts,
     wait_seconds: float = 0,
 ) -> None:
     """Run a committed job on the in-process pool, closing it when the pool turns it away.
@@ -810,6 +818,7 @@ def run_in_background_or_fail(
         run: The job body.
         job_id: The committed job.
         storage: The blob-storage provider handed to the job.
+        *providers: The other providers the job body takes after ``storage``.
         wait_seconds: How long to wait for a pool slot; ``0`` refuses at once. Waiting is for scheduled work,
             which holds no database session and no request.
 
@@ -819,9 +828,11 @@ def run_in_background_or_fail(
     """
     try:
         if wait_seconds:
-            activity_ingestion_dispatch_service.run_in_background_waiting(wait_seconds, run, job_id, storage)
+            activity_ingestion_dispatch_service.run_in_background_waiting(
+                wait_seconds, run, job_id, storage, *providers
+            )
         else:
-            activity_ingestion_dispatch_service.run_in_background(run, job_id, storage)
+            activity_ingestion_dispatch_service.run_in_background(run, job_id, storage, *providers)
     except core_local_pool.PoolFullError:
         fail_ingestion_job(job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage)
         raise
@@ -1058,7 +1069,10 @@ def fail_orphaned_local_refreshes() -> int:
 
 def resume_orphaned_local_jobs(
     storage: platform_providers.StorageProvider,
-    run_bulk_import: Callable[[uuid.UUID, platform_providers.StorageProvider], object],
+    isolation: platform_providers.IsolationProvider,
+    run_bulk_import: Callable[
+        [uuid.UUID, platform_providers.StorageProvider, platform_providers.IsolationProvider], object
+    ],
 ) -> int:
     """Run again the uploads and bulk imports a restart cost the in-process pool.
 
@@ -1072,6 +1086,7 @@ def resume_orphaned_local_jobs(
 
     Args:
         storage: The blob-storage provider the uploads were staged in.
+        isolation: The isolation provider the resumed jobs parse their files on.
         run_bulk_import: The bulk-import job body, passed in because its module imports this one.
 
     Returns:
@@ -1094,7 +1109,7 @@ def resume_orphaned_local_jobs(
             continue
         run = run_upload_job if kind is activity_ingestion_constants.IngestionJobKind.UPLOAD else run_bulk_import
         try:
-            run_in_background_or_fail(run, job_id, storage)
+            run_in_background_or_fail(run, job_id, storage, isolation)
         except core_local_pool.PoolFullError:
             turned_away += 1
             continue

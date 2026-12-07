@@ -57,6 +57,7 @@ def create_activity_with_uploaded_file(
     response: Response,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
+    isolation: core_dependencies.Isolation,
     idempotency_key: core_idempotency.IdempotencyKey = None,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Upload an activity file (GPX, FIT, TCX, GZ) for import.
@@ -88,6 +89,7 @@ def create_activity_with_uploaded_file(
         file.filename,
         partial(core_file_uploads.save_validated_upload_sync, file),
         storage,
+        isolation,
         db,
         idempotency_key=idempotency_key,
     )
@@ -113,6 +115,7 @@ def create_bulk_import_from_archive(
     response: Response,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
+    isolation: core_dependencies.Isolation,
     source: Annotated[
         str,
         Query(
@@ -144,6 +147,7 @@ def create_bulk_import_from_archive(
         partial(core_file_uploads.save_validated_upload_sync, file),
         source,
         storage,
+        isolation,
         db,
         idempotency_key=idempotency_key,
     )
@@ -165,6 +169,7 @@ def create_bulk_import_from_folder(
     response: Response,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
+    isolation: core_dependencies.Isolation,
     source: Annotated[
         str,
         Query(
@@ -184,7 +189,7 @@ def create_bulk_import_from_folder(
     One bulk import runs per user at a time; a second request while one is running
     is answered ``409`` with the running job's ``job_id`` and a ``Content-Location`` naming it.
     """
-    job = activity_ingestion_bulk_import_service.start_from_directory(token_user_id, source, storage, db)
+    job = activity_ingestion_bulk_import_service.start_from_directory(token_user_id, source, storage, isolation, db)
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
 

@@ -222,63 +222,65 @@ def _below_version(db: Session, *activity_ids: uuid.UUID) -> None:
 
 
 class TestReprocessingOneActivity:
-    def test_recomputes_what_a_fresh_import_stores(self, db, owner, other, storage, tmp_path):
+    def test_recomputes_what_a_fresh_import_stores(self, db, owner, other, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         expected = _fresh(db, other.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert _values(db, activity_id, _DERIVED) == _values(db, expected, _DERIVED)
 
-    def test_replaces_streams_laps_sets_and_steps_exactly_once(self, db, owner, other, storage, tmp_path):
+    def test_replaces_streams_laps_sets_and_steps_exactly_once(self, db, owner, other, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)
         expected = _children(db, _fresh(db, other.id, STRENGTH, tmp_path, storage))
         assert expected["sets"] and expected["steps"]
         degrade(db, activity_id)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _children(db, activity_id) == expected
 
-    def test_replaces_the_children_of_a_run_with_a_track(self, db, owner, other, storage, tmp_path):
+    def test_replaces_the_children_of_a_run_with_a_track(self, db, owner, other, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         expected = _children(db, _fresh(db, other.id, RUN, tmp_path, storage))
         assert expected["samples"] and expected["laps"]
         assert expected["streams"] == []
         degrade(db, activity_id)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _children(db, activity_id) == expected
 
-    def test_replaces_the_samples_and_rewrites_the_start_point_of_a_track(self, db, owner, other, storage, tmp_path):
+    def test_replaces_the_samples_and_rewrites_the_start_point_of_a_track(
+        self, db, owner, other, storage, isolation, tmp_path
+    ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         expected = _children(db, _fresh(db, other.id, RUN, tmp_path, storage))["samples"]
         assert expected
         degrade(db, activity_id)
         assert _values(db, activity_id, ("start_latitude",)) == {"start_latitude": 1.0}
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _children(db, activity_id)["samples"] == expected
         start = _values(db, activity_id, ("start_latitude", "start_longitude"))
         assert start["start_latitude"] != 1.0
         assert None not in start.values()
 
-    def test_clears_the_start_point_of_an_indoor_activity(self, db, owner, storage, tmp_path):
+    def test_clears_the_start_point_of_an_indoor_activity(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, TREADMILL, tmp_path, storage)
         degrade(db, activity_id)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _values(db, activity_id, ("start_latitude", "start_longitude")) == {
             "start_latitude": None,
             "start_longitude": None,
         }
 
-    def test_never_writes_what_the_owner_edited(self, db, owner, storage, tmp_path):
+    def test_never_writes_what_the_owner_edited(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         edits = {
             "name": "My long run",
@@ -294,19 +296,21 @@ class TestReprocessingOneActivity:
         degrade(db, activity_id)
         before = _values(db, activity_id, _OWNED)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _values(db, activity_id, _OWNED) == before
         assert all(_values(db, activity_id, tuple(edits)).get(field) == value for field, value in edits.items())
 
-    def test_keeps_the_version_and_stamps_the_analysis_version_and_updated_at(self, db, owner, storage, tmp_path):
+    def test_keeps_the_version_and_stamps_the_analysis_version_and_updated_at(
+        self, db, owner, storage, isolation, tmp_path
+    ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
         before = _row(db, activity_id)
         version = before.version
         assert before.analysis_version == 0
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         after = _row(db, activity_id)
         assert after.version == version
@@ -314,7 +318,7 @@ class TestReprocessingOneActivity:
         assert after.updated_at > OLD
 
     def test_a_walk_that_read_the_old_file_cannot_overwrite_what_a_recompute_wrote_meanwhile(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
@@ -336,7 +340,7 @@ class TestReprocessingOneActivity:
 
         monkeypatch.setattr(pipeline_service, "parse_file", parse_while_a_better_source_recomputes)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.NO_FILE
         row = _row(db, activity_id)
@@ -344,7 +348,7 @@ class TestReprocessingOneActivity:
         assert row.file_id != old_file
 
     def test_a_walk_over_an_activity_with_no_file_row_writes_while_it_still_has_none(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
@@ -356,12 +360,12 @@ class TestReprocessingOneActivity:
         if data is None:
             store_legacy_file(activity_id, RUN.read_bytes(), storage)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
 
     def test_a_walk_cannot_overwrite_a_recompute_that_kept_no_file_and_committed_after_its_read(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         # Retention "none": the recompute keeps no file, so the activity references none before and after it, and
         # only the analysis version the recompute stamped tells the walk's write it is late.
@@ -386,33 +390,33 @@ class TestReprocessingOneActivity:
 
         monkeypatch.setattr(pipeline_service, "parse_file", parse_while_a_better_source_recomputes)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is not migration_service.ReprocessOutcome.REPROCESSED
         assert _row(db, activity_id).distance == 424242, "the walk's values from the old file were not written"
 
-    def test_is_idempotent(self, db, owner, storage, tmp_path):
+    def test_is_idempotent(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)
         degrade(db, activity_id)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
         once = (_values(db, activity_id, _DERIVED), _children(db, activity_id))
         _below_version(db, activity_id)
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert (_values(db, activity_id, _DERIVED), _children(db, activity_id)) == once
 
-    def test_publishes_no_event(self, db, owner, storage, tmp_path, published):
+    def test_publishes_no_event(self, db, owner, storage, isolation, tmp_path, published):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         published.reset_mock()
         degrade(db, activity_id)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         published.assert_not_called()
 
-    def test_an_activity_stored_without_a_zone_takes_the_owners_timezone(self, db, storage, tmp_path):
+    def test_an_activity_stored_without_a_zone_takes_the_owners_timezone(self, db, storage, isolation, tmp_path):
         tokyo = make_user(db, timezone="Asia/Tokyo")
         db.commit()
         without_a_zone = tmp_path / "no_gps.fit"
@@ -421,11 +425,13 @@ class TestReprocessingOneActivity:
         degrade(db, activity_id)
         _store_timezone(db, activity_id, None)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).timezone == "Asia/Tokyo"
 
-    def test_a_file_without_a_zone_keeps_the_zone_it_was_imported_in_after_the_owner_moves(self, db, storage, tmp_path):
+    def test_a_file_without_a_zone_keeps_the_zone_it_was_imported_in_after_the_owner_moves(
+        self, db, storage, isolation, tmp_path
+    ):
         traveller = make_user(db, timezone="Asia/Tokyo")
         db.commit()
         without_a_zone = tmp_path / "no_gps.fit"
@@ -439,11 +445,11 @@ class TestReprocessingOneActivity:
         )
         db.commit()
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).timezone == "Asia/Tokyo"
 
-    def test_fills_the_step_names_of_the_file(self, db, owner, storage, tmp_path):
+    def test_fills_the_step_names_of_the_file(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)
         named = _step_names(db, activity_id)
         assert named == dict.fromkeys(
@@ -462,18 +468,18 @@ class TestReprocessingOneActivity:
         degrade(db, activity_id)
         assert not _step_names(db, activity_id)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _step_names(db, activity_id) == named
 
-    def test_leaves_another_users_activity_alone(self, db, owner, other, storage, tmp_path):
+    def test_leaves_another_users_activity_alone(self, db, owner, other, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         neighbour = _fresh(db, other.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
         degrade(db, neighbour)
         before = (_values(db, neighbour, _DERIVED), _children(db, neighbour), _row(db, neighbour).analysis_version)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert (
             _values(db, neighbour, _DERIVED),
@@ -519,7 +525,7 @@ class TestTheThumbnail:
         )
         db.commit()
 
-    def test_is_kept_when_the_track_is_the_same(self, db, owner, storage, tmp_path):
+    def test_is_kept_when_the_track_is_the_same(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         self._set_key(db, activity_id, f"{activity_id}.webp")
         db.execute(
@@ -529,11 +535,11 @@ class TestTheThumbnail:
         )
         db.commit()
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).map_thumbnail_path == f"{activity_id}.webp"
 
-    def test_is_cleared_when_the_track_changed(self, db, owner, storage, tmp_path):
+    def test_is_cleared_when_the_track_changed(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         self._set_key(db, activity_id, f"{activity_id}.webp")
         samples = self._samples(db, activity_id)
@@ -541,58 +547,65 @@ class TestTheThumbnail:
         db.commit()
 
         _below_version(db, activity_id)
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).map_thumbnail_path is None
 
-    def test_is_cleared_when_an_activity_with_only_old_streams_gets_another_track(self, db, owner, storage, tmp_path):
+    def test_is_cleared_when_an_activity_with_only_old_streams_gets_another_track(
+        self, db, owner, storage, isolation, tmp_path
+    ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         self._as_old_streams(db, activity_id, shift=1.0)
         self._set_key(db, activity_id, f"{activity_id}.webp")
 
         _below_version(db, activity_id)
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).map_thumbnail_path is None
 
-    def test_is_kept_when_the_old_streams_hold_the_track_the_reprocess_stores(self, db, owner, storage, tmp_path):
+    def test_is_kept_when_the_old_streams_hold_the_track_the_reprocess_stores(
+        self, db, owner, storage, isolation, tmp_path
+    ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         self._as_old_streams(db, activity_id)
         self._set_key(db, activity_id, f"{activity_id}.webp")
 
         _below_version(db, activity_id)
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).map_thumbnail_path == f"{activity_id}.webp"
         assert self._samples(db, activity_id).latitude is not None
 
-    def test_is_kept_for_an_activity_with_no_track(self, db, owner, storage, tmp_path):
+    def test_is_kept_for_an_activity_with_no_track(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, TREADMILL, tmp_path, storage)
         self._set_key(db, activity_id, f"{activity_id}.webp")
 
         _below_version(db, activity_id)
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, activity_id).map_thumbnail_path == f"{activity_id}.webp"
 
 
 class TestWhenNothingCanBeReprocessed:
-    def test_an_activity_without_a_retained_file_is_left_as_it_is(self, db, owner, storage, tmp_path):
+    def test_an_activity_without_a_retained_file_is_left_as_it_is(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
         storage.delete(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, _retained_ref(db, activity_id).storage_key)
         before = (_values(db, activity_id, _DERIVED), _children(db, activity_id))
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.NO_FILE
         assert (_values(db, activity_id, _DERIVED), _children(db, activity_id)) == before
         assert _row(db, activity_id).analysis_version == 0
 
-    def test_an_unknown_activity_has_no_file(self, db, storage):
-        assert migration_service.reprocess_activity(uuid.uuid4(), storage) is migration_service.ReprocessOutcome.NO_FILE
+    def test_an_unknown_activity_has_no_file(self, db, storage, isolation):
+        assert (
+            migration_service.reprocess_activity(uuid.uuid4(), storage, isolation)
+            is migration_service.ReprocessOutcome.NO_FILE
+        )
 
-    def test_a_corrupted_file_fails_and_changes_nothing(self, db, owner, storage, tmp_path, caplog):
+    def test_a_corrupted_file_fails_and_changes_nothing(self, db, owner, storage, isolation, tmp_path, caplog):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
         storage.save(
@@ -602,14 +615,14 @@ class TestWhenNothingCanBeReprocessed:
         )
         before = (_values(db, activity_id, _DERIVED), _children(db, activity_id))
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.FAILED
         assert (_values(db, activity_id, _DERIVED), _children(db, activity_id)) == before
         assert _row(db, activity_id).analysis_version == 0
         assert _logged(caplog, activity_id)
 
-    def test_a_parse_refusal_fails(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_parse_refusal_fails(self, db, owner, storage, isolation, tmp_path, monkeypatch):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
 
         def refuse(*_args, **_kwargs):
@@ -617,9 +630,12 @@ class TestWhenNothingCanBeReprocessed:
 
         monkeypatch.setattr(pipeline_service, "parse_file", refuse)
 
-        assert migration_service.reprocess_activity(activity_id, storage) is migration_service.ReprocessOutcome.FAILED
+        assert (
+            migration_service.reprocess_activity(activity_id, storage, isolation)
+            is migration_service.ReprocessOutcome.FAILED
+        )
 
-    def test_a_file_with_no_session_at_the_start_has_no_session(self, db, owner, storage, tmp_path, caplog):
+    def test_a_file_with_no_session_at_the_start_has_no_session(self, db, owner, storage, isolation, tmp_path, caplog):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
         db.execute(
@@ -630,14 +646,14 @@ class TestWhenNothingCanBeReprocessed:
         db.commit()
         before = (_values(db, activity_id, _DERIVED), _children(db, activity_id))
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.NO_SESSION
         assert (_values(db, activity_id, _DERIVED), _children(db, activity_id)) == before
         assert _row(db, activity_id).analysis_version == 0
         assert _logged(caplog, activity_id)
 
-    def test_a_start_stored_in_whole_seconds_still_matches(self, db, owner, storage, tmp_path):
+    def test_a_start_stored_in_whole_seconds_still_matches(self, db, owner, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
         db.execute(
@@ -647,14 +663,14 @@ class TestWhenNothingCanBeReprocessed:
         )
         db.commit()
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
 
 
 class TestAMultiSessionFile:
     def test_a_legacy_leg_whose_siblings_are_missing_is_reprocessed_alone_from_its_session(
-        self, db, owner, other, storage, tmp_path, monkeypatch
+        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
     ):
         legacy = import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch)
         [parent_id] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
@@ -685,7 +701,9 @@ class TestAMultiSessionFile:
         for activity_id in legacy_in_order:
             degrade(db, activity_id)
 
-        outcomes = [migration_service.reprocess_activity(activity_id, storage) for activity_id in legacy_in_order]
+        outcomes = [
+            migration_service.reprocess_activity(activity_id, storage, isolation) for activity_id in legacy_in_order
+        ]
 
         assert set(outcomes) == {migration_service.ReprocessOutcome.REPROCESSED}
         for activity_id, leg_id in zip(legacy_in_order, legs[:-1], strict=True):
@@ -694,7 +712,7 @@ class TestAMultiSessionFile:
             assert _row(db, activity_id).parent_activity_id is None
             assert retained_file(activity_id, storage) is not None
 
-    def test_a_multisport_activity_is_reprocessed_with_its_legs(self, db, owner, other, storage, tmp_path):
+    def test_a_multisport_activity_is_reprocessed_with_its_legs(self, db, owner, other, storage, isolation, tmp_path):
         [parent_id] = import_fixture(db, owner.id, TRIATHLON, tmp_path, storage)
         [expected_parent] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
 
@@ -715,7 +733,7 @@ class TestAMultiSessionFile:
         for activity_id in (parent_id, *legs):
             degrade(db, activity_id)
 
-        outcome = migration_service.reprocess_activity(parent_id, storage)
+        outcome = migration_service.reprocess_activity(parent_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         for activity_id, expected_id in zip((parent_id, *legs), (expected_parent, *expected_legs), strict=True):
@@ -724,7 +742,7 @@ class TestAMultiSessionFile:
             assert _row(db, activity_id).analysis_version == activities_computation.ANALYSIS_VERSION
         assert {_row(db, leg_id).name for leg_id in legs} == {"Race day"}
 
-    def test_a_leg_without_a_file_of_its_own_has_none_to_reprocess(self, db, owner, storage, tmp_path):
+    def test_a_leg_without_a_file_of_its_own_has_none_to_reprocess(self, db, owner, storage, isolation, tmp_path):
         [parent_id] = import_fixture(db, owner.id, TRIATHLON, tmp_path, storage)
         leg_id = (
             db.execute(
@@ -735,7 +753,10 @@ class TestAMultiSessionFile:
         )
         _below_version(db, leg_id)
 
-        assert migration_service.reprocess_activity(leg_id, storage) is migration_service.ReprocessOutcome.NO_FILE
+        assert (
+            migration_service.reprocess_activity(leg_id, storage, isolation)
+            is migration_service.ReprocessOutcome.NO_FILE
+        )
 
     def _with_a_leg_of_its_own_file(self, db, owner, other, storage, tmp_path):
         """A triathlon whose first leg is a run the owner stored first, with its own file, as a regroup keeps it."""
@@ -758,14 +779,14 @@ class TestAMultiSessionFile:
 
     @pytest.mark.parametrize("leg_first", [True, False], ids=["leg first", "parent first"])
     def test_a_leg_with_a_file_of_its_own_is_reprocessed_from_it_and_the_parent_leaves_it_out(
-        self, db, owner, other, storage, tmp_path, leg_first
+        self, db, owner, other, storage, isolation, tmp_path, leg_first
     ):
         parent_id, own_leg, legs, expected_parent, expected_run = self._with_a_leg_of_its_own_file(
             db, owner, other, storage, tmp_path
         )
         order = [own_leg, parent_id] if leg_first else [parent_id, own_leg]
 
-        outcomes = [migration_service.reprocess_activity(activity_id, storage) for activity_id in order]
+        outcomes = [migration_service.reprocess_activity(activity_id, storage, isolation) for activity_id in order]
 
         assert outcomes == [migration_service.ReprocessOutcome.REPROCESSED] * 2
         assert _values(db, own_leg, _DERIVED) == _values(db, expected_run, _DERIVED)
@@ -794,7 +815,7 @@ class TestAMultiSessionFile:
 
     @pytest.mark.parametrize("leg_first", [True, False], ids=["leg first", "parent first"])
     def test_a_legacy_leg_with_a_recording_of_its_own_adopts_it_and_is_reprocessed_from_it(
-        self, db, owner, other, storage, tmp_path, leg_first
+        self, db, owner, other, storage, isolation, tmp_path, leg_first
     ):
         # A stored activity a regroup in place made a leg keeps its own recording, which differs from the parent's.
         [expected_parent] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
@@ -804,7 +825,7 @@ class TestAMultiSessionFile:
         )
         order = [own_leg, parent_id] if leg_first else [parent_id, own_leg]
 
-        outcomes = [migration_service.reprocess_activity(activity_id, storage) for activity_id in order]
+        outcomes = [migration_service.reprocess_activity(activity_id, storage, isolation) for activity_id in order]
 
         assert outcomes == [migration_service.ReprocessOutcome.REPROCESSED] * 2
         ref = _retained_ref(db, own_leg)
@@ -820,7 +841,7 @@ class TestAMultiSessionFile:
 
     @pytest.mark.parametrize("leg_first", [True, False], ids=["leg first", "parent first"])
     def test_a_legacy_leg_copy_of_the_parents_file_is_deleted_and_the_leg_rederived_from_the_parent(
-        self, db, owner, other, storage, tmp_path, leg_first
+        self, db, owner, other, storage, isolation, tmp_path, leg_first
     ):
         # A regroup of legacy legs that crashed after its commit leaves a leg's copy of the multisport file.
         [expected_parent] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
@@ -830,7 +851,7 @@ class TestAMultiSessionFile:
         order = [spare_leg, parent_id] if leg_first else [parent_id, spare_leg]
 
         for activity_id in order:
-            migration_service.reprocess_activity(activity_id, storage)
+            migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _row(db, spare_leg).file_id is None
         assert list(storage.list_keys(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, "processed/")) == []
@@ -841,7 +862,7 @@ class TestAMultiSessionFile:
             assert _values(db, activity_id, _DERIVED) == _values(db, expected_id, _DERIVED)
             assert _row(db, activity_id).analysis_version == activities_computation.ANALYSIS_VERSION
 
-    def test_a_group_with_a_leg_the_file_lacks_changes_nothing(self, db, owner, storage, tmp_path):
+    def test_a_group_with_a_leg_the_file_lacks_changes_nothing(self, db, owner, storage, isolation, tmp_path):
         [parent_id] = import_fixture(db, owner.id, TRIATHLON, tmp_path, storage)
         leg_id = (
             db.execute(
@@ -859,7 +880,7 @@ class TestAMultiSessionFile:
         db.commit()
         before = (_values(db, parent_id, _DERIVED), _children(db, parent_id))
 
-        outcome = migration_service.reprocess_activity(parent_id, storage)
+        outcome = migration_service.reprocess_activity(parent_id, storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.NO_SESSION
         assert (_values(db, parent_id, _DERIVED), _children(db, parent_id)) == before
@@ -921,14 +942,14 @@ _SHA = hashlib.sha256(TRIATHLON.read_bytes()).hexdigest()
 
 class TestRegroupingLegacyLegs:
     def test_the_legs_end_under_one_multisport_parent_with_a_fresh_imports_totals(
-        self, db, owner, other, storage, tmp_path, monkeypatch
+        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         [expected_id] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
         expected_legs = _legs_of(db, expected_id)
         assert len(legs) == len(expected_legs) > 1
 
-        outcome = migration_service.reprocess_activity(legs[2], storage)
+        outcome = migration_service.reprocess_activity(legs[2], storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         parent_id = _parent_of(db, legs[0])
@@ -950,10 +971,10 @@ class TestRegroupingLegacyLegs:
             assert _row(db, leg).analysis_version == activities_computation.ANALYSIS_VERSION
             assert _sources_of(db, leg) == [("file", None, _SHA, True)]
 
-    def test_the_list_shows_the_parent_and_not_the_legs(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_the_list_shows_the_parent_and_not_the_legs(self, db, owner, storage, isolation, tmp_path, monkeypatch):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         listed = activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=True)
         assert [activity.id for activity in listed] == [_parent_of(db, legs[0])]
@@ -963,7 +984,7 @@ class TestRegroupingLegacyLegs:
         assert {activity.id for activity in with_legs} == {_parent_of(db, legs[0]), *legs}
 
     def test_the_most_private_combination_is_applied_to_the_parent_and_every_leg(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         _set(db, [legs[0]], visibility=_VISIBILITY.PUBLIC.stored, hide_hr=True)
@@ -972,7 +993,7 @@ class TestRegroupingLegacyLegs:
         _set(db, [legs[3]], visibility=_VISIBILITY.PUBLIC.stored, hide_gear=True)
         _set(db, [legs[4]], visibility=_VISIBILITY.PUBLIC.stored)
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         parent_id = _parent_of(db, legs[0])
         assert parent_id is not None
@@ -986,14 +1007,14 @@ class TestRegroupingLegacyLegs:
             }
 
     def test_each_leg_whose_visibility_changed_gets_one_audit_row_without_values(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         _set(db, legs, visibility=_VISIBILITY.PRIVATE.stored)
         _set(db, [legs[1]], visibility=_VISIBILITY.PUBLIC.stored, hide_hr=True)
         _set(db, [legs[3]], hide_map=True)
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
         details = {row.target_id: sorted(row.details["changed_fields"]) for row in rows}
@@ -1008,15 +1029,17 @@ class TestRegroupingLegacyLegs:
         assert {row.target_owner_id for row in rows} == {str(owner.id)}
         assert {row.target_type for row in rows} == {"activity"}
 
-    def test_a_leg_with_nothing_to_change_in_privacy_has_no_audit_row(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_leg_with_nothing_to_change_in_privacy_has_no_audit_row(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         _set(db, legs, visibility=_VISIBILITY.FOLLOWERS.stored)
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         assert audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id) == []
 
-    def test_leg_names_notes_types_and_gear_are_kept(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_leg_names_notes_types_and_gear_are_kept(self, db, owner, storage, isolation, tmp_path, monkeypatch):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         gear = make_gear(db, owner.id)
         db.commit()
@@ -1033,52 +1056,54 @@ class TestRegroupingLegacyLegs:
             leg: _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_id")) for leg in legs
         }
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         for leg in legs:
             assert _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_id")) == before[leg]
 
-    def test_the_parent_takes_the_name_and_description_the_legs_share(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_the_parent_takes_the_name_and_description_the_legs_share(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         _set(db, legs, name="Race day", description="Sunny")
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         parent = _row(db, _parent_of(db, legs[0]))
         assert (parent.name, parent.description) == ("Race day", "Sunny")
 
     def test_the_parent_takes_the_files_name_when_the_legs_differ(
-        self, db, owner, other, storage, tmp_path, monkeypatch
+        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         [expected_id] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
         _set(db, [legs[0]], name="First", description="One")
         _set(db, [legs[1]], name="Second", description="Two")
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         parent = _row(db, _parent_of(db, legs[0]))
         expected = _row(db, expected_id)
         assert (parent.name, parent.description) == (expected.name, expected.description)
 
     def test_a_leg_changed_in_parent_or_privacy_has_its_version_bumped_and_updated_at_stamped(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         _set(db, legs, updated_at=OLD)
         versions = {leg: _row(db, leg).version for leg in legs}
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         for leg in legs:
             assert _row(db, leg).version > versions[leg]
             assert _row(db, leg).updated_at > OLD
 
-    def test_the_file_is_kept_once_under_the_parent(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_the_file_is_kept_once_under_the_parent(self, db, owner, storage, isolation, tmp_path, monkeypatch):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         assert all(retained_file(leg, storage) is not None for leg in legs)
 
-        migration_service.reprocess_activity(legs[3], storage)
+        migration_service.reprocess_activity(legs[3], storage, isolation)
 
         parent_id = _parent_of(db, legs[0])
         assert parent_id is not None
@@ -1089,7 +1114,7 @@ class TestRegroupingLegacyLegs:
         assert all(retained_file(leg, storage) is None for leg in legs)
 
     def test_the_parent_file_is_staged_before_the_group_commits_and_attached_with_it(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         real = file_storage.stage_file
@@ -1107,7 +1132,7 @@ class TestRegroupingLegacyLegs:
 
         monkeypatch.setattr(file_storage, "stage_file", recording)
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         assert seen == [0]
         parent_id = _parent_of(db, legs[0])
@@ -1116,7 +1141,7 @@ class TestRegroupingLegacyLegs:
         assert (_row(db, parent_id).file_id, row.state) == (row.id, file_storage_constants.ActivityFileState.ATTACHED)
 
     def test_a_transaction_that_raises_leaves_no_parent_and_no_staged_file(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
 
@@ -1126,19 +1151,21 @@ class TestRegroupingLegacyLegs:
         monkeypatch.setattr(activity_integration, "regroup_legs", boom)
 
         with pytest.raises(RuntimeError, match="database is down"):
-            migration_service.reprocess_activity(legs[0], storage)
+            migration_service.reprocess_activity(legs[0], storage, isolation)
 
         assert _file_rows(db) == []
         assert list(storage.list_keys(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, "files/")) == []
         assert {_parent_of(db, leg) for leg in legs} == {None}
         assert all(retained_file(leg, storage) is not None for leg in legs)
 
-    def test_a_regroup_that_stages_nothing_removes_the_staged_file(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_regroup_that_stages_nothing_removes_the_staged_file(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         taken = make_activity(db, owner.id, start_time=OLD, end_time=OLD + timedelta(hours=1))
         _replace_sources(db, taken.id, owner.id, {"kind": "file", "file_sha256": _SHA})
 
-        outcome = migration_service.reprocess_activity(legs[0], storage)
+        outcome = migration_service.reprocess_activity(legs[0], storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         # No parent row was left; the leg that was reprocessed alone adopted its own file instead.
@@ -1147,9 +1174,11 @@ class TestRegroupingLegacyLegs:
         assert list(storage.list_keys(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, "files/")) == []
         assert all(retained_file(leg, storage) is not None for leg in legs)
 
-    def test_a_second_run_changes_nothing_on_a_leg_or_the_parent(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_second_run_changes_nothing_on_a_leg_or_the_parent(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
         parent_id = _parent_of(db, legs[0])
         assert parent_id is not None
         everything = (parent_id, *legs)
@@ -1159,8 +1188,8 @@ class TestRegroupingLegacyLegs:
         _below_version(db, *everything)
 
         for leg in legs:
-            migration_service.reprocess_activity(leg, storage)
-        parent_outcome = migration_service.reprocess_activity(parent_id, storage)
+            migration_service.reprocess_activity(leg, storage, isolation)
+        parent_outcome = migration_service.reprocess_activity(parent_id, storage, isolation)
 
         assert parent_outcome is migration_service.ReprocessOutcome.REPROCESSED
         after = {activity_id: _all_columns(db, activity_id) for activity_id in everything}
@@ -1172,13 +1201,13 @@ class TestRegroupingLegacyLegs:
         assert set(db.execute(select(activity_models.Activity.id)).scalars()) == ids_before
 
     def test_profile_restored_legs_without_a_source_regroup_by_the_file_hash(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         for leg in legs:
             _replace_sources(db, leg, owner.id)
 
-        outcome = migration_service.reprocess_activity(legs[1], storage)
+        outcome = migration_service.reprocess_activity(legs[1], storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         parent_id = _parent_of(db, legs[0])
@@ -1186,7 +1215,9 @@ class TestRegroupingLegacyLegs:
         assert {_parent_of(db, leg) for leg in legs} == {parent_id}
         assert _sources_of(db, parent_id) == [("file", None, _SHA, False)]
 
-    def test_a_garmin_legacy_group_gets_the_garmin_source_and_id(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_garmin_legacy_group_gets_the_garmin_source_and_id(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         for leg in legs:
             _replace_sources(
@@ -1196,46 +1227,50 @@ class TestRegroupingLegacyLegs:
                 {"kind": "garmin", "external_id": "987654321", "session_start": _row(db, leg).start_time},
             )
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         parent = _row(db, _parent_of(db, legs[0]))
         assert _sources_of(db, parent.id) == [("garmin", "987654321", None, False)]
         assert parent.garminconnect_activity_id == 987654321
 
-    def test_a_different_file_with_the_same_start_times_is_not_grouped(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_different_file_with_the_same_start_times_is_not_grouped(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         store_legacy_file(legs[3], b"another recording", storage)
 
-        outcome = migration_service.reprocess_activity(legs[0], storage)
+        outcome = migration_service.reprocess_activity(legs[0], storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert {_parent_of(db, leg) for leg in legs} == {None}
         assert all(retained_file(leg, storage) is not None for leg in legs)
 
     def test_another_users_activity_with_the_same_file_is_not_a_sibling(
-        self, db, owner, other, storage, tmp_path, monkeypatch
+        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
     ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         others = _legacy_group(db, other.id, tmp_path, storage, monkeypatch)
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         parent_id = _parent_of(db, legs[0])
         assert {_parent_of(db, leg) for leg in legs} == {parent_id}
         assert {_parent_of(db, leg) for leg in others} == {None}
 
-    def test_a_parent_key_that_is_already_stored_means_no_regroup(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_a_parent_key_that_is_already_stored_means_no_regroup(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         taken = make_activity(db, owner.id, start_time=OLD, end_time=OLD + timedelta(hours=1))
         _replace_sources(db, taken.id, owner.id, {"kind": "file", "file_sha256": _SHA})
 
-        outcome = migration_service.reprocess_activity(legs[0], storage)
+        outcome = migration_service.reprocess_activity(legs[0], storage, isolation)
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert {_parent_of(db, leg) for leg in legs} == {None}
 
     def test_a_concurrent_import_of_the_file_holding_the_matching_lock_is_seen_and_the_leg_adopts_its_file(
-        self, committed_sessions, storage, tmp_path, monkeypatch
+        self, committed_sessions, storage, isolation, tmp_path, monkeypatch
     ):
         with committed_sessions() as db:
             user = make_user(db, timezone="Europe/Lisbon")
@@ -1254,7 +1289,7 @@ class TestRegroupingLegacyLegs:
             )
             importer.flush()
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-                reprocessed = executor.submit(migration_service.reprocess_activity, legs[0], storage)
+                reprocessed = executor.submit(migration_service.reprocess_activity, legs[0], storage, isolation)
                 with committed_sessions() as watcher:
                     deadline = time.monotonic() + 30
                     while not watcher.scalar(
@@ -1272,10 +1307,10 @@ class TestRegroupingLegacyLegs:
             assert {_parent_of(db, leg) for leg in legs} == {None}
             assert _row(db, legs[0]).file_id is not None
 
-    def test_publishes_no_event(self, db, owner, storage, tmp_path, monkeypatch, published):
+    def test_publishes_no_event(self, db, owner, storage, isolation, tmp_path, monkeypatch, published):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         published.reset_mock()
 
-        migration_service.reprocess_activity(legs[0], storage)
+        migration_service.reprocess_activity(legs[0], storage, isolation)
 
         published.assert_not_called()

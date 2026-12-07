@@ -167,6 +167,7 @@ async def startup_event(fastapi_app: FastAPI) -> None:
     substrate_settings = core_platform_settings.build_jasil_settings(
         core_config.settings,
         plain_areas=runtime_module_registry.storage_plain_areas(),
+        isolation_preload=runtime_module_registry.isolation_preload(),
     )
     jasil_settings.configure(substrate_settings)
     jasil_correlation.configure_provider(lambda: core_middleware_request_id.get_request_id() or None)

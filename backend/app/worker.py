@@ -136,6 +136,7 @@ def run_worker_process(stop: threading.Event | None = None) -> None:
     substrate_settings = core_platform_settings.build_jasil_settings(
         worker_settings,
         plain_areas=runtime_module_registry.storage_plain_areas(),
+        isolation_preload=runtime_module_registry.isolation_preload(),
     )
     jasil_settings.configure(substrate_settings)
     platform = platform_container.build_platform(substrate_settings, sources=runtime_module_registry.runtime_sources())

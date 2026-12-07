@@ -1,5 +1,6 @@
 """The activity file-parser registry parses real files, and what it parses is stored by the real ingestion path."""
 
+import warnings
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -137,17 +138,72 @@ class TestRegistry:
     def test_the_public_surface_answers_like_the_registry(self, tmp_path):
         path = _gpx(tmp_path)
 
-        parsed = file_import_integration.parse(".GPX", path, MOCK_USER_ID, None, "UTC", 1.0)
+        report = file_import_integration.parse_reporting_warnings(".GPX", path, MOCK_USER_ID, None, "UTC", 1.0)
 
-        assert parsed == registry.get_parser(".gpx")(path, MOCK_USER_ID, None, "UTC", 1.0)
+        assert report.parsed == registry.get_parser(".gpx")(path, MOCK_USER_ID, None, "UTC", 1.0)
 
     def test_the_public_surface_refuses_an_unsupported_extension_naming_the_supported_ones(self, tmp_path):
         with pytest.raises(core_exceptions.UnsupportedFormatError, match=r"\.gpx, \.tcx, \.fit"):
-            file_import_integration.parse(".xyz", str(tmp_path / "a.xyz"), MOCK_USER_ID, None, "UTC", 1.0)
+            file_import_integration.parse_reporting_warnings(
+                ".xyz", str(tmp_path / "a.xyz"), MOCK_USER_ID, None, "UTC", 1.0
+            )
 
     def test_an_automatic_lap_is_a_kilometre_or_a_mile_by_the_athletes_units(self):
         assert file_import_integration.auto_lap_distance_km(imperial=False) == 1.0
         assert file_import_integration.auto_lap_distance_km(imperial=True) == pytest.approx(1.609344)
+
+
+_get_parser = registry.get_parser
+
+
+def _warning_parsers(*messages: str):
+    """Return a ``get_parser`` whose parsers raise ``messages`` as warnings before they parse."""
+
+    def get_parser(file_extension: str):
+        parser = _get_parser(file_extension)
+
+        def parse(*args):
+            for message in messages:
+                warnings.warn(message, stacklevel=1)
+            return parser(*args)
+
+        return parse
+
+    return get_parser
+
+
+class TestParsingReportingWarnings:
+    def test_the_parse_comes_back_with_its_distinct_warnings_in_order_and_none_reaches_stderr(
+        self, tmp_path, monkeypatch, capfd
+    ):
+        path = _gpx(tmp_path)
+        monkeypatch.setattr(registry, "get_parser", _warning_parsers("first", "second", "first"))
+
+        report = file_import_integration.parse_reporting_warnings(".gpx", path, MOCK_USER_ID, None, "UTC", 1.0)
+
+        assert report.parsed == _get_parser(".gpx")(path, MOCK_USER_ID, None, "UTC", 1.0)
+        assert (report.warnings, report.warning_count) == (("first", "second"), 2)
+        assert capfd.readouterr().err == ""
+
+    def test_a_parse_that_raises_no_warning_comes_back_with_none(self, tmp_path):
+        report = file_import_integration.parse_reporting_warnings(
+            ".gpx", _gpx(tmp_path), MOCK_USER_ID, None, "UTC", 1.0
+        )
+
+        assert (report.warnings, report.warning_count) == ((), 0)
+
+    def test_only_the_first_distinct_warnings_come_back_with_the_count_of_all_distinct_ones(
+        self, tmp_path, monkeypatch
+    ):
+        messages = [f"field @ {offset}" for offset in range(file_import_integration.MAX_REPORTED_WARNINGS + 5)]
+        monkeypatch.setattr(registry, "get_parser", _warning_parsers(*messages))
+
+        report = file_import_integration.parse_reporting_warnings(
+            ".gpx", _gpx(tmp_path), MOCK_USER_ID, None, "UTC", 1.0
+        )
+
+        assert report.warnings == tuple(messages[: file_import_integration.MAX_REPORTED_WARNINGS])
+        assert report.warning_count == len(messages)
 
 
 class TestParsingFiles:

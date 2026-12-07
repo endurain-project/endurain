@@ -125,17 +125,19 @@ class TestAnAcceptedUpload:
         assert (row.status, row.error_code) == ("failed", _ErrorCode.INVALID_FILE.value)
         assert staged_keys(storage) == []
 
-    def test_a_storage_outage_is_left_for_the_retry_with_the_blob_kept(self, me, committed_sessions, storage, platform):
+    def test_a_storage_outage_is_left_for_the_retry_with_the_blob_kept(
+        self, me, committed_sessions, storage, isolation, platform
+    ):
         response = _upload(me)
         job_id = uuid.UUID(response.json()["id"])
         down = FaultyStorage(storage, faults={"open_stream": OSError("storage is down")})
 
         with pytest.raises(core_exceptions.ProcessingError):
-            ingestion_service.run_upload_job(job_id, down)
+            ingestion_service.run_upload_job(job_id, down, isolation)
 
         assert read_job(committed_sessions, job_id).status == "pending"
         assert len(staged_keys(storage)) == 1
-        ingestion_service.run_upload_job(job_id, storage)
+        ingestion_service.run_upload_job(job_id, storage, isolation)
         assert read_job(committed_sessions, job_id).status == "completed"
         assert len(activities_of(committed_sessions, me.user.id)) == 1
 
@@ -286,14 +288,14 @@ class TestScheduledWork:
         assert pool.futures == []
 
     def test_uploads_and_bulk_imports_are_left_to_the_workers_lease_after_a_restart(
-        self, me, pool, storage, committed_sessions, monkeypatch
+        self, me, pool, storage, isolation, committed_sessions, monkeypatch
     ):
         monkeypatch.setattr(core_config.settings, "WEB_WORKERS", 1)
         with committed_sessions() as db:
             leased = stage_job(db, me.user.id, status="processing", staged_key="x.gpx")
             db.commit()
 
-        assert ingestion_service.resume_orphaned_local_jobs(storage, lambda *_a: None) == 0
+        assert ingestion_service.resume_orphaned_local_jobs(storage, isolation, lambda *_a: None) == 0
         assert read_job(committed_sessions, leased.id).status == "processing"
 
 

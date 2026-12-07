@@ -1,5 +1,6 @@
 """The ingestion pipeline's behaviour on real files: parse, enrich, store, retain, and what a refusal leaves behind."""
 
+import dataclasses
 import gzip
 import logging
 import os
@@ -9,6 +10,7 @@ import uuid
 import warnings
 
 import pytest
+from jasil.backends.isolation_process import ProcessIsolation
 from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import select, text
 
@@ -17,6 +19,7 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.event_publishers as activity_event_publishers
 import modules.activities.activity_file_import.integration_service as file_import_integration
+import modules.activities.activity_file_import.parser_registry as parser_registry
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
@@ -184,11 +187,20 @@ def _exit_in_child(*_args) -> None:
     os._exit(3)
 
 
+@pytest.fixture
+def process_isolation(app, platform):
+    """Attach the test platform with ``process://`` isolation, so a parse runs in a child process under its limits."""
+    import main
+
+    main.attach_platform(app, dataclasses.replace(platform, isolation=ProcessIsolation()))
+
+
+@pytest.mark.usefixtures("process_isolation")
 class TestAFileTheParserCannotFinish:
     """The parse runs in a child process: too much CPU or memory is the file's fault, a stall or crash the server's."""
 
     def _upload_with(self, me, pool, monkeypatch, target, **budgets):
-        monkeypatch.setattr(file_import_integration, "parse", target)
+        monkeypatch.setattr(file_import_integration, "parse_reporting_warnings", target)
         for name, value in budgets.items():
             monkeypatch.setattr(pipeline_service, name, value)
         response = _upload(me, "ride.gpx", activity_gpx())
@@ -236,16 +248,24 @@ class TestAFileTheParserCannotFinish:
         assert (row.status, row.error_code) == ("failed", "processing_failed")
 
 
-def _warn_then_parse(*args):
-    warnings.warn("invalid field size 1 in definition message @ 556 for type uint32", stacklevel=1)
-    return file_import_integration.parse(*args)
+_get_parser = parser_registry.get_parser
+
+
+def _warning_parser(file_extension: str):
+    parser = _get_parser(file_extension)
+
+    def parse(*args):
+        warnings.warn("invalid field size 1 in definition message @ 556 for type uint32", stacklevel=1)
+        return parser(*args)
+
+    return parse
 
 
 class TestAFileTheParserReadsPastADefect:
     def test_is_imported_and_the_parsers_warnings_are_logged_with_the_file(
         self, me, pool, committed_sessions, monkeypatch, caplog, capfd
     ):
-        monkeypatch.setattr(file_import_integration, "parse", _warn_then_parse)
+        monkeypatch.setattr(parser_registry, "get_parser", _warning_parser)
 
         with caplog.at_level(logging.WARNING):
             response = _upload(me, "ride.gpx", activity_gpx())

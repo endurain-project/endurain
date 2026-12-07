@@ -123,11 +123,11 @@ def _plain_legacy(db: Session, user_id: uuid.UUID, data: bytes, storage, *, day:
 
 class TestAdoptingALegacyFile:
     def test_a_legacy_fit_becomes_a_row_at_the_key_it_has_and_is_reprocessed_from_it(
-        self, db, owner, storage, tmp_path
+        self, db, owner, storage, isolation, tmp_path
     ):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is _Outcome.REPROCESSED
         [file] = _files(db)
@@ -145,47 +145,47 @@ class TestAdoptingALegacyFile:
         assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
         assert row.analysis_version == 1
 
-    def test_a_fit_source_keeps_the_device_file_precedence(self, db, owner, storage, tmp_path):
+    def test_a_fit_source_keeps_the_device_file_precedence(self, db, owner, storage, isolation, tmp_path):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _precedences(db, activity_id) == [2]
 
-    def test_a_tcx_source_takes_the_generic_file_precedence(self, db, owner, storage, tmp_path):
+    def test_a_tcx_source_takes_the_generic_file_precedence(self, db, owner, storage, isolation, tmp_path):
         activity_id = _legacy(db, owner.id, _TCX, tmp_path, storage)
         assert _precedences(db, activity_id) == [2]
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert _precedences(db, activity_id) == [1]
         [file] = _files(db)
         assert file.extension == ".tcx"
 
-    def test_a_file_that_cannot_be_parsed_is_adopted_all_the_same(self, db, owner, storage):
+    def test_a_file_that_cannot_be_parsed_is_adopted_all_the_same(self, db, owner, storage, isolation):
         activity_id = _plain_legacy(db, owner.id, b"this is not a fit file at all", storage)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is _Outcome.FAILED
         [file] = _files(db)
         assert _row(db, activity_id).file_id == file.id
         assert file.sha256 == _sha(b"this is not a fit file at all")
 
-    def test_a_file_with_no_session_for_the_activity_is_adopted_all_the_same(self, db, owner, storage):
+    def test_a_file_with_no_session_for_the_activity_is_adopted_all_the_same(self, db, owner, storage, isolation):
         activity_id = _plain_legacy(db, owner.id, _RUN_BYTES, storage)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is _Outcome.NO_SESSION
         [file] = _files(db)
         assert _row(db, activity_id).file_id == file.id
 
-    def test_an_activity_with_no_source_takes_the_files(self, db, owner, storage):
+    def test_an_activity_with_no_source_takes_the_files(self, db, owner, storage, isolation):
         activity_id = _plain_legacy(db, owner.id, _RUN_BYTES, storage)
         assert _precedences(db, activity_id) == []
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         db.expire_all()
         source = db.scalars(
@@ -198,34 +198,36 @@ class TestAdoptingALegacyFile:
             None,
         )
 
-    def test_a_leg_whose_file_is_a_copy_of_its_parents_takes_none_and_the_copy_goes(self, db, owner, storage):
+    def test_a_leg_whose_file_is_a_copy_of_its_parents_takes_none_and_the_copy_goes(
+        self, db, owner, storage, isolation
+    ):
         parent = make_activity(db, owner.id)
         leg = make_activity(db, owner.id, parent_activity_id=parent.id, start_time=DEFAULT_START.replace(day=2))
         db.commit()
         parent_file = retain_file(owner.id, parent.id, _RUN_BYTES, storage)
         store_legacy_file(leg.id, _RUN_BYTES, storage)
 
-        assert migration_service.reprocess_activity(leg.id, storage) is _Outcome.NO_FILE
+        assert migration_service.reprocess_activity(leg.id, storage, isolation) is _Outcome.NO_FILE
 
         assert _row(db, leg.id).file_id is None
         assert [file.id for file in _files(db)] == [parent_file]
         assert _keys(storage, "processed/") == []
 
-    def test_a_leg_whose_file_differs_from_its_parents_takes_it_as_its_own(self, db, owner, storage):
+    def test_a_leg_whose_file_differs_from_its_parents_takes_it_as_its_own(self, db, owner, storage, isolation):
         parent = make_activity(db, owner.id)
         leg = make_activity(db, owner.id, parent_activity_id=parent.id, start_time=DEFAULT_START.replace(day=2))
         db.commit()
         store_legacy_file(leg.id, _RUN_BYTES, storage)
 
-        migration_service.reprocess_activity(leg.id, storage)
+        migration_service.reprocess_activity(leg.id, storage, isolation)
 
         [file] = _files(db)
         assert _row(db, leg.id).file_id == file.id
         assert file.storage_key == f"processed/{leg.id}.fit"
 
-    def test_a_second_visit_adopts_nothing_again(self, db, owner, storage, tmp_path):
+    def test_a_second_visit_adopts_nothing_again(self, db, owner, storage, isolation, tmp_path):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
         before = [(file.id, file.updated_at) for file in _files(db)]
         db.execute(
             update(activity_models.Activity)
@@ -234,12 +236,12 @@ class TestAdoptingALegacyFile:
         )
         db.commit()
 
-        assert migration_service.reprocess_activity(activity_id, storage) is _Outcome.REPROCESSED
+        assert migration_service.reprocess_activity(activity_id, storage, isolation) is _Outcome.REPROCESSED
 
         assert [(file.id, file.updated_at) for file in _files(db)] == before
         assert _keys(storage, "processed/") == [f"processed/{activity_id}.fit"]
 
-    def test_an_activity_deleted_meanwhile_leaves_no_row(self, committed_sessions, storage, monkeypatch):
+    def test_an_activity_deleted_meanwhile_leaves_no_row(self, committed_sessions, storage, isolation, monkeypatch):
         with committed_sessions() as db:
             user = make_user(db)
             db.commit()
@@ -254,12 +256,14 @@ class TestAdoptingALegacyFile:
 
         monkeypatch.setattr(file_storage, "stage_adoption", deleted_first)
 
-        assert migration_service.reprocess_activity(activity_id, storage) is _Outcome.NO_FILE
+        assert migration_service.reprocess_activity(activity_id, storage, isolation) is _Outcome.NO_FILE
 
         with committed_sessions() as db:
             assert _files(db) == []
 
-    def test_an_activity_that_took_a_file_row_meanwhile_keeps_that_one(self, committed_sessions, storage, monkeypatch):
+    def test_an_activity_that_took_a_file_row_meanwhile_keeps_that_one(
+        self, committed_sessions, storage, isolation, monkeypatch
+    ):
         with committed_sessions() as db:
             user = make_user(db)
             db.commit()
@@ -273,14 +277,14 @@ class TestAdoptingALegacyFile:
 
         monkeypatch.setattr(file_storage, "stage_adoption", recomputed_first)
 
-        assert migration_service.reprocess_activity(activity_id, storage) is _Outcome.NO_FILE
+        assert migration_service.reprocess_activity(activity_id, storage, isolation) is _Outcome.NO_FILE
 
         with committed_sessions() as db:
             assert [file.id for file in _files(db)] == taken
             assert _row(db, activity_id).file_id == taken[0]
 
     def test_a_better_source_that_keeps_no_file_and_lands_after_the_read_leaves_nothing_adopted(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         # Retention "none": the recompute keeps no file and deletes the legacy one, so the activity references no file
         # before and after it, and only the analysis version it stamps tells the adoption it is late.
@@ -302,7 +306,7 @@ class TestAdoptingALegacyFile:
 
         monkeypatch.setattr(reprocess_service, "_parse", parse_while_a_better_source_lands)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert outcome is _Outcome.NO_FILE
         assert _row(db, activity_id).file_id is None
@@ -311,11 +315,13 @@ class TestAdoptingALegacyFile:
 
 
 class TestSameBytesCollapse:
-    def test_activities_of_the_same_bytes_share_the_row_of_the_first_and_the_extra_blobs_go(self, db, owner, storage):
+    def test_activities_of_the_same_bytes_share_the_row_of_the_first_and_the_extra_blobs_go(
+        self, db, owner, storage, isolation
+    ):
         activities = [_plain_legacy(db, owner.id, _RUN_BYTES, storage, day=day) for day in (1, 2, 3)]
 
         for activity_id in activities:
-            migration_service.reprocess_activity(activity_id, storage)
+            migration_service.reprocess_activity(activity_id, storage, isolation)
 
         [file] = _files(db)
         assert file.storage_key == f"processed/{activities[0]}.fit"
@@ -323,31 +329,33 @@ class TestSameBytesCollapse:
         assert _keys(storage, "processed/") == [file.storage_key]
         assert all(retained_file(activity_id, storage) == (".fit", _RUN_BYTES) for activity_id in activities)
 
-    def test_another_users_identical_bytes_get_a_row_of_their_own(self, db, owner, storage):
+    def test_another_users_identical_bytes_get_a_row_of_their_own(self, db, owner, storage, isolation):
         other = make_user(db)
         db.commit()
         mine = _plain_legacy(db, owner.id, _RUN_BYTES, storage)
         theirs = _plain_legacy(db, other.id, _RUN_BYTES, storage)
 
-        migration_service.reprocess_activity(mine, storage)
-        migration_service.reprocess_activity(theirs, storage)
+        migration_service.reprocess_activity(mine, storage, isolation)
+        migration_service.reprocess_activity(theirs, storage, isolation)
 
         assert len(_files(db)) == 2
         assert len(_keys(storage, "processed/")) == 2
 
-    def test_a_shared_row_whose_blob_is_gone_is_written_again_from_the_adopted_bytes(self, db, owner, storage):
+    def test_a_shared_row_whose_blob_is_gone_is_written_again_from_the_adopted_bytes(
+        self, db, owner, storage, isolation
+    ):
         first = _plain_legacy(db, owner.id, _RUN_BYTES, storage, day=1)
         second = _plain_legacy(db, owner.id, _RUN_BYTES, storage, day=2)
-        migration_service.reprocess_activity(first, storage)
+        migration_service.reprocess_activity(first, storage, isolation)
         storage.delete(_AREA, f"processed/{first}.fit")
 
-        migration_service.reprocess_activity(second, storage)
+        migration_service.reprocess_activity(second, storage, isolation)
 
         [file] = _files(db)
         assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
         assert _keys(storage, "processed/") == [f"processed/{first}.fit"]
 
-    def test_a_pending_row_of_an_upload_in_flight_is_taken_and_given_its_blob(self, db, owner, storage):
+    def test_a_pending_row_of_an_upload_in_flight_is_taken_and_given_its_blob(self, db, owner, storage, isolation):
         activity_id = _plain_legacy(db, owner.id, _RUN_BYTES, storage)
         with core_database.SessionLocal() as session:
             pending, _state, _created = file_storage_crud.take_live_file(
@@ -356,7 +364,7 @@ class TestSameBytesCollapse:
             session.commit()
         assert storage.get(_AREA, pending.storage_key) is None
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         [file] = _files(db)
         assert (file.id, file.state) == (pending.file_id, _State.ATTACHED)
@@ -364,11 +372,13 @@ class TestSameBytesCollapse:
         assert storage.get(_AREA, pending.storage_key) == _RUN_BYTES
         assert _keys(storage, "processed/") == []
 
-    def test_deleting_the_activity_whose_key_the_row_carries_keeps_the_file_for_the_others(self, db, owner, storage):
+    def test_deleting_the_activity_whose_key_the_row_carries_keeps_the_file_for_the_others(
+        self, db, owner, storage, isolation
+    ):
         first = _plain_legacy(db, owner.id, _RUN_BYTES, storage, day=1)
         second = _plain_legacy(db, owner.id, _RUN_BYTES, storage, day=2)
-        migration_service.reprocess_activity(first, storage)
-        migration_service.reprocess_activity(second, storage)
+        migration_service.reprocess_activity(first, storage, isolation)
+        migration_service.reprocess_activity(second, storage, isolation)
         [file] = _files(db)
         db.execute(delete(activity_models.Activity).where(activity_models.Activity.id == first))
         db.commit()
@@ -381,7 +391,7 @@ class TestSameBytesCollapse:
 
 class TestTheOrderOfTheSteps:
     def test_the_legs_of_a_multi_session_file_are_regrouped_and_the_file_is_kept_once_under_the_parent(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         legs = start_ordered(db, import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch))
         db.execute(
@@ -391,7 +401,7 @@ class TestTheOrderOfTheSteps:
         )
         db.commit()
 
-        migration_service.reprocess_activity(legs[2], storage)
+        migration_service.reprocess_activity(legs[2], storage, isolation)
 
         parent_id = _row(db, legs[0]).parent_activity_id
         assert parent_id is not None
@@ -404,7 +414,7 @@ class TestTheOrderOfTheSteps:
         assert (parent.start_latitude, parent.start_longitude) != (None, None)
 
     def test_the_regroup_is_tried_before_the_adoption_and_the_adoption_before_the_plan(
-        self, db, owner, other_user, storage, tmp_path, monkeypatch
+        self, db, owner, other_user, storage, isolation, tmp_path, monkeypatch
     ):
         legacy = import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch)
         ordered = start_ordered(db, legacy)
@@ -427,11 +437,11 @@ class TestTheOrderOfTheSteps:
         recording(file_storage, "stage_adoption", "adopt")
         recording(recompute_service, "plan", "plan")
 
-        migration_service.reprocess_activity(ordered[0], storage)
+        migration_service.reprocess_activity(ordered[0], storage, isolation)
 
         assert calls == ["regroup", "adopt", "plan"]
 
-    def test_the_write_expects_the_adopted_row(self, db, owner, storage, tmp_path, monkeypatch):
+    def test_the_write_expects_the_adopted_row(self, db, owner, storage, isolation, tmp_path, monkeypatch):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
         planned: list[object] = []
         real = recompute_service.plan
@@ -442,13 +452,13 @@ class TestTheOrderOfTheSteps:
 
         monkeypatch.setattr(recompute_service, "plan", recording)
 
-        assert migration_service.reprocess_activity(activity_id, storage) is _Outcome.REPROCESSED
+        assert migration_service.reprocess_activity(activity_id, storage, isolation) is _Outcome.REPROCESSED
 
         [file] = _files(db)
         assert planned == [{activity_id: file.id}]
 
     def test_the_adoption_takes_the_matching_lock_before_it_changes_anything(
-        self, db, owner, storage, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
         calls: list[str] = []
@@ -465,17 +475,17 @@ class TestTheOrderOfTheSteps:
 
             monkeypatch.setattr(module, name, call)
 
-        migration_service.reprocess_activity(activity_id, storage)
+        migration_service.reprocess_activity(activity_id, storage, isolation)
 
         assert calls == ["lock", "stage", "set_file_id"]
 
     def test_an_import_that_is_matching_holds_the_adoption_until_it_commits(
-        self, committed_sessions, owner_committed, storage, tmp_path
+        self, committed_sessions, owner_committed, storage, isolation, tmp_path
     ):
         user_id, activity_id = owner_committed
         with committed_sessions() as importing:
             activity_integration.lock_user_matching(user_id, importing)
-            worker = Worker(lambda: migration_service.reprocess_activity(activity_id, storage))
+            worker = Worker(lambda: migration_service.reprocess_activity(activity_id, storage, isolation))
             wait_until_a_session_waits_for_a_lock(committed_sessions)
             assert not worker.done
             importing.rollback()
@@ -485,14 +495,16 @@ class TestTheOrderOfTheSteps:
         with committed_sessions() as db:
             assert _row(db, activity_id).file_id is not None
 
-    def test_no_database_session_is_open_across_a_storage_call(self, committed_sessions, owner_committed, storage):
+    def test_no_database_session_is_open_across_a_storage_call(
+        self, committed_sessions, owner_committed, storage, isolation
+    ):
         user_id, activity_id = owner_committed
         with committed_sessions() as db:
             twin = _plain_legacy(db, user_id, _RUN_BYTES, storage, day=5)
         probe = ConnectionProbe(storage, ("get", "save", "delete", "stat"))
 
-        migration_service.reprocess_activity(activity_id, probe)
-        migration_service.reprocess_activity(twin, probe)
+        migration_service.reprocess_activity(activity_id, probe, isolation)
+        migration_service.reprocess_activity(twin, probe, isolation)
 
         assert len(probe.open_during_calls) >= 4
         assert set(probe.open_during_calls) == {0}
@@ -551,13 +563,15 @@ def _old_stream_count(db: Session, activity_id: uuid.UUID) -> int:
 
 
 class TestConvertingOldStreams:
-    def test_a_strava_activity_with_only_old_streams_takes_samples_and_a_start_point(self, db, owner, storage):
+    def test_a_strava_activity_with_only_old_streams_takes_samples_and_a_start_point(
+        self, db, owner, storage, isolation
+    ):
         activity = make_activity(db, owner.id, strava_activity_id=1234)
         db.commit()
         _old_streams(db, activity.id, numeric_time=True)
         assert _row(db, activity.id).start_latitude is None
 
-        assert migration_service.reprocess_activity(activity.id, storage) is _Outcome.NO_FILE
+        assert migration_service.reprocess_activity(activity.id, storage, isolation) is _Outcome.NO_FILE
         assert migration_service.convert_legacy_streams(activity.id) is True
 
         samples = _samples(db, activity.id)
@@ -624,11 +638,13 @@ class TestConvertingOldStreams:
         assert migration_service.convert_legacy_streams(activity.id) is False
         assert migration_service.convert_legacy_streams(uuid.uuid4()) is False
 
-    def test_a_file_that_cannot_be_read_leaves_its_activity_with_samples_from_the_old_streams(self, db, owner, storage):
+    def test_a_file_that_cannot_be_read_leaves_its_activity_with_samples_from_the_old_streams(
+        self, db, owner, storage, isolation
+    ):
         activity_id = _plain_legacy(db, owner.id, b"this is not a fit file at all", storage)
         _old_streams(db, activity_id)
 
-        outcome = migration_service.reprocess_activity(activity_id, storage)
+        outcome = migration_service.reprocess_activity(activity_id, storage, isolation)
         migration_service.convert_legacy_streams(activity_id)
 
         assert outcome is _Outcome.FAILED
@@ -636,7 +652,7 @@ class TestConvertingOldStreams:
         assert _old_stream_count(db, activity_id) == 0
 
     def test_a_reprocessed_activity_ends_with_no_old_streams_and_its_files_start_point(
-        self, db, owner, storage, tmp_path
+        self, db, owner, storage, isolation, tmp_path
     ):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)
         _old_streams(db, activity_id)
@@ -647,7 +663,7 @@ class TestConvertingOldStreams:
         )
         db.commit()
 
-        assert migration_service.reprocess_activity(activity_id, storage) is _Outcome.REPROCESSED
+        assert migration_service.reprocess_activity(activity_id, storage, isolation) is _Outcome.REPROCESSED
 
         assert _old_stream_count(db, activity_id) == 0
         row = _row(db, activity_id)
@@ -657,12 +673,14 @@ class TestConvertingOldStreams:
 
 
 class TestTheHashOfALegacyFileSource:
-    def test_a_gzipped_upload_is_hashed_as_the_decompressed_bytes_it_retains(self, db, owner, storage, tmp_path):
+    def test_a_gzipped_upload_is_hashed_as_the_decompressed_bytes_it_retains(
+        self, db, owner, storage, isolation, tmp_path
+    ):
         staged = tmp_path / "upload.fit.gz"
         staged.write_bytes(gzip.compress(_RUN_BYTES))
 
         [activity] = pipeline_service.validate_prepare_and_store_file(
-            owner.id, str(staged), db, source=ingestion_contracts.UploadSource(), storage=storage
+            owner.id, str(staged), db, source=ingestion_contracts.UploadSource(), storage=storage, isolation=isolation
         )
         db.commit()
 
@@ -704,11 +722,11 @@ class TestTheWalkLeavesNoLegacyLayout:
         return ids
 
     def test_no_activity_needs_the_legacy_read_paths_after_the_walk(
-        self, db, owner, storage, platform, tmp_path, monkeypatch
+        self, db, owner, storage, isolation, platform, tmp_path, monkeypatch
     ):
         ids = self._corpus(db, owner, storage, tmp_path, monkeypatch)
 
-        assert reprocess_job.run_batch(storage, platform.state, None) is False
+        assert reprocess_job.run_batch(storage, isolation, platform.state, None) is False
 
         # Storage: every activity that had a retained file references a row, and every blob under processed/ is named.
         db.expire_all()
@@ -760,7 +778,7 @@ class TestTheWalkLeavesNoLegacyLayout:
         monkeypatch.setattr(file_storage_files, "delete_legacy_files", checked_delete)
 
         for activity_id in ids:
-            migration_service.reprocess_activity(activity_id, storage)
+            migration_service.reprocess_activity(activity_id, storage, isolation)
             owner_of = _row(db, activity_id).user_id
             streams_service.get_activity_streams(activity_id, owner_of, db)
             file_id = _row(db, activity_id).file_id

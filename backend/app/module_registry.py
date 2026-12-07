@@ -18,7 +18,6 @@ import core.geocoding as core_geocoding
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
-import core.process_isolation as core_process_isolation
 import core.scheduler as core_scheduler
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
@@ -626,8 +625,7 @@ def configure_application() -> None:
     """Install everything the API and the standalone worker both need before they run work.
 
     The contributors and erasers the namespaces ask composition for, the activity providers
-    ingestion pulls from, the audit catalog with its context provider, and the file parsers preloaded
-    into the fork server isolated parses start from. A job claimed by the
+    ingestion pulls from, and the audit catalog with its context provider. A job claimed by the
     worker resolves the same seams a request does, so a registration made by one entrypoint and not
     the other would silently do nothing wherever it runs; one call from both is what keeps them from
     drifting.
@@ -638,7 +636,6 @@ def configure_application() -> None:
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
     configure_audit()
-    core_process_isolation.preload((activity_file_import_integration.__name__,))
 
 
 def configure_audit() -> None:
@@ -802,6 +799,17 @@ def runtime_sources() -> jasil_settings.RuntimeSources:
         The runtime sources, shared by the API and the standalone worker.
     """
     return jasil_settings.RuntimeSources(mail=_cached(_load_mail_settings), geocoding=_cached(_load_geocoding_settings))
+
+
+def isolation_preload() -> tuple[str, ...]:
+    """Return the modules the fork server isolated calls start from imports once.
+
+    The activity file parsers, so a parse's child starts with them loaded instead of importing them per file.
+
+    Returns:
+        The importable module names.
+    """
+    return (activity_file_import_integration.__name__,)
 
 
 def storage_plain_areas() -> frozenset[str]:

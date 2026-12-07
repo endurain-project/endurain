@@ -146,8 +146,9 @@ def ingest_activity_file(
     Raises:
         Exception: Any failure that is not a refusal of the file.
     """
+    platform = platform_runtime.get_active_platform()
     return activity_ingestion_provider_entry_service.store_activity_file(
-        user_id, file_path, platform_runtime.get_active_platform().storage, db, source=source
+        user_id, file_path, platform.storage, platform.isolation, db, source=source
     )
 
 

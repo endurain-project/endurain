@@ -8,7 +8,6 @@ import pytest
 from jasil.jobs.registry import JobHandlerRegistry
 
 import core.job_queues as core_job_queues
-import core.process_isolation as core_process_isolation
 import migrations.activity_reprocess as migrations_activity_reprocess
 import module_registry as runtime_module_registry
 import modules.activities.activity.events as activity_events
@@ -247,18 +246,8 @@ class TestConfigureApplication:
         assert context.actor_type is jasil_audit.ActorType.SYSTEM
         assert context.source is jasil_audit.Source.WORKER
 
-    def test_preloads_only_the_pure_file_parsers_into_the_isolated_parse_fork_server(self, db, monkeypatch):
-        preloaded: list[tuple[str, ...]] = []
-        monkeypatch.setattr(core_process_isolation, "preload", lambda modules: preloaded.append(tuple(modules)))
-        jasil_testing.reset_all()
-        activities_contributor_registry.clear()
-        gears_contributor_registry.clear()
-        users_contributor_registry.clear()
-        activity_ingestion_provider_registry.clear()
-
-        runtime_module_registry.configure_application()
-
-        assert preloaded == [(activity_file_import_integration.__name__,)]
+    def test_preloads_only_the_pure_file_parsers_into_the_isolated_parse_fork_server(self):
+        assert runtime_module_registry.isolation_preload() == (activity_file_import_integration.__name__,)
 
 
 class TestConfigureUserContributors:

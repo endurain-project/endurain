@@ -55,6 +55,12 @@ def storage(platform):
 
 
 @pytest.fixture
+def isolation(platform):
+    """The platform's isolation provider, which files are parsed on: ``inline://`` in tests."""
+    return platform.isolation
+
+
+@pytest.fixture
 def hints(platform) -> list[tuple[str, dict]]:
     """The realtime hints pushed during the test, as ``(key, hint)`` in order."""
     return jasil_testing.capture_hints(platform)

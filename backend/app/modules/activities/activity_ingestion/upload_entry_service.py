@@ -210,6 +210,7 @@ def process_staged_upload(
     token_user_id: uuid.UUID,
     staged_key: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
 ) -> list[activity_schema.ActivityRead] | None:
     """Decompress, parse and persist a previously staged upload.
@@ -225,6 +226,7 @@ def process_staged_upload(
         token_user_id: The user the activities belong to.
         staged_key: Key returned by :func:`store_received_upload`.
         storage: The blob-storage provider.
+        isolation: The isolation provider the file is parsed on.
         db: Database session.
 
     Returns:
@@ -276,6 +278,7 @@ def process_staged_upload(
             db,
             source=activity_ingestion_contracts.UploadSource(),
             storage=storage,
+            isolation=isolation,
         )
         return created_activities
     except core_exceptions.DomainError:

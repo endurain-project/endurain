@@ -164,13 +164,16 @@ def _read_target(activity_id: uuid.UUID) -> _Target | None:
         )
 
 
-def _parse(target: _Target, extension: str, data: bytes) -> activity_contracts.ParsedFile | None:
+def _parse(
+    target: _Target, extension: str, data: bytes, isolation: platform_providers.IsolationProvider
+) -> activity_contracts.ParsedFile | None:
     """Parse a retained file as an upload by its owner would have been.
 
     Args:
         target: The stored activity.
         extension: The retained file's extension, which names its format.
         data: The retained file's bytes.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
         The parsed file.
@@ -183,7 +186,7 @@ def _parse(target: _Target, extension: str, data: bytes) -> activity_contracts.P
         with open(path, "wb") as file:
             file.write(data)
         return activity_ingestion_pipeline_service.parse_file(
-            target.user_id, extension, path, None, target.timezone, target.units
+            target.user_id, extension, path, isolation, None, target.timezone, target.units
         )
 
 
@@ -511,7 +514,11 @@ def _refused(activity_id: uuid.UUID, target: _Target, err: core_exceptions.Domai
     return ReprocessOutcome.FAILED
 
 
-def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> ReprocessOutcome:
+def reprocess_activity(
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> ReprocessOutcome:
     """Recompute one activity from its retained file and write it over the stored values.
 
     An activity whose file has no row yet is adopted first (see :func:`_adopt`), unless the file regroups its legs
@@ -528,6 +535,7 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
     Args:
         activity_id: The activity to reprocess.
         storage: The blob-storage provider the source file is retained in.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
         What was done; for anything but ``REPROCESSED`` no derived value was written.
@@ -561,7 +569,7 @@ def reprocess_activity(activity_id: uuid.UUID, storage: platform_providers.Stora
     parsed_file = None
     refusal: core_exceptions.DomainError | None = None
     try:
-        parsed_file = _parse(target, extension, data)
+        parsed_file = _parse(target, extension, data, isolation)
         if parsed_file is not None and parsed_file.parent is not None and not target.is_parent and not target.is_leg:
             regrouped = _regroup(activity_id, target, parsed_file, parsed_file.parent, extension, data, storage)
             if regrouped is not None:

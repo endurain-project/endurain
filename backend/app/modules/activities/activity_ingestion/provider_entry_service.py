@@ -27,6 +27,7 @@ def store_activity_file(
     token_user_id: uuid.UUID,
     file_path: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
     *,
     source: activity_ingestion_contracts.IngestionSource,
@@ -41,6 +42,7 @@ def store_activity_file(
         token_user_id: ID of the user the activity belongs to.
         file_path: Absolute path to the activity file to parse.
         storage: The blob-storage provider the source file is retained in.
+        isolation: The isolation provider the file is parsed on.
         db: SQLAlchemy database session.
         source: Where the file came from, and any source-specific metadata.
 
@@ -61,6 +63,7 @@ def store_activity_file(
             db,
             source=source,
             storage=storage,
+            isolation=isolation,
         )
     except core_exceptions.StagedFileReleasedError:
         raise

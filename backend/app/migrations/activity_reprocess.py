@@ -160,13 +160,17 @@ class _Settled:
 
 
 def _settle(
-    activity_id: uuid.UUID, storage: platform_providers.StorageProvider, state: platform_providers.StateProvider
+    activity_id: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+    state: platform_providers.StateProvider,
 ) -> _Settled:
     """Reprocess one activity, convert its old streams when the reprocess did not rewrite them, and stamp it.
 
     Args:
         activity_id: The activity to settle.
         storage: The blob-storage provider the activity's file is retained in.
+        isolation: The isolation provider the activity's file is parsed on.
         state: The platform state provider the retried failures of an activity are counted in.
 
     Returns:
@@ -179,7 +183,7 @@ def _settle(
     failed = converted = False
     file_id = activity_ingestion_migration.get_file_id(activity_id)
     try:
-        outcome = activity_ingestion_migration.reprocess_activity(activity_id, storage)
+        outcome = activity_ingestion_migration.reprocess_activity(activity_id, storage, isolation)
     except Exception as err:
         if _is_retried(err, activity_id, state):
             raise
@@ -212,7 +216,10 @@ def _settle(
 
 
 def run_batch(
-    storage: platform_providers.StorageProvider, state: platform_providers.StateProvider, time_budget: float | None
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+    state: platform_providers.StateProvider,
+    time_budget: float | None,
 ) -> bool:
     """Reprocess the activities below the current analysis version, and complete the migration when none are left.
 
@@ -222,6 +229,7 @@ def run_batch(
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
+        isolation: The isolation provider the activities' files are parsed on.
         state: The platform state provider the retried failures of an activity are counted in.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
@@ -242,7 +250,7 @@ def run_batch(
         )
     counts = dict.fromkeys(WALK.totals, 0)
     try:
-        finished = _walk(storage, state, deadline, counts)
+        finished = _walk(storage, isolation, state, deadline, counts)
     finally:
         # Counted however the pass ends, an outage included, so the summary covers every activity the walk settled.
         totals = migrations_walk.add_to_totals(WALK, counts, state)
@@ -267,6 +275,7 @@ def run_batch(
 
 def _walk(
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     state: platform_providers.StateProvider,
     deadline: float | None,
     counts: dict[str, int],
@@ -275,6 +284,7 @@ def _walk(
 
     Args:
         storage: The blob-storage provider the activities' files are retained in.
+        isolation: The isolation provider the activities' files are parsed on.
         state: The platform state provider the retried failures of an activity are counted in.
         deadline: The ``time.monotonic()`` after which to stop, or ``None`` to run to the end.
         counts: The pass's counts by name; updated in place as each activity is settled.
@@ -290,7 +300,7 @@ def _walk(
         if not activity_ids:
             return True
         for activity_id in activity_ids:
-            settled = _settle(activity_id, storage, state)
+            settled = _settle(activity_id, storage, isolation, state)
             counts["reprocessed"] += settled.reprocessed
             counts["skipped"] += not settled.reprocessed
             counts["converted"] += settled.converted

@@ -22,6 +22,12 @@ def storage(platform):
 
 
 @pytest.fixture
+def isolation(platform):
+    """The platform's isolation provider, which files are parsed on: ``inline://`` in tests."""
+    return platform.isolation
+
+
+@pytest.fixture
 def break_storage(platform) -> Callable[..., FaultyStorage]:
     """Return a function that makes the platform's storage fail the way an unreachable backend does."""
 

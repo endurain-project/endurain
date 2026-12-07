@@ -35,7 +35,6 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.logger as core_logger
-import core.process_isolation as core_process_isolation
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
@@ -68,19 +67,21 @@ def parse_file(
     token_user_id: uuid.UUID,
     file_extension: str,
     filename: str,
+    isolation: platform_providers.IsolationProvider,
     activity_name: str | None = None,
     default_timezone: str | None = None,
     units: server_settings_schema.Units = server_settings_schema.Units.METRIC,
 ) -> activity_contracts.ParsedFile | None:
     """Parse one activity file into its activities.
 
-    The parser runs in an isolated child process (:mod:`core.process_isolation`), so a file that would parse for too
-    long or allocate too much is refused instead of holding a worker, and a parser crash cannot take the process down.
+    The parser runs isolated (in a child process on ``process://``), so a file that would parse for too long or
+    allocate too much is refused instead of holding a worker, and a parser crash cannot take the process down.
 
     Args:
         token_user_id: ID of the user the parsed activities will belong to.
         file_extension: The file's extension, e.g. ``".fit"``.
         filename: Absolute path to the file to parse.
+        isolation: The isolation provider the parser runs on.
         activity_name: Optional override for the parsed activity's name.
         default_timezone: The owner's IANA timezone, used only when the file
             yields no timezone of its own.
@@ -109,8 +110,8 @@ def parse_file(
         lap_distance_km = activity_file_import_integration.auto_lap_distance_km(
             units is server_settings_schema.Units.IMPERIAL
         )
-        isolated = core_process_isolation.run(
-            activity_file_import_integration.parse,
+        report = isolation.run(
+            activity_file_import_integration.parse_reporting_warnings,
             file_extension,
             filename,
             token_user_id,
@@ -123,11 +124,11 @@ def parse_file(
         )
     except core_exceptions.DomainError:
         raise
-    except core_process_isolation.IsolationTimeoutError as err:
+    except platform_providers.IsolationCpuLimitError as err:
         # The CPU a parse spends is the file's: a retry would spend the same again, so the file is refused.
         logger.warning("An activity file took too long to parse", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file took too long to read") from err
-    except core_process_isolation.IsolationMemoryError as err:
+    except platform_providers.IsolationMemoryError as err:
         logger.warning("An activity file needed too much memory to parse", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file needs more memory than a file may use") from err
     except (EOFError, gzip.BadGzipFile, ValueError, KeyError, TypeError) as err:
@@ -141,7 +142,7 @@ def parse_file(
         # attempt may get past it; the job runner logs it with this context's traceback.
         logger.debug("Failed to read an activity file", exc_info=err, extra=context)
         raise core_exceptions.ServiceUnavailableError("The activity file could not be parsed now") from err
-    if isolated.warning_count:
+    if report.warning_count:
         # The parser read past a defect in the file (fitdecode warns on a field its type cannot hold, for one); the
         # activities are still imported, so the file is named here for whoever wonders what its device wrote.
         logger.warning(
@@ -149,11 +150,11 @@ def parse_file(
             extra=core_logger.context(
                 file=Path(filename).name,
                 user_id=token_user_id,
-                warnings=isolated.warnings,
-                warning_count=isolated.warning_count,
+                warnings=report.warnings,
+                warning_count=report.warning_count,
             ),
         )
-    parsed = isolated.value
+    parsed = report.parsed
     for parsed_activity in parsed.activities:
         # What the parser produced, before anything is persisted: the first thing to check when an imported activity
         # is missing a chart or its laps.
@@ -284,6 +285,7 @@ def store_activities_from_file(
     *,
     source: activity_ingestion_contracts.IngestionSource,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> list[activity_schema.ActivityRead] | None:
     """Parse a validated, on-disk activity file and persist its activities.
 
@@ -307,6 +309,7 @@ def store_activities_from_file(
         db: SQLAlchemy database session.
         source: Where the file came from, and any source-specific metadata.
         storage: The blob-storage provider the source file is retained in.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
         The top-level activities stored from the file: a multisport file's parent
@@ -344,6 +347,7 @@ def store_activities_from_file(
         token_user_id,
         file_extension,
         file_path,
+        isolation,
         activity_name,
         # Only consulted when the file yields no timezone of its own. Without it
         # a GPS-less activity (treadmill, turbo, pool) inherits the *server's*
@@ -628,6 +632,7 @@ def validate_prepare_and_store_file(
     *,
     source: activity_ingestion_contracts.IngestionSource,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> list[activity_schema.ActivityRead] | None:
     """Validate, decompress, and store one on-disk activity file — **raising** on failure.
 
@@ -646,6 +651,7 @@ def validate_prepare_and_store_file(
         db: SQLAlchemy database session.
         source: Where the file came from, and any source-specific metadata.
         storage: The blob-storage provider the source file is retained in.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
         List of created activity schema objects.
@@ -696,6 +702,7 @@ def validate_prepare_and_store_file(
             db,
             source=source,
             storage=storage,
+            isolation=isolation,
         )
         if decompressed_path is not None:
             # The archive is consumed only once its contents are imported, so a

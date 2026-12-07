@@ -28,6 +28,7 @@ def build_jasil_settings(
     settings: core_config.Settings,
     *,
     plain_areas: frozenset[str],
+    isolation_preload: tuple[str, ...],
 ) -> jasil_settings.JasilSettings:
     """Build the substrate configuration from the application settings.
 
@@ -36,6 +37,9 @@ def build_jasil_settings(
         plain_areas: Storage areas the local backend keeps as browsable
             ``{data_dir}/{area}/{key}`` files. The composition root supplies the
             areas the owning modules declare; S3 ignores them.
+        isolation_preload: Modules the fork server of isolated calls imports once,
+            so each child starts with them loaded. The composition root supplies
+            the modules whose work runs isolated.
 
     Returns:
         The equivalent :class:`~jasil.settings.JasilSettings`.
@@ -61,6 +65,8 @@ def build_jasil_settings(
         storage=jasil_settings.StorageSettings(local_plain_areas=plain_areas),
         network=jasil_settings.NetworkSettings(ssrf_allowed_hosts=tuple(settings.SSRF_ALLOWED_HOSTS)),
         audit=_build_audit_settings(settings),
+        # The URI stays unset: ``process://`` in every profile.
+        isolation=jasil_settings.IsolationSettings(preload=isolation_preload),
     )
 
 

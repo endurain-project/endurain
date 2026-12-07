@@ -272,6 +272,7 @@ def accept_archive(
     save_upload: activity_ingestion_upload_entry_service.UploadSaver,
     source: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
     *,
     idempotency_key: str | None = None,
@@ -291,6 +292,7 @@ def accept_archive(
         save_upload: Validates the request's upload and streams it to local disk.
         source: The archive format to read (``generic`` or a provider export).
         storage: The blob-storage provider the archive is staged in.
+        isolation: The isolation provider the archive's files are parsed on.
         db: Database session.
         idempotency_key: Client-supplied key identifying this request.
 
@@ -399,7 +401,7 @@ def accept_archive(
         activity_ingestion_upload_entry_service.discard_staged_upload(key, storage)
         raise
 
-    activity_ingestion_service.run_in_background_or_fail(run_bulk_import_job, job_id, storage)
+    activity_ingestion_service.run_in_background_or_fail(run_bulk_import_job, job_id, storage, isolation)
     logger.info(
         "Bulk import accepted",
         extra=core_logger.context(console=True, user_id=user_id, job_id=job_id, files=files_total),
@@ -411,6 +413,7 @@ def start_from_directory(
     user_id: uuid.UUID,
     source: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Queue an import of the files in the user's server-side import folder.
@@ -424,6 +427,7 @@ def start_from_directory(
         user_id: The importing user.
         source: The archive format the folder holds.
         storage: The blob-storage provider.
+        isolation: The isolation provider the folder's files are parsed on.
         db: Database session.
 
     Returns:
@@ -461,7 +465,7 @@ def start_from_directory(
 
     try:
         activity_ingestion_dispatch_service.run_on_this_node(
-            feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage
+            feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage, isolation
         )
     except core_local_pool.PoolFullError:
         activity_ingestion_service.fail_ingestion_job(
@@ -499,6 +503,7 @@ def feed_archive_from_directory(
     source: str,
     directory: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> None:
     """Pack a user's import folder into the job's archive, stage it, and start it.
 
@@ -511,6 +516,7 @@ def feed_archive_from_directory(
         source: The archive format the folder holds.
         directory: The folder to pack.
         storage: The blob-storage provider.
+        isolation: The isolation provider the folder's files are parsed on.
     """
     packed: list[str] = []
     try:
@@ -565,7 +571,7 @@ def feed_archive_from_directory(
             )
 
     if not activity_ingestion_dispatch_service.worker_retries():
-        run_bulk_import_job(job_id, storage)
+        run_bulk_import_job(job_id, storage, isolation)
 
 
 def _pack_directory(
@@ -634,7 +640,9 @@ def _job_view(job_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> activity_in
     return job
 
 
-def run_bulk_import_job(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
+def run_bulk_import_job(
+    job_id: uuid.UUID, storage: platform_providers.StorageProvider, isolation: platform_providers.IsolationProvider
+) -> bool:
     """Work one batch of a bulk import, recording the outcome on the job row.
 
     The job body for both executors. On the durable profile a batch that leaves
@@ -645,6 +653,7 @@ def run_bulk_import_job(job_id: uuid.UUID, storage: platform_providers.StoragePr
     Args:
         job_id: The ``activity_ingestion_jobs`` row to continue.
         storage: The blob-storage provider the archive is staged in.
+        isolation: The isolation provider the archive's files are parsed on.
 
     Returns:
         True when the batch stopped at its budget with files left to import.
@@ -653,7 +662,7 @@ def run_bulk_import_job(job_id: uuid.UUID, storage: platform_providers.StoragePr
         Exception: Whatever the batch raised, so the durable runner can retry.
     """
     try:
-        return _run_batch(job_id, storage)
+        return _run_batch(job_id, storage, isolation)
     except Exception:
         if not activity_ingestion_dispatch_service.worker_retries():
             activity_ingestion_service.fail_ingestion_job(
@@ -676,12 +685,15 @@ def _batch_budget() -> tuple[int, float | None]:
     return _BATCH_MAX_FILES, core_config.durable_pass_seconds()
 
 
-def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
+def _run_batch(
+    job_id: uuid.UUID, storage: platform_providers.StorageProvider, isolation: platform_providers.IsolationProvider
+) -> bool:
     """Import files from the job's archive until the batch budget is spent.
 
     Args:
         job_id: The job to continue.
         storage: The blob-storage provider.
+        isolation: The isolation provider the files are parsed on.
 
     Returns:
         True when files are left over after a checkpoint; False when the import ended or was not run.
@@ -749,7 +761,7 @@ def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -
             for name in pending:
                 if handled >= max_files or (deadline is not None and time.monotonic() >= deadline):
                     break
-                if _import_member(archive, listed[name], state.user_id, source, job_id, storage):
+                if _import_member(archive, listed[name], state.user_id, source, job_id, storage, isolation):
                     done += 1
                 else:
                     failed += 1
@@ -836,6 +848,7 @@ def _import_member(
     source: activity_ingestion_contracts.BulkImportSource,
     job_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> bool:
     """Import one archive member; a bad file is counted failed, an outage is raised.
 
@@ -852,6 +865,7 @@ def _import_member(
         source: The source applied to the file.
         job_id: The job, for the error trail.
         storage: The blob-storage provider.
+        isolation: The isolation provider the member is parsed on.
 
     Returns:
         True when the file was imported (or was already), False when it failed.
@@ -873,7 +887,7 @@ def _import_member(
             core_file_uploads.copy_zip_member(archive, member.stored_name, path)
             with core_database.SessionLocal() as db:
                 activity_ingestion_pipeline_service.validate_prepare_and_store_file(
-                    user_id, path, db, source=source, storage=storage
+                    user_id, path, db, source=source, storage=storage, isolation=isolation
                 )
         except _OUTAGE_ERRORS:
             raise

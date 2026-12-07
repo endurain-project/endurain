@@ -121,7 +121,9 @@ class TestAStravaExportImport:
         )
         assert response.status_code == 202, response.text
         ingestion_bulk_import.run_bulk_import_job(
-            uuid.UUID(response.json()["id"]), platform_runtime.get_active_platform().storage
+            uuid.UUID(response.json()["id"]),
+            platform_runtime.get_active_platform().storage,
+            platform_runtime.get_active_platform().isolation,
         )
 
         job = client.get(f"{_API}/jobs/{response.json()['id']}").json()
@@ -177,7 +179,9 @@ class TestAStravaExportImport:
         )
         assert response.status_code == 202, response.text
         ingestion_bulk_import.run_bulk_import_job(
-            uuid.UUID(response.json()["id"]), platform_runtime.get_active_platform().storage
+            uuid.UUID(response.json()["id"]),
+            platform_runtime.get_active_platform().storage,
+            platform_runtime.get_active_platform().isolation,
         )
         assert client.get(f"{_API}/jobs/{response.json()['id']}").json()["status"] == "succeeded"
         with committed_sessions() as db:
@@ -229,7 +233,9 @@ class TestAStravaExportImport:
         )
         assert response.status_code == 202, response.text
         ingestion_bulk_import.run_bulk_import_job(
-            uuid.UUID(response.json()["id"]), platform_runtime.get_active_platform().storage
+            uuid.UUID(response.json()["id"]),
+            platform_runtime.get_active_platform().storage,
+            platform_runtime.get_active_platform().isolation,
         )
 
         job = client.get(f"{_API}/jobs/{response.json()['id']}").json()
