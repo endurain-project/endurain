@@ -248,6 +248,27 @@ class FitRestingHeartRate(TypedDict):
     current_day_resting_heart_rate: int | None
 
 
+def _sub_sport_refines(sport: FitEnum, sub_sport: str) -> bool:
+    """Tell whether a FIT sub_sport names a more precise type of the same sport.
+
+    Several sub_sports are shared by unrelated sports: ``trail`` is written for
+    trail runs and for hikes, ``road`` for road runs and road rides, ``mountain``
+    for MTB rides and mountain hikes. Taken alone they name a type of one sport
+    only, so a known sub_sport replaces the sport when both types belong to the
+    same ``SPORT_BY_ACTIVITY_TYPE`` sport, when the sport has no Endurain type
+    (``training`` + ``yoga``), or when the sport's type belongs to no sport
+    (``tennis`` + ``pickleball``).
+    """
+    sub_sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sub_sport.lower())
+    if sub_sport_id is None:
+        return False
+    sport_id = activity_constants.ACTIVITY_NAME_TO_ID.get(sport.lower()) if isinstance(sport, str) else None
+    if sport_id is None:
+        return True
+    sport_group = activity_constants.SPORT_BY_ACTIVITY_TYPE.get(sport_id)
+    return sport_group is None or sport_group == activity_constants.SPORT_BY_ACTIVITY_TYPE.get(sub_sport_id)
+
+
 def parse_frame_session(frame: fitdecode.FitDataMessage) -> FitSessionFields:
     """Extract the session summary fields from a FIT session frame.
 
@@ -277,7 +298,7 @@ def parse_frame_session(frame: fitdecode.FitDataMessage) -> FitSessionFields:
             activity_type = "hiit"
         elif activity_type == 64 and sub_sport == 85:
             activity_type = "padel"
-        elif isinstance(sub_sport, str) and sub_sport.lower() in activity_constants.ACTIVITY_NAME_TO_ID:
+        elif isinstance(sub_sport, str) and _sub_sport_refines(activity_type, sub_sport):
             activity_type = sub_sport
 
     # Extracting time values

@@ -136,6 +136,14 @@ ACTIVITY_TYPES_BY_SPORT: dict[str, tuple[int, ...]] = {
     "inline_skating": (45,),
 }
 
+#: ``ACTIVITY_TYPES_BY_SPORT`` reversed: the sport of each activity type that has one,
+#: so a lookup is a dict access rather than a scan of every sport's ids.
+SPORT_BY_ACTIVITY_TYPE: dict[int, str] = {
+    activity_type: sport
+    for sport, activity_types in ACTIVITY_TYPES_BY_SPORT.items()
+    for activity_type in activity_types
+}
+
 #: Running/foot activity types whose cadence may be reported as a single-leg rate
 #: (revolutions per minute) rather than steps per minute (spm). Mirrors the
 #: frontend ``RUNNING_TYPES`` set (``activityType.ts``).
