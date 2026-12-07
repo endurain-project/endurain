@@ -97,7 +97,9 @@ def _start_platform() -> None:
     """Build the platform substrate the way the CLI and the worker do, so crud and subscribers resolve."""
     orm_model_registry.import_all_models()
     substrate_settings = core_platform_settings.build_jasil_settings(
-        core_config.settings, plain_areas=runtime_module_registry.storage_plain_areas()
+        core_config.settings,
+        plain_areas=runtime_module_registry.storage_plain_areas(),
+        isolation_preload=runtime_module_registry.isolation_preload(),
     )
     jasil_settings.configure(substrate_settings)
     platform = platform_container.build_platform(substrate_settings, sources=runtime_module_registry.runtime_sources())
