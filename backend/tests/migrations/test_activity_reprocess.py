@@ -49,6 +49,9 @@ from tests._helpers.pools import DrainedPool
 
 _CURRENT = activities_computation.ANALYSIS_VERSION
 
+#: A walk that ends requests the merge; no test here runs one.
+pytestmark = pytest.mark.usefixtures("merge_requests")
+
 
 @pytest.fixture
 def storage():
@@ -154,6 +157,20 @@ class TestRunningABatch:
         assert remaining is False
         assert all(_reprocessed(db, activity_id) for activity_id in ids)
         assert _executed(db)
+
+    def test_a_walk_that_ends_requests_the_merge_once(self, db, tmp_path, storage, isolation, merge_requests):
+        _old_activities(db, tmp_path, storage, users=1)
+
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
+
+        assert merge_requests == [None]
+
+    def test_a_pass_with_work_left_requests_no_merge(self, db, tmp_path, storage, isolation, merge_requests):
+        _old_activities(db, tmp_path, storage, users=1)
+
+        assert reprocess_job.run_batch(storage, isolation, _state(), 0) is True
+
+        assert merge_requests == []
 
     def test_walks_more_than_one_listed_batch(self, db, tmp_path, storage, isolation, monkeypatch):
         monkeypatch.setattr(reprocess_job, "_BATCH_SIZE", 1)
