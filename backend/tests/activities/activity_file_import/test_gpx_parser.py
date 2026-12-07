@@ -657,6 +657,31 @@ class TestParseGpxFile:
         assert stored.count("Distance") == 40
         assert "desc_gen" not in stored
 
+    def test_parse_gpx_file_without_a_description_left_after_sanitizing_stores_none(self, tmp_path, monkeypatch):
+        """
+        Test a description that is only markup the sanitizer drops (Locus Map's empty markers) is stored as None.
+        """
+        _patch_parser_side_effects(monkeypatch)
+        gpx_path = _write_gpx(
+            tmp_path,
+            """
+            <gpx version="1.1" creator="pytest">
+              <trk>
+                <name>Walk</name>
+                <desc><![CDATA[<!-- desc_gen:start --><!-- desc_gen:end -->]]></desc>
+                <trkseg>
+                  <trkpt lat="0.0" lon="0.0"><time>2025-01-01T00:00:00Z</time></trkpt>
+                  <trkpt lat="0.0" lon="0.001"><time>2025-01-01T00:00:10Z</time></trkpt>
+                </trkseg>
+              </trk>
+            </gpx>
+            """.strip(),
+        )
+
+        result = gpx_parser.parse_gpx_file(gpx_path, user_id=MOCK_USER_ID, default_timezone=_SERVER_TZ)
+
+        assert result["activity"].description is None
+
     def test_parse_gpx_file_without_extensions_creates_no_hr_or_cadence_stream(
         self,
         tmp_path,
