@@ -12,8 +12,6 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
 import migrations.activity_merge as migrations_activity_merge
-import migrations.models as migrations_models
-import migrations.upgrade_service as migrations_upgrade_service
 import modules.auth.access_tokens.service as auth_token_manager
 import modules.auth.credentials.integration_service as auth_password_hasher
 import modules.auth.credentials.password_hasher as credentials_password_hasher
@@ -243,8 +241,7 @@ def app(committed_sessions, _publish_local_platform, tmp_path, monkeypatch) -> I
     overridden. Requests commit for real (``committed_sessions``): a test arranges its rows in a session it commits,
     and reads the outcome back in a new one. The lifespan does not run, so there are no migrations, scheduler,
     provider syncs or DNS lookups, and no bus subscribers: a test that needs a subscriber's effect registers it. The
-    directories startup creates are under the test's temporary directory. The upgrade of the stored data is done, as
-    on a running server, so the API answers; a test of the upgrade sets its rows pending again.
+    directories startup creates are under the test's temporary directory.
     """
     import core.config as core_config
 
@@ -256,10 +253,6 @@ def app(committed_sessions, _publish_local_platform, tmp_path, monkeypatch) -> I
         monkeypatch.setattr(core_config, name, str(data_dir / name.lower()))
     # The pre-flight requires the variable; the settings already hold its value.
     monkeypatch.setenv("ENDURAIN_HOST", core_config.settings.ENDURAIN_HOST)
-    with committed_sessions() as db:
-        for walk in migrations_upgrade_service.WALKS_CLOSING_THE_API:
-            db.get(migrations_models.Migration, walk.migration_id).executed = True
-        db.commit()
     with _preserved_loggers():
         # ``main`` builds its module-level app on first import, so that import runs under the same settings.
         import main

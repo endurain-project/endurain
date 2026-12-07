@@ -1,8 +1,9 @@
 """Queue the merge of the activities of one effort stored before v0.22
 
 v0.22 attaches a recording of an effort its owner already has to the activity they have; two recordings stored before
-it stay two activities. The upgrade registers the data migration that merges them as pending (id 16); it runs once the
-reprocess (id 15) is executed. The downgrade deletes the row; activities already merged stay merged.
+it stay two activities. The upgrade registers the data migration that merges them (id 16), pending when there are
+activities and executed on a database without any, such as a new install, which has nothing to merge; it runs once
+the reprocess (id 15) is executed. The downgrade deletes the row; activities already merged stay merged.
 
 Revision ID: c3d8f1a6b2e9
 Revises: e6b3f9a1c4d7
@@ -26,11 +27,12 @@ _MERGE_MIGRATION_ID = 16
 
 
 def upgrade() -> None:
-    """Register the pending merge data migration."""
+    """Register the merge data migration."""
     op.execute(
         sa.text(
-            "INSERT INTO migrations (id, name, description, executed) VALUES "
-            "(:id, 'v0.22.0', 'Merge the activities of one effort stored apart before v0.22', false)"
+            "INSERT INTO migrations (id, name, description, executed) SELECT "
+            ":id, 'v0.22.0', 'Merge the activities of one effort stored apart before v0.22', "
+            "NOT EXISTS (SELECT 1 FROM activities)"
         ).bindparams(id=_MERGE_MIGRATION_ID)
     )
 

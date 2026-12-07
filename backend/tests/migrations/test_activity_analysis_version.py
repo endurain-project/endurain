@@ -1,4 +1,7 @@
-"""The analysis version revision stamps activities with the analysis that computed them and queues the reprocess."""
+"""The analysis version revision stamps activities with the analysis that computed them and queues the reprocess.
+
+The reprocess is registered pending when there are activities to recompute, and executed on a database without any.
+"""
 
 import sqlalchemy as sa
 
@@ -63,6 +66,7 @@ def test_the_upgrade_adds_the_version_column_defaulting_existing_rows_to_zero(up
 
 def test_the_upgrade_adds_the_keyset_index_and_the_pending_reprocess_row(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_activity(upgrade_db)
     assert _pending(upgrade_db) == []
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
@@ -70,6 +74,14 @@ def test_the_upgrade_adds_the_keyset_index_and_the_pending_reprocess_row(upgrade
     assert _index_columns(upgrade_db)[_INDEX] == ["analysis_version", "id"]
     assert _pending(upgrade_db) == [
         (15, "v0.22.0", "Reprocess activities from their retained files with the v0.22 analysis", False)
+    ]
+
+
+def test_the_upgrade_registers_the_reprocess_executed_on_a_database_without_activities(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    assert _pending(upgrade_db) == [
+        (15, "v0.22.0", "Reprocess activities from their retained files with the v0.22 analysis", True)
     ]
 
 
