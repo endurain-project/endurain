@@ -1,18 +1,17 @@
 """The activities' section of the profile export, on the real database and the platform's storage."""
 
-import logging
-
 import jasil.providers as platform_providers
 import pytest
 from sqlalchemy.orm import Session
 
-import modules.activities.activity_exercise_titles.contracts as titles_contracts
-import modules.activities.activity_exercise_titles.crud as titles_crud
-import modules.activities.activity_file_storage.integration_service as file_storage
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_media.integration_service as media_integration
+import modules.activities.activity_workout_steps.contracts as steps_contracts
+import modules.activities.activity_workout_steps.crud as steps_crud
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.activities import make_activity, make_activity_children, make_activity_media
+from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 from tests.activities.activity_profile_transfer import support
 
@@ -56,10 +55,22 @@ class TestWhatTheArchiveHolds:
 
         assert len(exported.json("data/activity_laps.json")) == 1
         assert len(exported.json("data/activity_sets.json")) == 1
-        assert len(exported.json("data/activity_streams.json")) == 1
+        assert len(exported.json("data/activity_samples.json")) == 1
+        assert "data/activity_streams.json" not in exported.names
         assert len(exported.json("data/activity_workout_steps.json")) == 1
         assert exported.counts["activity_laps"] == 1
         assert exported.counts["activity_workout_steps"] == 1
+
+    def test_a_workout_step_is_exported_with_its_name(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        steps_crud.create_activity_workout_steps(
+            [steps_contracts.ActivityWorkoutStepsCreate(message_index=0, name="Heavy day with Bob")], activity.id, db
+        )
+
+        exported = support.export_activities(db, owner.id, storage)
+
+        assert [row["name"] for row in exported.json("data/activity_workout_steps.json")] == ["Heavy day with Bob"]
 
     def test_a_large_component_is_split_into_numbered_parts_and_a_small_one_stays_whole(
         self, db: Session, storage
@@ -107,28 +118,12 @@ class TestWhatTheArchiveHolds:
         assert exported.json("data/activity_workout_steps.json") == []
         assert exported.counts["activity_laps"] == 0
 
-    def test_the_exercise_titles_are_exported_once_and_counted(self, db: Session, storage) -> None:
-        owner = make_user(db)
-        make_activity(db, owner.id)
-        titles_crud.create_activity_exercise_titles(
-            [
-                titles_contracts.ActivityExerciseTitlesCreate(exercise_category=1, exercise_name=2, wkt_step_name="A"),
-                titles_contracts.ActivityExerciseTitlesCreate(exercise_category=3, exercise_name=4, wkt_step_name="B"),
-            ],
-            db,
-        )
-
-        exported = support.export_activities(db, owner.id, storage)
-
-        assert exported.counts["activity_exercise_titles"] == len(exported.json("data/activity_exercise_titles.json"))
-        assert {"A", "B"} <= {row["wkt_step_name"] for row in exported.json("data/activity_exercise_titles.json")}
-
 
 class TestFilesAndMedia:
     def test_the_files_and_media_are_written_after_the_rows_are_committed(self, db: Session, storage) -> None:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
-        file_storage.store_activity_file(activity.id, ".gpx", support.GPX, storage)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
         media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
 
         before = support.export_activities(db, owner.id, storage, run_after_commit=False)
@@ -141,6 +136,26 @@ class TestFilesAndMedia:
         assert exported.entries[f"activity_media/{activity.id}_photo.png"] == support.png()
         assert exported.counts["activity_files"] == 1
         assert exported.counts["media"] == 1
+
+    def test_no_transaction_stays_open_while_the_files_and_media_are_read(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            activity = make_activity(db, owner.id)
+            retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
+            media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        open_during_io: list[str] = []
+
+        class Watching(support.UnavailableStorage):
+            def get(self, area: str, key: str) -> bytes | None:
+                if db.in_transaction():
+                    open_during_io.append(key)
+                return super().get(area, key)
+
+        exported = support.export_activities(db, owner.id, Watching(storage), batch_size=2)
+
+        assert exported.counts["activity_files"] == 3
+        assert exported.counts["media"] == 3
+        assert open_during_io == []
 
     def test_an_activity_without_a_file_or_media_adds_nothing(self, db: Session, storage) -> None:
         owner = make_user(db)
@@ -156,7 +171,7 @@ class TestFilesAndMedia:
         owner = make_user(db)
         stranger = make_user(db)
         theirs = make_activity(db, stranger.id)
-        file_storage.store_activity_file(theirs.id, ".gpx", support.GPX, storage)
+        retain_file(stranger.id, theirs.id, support.GPX, storage, extension=".gpx")
         media_integration.store_media_blob(theirs.id, "photo", ".png", support.png(), storage)
         make_activity(db, owner.id)
 
@@ -164,24 +179,29 @@ class TestFilesAndMedia:
 
         assert not [name for name in exported.names if name.startswith(("activity_files/", "activity_media/"))]
 
-    def test_a_file_that_cannot_be_read_is_skipped_and_the_others_are_exported(
-        self, db: Session, storage, caplog: pytest.LogCaptureFixture
+    def test_activities_sharing_one_file_row_each_get_an_entry(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        first = make_activity(db, owner.id)
+        second = make_activity(db, owner.id)
+        shared = retain_file(owner.id, first.id, support.GPX, storage, extension=".gpx")
+        activity_integration.set_file_id(second.id, shared, db)
+
+        exported = support.export_activities(db, owner.id, storage)
+
+        assert exported.entries[f"activity_files/{first.id}.gpx"] == support.GPX
+        assert exported.entries[f"activity_files/{second.id}.gpx"] == support.GPX
+        assert exported.counts["activity_files"] == 2
+
+    def test_a_storage_outage_while_reading_a_file_fails_the_export_so_it_is_retried(
+        self, db: Session, storage
     ) -> None:
         owner = make_user(db)
         broken = make_activity(db, owner.id)
-        fine = make_activity(db, owner.id)
-        for activity in (broken, fine):
-            file_storage.store_activity_file(activity.id, ".gpx", support.GPX, storage)
-        flaky = support.UnavailableStorage(storage, unreadable=(str(broken.id),))
+        broken_file = retain_file(owner.id, broken.id, b"broken", storage, extension=".gpx")
+        flaky = support.UnavailableStorage(storage, unreadable=(str(broken_file),))
 
-        with caplog.at_level(logging.WARNING):
-            exported = support.export_activities(db, owner.id, flaky)
-
-        assert [name for name in exported.names if name.startswith("activity_files/")] == [
-            f"activity_files/{fine.id}.gpx"
-        ]
-        assert exported.counts["activity_files"] == 1
-        assert any(record.levelno == logging.WARNING for record in caplog.records)
+        with pytest.raises(platform_providers.StorageBackendUnavailableError):
+            support.export_activities(db, owner.id, flaky)
 
     def test_an_unexpected_storage_error_fails_the_export(self, db: Session, storage) -> None:
         owner = make_user(db)
@@ -193,7 +213,7 @@ class TestFilesAndMedia:
     def test_a_media_listing_that_fails_skips_only_that_activitys_media(self, db: Session, storage) -> None:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
-        file_storage.store_activity_file(activity.id, ".gpx", support.GPX, storage)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
         media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
 
         exported = support.export_activities(db, owner.id, support.UnavailableStorage(storage, unlistable=True))
@@ -221,7 +241,7 @@ class TestFilesAndMedia:
     def test_a_full_archive_fails_the_export_instead_of_ending_partial(self, db: Session, storage) -> None:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
-        file_storage.store_activity_file(activity.id, ".gpx", support.GPX, storage)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
 
         class FullDisk(profile_utils.ZipArchiveWriter):
             def write_bytes(self, path: str, data: bytes) -> None:
@@ -245,7 +265,7 @@ class TestFilesAndMedia:
     def test_the_time_limit_is_enforced_between_the_files_and_the_media(self, db: Session, storage) -> None:
         owner = make_user(db)
         activity = make_activity(db, owner.id)
-        file_storage.store_activity_file(activity.id, ".gpx", support.GPX, storage)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
         media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
         make_activity_media(db, activity, f"{activity.id}_photo.png")
 

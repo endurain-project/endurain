@@ -324,16 +324,23 @@ class TestLinkExchange:
         import core.database as core_database
 
         open_connections = []
+        request_done = threading.Event()
 
         def answer(_call):
+            # The request's own session closes when the route returns; counted before that, the process-wide count
+            # would include it although the link thread holds nothing.
+            assert request_done.wait(timeout=30)
             open_connections.append(core_database.engine.pool.checkedout())
             return strava_factories.ok(strava_factories.token_payload("a", "r"))
 
         strava.on("POST", "/oauth/token", answer)
         client = sign_in(user).client
 
-        client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
-        _finish_links()
+        try:
+            client.post(f"{_API}/strava/link", json=_link_body(_state(client)))
+        finally:
+            request_done.set()
+            _finish_links()
 
         assert open_connections == [0]
 

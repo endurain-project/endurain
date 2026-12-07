@@ -407,7 +407,20 @@
     "retention": {
       "title": "Păstrarea datelor",
       "readNotifications": "Șterge notificările citite după (zile)",
-      "readNotificationsHint": "0 păstrează notificările citite pentru totdeauna. Notificările necitite nu sunt șterse niciodată."
+      "readNotificationsHint": "0 păstrează notificările citite pentru totdeauna. Notificările necitite nu sunt șterse niciodată.",
+      "activityFiles": "Fișierele originale ale activităților",
+      "activityFilesHint": "Fișierele originale permit recalcularea unei activități după o modificare a calculelor și sunt incluse în exporturile de profil. Fără ele, niciuna dintre cele două nu este posibilă, iar reîncărcarea aceluiași fișier este recunoscută ca aceeași activitate și nu readuce fișierul. Un fișier a cărui activitate așteaptă încă recalcularea după o actualizare este păstrat până atunci.",
+      "activityFilesOptions": {
+        "forever": "Păstrează pentru totdeauna",
+        "days": "Păstrează un număr de zile",
+        "none": "Nu păstra"
+      },
+      "activityFilesDays": "Șterge fișierele originale după (zile)",
+      "activityFilesDaysHint": "De la 1 la 3650, numărate de la salvarea fișierului. Se aplică atunci când fișierele originale sunt păstrate un număr de zile.",
+      "activityFilesWarning": {
+        "days": "Un fișier salvat de mai mult timp este șters la următoarea rulare zilnică, inclusiv fișierele deja salvate. Ștergerea nu poate fi anulată.",
+        "none": "Niciun fișier original nu este păstrat. Fișierele deja salvate sunt șterse la următoarea rulare zilnică, iar ștergerea nu poate fi anulată."
+      }
     },
     "signup": {
       "title": "Înregistrare",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Golești jurnalele serverului?",
         "description": "Aceasta șterge definitiv fișierul de jurnal și copiile sale rotite. Descarcă mai întâi jurnalul dacă s-ar putea să ai nevoie de el. Acțiunea în sine este înregistrată în noul jurnal.",
-        "confirm": "Golește jurnalele",
-        "cancel": "Anulează",
-        "close": "Închide"
+        "confirm": "Golește jurnalele"
       },
       "loadError": "Nu am putut încărca jurnalele.",
       "empty": "Nu s-a găsit nicio înregistrare de jurnal"
@@ -1039,7 +1050,8 @@
       "modeRange": "Interval de date",
       "days": "Număr de zile",
       "startDate": "Dată de început",
-      "endDate": "Dată de sfârșit"
+      "endDate": "Dată de sfârșit",
+      "rangeTooLong": "Alege un interval de cel mult {count} zi. | Alege un interval de cel mult {count} zile. | Alege un interval de cel mult {count} de zile."
     },
     "strava": {
       "title": "Strava",

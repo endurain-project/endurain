@@ -4,20 +4,32 @@ import gzip
 import logging
 import os
 import tempfile
+import time
 import uuid
+import warnings
 
 import pytest
 from jasil.providers import StorageBackendUnavailableError
 from sqlalchemy import select, text
 
 import core.config as core_config
-import modules.activities.activity_exercise_titles.models as exercise_title_models
-import modules.activities.activity_file_storage.integration_service as file_storage
+import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.event_publishers as activity_event_publishers
+import modules.activities.activity_file_import.integration_service as file_import_integration
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
+import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
-import modules.activities.contributor_registry as activities_contributor_registry
 from tests._factories.garmin import EMPTY_GPX, activity_gpx, zip_of
-from tests._factories.ingestion import activities_of, fit_file, long_gpx, read_job
+from tests._factories.ingestion import (
+    activities_of,
+    file_rows,
+    fit_file,
+    long_gpx,
+    read_job,
+    release_staged_row_once,
+    retained_file,
+)
 
 _API = core_config.ROOT_PATH
 
@@ -42,7 +54,9 @@ def _upload(user, name: str, content: bytes):
 
 
 class TestAFileWithSeveralActivities:
-    def test_stores_each_activity_with_its_own_copy_of_the_source_file(self, me, pool, committed_sessions, storage):
+    def test_stores_each_activity_with_the_one_shared_copy_of_the_source_file(
+        self, me, pool, committed_sessions, storage
+    ):
         content = fit_file(activities=2)
 
         response = _upload(me, "double.fit", content)
@@ -53,7 +67,10 @@ class TestAFileWithSeveralActivities:
         assert len(activities) == 2
         assert sorted(state["activity_ids"]) == sorted(str(activity.id) for activity in activities)
         for activity in activities:
-            assert file_storage.get_activity_file(activity.id, storage) == (f"{activity.id}.fit", content)
+            assert retained_file(activity.id, storage) == (".fit", content)
+        assert len({activity.file_id for activity in activities}) == 1
+        assert len(file_rows(committed_sessions)) == 1
+        assert len(list(storage.list_keys("activity_files", "files/"))) == 1
 
     def test_uploaded_again_it_adds_nothing(self, me, pool, committed_sessions):
         _upload(me, "double.fit", fit_file(activities=2))
@@ -64,14 +81,73 @@ class TestAFileWithSeveralActivities:
         assert len(activities_of(committed_sessions, me.user.id)) == 2
 
 
-class TestAFileThatYieldsNoActivity:
+class TestAMultisportFile:
+    def test_stores_one_multisport_activity_with_its_legs_and_names_only_it_in_the_job(
+        self, me, pool, committed_sessions
+    ):
+        response = _upload(me, "triathlon.fit", fit_file(activities=3, multisport=True))
+        pool.drain()
+
+        rows = activities_of(committed_sessions, me.user.id)
+        [parent] = [row for row in rows if row.parent_activity_id is None]
+        legs = [row for row in rows if row.parent_activity_id is not None]
+        state = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        assert parent.activity_type == activity_constants.ActivityType.MULTISPORT.stored
+        assert len(legs) == 3
+        assert {leg.parent_activity_id for leg in legs} == {parent.id}
+        assert state["activity_ids"] == [str(parent.id)]
+
+    def test_retains_the_file_once_under_the_parent(self, me, pool, committed_sessions, storage):
+        content = fit_file(activities=3, multisport=True)
+
+        _upload(me, "triathlon.fit", content)
+        pool.drain()
+
+        rows = activities_of(committed_sessions, me.user.id)
+        [parent] = [row for row in rows if row.parent_activity_id is None]
+        legs = [row for row in rows if row.parent_activity_id is not None]
+        assert retained_file(parent.id, storage) == (".fit", content)
+        assert [leg.file_id for leg in legs] == [None, None, None]
+        assert len(file_rows(committed_sessions)) == 1
+        assert len(list(storage.list_keys("activity_files", "files/"))) == 1
+
+    def test_uploaded_again_it_adds_nothing(self, me, pool, committed_sessions):
+        _upload(me, "triathlon.fit", fit_file(activities=3, multisport=True))
+        pool.drain()
+        _upload(me, "again.fit", fit_file(activities=3, multisport=True))
+        pool.drain()
+
+        assert len(activities_of(committed_sessions, me.user.id)) == 4
+
+    def test_a_group_whose_last_leg_fails_leaves_none_of_it_stored(self, me, pool, committed_sessions, monkeypatch):
+        real = activity_event_publishers.publish_activity_created
+        published = []
+
+        def fail_on_the_last_leg(*args, **kwargs):
+            published.append(args)
+            if len(published) == 4:
+                raise core_exceptions.ProcessingError("boom")
+            real(*args, **kwargs)
+
+        monkeypatch.setattr(activity_event_publishers, "publish_activity_created", fail_on_the_last_leg)
+
+        response = _upload(me, "triathlon.fit", fit_file(activities=3, multisport=True))
+        pool.drain()
+
+        state = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
+        assert (state["status"], state["error_code"]) == ("failed", "processing_failed")
+        assert activities_of(committed_sessions, me.user.id) == []
+
+
+class TestAFileWithRecordsButNoSession:
     def test_leaves_no_retained_file_and_no_temporary_file(self, me, pool, committed_sessions, storage, scratch):
         response = _upload(me, "nosession.fit", fit_file(with_session=False))
         pool.drain()
 
-        assert read_job(committed_sessions, uuid.UUID(response.json()["id"])).error_code == "no_activities_found"
+        assert read_job(committed_sessions, uuid.UUID(response.json()["id"])).error_code == "invalid_file"
         assert activities_of(committed_sessions, me.user.id) == []
-        assert list(storage.list_keys("activity_files", "processed/")) == []
+        assert list(storage.list_keys("activity_files", "files/")) == []
+        assert file_rows(committed_sessions) == []
         assert os.listdir(scratch) == []
 
 
@@ -79,7 +155,7 @@ class TestAFileTheParserCannotRead:
     def test_is_the_files_fault_an_invalid_file_and_no_error_of_the_servers(
         self, me, pool, committed_sessions, caplog, scratch
     ):
-        broken = activity_gpx().replace(b'lat="38.700000"', b'lat="north"')
+        broken = activity_gpx().replace(b"<time>", b"<note>").replace(b"</time>", b"</note>")
 
         with caplog.at_level(logging.DEBUG):
             response = _upload(me, "broken.gpx", broken)
@@ -91,32 +167,99 @@ class TestAFileTheParserCannotRead:
         assert os.listdir(scratch) == []
 
 
-class TestFileScopedData:
-    def test_a_fit_files_exercise_titles_are_stored_through_their_contributor(self, me, pool, committed_sessions):
-        content = fit_file(exercise_titles=(("Bench press", 0, 1),))
+def _sleep_in_child(*_args) -> None:
+    time.sleep(30)
 
-        _upload(me, "titles.fit", content)
+
+def _spin_in_child(*_args) -> None:
+    while True:
+        pass
+
+
+def _allocate_in_child(*_args) -> int:
+    return len(bytearray(512 * 1024 * 1024))
+
+
+def _exit_in_child(*_args) -> None:
+    os._exit(3)
+
+
+class TestAFileTheParserCannotFinish:
+    """The parse runs in a child process: too much CPU or memory is the file's fault, a stall or crash the server's."""
+
+    def _upload_with(self, me, pool, monkeypatch, target, **budgets):
+        monkeypatch.setattr(file_import_integration, "parse", target)
+        for name, value in budgets.items():
+            monkeypatch.setattr(pipeline_service, name, value)
+        response = _upload(me, "ride.gpx", activity_gpx())
         pool.drain()
+        return response
 
-        with committed_sessions() as db:
-            titles = db.scalars(select(exercise_title_models.ActivityExerciseTitles)).all()
-        assert [(title.exercise_category, title.exercise_name, title.wkt_step_name) for title in titles] == [
-            (0, 1, "Bench press")
-        ]
-        assert len(activities_of(committed_sessions, me.user.id)) == 1
+    def test_one_that_spends_more_cpu_than_a_file_may_is_an_invalid_file(
+        self, me, pool, committed_sessions, monkeypatch, caplog
+    ):
+        with caplog.at_level(logging.WARNING):
+            response = self._upload_with(me, pool, monkeypatch, _spin_in_child, _PARSE_CPU_SECONDS=1)
 
-    def test_a_component_nobody_registered_for_fails_the_import_instead_of_dropping_it(
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "invalid_file")
+        assert activities_of(committed_sessions, me.user.id) == []
+        [record] = [r for r in caplog.records if r.getMessage() == "An activity file took too long to parse"]
+        assert record.levelno == logging.WARNING
+
+    def test_one_that_waits_past_the_timeout_within_its_cpu_is_a_processing_failure(
         self, me, pool, committed_sessions, monkeypatch
     ):
-        monkeypatch.setattr(activities_contributor_registry, "_file_ingestion", {})
+        # A parse held up by a busy host says nothing of the file, so it is not refused as invalid.
+        response = self._upload_with(me, pool, monkeypatch, _sleep_in_child, _PARSE_TIMEOUT_SECONDS=0.5)
 
-        response = _upload(me, "titles.fit", fit_file(exercise_titles=(("Bench press", 0, 1),)))
-        pool.drain()
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "processing_failed")
 
-        state = me.client.get(f"{_API}/jobs/{response.json()['id']}").json()
-        assert (state["status"], state["error_code"]) == ("failed", "processing_failed")
-        assert "exercise_titles" not in str(state)
-        assert activities_of(committed_sessions, me.user.id) == []
+    def test_one_that_needs_more_memory_than_a_file_may_use_is_an_invalid_file(
+        self, me, pool, committed_sessions, monkeypatch, caplog
+    ):
+        with caplog.at_level(logging.WARNING):
+            response = self._upload_with(
+                me, pool, monkeypatch, _allocate_in_child, _PARSE_MEMORY_LIMIT_BYTES=256 * 1024 * 1024
+            )
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "invalid_file")
+        [record] = [r for r in caplog.records if r.getMessage() == "An activity file needed too much memory to parse"]
+        assert record.levelno == logging.WARNING
+
+    def test_a_parser_that_crashes_is_a_processing_failure(self, me, pool, committed_sessions, monkeypatch):
+        response = self._upload_with(me, pool, monkeypatch, _exit_in_child)
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code) == ("failed", "processing_failed")
+
+
+def _warn_then_parse(*args):
+    warnings.warn("invalid field size 1 in definition message @ 556 for type uint32", stacklevel=1)
+    return file_import_integration.parse(*args)
+
+
+class TestAFileTheParserReadsPastADefect:
+    def test_is_imported_and_the_parsers_warnings_are_logged_with_the_file(
+        self, me, pool, committed_sessions, monkeypatch, caplog, capfd
+    ):
+        monkeypatch.setattr(file_import_integration, "parse", _warn_then_parse)
+
+        with caplog.at_level(logging.WARNING):
+            response = _upload(me, "ride.gpx", activity_gpx())
+            pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert row.status == "completed"
+        [record] = [r for r in caplog.records if r.getMessage() == "An activity file breaks its format"]
+        assert record.levelno == logging.WARNING
+        assert record.file.endswith(".gpx")
+        assert record.user_id == me.user.id
+        assert record.warnings == ("invalid field size 1 in definition message @ 556 for type uint32",)
+        assert record.warning_count == 1
+        assert "invalid field size" not in capfd.readouterr().err
 
 
 class TestTheOwnersContext:
@@ -173,7 +316,7 @@ class TestAGzippedFile:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         (activity,) = activities_of(committed_sessions, me.user.id)
         assert (row.files_done, row.files_failed) == (1, 0)
-        assert file_storage.get_activity_file(activity.id, storage) == (f"{activity.id}.gpx", activity_gpx())
+        assert retained_file(activity.id, storage) == (".gpx", activity_gpx())
         assert os.listdir(scratch) == []
 
     def test_one_that_decompresses_to_an_unsupported_payload_fails_and_leaves_no_temporary_copy(
@@ -222,6 +365,19 @@ class TestAProviderFile:
             ingestion_integration.ingest_activity_file(
                 me.user.id, str(good), db, source=ingestion_integration.UploadSource()
             )
+
+    def test_a_staged_row_released_before_the_attach_is_raised_so_the_window_retries(
+        self, me, committed_sessions, tmp_path, monkeypatch
+    ):
+        good = tmp_path / "good.gpx"
+        good.write_bytes(activity_gpx())
+        release_staged_row_once(monkeypatch)
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.StagedFileReleasedError):
+            ingestion_integration.ingest_activity_file(
+                me.user.id, str(good), db, source=ingestion_integration.UploadSource()
+            )
+        assert activities_of(committed_sessions, me.user.id) == []
 
     def test_a_file_with_an_unsupported_extension_is_refused_and_the_session_stays_usable(
         self, me, committed_sessions, tmp_path

@@ -124,7 +124,62 @@
     "reps": "Powtórzenia",
     "exercise": "Ćwiczenie",
     "stroke": "Styl",
-    "weight": "Ciężar"
+    "weight": "Ciężar",
+    "exerciseNeutral": "Ćwiczenie",
+    "exerciseCategories": {
+      "banded_exercises": "Ćwiczenia z gumą",
+      "battle_rope": "Liny treningowe",
+      "bench_press": "Wyciskanie na ławce",
+      "bike": "Rower",
+      "bike_outdoor": "Rower na zewnątrz",
+      "calf_raise": "Wspięcia na palce",
+      "cardio": "Cardio",
+      "cardio_sensors": "Czujniki cardio",
+      "carry": "Noszenie ciężarów",
+      "chop": "Cięcie",
+      "core": "Mięśnie głębokie",
+      "crunch": "Brzuszki",
+      "curl": "Uginanie",
+      "deadlift": "Martwy ciąg",
+      "elliptical": "Orbitrek",
+      "floor_climb": "Wchodzenie po piętrach",
+      "flye": "Rozpiętki",
+      "hip_raise": "Unoszenie bioder",
+      "hip_stability": "Stabilność bioder",
+      "hip_swing": "Wymachy bioder",
+      "hyperextension": "Hiperekstensja",
+      "indoor_bike": "Rower stacjonarny",
+      "indoor_row": "Wioślarz stacjonarny",
+      "ladder": "Drabinka",
+      "lateral_raise": "Unoszenie bokiem",
+      "leg_curl": "Uginanie nóg",
+      "leg_raise": "Unoszenie nóg",
+      "lunge": "Wykroki",
+      "move": "Ruch",
+      "olympic_lift": "Podnoszenie olimpijskie",
+      "plank": "Plank",
+      "plyo": "Pliometria",
+      "pose": "Poza",
+      "pull_up": "Podciąganie",
+      "push_up": "Pompki",
+      "row": "Wiosłowanie",
+      "run": "Bieg",
+      "run_indoor": "Bieg w pomieszczeniu",
+      "sandbag": "Worek z piaskiem",
+      "shoulder_press": "Wyciskanie nad głowę",
+      "shoulder_stability": "Stabilność barków",
+      "shrug": "Szrugsy",
+      "sit_up": "Brzuszki (sit-up)",
+      "sled": "Sanie",
+      "sledge_hammer": "Młot",
+      "squat": "Przysiad",
+      "stair_stepper": "Stepper",
+      "suspension": "Ćwiczenia na taśmach",
+      "tire": "Opona",
+      "total_body": "Całe ciało",
+      "triceps_extension": "Prostowanie tricepsów",
+      "warm_up": "Rozgrzewka"
+    }
   },
   "gear": {
     "title": "Sprzęt",
@@ -157,7 +212,8 @@
     "cancel": "Anuluj",
     "close": "Zamknij",
     "deleteSuccess": "Usunięto aktywność",
-    "deleteError": "Nie udało się usunąć aktywności"
+    "deleteError": "Nie udało się usunąć aktywności",
+    "deleteMultisportBody": "Usunąć \"{name}\" i wszystkie jej etapy? Tej czynności nie można cofnąć."
   },
   "media": {
     "alt": "Zdjęcie aktywności",
@@ -211,11 +267,22 @@
     "hideGear": "Ukryj sprzęt",
     "success": "Zaktualizowano aktywność",
     "error": "Nie udało się zaktualizować aktywności",
-    "staleError": "Ta aktywność została zmieniona w innym miejscu podczas Twojej edycji. Twoje zmiany nie zostały zapisane. Otwórz ją ponownie, aby zobaczyć aktualną wersję."
+    "staleError": "Ta aktywność została zmieniona w innym miejscu podczas Twojej edycji. Twoje zmiany nie zostały zapisane. Otwórz ją ponownie, aby zobaczyć aktualną wersję.",
+    "legPrivacyNote": "Prywatność ustawia się w aktywności wielosportowej i obowiązuje każdy etap.",
+    "multisportPrivacyNote": "Prywatność obowiązuje każdy etap tej aktywności."
   },
   "alerts": {
     "hidden": "Ta aktywność jest ukryta. Tylko Ty możesz ją zobaczyć.",
     "privacy": "Niektóre szczegóły są ukryte przed innymi osobami."
+  },
+  "multisport": {
+    "switcher": "Przełączaj między etapami",
+    "overview": "Przegląd",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Część aktywności {name}",
+    "legs": "Etapy",
+    "leg": "Etap",
+    "error": "Nie udało się wczytać etapów"
   },
   "error": {
     "title": "Nie udało się wczytać tej aktywności",
@@ -274,6 +341,7 @@
     "snowShoeing": "Chodzenie w rakietach śnieżnych",
     "inlineSkating": "Jazda na rolkach",
     "hiit": "HIIT",
-    "jumpRope": "Skakanka"
+    "jumpRope": "Skakanka",
+    "multisport": "Multisport"
   }
 }

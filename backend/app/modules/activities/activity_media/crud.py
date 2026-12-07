@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import Select, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -62,6 +62,25 @@ def replace_activity_media_paths(changes: Sequence[tuple[uuid.UUID, str, str]], 
     db.flush()
 
 
+def move_media(activity_id: uuid.UUID, moves: Sequence[activity_media_contracts.MediaMove], db: Session) -> None:
+    """Stage media records onto another activity, each under its new key.
+
+    The caller commits.
+
+    Args:
+        activity_id: The activity the records move to.
+        moves: The records, with the keys their blobs were copied to.
+        db: Database session.
+    """
+    for move in moves:
+        db.execute(
+            update(activity_media_models.ActivityMedia)
+            .where(activity_media_models.ActivityMedia.id == move.media_id)
+            .values(activity_id=activity_id, media_path=move.new_path)
+        )
+    db.flush()
+
+
 def get_activity_media_by_id(
     activity_media_id: uuid.UUID,
     db: Session,
@@ -103,14 +122,36 @@ def get_media_for_activity(
     Returns:
         The page of media records (empty when the activity has none).
     """
-    stmt = (
+    stmt = _media_for_activity_query(activity_id).offset((page_number - 1) * num_records).limit(num_records)
+    return [activity_media_serializers.to_read_schema(media) for media in db.scalars(stmt).all()]
+
+
+def get_every_media_for_activity(
+    activity_id: uuid.UUID, db: Session
+) -> list[activity_media_contracts.ActivityMediaRecord]:
+    """Retrieve all of a single activity's media records, oldest first.
+
+    Permission is the caller's concern.
+
+    Args:
+        activity_id: Activity ID to fetch media for.
+        db: Database session.
+
+    Returns:
+        The media records (empty when the activity has none).
+    """
+    return [
+        activity_media_serializers.to_read_schema(media)
+        for media in db.scalars(_media_for_activity_query(activity_id)).all()
+    ]
+
+
+def _media_for_activity_query(activity_id: uuid.UUID) -> Select[activity_media_models.ActivityMedia]:
+    return (
         select(activity_media_models.ActivityMedia)
         .where(activity_media_models.ActivityMedia.activity_id == activity_id)
         .order_by(activity_media_models.ActivityMedia.created_at, activity_media_models.ActivityMedia.id)
-        .offset((page_number - 1) * num_records)
-        .limit(num_records)
     )
-    return [activity_media_serializers.to_read_schema(media) for media in db.scalars(stmt).all()]
 
 
 def count_media_for_activity(activity_id: uuid.UUID, db: Session) -> int:
@@ -209,7 +250,7 @@ def get_activity_media_by_content_hash(
 
     Used to make re-storing the same photo for an activity a no-op — a retried
     upload, or a Strava bulk-export re-run — the media counterpart of
-    :func:`modules.activities.activity.crud.get_activity_by_dedup_key`.
+    the unique source indexes of an activity.
 
     Args:
         activity_id: The activity the media must belong to.

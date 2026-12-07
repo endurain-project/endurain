@@ -124,7 +124,62 @@
     "reps": "次数",
     "exercise": "练习",
     "stroke": "泳姿",
-    "weight": "重量"
+    "weight": "重量",
+    "exerciseNeutral": "练习",
+    "exerciseCategories": {
+      "banded_exercises": "弹力带训练",
+      "battle_rope": "战绳",
+      "bench_press": "卧推",
+      "bike": "自行车",
+      "bike_outdoor": "户外骑行",
+      "calf_raise": "提踵",
+      "cardio": "有氧",
+      "cardio_sensors": "有氧传感器",
+      "carry": "负重行走",
+      "chop": "劈砍",
+      "core": "核心",
+      "crunch": "卷腹",
+      "curl": "弯举",
+      "deadlift": "硬拉",
+      "elliptical": "椭圆机",
+      "floor_climb": "爬楼",
+      "flye": "飞鸟",
+      "hip_raise": "提臀",
+      "hip_stability": "髋部稳定",
+      "hip_swing": "髋部摆动",
+      "hyperextension": "山羊挺身",
+      "indoor_bike": "室内骑行",
+      "indoor_row": "室内划船",
+      "ladder": "绳梯",
+      "lateral_raise": "侧平举",
+      "leg_curl": "腿弯举",
+      "leg_raise": "抬腿",
+      "lunge": "弓步",
+      "move": "动作",
+      "olympic_lift": "奥林匹克举重",
+      "plank": "平板支撑",
+      "plyo": "增强式训练",
+      "pose": "体式",
+      "pull_up": "引体向上",
+      "push_up": "俯卧撑",
+      "row": "划船",
+      "run": "跑步",
+      "run_indoor": "室内跑步",
+      "sandbag": "沙袋",
+      "shoulder_press": "肩上推举",
+      "shoulder_stability": "肩部稳定",
+      "shrug": "耸肩",
+      "sit_up": "仰卧起坐",
+      "sled": "雪橇",
+      "sledge_hammer": "大锤",
+      "squat": "深蹲",
+      "stair_stepper": "登阶机",
+      "suspension": "悬吊训练",
+      "tire": "轮胎",
+      "total_body": "全身",
+      "triceps_extension": "肱三头肌伸展",
+      "warm_up": "热身"
+    }
   },
   "gear": {
     "title": "装备",
@@ -157,7 +212,8 @@
     "cancel": "取消",
     "close": "关闭",
     "deleteSuccess": "活动已删除",
-    "deleteError": "无法删除活动"
+    "deleteError": "无法删除活动",
+    "deleteMultisportBody": "要删除“{name}”及其所有分段吗？此操作无法撤销。"
   },
   "media": {
     "alt": "活动照片",
@@ -211,11 +267,22 @@
     "hideGear": "隐藏装备",
     "success": "活动已更新",
     "error": "无法更新活动",
-    "staleError": "编辑期间，此活动已在别处被修改。您的更改未保存。请重新打开以查看当前版本。"
+    "staleError": "编辑期间，此活动已在别处被修改。您的更改未保存。请重新打开以查看当前版本。",
+    "legPrivacyNote": "隐私在多项运动活动上设置，并适用于每个分段。",
+    "multisportPrivacyNote": "隐私适用于此活动的每个分段。"
   },
   "alerts": {
     "hidden": "此活动已隐藏，只有您可以看到。",
     "privacy": "部分详情对他人已隐藏。"
+  },
+  "multisport": {
+    "switcher": "在分段之间切换",
+    "overview": "概览",
+    "numberedLeg": "{label} {number}",
+    "partOf": "属于 {name}",
+    "legs": "分段",
+    "leg": "分段",
+    "error": "无法加载分段"
   },
   "error": {
     "title": "无法加载此活动",
@@ -274,6 +341,7 @@
     "snowShoeing": "雪鞋行走",
     "inlineSkating": "轮滑",
     "hiit": "HIIT",
-    "jumpRope": "跳绳"
+    "jumpRope": "跳绳",
+    "multisport": "多项运动"
   }
 }

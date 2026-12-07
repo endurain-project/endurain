@@ -49,6 +49,8 @@ def store_activity_file(
         as unparseable or invalid.
 
     Raises:
+        StagedFileReleasedError: When the file's staged row was released before the activity referenced it, which
+            says nothing of the file: staging it again succeeds, so the provider's window retries it.
         Exception: Any failure that is not a refusal of the file (a database or
             storage outage, a bug).
     """
@@ -60,6 +62,8 @@ def store_activity_file(
             source=source,
             storage=storage,
         )
+    except core_exceptions.StagedFileReleasedError:
+        raise
     except core_exceptions.DomainError as err:
         # The refusal is swallowed, so the session is rolled back here to stay usable.
         db.rollback()

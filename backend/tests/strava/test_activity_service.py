@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as activity_laps_models
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -18,6 +19,7 @@ import modules.strava.client_service as strava_client_service
 import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.models as privacy_models
 from tests._factories import strava as strava_factories
+from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload
 from tests._factories.users import make_user
 
@@ -71,13 +73,9 @@ def _sync(user, rate_limits):
 
 def _stored(user_id):
     with core_database.SessionLocal() as db:
-        rows = db.scalars(
-            select(activity_models.Activity)
-            .where(activity_models.Activity.user_id == user_id)
-            .order_by(activity_models.Activity.strava_activity_id)
-        ).all()
+        rows = db.scalars(select(activity_models.Activity).where(activity_models.Activity.user_id == user_id)).all()
         db.expunge_all()
-        return list(rows)
+        return sorted(rows, key=lambda row: row.strava_activity_id or 0)
 
 
 def _streams_of(activity_id):
@@ -119,22 +117,33 @@ class TestASyncedWindow:
         (activity,) = _stored(user.id)
         assert [a.id for a in stored] == [activity.id]
         assert (activity.name, activity.distance, activity.strava_activity_id) == ("Lunch run", 10000, 1001)
-        assert activity.dedup_key == "strava:1001"
+        assert activity.dedup_key is None, "the legacy key is no longer written"
+        (source,) = activity.sources
+        assert (source.kind, source.external_id, source.session_start, source.precedence, source.channel) == (
+            "strava",
+            "1001",
+            None,
+            0,
+            "strava_sync",
+        )
         assert activity.activity_type == activity_constants.ActivityType.RUN.stored
         assert (activity.average_hr, activity.max_hr, activity.calories) == (145, 175, 500)
         assert activity.elevation_gain == 50, "Strava's own total wins over the one computed from the stream"
         assert activity.timezone == "Europe/Lisbon"
         assert activity.start_time == datetime(2025, 3, 10, 8, 0, tzinfo=UTC)
         assert activity.end_time == activity.start_time + timedelta(seconds=3600)
-        assert set(_streams_of(activity.id)) == {
-            _STREAM_TYPES.STREAM_TYPE_HR,
-            _STREAM_TYPES.STREAM_TYPE_POWER,
-            _STREAM_TYPES.STREAM_TYPE_CADENCE,
-            _STREAM_TYPES.STREAM_TYPE_ELEVATION,
-            _STREAM_TYPES.STREAM_TYPE_SPEED,
-            _STREAM_TYPES.STREAM_TYPE_PACE,
-            _STREAM_TYPES.STREAM_TYPE_MAP,
+        samples = _samples_of(activity.id)
+        assert samples is not None
+        assert {name for name in activity_streams_constants.SAMPLE_CHANNELS if getattr(samples, name) is not None} == {
+            "heart_rate",
+            "power",
+            "cadence",
+            "elevation",
+            "speed",
+            "latitude",
+            "longitude",
         }
+        assert _streams_of(activity.id) == {}, "nothing writes the old waypoint streams"
         (lap,) = _laps_of(activity.id)
         assert (lap.avg_heart_rate, lap.max_heart_rate) == (140, 150)
 
@@ -215,6 +224,7 @@ class TestAnActivityThatIsIncomplete:
         _sync(user, rate_limits)
 
         (activity,) = _stored(user.id)
+        assert _samples_of(activity.id) is None
         assert _streams_of(activity.id) == {}
 
     def test_an_activity_without_laps_is_stored_without_them(self, user, strava, rate_limits):
@@ -293,6 +303,106 @@ class TestAnActivityThatIsIncomplete:
         ride, run = _stored(user.id)
         assert (ride.average_cad, ride.max_cad) == (80, 86)
         assert (run.average_cad, run.max_cad) == (160, 172)
+
+
+def _samples_of(activity_id):
+    with core_database.SessionLocal() as db:
+        return db.get(activity_streams_models.ActivitySamples, activity_id)
+
+
+def _real(value):
+    """Return a value as the ``REAL`` column of the samples table stores it, to the precision it reads back with."""
+    return pytest.approx(value, rel=1e-6)
+
+
+_SAMPLES_DETAIL = {"start_latlng": [38.7, -9.1]}
+_SAMPLES_STREAMS = {
+    "time": [0, 10, 20, 30, 40],
+    "heartrate": [120, 0, 140, 150, 160],
+    "altitude": [100.0, 101.0, 103.0, 102.0, 104.0],
+    "cadence": [80, 82, 84, 86, 88],
+    "watts": [200, 210, 220, 230, 240],
+    "velocity_smooth": [2.0, 4.0, 0.0, 5.0, 3.0],
+    "latlng": [[38.7, -9.1], [38.71, -9.11], [38.72, -9.12], [38.73, -9.13], [38.74, -9.14]],
+}
+
+
+class TestStoredSamples:
+    """The samples are the only stream data stored; ``time`` is the second from the start."""
+
+    @pytest.fixture
+    def user(self, db):
+        return _linked(db)
+
+    def _store(self, user, strava, rate_limits, sport_type, streams):
+        _list(strava, 1001)
+        _activity(
+            strava,
+            1001,
+            detail=strava_factories.detailed_activity(1001, sport_type=sport_type, **_SAMPLES_DETAIL),
+            streams=strava_factories.streams_payload(**streams),
+        )
+        _sync(user, rate_limits)
+        (activity,) = _stored(user.id)
+        samples = _samples_of(activity.id)
+        assert samples is not None
+        return activity, samples, _streams_of(activity.id)
+
+    @pytest.mark.parametrize(
+        ("sport_type", "cadence"), [("Ride", [80, 82, 84, 86, 88]), ("Run", [160, 164, 168, 172, 176])]
+    )
+    def test_each_channel_holds_the_values_strava_sent_on_the_timeline_of_its_seconds(
+        self, user, strava, rate_limits, sport_type, cadence
+    ):
+        _, samples, streams = self._store(user, strava, rate_limits, sport_type, _SAMPLES_STREAMS)
+
+        assert samples.offsets_ms == [0, 10_000, 20_000, 30_000, 40_000]
+        assert samples.heart_rate == [120, None, 140, 150, 160]
+        assert samples.power == _SAMPLES_STREAMS["watts"]
+        assert samples.cadence == cadence
+        assert samples.speed == _SAMPLES_STREAMS["velocity_smooth"]
+        assert samples.elevation == pytest.approx(_SAMPLES_STREAMS["altitude"], abs=3)
+        assert list(zip(samples.latitude, samples.longitude, strict=True)) == [
+            tuple(point) for point in _SAMPLES_STREAMS["latlng"]
+        ]
+        assert streams == {}
+
+    def test_a_dropout_is_a_none_element_and_the_running_cadence_is_doubled(self, user, strava, rate_limits):
+        _, samples, _ = self._store(user, strava, rate_limits, "Run", _SAMPLES_STREAMS)
+
+        assert samples.heart_rate == [120, None, 140, 150, 160]
+        assert samples.cadence == [160, 164, 168, 172, 176]
+
+    def test_a_channel_strava_did_not_send_is_none(self, user, strava, rate_limits):
+        _, samples, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
+
+        assert samples.heart_rate == [100, 110]
+        assert (samples.power, samples.speed, samples.elevation, samples.latitude, samples.longitude) == (
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+
+    def test_the_start_point_is_the_first_position(self, user, strava, rate_limits):
+        activity, _, _ = self._store(user, strava, rate_limits, "Ride", _SAMPLES_STREAMS)
+
+        assert (activity.start_latitude, activity.start_longitude) == (38.7, -9.1)
+
+    def test_an_activity_without_a_position_has_no_start_point(self, user, strava, rate_limits):
+        activity, _, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
+
+        assert (activity.start_latitude, activity.start_longitude) == (None, None)
+
+    def test_an_activity_without_streams_has_no_samples(self, user, strava, rate_limits):
+        _list(strava, 1001)
+        _activity(strava, 1001, streams=strava_factories.refused(404))
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert _samples_of(activity.id) is None
 
 
 class TestGearAndTimezone:
@@ -422,18 +532,33 @@ class TestStreamConversion:
         assert is_hr is True
         assert lat_lon == [{"time": 0, "lat": 1.0, "lon": 2.0}]
 
-    def test_pace_is_derived_from_velocity_with_zero_for_a_standstill(self, context, strava, rate_limits):
-        *_, pace = self._streams(context, rate_limits, strava, time=[0, 1], velocity_smooth=[4.0, 0.0])
+    def test_a_heart_rate_of_zero_is_a_dropout_and_is_not_stored(self, context, strava, rate_limits):
+        _, _, _, _, hr, is_hr, *_ = self._streams(context, rate_limits, strava, time=[0, 1, 2], heartrate=[100, 0, 120])
 
-        assert pace == [{"time": 0, "pace": 0.25}, {"time": 1, "pace": 0}]
+        assert hr == [{"time": 0, "hr": 100}, {"time": 2, "hr": 120}]
+        assert is_hr is True
+
+    def test_a_heart_rate_stream_of_only_zeros_is_not_set(self, context, strava, rate_limits):
+        _, _, _, _, hr, is_hr, *_ = self._streams(context, rate_limits, strava, time=[0, 1], heartrate=[0, 0])
+
+        assert (hr, is_hr) == ([], False)
+
+    def test_the_elevation_stream_is_smoothed_over_time_and_keeps_its_shape(self, context, strava, rate_limits):
+        noisy = [100.0 + (1.5 if second % 2 else -1.5) for second in range(60)]
+
+        _, _, ele, *_ = self._streams(context, rate_limits, strava, time=list(range(60)), altitude=noisy)
+
+        assert [point["time"] for point in ele] == list(range(60))
+        assert all(set(point) == {"time", "ele"} for point in ele)
+        assert all(abs(point["ele"] - 100.0) < 0.3 for point in ele)
 
     def test_streams_strava_did_not_send_are_reported_as_not_set(self, context, strava, rate_limits):
-        lat_lon, is_lat_lon, ele, is_ele, _hr, is_hr, cad, is_cad, power, is_power, vel, is_vel, pace = self._streams(
+        lat_lon, is_lat_lon, ele, is_ele, _hr, is_hr, cad, is_cad, power, is_power, vel, is_vel = self._streams(
             context, rate_limits, strava, time=[0, 1], heartrate=[100, 110]
         )
 
         assert (is_hr, is_lat_lon, is_ele, is_cad, is_power, is_vel) == (True, False, False, False, False, False)
-        assert (lat_lon, ele, cad, power, vel, pace) == ([], [], [], [], [], [])
+        assert (lat_lon, ele, cad, power, vel) == ([], [], [], [], [])
 
     def test_an_activity_with_no_streams_at_all_is_not_an_error(self, context, strava, rate_limits):
         user, integrations, client = context
@@ -481,23 +606,18 @@ class TestLaps:
 
         (lap,) = self._laps(context, rate_limits, strava, stream_data, strava_factories.lap_payload(end_index=11))
 
-        assert (lap["avg_cadence"], lap["max_cadence"]) == (86, 91)
-        assert (lap["avg_power"], lap["max_power"]) == (255, 310)
+        assert (lap["avg_cadence"], lap["max_cadence"]) == (85, 91)
+        assert (lap["avg_power"], lap["max_power"]) == (250, 310)
         assert lap["total_ascent"] > 0
         assert lap["total_descent"] == 0
         assert (lap["enhanced_avg_speed"], lap["enhanced_avg_pace"]) == (3.0, pytest.approx(1 / 3))
 
-    def test_a_flat_altitude_stream_gives_a_genuine_zero_and_an_unreadable_one_gives_none(
-        self, context, strava, rate_limits
-    ):
+    def test_a_flat_altitude_stream_gives_a_genuine_zero(self, context, strava, rate_limits):
         flat = [(True, _STREAM_TYPES.STREAM_TYPE_ELEVATION, [{"time": i, "ele": 100.0} for i in range(4)])]
-        unreadable = [(True, _STREAM_TYPES.STREAM_TYPE_ELEVATION, [{"time": i, "ele": None} for i in range(4)])]
 
         (flat_lap,) = self._laps(context, rate_limits, strava, flat, strava_factories.lap_payload())
-        (unreadable_lap,) = self._laps(context, rate_limits, strava, unreadable, strava_factories.lap_payload())
 
         assert (flat_lap["total_ascent"], flat_lap["total_descent"]) == (0, 0)
-        assert (unreadable_lap["total_ascent"], unreadable_lap["total_descent"]) == (None, None)
 
     def test_a_lap_without_a_start_time_is_left_out(self, context, strava, rate_limits):
         laps = self._laps(
@@ -556,3 +676,422 @@ class TestLaps:
 
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_activity_service.fetch_and_process_activity_laps(client, 1, user.id, [], integrations, rate_limits)
+
+
+def _on_off(seconds, on=400, off=100, period=30):
+    return [on if (second // period) % 2 == 0 else off for second in range(seconds)]
+
+
+def _reference_normalized_power(watts):
+    """Return Coggan's NP of a 1 Hz power list in plain Python: 30-sample rolling mean, 4th-power mean, 4th root."""
+    rolling = [sum(watts[i : i + 30]) / 30 for i in range(len(watts) - 29)]
+    return (sum(w**4 for w in rolling) / len(rolling)) ** 0.25
+
+
+def _climb_and_descent(climb=60, descent=60, start=100.0):
+    """Return a 1 Hz altitude series that climbs 1 m a second, then descends 1 m a second."""
+    up = [start + second for second in range(climb)]
+    return up + [up[-1] - second for second in range(1, descent + 1)]
+
+
+class TestStravaStreamsThroughTheSharedAnalysis:
+    @pytest.fixture
+    def user(self, db):
+        return _linked(db)
+
+    def _stored_one(self, user, strava, rate_limits, *, detail, streams, laps=None):
+        _list(strava, 1001)
+        _activity(strava, 1001, detail=detail, streams=streams, laps=laps)
+        _sync(user, rate_limits)
+        (activity,) = _stored(user.id)
+        return activity
+
+    def test_the_cadence_average_is_time_weighted_without_zeros_and_the_max_is_the_peak_sample(
+        self, user, strava, rate_limits
+    ):
+        # Smart recording: 60 held 11 s, 90 held 11 s; the zeros are coasting and are left out of the average.
+        streams = strava_factories.streams_payload(time=[0, 10, 11, 21, 22], cadence=[60, 0, 90, 0, 90])
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, sport_type="Ride"),
+            streams=streams,
+        )
+
+        assert (activity.average_cad, activity.max_cad) == (75, 90)
+
+    def test_running_cadence_computed_here_is_doubled_to_steps_per_minute(self, user, strava, rate_limits):
+        streams = strava_factories.streams_payload(time=[0, 10, 11, 21, 22], cadence=[60, 0, 90, 0, 90])
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, sport_type="Run"),
+            streams=streams,
+        )
+
+        assert (activity.average_cad, activity.max_cad) == (150, 180)
+
+    def test_strava_own_average_cadence_wins_over_the_stream(self, user, strava, rate_limits):
+        streams = strava_factories.streams_payload(time=[0, 10, 11, 21, 22], cadence=[60, 0, 90, 0, 90])
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, sport_type="Ride", average_cadence=70.0),
+            streams=streams,
+        )
+
+        assert (activity.average_cad, activity.max_cad) == (70, 90)
+
+    def test_normalized_power_of_thirty_second_intervals_matches_the_reference(self, user, strava, rate_limits):
+        watts = _on_off(600)
+        streams = strava_factories.streams_payload(time=list(range(600)), watts=watts)
+
+        activity = self._stored_one(
+            user, strava, rate_limits, detail=strava_factories.detailed_activity(1001), streams=streams
+        )
+
+        assert activity.normalized_power == round(_reference_normalized_power(watts))
+        assert activity.normalized_power == pytest.approx(287.6, abs=1.0)
+
+    def test_strava_own_power_totals_win_over_the_stream(self, user, strava, rate_limits):
+        streams = strava_factories.streams_payload(time=list(range(600)), watts=_on_off(600))
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, average_watts=250.0, max_watts=900.0),
+            streams=streams,
+        )
+
+        assert (activity.average_power, activity.max_power) == (250, 900)
+
+    def test_a_noisy_flat_altitude_stream_gives_no_elevation_loss_or_gain(self, user, strava, rate_limits):
+        noisy = [100.0 + (1.5 if second % 2 else -1.5) for second in range(600)]
+        streams = strava_factories.streams_payload(time=list(range(600)), altitude=noisy)
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, total_elevation_gain=None),
+            streams=streams,
+        )
+
+        assert (activity.elevation_gain, activity.elevation_loss) == (0, 0)
+
+    def test_a_flat_stream_stores_a_real_zero_gain_and_loss(self, user, strava, rate_limits):
+        streams = strava_factories.streams_payload(time=list(range(600)), altitude=[100.0] * 600)
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, total_elevation_gain=0.0),
+            streams=streams,
+        )
+
+        assert (activity.elevation_gain, activity.elevation_loss) == (0, 0)
+
+    def test_a_clean_climb_and_descent_gives_their_gain_and_loss_and_strava_gain_still_wins(
+        self, user, strava, rate_limits
+    ):
+        altitude = _climb_and_descent()
+        streams = strava_factories.streams_payload(time=list(range(len(altitude))), altitude=altitude)
+
+        computed = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, total_elevation_gain=None),
+            streams=streams,
+        )
+
+        assert 50 <= computed.elevation_gain <= 60
+        assert 50 <= computed.elevation_loss <= 60
+
+    def test_strava_total_elevation_gain_wins_and_the_loss_is_still_computed(self, user, strava, rate_limits):
+        altitude = _climb_and_descent()
+        streams = strava_factories.streams_payload(time=list(range(len(altitude))), altitude=altitude)
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, total_elevation_gain=77.0),
+            streams=streams,
+        )
+
+        assert activity.elevation_gain == 77
+        assert 50 <= activity.elevation_loss <= 60
+
+    def test_lap_ascents_and_descents_add_up_to_the_activity(self, user, strava, rate_limits):
+        altitude = _climb_and_descent(60, 60) + _climb_and_descent(60, 0, start=100.0)[1:]
+        streams = strava_factories.streams_payload(time=list(range(len(altitude))), altitude=altitude)
+        last = len(altitude) - 1
+        laps = [
+            strava_factories.lap_payload(1, start_index=0, end_index=40, start_date_local="2025-03-10T08:00:00Z"),
+            strava_factories.lap_payload(2, start_index=40, end_index=90, start_date_local="2025-03-10T08:00:40Z"),
+            strava_factories.lap_payload(3, start_index=90, end_index=last, start_date_local="2025-03-10T08:01:30Z"),
+        ]
+
+        activity = self._stored_one(
+            user,
+            strava,
+            rate_limits,
+            detail=strava_factories.detailed_activity(1001, total_elevation_gain=None),
+            streams=streams,
+            laps=laps,
+        )
+
+        stored_laps = _laps_of(activity.id)
+        assert len(stored_laps) == 3
+        # Each lap is rounded on its own, so the sums may differ from the whole by half a metre per lap.
+        assert abs(sum(lap.total_ascent for lap in stored_laps) - activity.elevation_gain) <= 2
+        assert abs(sum(lap.total_descent for lap in stored_laps) - activity.elevation_loss) <= 2
+        assert sum(lap.total_ascent for lap in stored_laps) > 100
+
+
+class TestLapsThroughTheSharedAnalysis:
+    @pytest.fixture
+    def context(self, db, strava, rate_limits):
+        user = _linked(db)
+        with core_database.SessionLocal() as session:
+            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+        return user, integrations, strava_client_service.create_strava_client(integrations)
+
+    def _lap(self, context, rate_limits, strava, stream_data, **lap):
+        user, integrations, client = context
+        strava.on("GET", "/activities/1/laps", strava_factories.ok([strava_factories.lap_payload(**lap)]))
+        (processed,) = strava_activity_service.fetch_and_process_activity_laps(
+            client, 1, user.id, stream_data, integrations, rate_limits
+        )
+        return processed
+
+    def test_lap_cadence_is_time_weighted_without_zeros_and_power_is_time_weighted_with_them(
+        self, context, strava, rate_limits
+    ):
+        times = [0, 1, 11, 12, 22]
+        stream_data = [
+            (
+                True,
+                _STREAM_TYPES.STREAM_TYPE_CADENCE,
+                [{"time": t, "cad": c} for t, c in zip(times, [60, 0, 90, 0, 90], strict=True)],
+            ),
+            (
+                True,
+                _STREAM_TYPES.STREAM_TYPE_POWER,
+                [{"time": t, "power": p} for t, p in zip(times, [100, 300, 100, 300, 100], strict=True)],
+            ),
+        ]
+
+        lap = self._lap(context, rate_limits, strava, stream_data, start_index=0, end_index=4)
+
+        # Cadence: 60 held 11 s then 90 held 11 s; power: 6200 W.s over 22 s.
+        assert (lap["avg_cadence"], lap["max_cadence"]) == (75, 90)
+        assert (lap["avg_power"], lap["max_power"]) == (282, 300)
+
+    @pytest.mark.parametrize(
+        ("first_end", "second_start"),
+        [(1, 2), (2, 2)],
+        ids=["adjacent indexes", "shared boundary index"],
+    )
+    def test_a_laps_last_sample_holds_its_time_whether_laps_share_the_boundary_index_or_not(
+        self, context, strava, rate_limits, first_end, second_start
+    ):
+        times = [0, 10, 20, 30]
+        stream_data = [
+            (
+                True,
+                _STREAM_TYPES.STREAM_TYPE_CADENCE,
+                [{"time": t, "cad": c} for t, c in zip(times, [60, 120, 80, 80], strict=True)],
+            )
+        ]
+        user, integrations, client = context
+        strava.on(
+            "GET",
+            "/activities/1/laps",
+            strava_factories.ok(
+                [
+                    strava_factories.lap_payload(1, start_index=0, end_index=first_end),
+                    strava_factories.lap_payload(2, start_index=second_start, end_index=3),
+                ]
+            ),
+        )
+
+        first, second = strava_activity_service.fetch_and_process_activity_laps(
+            client, 1, user.id, stream_data, integrations, rate_limits
+        )
+
+        # 60 and 120 each hold 10 s before the next lap starts at 20 s.
+        assert first["avg_cadence"] == 90
+        assert first["max_cadence"] == 120
+        assert second["avg_cadence"] == 80
+
+    def test_lap_normalized_power_of_thirty_second_intervals_matches_the_reference(self, context, strava, rate_limits):
+        watts = _on_off(600)
+        stream_data = [(True, _STREAM_TYPES.STREAM_TYPE_POWER, [{"time": t, "power": w} for t, w in enumerate(watts)])]
+
+        lap = self._lap(context, rate_limits, strava, stream_data, start_index=0, end_index=599)
+
+        assert lap["normalized_power"] == round(_reference_normalized_power(watts))
+
+    def test_a_lap_with_under_thirty_seconds_of_power_has_no_normalized_power(self, context, strava, rate_limits):
+        stream_data = [(True, _STREAM_TYPES.STREAM_TYPE_POWER, [{"time": t, "power": 200} for t in range(20)])]
+
+        lap = self._lap(context, rate_limits, strava, stream_data, start_index=0, end_index=19)
+
+        assert lap["normalized_power"] is None
+        assert lap["avg_power"] == 200
+
+    def test_a_lap_counts_the_elevation_steps_after_its_start_index_up_to_its_end_index(
+        self, context, strava, rate_limits
+    ):
+        altitude = _climb_and_descent(60, 60)
+        smoothed = [{"time": t, "ele": a} for t, a in enumerate(altitude)]
+        stream_data = [(True, _STREAM_TYPES.STREAM_TYPE_ELEVATION, smoothed)]
+        user, integrations, client = context
+        strava.on(
+            "GET",
+            "/activities/1/laps",
+            strava_factories.ok(
+                [
+                    strava_factories.lap_payload(1, start_index=0, end_index=60),
+                    strava_factories.lap_payload(2, start_index=60, end_index=120),
+                ]
+            ),
+        )
+
+        first, second = strava_activity_service.fetch_and_process_activity_laps(
+            client, 1, user.id, stream_data, integrations, rate_limits
+        )
+
+        # The 3 m hysteresis confirms the climb up to 157 m (57 m) and the descent from there down to 100 m (57 m).
+        assert (first["total_ascent"], first["total_descent"]) == (57, 0)
+        assert (second["total_ascent"], second["total_descent"]) == (0, 57)
+
+
+class TestAnEffortTheUserAlreadyHas:
+    """A listed activity of an effort a file already recorded is attached to it, and never fetched."""
+
+    @staticmethod
+    def _recorded(db, user, *, sport=activity_constants.ActivityType.RUN, precedence=2):
+        activity = make_activity(
+            db,
+            user.id,
+            start_time=datetime(2025, 3, 10, 8, 0, tzinfo=UTC),
+            end_time=datetime(2025, 3, 10, 9, 0, tzinfo=UTC),
+            activity_type=sport.stored,
+            name="From my watch",
+            source=activity_contracts.NewSource(
+                "file", None, "e" * 64, datetime(2025, 3, 10, 8, 0, tzinfo=UTC), precedence
+            ),
+        )
+        db.commit()
+        return activity
+
+    def test_the_listing_is_enough_to_attach_it_and_no_detail_streams_or_laps_are_fetched(
+        self, db, strava, rate_limits
+    ):
+        user = _linked(db)
+        recorded = self._recorded(db, user)
+        _list(strava, 1001)
+        _activity(strava, 1001)
+
+        stored = _sync(user, rate_limits)
+
+        assert stored == []
+        assert [call.path for call in strava.calls] == ["/athlete/activities"]
+        (activity,) = _stored(user.id)
+        assert (activity.id, activity.name, activity.strava_activity_id) == (recorded.id, "From my watch", 1001)
+        assert sorted((source.kind, source.precedence, source.channel) for source in activity.sources) == [
+            ("file", 2, None),
+            ("strava", 0, "strava_sync"),
+        ]
+        assert activity.version == 1, "a source is not an edit"
+
+    def test_the_next_sync_asks_nothing_more_of_it(self, db, strava, rate_limits):
+        user = _linked(db)
+        self._recorded(db, user)
+        _list(strava, 1001)
+        _sync(user, rate_limits)
+        strava.calls.clear()
+
+        assert _sync(user, rate_limits) == []
+
+        assert [call.path for call in strava.calls] == ["/athlete/activities"]
+        assert len(_stored(user.id)) == 1
+
+    def test_an_activity_of_another_sport_at_the_same_time_is_fetched_and_stored(self, db, strava, rate_limits):
+        user = _linked(db)
+        self._recorded(db, user, sport=activity_constants.ActivityType.LAP_SWIMMING)
+        _list(strava, 1001)
+        _activity(strava, 1001)
+
+        stored = _sync(user, rate_limits)
+
+        assert len(stored) == 1
+        assert len(_stored(user.id)) == 2
+
+    def test_an_effort_another_user_has_is_not_this_users(self, db, strava, rate_limits):
+        user, other = _linked(db), _linked(db)
+        self._recorded(db, other)
+        _list(strava, 1001)
+        _activity(strava, 1001)
+
+        assert len(_sync(user, rate_limits)) == 1
+        assert strava.made("GET", "/activities/1001")
+
+    def test_a_listing_without_its_length_falls_back_to_the_fetch(self, db, strava, rate_limits):
+        user = _linked(db)
+        self._recorded(db, user)
+        strava.on(
+            "GET",
+            "/athlete/activities",
+            strava_factories.ok([{**strava_factories.summary_activity(1001), "elapsed_time": None}]),
+        )
+        _activity(strava, 1001)
+
+        _sync(user, rate_limits)
+
+        assert strava.made("GET", "/activities/1001")
+
+
+class TestNullStreamValues:
+    """A null in a stream is a sample with no value: it costs that value and nothing else."""
+
+    def test_nulls_in_every_stream_leave_the_other_values_and_the_lap_slices_alone(self, db, strava, rate_limits):
+        user = _linked(db)
+        count = 60
+        streams = strava_factories.streams_payload(
+            time=list(range(count)),
+            altitude=[None if i == 5 else 100.0 + i for i in range(count)],
+            cadence=[None if i == 5 else 80 for i in range(count)],
+            watts=[None if i == 5 else 200 for i in range(count)],
+            heartrate=[None if i == 5 else 140 for i in range(count)],
+            velocity_smooth=[None if i == 5 else 3.0 for i in range(count)],
+            latlng=[None if i == 0 else [38.7 + i * 1e-5, -9.1] for i in range(count)],
+        )
+        _list(strava, 1001)
+        _activity(
+            strava,
+            1001,
+            detail=strava_factories.detailed_activity(1001, sport_type="Run"),
+            streams=streams,
+            laps=[strava_factories.lap_payload(1, start_index=0, end_index=count - 1)],
+        )
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        (lap,) = _laps_of(activity.id)
+        assert activity.elevation_gain > 0
+        assert (activity.max_cad, activity.normalized_power) == (160, 200)
+        assert (lap.avg_cadence, lap.avg_power, lap.max_power) == (160, 200, 200)
+        assert lap.total_ascent > 0

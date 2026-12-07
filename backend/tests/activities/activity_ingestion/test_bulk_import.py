@@ -42,6 +42,7 @@ from tests._factories.ingestion import (
     fit_file,
     queued_events,
     read_job,
+    release_staged_row_once,
     stage_blob,
     stage_job,
     staged_keys,
@@ -118,13 +119,12 @@ class TestAnImportedArchive:
         assert staged_keys(storage) == []
         assert not os.listdir(core_config.FILES_UPLOAD_INCOMING_DIR)
 
-    def test_stamps_each_activity_as_imported(self, me, pool, committed_sessions):
+    def test_each_activity_has_a_file_source_that_arrived_by_bulk_import(self, me, pool, committed_sessions):
         _import(me, {"a.gpx": _ride(1)})
         pool.drain()
 
         (activity,) = activities_of(committed_sessions, me.user.id)
-        assert activity.import_info["imported"] is True
-        assert activity.import_info["import_source"] == "Basic bulk import"
+        assert [(source.kind, source.channel) for source in activity.sources] == [("file", "bulk_import")]
 
     def test_a_bad_file_is_counted_failed_and_kept_without_stopping_the_rest(
         self, me, pool, committed_sessions, storage, caplog
@@ -186,6 +186,17 @@ class TestAnImportedArchive:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.error_code) == ("failed", "processing_failed")
         assert activities_of(committed_sessions, me.user.id) == []
+
+    def test_a_file_whose_staged_row_is_released_is_counted_failed_since_nothing_retries(
+        self, me, pool, committed_sessions, monkeypatch
+    ):
+        release_staged_row_once(monkeypatch)
+
+        response = _import(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.files_done, row.files_failed) == ("completed", 1, 1)
 
 
 class TestARefusedArchive:
@@ -326,9 +337,7 @@ class TestAnIdempotencyKey:
         assert len(staged_keys(storage)) == 1
 
     def test_the_same_archive_read_as_another_source_is_another_request(self, me, committed_sessions, providers):
-        ingestion_integration.register_bulk_import_format(
-            _acme_format(lambda user_id, initiated, _read: _plain_source(user_id, initiated))
-        )
+        ingestion_integration.register_bulk_import_format(_acme_format(lambda user_id, _read: _plain_source(user_id)))
         _import(me, {"a.gpx": _ride(1)}, key="k-5")
 
         other_source = _import(me, {"a.gpx": _ride(1)}, source="acme", key="k-5")
@@ -371,9 +380,41 @@ class TestAnIdempotencyKey:
         assert len(all_jobs(committed_sessions)) == 1
         assert len(staged_keys(storage)) == 1
 
+    @pytest.mark.parametrize("first_read", ["get_job_for_idempotency", "get_active_bulk_import_job_id"])
+    def test_a_repeat_whose_original_commits_between_its_checks_returns_the_original(
+        self, me, committed_sessions, storage, monkeypatch, first_read
+    ):
+        # The original request runs to completion right after the repeat's first read, whichever read comes first,
+        # so its job is committed between the repeat's key lookup and its running-import check.
+        originals: list = []
 
-def _plain_source(user_id, initiated):
-    return ingestion_contracts.BulkImportSource(import_initiated_time=initiated, user_id=user_id)
+        def read_then_let_the_original_commit(real):
+            def read(*args, **kwargs):
+                result = real(*args, **kwargs)
+                if not originals:
+                    originals.append(None)
+                    originals[0] = _import(me, {"a.gpx": _ride(1)}, key="k-10")
+                return result
+
+            return read
+
+        monkeypatch.setattr(
+            bulk.activity_ingestion_crud,
+            first_read,
+            read_then_let_the_original_commit(getattr(bulk.activity_ingestion_crud, first_read)),
+        )
+
+        repeat = _import(me, {"a.gpx": _ride(1)}, key="k-10")
+
+        [original] = originals
+        assert (original.status_code, repeat.status_code) == (202, 202), repeat.text
+        assert repeat.json()["id"] == original.json()["id"]
+        assert len(all_jobs(committed_sessions)) == 1
+        assert len(staged_keys(storage)) == 1
+
+
+def _plain_source(user_id):
+    return ingestion_contracts.BulkImportSource(user_id=user_id)
 
 
 def _acme_format(build_source) -> ingestion_contracts.BulkImportFormat:
@@ -466,6 +507,21 @@ class TestInBatches:
         assert (row.status, row.files_done, row.files_failed) == ("completed", 3, 0)
         assert len(activities_of(committed_sessions, me.user.id)) == 3
 
+    def test_a_file_whose_staged_row_is_released_is_left_for_the_retry_which_imports_it(
+        self, me, committed_sessions, storage, monkeypatch
+    ):
+        job_id = self._accept(me, {"a.gpx": _ride(1), "b.gpx": _ride(2)})
+        release_staged_row_once(monkeypatch)
+
+        with pytest.raises(core_exceptions.StagedFileReleasedError):
+            bulk.run_bulk_import_job(job_id, storage)
+
+        assert read_job(committed_sessions, job_id).status == "pending", "released for the retry to claim"
+        assert bulk.run_bulk_import_job(job_id, storage) is False
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.files_done, row.files_failed) == ("completed", 2, 0)
+        assert len(activities_of(committed_sessions, me.user.id)) == 2
+
     def test_a_failed_file_that_cannot_be_kept_does_not_stop_the_batch(self, me, committed_sessions, storage, caplog):
         job_id = self._accept(me, {"a.gpx": EMPTY_GPX, "b.gpx": _ride(2)})
 
@@ -514,10 +570,10 @@ class TestAProviderFormat:
     ):
         read: dict[str, bytes | None] = {}
 
-        def build_source(user_id, initiated, read_member):
+        def build_source(user_id, read_member):
             read["manifest"] = read_member("manifest.csv")
             read["missing"] = read_member("nope")
-            return _plain_source(user_id, initiated)
+            return _plain_source(user_id)
 
         response = self._import(
             me,
@@ -773,7 +829,7 @@ class TestASourceThatSkipsDuplicates:
                 return False
 
         ingestion_integration.register_bulk_import_format(
-            _acme_format(lambda user_id, initiated, _read: _SkipsAll(import_initiated_time=initiated, user_id=user_id))
+            _acme_format(lambda user_id, _read: _SkipsAll(user_id=user_id))
         )
 
         response = _import(me, {"activities/a.gpx": _ride(1)}, source="acme")
@@ -790,9 +846,9 @@ class TestAFormatThatReadsTooMuch:
     ):
         monkeypatch.setattr(bulk.core_file_uploads, "MAX_READ_MEMBER_BYTES", 10)
 
-        def build_source(user_id, initiated, read_member):
+        def build_source(user_id, read_member):
             read_member("manifest.csv")
-            return _plain_source(user_id, initiated)
+            return _plain_source(user_id)
 
         ingestion_integration.register_bulk_import_format(_acme_format(build_source))
 
@@ -908,7 +964,7 @@ class TestAFolderOfAProviderExport:
                 is_activity_member=lambda name: name.startswith("activities/") and name.endswith(".gpx"),
                 is_export_member=lambda name: not name.startswith("ignored/"),
                 drop_directory=lambda user_id: core_config.bulk_import_dir_for(user_id),
-                build_source=lambda user_id, initiated, _read: _plain_source(user_id, initiated),
+                build_source=lambda user_id, _read: _plain_source(user_id),
             )
         )
         folder = _drop_folder(

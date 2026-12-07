@@ -407,7 +407,20 @@
     "retention": {
       "title": "Hramba podatkov",
       "readNotifications": "Izbriši prebrana obvestila po (dneh)",
-      "readNotificationsHint": "0 prebrana obvestila hrani za vedno. Neprebrana obvestila se nikoli ne izbrišejo."
+      "readNotificationsHint": "0 prebrana obvestila hrani za vedno. Neprebrana obvestila se nikoli ne izbrišejo.",
+      "activityFiles": "Izvirne datoteke aktivnosti",
+      "activityFilesHint": "Izvirne datoteke omogočajo ponoven izračun aktivnosti po spremembi izračunov in so vključene v izvoze profila. Brez njih ni mogoče ne eno ne drugo, ponoven prenos iste datoteke pa se prepozna kot ista aktivnost in datoteke ne vrne. Datoteka, katere aktivnost po nadgradnji še čaka na ponoven izračun, se do takrat hrani.",
+      "activityFilesOptions": {
+        "forever": "Hrani za vedno",
+        "days": "Hrani določeno število dni",
+        "none": "Ne hrani"
+      },
+      "activityFilesDays": "Izbriši izvirne datoteke po (dneh)",
+      "activityFilesDaysHint": "Od 1 do 3650, šteto od shranitve datoteke. Velja, kadar se izvirne datoteke hranijo določeno število dni.",
+      "activityFilesWarning": {
+        "days": "Datoteka, shranjena dlje od tega, se izbriše ob naslednjem dnevnem zagonu, vključno z že shranjenimi datotekami. Brisanja ni mogoče razveljaviti.",
+        "none": "Nobena izvirna datoteka se ne hrani. Že shranjene datoteke se izbrišejo ob naslednjem dnevnem zagonu, brisanja pa ni mogoče razveljaviti."
+      }
     },
     "signup": {
       "title": "Registracija",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Počistiti dnevnike strežnika?",
         "description": "S tem se trajno izbrišeta datoteka dnevnika in njene rotirane varnostne kopije. Če ju utegneš potrebovati, dnevnik najprej prenesi. Samo dejanje se zabeleži v novi dnevnik.",
-        "confirm": "Počisti dnevnike",
-        "cancel": "Prekliči",
-        "close": "Zapri"
+        "confirm": "Počisti dnevnike"
       },
       "loadError": "Dnevnikov ni bilo mogoče naložiti.",
       "empty": "Ni najdenih zapisov dnevnika"
@@ -1039,7 +1050,8 @@
       "modeRange": "Obseg datumov",
       "days": "Število dni",
       "startDate": "Datum začetka",
-      "endDate": "Datum konca"
+      "endDate": "Datum konca",
+      "rangeTooLong": "Izberi obdobje največ {count} dneva. | Izberi obdobje največ {count} dni. | Izberi obdobje največ {count} dni. | Izberi obdobje največ {count} dni."
     },
     "strava": {
       "title": "Strava",

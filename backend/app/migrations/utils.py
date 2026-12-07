@@ -7,11 +7,14 @@ from sqlalchemy.orm import Session
 
 import core.logger as core_logger
 import migrations.crud as migrations_crud
+import migrations.lost_strava_copies as migrations_lost_strava_copies
 
 logger = core_logger.get_logger(__name__)
 
-# Migration handlers keyed by migration ID. A migration ID with no handler is skipped.
-_SYNC_MIGRATIONS: dict[int, Callable[[Session], None]] = {}
+# Migration handlers keyed by migration ID. A migration ID with no handler is skipped here; a job of its own runs it.
+_SYNC_MIGRATIONS: dict[int, Callable[[Session], None]] = {
+    migrations_lost_strava_copies.MIGRATION_ID: migrations_lost_strava_copies.make_lost_strava_copies_private,
+}
 
 
 async def check_migrations_not_executed(
@@ -36,7 +39,11 @@ async def check_migrations_not_executed(
         return
 
     for migration in migrations_not_executed:
-        logger.info("Migration not executed; it will be executed", extra=core_logger.context(migration=migration.name))
-
-        if migration.id in _SYNC_MIGRATIONS:
-            await asyncio.to_thread(_SYNC_MIGRATIONS[migration.id], db)
+        log_context = core_logger.context(migration=migration.name)
+        if migration.id not in _SYNC_MIGRATIONS:
+            logger.info(
+                "Migration not executed; startup has no handler for it, so a job of its own runs it", extra=log_context
+            )
+            continue
+        logger.info("Migration not executed; it will be executed", extra=log_context)
+        await asyncio.to_thread(_SYNC_MIGRATIONS[migration.id], db)

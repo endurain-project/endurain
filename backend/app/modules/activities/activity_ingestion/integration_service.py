@@ -17,30 +17,102 @@ from sqlalchemy.orm import Session
 import core.job_status as core_job_status
 import core.logger as core_logger
 import core.sync_runner as core_sync_runner
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.background as activity_ingestion_background
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
+import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
 import modules.activities.activity_ingestion.provider_entry_service as activity_ingestion_provider_entry_service
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.activities.activity_ingestion.service as activity_ingestion_service
 import modules.activities.activity_ingestion.window_service as activity_ingestion_window_service
 import modules.users.users.integration_service as users_integration
+import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 
 #: Where a file came from, and the metadata that source carries. Re-exported so a
 #: provider names one module rather than reaching for the package internals.
 UploadSource = activity_ingestion_contracts.UploadSource
 GarminSource = activity_ingestion_contracts.GarminSource
+LegGear = activity_ingestion_contracts.LegGear
 BulkImportSource = activity_ingestion_contracts.BulkImportSource
 BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
 IngestionSource = activity_ingestion_contracts.IngestionSource
 WindowStoppedError = activity_ingestion_contracts.WindowStoppedError
-build_import_record = activity_ingestion_contracts.build_import_record
 
 logger = core_logger.get_logger(__name__)
+
+
+def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
+    """Return whether the user already has an activity from the given provider activity.
+
+    A sync asks before it downloads, so what is stored is not fetched again.
+
+    Args:
+        user_id: The owner.
+        kind: The provider, one of ``activity.constants.SOURCE_KIND_STRAVA`` and ``SOURCE_KIND_GARMIN``.
+        external_id: The provider's activity id as text.
+        db: Database session.
+
+    Returns:
+        ``True`` when a source of that provider activity is stored, whichever recording of it.
+    """
+    return activity_integration.is_provider_activity_stored(user_id, kind, external_id, db)
+
+
+def attach_strava_activity_if_known(
+    user_id: uuid.UUID,
+    strava_activity_id: int,
+    sport: int,
+    start: datetime,
+    end: datetime,
+    db: Session,
+) -> bool:
+    """Attach a listed Strava activity to the activity the user already has of the same effort, before fetching it.
+
+    Fetching a Strava activity costs rate-limited calls, and its data never ranks above another source's. Its listing
+    says enough (start, length, sport) to know the user has the effort. Takes the user's matching lock and does not
+    commit; the caller does, at once.
+
+    Args:
+        user_id: The owner.
+        strava_activity_id: The Strava activity id.
+        sport: The activity's stored sport type.
+        start: When it starts, aware.
+        end: When it ends, aware.
+        db: Database session.
+
+    Returns:
+        ``True`` when the user already held the activity or it was attached to one; ``False`` when the effort is new
+        to them and the caller fetches it.
+    """
+    source = activity_contracts.NewSource(
+        activity_constants.SOURCE_KIND_STRAVA,
+        str(strava_activity_id),
+        None,
+        None,
+        activity_constants.SOURCE_PRECEDENCE_API,
+        activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+    )
+    return activity_integration.attach_if_same_effort(user_id, source, sport, start, end, db)
+
+
+def apply_privacy_defaults(
+    activity: activity_contracts.ActivityCore,
+    user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
+) -> None:
+    """Give an activity a provider built itself its owner's privacy defaults, as ingestion gives a parsed file's.
+
+    Args:
+        activity: The activity to set them on (mutated in place).
+        user_privacy_settings: The activity owner's privacy-settings DTO.
+    """
+    activity_ingestion_enrichment_service.apply_privacy_defaults(activity, user_privacy_settings)
 
 
 def ingest_activity_file(

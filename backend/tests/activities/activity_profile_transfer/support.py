@@ -27,10 +27,10 @@ COUNT_KEYS = frozenset(
         "media",
         "activity_laps",
         "activity_sets",
-        "activity_streams",
+        "activity_samples",
         "activity_workout_steps",
         "activity_media",
-        "activity_exercise_titles",
+        "activity_sources",
     }
 )
 
@@ -113,6 +113,7 @@ def export_activities(
         )
         after_commit = export_service.export_profile(ctx)
         if run_after_commit and after_commit is not None:
+            db.commit()
             after_commit()
     with zipfile.ZipFile(io.BytesIO(buffer.getvalue())) as written:
         entries = {name: written.read(name) for name in written.namelist()}
@@ -268,3 +269,6 @@ GPX = (
     b'<trkpt lat="38.8" lon="-9.2"><ele>12</ele><time>2026-07-28T09:00:10Z</time></trkpt>'
     b"</trkseg></trk></gpx>"
 )
+
+#: The counts only an import reports.
+IMPORT_ONLY_COUNT_KEYS = frozenset({"activities_skipped"})

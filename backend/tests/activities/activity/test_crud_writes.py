@@ -14,7 +14,9 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.schema as activity_schema
-from tests._factories.activities import make_activity, make_activity_at
+import modules.activities.activity.source_crud as activity_source_crud
+import modules.activities.activity_file_storage.models as file_models
+from tests._factories.activities import make_activity, make_activity_at, make_multisport
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
 
@@ -68,7 +70,11 @@ def _core(user_id: uuid.UUID, **overrides: object) -> activity_contracts.Activit
 
 class TestCreate:
     def test_the_stored_row_is_read_back_with_its_generated_id_and_normalised_times(self, db, owner):
-        created = activity_crud.create_activity(_core(owner.id, garminconnect_activity_id=23749427619), db)
+        created = activity_crud.create_activity(
+            _core(owner.id, garminconnect_activity_id=23749427619),
+            db,
+            source=activity_contracts.NewSource("garmin", "23749427619", None, None, 2),
+        )
 
         stored = _stored(db, created.id)
         assert isinstance(created, activity_schema.ActivityRead)
@@ -111,31 +117,26 @@ class TestCreate:
         with pytest.raises(ValueError):
             _core(owner.id, start_time=None)
 
-    def test_the_second_activity_with_the_same_start_is_stored_hidden_and_so_is_the_third(self, db, owner):
+    def test_an_activity_is_never_hidden_for_starting_with_another(self, db, owner):
         first = activity_crud.create_activity(_core(owner.id), db)
         second = activity_crud.create_activity(_core(owner.id, name="Same start"), db)
         third = activity_crud.create_activity(_core(owner.id, name="Again"), db)
 
-        assert [first.is_hidden, second.is_hidden, third.is_hidden] == [False, True, True]
+        assert [first.is_hidden, second.is_hidden, third.is_hidden] == [False, False, False]
 
-    def test_the_same_start_of_another_user_is_not_a_duplicate(self, db, owner, other):
-        activity_crud.create_activity(_core(owner.id), db)
+    def test_a_source_is_stored_with_the_activity_and_read_back_as_its_provider_id(self, db, owner):
+        source = activity_contracts.NewSource("strava", "1", None, None, 0)
 
-        assert activity_crud.create_activity(_core(other.id), db).is_hidden is False
+        created = activity_crud.create_activity(_core(owner.id), db, source=source)
 
-    def test_a_dedup_key_is_kept_and_finds_the_activity_for_its_owner_only(self, db, owner, other):
-        created = activity_crud.create_activity(_core(owner.id), db, dedup_key="strava:1")
+        assert created.strava_activity_id == 1
+        assert activity_source_crud.get_activity_id_by_source(owner.id, source, db) == created.id
 
-        assert activity_crud.get_activity_by_dedup_key("strava:1", owner.id, db).id == created.id
-        assert activity_crud.get_activity_by_dedup_key("strava:1", other.id, db) is None
+    def test_a_source_identity_is_found_for_its_owner_only(self, db, owner, other):
+        source = activity_contracts.NewSource("strava", "1", None, None, 0)
+        activity_crud.create_activity(_core(owner.id), db, source=source)
 
-    def test_the_activity_at_a_start_time_is_found_for_its_owner_only(self, db, owner, other):
-        created = activity_crud.create_activity(_core(owner.id), db)
-        start = datetime(2026, 7, 28, 9)
-
-        assert activity_crud.get_activity_by_start_time(start, owner.id, db).id == created.id
-        assert activity_crud.get_activity_by_start_time("2026-07-28T09:00:00", owner.id, db).id == created.id
-        assert activity_crud.get_activity_by_start_time(start, other.id, db) is None
+        assert activity_source_crud.get_activity_id_by_source(other.id, source, db) is None
 
 
 class TestEdit:
@@ -256,7 +257,7 @@ class TestDelete:
 
         deleted = activity_crud.delete_all_strava_activities_for_user(owner.id, db, limit=10)
 
-        assert sorted(deleted) == sorted(synced)
+        assert sorted(item.id for item in deleted) == sorted(synced)
         assert {kept, theirs} <= set(db.scalars(select(activity_models.Activity.id)).all())
         assert sorted(db.scalars(select(activity_models.ActivityDeletion.record_id)).all()) == sorted(synced)
 
@@ -268,7 +269,7 @@ class TestDelete:
         third = activity_crud.delete_activities_batch_for_user(owner.id, 2, db)
 
         assert (len(first), len(second), third) == (2, 1, [])
-        assert sorted(first + second) == sorted(ids)
+        assert sorted(item.id for item in first + second) == sorted(ids)
         assert activity_crud.delete_all_strava_activities_for_user(owner.id, db, limit=5) == []
 
     def test_a_batch_holds_its_limit_when_postgresql_runs_the_lookup_once_per_row(self, db, owner):
@@ -280,7 +281,7 @@ class TestDelete:
 
         first = activity_crud.delete_activities_batch_for_user(owner.id, 2, db)
 
-        assert (len(first), set(first) <= set(ids)) == (2, True)
+        assert (len(first), {item.id for item in first} <= set(ids)) == (2, True)
         assert (
             len(
                 db.scalars(
@@ -289,6 +290,110 @@ class TestDelete:
             )
             == 1
         )
+
+
+def _file_row(db, user_id) -> uuid.UUID:
+    """Stage a retained file row for a user and return its id."""
+    row = file_models.ActivityFile(
+        user_id=user_id,
+        sha256=uuid.uuid4().hex + uuid.uuid4().hex,
+        storage_key=f"files/{uuid.uuid4()}.fit",
+        extension=".fit",
+        size_bytes=1,
+        state="attached",
+    )
+    db.add(row)
+    db.flush()
+    return row.id
+
+
+class TestDeleteNamesTheRetainedFile:
+    @staticmethod
+    def _multisport_with_files(db, owner):
+        parent, legs = make_multisport(db, owner.id)
+        files = {parent.id: _file_row(db, owner.id), legs[0].id: _file_row(db, owner.id)}
+        for activity_id, file_id in files.items():
+            db.execute(
+                update(activity_models.Activity)
+                .where(activity_models.Activity.id == activity_id)
+                .values(file_id=file_id)
+            )
+        db.flush()
+        db.expire_all()
+        return parent, legs, files
+
+    @staticmethod
+    def _expected(parent, legs, files):
+        return {parent.id: files[parent.id], **{leg.id: files.get(leg.id) for leg in legs}}
+
+    def test_a_deleted_activity_is_returned_with_its_file_and_each_leg_with_its_own(self, db, owner):
+        parent, legs, files = self._multisport_with_files(db, owner)
+
+        deleted = activity_crud.delete_activity(parent.id, owner.id, db, if_match="*")
+
+        assert deleted[0] == activity_contracts.DeletedActivity(parent.id, files[parent.id])
+        expected = self._expected(parent, legs, files)
+        assert {item.id: item.file_id for item in deleted} == expected
+        tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
+        assert tombstoned == expected
+
+    def test_an_account_delete_returns_each_leg_with_its_own_file(self, db, owner):
+        parent, legs, files = self._multisport_with_files(db, owner)
+
+        deleted = activity_crud.delete_activities_batch_for_user(owner.id, 10, db)
+
+        expected = self._expected(parent, legs, files)
+        assert {item.id: item.file_id for item in deleted} == expected
+        tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
+        assert tombstoned == expected
+
+    def test_the_bulk_deletes_return_each_activitys_file(self, db, owner):
+        strava = make_activity_at(db, owner.id, _NOW, strava_activity_id=7).id
+        plain = make_activity_at(db, owner.id, _NOW + timedelta(days=1)).id
+        files = {strava: _file_row(db, owner.id), plain: _file_row(db, owner.id)}
+        for activity_id, file_id in files.items():
+            db.execute(
+                update(activity_models.Activity)
+                .where(activity_models.Activity.id == activity_id)
+                .values(file_id=file_id)
+            )
+        db.flush()
+
+        from_strava = activity_crud.delete_all_strava_activities_for_user(owner.id, db, limit=10)
+        from_account = activity_crud.delete_activities_batch_for_user(owner.id, 10, db)
+
+        assert from_strava == [activity_contracts.DeletedActivity(strava, files[strava])]
+        assert from_account == [activity_contracts.DeletedActivity(plain, files[plain])]
+        tombstoned = {row.record_id: row.file_id for row in db.scalars(select(activity_models.ActivityDeletion))}
+        assert tombstoned == files
+
+
+class TestDerivedValues:
+    def test_a_walk_write_is_refused_for_an_activity_a_recompute_already_brought_to_the_current_version(
+        self, db, owner
+    ):
+        activity = make_activity_at(db, owner.id, _NOW)
+        db.execute(
+            update(activity_models.Activity)
+            .where(activity_models.Activity.id == activity.id)
+            .values(analysis_version=5, distance=424242)
+        )
+        db.flush()
+        parsed = _core(owner.id, distance=1)
+
+        refused = activity_crud.update_derived_values(activity.id, parsed, 5, None, db)
+
+        assert refused is False
+        assert _stored(db, activity.id).distance == 424242
+
+    def test_a_walk_write_holds_for_an_activity_still_below_the_version(self, db, owner):
+        activity = make_activity_at(db, owner.id, _NOW)
+        parsed = _core(owner.id, distance=1)
+
+        written = activity_crud.update_derived_values(activity.id, parsed, 5, None, db)
+
+        assert written is True
+        assert _stored(db, activity.id).analysis_version == 5
 
 
 class TestBulkWrites:
@@ -357,17 +462,27 @@ class TestBulkWrites:
         assert first_page[0].garminconnect_gear_id in {"g0", "g1"}
 
 
+_START = {"start_latitude": 38.7, "start_longitude": -9.1}
+
+
 class TestLocationLookupSchedule:
     def _ids(self, db, **kwargs):
         return [ref.id for ref in activity_crud.get_activities_missing_location(db, due_at=_NOW, **kwargs)]
 
-    def test_an_unresolved_activity_that_was_never_deferred_is_a_candidate(self, db, owner):
-        created = make_activity(db, owner.id)
+    def test_an_unresolved_activity_that_was_never_deferred_is_a_candidate_with_its_start_point(self, db, owner):
+        created = make_activity(db, owner.id, **_START)
 
-        assert self._ids(db) == [created.id]
+        [ref] = activity_crud.get_activities_missing_location(db, due_at=_NOW)
+
+        assert (ref.id, ref.latitude, ref.longitude) == (created.id, 38.7, -9.1)
+
+    def test_an_activity_without_a_start_point_is_not_a_candidate(self, db, owner):
+        make_activity(db, owner.id)
+
+        assert self._ids(db) == []
 
     def test_a_resolved_location_is_written_once_and_the_activity_stops_being_a_candidate(self, db, owner):
-        created = make_activity(db, owner.id)
+        created = make_activity(db, owner.id, **_START)
 
         assert activity_crud.update_activity_location(created.id, "Lisbon", None, "Portugal", db) is True
         assert activity_crud.update_activity_location(created.id, "Porto", None, "Portugal", db) is False
@@ -381,8 +496,8 @@ class TestLocationLookupSchedule:
         assert activity_crud.update_activity_location(uuid.uuid4(), "Lisbon", None, None, db) is False
 
     def test_a_deferred_activity_is_skipped_until_it_is_due(self, db, owner):
-        later = make_activity_at(db, owner.id, _NOW)
-        earlier = make_activity_at(db, owner.id, _NOW + timedelta(days=1))
+        later = make_activity_at(db, owner.id, _NOW, **_START)
+        earlier = make_activity_at(db, owner.id, _NOW + timedelta(days=1), **_START)
         activity_crud.defer_location_lookups([later.id], _NOW + timedelta(hours=1), db)
         activity_crud.defer_location_lookups([earlier.id], _NOW - timedelta(hours=1), db)
         activity_crud.defer_location_lookups([], _NOW, db)
@@ -391,7 +506,7 @@ class TestLocationLookupSchedule:
 
     def test_the_candidates_page_after_the_given_id(self, db, owner):
         first, second = sorted(
-            (make_activity_at(db, owner.id, _NOW + timedelta(days=n)) for n in range(2)), key=lambda a: a.id
+            (make_activity_at(db, owner.id, _NOW + timedelta(days=n), **_START) for n in range(2)), key=lambda a: a.id
         )
 
         assert self._ids(db, after_id=first.id) == [second.id]
@@ -403,7 +518,7 @@ class TestThumbnailSchedule:
         return [ref.id for ref in activity_crud.get_activities_without_thumbnail(db, due_at=_NOW, **kwargs)]
 
     def test_an_activity_with_no_thumbnail_is_a_candidate_until_it_gets_one(self, db, owner):
-        created = make_activity(db, owner.id)
+        created = make_activity(db, owner.id, **_START)
         assert self._ids(db) == [created.id]
 
         activity_crud.set_activity_thumbnail_key(created.id, f"{created.id}.webp", db)
@@ -411,17 +526,22 @@ class TestThumbnailSchedule:
         assert self._ids(db) == []
         assert [ref.id for ref in activity_crud.get_activities_with_thumbnail(db)] == [created.id]
 
+    def test_an_activity_without_a_start_point_has_no_route_and_is_never_a_candidate(self, db, owner):
+        make_activity(db, owner.id)
+
+        assert self._ids(db) == []
+
     def test_the_candidates_page_after_the_given_id(self, db, owner):
         first, second = sorted(
-            (make_activity_at(db, owner.id, _NOW + timedelta(days=n)) for n in range(2)), key=lambda a: a.id
+            (make_activity_at(db, owner.id, _NOW + timedelta(days=n), **_START) for n in range(2)), key=lambda a: a.id
         )
 
         assert self._ids(db, after_id=first.id) == [second.id]
         assert self._ids(db, limit=1) == [first.id]
 
     def test_a_deferred_activity_is_skipped_until_it_is_due(self, db, owner):
-        later = make_activity_at(db, owner.id, _NOW)
-        earlier = make_activity_at(db, owner.id, _NOW + timedelta(days=1))
+        later = make_activity_at(db, owner.id, _NOW, **_START)
+        earlier = make_activity_at(db, owner.id, _NOW + timedelta(days=1), **_START)
         activity_crud.defer_thumbnail_attempts([later.id], _NOW + timedelta(hours=1), db)
         activity_crud.defer_thumbnail_attempts([earlier.id], _NOW - timedelta(hours=1), db)
         activity_crud.defer_thumbnail_attempts([], _NOW, db)
@@ -429,7 +549,7 @@ class TestThumbnailSchedule:
         assert self._ids(db) == [earlier.id]
 
     def test_clearing_every_key_also_clears_the_deferral(self, db, owner):
-        created = make_activity(db, owner.id)
+        created = make_activity(db, owner.id, **_START)
         activity_crud.set_activity_thumbnail_key(created.id, "old.webp", db)
         activity_crud.defer_thumbnail_attempts([created.id], _NOW + timedelta(days=1), db)
 
@@ -439,7 +559,7 @@ class TestThumbnailSchedule:
 
     def test_the_keys_page_by_id_and_are_replaced_only_where_the_old_key_still_stands(self, db, owner):
         first, second = sorted(
-            (make_activity_at(db, owner.id, _NOW + timedelta(days=n)) for n in range(2)), key=lambda a: a.id
+            (make_activity_at(db, owner.id, _NOW + timedelta(days=n), **_START) for n in range(2)), key=lambda a: a.id
         )
         activity_crud.set_activity_thumbnail_key(first.id, "a.webp", db)
         activity_crud.set_activity_thumbnail_key(second.id, "b.webp", db)

@@ -7,6 +7,7 @@ import pytest
 
 import migrations.utils as migrations_utils
 from tests._factories.migrations import make_migration
+from tests.core._logs import capture
 
 
 @pytest.fixture
@@ -85,3 +86,17 @@ async def test_nothing_runs_when_no_migration_is_pending(db, handlers):
     await migrations_utils.check_migrations_not_executed(db)
 
     assert ran == []
+
+
+async def test_a_pending_migration_is_logged_as_run_at_startup_only_when_startup_has_its_handler(db, handlers):
+    """A migration without a startup handler, such as the activity reprocess, is run by a job of its own."""
+    make_migration(db, 1)
+    make_migration(db, 2)
+    handlers(m1=lambda _db: None)
+
+    with capture(migrations_utils.logger) as logs:
+        await migrations_utils.check_migrations_not_executed(db)
+
+    logged = {getattr(record, "migration", None): record.getMessage() for record in logs.records}
+    assert logged["m1"] == "Migration not executed; it will be executed"
+    assert logged["m2"] == "Migration not executed; startup has no handler for it, so a job of its own runs it"

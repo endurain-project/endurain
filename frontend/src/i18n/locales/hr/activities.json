@@ -124,7 +124,62 @@
     "reps": "Ponavljanja",
     "exercise": "Vježba",
     "stroke": "Zaveslaj",
-    "weight": "Težina"
+    "weight": "Težina",
+    "exerciseNeutral": "Vježba",
+    "exerciseCategories": {
+      "banded_exercises": "Vježbe s elastičnom trakom",
+      "battle_rope": "Borbeno uže",
+      "bench_press": "Potisak s klupe",
+      "bike": "Bicikl",
+      "bike_outdoor": "Bicikl na otvorenom",
+      "calf_raise": "Podizanje na prste",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardio senzori",
+      "carry": "Nošenje tereta",
+      "chop": "Sjeckanje",
+      "core": "Trup",
+      "crunch": "Trbušnjaci",
+      "curl": "Pregib",
+      "deadlift": "Mrtvo dizanje",
+      "elliptical": "Eliptični trenažer",
+      "floor_climb": "Penjanje po katovima",
+      "flye": "Razvlačenje",
+      "hip_raise": "Podizanje bokova",
+      "hip_stability": "Stabilnost kukova",
+      "hip_swing": "Zamah kukovima",
+      "hyperextension": "Hiperekstenzija",
+      "indoor_bike": "Bicikl u dvorani",
+      "indoor_row": "Veslanje u dvorani",
+      "ladder": "Ljestve",
+      "lateral_raise": "Bočno podizanje",
+      "leg_curl": "Pregib nogu",
+      "leg_raise": "Podizanje nogu",
+      "lunge": "Iskoraci",
+      "move": "Kretanje",
+      "olympic_lift": "Olimpijsko dizanje",
+      "plank": "Plank",
+      "plyo": "Pliometrija",
+      "pose": "Poza",
+      "pull_up": "Zgibovi",
+      "push_up": "Sklekovi",
+      "row": "Veslanje",
+      "run": "Trčanje",
+      "run_indoor": "Trčanje u dvorani",
+      "sandbag": "Vreća pijeska",
+      "shoulder_press": "Potisak preko glave",
+      "shoulder_stability": "Stabilnost ramena",
+      "shrug": "Slijeganje ramenima",
+      "sit_up": "Trbušnjaci iz ležanja",
+      "sled": "Sanjke",
+      "sledge_hammer": "Malj",
+      "squat": "Čučanj",
+      "stair_stepper": "Stepper",
+      "suspension": "Vježbe na trakama (suspenzija)",
+      "tire": "Guma",
+      "total_body": "Cijelo tijelo",
+      "triceps_extension": "Ekstenzija tricepsa",
+      "warm_up": "Zagrijavanje"
+    }
   },
   "gear": {
     "title": "Oprema",
@@ -157,7 +212,8 @@
     "cancel": "Odustani",
     "close": "Zatvori",
     "deleteSuccess": "Aktivnost je izbrisana",
-    "deleteError": "Nije moguće izbrisati aktivnost"
+    "deleteError": "Nije moguće izbrisati aktivnost",
+    "deleteMultisportBody": "Izbrisati \"{name}\" i sve njezine dionice? Ova se radnja ne može poništiti."
   },
   "media": {
     "alt": "Fotografija aktivnosti",
@@ -211,11 +267,22 @@
     "hideGear": "Sakrij opremu",
     "success": "Aktivnost je ažurirana",
     "error": "Nije moguće ažurirati aktivnost",
-    "staleError": "Ova je aktivnost promijenjena na drugom mjestu dok ste je uređivali. Vaše promjene nisu spremljene. Ponovno je otvorite da vidite trenutnu verziju."
+    "staleError": "Ova je aktivnost promijenjena na drugom mjestu dok ste je uređivali. Vaše promjene nisu spremljene. Ponovno je otvorite da vidite trenutnu verziju.",
+    "legPrivacyNote": "Privatnost se postavlja na multisport aktivnosti i vrijedi za svaku dionicu.",
+    "multisportPrivacyNote": "Privatnost vrijedi za svaku dionicu ove aktivnosti."
   },
   "alerts": {
     "hidden": "Ova je aktivnost skrivena. Samo je vi možete vidjeti.",
     "privacy": "Neki su detalji skriveni od drugih osoba."
+  },
+  "multisport": {
+    "switcher": "Prebacivanje između dionica",
+    "overview": "Pregled",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Dio aktivnosti {name}",
+    "legs": "Dionice",
+    "leg": "Dionica",
+    "error": "Dionice nije moguće učitati"
   },
   "error": {
     "title": "Ova se aktivnost nije mogla učitati",
@@ -274,6 +341,7 @@
     "snowShoeing": "Hodanje s krpljama",
     "inlineSkating": "Rolanje",
     "hiit": "HIIT",
-    "jumpRope": "Preskakanje užeta"
+    "jumpRope": "Preskakanje užeta",
+    "multisport": "Multisport"
   }
 }

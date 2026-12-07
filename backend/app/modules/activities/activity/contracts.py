@@ -20,10 +20,13 @@ Neither group is ever serialized to a client, so keeping them out of
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from enum import StrEnum
+from typing import NamedTuple
 
-from pydantic import field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 import core.timezone as core_timezone
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 
 
@@ -112,12 +115,19 @@ class ActivityThumbnailRef:
 class ActivityLocationRef:
     """Lightweight activity reference for the reverse-geocoding backfill.
 
-    Carries only the activity id so CRUD can hand out this DTO instead of leaking
+    Carries the activity id and its start point so CRUD can hand out this DTO instead of leaking
     an ORM ``Activity`` row when listing activities that still have no resolved
     city/town/country.
+
+    Attributes:
+        id: The activity.
+        latitude: Latitude of where the activity starts, in degrees.
+        longitude: Longitude of where the activity starts, in degrees.
     """
 
     id: uuid.UUID
+    latitude: float
+    longitude: float
 
 
 @dataclass(frozen=True)
@@ -161,6 +171,13 @@ class ActivityCore(activity_schema.ActivityFields, activity_schema.ActivityHeavy
       unchanged, while the stored value is always an aware
       ``datetime`` — and unlike the read schema, ``None`` is rejected rather than
       allowed through.
+
+    It also carries the start point of the activity, which the server derives from the samples and never accepts
+    from or returns to a client, so it is on this shape alone.
+
+    Attributes:
+        start_latitude: Latitude of where the activity starts, in degrees; ``None`` without a position.
+        start_longitude: Longitude of where the activity starts, in degrees; ``None`` without a position.
     """
 
     user_id: uuid.UUID
@@ -168,6 +185,8 @@ class ActivityCore(activity_schema.ActivityFields, activity_schema.ActivityHeavy
     # rejects a null/unparseable value and coerces the rest to aware UTC.
     start_time: datetime
     end_time: datetime
+    start_latitude: float | None = Field(default=None, ge=-90, le=90)
+    start_longitude: float | None = Field(default=None, ge=-180, le=180)
 
     @field_validator("start_time", "end_time", mode="before")
     @classmethod
@@ -190,28 +209,270 @@ class ActivityCore(activity_schema.ActivityFields, activity_schema.ActivityHeavy
 
 @dataclass(frozen=True)
 class ImportSource:
-    """Provenance of a parsed activity, recorded for observability.
+    """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
     Attributes:
-        kind: Origin of the activity (``"upload"`` / ``"bulk_import"`` /
-            ``"garmin"``).
-        provider_activity_id: The external provider's activity id, when known.
-        dedup_key: Explicit stable idempotency key for the activity. When set and
-            an activity with the same key already exists for the owner,
-            re-ingestion is a no-op instead of creating a duplicate. When absent,
-            the ingestion service derives one (provider id, else file
-            ``content_hash`` + start time), falling back to start-time dedup.
-        content_hash: SHA-256 of the parsed file's contents, set by the file
-            ingestion path for provider-less sources (upload / bulk import). The
-            ingestion service turns it into a ``file:{hash}:{start}`` dedup key so
-            re-importing the exact same file is a true no-op. ``None`` for
-            provider syncs (they key off the provider id).
+        channel: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records,
+            or ``"reprocess"`` for a file read again, which records none. It is logged either way.
+        content_hash: SHA-256 of the parsed file's contents, set by the file ingestion path for sources that carry no
+            provider id (upload, bulk import). The ingestion service turns it into the activity's file source, so
+            importing the same file again is a no-op. ``None`` for provider syncs, which are identified by their id.
+        precedence: How much the source's data is trusted, one of the ``SOURCE_PRECEDENCE_*`` constants.
+        retained_file_id: Opaque id of the retained source file row the activity is stored with. The core writes it
+            on the activity it creates and on no leg; ``None`` when the source retains no file.
+        linked_sources: Identities the importer knows the recording also has, which do not identify it, such as the
+            Strava activity id of a file from a Strava export. The core stores each on the top-level activity the
+            recording ends in, whatever the outcome; one the user already holds is left as it is.
+    """
+
+    channel: str
+    content_hash: str | None = None
+    precedence: int = activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE
+    retained_file_id: uuid.UUID | None = None
+    linked_sources: tuple[NewSource, ...] = ()
+
+
+@dataclass(frozen=True)
+class NewSource:
+    """One source row to stage with an activity: a single identity, a provider id or a file hash, or none at all.
+
+    Attributes:
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
+        file_sha256: The file's SHA-256; set for ``file``.
+        session_start: The start of the recording, whole seconds; ``None`` for a whole file (a multisport activity),
+            for a Strava activity and for an unknown source.
+        precedence: The source's precedence.
+        channel: How the source reached the activity, one of the ``SOURCE_CHANNEL_*`` constants; ``None`` when it is
+            not known.
     """
 
     kind: str
-    provider_activity_id: int | None = None
-    dedup_key: str | None = None
-    content_hash: str | None = None
+    external_id: str | None
+    file_sha256: str | None
+    session_start: datetime | None
+    precedence: int
+    channel: str | None = None
+
+
+#: The source of an activity whose recording is unknown: it has no identity, so it matches nothing.
+UNKNOWN_SOURCE = NewSource(
+    activity_constants.SOURCE_KIND_UNKNOWN, None, None, None, activity_constants.SOURCE_PRECEDENCE_UNKNOWN
+)
+
+
+@dataclass(frozen=True)
+class SourceRead:
+    """A stored source row, as the profile export and the tests read it.
+
+    Attributes:
+        activity_id: The activity the source belongs to.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        external_id: The provider's activity id as text, for ``garmin`` and ``strava``.
+        file_sha256: The file's SHA-256, for ``file``.
+        session_start: The start of the recording in whole seconds, or ``None``.
+        precedence: The source's precedence.
+        channel: How the source reached the activity, or ``None`` when it is not known.
+        received_at: When the source reached the activity.
+    """
+
+    activity_id: uuid.UUID
+    kind: str
+    external_id: str | None
+    file_sha256: str | None
+    session_start: datetime | None
+    precedence: int
+    channel: str | None
+    received_at: datetime
+
+
+class IngestOutcome(StrEnum):
+    """What storing a parsed activity did.
+
+    Attributes:
+        CREATED: A new activity was stored, with its source.
+        REGROUPED: A multisport recording of efforts the owner has stored on their own: a new multisport activity was
+            stored with the legs the owner did not have, and each stored activity became the leg it is a recording of.
+        EXISTING: The owner already held the activity's source (or the recording has none and matches an effort), so
+            nothing was stored.
+        ATTACHED: The recording is of an effort the owner already has, so its source was added to that activity and the
+            activity's data is as it was.
+        BETTER_SOURCE: The recording is of an effort the owner already has and is a better record of it than any
+            source the activity holds. Nothing was staged: the caller recomputes the activity from it, or attaches it.
+    """
+
+    CREATED = "created"
+    REGROUPED = "regrouped"
+    EXISTING = "existing"
+    ATTACHED = "attached"
+    BETTER_SOURCE = "better_source"
+
+
+@dataclass(frozen=True)
+class IngestResult:
+    """The outcome of storing a parsed activity, with the activities the athlete sees.
+
+    Attributes:
+        activities: The stored activity, the existing one it was merged into, or for a file whose legs were stored on
+            their own before groups existed, those legs.
+        outcome: What was done.
+        source: The source the recording identifies as, ``None`` when it has none.
+        replaced_file_id: For ``BETTER_SOURCE``, the retained file row the activity references now.
+        best_precedence: For ``BETTER_SOURCE``, the best precedence of the activity's sources when it was matched.
+        better_legs: For ``REGROUPED``, the stored activities that became legs and of which the file's leg is a better
+            record: nothing of the leg is staged on them, and the caller recomputes each from its leg, or attaches it.
+    """
+
+    activities: list[activity_schema.ActivityRead]
+    outcome: IngestOutcome
+    source: NewSource | None = None
+    replaced_file_id: uuid.UUID | None = None
+    best_precedence: int | None = None
+    better_legs: tuple[BetterLeg, ...] = ()
+
+    @property
+    def activity(self) -> activity_schema.ActivityRead:
+        """The first activity: the one a single recording stored or merged into."""
+        return self.activities[0]
+
+
+@dataclass(frozen=True)
+class BetterLeg:
+    """A stored activity a multisport file regrouped as one of its legs, with the leg that is a better record of it.
+
+    Attributes:
+        parsed: The file's leg.
+        result: ``BETTER_SOURCE`` for the stored activity, with the leg's source.
+    """
+
+    parsed: ParsedActivity
+    result: IngestResult
+
+
+@dataclass(frozen=True)
+class EffortCandidate:
+    """A stored top-level activity that may be the same effort as a recording.
+
+    Attributes:
+        id: The activity.
+        start_time: When it starts.
+        end_time: When it ends.
+        activity_type: Its stored sport type.
+        is_hidden: Whether it is hidden: by its owner, or as a duplicate stored before v0.22 is until it is merged.
+    """
+
+    id: uuid.UUID
+    start_time: datetime
+    end_time: datetime
+    activity_type: int
+    is_hidden: bool
+
+
+@dataclass(frozen=True)
+class MergeCandidate(EffortCandidate):
+    """A stored top-level activity that may be merged with another activity of its effort.
+
+    Attributes:
+        created_at: When it was stored.
+        precedence: The precedence of its best source.
+        description: Its description.
+        private_notes: Its private notes.
+        gear_id: Its gear.
+        is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
+            and no other.
+    """
+
+    created_at: datetime
+    precedence: int
+    description: str | None
+    private_notes: str | None
+    gear_id: uuid.UUID | None
+    is_live_strava: bool
+
+
+@dataclass(frozen=True)
+class MergePlan:
+    """Two activities of one effort, and which of them a merge keeps.
+
+    Attributes:
+        kept_id: The activity that stays and takes the other's sources.
+        merged_id: The activity whose sources and media move to the kept one before it is deleted.
+        conflicts: The owner-filled fields both activities hold with different values; a pair with any is not merged.
+    """
+
+    kept_id: uuid.UUID
+    merged_id: uuid.UUID
+    conflicts: tuple[str, ...]
+
+
+#: A provider's activity id as text: a whole number of up to 19 digits, without leading zeros.
+PROVIDER_ACTIVITY_ID_PATTERN = r"^(0|[1-9][0-9]{0,18})$"
+
+
+class SourceArchiveRecord(BaseModel):
+    """A source as the profile archive carries it, with one identity, a provider id or a file hash, or none if unknown.
+
+    Attributes:
+        activity_id: The id the activity had when the archive was written.
+        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        external_id: The provider's activity id as the text of a whole number up to 19 digits, for ``garmin`` and
+            ``strava``; a number is read as its text.
+        file_sha256: The file's SHA-256, for ``file``.
+        session_start: The start of the recording in whole seconds, or ``None``.
+        precedence: The source's precedence.
+        channel: How the source reached the activity, or ``None`` when the archive does not say.
+    """
+
+    activity_id: uuid.UUID
+    kind: activity_constants.SourceKind
+    external_id: str | None = Field(default=None, pattern=PROVIDER_ACTIVITY_ID_PATTERN)
+    file_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    session_start: datetime | None = None
+    precedence: int = Field(ge=0, le=activity_constants.SOURCE_PRECEDENCE_DEVICE_FILE)
+    channel: activity_constants.SourceChannel | None = None
+
+    @field_validator("external_id", mode="before")
+    @classmethod
+    def _id_as_text(cls, value: object) -> object:
+        """Read a whole-number provider id given as a number as its text, as the activity reads it back.
+
+        Args:
+            value: The raw field value.
+
+        Returns:
+            The text of an integer that is not a boolean, the value as it is otherwise.
+        """
+        return str(value) if isinstance(value, int) and not isinstance(value, bool) else value
+
+    @model_validator(mode="after")
+    def _one_identity(self) -> SourceArchiveRecord:
+        """Require exactly one of the external id and the file hash, and neither for an unknown source.
+
+        Returns:
+            The record.
+
+        Raises:
+            ValueError: When a known source has both or neither, or an unknown one has either.
+        """
+        identities = (self.external_id is not None) + (self.file_sha256 is not None)
+        if self.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+            if identities:
+                raise ValueError("an unknown source has neither external_id nor file_sha256")
+        elif identities != 1:
+            raise ValueError("a source has exactly one of external_id and file_sha256")
+        return self
+
+
+class DeletedActivity(NamedTuple):
+    """An activity a delete removed, as its ``activity.deleted`` event names it.
+
+    Attributes:
+        id: The id the activity had.
+        file_id: The retained source file row it referenced, ``None`` for an activity with no file row.
+    """
+
+    id: uuid.UUID
+    file_id: uuid.UUID | None
 
 
 @dataclass
@@ -247,9 +508,10 @@ class ParsedFile:
 
     Attributes:
         activities: The parsed activities, in file order. Empty when the file held
-            nothing importable.
-        components: Parsed file-scoped package data keyed by contributor key.
+            nothing importable. A multisport file's legs are here.
+        parent: The multisport activity the ``activities`` are the legs of; ``None``
+            for every other file.
     """
 
     activities: list[ParsedActivity] = field(default_factory=list)
-    components: dict[str, object] = field(default_factory=dict)
+    parent: ParsedActivity | None = None

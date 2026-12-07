@@ -407,7 +407,20 @@
     "retention": {
       "title": "Datu glabāšana",
       "readNotifications": "Dzēst izlasītos paziņojumus pēc (dienas)",
-      "readNotificationsHint": "0 glabā izlasītos paziņojumus uz visiem laikiem. Neizlasītie paziņojumi netiek dzēsti nekad."
+      "readNotificationsHint": "0 glabā izlasītos paziņojumus uz visiem laikiem. Neizlasītie paziņojumi netiek dzēsti nekad.",
+      "activityFiles": "Aktivitāšu oriģinālie faili",
+      "activityFilesHint": "Oriģinālie faili ļauj pēc aprēķinu izmaiņām aktivitāti pārrēķināt, un tie tiek iekļauti profila eksportā. Bez tiem nav iespējams ne viens, ne otrs, un tā paša faila augšupielāde vēlreiz tiek atpazīta kā tā pati aktivitāte un failu neatgriež. Failu, kura aktivitāte pēc jaunināšanas vēl gaida pārrēķinu, glabā līdz tam.",
+      "activityFilesOptions": {
+        "forever": "Glabāt uz visiem laikiem",
+        "days": "Glabāt noteiktu dienu skaitu",
+        "none": "Neglabāt"
+      },
+      "activityFilesDays": "Dzēst oriģinālos failus pēc (dienas)",
+      "activityFilesDaysHint": "No 1 līdz 3650, skaitot no faila saglabāšanas brīža. Attiecas uz gadījumu, kad oriģinālie faili tiek glabāti noteiktu dienu skaitu.",
+      "activityFilesWarning": {
+        "days": "Fails, kas saglabāts ilgāk par šo laiku, tiek izdzēsts nākamajā ikdienas izpildē, ieskaitot jau saglabātos failus. Dzēšanu nevar atsaukt.",
+        "none": "Neviens oriģinālais fails netiek glabāts. Jau saglabātie faili tiek izdzēsti nākamajā ikdienas izpildē, un dzēšanu nevar atsaukt."
+      }
     },
     "signup": {
       "title": "Reģistrācija",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Notīrīt servera žurnālus?",
         "description": "Tas neatgriezeniski izdzēš žurnāla failu un tā rotētās rezerves kopijas. Ja tas var būt nepieciešams, vispirms lejupielādējiet žurnālu. Pati darbība tiek ierakstīta jaunajā žurnālā.",
-        "confirm": "Notīrīt žurnālus",
-        "cancel": "Atcelt",
-        "close": "Aizvērt"
+        "confirm": "Notīrīt žurnālus"
       },
       "loadError": "Neizdevās ielādēt žurnālus.",
       "empty": "Žurnāla ieraksti nav atrasti"
@@ -1039,7 +1050,8 @@
       "modeRange": "Datumu diapazons",
       "days": "Dienu skaits",
       "startDate": "Sākuma datums",
-      "endDate": "Beigu datums"
+      "endDate": "Beigu datums",
+      "rangeTooLong": "Izvēlieties periodu līdz {count} dienām. | Izvēlieties periodu līdz {count} dienai. | Izvēlieties periodu līdz {count} dienām."
     },
     "strava": {
       "title": "Strava",

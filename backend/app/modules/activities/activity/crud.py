@@ -3,10 +3,11 @@
 import uuid
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (
+    Row,
     Select,
     and_,
     case,
@@ -31,6 +32,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.sanitization as core_sanitization
 import core.sync as core_sync
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
@@ -39,6 +41,7 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity.query as activity_query
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.serializers as activity_serializers
+import modules.activities.activity.source_crud as activity_source_crud
 import modules.gears.contracts as gears_contracts
 
 logger = core_logger.get_logger(__name__)
@@ -67,16 +70,17 @@ _NUMERIC_SORT_COLUMNS = {
     activity_models.Activity.average_hr,
 }
 
-# Columns whose value an owner may hide from other readers, each with the ``hide_*`` flag that hides it.
+# Columns whose value an owner may hide from other readers, each with the ``hide_*`` flags that hide it.
+# Pace answers to speed too, because the speed left visible would give it away.
 _HIDEABLE_SORT_COLUMNS = {
-    activity_models.Activity.start_time: activity_models.Activity.hide_start_time,
-    activity_models.Activity.end_time: activity_models.Activity.hide_start_time,
-    activity_models.Activity.country: activity_models.Activity.hide_location,
-    activity_models.Activity.city: activity_models.Activity.hide_location,
-    activity_models.Activity.town: activity_models.Activity.hide_location,
-    activity_models.Activity.pace: activity_models.Activity.hide_pace,
-    activity_models.Activity.elevation_gain: activity_models.Activity.hide_elevation,
-    activity_models.Activity.average_hr: activity_models.Activity.hide_hr,
+    activity_models.Activity.start_time: (activity_models.Activity.hide_start_time,),
+    activity_models.Activity.end_time: (activity_models.Activity.hide_start_time,),
+    activity_models.Activity.country: (activity_models.Activity.hide_location,),
+    activity_models.Activity.city: (activity_models.Activity.hide_location,),
+    activity_models.Activity.town: (activity_models.Activity.hide_location,),
+    activity_models.Activity.pace: (activity_models.Activity.hide_speed, activity_models.Activity.hide_pace),
+    activity_models.Activity.elevation_gain: (activity_models.Activity.hide_elevation,),
+    activity_models.Activity.average_hr: (activity_models.Activity.hide_hr,),
 }
 
 # Text columns coalesced to "" so an unset place name orders with the empty ones
@@ -109,7 +113,7 @@ def _sort_order_by(
     for column in columns:
         ordered = column
         if mask_hidden_values and column in _HIDEABLE_SORT_COLUMNS:
-            ordered = case((_HIDEABLE_SORT_COLUMNS[column].is_(True), None), else_=column)
+            ordered = case((or_(*(flag.is_(True) for flag in _HIDEABLE_SORT_COLUMNS[column])), None), else_=column)
         if column in _NUMERIC_SORT_COLUMNS:
             ordered = func.coalesce(ordered, _NULL_SORT_SENTINEL if ascending else -_NULL_SORT_SENTINEL)
         elif column in _TEXT_SORT_COLUMNS:
@@ -125,16 +129,17 @@ def _is_not_live_strava_api_activity() -> ColumnElement[bool]:
     Returns:
         The SQL predicate.
     """
-    return activity_models.Activity.strava_activity_id.is_(None)
+    return ~activity_query.is_live_strava_data()
 
 
 def _visible_to_requester_condition(followee_ids: Sequence[uuid.UUID] | None) -> ColumnElement[bool]:
     """Build the non-owner activity visibility condition.
 
     Live Strava API data is owner-only under the Strava API Policy, regardless
-    of the activity's Endurain visibility. A Strava bulk-export file uploaded by
-    the user does not populate ``strava_activity_id`` and remains governed by
-    the normal visibility rules.
+    of the activity's Endurain visibility. That is an activity with a Strava
+    source and no other: a Strava bulk-export file uploaded by the user is a file
+    source and remains governed by the normal visibility rules, as is an activity
+    a device file also recorded.
 
     Takes the requester's accepted followees already resolved, rather than a
     user id plus a session: answering "who does this person follow?" is a
@@ -199,10 +204,13 @@ def _apply_user_activity_filters[*Ts](
     user_is_owner: bool,
     followee_ids: Sequence[uuid.UUID] | None,
     gear_id: uuid.UUID | None = None,
+    include_legs: bool = False,
 ) -> Select[*Ts]:
     """Apply the filters shared by the activity list, page and count queries.
 
-    One definition, so a page and its total cannot disagree on what matched.
+    One definition, so a page and its total cannot disagree on what matched. A leg of a multisport activity is
+    not listed, since its parent stands for it, except under a gear filter: a multisport activity carries no gear
+    and its legs do.
 
     Args:
         stmt: SQLAlchemy select statement.
@@ -214,11 +222,14 @@ def _apply_user_activity_filters[*Ts](
         followee_ids: The requester's accepted-followee user ids, resolved by
             the caller.
         gear_id: Optional gear filter.
+        include_legs: Whether the legs of multisport activities are listed too; a gear filter always lists them.
 
     Returns:
         The filtered statement.
     """
     stmt = _apply_activity_visibility_filter(stmt, user_is_owner=user_is_owner, followee_ids=followee_ids)
+    if not include_legs and gear_id is None:
+        stmt = stmt.where(activity_query.is_top_level())
     if gear_id is not None:
         stmt = stmt.where(activity_models.Activity.gear_id == gear_id)
     if activity_type:
@@ -382,6 +393,7 @@ def get_user_activities_with_pagination(
     user_is_owner: bool,
     gear_id: uuid.UUID | None = None,
     followee_ids: Sequence[uuid.UUID] | None = None,
+    include_legs: bool = False,
 ) -> list[activity_schema.ActivityRead]:
     """Get a page of user activities with filters and sorting.
 
@@ -401,6 +413,8 @@ def get_user_activities_with_pagination(
         gear_id: Optional gear filter.
         followee_ids: The requester's accepted-followee user ids, resolved
             by the caller; ``None`` for an owner-only or anonymous read.
+        include_legs: Whether the legs of multisport activities are listed too, as a walk over the whole library
+            needs.
 
     Returns:
         The matching activity schemas, empty when there are none.
@@ -417,6 +431,7 @@ def get_user_activities_with_pagination(
         user_is_owner=user_is_owner,
         gear_id=gear_id,
         followee_ids=followee_ids,
+        include_legs=include_legs,
     )
 
     stmt = stmt.order_by(*_sort_order_by(sort_by, sort_order, mask_hidden_values=not user_is_owner))
@@ -434,7 +449,7 @@ def get_user_activities_with_pagination(
 
 
 def get_distinct_activity_types_for_user(user_id: uuid.UUID, db: Session) -> list[activity_constants.ActivityType]:
-    """List the distinct activity types owned by a user.
+    """List the distinct activity types of a user's listed activities, which leave out the legs of a multisport one.
 
     Args:
         user_id: Owner user ID.
@@ -445,7 +460,7 @@ def get_distinct_activity_types_for_user(user_id: uuid.UUID, db: Session) -> lis
     """
     stmt = (
         select(activity_models.Activity.activity_type)
-        .where(activity_models.Activity.user_id == user_id)
+        .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
         .distinct()
         .order_by(activity_models.Activity.activity_type)
     )
@@ -464,7 +479,8 @@ def sum_user_activities_per_timeframe_by_type(
     """Add up a user's activities within a date range per activity type, in the database.
 
     Matches the activities a reader may see for the same range and visibility, without loading them; for a
-    non-owner that leaves out the activities whose start time is hidden, as the list's date filter does.
+    non-owner that leaves out the activities whose start time is hidden, as the list's date filter does. The legs
+    of a multisport activity count under their own types and the multisport activity itself adds nothing.
     Masking never touches distance, active time or calories, so a non-owner's totals equal the sum of
     the matching masked rows.
 
@@ -490,6 +506,7 @@ def sum_user_activities_per_timeframe_by_type(
         )
         .where(
             activity.user_id == user_id,
+            activity_query.is_leaf(),
             *activity_query.local_date_range_conditions(start.date(), end.date(), end_exclusive=False),
         )
         .group_by(activity.activity_type)
@@ -518,9 +535,6 @@ def sum_user_activities_per_timeframe_and_activity_types(
 ) -> activity_contracts.ActivityTotals:
     """Add up a user's own activities within a date range by types, in the database.
 
-    Matches the same activities as :func:`get_user_activities_per_timeframe_and_activity_types`
-    for an owner, without loading them.
-
     Args:
         user_id: Owner user ID.
         activity_types: Activity types to include.
@@ -542,6 +556,7 @@ def sum_user_activities_per_timeframe_and_activity_types(
     ).where(
         activity.user_id == user_id,
         activity.activity_type.in_(activity_types),
+        activity_query.is_leaf(),
         *activity_query.local_date_range_conditions(start.date(), end.date(), end_exclusive=False),
     )
     if exclude_hidden:
@@ -553,61 +568,6 @@ def sum_user_activities_per_timeframe_and_activity_types(
         distance=float(distance),
         elevation_gain=float(elevation_gain or 0),
         elapsed_time=float(elapsed_time),
-    )
-
-
-def get_user_activities_per_timeframe_and_activity_types(
-    user_id: uuid.UUID,
-    activity_types: list[int],
-    start: datetime,
-    end: datetime,
-    db: Session,
-    *,
-    user_is_owner: bool,
-    followee_ids: Sequence[uuid.UUID] | None = None,
-    exclude_hidden: bool = False,
-) -> list[activity_schema.ActivityRead]:
-    """Get a user's activities within a date range by types.
-
-    Args:
-        user_id: Owner user ID.
-        activity_types: Activity types to include.
-        start: Inclusive start datetime.
-        end: Inclusive end datetime.
-        db: Database session.
-        user_is_owner: When False, private/hidden activities
-            are excluded.
-        followee_ids: The requester's accepted-followee user ids, resolved
-            by the caller; ``None`` for an owner-only or anonymous read.
-        exclude_hidden: When True, hidden activities are excluded
-            even for owner requests.
-
-    Returns:
-        List of activity schemas.
-    """
-    stmt = (
-        select(activity_models.Activity)
-        .where(
-            activity_models.Activity.user_id == user_id,
-            activity_models.Activity.activity_type.in_(activity_types),
-            *activity_query.local_date_range_conditions(start.date(), end.date(), end_exclusive=False),
-        )
-        .order_by(desc(activity_models.Activity.start_time))
-    )
-    if exclude_hidden:
-        stmt = stmt.where(activity_models.Activity.is_hidden.is_(False))
-    stmt = _apply_activity_visibility_filter(
-        stmt,
-        user_is_owner=user_is_owner,
-        followee_ids=followee_ids,
-    )
-    activities = db.execute(stmt).scalars().all()
-    if not activities:
-        return []
-    return activity_serializers.serialize_and_mask(
-        list(activities),
-        requester_user_id=user_id if user_is_owner else None,
-        force_non_owner=not user_is_owner,
     )
 
 
@@ -697,6 +657,7 @@ def get_following_feed_after(
         ),
         activity.is_hidden.is_(False),
         _is_not_live_strava_api_activity(),
+        activity_query.is_top_level(),
     ]
     return _feed_slice(conditions, after, num_records, db, force_non_owner=True)
 
@@ -721,7 +682,13 @@ def get_own_feed_after(
     Returns:
         The slice, newest first (empty when there is nothing more).
     """
-    return _feed_slice([activity_models.Activity.user_id == user_id], after, num_records, db, requester_user_id=user_id)
+    return _feed_slice(
+        [activity_models.Activity.user_id == user_id, activity_query.is_top_level()],
+        after,
+        num_records,
+        db,
+        requester_user_id=user_id,
+    )
 
 
 def sum_gear_usage(
@@ -749,7 +716,11 @@ def sum_gear_usage(
             func.coalesce(func.sum(activity_models.Activity.distance), 0),
             func.coalesce(func.sum(activity_models.Activity.total_timer_time), 0),
         )
-        .where(activity_models.Activity.gear_id.in_(gear_ids), activity_models.Activity.user_id == user_id)
+        .where(
+            activity_models.Activity.gear_id.in_(gear_ids),
+            activity_models.Activity.user_id == user_id,
+            activity_query.is_leaf(),
+        )
         .group_by(activity_models.Activity.gear_id)
     )
     recorded = {
@@ -801,7 +772,9 @@ def sum_gear_usage_by_window(
         )
 
     stmt = select(*columns).where(
-        activity_models.Activity.gear_id == gear_id, activity_models.Activity.user_id == user_id
+        activity_models.Activity.gear_id == gear_id,
+        activity_models.Activity.user_id == user_id,
+        activity_query.is_leaf(),
     )
     row = db.execute(stmt).one()
 
@@ -930,6 +903,98 @@ def get_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) ->
     return set(db.scalars(stmt).all())
 
 
+def get_unadopted_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of the given activities may still keep a file of their own under their own id.
+
+    A top-level activity does while it has no file row. A leg always may: its file may be its own recording, which
+    the reprocess adopts, or a copy of its multisport activity's file, which the reprocess deletes once the parent's
+    write commits; a leg whose visit failed keeps its file either way.
+
+    Args:
+        activity_ids: The IDs to look up.
+        db: Database session.
+
+    Returns:
+        The subset of ``activity_ids`` that exist and are a leg or reference no file row.
+    """
+    if not activity_ids:
+        return set()
+    model = activity_models.Activity
+    stmt = select(model.id).where(
+        model.id.in_(activity_ids),
+        or_(model.file_id.is_(None), model.parent_activity_id.is_not(None)),
+    )
+    return set(db.scalars(stmt).all())
+
+
+def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, uuid.UUID]:
+    """Return the retained file row each of the given activities references.
+
+    Args:
+        activity_ids: The IDs to look up.
+        db: Database session.
+
+    Returns:
+        The file id by activity id; an activity with no file row, or that does not exist, is absent.
+    """
+    if not activity_ids:
+        return {}
+    rows = db.execute(
+        select(activity_models.Activity.id, activity_models.Activity.file_id).where(
+            activity_models.Activity.id.in_(activity_ids), activity_models.Activity.file_id.isnot(None)
+        )
+    ).all()
+    return {row.id: row.file_id for row in rows if row.file_id is not None}
+
+
+def get_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of the given retained file rows some activity still references.
+
+    Args:
+        file_ids: The file ids to look up.
+        db: Database session.
+
+    Returns:
+        The subset of ``file_ids`` an activity references.
+    """
+    if not file_ids:
+        return set()
+    referenced = db.scalars(
+        select(activity_models.Activity.file_id).where(activity_models.Activity.file_id.in_(file_ids)).distinct()
+    ).all()
+    return {file_id for file_id in referenced if file_id is not None}
+
+
+def set_activity_file_id(
+    activity_id: uuid.UUID, file_id: uuid.UUID, db: Session, *, below_analysis_version: int | None = None
+) -> bool:
+    """Stage the retained file row an activity references.
+
+    A derived value, so it is written with a Core ``UPDATE`` that leaves ``version`` alone, and only while the
+    activity has no file row.
+
+    Args:
+        activity_id: Target activity ID.
+        file_id: The retained file row.
+        db: Database session.
+        below_analysis_version: When given, write only while the activity is below this analysis version, so the
+            adoption of a file stored before rows never attaches a file that a better source, which stamps the
+            current version and may keep no file, recomputed the activity away from.
+
+    Returns:
+        ``True`` when the activity exists with no file row (and below ``below_analysis_version`` when given) and was
+        updated, ``False`` otherwise.
+    """
+    stmt = sa_update(activity_models.Activity).where(
+        activity_models.Activity.id == activity_id, activity_models.Activity.file_id.is_(None)
+    )
+    if below_analysis_version is not None:
+        stmt = stmt.where(activity_models.Activity.analysis_version < below_analysis_version)
+    matched = core_database.rowcount(db, stmt.values(file_id=file_id))
+    db.flush()
+    return matched == 1
+
+
 def get_activity_by_id(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
     """Get an activity by ID without permission checks.
 
@@ -949,62 +1014,233 @@ def get_activity_by_id(activity_id: uuid.UUID, db: Session) -> activity_schema.A
     return activity_serializers.to_read_schema(activity)
 
 
-def get_activity_by_start_time(
-    start_time: str | datetime, user_id: uuid.UUID, db: Session
-) -> activity_schema.ActivityRead | None:
-    """Get a user's activity matching a specific start time.
+def get_leg_ids_by_parent(
+    parent_ids: Sequence[uuid.UUID], db: Session, *, without_live_strava: bool = False
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """Get the legs of several multisport activities, each parent's in start order.
 
     Args:
-        start_time: ISO-format string or datetime.
+        parent_ids: IDs of the activities to look the legs of up.
+        db: Database session.
+        without_live_strava: Whether to leave out the legs that are live Strava API data, which only their owner may
+            see.
+
+    Returns:
+        The leg IDs by parent, earliest start first; an activity with no legs (left) is absent.
+    """
+    if not parent_ids:
+        return {}
+    stmt = (
+        select(activity_models.Activity.parent_activity_id, activity_models.Activity.id)
+        .where(activity_models.Activity.parent_activity_id.in_(parent_ids))
+        .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
+    )
+    if without_live_strava:
+        stmt = stmt.where(_is_not_live_strava_api_activity())
+    legs: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for parent_id, leg_id in db.execute(stmt).all():
+        if parent_id is not None:
+            legs.setdefault(parent_id, []).append(leg_id)
+    return legs
+
+
+def get_standalone_activities_starting_between(
+    user_id: uuid.UUID, earliest: datetime, latest: datetime, db: Session
+) -> list[activity_schema.ActivityRead]:
+    """Get a user's activities that are neither a leg nor a multisport activity and start within a window.
+
+    Args:
         user_id: Owner user ID.
+        earliest: The earliest start, inclusive.
+        latest: The latest start, inclusive.
         db: Database session.
 
     Returns:
-        Activity schema or None when not found.
+        The activities, earliest start first.
     """
-    if isinstance(start_time, str):
-        start_time = datetime.fromisoformat(start_time)
-    if start_time.tzinfo is None:
-        start_time = start_time.replace(tzinfo=UTC)
-    # ``first`` rather than ``scalar_one_or_none``: a start-time duplicate is
-    # stored (hidden), not rejected, so several rows can share the instant and
-    # the lookup would otherwise raise on the third import.
-    stmt = (
+    parents = select(activity_models.Activity.parent_activity_id).where(
+        activity_models.Activity.parent_activity_id.is_not(None)
+    )
+    rows = db.scalars(
         select(activity_models.Activity)
         .where(
             activity_models.Activity.user_id == user_id,
-            activity_models.Activity.start_time == start_time,
+            activity_models.Activity.parent_activity_id.is_(None),
+            activity_models.Activity.id.not_in(parents),
+            activity_models.Activity.start_time.between(earliest, latest),
         )
-        .order_by(activity_models.Activity.id)
+        .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
     )
-    activity = db.scalars(stmt).first()
-    if not activity:
-        return None
-    return activity_serializers.to_read_schema(activity)
+    return [activity_serializers.to_read_schema(row) for row in rows]
 
 
-def get_activity_by_dedup_key(dedup_key: str, user_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
-    """Get a user's activity by its idempotency dedup key.
-
-    Used by the ingestion seam to make re-import of an already-ingested activity
-    a no-op: a provider-scoped id now, a content hash later.
+def lock_standalone_activities(
+    user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
+) -> list[activity_schema.ActivityRead]:
+    """Lock the given activities of a user that are still neither a leg nor a multisport activity.
 
     Args:
-        dedup_key: Stable idempotency key (e.g. ``"strava:123"``).
         user_id: Owner user ID.
+        activity_ids: The activities to lock.
         db: Database session.
 
     Returns:
-        Activity schema or None when not found.
+        The locked activities, earliest start first; one that no longer exists, is a leg or has legs is absent.
     """
-    stmt = select(activity_models.Activity).where(
-        activity_models.Activity.user_id == user_id,
-        activity_models.Activity.dedup_key == dedup_key,
+    parents = select(activity_models.Activity.parent_activity_id).where(
+        activity_models.Activity.parent_activity_id.is_not(None)
     )
-    activity = db.execute(stmt).scalars().first()
-    if not activity:
-        return None
-    return activity_serializers.to_read_schema(activity)
+    rows = db.scalars(
+        select(activity_models.Activity)
+        .where(
+            activity_models.Activity.user_id == user_id,
+            activity_models.Activity.id.in_(activity_ids),
+            activity_models.Activity.parent_activity_id.is_(None),
+            activity_models.Activity.id.not_in(parents),
+        )
+        .order_by(activity_models.Activity.id)
+        .with_for_update()
+    ).all()
+    return sorted((activity_serializers.to_read_schema(row) for row in rows), key=lambda leg: (leg.start_time, leg.id))
+
+
+def adopt_legs(
+    user_id: uuid.UUID,
+    leg_ids: Collection[uuid.UUID],
+    parent_activity_id: uuid.UUID,
+    privacy: activity_schema.ActivityEdit,
+    db: Session,
+) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
+    """Stage a multisport activity as the parent of existing activities, with the privacy it owns for its legs.
+
+    Written through the ORM, so every leg's ``version`` moves and its ``updated_at`` is stamped: both the parent and
+    the privacy are user-visible.
+
+    Args:
+        user_id: Owner user ID.
+        leg_ids: The activities that become legs.
+        parent_activity_id: The multisport activity.
+        privacy: The edit whose privacy fields every leg takes.
+        db: Database session.
+
+    Returns:
+        The ``(before, after)`` of each leg, in id order.
+    """
+    values = {**_privacy_values(privacy), "parent_activity_id": parent_activity_id}
+    legs = db.scalars(
+        select(activity_models.Activity)
+        .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(leg_ids))
+        .order_by(activity_models.Activity.id)
+        .with_for_update()
+    ).all()
+    return [_write_leg(leg, values, db) for leg in legs]
+
+
+def _privacy_values(edit: activity_schema.ActivityEdit) -> dict[str, object]:
+    """Return the privacy fields an edit sets, by column, for the legs that take their parent's privacy.
+
+    Args:
+        edit: The edit.
+
+    Returns:
+        The column values of the edit's privacy fields.
+    """
+    return {
+        key: value
+        for key, value in activity_serializers.to_update_values(edit).items()
+        if key in activity_constants.PRIVACY_FIELDS
+    }
+
+
+def _write_leg(
+    leg: activity_models.Activity, values: dict[str, object], db: Session
+) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]:
+    """Stage column values on a locked leg through the ORM, so its ``version`` moves and ``updated_at`` is stamped.
+
+    Args:
+        leg: The leg, locked by the caller.
+        values: The column values to set.
+        db: Database session.
+
+    Returns:
+        The leg before and after the write.
+    """
+    before = activity_serializers.to_read_schema(leg)
+    for key, value in values.items():
+        setattr(leg, key, value)
+    db.flush()
+    db.refresh(leg)
+    return before, activity_serializers.to_read_schema(leg)
+
+
+def _legs_condition(parent_id: uuid.UUID, *, user_is_owner: bool) -> ColumnElement[bool]:
+    """Build the condition matching the legs of a multisport activity the requester may see.
+
+    The legs take their parent's privacy, so a requester who may see the parent may see them, except a leg that is
+    live Strava API data, which is its owner's only, as every such activity is.
+
+    Args:
+        parent_id: ID of the multisport activity.
+        user_is_owner: Whether the requester owns the activity.
+
+    Returns:
+        The condition.
+    """
+    is_leg = activity_models.Activity.parent_activity_id == parent_id
+    return is_leg if user_is_owner else and_(is_leg, _is_not_live_strava_api_activity())
+
+
+def get_legs_page(
+    parent_id: uuid.UUID,
+    db: Session,
+    *,
+    requester_user_id: uuid.UUID | None,
+    user_is_owner: bool,
+    page_number: int,
+    num_records: int,
+) -> list[activity_schema.ActivityRead]:
+    """Get one page of the legs of a multisport activity the requester may see, earliest start first, masked for them.
+
+    Args:
+        parent_id: ID of the multisport activity.
+        db: Database session.
+        requester_user_id: The authenticated caller, or ``None`` for an anonymous one.
+        user_is_owner: Whether the requester owns the activity; any other requester does not get a leg that is live
+            Strava API data.
+        page_number: 1-based page number.
+        num_records: Records per page.
+
+    Returns:
+        The legs on the page, empty when the activity has none.
+    """
+    stmt = (
+        select(activity_models.Activity)
+        .where(_legs_condition(parent_id, user_is_owner=user_is_owner))
+        .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
+        .offset((page_number - 1) * num_records)
+        .limit(num_records)
+    )
+    legs = db.execute(stmt).scalars().all()
+    return activity_serializers.serialize_and_mask(list(legs), requester_user_id=requester_user_id)
+
+
+def count_legs(parent_id: uuid.UUID, db: Session, *, user_is_owner: bool) -> int:
+    """Count the legs of a multisport activity the requester may see, as :func:`get_legs_page` lists them.
+
+    Args:
+        parent_id: ID of the multisport activity.
+        db: Database session.
+        user_is_owner: Whether the requester owns the activity.
+
+    Returns:
+        The number of legs, zero for an activity that has none.
+    """
+    stmt = (
+        select(func.count())
+        .select_from(activity_models.Activity)
+        .where(_legs_condition(parent_id, user_is_owner=user_is_owner))
+    )
+    return db.execute(stmt).scalar_one()
 
 
 def get_activity_by_id_from_user_id(
@@ -1030,76 +1266,40 @@ def get_activity_by_id_from_user_id(
     return activity_serializers.to_read_schema(activity)
 
 
-def get_activity_by_strava_id_from_user_id(
-    activity_strava_id: int, user_id: uuid.UUID, db: Session
-) -> activity_schema.ActivityRead | None:
-    """Get a user's activity by its Strava activity ID.
-
-    Args:
-        activity_strava_id: Strava activity ID.
-        user_id: Owner user ID.
-        db: Database session.
-
-    Returns:
-        Activity schema or None when not found.
-    """
-    stmt = select(activity_models.Activity).where(
-        activity_models.Activity.user_id == user_id,
-        activity_models.Activity.strava_activity_id == activity_strava_id,
-    )
-    activity = db.execute(stmt).scalar_one_or_none()
-    if not activity:
-        return None
-    return activity_serializers.to_read_schema(activity)
-
-
-def get_activity_by_garminconnect_id_from_user_id(
-    activity_garminconnect_id: int, user_id: uuid.UUID, db: Session
-) -> activity_schema.ActivityRead | None:
-    """Get a user's activity by its Garmin Connect activity ID.
-
-    Args:
-        activity_garminconnect_id: Garmin Connect activity ID.
-        user_id: Owner user ID.
-        db: Database session.
-
-    Returns:
-        Activity schema or None when not found.
-    """
-    stmt = select(activity_models.Activity).where(
-        activity_models.Activity.user_id == user_id,
-        activity_models.Activity.garminconnect_activity_id == activity_garminconnect_id,
-    )
-    activity = db.execute(stmt).scalars().first()
-    if not activity:
-        return None
-    return activity_serializers.to_read_schema(activity)
-
-
 def create_activity(
     activity: activity_contracts.ActivityCore,
     db: Session,
     *,
-    dedup_key: str | None = None,
+    source: activity_contracts.NewSource | None = None,
+    parent_activity_id: uuid.UUID | None = None,
+    analysis_version: int = 0,
+    activity_id: uuid.UUID | None = None,
+    file_id: uuid.UUID | None = None,
 ) -> activity_schema.ActivityRead:
-    """Stage a new activity; duplicate start-times are marked hidden.
+    """Stage a new activity.
 
     Pure persistence: notifications and derived work (thumbnails, HR zones) are
     decoupled to ``activity.created`` subscribers. The caller publishes
     the event after the activity's children are stored; this function only stages
-    the row (flushed, not committed) and flags start-time duplicates as hidden.
+    the row (flushed, not committed).
 
     Args:
         activity: Strict ``ActivityCore`` ingestion schema to persist.
         db: Database session.
-        dedup_key: Optional stable idempotency key stored on the row so future
-            re-imports of the same source can be recognised as duplicates.
+        source: The source to store with the row, so a re-import of the same provider activity or file is recognised.
+            Stored in the same flush as the activity: the unique indexes on sources then settle two imports racing.
+            ``None`` for an activity nothing identifies, which is stored with an unknown source: every activity has
+            one, so none is ever taken for live Strava data because a Strava recording was attached to it.
+        parent_activity_id: The multisport activity the new activity is a leg of, or ``None`` for any other.
+        analysis_version: The version of the file analysis that computed the activity's values, 0 for a row that no
+            analysis computed. The server owns it, so it is not part of ``activity``.
+        activity_id: The ID to store the activity under, for a caller that must name it before the row exists (a file
+            stored under it first); ``None`` generates one. The server owns it, so it is not part of ``activity``.
+        file_id: The retained source file row the activity is stored with, or ``None``. The server owns it, so it is
+            not part of ``activity``.
 
     Returns:
-        The stored activity as the read schema, with the generated ``id`` and
-        ``created_at`` populated from the row. ``is_hidden`` is ``True`` when the
-        start time duplicates an existing activity — the signal the caller
-        forwards to the ``activity.created`` notification subscriber.
+        The stored activity as the read schema, with the generated ``id`` and ``created_at`` populated from the row.
     """
     if activity.user_id is None:
         raise core_exceptions.InvalidInputError("Activity user_id is required")
@@ -1108,27 +1308,24 @@ def create_activity(
     # boundary. Parsers emit naive UTC wall-clock values and providers emit
     # ISO strings; to_utc_aware coerces both to aware UTC and returns None for
     # a missing value, so we never persist or compare a naive/absent start
-    # time (this is also what keeps get_activity_by_start_time from being
-    # handed a None).
+    # time.
     normalized_start_time = core_timezone.to_utc_aware(activity.start_time)
     if normalized_start_time is None:
         raise core_exceptions.InvalidInputError("Activity start_time is required and must be a valid datetime")
 
-    # Best-effort: this check and the insert below are not atomic, so two concurrent
-    # imports with the same start time can both stay visible. Idempotency does not
-    # rest on it; ``dedup_key`` and its unique index do.
-    activity_start_time_exists = get_activity_by_start_time(normalized_start_time, activity.user_id, db)
-
     new_activity = activity_serializers.to_orm(activity)
-    # Flagged on the ORM row rather than on the caller's input: ``create_activity``
-    # takes the write contract and must not mutate it (nor could it set the read
-    # model's ``id``/``created_at`` there — those fields do not exist on the
-    # ingestion shape at all).
-    if activity_start_time_exists:
-        new_activity.is_hidden = True
-    # Persist the idempotency key alongside the row so future re-imports of
-    # the same source can be recognised as duplicates.
-    new_activity.dedup_key = dedup_key
+    new_activity.sources.append(
+        activity_source_crud.to_orm(
+            activity.user_id, source if source is not None else activity_contracts.UNKNOWN_SOURCE
+        )
+    )
+    new_activity.parent_activity_id = parent_activity_id
+    new_activity.analysis_version = analysis_version
+    new_activity.start_latitude = activity.start_latitude
+    new_activity.start_longitude = activity.start_longitude
+    new_activity.file_id = file_id
+    if activity_id is not None:
+        new_activity.id = activity_id
 
     db.add(new_activity)
     # Flush so the generated id / created_at are available. The caller owns the
@@ -1185,6 +1382,555 @@ def set_activity_thumbnail_key(
     return True
 
 
+def update_derived_values(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    expected_file_id: uuid.UUID | None,
+    db: Session,
+) -> bool:
+    """Stage the columns a reprocess of the activity's file computed and the version of that analysis.
+
+    Derived values, so they are written with a Core ``UPDATE`` that leaves ``version`` alone: a client mid-edit
+    keeps a valid ``ETag``. ``updated_at`` is stamped, so a syncing client refetches.
+
+    The write holds only while the activity still references the file the analysis read and is still below
+    ``analysis_version``, so a reprocess that read an old file never overwrites what a better source recomputed the
+    activity from since: a recompute that keeps a file changes the reference, and one that keeps none (which leaves
+    the reference ``None``, as an activity with a legacy file has it) stamps the current version.
+
+    Args:
+        activity_id: Target activity ID.
+        parsed: The activity as the analysis parsed it. Only its derived columns are written, and its ``user_id``
+            must be the activity's owner, so another user's activity is never written.
+        analysis_version: The version of the analysis that computed them.
+        expected_file_id: The retained file row the analysis read the activity's file from; ``None`` for an activity
+            with no file row.
+        db: Database session.
+
+    Returns:
+        True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
+        updated, False otherwise.
+    """
+    matched = core_database.rowcount(
+        db,
+        sa_update(activity_models.Activity)
+        .where(
+            activity_models.Activity.id == activity_id,
+            activity_models.Activity.user_id == parsed.user_id,
+            activity_models.Activity.file_id.is_not_distinct_from(expected_file_id),
+            activity_models.Activity.analysis_version < analysis_version,
+        )
+        .values(**activity_serializers.to_derived_values(parsed), analysis_version=analysis_version),
+    )
+    db.flush()
+    return matched > 0
+
+
+def update_recomputed_values(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    *,
+    take_text: bool,
+    db: Session,
+) -> bool:
+    """Stage what a better source of an activity computed: its derived columns and its start.
+
+    Every derived column is written, a value the source lacks included, and so is ``start_time``, which the next
+    reprocess of the new file matches. ``version`` stays unless ``take_text``: the name and the description are
+    client-editable, so taking the source's bumps it and a stale client write is refused.
+
+    Args:
+        activity_id: Target activity ID.
+        parsed: The activity as the better source parsed it; its ``user_id`` must be the activity's owner.
+        analysis_version: The version of the analysis that computed the values.
+        take_text: Whether the activity also takes the source's name and description.
+        db: Database session.
+
+    Returns:
+        True when the owner's activity exists and was updated, False otherwise.
+    """
+    values: dict[str, object] = {
+        **activity_serializers.to_derived_values(parsed),
+        "start_time": core_timezone.to_utc_aware(parsed.start_time),
+        "analysis_version": analysis_version,
+    }
+    if take_text:
+        values.update(
+            name=parsed.name,
+            description=core_sanitization.sanitize_markdown(parsed.description),
+            version=activity_models.Activity.version + 1,
+        )
+    matched = core_database.rowcount(
+        db,
+        sa_update(activity_models.Activity)
+        .where(activity_models.Activity.id == activity_id, activity_models.Activity.user_id == parsed.user_id)
+        .values(**values),
+    )
+    db.flush()
+    return matched > 0
+
+
+def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, db: Session) -> bool:
+    """Stage the start point of an activity that has none, leaving ``version`` and ``updated_at`` alone.
+
+    A derived value taken from the activity's samples, so a start point already stored, a provider's included, stays.
+
+    Args:
+        activity_id: Target activity ID.
+        latitude: Latitude of the first positioned sample.
+        longitude: Longitude of the first positioned sample.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity had no start point and took this one.
+    """
+    matched = core_database.rowcount(
+        db,
+        sa_update(activity_models.Activity)
+        .where(activity_models.Activity.id == activity_id, activity_models.Activity.start_latitude.is_(None))
+        .values(start_latitude=latitude, start_longitude=longitude, updated_at=activity_models.Activity.updated_at),
+    )
+    db.flush()
+    return matched > 0
+
+
+def lock_file_id(activity_id: uuid.UUID, db: Session) -> tuple[bool, uuid.UUID | None]:
+    """Lock an activity row until the transaction ends and read the file row it references.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        Whether the activity exists, and its file row id (``None`` when it has none).
+    """
+    row = db.execute(
+        select(activity_models.Activity.file_id).where(activity_models.Activity.id == activity_id).with_for_update()
+    ).first()
+    return (row is not None, row[0] if row is not None else None)
+
+
+def replace_file_id(
+    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, file_id: uuid.UUID | None, db: Session
+) -> bool:
+    """Stage the retained file row an activity references, while it references the one the caller expects.
+
+    A derived value, so it is written with a Core ``UPDATE`` that leaves ``version`` alone.
+
+    Args:
+        activity_id: Target activity ID.
+        expected_file_id: The row it must reference now; ``None`` for an activity with no file row.
+        file_id: The row it references from now on; ``None`` when it keeps no file.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity referenced the expected row and was updated, ``False`` otherwise.
+    """
+    matched = core_database.rowcount(
+        db,
+        sa_update(activity_models.Activity)
+        .where(
+            activity_models.Activity.id == activity_id,
+            activity_models.Activity.file_id.is_not_distinct_from(expected_file_id),
+        )
+        .values(file_id=file_id),
+    )
+    db.flush()
+    return matched == 1
+
+
+def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int, db: Session) -> set[uuid.UUID]:
+    """Stage the clearing of the file reference of every activity that references one of the given file rows.
+
+    A file is left alone when any activity referencing it is below ``analysis_version``: the reprocess still needs it.
+    A Core ``UPDATE`` that leaves ``version`` and ``updated_at`` alone, as the file reference is not something a
+    client reads, so no syncing client refetches the activities.
+
+    The activities are locked, in id order, before the caller locks the file rows, the order a recompute of an
+    activity takes them (the activity, then its old file row), so the two never deadlock.
+
+    Args:
+        file_ids: The retained file rows.
+        analysis_version: The current analysis version.
+        db: Database session.
+
+    Returns:
+        The file rows no activity references any more, those that had no reference included.
+    """
+    if not file_ids:
+        return set()
+    model = activity_models.Activity
+    # The versions are read from the locked rows: a restore may be sending an activity back to the reprocess.
+    held = db.execute(
+        select(model.id, model.file_id, model.analysis_version)
+        .where(model.file_id.in_(file_ids))
+        .order_by(model.id)
+        .with_for_update()
+    ).all()
+    releasable = set(file_ids) - {row.file_id for row in held if row.analysis_version < analysis_version}
+    released_ids = [row.id for row in held if row.file_id in releasable]
+    if released_ids:
+        db.execute(sa_update(model).where(model.id.in_(released_ids)).values(file_id=None, updated_at=model.updated_at))
+        db.flush()
+    return releasable
+
+
+def attach_source(
+    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+) -> activity_schema.ActivityRead:
+    """Stage a source on an activity a recording of the same effort came from, and note the change.
+
+    The source joins the activity's loaded collection, so a read in this transaction sees it. The change is one a
+    client reads and does not edit, so ``updated_at`` moves and ``version`` does not.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owner.
+        source: The source to add.
+        db: Database session; the caller commits.
+
+    Returns:
+        The activity as it reads now.
+
+    Raises:
+        NotFoundError: When the activity is gone.
+    """
+    row = db.get(activity_models.Activity, activity_id)
+    if row is None:
+        raise core_exceptions.NotFoundError(f"Activity with id {activity_id} not found")
+    row.sources.append(activity_source_crud.to_orm(user_id, source))
+    db.flush()
+    touch_activity(activity_id, db)
+    db.refresh(row)
+    return activity_serializers.to_read_schema(row)
+
+
+def is_live_strava_activity(activity_id: uuid.UUID, db: Session) -> bool:
+    """Return whether an activity's only sources are Strava's.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        ``True`` when it has a Strava source and no other.
+    """
+    return (
+        db.scalars(
+            select(activity_models.Activity.id).where(
+                activity_models.Activity.id == activity_id, activity_query.is_live_strava_data()
+            )
+        ).first()
+        is not None
+    )
+
+
+def list_effort_candidates(
+    user_id: uuid.UUID, start: datetime, end: datetime, lookback: timedelta, db: Session
+) -> list[activity_contracts.EffortCandidate]:
+    """List a user's top-level activities that overlap a recording, or lie so close to it that they may.
+
+    A multisport leg is never a candidate: its parent stands for it. A hidden activity is one, with ``is_hidden`` set
+    so the matching can prefer a visible one. The window reads the ``(user_id, start_time)`` index: an activity that
+    starts up to ``lookback`` before the recording and no later than its end.
+
+    Args:
+        user_id: The owner.
+        start: When the recording starts.
+        end: When the recording ends.
+        lookback: How long before the recording's start a candidate may start.
+        db: Database session.
+
+    Returns:
+        The candidates, earliest start first.
+    """
+    rows = db.execute(
+        select(
+            activity_models.Activity.id,
+            activity_models.Activity.start_time,
+            activity_models.Activity.end_time,
+            activity_models.Activity.activity_type,
+            activity_models.Activity.is_hidden,
+        )
+        .where(
+            activity_models.Activity.user_id == user_id,
+            activity_query.is_top_level(),
+            activity_models.Activity.start_time >= start - lookback,
+            activity_models.Activity.start_time <= end,
+            activity_models.Activity.end_time >= start,
+        )
+        .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
+    ).all()
+    return [
+        activity_contracts.EffortCandidate(row.id, row.start_time, row.end_time, row.activity_type, row.is_hidden)
+        for row in rows
+    ]
+
+
+def _merge_candidates_query(user_id: uuid.UUID) -> Select[*tuple[Any, ...]]:
+    """Build the query of a user's top-level activities as merge candidates, with the precedence of each one's best.
+
+    Args:
+        user_id: The owner.
+
+    Returns:
+        The query; every activity has a source, so each one is in it.
+    """
+    best = (
+        select(
+            activity_models.ActivitySource.activity_id,
+            func.max(activity_models.ActivitySource.precedence).label("precedence"),
+        )
+        .where(activity_models.ActivitySource.user_id == user_id)
+        .group_by(activity_models.ActivitySource.activity_id)
+        .subquery()
+    )
+    return (
+        select(
+            activity_models.Activity.id,
+            activity_models.Activity.start_time,
+            activity_models.Activity.end_time,
+            activity_models.Activity.activity_type,
+            activity_models.Activity.is_hidden,
+            activity_models.Activity.created_at,
+            best.c.precedence,
+            activity_models.Activity.description,
+            activity_models.Activity.private_notes,
+            activity_models.Activity.gear_id,
+            activity_query.is_live_strava_data().label("is_live_strava"),
+        )
+        .join(best, best.c.activity_id == activity_models.Activity.id)
+        .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
+    )
+
+
+def _to_merge_candidate(row: Row[*tuple[Any, ...]]) -> activity_contracts.MergeCandidate:
+    return activity_contracts.MergeCandidate(
+        row.id,
+        row.start_time,
+        row.end_time,
+        row.activity_type,
+        row.is_hidden,
+        row.created_at,
+        row.precedence,
+        row.description,
+        row.private_notes,
+        row.gear_id,
+        row.is_live_strava,
+    )
+
+
+def list_merge_candidates(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergeCandidate]:
+    """List a user's top-level activities as candidates for a merge of two activities of one effort.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        Every top-level activity of the user, earliest start first.
+    """
+    query = _merge_candidates_query(user_id).order_by(activity_models.Activity.start_time, activity_models.Activity.id)
+    return [_to_merge_candidate(row) for row in db.execute(query).all()]
+
+
+def lock_merge_candidates(
+    user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_contracts.MergeCandidate]:
+    """Lock a user's top-level activities, in id order, and read them as merge candidates.
+
+    Args:
+        user_id: The owner.
+        activity_ids: The activities.
+        db: Database session, in the transaction that merges them.
+
+    Returns:
+        The activities that exist, are the user's and are not legs, by id.
+    """
+    query = (
+        _merge_candidates_query(user_id)
+        .where(activity_models.Activity.id.in_(activity_ids))
+        .order_by(activity_models.Activity.id)
+        .with_for_update(of=activity_models.Activity)
+    )
+    return {row.id: _to_merge_candidate(row) for row in db.execute(query).all()}
+
+
+def merge_into(
+    kept_id: uuid.UUID, merged_id: uuid.UUID, user_id: uuid.UUID, values: Mapping[str, object], db: Session
+) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead, list[activity_contracts.DeletedActivity]]:
+    """Stage the merge of one activity into another of its effort: its sources move, then it is deleted.
+
+    The merged activity's ``unknown`` source, if it has one, goes with it: what it stood for is the kept activity now.
+    The kept activity takes ``values`` through the ORM, so its ``version`` moves when one of them changes it; its
+    ``updated_at`` moves either way, as its sources changed. The caller has locked both rows.
+
+    Args:
+        kept_id: The activity that stays.
+        merged_id: The activity whose sources move to the kept one before it is deleted.
+        user_id: The owner of both.
+        values: The column values the kept activity takes, as :func:`activity_serializers.to_update_values` gives them.
+        db: Database session; the caller commits.
+
+    Returns:
+        The kept activity before and after, and the deleted activity followed by the legs deleted with it.
+
+    Raises:
+        NotFoundError: When either activity is missing or not the user's.
+    """
+    rows = {
+        row.id: row
+        for row in db.scalars(
+            select(activity_models.Activity).where(
+                activity_models.Activity.user_id == user_id,
+                activity_models.Activity.id.in_((kept_id, merged_id)),
+            )
+        ).all()
+    }
+    kept, merged = rows.get(kept_id), rows.get(merged_id)
+    if kept is None or merged is None:
+        raise core_exceptions.NotFoundError("An activity of the merge is gone")
+    before = activity_serializers.to_read_schema(kept)
+    moved = [source for source in merged.sources if source.kind != activity_constants.SOURCE_KIND_UNKNOWN]
+    for source in moved:
+        merged.sources.remove(source)
+    kept.sources.extend(moved)
+    for key, value in values.items():
+        if getattr(kept, key) != value:
+            setattr(kept, key, value)
+    deleted = [activity_contracts.DeletedActivity(merged.id, merged.file_id), *_legs_of([merged.id], user_id, db)]
+    db.delete(merged)
+    _record_deletions(deleted, user_id, db)
+    db.flush()
+    touch_activity(kept_id, db)
+    db.refresh(kept)
+    return before, activity_serializers.to_read_schema(kept), deleted
+
+
+def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the users who own activities after a position, in id order.
+
+    Args:
+        after: Count the users after this id; ``None`` counts them all.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    stmt = select(func.count(activity_models.Activity.user_id.distinct()))
+    if after is not None:
+        stmt = stmt.where(activity_models.Activity.user_id > after)
+    return db.scalar(stmt) or 0
+
+
+def list_owner_ids_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the users who own activities, in id order, after a position.
+
+    Args:
+        after: List the users after this id; ``None`` from the first.
+        limit: The most ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` user ids.
+    """
+    stmt = select(activity_models.Activity.user_id).where(activity_models.Activity.user_id.is_not(None)).distinct()
+    if after is not None:
+        stmt = stmt.where(activity_models.Activity.user_id > after)
+    return list(db.scalars(stmt.order_by(activity_models.Activity.user_id).limit(limit)).all())
+
+
+def count_below_analysis_version(analysis_version: int, db: Session) -> int:
+    """Count the activities whose analysis version is below the given one, legs included.
+
+    Args:
+        analysis_version: The analysis version an activity must be below to be counted.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    stmt = select(func.count()).where(activity_models.Activity.analysis_version < analysis_version)
+    return db.scalar(stmt) or 0
+
+
+def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:
+    """Return the IDs of the activities whose analysis version is below the given one, legs after everything else.
+
+    A multisport activity's reprocess writes it with its legs and only while every one of them is below the version,
+    so no leg is listed while an activity that is not a leg is left: the multisport activity is visited first.
+
+    Args:
+        analysis_version: The analysis version an activity must be below to be listed.
+        limit: Maximum number of IDs to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` IDs: those of activities that are not legs, smallest first, then those of legs, smallest first.
+    """
+    ids: list[uuid.UUID] = []
+    for is_leg in (False, True):
+        if len(ids) >= limit:
+            break
+        stmt = (
+            select(activity_models.Activity.id)
+            .where(
+                activity_models.Activity.analysis_version < analysis_version,
+                activity_models.Activity.parent_activity_id.is_not(None)
+                if is_leg
+                else activity_models.Activity.parent_activity_id.is_(None),
+            )
+            .order_by(activity_models.Activity.id)
+            .limit(limit - len(ids))
+        )
+        ids.extend(db.execute(stmt).scalars().all())
+    return ids
+
+
+def stamp_analysis_version(
+    activity_id: uuid.UUID, analysis_version: int, file_id: uuid.UUID | None, db: Session
+) -> None:
+    """Stage the analysis version on an activity whose values were not recomputed.
+
+    A Core ``UPDATE`` that leaves ``version`` alone, and ``updated_at`` too: nothing the client shows changed, so
+    a syncing client has nothing to refetch. An activity already at the version or above it is left as it is, and so
+    is one that references another file than the one the caller saw, which has yet to be visited with it.
+
+    Args:
+        activity_id: Target activity ID.
+        analysis_version: The version to stamp.
+        file_id: The retained file row the activity referenced when visited, ``None`` for none.
+        db: Database session.
+    """
+    db.execute(
+        sa_update(activity_models.Activity)
+        .where(
+            activity_models.Activity.id == activity_id,
+            activity_models.Activity.analysis_version < analysis_version,
+            activity_models.Activity.file_id.is_not_distinct_from(file_id),
+        )
+        .values(analysis_version=analysis_version, updated_at=activity_models.Activity.updated_at)
+    )
+    db.flush()
+
+
+def reset_analysis_version(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage an activity as not analysed yet, so the reprocess visits it; ``version`` and ``updated_at`` stay.
+
+    Args:
+        activity_id: Target activity ID.
+        db: Database session.
+    """
+    db.execute(
+        sa_update(activity_models.Activity)
+        .where(activity_models.Activity.id == activity_id)
+        .values(analysis_version=0, updated_at=activity_models.Activity.updated_at)
+    )
+    db.flush()
+
+
 def update_activity_location(
     activity_id: uuid.UUID,
     city: str | None,
@@ -1232,11 +1978,12 @@ def get_activities_missing_location(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_EXTERNAL_IO_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityLocationRef]:
-    """Return references to activities whose location is unresolved and due a lookup.
+    """Return references to activities whose location is unresolved, due a lookup and that have a start point.
 
-    Rows where ``city``, ``town`` and ``country`` are all NULL and whose
-    ``location_next_lookup_at`` is unset or not after ``due_at`` — candidates for
-    the reverse-geocoding backfill. Ordered by id and paged via ``after_id``.
+    Rows where ``city``, ``town`` and ``country`` are all NULL, whose
+    ``location_next_lookup_at`` is unset or not after ``due_at`` and that have a start point — candidates for
+    the reverse-geocoding backfill. An activity without a start point has nothing to look up and is not a
+    candidate. Ordered by id and paged via ``after_id``.
 
     Args:
         db: Database session.
@@ -1245,9 +1992,13 @@ def get_activities_missing_location(
         limit: Maximum number of candidate rows to return.
 
     Returns:
-        Location references (id only) ordered by id.
+        Location references (id and start point) ordered by id.
     """
-    stmt = select(activity_models.Activity.id).where(
+    stmt = select(
+        activity_models.Activity.id, activity_models.Activity.start_latitude, activity_models.Activity.start_longitude
+    ).where(
+        activity_models.Activity.start_latitude.is_not(None),
+        activity_models.Activity.start_longitude.is_not(None),
         activity_models.Activity.city.is_(None),
         activity_models.Activity.town.is_(None),
         activity_models.Activity.country.is_(None),
@@ -1259,8 +2010,30 @@ def get_activities_missing_location(
     if after_id is not None:
         stmt = stmt.where(activity_models.Activity.id > after_id)
     stmt = stmt.order_by(activity_models.Activity.id).limit(limit)
-    ids = db.execute(stmt).scalars().all()
-    return [activity_contracts.ActivityLocationRef(id=activity_id) for activity_id in ids]
+    return [
+        activity_contracts.ActivityLocationRef(id=row.id, latitude=row.start_latitude, longitude=row.start_longitude)
+        for row in db.execute(stmt)
+    ]
+
+
+def get_activity_start_point(activity_id: uuid.UUID, db: Session) -> tuple[float, float] | None:
+    """Return where an activity starts.
+
+    Args:
+        activity_id: Target activity ID.
+        db: Database session.
+
+    Returns:
+        The ``(latitude, longitude)`` start point, or ``None`` when the activity has none or does not exist.
+    """
+    row = db.execute(
+        select(activity_models.Activity.start_latitude, activity_models.Activity.start_longitude).where(
+            activity_models.Activity.id == activity_id
+        )
+    ).one_or_none()
+    if row is None or row.start_latitude is None or row.start_longitude is None:
+        return None
+    return row.start_latitude, row.start_longitude
 
 
 def defer_location_lookups(activity_ids: Sequence[uuid.UUID], retry_at: datetime, db: Session) -> None:
@@ -1382,8 +2155,9 @@ def get_activities_without_thumbnail(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityThumbnailRef]:
-    """Return references to activities that have no map thumbnail and are due an attempt.
+    """Return references to activities that have a route, no map thumbnail, and are due an attempt.
 
+    An activity without a start point has no positioned sample, so it has no route to draw and is never a candidate.
     Ordered by id and paged via ``after_id``. The caller advances the cursor
     rather than re-reading from zero: a batch whose thumbnails all fail to render
     still has to be stepped over, or the pass loops on it forever.
@@ -1400,6 +2174,7 @@ def get_activities_without_thumbnail(
     """
     stmt = select(activity_models.Activity.id, activity_models.Activity.map_thumbnail_path).where(
         activity_models.Activity.map_thumbnail_path.is_(None),
+        activity_models.Activity.start_latitude.is_not(None),
         or_(
             activity_models.Activity.thumbnail_next_attempt_at.is_(None),
             activity_models.Activity.thumbnail_next_attempt_at <= due_at,
@@ -1458,6 +2233,8 @@ def edit_activity(
     Raises:
         NotFoundError: When the activity is missing.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
+        ConflictError: When the edit sets the privacy of a leg, which follows its multisport parent, or the
+            type or gear of a multisport activity, which are the legs' to carry.
     """
     stmt = select(activity_models.Activity).where(
         activity_models.Activity.user_id == user_id,
@@ -1468,7 +2245,16 @@ def edit_activity(
         raise core_exceptions.NotFoundError("Activity not found")
     core_etag.require_if_match(if_match, db_activity.version, "activity")
 
-    for key, value in activity_serializers.to_update_values(activity_attributes).items():
+    values = activity_serializers.to_update_values(activity_attributes)
+    if db_activity.parent_activity_id is not None and activity_constants.PRIVACY_FIELDS.intersection(values):
+        raise core_exceptions.ConflictError("The privacy of a leg is set on its multisport activity")
+    if db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored and {
+        "activity_type",
+        "gear_id",
+    }.intersection(values):
+        raise core_exceptions.ConflictError("The type and gear of a multisport activity are those of its legs")
+
+    for key, value in values.items():
         setattr(db_activity, key, value)
 
     # The version bump lives in the ORM's UPDATE, so flush before reading it
@@ -1477,6 +2263,42 @@ def edit_activity(
     db.flush()
     db.refresh(db_activity)
     return activity_serializers.to_read_schema(db_activity)
+
+
+def edit_legs_privacy(
+    user_id: uuid.UUID,
+    parent_activity_id: uuid.UUID,
+    activity_attributes: activity_schema.ActivityEdit,
+    db: Session,
+) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
+    """Stage the privacy fields of an edit on every leg of a multisport activity, in the edit's transaction.
+
+    A leg whose fields already hold the values is not written, so its version stays.
+
+    Args:
+        user_id: Owner user ID.
+        parent_activity_id: The multisport activity whose legs follow it.
+        activity_attributes: The edit of the multisport activity; only its privacy fields are applied.
+        db: Database session.
+
+    Returns:
+        The ``(before, after)`` of each leg the edit changed, in id order.
+    """
+    values = _privacy_values(activity_attributes)
+    legs = db.scalars(
+        select(activity_models.Activity)
+        .where(
+            activity_models.Activity.user_id == user_id,
+            activity_models.Activity.parent_activity_id == parent_activity_id,
+        )
+        .order_by(activity_models.Activity.id)
+        .with_for_update()
+    ).all()
+    return [
+        _write_leg(leg, values, db)
+        for leg in legs
+        if not all(getattr(leg, key) == value for key, value in values.items())
+    ]
 
 
 def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequence[uuid.UUID] | None = None) -> None:
@@ -1500,26 +2322,28 @@ def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequenc
 def edit_user_activities_visibility_batch(
     user_id: uuid.UUID, visibility: int, limit: int, db: Session
 ) -> list[uuid.UUID]:
-    """Stage a visibility update for up to ``limit`` of a user's activities that do not have it yet.
+    """Stage a visibility update for up to ``limit`` of a user's listed activities that do not have it yet.
 
     Only rows whose visibility differs are touched, so a repeated edit rewrites nothing and the batches of
-    a run shrink to none. The rows are locked in id order first, like every multi-row write here.
+    a run shrink to none. The rows are locked in id order first, like every multi-row write here. A leg is
+    not chosen by itself: the legs of each changed multisport activity follow it into the same batch.
 
     Args:
         user_id: Owner user ID.
         visibility: New visibility value (0, 1, 2).
-        limit: The most activities to change.
+        limit: The most listed activities to change; their legs come on top of it.
         db: Database session.
 
     Returns:
-        The IDs of the updated activities, so the caller can publish one event per row. Empty once every
-        activity has the visibility.
+        The IDs of the updated activities and legs, so the caller can publish one event per row. Empty once
+        every listed activity has the visibility.
     """
-    ids = list(
+    parent_ids = list(
         db.scalars(
             select(activity_models.Activity.id)
             .where(
                 activity_models.Activity.user_id == user_id,
+                activity_query.is_top_level(),
                 activity_models.Activity.visibility != visibility,
             )
             .order_by(activity_models.Activity.id)
@@ -1527,11 +2351,23 @@ def edit_user_activities_visibility_batch(
             .with_for_update()
         ).all()
     )
-    if not ids:
+    if not parent_ids:
         return []
+    leg_ids = list(
+        db.scalars(
+            select(activity_models.Activity.id)
+            .where(
+                activity_models.Activity.user_id == user_id,
+                activity_models.Activity.parent_activity_id.in_(parent_ids),
+                activity_models.Activity.visibility != visibility,
+            )
+            .order_by(activity_models.Activity.id)
+            .with_for_update()
+        ).all()
+    )
     stmt = (
         sa_update(activity_models.Activity)
-        .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(ids))
+        .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_([*parent_ids, *leg_ids]))
         # Core UPDATEs bypass the ORM version bump, so an ETag would survive a
         # change it should have invalidated.
         .values(visibility=visibility, version=activity_models.Activity.version + 1)
@@ -1623,8 +2459,54 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
     return sorted(row_id for (row_id,) in db.execute(stmt).all())
 
 
-def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
-    """Stage the deletion of an activity owned by ``user_id``.
+def _legs_of(
+    parent_ids: Sequence[uuid.UUID], user_id: uuid.UUID, db: Session
+) -> list[activity_contracts.DeletedActivity]:
+    """Lock and list the legs of some multisport activities, in id order, with the retained file each references.
+
+    Args:
+        parent_ids: The multisport activities.
+        user_id: Owner user ID.
+        db: Database session.
+
+    Returns:
+        Their legs, each with the file row it references (``None`` for a leg that has none).
+    """
+    rows = db.execute(
+        select(activity_models.Activity.id, activity_models.Activity.file_id)
+        .where(
+            activity_models.Activity.user_id == user_id,
+            activity_models.Activity.parent_activity_id.in_(parent_ids),
+        )
+        .order_by(activity_models.Activity.id)
+        .with_for_update()
+    ).all()
+    return [activity_contracts.DeletedActivity(row.id, row.file_id) for row in rows]
+
+
+def _record_deletions(deleted: Sequence[activity_contracts.DeletedActivity], user_id: uuid.UUID, db: Session) -> None:
+    """Stage a tombstone for each deleted activity, naming the retained file it referenced.
+
+    The file lets the reconciliation of the retained files find a file whose ``activity.deleted`` cleanup never ran.
+
+    Args:
+        deleted: The activities the delete removed, legs included.
+        user_id: Owner user ID.
+        db: Database session; the caller commits.
+    """
+    core_sync.record_deletions(
+        db,
+        activity_models.ActivityDeletion,
+        user_id,
+        [item.id for item in deleted],
+        record_columns={item.id: {"file_id": item.file_id} for item in deleted},
+    )
+
+
+def delete_activity(
+    activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str
+) -> list[activity_contracts.DeletedActivity]:
+    """Stage the deletion of an activity owned by ``user_id``, with the legs it has.
 
     Ownership is part of the ``WHERE`` clause rather than a precondition the
     caller is trusted to have checked: an activity the owner does not match is
@@ -1641,25 +2523,48 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
             that is deleted; the flush's ``version_id_col`` guard then holds the
             ``DELETE`` to that version.
 
+    Returns:
+        The activity first, then the legs the database deletes with a multisport activity, so the caller can publish
+        one event per row.
+
     Raises:
         NotFoundError: When the activity is missing or not owned by ``user_id``.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
+        ConflictError: When the activity is a leg, which goes with its multisport parent.
     """
-    stmt = select(activity_models.Activity).where(
-        activity_models.Activity.id == activity_id,
-        activity_models.Activity.user_id == user_id,
+    # Locked, so the file the delete names is the one the row still references when a recompute races it.
+    stmt = (
+        select(activity_models.Activity)
+        .where(
+            activity_models.Activity.id == activity_id,
+            activity_models.Activity.user_id == user_id,
+        )
+        .with_for_update()
     )
     db_activity = db.execute(stmt).scalar_one_or_none()
     if db_activity is None:
         raise core_exceptions.NotFoundError(f"Activity with id {activity_id} not found")
     core_etag.require_if_match(if_match, db_activity.version, "activity")
+    if db_activity.parent_activity_id is not None:
+        raise core_exceptions.ConflictError("A leg is deleted with its multisport activity")
+    deleted = [
+        activity_contracts.DeletedActivity(activity_id, db_activity.file_id),
+        *_legs_of([activity_id], user_id, db),
+    ]
     db.delete(db_activity)
-    core_sync.record_deletions(db, activity_models.ActivityDeletion, user_id, [activity_id])
+    _record_deletions(deleted, user_id, db)
     db.flush()
+    return deleted
 
 
-def delete_all_strava_activities_for_user(user_id: uuid.UUID, db: Session, *, limit: int) -> list[uuid.UUID]:
+def delete_all_strava_activities_for_user(
+    user_id: uuid.UUID, db: Session, *, limit: int
+) -> list[activity_contracts.DeletedActivity]:
     """Stage the deletion of up to ``limit`` Strava-synced activities owned by a user.
+
+    An activity is Strava-synced while it has a Strava source and no other. An activity a device file also recorded
+    stays: when the last batch of Strava-synced activities is deleted (fewer than ``limit`` come back), the Strava
+    sources that remain, those of such activities, are deleted too.
 
     A caller that must remove them all calls this until fewer than ``limit`` come back,
     committing between calls, so no transaction holds every row at once.
@@ -1670,30 +2575,42 @@ def delete_all_strava_activities_for_user(user_id: uuid.UUID, db: Session, *, li
         limit: The most activities to delete in this call.
 
     Returns:
-        The IDs of the deleted activities, so the caller can publish the cleanup
-        events that reclaim each activity's thumbnail and stored source file.
+        The deleted activities, so the caller can publish the cleanup events that reclaim each activity's thumbnail
+        and stored source file.
     """
     batch_ids = list(
         db.scalars(
             select(activity_models.Activity.id)
             .where(
                 activity_models.Activity.user_id == user_id,
-                activity_models.Activity.strava_activity_id.isnot(None),
+                activity_query.is_live_strava_data(),
+                # A multisport activity goes with its legs, whose events this batch would not publish.
+                activity_query.is_leaf(),
             )
             .order_by(activity_models.Activity.id)
             .limit(limit)
             .with_for_update()
         ).all()
     )
-    if not batch_ids:
-        return []
-    db.execute(sa_delete(activity_models.Activity).where(activity_models.Activity.id.in_(batch_ids)))
-    core_sync.record_deletions(db, activity_models.ActivityDeletion, user_id, batch_ids)
-    return batch_ids
+    deleted_rows: Sequence[Row[uuid.UUID, uuid.UUID | None]] = []
+    if batch_ids:
+        deleted_rows = db.execute(
+            sa_delete(activity_models.Activity)
+            .where(activity_models.Activity.id.in_(batch_ids))
+            .returning(activity_models.Activity.id, activity_models.Activity.file_id)
+        ).all()
+    deleted = [activity_contracts.DeletedActivity(row.id, row.file_id) for row in deleted_rows]
+    _record_deletions(deleted, user_id, db)
+    if len(batch_ids) < limit:
+        # Every activity that was only Strava's is gone, so what is left belongs to activities with another source.
+        activity_source_crud.delete_strava_sources_for_user(user_id, db)
+    return deleted
 
 
-def delete_activities_batch_for_user(user_id: uuid.UUID, limit: int, db: Session) -> list[uuid.UUID]:
-    """Stage the deletion of up to ``limit`` of a user's activities.
+def delete_activities_batch_for_user(
+    user_id: uuid.UUID, limit: int, db: Session
+) -> list[activity_contracts.DeletedActivity]:
+    """Stage the deletion of up to ``limit`` of a user's listed activities, with the legs of the multisport ones.
 
     Used by account deletion, which repeats it, one transaction per batch, until nothing is left. The
     database FK cascade from ``users`` would remove the rows but tell nobody, leaving each activity's
@@ -1703,28 +2620,40 @@ def delete_activities_batch_for_user(user_id: uuid.UUID, limit: int, db: Session
     The locked ids are read before the delete: inside the DELETE, a plan that runs the locking lookup again
     per row skips the rows the statement already deleted and hands out more than ``limit``.
 
+    The database cascade removes a multisport activity's legs with it, so their ids are read first and returned
+    with the rest: every deleted row gets its tombstone and its event.
+
     Args:
         user_id: Owner user ID.
-        limit: The most activities to delete.
+        limit: The most listed activities to delete; the legs of the multisport ones come on top of it.
         db: Database session.
 
     Returns:
-        The IDs of the deleted activities; empty once the user has none.
+        The deleted activities and legs; empty once the user has none.
     """
-    batch_ids = list(
+    top_level_ids = list(
         db.scalars(
             select(activity_models.Activity.id)
-            .where(activity_models.Activity.user_id == user_id)
+            .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
             .order_by(activity_models.Activity.id)
             .limit(limit)
             .with_for_update()
         ).all()
     )
-    if not batch_ids:
+    if not top_level_ids:
         return []
-    db.execute(sa_delete(activity_models.Activity).where(activity_models.Activity.id.in_(batch_ids)))
-    core_sync.record_deletions(db, activity_models.ActivityDeletion, user_id, batch_ids)
-    return batch_ids
+    legs = _legs_of(top_level_ids, user_id, db)
+    deleted = db.execute(
+        sa_delete(activity_models.Activity)
+        .where(activity_models.Activity.id.in_(top_level_ids))
+        .returning(activity_models.Activity.id, activity_models.Activity.file_id)
+    ).all()
+    removed = [
+        *(activity_contracts.DeletedActivity(row.id, row.file_id) for row in deleted),
+        *legs,
+    ]
+    _record_deletions(removed, user_id, db)
+    return removed
 
 
 def touch_activity(activity_id: uuid.UUID, db: Session) -> None:
@@ -1797,6 +2726,31 @@ def get_activity_deletions(
         )
         for row in rows
     ]
+
+
+def list_deleted_file_ids(
+    since: datetime, after: core_sync.Position | None, limit: int, db: Session
+) -> list[tuple[core_sync.Position, uuid.UUID]]:
+    """Read the retained files the activities deleted since an instant referenced, tombstone by tombstone.
+
+    Args:
+        since: Return the tombstones of deletions at or after this instant.
+        after: Return tombstones strictly after this ``(deleted_at, id)``; None from the first.
+        limit: The most tombstones to return.
+        db: Database session.
+
+    Returns:
+        Each tombstone's ``(deleted_at, id)`` and file, in that order; a file two deleted activities shared comes
+        once for each.
+    """
+    model = activity_models.ActivityDeletion
+    stmt = select(model.deleted_at, model.id, model.file_id).where(
+        model.file_id.is_not(None), model.deleted_at >= since
+    )
+    if after is not None:
+        stmt = stmt.where(tuple_(model.deleted_at, model.id) > after)
+    rows = db.execute(stmt.order_by(model.deleted_at, model.id).limit(limit))
+    return [((row.deleted_at, row.id), row.file_id) for row in rows if row.file_id is not None]
 
 
 def prune_activity_deletions(before: datetime, db: Session) -> int:

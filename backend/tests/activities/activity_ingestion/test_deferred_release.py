@@ -13,6 +13,8 @@ from sqlalchemy import text
 
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
+import modules.activities.activity_ingestion.service as ingestion_service
+from tests._factories.ingestion import database_now
 from tests._factories.users import make_user
 
 _LEASE = timedelta(seconds=300)
@@ -25,8 +27,8 @@ def _user(factory) -> uuid.UUID:
     return user_id
 
 
-def _deferred_job(factory, user_id: uuid.UUID, *, due_in: timedelta) -> uuid.UUID:
-    """Store a refresh that a provider's rate limit deferred until ``due_in`` from now (negative: already due)."""
+def _claimed_refresh(factory, user_id: uuid.UUID) -> uuid.UUID:
+    """Store a refresh job and claim it, as a worker does before it runs it."""
     job_id = uuid.uuid4()
     with factory() as db:
         ingestion_crud.create_ingestion_job(
@@ -35,9 +37,68 @@ def _deferred_job(factory, user_id: uuid.UUID, *, due_in: timedelta) -> uuid.UUI
         db.commit()
     with factory() as db:
         assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
-        ingestion_crud.mark_deferred(job_id, datetime.now(UTC) + due_in, db)
         db.commit()
     return job_id
+
+
+def _deferred_job(factory, user_id: uuid.UUID, *, due_in: timedelta) -> uuid.UUID:
+    """Store a refresh that a provider's rate limit deferred until ``due_in`` from now (negative: already due)."""
+    job_id = _claimed_refresh(factory, user_id)
+    with factory() as db:
+        ingestion_crud.mark_deferred(job_id, due_in, db)
+        db.commit()
+    return job_id
+
+
+def _retry_after(factory, job_id: uuid.UUID) -> datetime | None:
+    with factory() as db:
+        return db.execute(
+            text("SELECT retry_after FROM activity_ingestion_jobs WHERE id = :i"), {"i": job_id}
+        ).scalar_one()
+
+
+class TestDeferral:
+    def test_a_deferral_waits_its_duration_from_the_database_clock(self, committed_sessions):
+        job_id = _claimed_refresh(committed_sessions, _user(committed_sessions))
+
+        with committed_sessions() as db:
+            ingestion_crud.mark_deferred(job_id, timedelta(minutes=10), db)
+            written_at = database_now(db)
+            db.commit()
+
+        assert _retry_after(committed_sessions, job_id) == written_at + timedelta(minutes=10)
+
+    def test_an_app_clock_ahead_of_the_database_does_not_lengthen_the_wait(self, committed_sessions, monkeypatch):
+        # The provider's limit clears five minutes from now by the app's clock, which runs an hour ahead of the
+        # database's: the refresh is due five minutes from now by the database clock, not sixty-five.
+        job_id = _claimed_refresh(committed_sessions, _user(committed_sessions))
+        skew = timedelta(hours=1)
+
+        class _AheadClock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.now(tz) + skew
+
+        monkeypatch.setattr(ingestion_service, "datetime", _AheadClock)
+        ingestion_service.defer_ingestion_job(job_id, _AheadClock.now(UTC) + timedelta(minutes=5))
+
+        with committed_sessions() as db:
+            remaining = _retry_after(committed_sessions, job_id) - database_now(db)
+        assert timedelta(minutes=4) < remaining <= timedelta(minutes=5)
+
+    def test_a_limit_that_already_cleared_is_due_at_once(self, committed_sessions):
+        job_id = _claimed_refresh(committed_sessions, _user(committed_sessions))
+
+        ingestion_service.defer_ingestion_job(job_id, datetime.now(UTC) - timedelta(minutes=3))
+
+        with committed_sessions() as db:
+            assert ingestion_crud.release_due_deferred_jobs(10, db) == [(job_id, _owner(committed_sessions, job_id))]
+            db.commit()
+
+
+def _owner(factory, job_id: uuid.UUID) -> uuid.UUID:
+    with factory() as db:
+        return db.execute(text("SELECT user_id FROM activity_ingestion_jobs WHERE id = :i"), {"i": job_id}).scalar_one()
 
 
 def _status(factory, job_id: uuid.UUID) -> str:

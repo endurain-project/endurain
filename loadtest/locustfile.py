@@ -309,8 +309,10 @@ class AthleteUser(ApiUser):
             activity_id = random.choice(self.streamed)
             self.get_json(f"/activities/{activity_id}/streams", "browse GET /activities/{id}/streams")
             if random.random() < 0.5:
+                # The activity page's read: the samples reduced to a chart's worth.
                 self.get_json(
-                    f"/activities/{activity_id}/streams/heart_rate", "browse GET /activities/{id}/streams/{type}"
+                    f"/activities/{activity_id}/streams?max_points=2000",
+                    "browse GET /activities/{id}/streams?max_points",
                 )
 
     @task(3)

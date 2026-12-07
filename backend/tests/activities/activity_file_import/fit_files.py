@@ -20,9 +20,26 @@ _FORMAT = {_ENUM: "<B", _SINT8: "<b", _UINT8: "<B", _UINT16: "<H", _SINT32: "<i"
 _MESSAGES: dict[str, tuple[int, dict[str, tuple[int, int, float, float]]]] = {
     "file_id": (0, {"type": (0, _ENUM, 1, 0), "manufacturer": (1, _UINT16, 1, 0), "time_created": (4, _UINT32, 1, 0)}),
     "workout": (26, {"wkt_name": (8, _STRING, 1, 0)}),
+    "workout_step": (27, {"message_index": (254, _UINT16, 1, 0)}),
+    "event": (21, {"timestamp": (253, _UINT32, 1, 0), "event": (0, _ENUM, 1, 0), "event_type": (1, _ENUM, 1, 0)}),
+    "exercise_title": (
+        264,
+        {
+            "exercise_category": (0, _UINT16, 1, 0),
+            "exercise_name": (1, _UINT16, 1, 0),
+            "wkt_step_name": (2, _STRING, 1, 0),
+        },
+    ),
+    "split_summary": (313, {"split_type": (0, _ENUM, 1, 0), "total_timer_time": (4, _UINT32, 1000, 0)}),
     "activity": (
         34,
-        {"timestamp": (253, _UINT32, 1, 0), "local_timestamp": (5, _UINT32, 1, 0)},
+        {
+            "timestamp": (253, _UINT32, 1, 0),
+            "local_timestamp": (5, _UINT32, 1, 0),
+            "total_timer_time": (0, _UINT32, 1000, 0),
+            "num_sessions": (1, _UINT16, 1, 0),
+            "type": (2, _ENUM, 1, 0),
+        },
     ),
     "record": (
         20,
@@ -146,6 +163,8 @@ _BASE_TYPES: dict[int, tuple[str, int, object]] = {
     0x85: ("i", 4, 0x7FFFFFFF),  # sint32
     0x86: ("I", 4, 0xFFFFFFFF),  # uint32
     0x88: ("f", 4, float("nan")),  # float32
+    0x89: ("d", 8, float("nan")),  # float64
+    0x8F: ("Q", 8, 0xFFFFFFFFFFFFFFFF),  # uint64
     0x0A: ("B", 1, 0),  # uint8z
     0x0D: ("B", 1, 0xFF),  # byte
     0x8B: ("H", 2, 0),  # uint16z

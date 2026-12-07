@@ -19,7 +19,7 @@ import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_ingestion.service as ingestion_service
 from tests._factories.garmin import activity_gpx
-from tests._factories.ingestion import StubProvider, activities_of, all_jobs, read_job, stage_job
+from tests._factories.ingestion import StubProvider, activities_of, all_jobs, database_now, read_job, stage_job
 from tests._factories.users import make_user
 from tests.activities.activity_ingestion.conftest import DrainedPool
 
@@ -139,15 +139,24 @@ class TestAProviderThatIsRateLimited:
         assert _state(me, response)["status"] == "queued"
         assert hints == [], "a deferral is not an outcome, so nobody is told"
 
-    def test_tells_the_client_when_the_deferred_job_runs_again(self, me, stub_provider, pool):
-        retry_at = datetime.now(UTC) + timedelta(hours=2)
+    def test_tells_the_client_when_the_deferred_job_runs_again(self, me, stub_provider, pool, committed_sessions):
+        # The wait the provider asks for is counted from the database clock, which decides when the job runs.
+        with committed_sessions() as db:
+            database_before = database_now(db)
+        app_before = datetime.now(UTC)
+        retry_at = app_before + timedelta(hours=2)
         stub_provider.link(me.user.id)
         stub_provider.failure = _rate_limited(retry_at)
 
         response = _refresh(me)
         pool.drain()
+        app_after = datetime.now(UTC)
+        with committed_sessions() as db:
+            database_after = database_now(db)
 
-        assert datetime.fromisoformat(_state(me, response)["retry_after"]) == retry_at
+        reported = datetime.fromisoformat(_state(me, response)["retry_after"])
+        assert database_before + timedelta(hours=2) - (app_after - app_before) <= reported
+        assert reported <= database_after + timedelta(hours=2)
 
     def test_waits_a_default_while_when_the_limit_has_no_known_end(self, me, stub_provider, pool, committed_sessions):
         stub_provider.link(me.user.id)

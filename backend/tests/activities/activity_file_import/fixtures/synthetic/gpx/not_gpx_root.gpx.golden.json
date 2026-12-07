@@ -1,0 +1,4 @@
+{
+  "error": "InvalidInputError",
+  "message": "Invalid GPX file - the root element is not gpx"
+}

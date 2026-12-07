@@ -1,7 +1,7 @@
 # Supported types within Endurain
 
 ## Supported activity types
-The table below details the activity types supported by Endurain. `activity_type` in a response, an activity edit and the `type` filter of the activity lists is the key, a string; the API refuses the number.
+The table below details the activity types supported by Endurain. `activity_type` in a response, an activity edit and the `type` filter of the activity lists is the key, a string; the API refuses the number. `multisport` marks an activity made of legs (a triathlon); the server sets it and a client cannot, see [Multisport activities](data-conventions.md#multisport-activities).
 
 | Name | Key |
 | ---- | --- |
@@ -52,6 +52,7 @@ The table below details the activity types supported by Endurain. `activity_type
 | Inline skating | `inline_skating` |
 | HIIT | `hiit` |
 | Jump rope | `jump_rope` |
+| Multisport | `multisport` |
 
 
 ## Supported gear types
@@ -178,12 +179,11 @@ Every enumerated value is a string. The API refuses the number the database stor
 | ----- | ------ |
 | `visibility` of an activity, the `visibility` of the bulk edit and `default_activity_visibility` of the profile | `public`, `followers`, `private` |
 | `media_type` of an activity photo | `photo` |
-| `type` of a notification | `new_activity`, `duplicate_activity`, `new_follower_request`, `new_follower_request_accepted`, `garmin_token_expired`, `strava_token_expired`, `strava_data_deleted`, `idp_linked`, `account_security_changed`, `new_device_sign_in`, `admin_new_sign_up_approval_request`, `admin_user_promoted` |
+| `type` of a notification | `new_activity`, `new_follower_request`, `new_follower_request_accepted`, `garmin_token_expired`, `strava_token_expired`, `strava_data_deleted`, `idp_linked`, `account_security_changed`, `new_device_sign_in`, `admin_new_sign_up_approval_request`, `admin_user_promoted` |
 | `bristol_type` of a bowel movement | `type_1` to `type_7` |
 | `stage_type` of a sleep stage | `deep`, `light`, `rem`, `awake` |
 | `period` of `GET /users/{user_id}/activities/stats` | `week`, `month` |
 | `period` of `GET /activities/summaries` | `week`, `month`, `year`, `lifetime` |
-| `stream_type` of an activity stream | `heart_rate`, `power`, `cadence`, `elevation`, `speed`, `pace`, `map`, `temperature` |
 
 `is_strava_linked` and `is_garminconnect_linked` of the signed-in user are booleans.
 

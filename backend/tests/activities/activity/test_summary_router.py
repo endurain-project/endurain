@@ -6,7 +6,7 @@ import jasil.runtime as jasil_runtime
 import pytest
 
 import core.config as core_config
-from tests._factories.activities import make_activity_at
+from tests._factories.activities import make_activity_at, make_multisport
 from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/activities/summaries"
@@ -63,6 +63,17 @@ class TestWeek:
         body = me.client.get(_URL, params={"date": "2026-07-15", "type": "ride"}).json()
 
         assert (body["activity_count"], body["total_distance"]) == (1, 5000.0)
+
+    def test_the_multisport_filter_summarises_the_multisport_activities_and_not_their_legs(self, me, owner, arrange):
+        parent, _ = arrange(lambda db: make_multisport(db, owner.id, start=_DAY, timezone="UTC"))
+        arrange(lambda db: make_activity_at(db, owner.id, _DAY + timedelta(hours=8), distance=777))
+
+        body = me.client.get(_URL, params={"date": "2026-07-15", "type": "multisport"}).json()
+
+        assert (body["activity_count"], body["total_distance"]) == (1, float(parent.distance))
+        assert [(item["activity_type"], item["activity_count"]) for item in body["type_breakdown"]] == [
+            ("multisport", 1)
+        ]
 
     def test_another_users_activities_are_not_summarised(self, me, other, arrange):
         arrange(lambda db: make_activity_at(db, other.id, _DAY))

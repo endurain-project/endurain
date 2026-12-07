@@ -68,9 +68,10 @@ with SessionLocal() as db:
 
 
 def gpx(index: int) -> str:
-    """A small, valid track whose start time is unique to ``tag`` and ``index``."""
+    """A small, valid track that overlaps no other ``tag`` and ``index``, so no two are merged as one effort."""
     offset = sum(ord(char) for char in tag) % 300
-    start = datetime(2026, 1, 1, 8, 0, tzinfo=UTC) + timedelta(days=offset + index)
+    # Each tag has ten two-hour slots of its own, for tracks of twenty minutes.
+    start = datetime(2025, 1, 1, 8, 0, tzinfo=UTC) + timedelta(hours=2 * (10 * offset + index))
     points = "".join(
         f'<trkpt lat="{38.70 + step * 0.0005:.6f}" lon="{-9.14 + step * 0.0005:.6f}"><ele>{20 + step}</ele>'
         f"<time>{(start + timedelta(seconds=30 * step)).strftime('%Y-%m-%dT%H:%M:%SZ')}</time></trkpt>"

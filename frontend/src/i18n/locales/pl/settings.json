@@ -407,7 +407,20 @@
     "retention": {
       "title": "Przechowywanie danych",
       "readNotifications": "Usuwaj przeczytane powiadomienia po (dniach)",
-      "readNotificationsHint": "0 oznacza, że przeczytane powiadomienia są przechowywane bez końca. Nieprzeczytane powiadomienia nigdy nie są usuwane."
+      "readNotificationsHint": "0 oznacza, że przeczytane powiadomienia są przechowywane bez końca. Nieprzeczytane powiadomienia nigdy nie są usuwane.",
+      "activityFiles": "Oryginalne pliki aktywności",
+      "activityFilesHint": "Oryginalne pliki umożliwiają ponowne obliczenie aktywności po zmianie sposobu obliczeń i są uwzględniane w eksporcie profilu. Bez nich nie jest możliwe ani jedno, ani drugie, a ponowne przesłanie tego samego pliku jest rozpoznawane jako ta sama aktywność i nie przywraca pliku. Plik, którego aktywność po aktualizacji nadal czeka na ponowne obliczenie, jest przechowywany do tego czasu.",
+      "activityFilesOptions": {
+        "forever": "Przechowuj bez końca",
+        "days": "Przechowuj przez określoną liczbę dni",
+        "none": "Nie przechowuj"
+      },
+      "activityFilesDays": "Usuwaj oryginalne pliki po (dniach)",
+      "activityFilesDaysHint": "Od 1 do 3650, licząc od zapisania pliku. Obowiązuje, gdy oryginalne pliki są przechowywane przez określoną liczbę dni.",
+      "activityFilesWarning": {
+        "days": "Plik zapisany dłużej niż ten czas zostanie usunięty podczas następnego codziennego uruchomienia, także pliki już zapisane. Usunięcia nie można cofnąć.",
+        "none": "Żaden oryginalny plik nie jest przechowywany. Pliki już zapisane zostaną usunięte podczas następnego codziennego uruchomienia, a usunięcia nie można cofnąć."
+      }
     },
     "signup": {
       "title": "Rejestracja",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Wyczyścić dzienniki serwera?",
         "description": "To trwale usuwa plik dziennika i jego rotowane kopie. Jeśli możesz go potrzebować, najpierw pobierz dziennik. Sama ta czynność jest zapisywana w nowym dzienniku.",
-        "confirm": "Wyczyść dzienniki",
-        "cancel": "Anuluj",
-        "close": "Zamknij"
+        "confirm": "Wyczyść dzienniki"
       },
       "loadError": "Nie udało się wczytać dzienników.",
       "empty": "Nie znaleziono wpisów dziennika"
@@ -1039,7 +1050,8 @@
       "modeRange": "Zakres dat",
       "days": "Liczba dni",
       "startDate": "Data początkowa",
-      "endDate": "Data końcowa"
+      "endDate": "Data końcowa",
+      "rangeTooLong": "Wybierz zakres do {count} dnia. | Wybierz zakres do {count} dni. | Wybierz zakres do {count} dni."
     },
     "strava": {
       "title": "Strava",

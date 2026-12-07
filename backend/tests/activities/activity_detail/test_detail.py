@@ -6,7 +6,15 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_detail.service as detail_service
-from tests._factories.activities import make_activity, make_activity_children, make_activity_media
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity,
+    make_activity_children,
+    make_activity_media,
+    make_multisport,
+    make_sets,
+    make_workout_steps,
+)
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
@@ -14,6 +22,7 @@ from tests._factories.users import make_user
 _Visibility = activity_constants.ActivityVisibility
 _URL = f"{core_config.ROOT_PATH}/activities"
 _PUBLIC_URL = f"{core_config.ROOT_PATH}/public/activities"
+_SET = {"start_time": DEFAULT_START.isoformat(), "duration": 30.0, "set_type": "active"}
 
 
 @pytest.fixture
@@ -42,6 +51,7 @@ class TestForASignedInViewer:
         detail = detail_service.get_activity_detail(activity.id, owner.id, db)
 
         assert detail.activity.id == activity.id
+        assert [source.kind for source in detail.activity.sources] == ["unknown"]
         assert len(detail.activity.media) == 1
         assert (detail.laps.total, detail.sets.total, detail.workout_steps.total) == (1, 1, 1)
         assert detail.owner is not None and detail.owner.id == owner.id
@@ -55,8 +65,39 @@ class TestForASignedInViewer:
 
         assert detail.activity.private_notes is None
         assert detail.activity.media == []
+        assert detail.activity.sources == []
         assert detail.owner.id == owner.id
         assert detail.laps.total == 1
+
+    def test_the_steps_and_sets_carry_their_labels_and_the_name_goes_only_where_the_steps_do(self, db, owner, viewer):
+        coded = {"exercise_category": 28, "exercise_name": 61, "name": "Heavy day with Bob"}
+        shown = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
+        make_workout_steps(db, shown, [{"message_index": 0, **coded}])
+        make_sets(db, shown, [{**_SET, "category": 28, "category_subtype": 61}])
+        hidden = make_activity(
+            db,
+            owner.id,
+            visibility=_Visibility.PUBLIC,
+            hide_workout_sets_steps=True,
+            start_time=DEFAULT_START.replace(day=12),
+            end_time=DEFAULT_START.replace(day=12, hour=9),
+        )
+        make_workout_steps(db, hidden, [{"message_index": 0, **coded}])
+
+        detail = detail_service.get_activity_detail(shown.id, viewer.id, db)
+        [step] = detail.workout_steps.items
+        [workout_set] = detail.sets.items
+
+        assert (step.name, step.exercise_category_key, step.exercise_name_key) == (
+            "Heavy day with Bob",
+            "squat",
+            "squat",
+        )
+        assert (workout_set.category_key, workout_set.category_subtype_key) == ("squat", "squat")
+        assert detail_service.get_activity_detail(hidden.id, viewer.id, db).workout_steps.items == []
+        assert detail_service.get_activity_detail(hidden.id, owner.id, db).workout_steps.items[0].name == (
+            "Heavy day with Bob"
+        )
 
     @pytest.mark.parametrize(("flag", "collection"), [("hide_laps", "laps"), ("hide_workout_sets_steps", "sets")])
     def test_a_collection_the_owner_hides_is_an_empty_page_for_a_viewer_and_whole_for_the_owner(
@@ -89,6 +130,56 @@ class TestForASignedInViewer:
         mine = make_activity(db, gone.id)
 
         assert detail_service.get_activity_detail(mine.id, gone.id, db).owner is None
+
+
+class TestLegs:
+    def test_a_multisport_activity_carries_its_legs_in_start_order(self, db, owner, viewer):
+        parent, legs = make_multisport(db, owner.id, visibility=_Visibility.PUBLIC)
+
+        for requester in (owner.id, viewer.id):
+            detail = detail_service.get_activity_detail(parent.id, requester, db)
+
+            assert [leg.id for leg in detail.legs.items] == [leg.id for leg in legs]
+            assert detail.legs.total == len(legs)
+
+    def test_a_viewer_gets_the_legs_masked_as_a_list_row_is(self, db, owner, viewer):
+        parent, _ = make_multisport(db, owner.id, visibility=_Visibility.PUBLIC, hide_hr=True, average_hr=150)
+
+        seen = detail_service.get_activity_detail(parent.id, viewer.id, db)
+        own = detail_service.get_activity_detail(parent.id, owner.id, db)
+
+        assert {leg.average_hr for leg in seen.legs.items} == {None}
+        assert {leg.average_hr for leg in own.legs.items} == {150}
+
+    def test_an_activity_that_is_not_a_multisport_parent_has_an_empty_page(self, db, owner, activity):
+        detail = detail_service.get_activity_detail(activity.id, owner.id, db)
+
+        assert (detail.legs.items, detail.legs.total) == ([], 0)
+
+    def test_the_public_detail_carries_the_legs_masked(self, db, owner):
+        edit_server_settings(db, public_shareable_links=True)
+        parent, legs = make_multisport(db, owner.id, visibility=_Visibility.PUBLIC, hide_hr=True, average_hr=150)
+
+        detail = detail_service.get_public_activity_detail(parent.id, db)
+
+        assert [leg.id for leg in detail.legs.items] == [leg.id for leg in legs]
+        assert {leg.average_hr for leg in detail.legs.items} == {None}
+
+    def test_the_public_detail_of_an_activity_without_legs_has_an_empty_page(self, db, activity):
+        edit_server_settings(db, public_shareable_links=True)
+
+        assert detail_service.get_public_activity_detail(activity.id, db).legs.total == 0
+
+    def test_the_detail_routes_carry_the_legs(self, arrange, sign_in, client, owner):
+        parent, legs = arrange(lambda db: make_multisport(db, owner.id, visibility=_Visibility.PUBLIC))
+        arrange(lambda db: edit_server_settings(db, public_shareable_links=True))
+
+        signed = sign_in(owner).client.get(f"{_URL}/{parent.id}/detail").json()
+        public = client.get(f"{_PUBLIC_URL}/{parent.id}/detail").json()
+
+        expected = [str(leg.id) for leg in legs]
+        assert [item["id"] for item in signed["legs"]["items"]] == expected
+        assert [item["id"] for item in public["legs"]["items"]] == expected
 
 
 class TestForAnAnonymousViewer:

@@ -101,7 +101,6 @@ _BULK_ACTIVITY_READS = {
     "get_activities_laps": "activity_laps",
     "get_activities_media": "activity_media",
     "get_activities_sets": "activity_sets",
-    "get_activities_streams": "activity_streams",
     "get_activities_workout_steps": "activity_workout_steps",
 }
 
@@ -397,6 +396,18 @@ def _excepted(importer: str, imported: str) -> bool:
 #: surface write **stages** and its caller commits; what is listed here is
 #: deliberately a self-contained unit of work, with the reason it has to be.
 _SURFACE_UNITS_OF_WORK: dict[str, str] = {
+    "activity_file_storage.integration_service.stage_file": (
+        "Commits the file's row in its own short transaction before the blob is written, so no session is open "
+        "across the storage call and the blob never exists without a row naming it."
+    ),
+    "activity_file_storage.integration_service.release_unattached": (
+        "Commits the row's move to deleting before the blob is removed, and the row's removal after, so no session "
+        "is open across the storage call; it opens its own sessions because the caller's work is already committed."
+    ),
+    "activity_file_storage.integration_service.erase_user_files": (
+        "Removes each batch of blobs with no session open and commits the batch's rows after, so account erasure "
+        "never holds a connection across a storage call."
+    ),
     "credentials.integration_service.reject_breached_password": (
         "Ends the caller's open read transaction before the network call to the breach range service, so no "
         "connection is held across it; the rollback would discard a staged write, so callers invoke it before "
@@ -435,8 +446,23 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
     ),
     "activity.integration_service.store_parsed_activity": (
         "Stages the activity, its components and activity.created, and the caller commits. It rolls back "
-        "only on failure: a lost race on the dedup key leaves the session unusable until it is rolled "
+        "only on failure: a lost race on the source leaves the session unusable until it is rolled "
         "back, and it has to look up the winner before returning it."
+    ),
+    "activity.integration_service.ingest_parsed_activity": (
+        "Stages the activity or the source of an effort the owner has, and the caller commits. It rolls back "
+        "only on failure: a lost race on the source leaves the session unusable until it is rolled "
+        "back, and it has to look up the winner before returning it."
+    ),
+    "activity.integration_service.ingest_parsed_group": (
+        "Stages a multisport activity, its legs, their components and the events, and the caller commits once. It "
+        "rolls back only on failure: a lost race on the parent's source leaves the session unusable until it is "
+        "rolled back, and it has to look up the winner before returning it."
+    ),
+    "activity_file_storage.integration_service.delete_deleting_file": (
+        "Removes the row after the blob it names, in its own session, so no session is open across the storage "
+        "call; it opens its own because the caller's recompute, which marked the row deleting, is already "
+        "committed."
     ),
     "activity_ingestion.integration_service.ingest_activity_file": (
         "The background ingestion entry for provider syncs: it commits each activity and rolls back "

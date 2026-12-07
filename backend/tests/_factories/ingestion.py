@@ -4,6 +4,7 @@ The files are real: a GPX (``tests/_factories/garmin.py``), a TCX and a FIT buil
 parse in milliseconds and valid enough to take the production parsers' whole path.
 """
 
+import hashlib
 import io
 import os
 import struct
@@ -17,12 +18,17 @@ from pathlib import Path
 
 import jasil.jobs.models as jobs_models
 import jasil.providers as platform_providers
+import pytest
 from jasil.events import Event
-from sqlalchemy import select, text, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_storage.crud as file_storage_crud
+import modules.activities.activity_file_storage.integration_service as file_storage_integration
+import modules.activities.activity_file_storage.models as file_storage_models
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
@@ -38,7 +44,7 @@ from tests._factories.garmin import DEFAULT_ACTIVITY_START
 #: Seconds between the Unix epoch and the FIT epoch (1989-12-31 UTC).
 _FIT_EPOCH_OFFSET = 631065600
 
-_ENUM, _UINT8, _UINT16, _SINT32, _UINT32, _STRING = 0x00, 0x02, 0x84, 0x85, 0x86, 0x07
+_ENUM, _UINT8, _UINT16, _SINT32, _UINT32 = 0x00, 0x02, 0x84, 0x85, 0x86
 
 
 def _crc16(data: bytes) -> int:
@@ -113,7 +119,7 @@ def fit_file(
     with_session: bool = True,
     with_gps: bool = True,
     activities: int = 1,
-    exercise_titles: tuple[tuple[str, int, int], ...] = (),
+    multisport: bool = False,
     workout_steps: tuple[int | None, ...] = (),
 ) -> bytes:
     """Build a small, valid FIT activity file: a running session with a record every 30 seconds.
@@ -125,7 +131,7 @@ def fit_file(
         with_session: Whether the file holds the session summaries; a file without them holds no activity.
         with_gps: Whether the records carry a position.
         activities: How many sessions the file holds, an hour apart.
-        exercise_titles: ``(step name, exercise category, exercise name)`` of each exercise title the file holds.
+        multisport: Whether the file's activity message names it one multisport activity, whose sessions are legs.
         workout_steps: The FIT ``duration_type`` of each planned workout step the file holds, ``None`` for a step
             that does not name one.
 
@@ -137,8 +143,6 @@ def fit_file(
         0,
         [(0, _ENUM, 4), (1, _UINT16, manufacturer), (2, _UINT16, 3000), (4, _UINT32, _fit_time(start))],
     )
-    for step_name, category, name in exercise_titles:
-        body += _message(3, 264, [(0, _UINT16, category), (1, _UINT16, name), (2, _STRING, step_name.encode())])
     for index, duration_type in enumerate(workout_steps):
         step_fields: list[tuple[int, int, int | bytes]] = [(254, _UINT16, index)]
         if duration_type is not None:
@@ -171,6 +175,8 @@ def fit_file(
                     (5, _ENUM, 1),
                 ],
             )
+    if multisport:
+        body += _message(4, 34, [(253, _UINT32, _fit_time(last)), (1, _UINT16, activities), (2, _ENUM, 1)])
     header = struct.pack("<BBHI4s", 14, 0x20, 2100, len(body), b".FIT")
     header += struct.pack("<H", _crc16(header))
     payload = header + body
@@ -249,6 +255,22 @@ def activity_tcx(*, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morni
         f"<Calories>60</Calories><Track>{points}</Track></Lap></Activity></Activities></TrainingCenterDatabase>"
     )
     return tcx.encode()
+
+
+def database_now(db: Session) -> datetime:
+    """Return the database clock's current time.
+
+    The ingestion queries decide what is due, expired or claimable by the database clock, so a test that arranges a
+    time those queries compare against takes it from the same clock, not from the test process's, which differs from
+    the database's by the skew of the host and the database's machine.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The time ``now()`` returns on the database, timezone-aware.
+    """
+    return db.scalar(select(func.now()))
 
 
 def stage_job(
@@ -618,3 +640,102 @@ class ConnectionProbe:
             return attribute(*args, **kwargs)
 
         return call
+
+
+def retain_file(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    data: bytes,
+    storage: platform_providers.StorageProvider,
+    *,
+    extension: str = ".fit",
+) -> uuid.UUID:
+    """Retain a file for a committed activity the way ingestion does: stage the row and blob, attach, commit.
+
+    Args:
+        user_id: The owner.
+        activity_id: The activity that references the file.
+        data: The file's bytes.
+        storage: The blob-storage provider.
+        extension: The file's extension.
+
+    Returns:
+        The file row's id.
+    """
+    staged = file_storage_integration.stage_file(user_id, hashlib.sha256(data).hexdigest(), extension, data, storage)
+    with core_database.SessionLocal() as db:
+        assert activity_integration.set_file_id(activity_id, staged.ref.file_id, db)
+        file_storage_integration.mark_attached(staged.ref.file_id, db)
+        db.commit()
+    return staged.ref.file_id
+
+
+def release_staged_row_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the next attach find its staged file row being deleted, then let every later attach run as it is.
+
+    It is what happens when the activity that shared the row is deleted, or retention expires the row, between the
+    stage and the attach.
+
+    Args:
+        monkeypatch: The test's monkeypatch fixture.
+    """
+    original = file_storage_crud.mark_attached
+    released = False
+
+    def mark_attached(file_id: uuid.UUID, db: Session) -> bool:
+        nonlocal released
+        if not released:
+            released = True
+            db.execute(text("UPDATE activity_files SET state = 'deleting' WHERE id = :id"), {"id": file_id})
+        return original(file_id, db)
+
+    monkeypatch.setattr(file_storage_crud, "mark_attached", mark_attached)
+
+
+def store_legacy_file(
+    activity_id: uuid.UUID, data: bytes, storage: platform_providers.StorageProvider, *, extension: str = ".fit"
+) -> None:
+    """Store a file the way it was stored before file rows existed: under ``processed/{activity_id}``.
+
+    Args:
+        activity_id: The activity the file belongs to.
+        data: The file's bytes.
+        storage: The blob-storage provider.
+        extension: The file's extension.
+    """
+    storage.save("activity_files", f"processed/{activity_id}{extension}", data)
+
+
+def retained_file(activity_id: uuid.UUID, storage: platform_providers.StorageProvider) -> tuple[str, bytes] | None:
+    """Read an activity's retained file as the application does: through its row, else under its own id.
+
+    Args:
+        activity_id: The activity.
+        storage: The blob-storage provider.
+
+    Returns:
+        The file's ``(extension, data)``, or ``None`` when the activity has none.
+    """
+    with core_database.SessionLocal() as db:
+        file_id = activity_integration.get_file_ids([activity_id], db).get(activity_id)
+        ref = file_storage_integration.resolve_refs([file_id], db).get(file_id) if file_id else None
+    return file_storage_integration.read_file(activity_id, ref, storage)
+
+
+def file_rows(sessions: sessionmaker[Session]) -> list[file_storage_models.ActivityFile]:
+    """List the retained file rows, oldest first, read through a new session.
+
+    Args:
+        sessions: The application's session factory.
+
+    Returns:
+        The rows, detached.
+    """
+    with sessions() as db:
+        return list(
+            db.scalars(
+                select(file_storage_models.ActivityFile).order_by(
+                    file_storage_models.ActivityFile.created_at, file_storage_models.ActivityFile.id
+                )
+            ).all()
+        )

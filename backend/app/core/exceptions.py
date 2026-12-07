@@ -607,6 +607,14 @@ class ServiceUnavailableError(DomainError):
     default_detail = "Service Unavailable"
 
 
+class StagedFileReleasedError(ServiceUnavailableError):
+    """A file row staged for an activity was released before the activity referenced it.
+
+    The row was shared with an activity deleted meanwhile, or retention expired it, between the stage and the attach.
+    Staging the file again makes a new row, so the caller runs again rather than failing the file.
+    """
+
+
 class UpstreamError(DomainError):
     """An external system the server called (mail relay, provider) failed."""
 
@@ -778,9 +786,9 @@ async def idempotent_replay_handler(request: Request, exc: IdempotentReplayError
     return response
 
 
-#: PostgreSQL SQLSTATEs of a database too busy to take the request now: a lock wait (``lock_timeout``) and a cancelled
-#: statement (``statement_timeout``).
-_BUSY_DB_SQLSTATES = frozenset({"55P03", "57014"})
+#: PostgreSQL SQLSTATEs of a statement that gave up waiting, which a retry may get past: lock_not_available
+#: (``lock_timeout``) and query_canceled (``statement_timeout``).
+DATABASE_TIMEOUT_SQLSTATES = frozenset({"55P03", "57014"})
 #: Seconds a client is told to wait before retrying a request a dependency (the database, the blob storage) could not
 #: serve.
 _UNAVAILABLE_RETRY_AFTER_SECONDS = 5
@@ -795,7 +803,7 @@ def _is_database_busy(exc: SQLAlchemyError) -> bool:
     Returns:
         True for a statement that timed out waiting for a lock or ran past ``statement_timeout``.
     """
-    return isinstance(exc, OperationalError) and getattr(exc.orig, "sqlstate", None) in _BUSY_DB_SQLSTATES
+    return isinstance(exc, OperationalError) and getattr(exc.orig, "sqlstate", None) in DATABASE_TIMEOUT_SQLSTATES
 
 
 async def database_error_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:

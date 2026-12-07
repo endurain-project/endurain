@@ -1,8 +1,9 @@
 """CRUD operations for migration tracking."""
 
+import uuid
 from typing import overload
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
@@ -103,3 +104,28 @@ def set_migration_as_executed(
     db.flush()
     db.refresh(db_migration)
     return _transform_migrations(db_migration)
+
+
+def list_lost_strava_copies(db: Session) -> list[uuid.UUID]:
+    """Return the activities revision ``9e3b7a2c5d18`` recorded to be made private, in id order.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The activity ids.
+    """
+    stmt = select(migrations_models.LostStravaCopy.activity_id).order_by(migrations_models.LostStravaCopy.activity_id)
+    return list(db.scalars(stmt))
+
+
+def delete_lost_strava_copies(activity_ids: list[uuid.UUID], db: Session) -> None:
+    """Stage the removal of the given recorded activities.
+
+    Args:
+        activity_ids: The activity ids.
+        db: Database session.
+    """
+    db.execute(
+        delete(migrations_models.LostStravaCopy).where(migrations_models.LostStravaCopy.activity_id.in_(activity_ids))
+    )

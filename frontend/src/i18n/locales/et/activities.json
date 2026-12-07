@@ -124,7 +124,62 @@
     "reps": "Kordused",
     "exercise": "Harjutus",
     "stroke": "Tõmme",
-    "weight": "Raskus"
+    "weight": "Raskus",
+    "exerciseNeutral": "Harjutus",
+    "exerciseCategories": {
+      "banded_exercises": "Kummiribaga harjutused",
+      "battle_rope": "Võitlusköis",
+      "bench_press": "Rinnalt surumine",
+      "bike": "Jalgratas",
+      "bike_outdoor": "Välijalgratas",
+      "calf_raise": "Säärelihaste tõste",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardioandurid",
+      "carry": "Kandmine",
+      "chop": "Raiumine",
+      "core": "Keskkeha",
+      "crunch": "Kõhulihaste kõverdused",
+      "curl": "Kõverdus",
+      "deadlift": "Jõutõmme",
+      "elliptical": "Elliptiline trenažöör",
+      "floor_climb": "Korruste ronimine",
+      "flye": "Lahutused",
+      "hip_raise": "Puusatõste",
+      "hip_stability": "Puusa stabiilsus",
+      "hip_swing": "Puusa võnkumine",
+      "hyperextension": "Hüperekstensioon",
+      "indoor_bike": "Siserattasõit",
+      "indoor_row": "Sisesõudmine",
+      "ladder": "Redel",
+      "lateral_raise": "Küljetõste",
+      "leg_curl": "Jala kõverdus",
+      "leg_raise": "Jalatõste",
+      "lunge": "Väljaasted",
+      "move": "Liikumine",
+      "olympic_lift": "Olümpiatõste",
+      "plank": "Plank",
+      "plyo": "Plüomeetria",
+      "pose": "Poos",
+      "pull_up": "Lõuatõmme",
+      "push_up": "Kätekõverdus",
+      "row": "Sõudmine",
+      "run": "Jooks",
+      "run_indoor": "Sisejooks",
+      "sandbag": "Liivakott",
+      "shoulder_press": "Õlapress",
+      "shoulder_stability": "Õla stabiilsus",
+      "shrug": "Õlgade kehitus",
+      "sit_up": "Istessetõus",
+      "sled": "Kelk",
+      "sledge_hammer": "Suur vasar",
+      "squat": "Kükk",
+      "stair_stepper": "Trepitrenažöör",
+      "suspension": "Rippharjutused",
+      "tire": "Rehv",
+      "total_body": "Kogu keha",
+      "triceps_extension": "Triitsepsi sirutus",
+      "warm_up": "Soojendus"
+    }
   },
   "gear": {
     "title": "Varustus",
@@ -157,7 +212,8 @@
     "cancel": "Tühista",
     "close": "Sulge",
     "deleteSuccess": "Tegevus kustutatud",
-    "deleteError": "Tegevust ei õnnestunud kustutada"
+    "deleteError": "Tegevust ei õnnestunud kustutada",
+    "deleteMultisportBody": "Kas kustutada \"{name}\" ja kõik selle etapid? Seda toimingut ei saa tagasi võtta."
   },
   "media": {
     "alt": "Tegevuse foto",
@@ -211,11 +267,22 @@
     "hideGear": "Peida varustus",
     "success": "Tegevus uuendatud",
     "error": "Tegevust ei õnnestunud uuendada",
-    "staleError": "Seda tegevust muudeti mujal, kui sa seda redigeerisid. Sinu muudatusi ei salvestatud. Ava see uuesti, et näha praegust versiooni."
+    "staleError": "Seda tegevust muudeti mujal, kui sa seda redigeerisid. Sinu muudatusi ei salvestatud. Ava see uuesti, et näha praegust versiooni.",
+    "legPrivacyNote": "Privaatsus määratakse mitmealatreeningul ja see kehtib igale etapile.",
+    "multisportPrivacyNote": "Privaatsus kehtib selle tegevuse igale etapile."
   },
   "alerts": {
     "hidden": "See tegevus on peidetud. Ainult sina näed seda.",
     "privacy": "Mõned üksikasjad on teiste eest peidetud."
+  },
+  "multisport": {
+    "switcher": "Lülitu etappide vahel",
+    "overview": "Ülevaade",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Osa tegevusest {name}",
+    "legs": "Etapid",
+    "leg": "Etapp",
+    "error": "Etappe ei õnnestunud laadida"
   },
   "error": {
     "title": "Seda tegevust ei õnnestunud laadida",
@@ -274,6 +341,7 @@
     "snowShoeing": "Lumeräätsadega kõndimine",
     "inlineSkating": "Rulluisutamine",
     "hiit": "HIIT",
-    "jumpRope": "Nööri hüpamine"
+    "jumpRope": "Nööri hüpamine",
+    "multisport": "Mitmeala"
   }
 }

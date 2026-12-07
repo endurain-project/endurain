@@ -8,8 +8,11 @@ import pytest
 from jasil.jobs.registry import JobHandlerRegistry
 
 import core.job_queues as core_job_queues
+import core.process_isolation as core_process_isolation
+import migrations.activity_reprocess as migrations_activity_reprocess
 import module_registry as runtime_module_registry
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_ingestion.events as ingestion_events
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.contributor_registry as activities_contributor_registry
@@ -40,12 +43,14 @@ _BACKGROUND_SUBSCRIBERS = {
     "users.deletion_requested",
 }
 
-#: Work derived from a stored activity that calls an outside provider at its pace, which nobody waits on.
+#: Work derived from stored activities, which nobody waits on.
 _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.generate",
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
     "activity_geocoding.reverse_geocode",
+    "migrations.activity_reprocess",
+    "migrations.activity_merge",
 }
 
 
@@ -63,21 +68,17 @@ class TestRuntimeModuleRegistry:
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
             "sets",
-            "streams",
+            "samples",
             "workout_steps",
-        }
-        assert {item.key for item in activities_contributor_registry.file_ingestion_contributors()} == {
-            "exercise_titles"
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
             "streams",
+            "samples",
             "workout_steps",
             "media",
-        }
-        assert {item.key for item in activities_contributor_registry.profile_global_contributors()} == {
-            "exercise_titles"
+            "sources",
         }
 
     def test_installs_the_thumbnail_url_resolver(self):
@@ -94,6 +95,22 @@ class TestRuntimeModuleRegistry:
 
         assert activities_contributor_registry.resolve_thumbnail_url("42.webp", 42) is not None
         assert activities_contributor_registry.resolve_thumbnail_url(None, 42) is None
+
+    def test_installs_the_exercise_catalogue(self):
+        """Without it every workout step and set silently loses its exercise keys.
+
+        The step and set packages ask the registry rather than importing the file parser that names the codes,
+        so a missing registration is a null key on every exercise in the API.
+        """
+        activities_contributor_registry.clear()
+        assert activities_contributor_registry.resolve_exercise_category_key(28) is None
+
+        runtime_module_registry.configure_activity_contributors()
+
+        assert activities_contributor_registry.resolve_exercise_category_key(28) == "squat"
+        assert activities_contributor_registry.resolve_exercise_key(28, 61) == "squat"
+        assert activities_contributor_registry.resolve_exercise_category_key(None) is None
+        assert activities_contributor_registry.resolve_exercise_key(28, None) is None
 
     def test_installs_the_media_resolver(self, db):
         """Without it every activity list silently loses its photos.
@@ -184,15 +201,17 @@ class TestConfigureApplication:
         assert {item.key for item in activities_contributor_registry.activity_ingestion_contributors()} == {
             "laps",
             "sets",
-            "streams",
+            "samples",
             "workout_steps",
         }
         assert {item.key for item in activities_contributor_registry.profile_activity_contributors()} == {
             "laps",
             "sets",
             "streams",
+            "samples",
             "workout_steps",
             "media",
+            "sources",
         }
         assert activities_contributor_registry.resolve_thumbnail_url("42.webp", 42) is not None
         media = activities_contributor_registry.resolve_media([activity.id], db)
@@ -227,6 +246,19 @@ class TestConfigureApplication:
         context = jasil_audit.get_context()
         assert context.actor_type is jasil_audit.ActorType.SYSTEM
         assert context.source is jasil_audit.Source.WORKER
+
+    def test_preloads_only_the_pure_file_parsers_into_the_isolated_parse_fork_server(self, db, monkeypatch):
+        preloaded: list[tuple[str, ...]] = []
+        monkeypatch.setattr(core_process_isolation, "preload", lambda modules: preloaded.append(tuple(modules)))
+        jasil_testing.reset_all()
+        activities_contributor_registry.clear()
+        gears_contributor_registry.clear()
+        users_contributor_registry.clear()
+        activity_ingestion_provider_registry.clear()
+
+        runtime_module_registry.configure_application()
+
+        assert preloaded == [(activity_file_import_integration.__name__,)]
 
 
 class TestConfigureUserContributors:
@@ -342,7 +374,29 @@ class TestShutdownModulePools:
     def test_the_modules_that_run_pools_declare_their_release(self):
         declared = {module.name for module in runtime_module_registry.MODULES if module.shutdown is not None}
 
-        assert {"activity", "activity_ingestion", "garmin", "strava", "users", "users_profile"} <= declared
+        assert {
+            "activity",
+            "activity_ingestion",
+            "garmin",
+            "strava",
+            "users",
+            "users_profile",
+            "migrations",
+            "migrations_activity_merge",
+        } <= declared
+
+
+class TestActivityReprocessWiring:
+    def test_the_request_is_a_startup_task_that_takes_no_lock_of_its_own(self):
+        tasks = {task.name: task for task in runtime_module_registry.startup_tasks()}
+
+        task = tasks["request_activity_reprocess"]
+        assert (task.func, task.lock_name) == (migrations_activity_reprocess.request_reprocess, None)
+
+    def test_the_pool_is_released_at_shutdown(self):
+        module = next(module for module in runtime_module_registry.MODULES if module.name == "migrations")
+
+        assert module.shutdown is migrations_activity_reprocess.shutdown_pool
 
 
 class TestJobQueues:

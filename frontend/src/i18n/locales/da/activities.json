@@ -124,7 +124,62 @@
     "reps": "Gentagelser",
     "exercise": "Øvelse",
     "stroke": "Tag",
-    "weight": "Vægt"
+    "weight": "Vægt",
+    "exerciseNeutral": "Øvelse",
+    "exerciseCategories": {
+      "banded_exercises": "Elastikøvelser",
+      "battle_rope": "Battle rope",
+      "bench_press": "Bænkpres",
+      "bike": "Cykel",
+      "bike_outdoor": "Udendørs cykling",
+      "calf_raise": "Tåhævninger",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardiosensorer",
+      "carry": "Bæring",
+      "chop": "Hug",
+      "core": "Core",
+      "crunch": "Mavebøjninger",
+      "curl": "Curl",
+      "deadlift": "Dødløft",
+      "elliptical": "Ellipsemaskine",
+      "floor_climb": "Etagestigning",
+      "flye": "Flyes",
+      "hip_raise": "Hofteløft",
+      "hip_stability": "Hoftestabilitet",
+      "hip_swing": "Hoftesving",
+      "hyperextension": "Hyperekstension",
+      "indoor_bike": "Indendørs cykling",
+      "indoor_row": "Indendørs roning",
+      "ladder": "Stige",
+      "lateral_raise": "Sidehævninger",
+      "leg_curl": "Lårcurl",
+      "leg_raise": "Benløft",
+      "lunge": "Udfald",
+      "move": "Bevægelse",
+      "olympic_lift": "Olympisk løft",
+      "plank": "Planke",
+      "plyo": "Plyometri",
+      "pose": "Stilling",
+      "pull_up": "Pull-ups",
+      "push_up": "Armstrækninger",
+      "row": "Roning",
+      "run": "Løb",
+      "run_indoor": "Indendørs løb",
+      "sandbag": "Sandsæk",
+      "shoulder_press": "Skulderpres",
+      "shoulder_stability": "Skulderstabilitet",
+      "shrug": "Skuldertræk",
+      "sit_up": "Sit-ups",
+      "sled": "Slæde",
+      "sledge_hammer": "Forhammer",
+      "squat": "Squat",
+      "stair_stepper": "Trappemaskine",
+      "suspension": "Ophængstræning",
+      "tire": "Dæk",
+      "total_body": "Hele kroppen",
+      "triceps_extension": "Tricepsstrækning",
+      "warm_up": "Opvarmning"
+    }
   },
   "gear": {
     "title": "Udstyr",
@@ -157,7 +212,8 @@
     "cancel": "Annullér",
     "close": "Luk",
     "deleteSuccess": "Aktivitet slettet",
-    "deleteError": "Kunne ikke slette aktiviteten"
+    "deleteError": "Kunne ikke slette aktiviteten",
+    "deleteMultisportBody": "Slet \"{name}\" og alle dens etaper? Denne handling kan ikke fortrydes."
   },
   "media": {
     "alt": "Aktivitetsbillede",
@@ -211,11 +267,22 @@
     "hideGear": "Skjul udstyr",
     "success": "Aktivitet opdateret",
     "error": "Kunne ikke opdatere aktiviteten",
-    "staleError": "Denne aktivitet blev ændret et andet sted, mens du redigerede. Dine ændringer blev ikke gemt. Åbn den igen for at se den aktuelle version."
+    "staleError": "Denne aktivitet blev ændret et andet sted, mens du redigerede. Dine ændringer blev ikke gemt. Åbn den igen for at se den aktuelle version.",
+    "legPrivacyNote": "Privatlivet indstilles på multisportaktiviteten og gælder for hver etape.",
+    "multisportPrivacyNote": "Privatlivet gælder for hver etape af denne aktivitet."
   },
   "alerts": {
     "hidden": "Denne aktivitet er skjult. Kun du kan se den.",
     "privacy": "Nogle detaljer er skjult for andre."
+  },
+  "multisport": {
+    "switcher": "Skift mellem etaper",
+    "overview": "Oversigt",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Del af {name}",
+    "legs": "Etaper",
+    "leg": "Etape",
+    "error": "Kunne ikke indlæse etaperne"
   },
   "error": {
     "title": "Kunne ikke indlæse denne aktivitet",
@@ -274,6 +341,7 @@
     "snowShoeing": "Snesko-vandring",
     "inlineSkating": "Rulleskøjteløb",
     "hiit": "HIIT",
-    "jumpRope": "Sjipning"
+    "jumpRope": "Sjipning",
+    "multisport": "Multisport"
   }
 }

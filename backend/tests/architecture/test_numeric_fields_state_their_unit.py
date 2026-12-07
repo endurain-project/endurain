@@ -27,8 +27,6 @@ _NOT_MEASURED = {"id", "version", "user_id", "page", "num_records", "total", "ne
 #: ``"<module>.<Model>.<field>"`` of a numeric field with no description, by design. Permanent; the value is
 #: the reason. Identifiers, counts, indexes and codes of the provider's catalogue have no unit.
 _UNDESCRIBED = {
-    "modules.activities.activity_exercise_titles.schema.ActivityExerciseTitlesBase.exercise_category": "catalogue code",
-    "modules.activities.activity_exercise_titles.schema.ActivityExerciseTitlesBase.exercise_name": "catalogue code",
     "modules.activities.activity_streams.schema.ActivityStreamsBase.stream_type": "the stored code of the stream enum",
     "modules.activities.activity_ingestion.schema.ActivityIngestionJobRead.files_done": "count of files",
     "modules.activities.activity_ingestion.schema.ActivityIngestionJobRead.files_failed": "count of files",

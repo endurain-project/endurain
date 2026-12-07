@@ -17,15 +17,24 @@ function toIsoDate(date: Date): string {
 }
 
 /**
- * Builds an inclusive date window spanning the last `days` days up to today
+ * Builds an inclusive date window of the last `days` days, today included
  * (the "retrieve last N days" option).
  *
- * @param days - Number of days back from today the window should start.
+ * @param days - Number of days in the window; `1` is today alone.
  * @returns The `{ startDate, endDate }` window as `YYYY-MM-DD` strings.
  */
 export function daysAgoRange(days: number): DateRange {
-  const end = new Date()
   const start = new Date()
-  start.setDate(end.getDate() - days)
+  start.setDate(start.getDate() - (days - 1))
   return { startDate: toIsoDate(start), endDate: todayIsoDate() }
+}
+
+/**
+ * Counts the days in an inclusive date window, both ends included.
+ *
+ * @param range - The `{ startDate, endDate }` window as `YYYY-MM-DD` strings.
+ * @returns The number of calendar days in the window.
+ */
+export function rangeDayCount(range: DateRange): number {
+  return (Date.parse(range.endDate) - Date.parse(range.startDate)) / 86_400_000 + 1
 }

@@ -407,7 +407,20 @@
     "retention": {
       "title": "Zadržavanje podataka",
       "readNotifications": "Izbriši pročitane obavijesti nakon (dana)",
-      "readNotificationsHint": "0 zauvijek zadržava pročitane obavijesti. Nepročitane obavijesti nikada se ne brišu."
+      "readNotificationsHint": "0 zauvijek zadržava pročitane obavijesti. Nepročitane obavijesti nikada se ne brišu.",
+      "activityFiles": "Izvorne datoteke aktivnosti",
+      "activityFilesHint": "Izvorne datoteke omogućuju ponovni izračun aktivnosti nakon promjene izračuna i uključene su u izvoze profila. Bez njih nije moguće ni jedno ni drugo, a ponovno slanje iste datoteke prepoznaje se kao ista aktivnost i ne vraća datoteku. Datoteka čija aktivnost nakon nadogradnje još čeka ponovni izračun čuva se do tada.",
+      "activityFilesOptions": {
+        "forever": "Čuvaj zauvijek",
+        "days": "Čuvaj određeni broj dana",
+        "none": "Ne čuvaj"
+      },
+      "activityFilesDays": "Izbriši izvorne datoteke nakon (dana)",
+      "activityFilesDaysHint": "Od 1 do 3650, računajući od trenutka spremanja datoteke. Vrijedi kada se izvorne datoteke čuvaju određeni broj dana.",
+      "activityFilesWarning": {
+        "days": "Datoteka spremljena dulje od toga briše se pri sljedećem dnevnom izvođenju, uključujući već spremljene datoteke. Brisanje se ne može poništiti.",
+        "none": "Nijedna izvorna datoteka se ne čuva. Već spremljene datoteke brišu se pri sljedećem dnevnom izvođenju, a brisanje se ne može poništiti."
+      }
     },
     "signup": {
       "title": "Registracija",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Očistiti zapisnike poslužitelja?",
         "description": "Ovo trajno briše datoteku zapisnika i njezine rotirane sigurnosne kopije. Prvo preuzmite zapisnik ako bi vam mogao zatrebati. Sama radnja bilježi se u novom zapisniku.",
-        "confirm": "Očisti zapisnike",
-        "cancel": "Odustani",
-        "close": "Zatvori"
+        "confirm": "Očisti zapisnike"
       },
       "loadError": "Zapisnike nije bilo moguće učitati.",
       "empty": "Nema pronađenih zapisa"
@@ -1039,7 +1050,8 @@
       "modeRange": "Raspon datuma",
       "days": "Broj dana",
       "startDate": "Datum početka",
-      "endDate": "Datum završetka"
+      "endDate": "Datum završetka",
+      "rangeTooLong": "Odaberite raspon od najviše {count} dan. | Odaberite raspon od najviše {count} dana. | Odaberite raspon od najviše {count} dana."
     },
     "strava": {
       "title": "Strava",

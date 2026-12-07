@@ -75,6 +75,37 @@ class TestTheRoute:
         assert replay.status_code == 202
         assert replay.json()["id"] == first.json()["id"]
 
+    @pytest.mark.parametrize("first_read", ["get_job_for_idempotency", "count_open_uploads"])
+    def test_a_repeat_whose_original_takes_the_last_slot_between_its_checks_returns_the_original(
+        self, me, committed_sessions, storage, monkeypatch, first_read
+    ):
+        # The original runs to completion right after the repeat's first read, whichever read comes first, so it
+        # takes the last free slot between the repeat's key lookup and its cap checks.
+        _fill(committed_sessions, me, _CAP - 1)
+        originals: list = []
+
+        def read_then_let_the_original_commit(real):
+            def read(*args, **kwargs):
+                result = real(*args, **kwargs)
+                if not originals:
+                    originals.append(None)
+                    originals[0] = _upload(me, "k-race")
+                return result
+
+            return read
+
+        monkeypatch.setattr(
+            ingestion_crud, first_read, read_then_let_the_original_commit(getattr(ingestion_crud, first_read))
+        )
+
+        repeat = _upload(me, "k-race")
+
+        [original] = originals
+        assert (original.status_code, repeat.status_code) == (202, 202), repeat.text
+        assert repeat.json()["id"] == original.json()["id"]
+        assert len(all_jobs(committed_sessions)) == _CAP
+        assert len(staged_keys(storage)) == 1
+
     def test_the_last_free_slot_is_taken_by_the_next_upload(self, me, committed_sessions):
         _fill(committed_sessions, me, _CAP - 1)
 

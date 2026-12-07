@@ -1,23 +1,28 @@
+import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
-  ActivityExerciseTitle,
-  ActivityExerciseTitleDto,
   ActivitySetDto,
+  ActivityWorkoutSet,
   ActivityWorkoutStep,
   ActivityWorkoutStepDto,
 } from '@/features/activities/types'
 
+import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import i18n from '@/i18n'
 import { apiFetch } from '@/services/http'
 import {
-  fetchActivityExerciseTitles,
   fetchActivitySets,
   fetchActivityWorkoutSteps,
-  mapActivityExerciseTitle,
   mapActivitySet,
   mapActivityWorkoutStep,
 } from '@/features/activities/services/activities'
-import { expandWorkoutSteps, resolveExerciseName } from '@/features/activities/utils/workout'
+import {
+  expandWorkoutSteps,
+  humanizeKey,
+  workoutSetLabel,
+  workoutStepLabel,
+} from '@/features/activities/utils/workout'
 import { activityUuid } from './fixtures/activity'
 
 vi.mock('@/services/http', () => ({ apiFetch: vi.fn<typeof apiFetch>() }))
@@ -31,10 +36,13 @@ function makeStep(overrides: Partial<ActivityWorkoutStep> = {}): ActivityWorkout
     durationType: 'time',
     durationValue: 60,
     exerciseCategory: null,
+    exerciseCategoryKey: null,
     exerciseName: null,
+    exerciseNameKey: null,
     exerciseWeight: null,
     intensity: 'active',
     messageIndex: 0,
+    name: null,
     secondaryTargetValue: null,
     targetType: null,
     targetValue: null,
@@ -59,22 +67,114 @@ describe('expandWorkoutSteps', () => {
   })
 })
 
-describe('resolveExerciseName', () => {
-  const titles: ActivityExerciseTitle[] = [
-    { exerciseCategory: 1, exerciseName: 5, wktStepName: 'Bench Press' },
-  ]
+function makeSet(overrides: Partial<ActivityWorkoutSet> = {}): ActivityWorkoutSet {
+  return {
+    id: activityUuid(9),
+    category: null,
+    categoryKey: null,
+    categorySubtype: null,
+    categorySubtypeKey: null,
+    duration: 60,
+    repetitions: 10,
+    setType: 'active',
+    weight: null,
+    ...overrides,
+  }
+}
 
-  it('resolves a matching category/name pair', () => {
-    expect(resolveExerciseName(titles, 5, 1)).toBe('Bench Press')
+const categories: Record<string, string> = { bench_press: 'Supino' }
+const lookup = (key: string): string | null => categories[key] ?? null
+
+describe('humanizeKey', () => {
+  it('turns underscores into spaces and upper-cases the first letter only', () => {
+    expect(humanizeKey('barbell_bench_press')).toBe('Barbell bench press')
+    expect(humanizeKey('3_way_calf_raise')).toBe('3 way calf raise')
+  })
+})
+
+describe('workoutStepLabel', () => {
+  it('prefers the step own name', () => {
+    const step = makeStep({
+      name: 'My press',
+      exerciseNameKey: 'barbell_bench_press',
+      exerciseCategoryKey: 'bench_press',
+    })
+    expect(workoutStepLabel(step, lookup)).toBe('My press')
   })
 
-  it('returns null when the category does not match', () => {
-    expect(resolveExerciseName(titles, 5, 2)).toBeNull()
+  it('falls back to the humanised exercise key', () => {
+    const step = makeStep({
+      exerciseNameKey: 'barbell_bench_press',
+      exerciseCategoryKey: 'bench_press',
+    })
+    expect(workoutStepLabel(step, lookup)).toBe('Barbell bench press')
   })
 
-  it('returns null for nullish codes', () => {
-    expect(resolveExerciseName(titles, null, 1)).toBeNull()
-    expect(resolveExerciseName(titles, 5, null)).toBeNull()
+  it('falls back to the translated category', () => {
+    expect(workoutStepLabel(makeStep({ exerciseCategoryKey: 'bench_press' }), lookup)).toBe(
+      'Supino',
+    )
+  })
+
+  it('humanises a category the locale has no translation for', () => {
+    expect(workoutStepLabel(makeStep({ exerciseCategoryKey: 'future_move' }), lookup)).toBe(
+      'Future move',
+    )
+  })
+
+  it.each(['', '   '])('treats the blank name %j as absent', (name) => {
+    const step = makeStep({ name, exerciseNameKey: 'barbell_bench_press' })
+    expect(workoutStepLabel(step, lookup)).toBe('Barbell bench press')
+    expect(workoutStepLabel(makeStep({ name }), lookup)).toBeNull()
+  })
+
+  it('treats the unknown category and a missing key as nothing', () => {
+    expect(workoutStepLabel(makeStep({ exerciseCategoryKey: 'unknown' }), lookup)).toBeNull()
+    expect(workoutStepLabel(makeStep(), lookup)).toBeNull()
+  })
+})
+
+describe('workoutSetLabel', () => {
+  const named = makeStep({ exerciseCategory: 1, exerciseName: 5, name: 'Heavy bench' })
+
+  it('takes the name of the first step with the same code pair', () => {
+    const other = makeStep({ exerciseCategory: 1, exerciseName: 5, name: 'Second' })
+    const set = makeSet({
+      category: 1,
+      categorySubtype: 5,
+      categorySubtypeKey: 'barbell_bench_press',
+    })
+    expect(workoutSetLabel(set, [named, other], lookup)).toBe('Heavy bench')
+  })
+
+  it('ignores steps with another code pair and uses the set keys', () => {
+    const set = makeSet({
+      category: 1,
+      categorySubtype: 6,
+      categorySubtypeKey: 'barbell_bench_press',
+      categoryKey: 'bench_press',
+    })
+    expect(workoutSetLabel(set, [named], lookup)).toBe('Barbell bench press')
+  })
+
+  it('falls back to the translated category, then to nothing', () => {
+    expect(workoutSetLabel(makeSet({ categoryKey: 'bench_press' }), [], lookup)).toBe('Supino')
+    expect(workoutSetLabel(makeSet({ categoryKey: 'unknown' }), [], lookup)).toBeNull()
+  })
+
+  it.each(['', '   '])('treats the blank step name %j as absent', (name) => {
+    const step = makeStep({ exerciseCategory: 1, exerciseName: 5, name })
+    const set = makeSet({
+      category: 1,
+      categorySubtype: 5,
+      categorySubtypeKey: 'barbell_bench_press',
+    })
+    expect(workoutSetLabel(set, [step], lookup)).toBe('Barbell bench press')
+  })
+
+  it('does not match a set without codes to a step without codes', () => {
+    const step = makeStep({ name: 'Nameless pair' })
+    expect(workoutSetLabel(makeSet(), [step], lookup)).toBeNull()
   })
 })
 
@@ -85,11 +185,14 @@ describe('workout mappers', () => {
       duration_type: 'reps',
       duration_value: 12,
       exercise_category: 1,
+      exercise_category_key: 'bench_press',
       exercise_name: 5,
+      exercise_name_key: 'barbell_bench_press',
       exercise_weight: 40,
       id: activityUuid(7),
       intensity: 'active',
       message_index: 0,
+      name: 'My press',
       notes: null,
       secondary_target_value: null,
       target_type: null,
@@ -100,10 +203,13 @@ describe('workout mappers', () => {
       durationType: 'reps',
       durationValue: 12,
       exerciseCategory: 1,
+      exerciseCategoryKey: 'bench_press',
       exerciseName: 5,
+      exerciseNameKey: 'barbell_bench_press',
       exerciseWeight: 40,
       intensity: 'active',
       messageIndex: 0,
+      name: 'My press',
       secondaryTargetValue: null,
       targetType: null,
       targetValue: null,
@@ -123,7 +229,9 @@ describe('workout mappers', () => {
     const dto: ActivitySetDto = {
       activity_id: activityUuid(5),
       category: 1,
+      category_key: 'bench_press',
       category_subtype: 5,
+      category_subtype_key: 'barbell_bench_press',
       duration: 60,
       id: activityUuid(9),
       repetitions: 12,
@@ -134,25 +242,13 @@ describe('workout mappers', () => {
     expect(mapActivitySet(dto)).toEqual({
       id: activityUuid(9),
       category: 1,
+      categoryKey: 'bench_press',
       categorySubtype: 5,
+      categorySubtypeKey: 'barbell_bench_press',
       duration: 60,
       repetitions: 12,
       setType: 'active',
       weight: 40,
-    })
-  })
-
-  it('maps an exercise title', () => {
-    const dto: ActivityExerciseTitleDto = {
-      exercise_category: 1,
-      exercise_name: 5,
-      id: 1,
-      wkt_step_name: 'Bench Press',
-    }
-    expect(mapActivityExerciseTitle(dto)).toEqual({
-      exerciseCategory: 1,
-      exerciseName: 5,
-      wktStepName: 'Bench Press',
     })
   })
 })
@@ -182,29 +278,23 @@ describe('workout fetchers', () => {
     )
     expect(sets).toEqual([])
   })
+})
 
-  it('fetches the exercise-title catalogue (authenticated)', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [], next: null })
-    await fetchActivityExerciseTitles({ authenticated: true })
-    expect(apiFetch).toHaveBeenCalledWith(
-      '/activities/exercise-titles?num_records=200&page_number=1',
-      {
-        auth: true,
-        signal: undefined,
+describe('ActivityWorkoutSets', () => {
+  it('names no exercise for a rest step', () => {
+    const wrapper = mount(ActivityWorkoutSets, {
+      props: {
+        workoutSteps: [
+          makeStep({ messageIndex: 0, name: 'Squat' }),
+          makeStep({ messageIndex: 1, intensity: 'rest' }),
+        ],
+        workoutSets: [],
       },
-    )
-  })
+      global: { plugins: [i18n] },
+    })
 
-  it('fetches the public exercise-title catalogue when anonymous', async () => {
-    vi.mocked(apiFetch).mockResolvedValueOnce(null)
-    const titles = await fetchActivityExerciseTitles({ authenticated: false })
-    expect(apiFetch).toHaveBeenCalledWith(
-      '/public/activities/exercise-titles?num_records=200&page_number=1',
-      {
-        auth: false,
-        signal: undefined,
-      },
-    )
-    expect(titles).toEqual([])
+    const rest = wrapper.findAll('tbody tr')[1]!
+    expect(rest.text()).toContain('--')
+    expect(rest.text()).not.toContain('Exercise')
   })
 })

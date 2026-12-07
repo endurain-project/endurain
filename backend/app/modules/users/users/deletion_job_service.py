@@ -6,12 +6,12 @@ while the data is erased, then answers 202. On the durable profile (``JOBS_ENABL
 runs on a small in-process pool that is not the request threadpool. Either way the state in the shared
 state store is what an administrator polls, and its claim stops a user being queued twice.
 
-The job erases the activities a batch per transaction, so no transaction holds the whole account. On the
-durable profile a pass stops at a time budget with activities left and the worker continues the same job
-(see :func:`durable_pass_seconds`). Once no activities are left it erases the profile photo, then deletes
-the user row, which removes everything else through the database cascade. Every step can be repeated, so a job a worker
-died in is simply run again, and every step
-that can fail runs while the row still marks the deletion, so the stalled-deletion sweep finds it.
+The job erases the activities a batch per transaction, so no transaction holds the whole account. Once no activities
+are left it erases the user's retained activity files and their rows, a batch at a time, then the profile photo, then
+deletes the user row, which removes everything else through the database cascade. On the durable profile a pass stops
+at a time budget with activities or retained files left and the worker continues the same job (see
+:func:`core.config.durable_pass_seconds`). Every step can be repeated, so a job a worker died in is simply run again,
+and every step that can fail runs while the row still marks the deletion, so the stalled-deletion sweep finds it.
 """
 
 import time
@@ -247,17 +247,6 @@ def _dispatch(
     )
 
 
-def durable_pass_seconds() -> float:
-    """Return the time budget of one deletion pass on the durable profile.
-
-    Returns:
-        A fraction of ``JOBS_LEASE_SECONDS``, never below ``DELETION_PASS_MIN_SECONDS``, so a pass cannot
-        outlive the lease it holds.
-    """
-    lease = core_config.settings.JOBS_LEASE_SECONDS
-    return float(max(users_constants.DELETION_PASS_MIN_SECONDS, lease // users_constants.DELETION_PASS_LEASE_FRACTION))
-
-
 def run_deletion(
     payload: users_events.DeletionRequestedPayload,
     states: users_deletion_state_store.UserDeletionStateStore,
@@ -278,8 +267,8 @@ def run_deletion(
     because there is no worker or this was the last attempt, is ``FAILED`` and its claim is released;
     the account stays deactivated and an administrator deletes it again.
 
-    A pass that spends ``time_budget`` with activities left returns True and leaves the deletion
-    ``RUNNING`` with its claim held, so the caller runs it again; the next pass starts from what is left.
+    A pass that spends ``time_budget`` with activities or retained activity files left returns True and leaves the
+    deletion ``RUNNING`` with its claim held, so the caller runs it again; the next pass starts from what is left.
 
     Args:
         payload: Whose account to erase.
@@ -288,11 +277,11 @@ def run_deletion(
         mail: The platform mail provider, for the notice to the owner.
         first_pass: Whether this is the job's first delivery, not a retry or a continuation of it.
         will_retry: Whether a durable worker runs this again if it raises.
-        time_budget: Seconds after which the activity erasure stops for the caller to continue, or ``None`` to
-            run to the end.
+        time_budget: Seconds after which the erasure of the activities and then of the retained files stops for
+            the caller to continue, or ``None`` to run to the end.
 
     Returns:
-        True when activities are left and the caller must run the deletion again; otherwise False.
+        True when activities or retained files are left and the caller must run the deletion again; otherwise False.
 
     Raises:
         Exception: Whatever the deletion raised, when ``will_retry``, so the worker runs it again.
@@ -308,9 +297,17 @@ def run_deletion(
         _send_deletion_notice(user_id, mail)
     states.set_status(user_id, _Kind.ACCOUNT, _Status.RUNNING, job_id=job_id)
     try:
+        started = time.monotonic()
         activities, activities_left = _erase_activities(user_id, time_budget)
         if activities_left:
             logger.debug("Account deletion pass ended with activities left", extra=core_logger.context(user_id=user_id))
+            return True
+        # The files share the pass's budget with the activities, so a pass stays within it.
+        files_budget = None if time_budget is None else max(0.0, time_budget - (time.monotonic() - started))
+        if users_contributor_registry.erasers().delete_activity_files(user_id, storage, files_budget):
+            logger.debug(
+                "Account deletion pass ended with retained files left", extra=core_logger.context(user_id=user_id)
+            )
             return True
         _erase_photo(user_id, storage)
         _delete_user_row(user_id)

@@ -15,11 +15,11 @@ one owner.
 """
 
 import calendar
+import dataclasses
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 
-import jasil.audit as jasil_audit
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -30,14 +30,17 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import core.sync as core_sync
 import core.timezone as core_timezone
-import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.child_access_service as activity_child_access_service
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.event_publishers as activity_event_publishers
+import modules.activities.activity.ingestion_service as activity_ingestion_service
+import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity.stats as activity_stats
+import modules.activities.computation as activities_computation
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.gears.gear.integration_service as gears_integration
 import modules.server_settings.integration_service as server_settings_integration
@@ -385,7 +388,7 @@ def _with_thumbnail_urls(
 
 
 def _to_summaries(activities: list[activity_schema.ActivityRead]) -> list[activity_schema.ActivitySummaryRead]:
-    """Drop ``private_notes`` and ``import_info`` from activities headed for a list response.
+    """Drop ``private_notes`` and ``sources`` from activities headed for a list response.
 
     Args:
         activities: Masked activities with their thumbnail URL and media already set.
@@ -725,49 +728,379 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
     return _with_thumbnail_urls([_require_public_activity(activity_id, db)])[0]
 
 
-def _is_visibility_field(field: str) -> bool:
-    """Return whether an activity field decides who can see the activity or a part of it.
+def list_legs_for_activity(
+    activity: activity_schema.ActivityRead,
+    requester_user_id: uuid.UUID | None,
+    db: Session,
+    *,
+    page_number: int = 1,
+    num_records: int = core_pagination.DEFAULT_CHILD_NUM_RECORDS,
+) -> activity_schema.ActivityPage:
+    """Return one page of the legs of an activity the viewer may already see.
 
     Args:
-        field: The name of an activity field.
+        activity: The parent activity, as the viewer is allowed to see it.
+        requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
+        db: Database session.
+        page_number: 1-based page number.
+        num_records: Page size.
 
     Returns:
-        True for ``visibility`` and every ``hide_*`` flag.
+        The page envelope: list rows masked as for the viewer, without a leg that is live Strava API data unless the
+        viewer owns it; empty for an activity with no legs.
     """
-    return field == "visibility" or field.startswith("hide_")
+    user_is_owner = requester_user_id is not None and requester_user_id == activity.user_id
+    legs = _with_thumbnail_urls(
+        activity_crud.get_legs_page(
+            activity.id,
+            db,
+            requester_user_id=requester_user_id,
+            user_is_owner=user_is_owner,
+            page_number=page_number,
+            num_records=num_records,
+        )
+    )
+    if requester_user_id is not None:
+        legs = with_media(legs, requester_user_id, db)
+    return activity_schema.ActivityPage.build(
+        _to_summaries(legs),
+        activity_crud.count_legs(activity.id, db, user_is_owner=user_is_owner),
+        page_number,
+        num_records,
+    )
 
 
-def _stage_visibility_update(
+def list_legs(
     activity_id: uuid.UUID,
-    user_id: uuid.UUID,
-    before: activity_schema.ActivityRead,
-    after: activity_schema.ActivityRead,
-    visibility_fields: list[str],
+    requester_user_id: uuid.UUID,
     db: Session,
-) -> None:
-    """Stage the audit row of an edit that changed who can see an activity.
-
-    Nothing is staged when none of the submitted visibility fields changed value.
+    *,
+    page_number: int,
+    num_records: int,
+) -> activity_schema.ActivityPage:
+    """Return one page of the legs of an activity the requester owns or is permitted to see.
 
     Args:
-        activity_id: ID of the edited activity.
+        activity_id: The parent activity.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+        page_number: 1-based page number.
+        num_records: Page size.
+
+    Returns:
+        The page envelope, empty for an activity with no legs.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not visible to the caller, indistinguishable on
+            purpose so the endpoint cannot be used to probe which activities exist.
+    """
+    activity = activity_child_access_service.resolve_readable_parent(activity_id, requester_user_id, db)
+    if activity is None:
+        raise core_exceptions.NotFoundError("Activity not found")
+    return list_legs_for_activity(activity, requester_user_id, db, page_number=page_number, num_records=num_records)
+
+
+def list_public_legs(
+    activity_id: uuid.UUID,
+    db: Session,
+    *,
+    page_number: int,
+    num_records: int,
+) -> activity_schema.ActivityPage:
+    """Return one page of the legs of a publicly shared activity.
+
+    Args:
+        activity_id: The parent activity.
+        db: Database session.
+        page_number: 1-based page number.
+        num_records: Page size.
+
+    Returns:
+        The page envelope, empty for an activity with no legs.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not publicly shareable.
+    """
+    activity = activity_child_access_service.resolve_public_parent(activity_id, db)
+    if activity is None:
+        raise core_exceptions.NotFoundError("Activity not found")
+    return list_legs_for_activity(activity, None, db, page_number=page_number, num_records=num_records)
+
+
+def _apply_privacy_to_legs(
+    parent_id: uuid.UUID,
+    user_id: uuid.UUID,
+    activity_attributes: activity_schema.ActivityEdit,
+    privacy_fields: list[str],
+    db: Session,
+) -> None:
+    """Give every leg of a multisport activity the privacy its edit set, with an event and an audit row per leg.
+
+    The legs are written in the edit's transaction. A leg that already held the values is left alone.
+
+    Args:
+        parent_id: ID of the edited multisport activity.
         user_id: ID of the owner.
-        before: The activity as it was before the edit.
-        after: The activity after the edit.
-        visibility_fields: The visibility and ``hide_*`` fields the edit submitted.
+        activity_attributes: The edit, of which only the privacy fields reach the legs.
+        privacy_fields: The privacy fields the edit set.
         db: Database session.
     """
-    changed = [field for field in visibility_fields if getattr(before, field) != getattr(after, field)]
-    if not changed:
-        return
-    jasil_audit.stage(
-        db,
-        activity_audit_actions.VISIBILITY_UPDATE,
-        target_type="activity",
-        target_id=str(activity_id),
-        target_owner_id=str(user_id),
-        details=activity_audit_actions.VisibilityUpdateDetails(changed_fields=changed),
+    for before, after in activity_crud.edit_legs_privacy(user_id, parent_id, activity_attributes, db):
+        activity_privacy_service.stage_visibility_update(
+            after.id,
+            user_id,
+            before,
+            after,
+            [field for field in privacy_fields if activity_privacy_service.is_visibility_field(field)],
+            db,
+        )
+        activity_event_publishers.publish_activity_updated(
+            after.id, user_id, db, changed_fields=privacy_fields, source="api:edit_activity"
+        )
+
+
+def _shared[T](values: Collection[T | None]) -> T | None:
+    """Return the one value every item holds.
+
+    Args:
+        values: The values of the legs.
+
+    Returns:
+        The value all of them share, or ``None`` when they differ or none has one.
+    """
+    distinct = set(values)
+    return distinct.pop() if len(distinct) == 1 else None
+
+
+def regroup_legs(
+    parent: activity_contracts.ParsedActivity,
+    leg_ids: Collection[uuid.UUID],
+    db: Session,
+    *,
+    activity_id: uuid.UUID | None = None,
+    file_id: uuid.UUID | None = None,
+) -> activity_schema.ActivityRead | None:
+    """Stage a multisport activity over activities that were stored on their own, as its legs.
+
+    The parent takes the legs' common name, description and Garmin id when they share one, else the parsed parent's,
+    and the strictest privacy of the legs; each leg adopts that privacy, and a leg whose privacy fields
+    change gets an audit row. Names, notes, types and gear of the legs are kept. Publishes no event. The
+    caller commits.
+
+    Args:
+        parent: The multisport activity as the file parsed, with the file's hash as its source.
+        leg_ids: The activities that become its legs.
+        db: Database session.
+        activity_id: The ID the parent is stored under, or ``None`` to generate one.
+        file_id: The retained source file row the parent references, or ``None``.
+
+    Returns:
+        The staged parent, or ``None`` when nothing was staged because a leg no longer exists or is no longer
+        standalone, or an activity already holds the parent's source.
+    """
+    user_id = parent.activity.user_id
+    legs = activity_crud.lock_standalone_activities(user_id, leg_ids, db)
+    if len(legs) != len(set(leg_ids)):
+        return None
+    privacy = activity_privacy_service.most_private(legs)
+    description = _shared([leg.description for leg in legs])
+    activity = parent.activity.model_copy(
+        update={
+            **privacy.model_dump(exclude_unset=True),
+            "name": _shared([leg.name for leg in legs]) or parent.activity.name,
+            "description": description if description is not None else parent.activity.description,
+            "garminconnect_activity_id": _shared([leg.garminconnect_activity_id for leg in legs]),
+            "gear_id": None,
+        }
     )
+    parent_source = activity_ingestion_service.parent_source(dataclasses.replace(parent, activity=activity))
+    if (
+        parent_source is not None
+        and activity_source_crud.get_activity_id_by_source(user_id, parent_source, db) is not None
+    ):
+        return None
+    created = activity_crud.create_activity(
+        activity,
+        db,
+        source=parent_source,
+        analysis_version=activities_computation.ANALYSIS_VERSION,
+        activity_id=activity_id,
+        file_id=file_id,
+    )
+    activity_privacy_service.adopt_legs(user_id, leg_ids, created.id, privacy, db)
+    return created
+
+
+def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], db: Session) -> None:
+    """Stage activities stored on their own as legs of a restored multisport activity.
+
+    The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; a
+    leg whose privacy fields change gets an audit row, and each adopted activity publishes
+    ``activity.updated``. One that is gone or no longer on its own is left alone. The caller commits.
+
+    Args:
+        parent_id: The restored multisport activity.
+        leg_ids: The activities that become its legs.
+        db: Database session.
+    """
+    parent = activity_crud.get_activity_by_id(parent_id, db)
+    if parent is None or parent.user_id is None:
+        return
+    user_id = parent.user_id
+    adopted = activity_crud.lock_standalone_activities(user_id, leg_ids, db)
+    if not adopted:
+        return
+    restored = activity_crud.get_leg_ids_by_parent([parent_id], db).get(parent_id, [])
+    legs = [leg for leg_id in restored if (leg := activity_crud.get_activity_by_id(leg_id, db)) is not None]
+    privacy = activity_privacy_service.most_private([parent, *legs, *adopted])
+    activity_crud.edit_activity(user_id, parent_id, privacy, db, if_match="*")
+    adopted_ids = {activity.id for activity in adopted}
+    for before, after in activity_privacy_service.adopt_legs(
+        user_id, [*restored, *adopted_ids], parent_id, privacy, db
+    ):
+        if after.id in adopted_ids:
+            changed = [
+                field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
+            ]
+            activity_event_publishers.publish_activity_updated(
+                after.id,
+                user_id,
+                db,
+                changed_fields=["parent_activity_id", *sorted(changed)],
+                source="job:import_profile",
+            )
+
+
+def lock_for_recompute(
+    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, incoming_precedence: int, db: Session
+) -> bool:
+    """Lock an activity and check it is still what a better source was matched against.
+
+    The row, and for a multisport activity its legs', is locked until the transaction ends. It must still reference
+    the file row the match saw, and neither it nor a leg may hold a source as good as the incoming one: otherwise the
+    caller attaches the source instead, so a group is recomputed whole or not at all and keeps adding up to its legs.
+
+    Args:
+        activity_id: The activity to recompute.
+        expected_file_id: The file row it referenced when matched; ``None`` for one with no file row.
+        incoming_precedence: The precedence of the better source.
+        db: Database session, in the transaction that recomputes.
+
+    Returns:
+        ``True`` when the activity may be recomputed from the source.
+    """
+    exists, file_id = activity_crud.lock_file_id(activity_id, db)
+    if not exists or file_id != expected_file_id:
+        return False
+    leg_ids = activity_crud.get_leg_ids_by_parent([activity_id], db).get(activity_id, [])
+    for leg_id in leg_ids:
+        activity_crud.lock_file_id(leg_id, db)
+    return all(
+        incoming_precedence > activity_source_crud.best_precedence(held_id, db) for held_id in [activity_id, *leg_ids]
+    )
+
+
+def export_sources(activity_ids: Collection[uuid.UUID], db: Session) -> list[activity_contracts.SourceArchiveRecord]:
+    """Read the sources of the given activities as the profile archive carries them.
+
+    Args:
+        activity_ids: The activities to export.
+        db: Database session.
+
+    Returns:
+        One record per source.
+    """
+    return [
+        activity_contracts.SourceArchiveRecord.model_validate(
+            {
+                "activity_id": source.activity_id,
+                "kind": source.kind,
+                "external_id": source.external_id,
+                "file_sha256": source.file_sha256,
+                "session_start": source.session_start,
+                "precedence": source.precedence,
+                "channel": source.channel,
+            }
+        )
+        for source in activity_source_crud.list_for_activities(list(activity_ids), db)
+    ]
+
+
+def stage_restored_sources(
+    records: Collection[activity_contracts.SourceArchiveRecord], activity: activity_schema.ActivityRead, db: Session
+) -> int:
+    """Stage the archived sources of a restored activity, leaving out any identity the user already holds.
+
+    The activity was restored with an unknown source. It keeps it when the archive carries one for it (the activity's
+    recording was unknown when a Strava activity was attached to it, say), with the channel the archive records, or
+    when no archived source could be stored; any other stored source replaces it.
+
+    Args:
+        records: The archived sources of the activity.
+        activity: The restored activity.
+        db: Database session; the caller commits.
+
+    Returns:
+        How many sources were stored, the unknown one not counted.
+    """
+    if activity.id is None or activity.user_id is None:
+        return 0
+    stored = 0
+    for record in records:
+        if record.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+            activity_source_crud.set_unknown_source_channel(activity.id, record.channel, db)
+            continue
+        source = activity_contracts.NewSource(
+            record.kind,
+            record.external_id,
+            record.file_sha256,
+            record.session_start,
+            record.precedence,
+            record.channel,
+        )
+        if activity_source_crud.add_source_if_absent(activity.id, activity.user_id, source, db):
+            stored += 1
+    if stored and all(record.kind != activity_constants.SOURCE_KIND_UNKNOWN for record in records):
+        activity_source_crud.delete_unknown_source(activity.id, db)
+    return stored
+
+
+def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
+    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
+
+    An archive written before sources existed carries the activity's file but no sources, and an activity stored
+    before sources existed may have its file and no key; the file is then what identifies it. An activity with a
+    provider or file source is identified by that, as when it was imported. The source stands for the whole file for a
+    multisport activity, and for the activity's start otherwise. The unknown source goes only when the file source is
+    stored, so the activity is never left without one.
+
+    Args:
+        activity_id: The restored activity.
+        extension: The restored file's extension.
+        sha256: The file's SHA-256.
+        db: Database session; the caller commits.
+
+    Returns:
+        ``True`` when the source was stored.
+    """
+    activity = activity_crud.get_activity_by_id(activity_id, db)
+    start = core_timezone.to_utc_aware(activity.start_time) if activity is not None else None
+    if activity is None or activity.user_id is None or start is None:
+        return False
+    if activity_source_crud.has_known_source(activity_id, db):
+        return False
+    whole_file = activity.activity_type is activity_constants.ActivityType.MULTISPORT
+    source = activity_contracts.NewSource(
+        activity_constants.SOURCE_KIND_FILE,
+        None,
+        sha256,
+        None if whole_file else activity_source_crud.floor_to_second(start),
+        activity_constants.file_source_precedence(extension),
+    )
+    if not activity_source_crud.add_source_if_absent(activity_id, activity.user_id, source, db):
+        return False
+    activity_source_crud.delete_unknown_source(activity_id, db)
+    return True
 
 
 def edit_activity(
@@ -809,14 +1142,23 @@ def edit_activity(
         f"Activity {activity_id} not found",
     ):
         try:
-            visibility_fields = [field for field in changed_fields if _is_visibility_field(field)]
+            visibility_fields = [
+                field for field in changed_fields if activity_privacy_service.is_visibility_field(field)
+            ]
             before = (
                 activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db) if visibility_fields else None
             )
             updated = activity_crud.edit_activity(user_id, activity_id, activity_attributes, db, if_match=if_match)
             if before is not None:
-                _stage_visibility_update(activity_id, user_id, before, updated, visibility_fields, db)
-            activity_event_publishers.publish_activity_updated(activity_id, user_id, db, changed_fields=changed_fields)
+                activity_privacy_service.stage_visibility_update(
+                    activity_id, user_id, before, updated, visibility_fields, db
+                )
+            activity_event_publishers.publish_activity_updated(
+                activity_id, user_id, db, changed_fields=changed_fields, source="api:edit_activity"
+            )
+            privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
+            if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:
+                _apply_privacy_to_legs(activity_id, user_id, activity_attributes, privacy_fields, db)
             db.commit()
         except IntegrityError:
             # A gear deleted after the ownership check above fails the foreign key; report it as not found.
@@ -828,6 +1170,34 @@ def edit_activity(
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, changed_fields=sorted(changed_fields)),
     )
     return _with_thumbnail_urls([updated])[0]
+
+
+def make_private(activity_id: uuid.UUID, db: Session, *, source: str) -> bool:
+    """Stage making an activity private, for a data migration that finds it should be its owner's alone.
+
+    Its ``version`` moves, the change of who can see it gets an audit row and it publishes ``activity.updated``. The
+    caller commits.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+        source: Origin label of the operation, for event-log correlation.
+
+    Returns:
+        True when the activity was made private; False when it is gone or already private.
+    """
+    private = activity_constants.ActivityVisibility.PRIVATE
+    before = activity_crud.get_activity_by_id(activity_id, db)
+    if before is None or before.user_id is None or before.visibility == private:
+        return False
+    after = activity_crud.edit_activity(
+        before.user_id, activity_id, activity_schema.ActivityEdit(visibility=private), db, if_match="*"
+    )
+    activity_privacy_service.stage_visibility_update(activity_id, before.user_id, before, after, ["visibility"], db)
+    activity_event_publishers.publish_activity_updated(
+        activity_id, before.user_id, db, changed_fields=["visibility"], source=source
+    )
+    return True
 
 
 def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, if_match: str) -> None:
@@ -844,6 +1214,9 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
     *or* owned by someone else), so there is no caller-side precondition to
     forget.
 
+    A multisport activity takes its legs with it, and each leg gets its own ``activity.deleted`` in the same
+    transaction.
+
     Args:
         activity_id: The activity to delete.
         user_id: The authenticated owner.
@@ -853,6 +1226,7 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
     Raises:
         NotFoundError: When the activity is missing or not owned by ``user_id``.
         PreconditionFailedError: When the activity changed since the client read it.
+        ConflictError: When the activity is a leg, which is deleted with its multisport activity.
     """
     with core_etag.refuse_stale_write(
         db,
@@ -860,8 +1234,8 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
         lambda: activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db) is not None,
         f"Activity {activity_id} not found",
     ):
-        activity_crud.delete_activity(activity_id, user_id, db, if_match=if_match)
-        activity_event_publishers.publish_activity_deleted(activity_id, user_id, db)
+        deleted = activity_crud.delete_activity(activity_id, user_id, db, if_match=if_match)
+        activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source="api:delete_activity")
         db.commit()
     logger.info(
         "Deleted an activity",
@@ -947,15 +1321,15 @@ def delete_all_strava_activities(user_id: uuid.UUID, db: Session, *, source: str
     Returns:
         The number of activities deleted; fewer than ``limit`` means none are left.
     """
-    deleted_ids = activity_crud.delete_all_strava_activities_for_user(user_id, db, limit=limit)
-    activity_event_publishers.publish_activities_deleted(deleted_ids, user_id, db, source=source)
+    deleted = activity_crud.delete_all_strava_activities_for_user(user_id, db, limit=limit)
+    activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
     # Irreversible and triggered from another module, so the count is recorded
     # here rather than left to the caller.
     logger.info(
         "Deleted Strava-sourced activities for user",
-        extra=core_logger.context(user_id=user_id, deleted_count=len(deleted_ids)),
+        extra=core_logger.context(user_id=user_id, deleted_count=len(deleted)),
     )
-    return len(deleted_ids)
+    return len(deleted)
 
 
 def delete_activities_batch_for_user(user_id: uuid.UUID, limit: int, db: Session, *, source: str) -> int:
@@ -977,13 +1351,13 @@ def delete_activities_batch_for_user(user_id: uuid.UUID, limit: int, db: Session
     Returns:
         The number of activities deleted.
     """
-    deleted_ids = activity_crud.delete_activities_batch_for_user(user_id, limit, db)
-    activity_event_publishers.publish_activities_deleted(deleted_ids, user_id, db, source=source)
+    deleted = activity_crud.delete_activities_batch_for_user(user_id, limit, db)
+    activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
     logger.debug(
         "Deleted a batch of a user's activities",
-        extra=core_logger.context(user_id=user_id, deleted_count=len(deleted_ids)),
+        extra=core_logger.context(user_id=user_id, deleted_count=len(deleted)),
     )
-    return len(deleted_ids)
+    return len(deleted)
 
 
 def owns_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> bool:

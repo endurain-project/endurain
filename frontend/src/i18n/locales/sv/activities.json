@@ -124,7 +124,62 @@
     "reps": "Repetitioner",
     "exercise": "Övning",
     "stroke": "Simtag",
-    "weight": "Vikt"
+    "weight": "Vikt",
+    "exerciseNeutral": "Övning",
+    "exerciseCategories": {
+      "banded_exercises": "Gummibandsövningar",
+      "battle_rope": "Battle rope",
+      "bench_press": "Bänkpress",
+      "bike": "Cykel",
+      "bike_outdoor": "Cykling utomhus",
+      "calf_raise": "Vadhävningar",
+      "cardio": "Kondition",
+      "cardio_sensors": "Konditionssensorer",
+      "carry": "Bärande",
+      "chop": "Hugg",
+      "core": "Bålstabilitet",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Marklyft",
+      "elliptical": "Crosstrainer",
+      "floor_climb": "Våningsklättring",
+      "flye": "Flyes",
+      "hip_raise": "Höftlyft",
+      "hip_stability": "Höftstabilitet",
+      "hip_swing": "Höftsving",
+      "hyperextension": "Hyperextension",
+      "indoor_bike": "Inomhuscykling",
+      "indoor_row": "Inomhusrodd",
+      "ladder": "Stege",
+      "lateral_raise": "Sidolyft",
+      "leg_curl": "Bencurl",
+      "leg_raise": "Benlyft",
+      "lunge": "Utfall",
+      "move": "Rörelse",
+      "olympic_lift": "Olympisk lyft",
+      "plank": "Planka",
+      "plyo": "Plyometri",
+      "pose": "Pose",
+      "pull_up": "Pull-up",
+      "push_up": "Armhävning",
+      "row": "Rodd",
+      "run": "Löpning",
+      "run_indoor": "Löpning inomhus",
+      "sandbag": "Sandsäck",
+      "shoulder_press": "Axelpress",
+      "shoulder_stability": "Axelstabilitet",
+      "shrug": "Shrugs",
+      "sit_up": "Sit-up",
+      "sled": "Släde",
+      "sledge_hammer": "Slägga",
+      "squat": "Knäböj",
+      "stair_stepper": "Trappmaskin",
+      "suspension": "Slingträning",
+      "tire": "Däck",
+      "total_body": "Hela kroppen",
+      "triceps_extension": "Tricepsextension",
+      "warm_up": "Uppvärmning"
+    }
   },
   "gear": {
     "title": "Utrustning",
@@ -157,7 +212,8 @@
     "cancel": "Avbryt",
     "close": "Stäng",
     "deleteSuccess": "Aktivitet borttagen",
-    "deleteError": "Kunde inte ta bort aktiviteten"
+    "deleteError": "Kunde inte ta bort aktiviteten",
+    "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra."
   },
   "media": {
     "alt": "Aktivitetsfoto",
@@ -211,11 +267,22 @@
     "hideGear": "Dölj utrustning",
     "success": "Aktivitet uppdaterad",
     "error": "Kunde inte uppdatera aktiviteten",
-    "staleError": "Den här aktiviteten ändrades någon annanstans medan du redigerade den. Dina ändringar sparades inte. Öppna den igen för att se den aktuella versionen."
+    "staleError": "Den här aktiviteten ändrades någon annanstans medan du redigerade den. Dina ändringar sparades inte. Öppna den igen för att se den aktuella versionen.",
+    "legPrivacyNote": "Integriteten ställs in på multisportaktiviteten och gäller för varje etapp.",
+    "multisportPrivacyNote": "Integriteten gäller för varje etapp av den här aktiviteten."
   },
   "alerts": {
     "hidden": "Den här aktiviteten är dold. Bara du kan se den.",
     "privacy": "Vissa detaljer är dolda för andra."
+  },
+  "multisport": {
+    "switcher": "Växla mellan etapper",
+    "overview": "Översikt",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Del av {name}",
+    "legs": "Etapper",
+    "leg": "Etapp",
+    "error": "Det gick inte att läsa in etapperna"
   },
   "error": {
     "title": "Kunde inte ladda den här aktiviteten",
@@ -274,6 +341,7 @@
     "snowShoeing": "Snöskovandring",
     "inlineSkating": "Rullskridskoåkning",
     "hiit": "HIIT",
-    "jumpRope": "Hopprep"
+    "jumpRope": "Hopprep",
+    "multisport": "Multisport"
   }
 }

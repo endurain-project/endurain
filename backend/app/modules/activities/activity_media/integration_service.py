@@ -207,3 +207,51 @@ def store_media_blob(
         The storage key the blob was stored under.
     """
     return activity_media_service.store_media_blob(activity_id, suffix, extension, data, storage)
+
+
+def plan_media_moves(
+    from_activity_id: uuid.UUID, to_activity_id: uuid.UUID, db: Session
+) -> list[activity_media_contracts.MediaMove] | None:
+    """Plan the move of an activity's media to another activity it is merged into.
+
+    Args:
+        from_activity_id: The activity the media leaves.
+        to_activity_id: The activity it moves to.
+        db: Database session.
+
+    Returns:
+        The records that move, each with its key under the other activity; ``None`` when one cannot be moved.
+    """
+    return activity_media_service.plan_media_moves(from_activity_id, to_activity_id, db)
+
+
+def copy_media_blobs(
+    moves: list[activity_media_contracts.MediaMove], storage: platform_providers.StorageProvider
+) -> None:
+    """Copy the blobs of media records that move to the keys under their new activity, with no session open.
+
+    Args:
+        moves: The records that move.
+        storage: The blob-storage provider.
+    """
+    activity_media_service.copy_media_blobs(moves, storage)
+
+
+def move_media(
+    from_activity_id: uuid.UUID,
+    to_activity_id: uuid.UUID,
+    moves: list[activity_media_contracts.MediaMove],
+    db: Session,
+) -> bool:
+    """Stage planned media records onto the activity they move to, while the plan still holds; the caller commits.
+
+    Args:
+        from_activity_id: The activity the media leaves, locked by the caller.
+        to_activity_id: The activity it moves to.
+        moves: The records, as planned and copied.
+        db: Database session.
+
+    Returns:
+        True when the records moved; False when the media of either activity changed since the plan.
+    """
+    return activity_media_service.move_media(from_activity_id, to_activity_id, moves, db)

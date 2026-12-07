@@ -9,6 +9,7 @@ Writes that publish events (bulk deletes, bulk re-gearing, ingestion) delegate t
 import uuid
 from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
+from typing import Any
 
 from jasil.providers import StateProvider
 from sqlalchemy.orm import Session
@@ -20,51 +21,35 @@ import modules.activities.activity.bulk_edit_job_service as activity_bulk_edit_j
 import modules.activities.activity.bulk_edit_state_store as bulk_edit_state_store
 import modules.activities.activity.child_access_service as activity_child_access_service
 import modules.activities.activity.child_collection_service as activity_child_collection_service
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.ingestion_service as activity_ingestion_service
+import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
+import modules.activities.activity.source_crud as activity_source_crud
+import modules.activities.contributors as activities_contributors
 import modules.gears.contracts as gears_contracts
 import modules.gears.gear.constants as gears_constants
+import modules.users.users_profile.contracts as users_profile_contracts
 
 ChildCollection = activity_child_collection_service.ChildCollection
 
 
-def get_activity_by_strava_id(
-    strava_activity_id: int,
-    user_id: uuid.UUID,
-    db: Session,
-) -> activity_schema.ActivityRead | None:
-    """Return the user's activity imported from the given Strava activity id.
+def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str, db: Session) -> bool:
+    """Return whether the user already has an activity from the given provider activity.
 
     Args:
-        strava_activity_id: The Strava provider activity id.
         user_id: The owning user id.
+        kind: The provider, ``strava`` or ``garmin``.
+        external_id: The provider's activity id as text.
         db: Database session.
 
     Returns:
-        The matching activity, or ``None`` when the user has no such import.
+        ``True`` when a source of that provider activity is stored, whichever recording of it.
     """
-    return activity_crud.get_activity_by_strava_id_from_user_id(strava_activity_id, user_id, db)
-
-
-def get_activity_by_garminconnect_id(
-    garminconnect_activity_id: int,
-    user_id: uuid.UUID,
-    db: Session,
-) -> activity_schema.ActivityRead | None:
-    """Return the user's activity imported from the given Garmin Connect activity id.
-
-    Args:
-        garminconnect_activity_id: The Garmin Connect provider activity id.
-        user_id: The owning user id.
-        db: Database session.
-
-    Returns:
-        The matching activity, or ``None`` when the user has no such import.
-    """
-    return activity_crud.get_activity_by_garminconnect_id_from_user_id(garminconnect_activity_id, user_id, db)
+    return activity_source_crud.provider_source_exists(user_id, kind, external_id, db)
 
 
 def list_garminconnect_gear_activity_refs(
@@ -178,7 +163,7 @@ def list_user_activities_page(
     page_number: int,
     num_records: int,
 ) -> list[activity_schema.ActivityRead]:
-    """Return one page of a user's own activities, newest first.
+    """Return one page of a user's own activities, newest first, the legs of multisport activities included.
 
     The profile export walks a user's whole library in batches; it is always the
     owner reading their own data, so no visibility mask applies.
@@ -201,6 +186,7 @@ def list_user_activities_page(
         sort_by="start_time",
         sort_order="desc",
         user_is_owner=True,
+        include_legs=True,
     )
 
 
@@ -215,8 +201,7 @@ def total_user_activities_in_timeframe_by_types(
 ) -> activity_contracts.ActivityTotals:
     """Add up a user's own activities of the given types within a window.
 
-    Used by goal progress. Hidden activities are excluded by default so a
-    duplicate import from a second source cannot count twice towards a goal.
+    Used by goal progress. Activities their owner hid are excluded by default.
     The database does the summing, so the cost does not grow with the activities.
 
     Args:
@@ -261,32 +246,421 @@ def get_user_profile_summary(
     return activity_service.user_profile_summary(user_id, requester_user_id, db, anchor=anchor)
 
 
+def ingest_parsed_activity(
+    parsed: activity_contracts.ParsedActivity, db: Session, *, allow_recompute: bool = False
+) -> activity_contracts.IngestResult:
+    """Stage a parsed activity, or merge it into the effort of the owner's it records; the caller commits.
+
+    Takes the owner's matching lock first, so the caller should commit promptly.
+
+    Args:
+        parsed: The canonical parsed activity.
+        db: Database session.
+        allow_recompute: Whether the caller can recompute an activity from a better source.
+
+    Returns:
+        The outcome and the activity it concerns.
+    """
+    return activity_ingestion_service.ingest(parsed, db, allow_recompute=allow_recompute)
+
+
+def ingest_parsed_group(
+    parent: activity_contracts.ParsedActivity,
+    legs: list[activity_contracts.ParsedActivity],
+    db: Session,
+    *,
+    allow_recompute: bool = False,
+) -> activity_contracts.IngestResult:
+    """Stage a multisport activity and its legs, or merge it into the effort it records; the caller commits.
+
+    Args:
+        parent: The multisport activity.
+        legs: Its legs, in time order.
+        db: Database session.
+        allow_recompute: Whether the caller can recompute an activity from a better source.
+
+    Returns:
+        The outcome and the activities the athlete sees.
+    """
+    return activity_ingestion_service.ingest_group(parent, legs, db, allow_recompute=allow_recompute)
+
+
+def attach_source(
+    activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
+) -> activity_schema.ActivityRead:
+    """Stage a source on an activity a recording of the same effort came from; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owner.
+        source: The source to add.
+        db: Database session.
+
+    Returns:
+        The activity as it reads now.
+    """
+    return activity_privacy_service.attach_source(activity_id, user_id, source, db)
+
+
+def attach_if_same_effort(
+    user_id: uuid.UUID, source: activity_contracts.NewSource, sport: int, start: datetime, end: datetime, db: Session
+) -> bool:
+    """Attach a source to the owner's activity of the same effort, if they have one; the caller commits.
+
+    Args:
+        user_id: The owner.
+        source: The recording's source.
+        sport: The recording's stored sport type.
+        start: When the recording starts, aware.
+        end: When the recording ends, aware.
+        db: Database session.
+
+    Returns:
+        ``True`` when the owner held the source or it was attached; ``False`` when the effort is new to them.
+    """
+    return activity_ingestion_service.attach_if_same_effort(user_id, source, sport, start, end, db)
+
+
+def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
+    """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        The pairs, those whose owner-filled fields conflict included.
+    """
+    return activity_ingestion_service.plan_merges(user_id, db)
+
+
+def merge_activities(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
+    """Stage the merge of two activities of one effort, with its events; the caller holds the matching lock and commits.
+
+    Args:
+        plan: The pair, as :func:`plan_merges` gave it.
+        user_id: The owner.
+        db: Database session.
+        source: The caller recorded on the published events.
+
+    Returns:
+        True when the activities were merged; False when the pair no longer merges as planned.
+    """
+    return activity_ingestion_service.merge(plan, user_id, db, source=source)
+
+
+def count_owners_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the users who own activities after a position, in id order.
+
+    Args:
+        after: Count the users after this id; ``None`` counts them all.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_owners_after(after, db)
+
+
+def list_owner_ids_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the users who own activities, in id order, after a position.
+
+    Args:
+        after: List the users after this id; ``None`` from the first.
+        limit: The most ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` user ids.
+    """
+    return activity_crud.list_owner_ids_after(after, limit, db)
+
+
+def restore_match(
+    user_id: uuid.UUID,
+    activity: activity_contracts.ActivityCore,
+    sources: Collection[activity_contracts.NewSource],
+    db: Session,
+    *,
+    exclude: Collection[uuid.UUID] = (),
+) -> uuid.UUID | None:
+    """Return the owner's activity an archive restores again, by a source or by the same effort.
+
+    Args:
+        user_id: The owner.
+        activity: The archived activity.
+        sources: Its archived sources.
+        db: Database session.
+        exclude: Activities the restore has stored itself, which do not count.
+
+    Returns:
+        The activity's id, or ``None`` when the owner has none.
+    """
+    return activity_ingestion_service.restore_match(user_id, activity, sources, db, exclude=exclude)
+
+
+def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], db: Session) -> None:
+    """Stage activities the owner stored on their own as legs of a restored multisport activity; the caller commits.
+
+    Args:
+        parent_id: The restored multisport activity.
+        leg_ids: The activities that become its legs.
+        db: Database session.
+    """
+    activity_service.regroup_restored_legs(parent_id, leg_ids, db)
+
+
+def lock_for_recompute(
+    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, incoming_precedence: int, db: Session
+) -> bool:
+    """Lock an activity and check it may still be recomputed from a better source; the lock lasts to the commit.
+
+    Args:
+        activity_id: The activity.
+        expected_file_id: The file row it referenced when matched.
+        incoming_precedence: The precedence of the better source.
+        db: Database session.
+
+    Returns:
+        ``True`` when it still references that file and holds no source as good as the incoming one.
+    """
+    return activity_service.lock_for_recompute(activity_id, expected_file_id, incoming_precedence, db)
+
+
+def apply_recomputed_analysis(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    *,
+    take_text: bool,
+    db: Session,
+) -> bool:
+    """Stage the values a better source of the activity computed, and its start; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        parsed: The activity as the better source parsed it; its ``user_id`` must be the owner's.
+        analysis_version: The version of the analysis that computed the values.
+        take_text: Whether the activity also takes the source's name and description, bumping ``version``.
+        db: Database session.
+
+    Returns:
+        ``True`` when the owner's activity exists and was updated.
+    """
+    return activity_crud.update_recomputed_values(activity_id, parsed, analysis_version, take_text=take_text, db=db)
+
+
+def replace_file_id(
+    activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, file_id: uuid.UUID | None, db: Session
+) -> bool:
+    """Stage the retained file row an activity references, while it references the expected one; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        expected_file_id: The row it must reference now.
+        file_id: The row it references from now on; ``None`` when it keeps no file.
+        db: Database session.
+
+    Returns:
+        ``True`` when it did and was updated.
+    """
+    return activity_crud.replace_file_id(activity_id, expected_file_id, file_id, db)
+
+
+def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int, db: Session) -> set[uuid.UUID]:
+    """Stage the clearing of the file reference of the activities that reference the given file rows, to expire them.
+
+    A file stays referenced when any activity referencing it is below ``analysis_version``. ``version`` and
+    ``updated_at`` do not change. The activities are locked before the caller locks the file rows. The caller commits.
+
+    Args:
+        file_ids: The retained file rows.
+        analysis_version: The current analysis version.
+        db: Database session.
+
+    Returns:
+        The file rows no activity references any more.
+    """
+    return activity_crud.release_file_references(file_ids, analysis_version, db)
+
+
+def lock_user_matching(user_id: uuid.UUID, db: Session) -> None:
+    """Take the owner's matching lock until the transaction ends.
+
+    A change to an activity's file or sources then waits for an import that is matching, and the other way round.
+
+    Args:
+        user_id: The owner.
+        db: Database session, in the transaction that changes the activity.
+    """
+    activity_source_crud.lock_user_matching(user_id, db)
+
+
+def set_file_source_precedence(activity_id: uuid.UUID, file_sha256: str, precedence: int, db: Session) -> None:
+    """Stage the precedence of an activity's file source of the given content; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        file_sha256: Hex SHA-256 of the file the source identifies.
+        precedence: The precedence to store.
+        db: Database session.
+    """
+    activity_source_crud.set_file_source_precedence(activity_id, file_sha256, precedence, db)
+
+
+def set_start_point(activity_id: uuid.UUID, latitude: float, longitude: float, db: Session) -> bool:
+    """Stage the start point of an activity that has none; the caller commits.
+
+    Args:
+        activity_id: The activity.
+        latitude: Latitude in degrees.
+        longitude: Longitude in degrees.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity had no start point and took this one.
+    """
+    return activity_crud.set_start_point(activity_id, latitude, longitude, db)
+
+
+def lock_activity(activity_id: uuid.UUID, db: Session) -> bool:
+    """Lock an activity row until the transaction ends, so a recompute or reprocess of it waits.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        ``True`` when the activity exists.
+    """
+    return activity_crud.lock_file_id(activity_id, db)[0]
+
+
+def is_live_strava_activity(activity_id: uuid.UUID, db: Session) -> bool:
+    """Return whether an activity's only sources are Strava's.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        ``True`` when it has a Strava source and no other.
+    """
+    return activity_crud.is_live_strava_activity(activity_id, db)
+
+
+def _list_sources_for_profile(
+    activity_ids: list[uuid.UUID], db: Session
+) -> Sequence[activity_contracts.SourceArchiveRecord]:
+    """Return the archive records of the sources of the given activities.
+
+    Args:
+        activity_ids: IDs of the activities to export.
+        db: Database session.
+
+    Returns:
+        One record per source.
+    """
+    return activity_service.export_sources(activity_ids, db)
+
+
+def _restore_sources_from_profile(
+    records: list[dict[str, Any]],
+    original_activity_id: uuid.UUID,
+    new_activity: activity_schema.ActivityRead,
+    db: Session,
+) -> int:
+    """Stage the archived sources of one restored activity.
+
+    Args:
+        records: The archived source records of the whole profile.
+        original_activity_id: The archive-local key of the activity the records were exported under.
+        new_activity: The restored activity.
+        db: Database session; the caller commits.
+
+    Returns:
+        How many sources were stored; one the user already holds is left out.
+    """
+    own = [
+        activity_contracts.SourceArchiveRecord.model_validate(record)
+        for record in records
+        if users_profile_contracts.archived_id(record.get("activity_id")) == original_activity_id
+    ]
+    return activity_service.stage_restored_sources(own, new_activity, db)
+
+
+def sources_profile_contributor() -> activities_contributors.ProfileActivityContributor:
+    """Return the activity-sources profile contribution.
+
+    An archive written before sources existed has no such records; the importer derives the provider sources from the
+    restored provider ids and the file source from the restored file.
+
+    Returns:
+        The contributor.
+    """
+    return activities_contributors.ProfileActivityContributor(
+        key="sources",
+        archive_path="data/activity_sources.json",
+        count_key="activity_sources",
+        split=False,
+        export=_list_sources_for_profile,
+        restore=_restore_sources_from_profile,
+    )
+
+
+def add_restored_file_source(activity_id: uuid.UUID, extension: str, sha256: str, db: Session) -> bool:
+    """Stage the file source of an activity whose only source is unknown, in place of the unknown one.
+
+    Args:
+        activity_id: The restored activity.
+        extension: The restored file's extension.
+        sha256: The file's SHA-256.
+        db: Database session; the caller commits.
+
+    Returns:
+        ``True`` when the source was stored.
+    """
+    return activity_service.add_file_source_if_absent(activity_id, extension, sha256, db)
+
+
 def restore_activity(
     activity: activity_contracts.ActivityCore,
     db: Session,
+    *,
+    parent: activity_schema.ActivityRead | None = None,
 ) -> activity_schema.ActivityRead:
     """Persist an activity from a profile restore **without** publishing events.
 
     Deliberately not the ``store_parsed_activity`` ingestion seam: a bulk restore
     must not publish ``activity.created`` per row. Doing so would spam the user
     with one "new activity" notification each and, on the in-process bus, render
-    every map thumbnail, score HR zones, and reverse-geocode inline inside the
-    import loop. The derived artifacts are re-created afterwards by the scheduled
-    thumbnail, HR-zone, and geocoding backfills — the reconciliation nets that
+    every map thumbnail and reverse-geocode inline inside the import loop. The
+    derived artifacts are re-created afterwards by the scheduled thumbnail and
+    geocoding backfills — the reconciliation nets that
     exist for exactly this case.
 
     The row is staged and flushed, not committed: the importer restores the
     activity's components against the returned id and commits the whole activity
     as one unit.
 
+    The row is not stamped with an analysis version, so it stays at 0 and the reprocess data migration recomputes it
+    from its restored file. It is stored with an unknown source, which its archived sources replace when they are
+    restored (``activity.service.stage_restored_sources``), so it is never without one.
+
     Args:
         activity: The activity to persist.
         db: Database session.
+        parent: The restored multisport activity this one is a leg of, or ``None`` for any other. The leg takes the
+            parent's privacy fields, as an ingested leg does.
 
     Returns:
         The staged activity, with its generated id.
     """
-    return activity_crud.create_activity(activity, db)
+    if parent is not None:
+        activity = activity.model_copy(
+            update={field: getattr(parent, field) for field in activity_constants.PRIVACY_FIELDS}
+        )
+    return activity_crud.create_activity(activity, db, parent_activity_id=parent.id if parent is not None else None)
 
 
 def store_parsed_activity(
@@ -306,6 +680,161 @@ def store_parsed_activity(
         The stored activity.
     """
     return activity_ingestion_service.store_parsed_activity(parsed, db)
+
+
+def list_standalone_activities_starting_between(
+    user_id: uuid.UUID, earliest: datetime, latest: datetime, db: Session
+) -> list[activity_schema.ActivityRead]:
+    """Return a user's activities that are neither a leg nor a multisport activity and start within a window.
+
+    Args:
+        user_id: The owner.
+        earliest: The earliest start, inclusive.
+        latest: The latest start, inclusive.
+        db: Database session.
+
+    Returns:
+        The activities, earliest start first.
+    """
+    return activity_crud.get_standalone_activities_starting_between(user_id, earliest, latest, db)
+
+
+def regroup_legs(
+    parent: activity_contracts.ParsedActivity,
+    leg_ids: Sequence[uuid.UUID],
+    db: Session,
+    *,
+    activity_id: uuid.UUID | None = None,
+    file_id: uuid.UUID | None = None,
+) -> activity_schema.ActivityRead | None:
+    """Stage a multisport activity over activities that were stored on their own, which become its legs.
+
+    The parent, the legs' new parent and privacy, and the audit rows of the legs whose visibility changed are staged
+    together and no event is published; the caller commits.
+
+    Args:
+        parent: The parsed multisport activity, with the hash of its file as its source.
+        leg_ids: The activities that become its legs.
+        db: Database session.
+        activity_id: The ID the parent is stored under, or ``None`` to generate one.
+        file_id: The retained source file row the parent references, or ``None``.
+
+    Returns:
+        The staged parent, or ``None`` when nothing was staged: a leg is gone or is no longer standalone, or the
+        parent's source is already stored.
+    """
+    return activity_service.regroup_legs(parent, leg_ids, db, activity_id=activity_id, file_id=file_id)
+
+
+def get_leg_ids_by_parent(
+    parent_ids: Sequence[uuid.UUID], db: Session, *, without_live_strava: bool = False
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """Return the legs of several multisport activities, each parent's in start order.
+
+    Args:
+        parent_ids: IDs of the activities to look the legs of up.
+        db: Database session.
+        without_live_strava: Whether to leave out the legs that are live Strava API data, which only their owner may
+            see, for what is built from the legs to be shown to others.
+
+    Returns:
+        The leg IDs by parent, earliest start first; an activity with no legs (left) is absent.
+    """
+    return activity_crud.get_leg_ids_by_parent(parent_ids, db, without_live_strava=without_live_strava)
+
+
+def get_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
+    """Return an activity without a permission check, for a system-level caller that has no requester.
+
+    Args:
+        activity_id: ID of the activity.
+        db: Database session.
+
+    Returns:
+        The activity, or ``None`` when it does not exist.
+    """
+    return activity_crud.get_activity_by_id(activity_id, db)
+
+
+def apply_reprocessed_analysis(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    expected_file_id: uuid.UUID | None,
+    db: Session,
+) -> bool:
+    """Stage the values a fresh analysis of the activity's file computed, and stamp the analysis version.
+
+    Only the derived columns are written: whatever the owner, a provider or geocoding owns stays as it is, and
+    ``version`` does not change. Publishes no event: the activity is not new and nothing the owner edited moved,
+    and the thumbnail backfill re-renders a map whose key the reprocess cleared. The caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        parsed: The activity as the analysis parsed it; its ``user_id`` must be the activity's owner.
+        analysis_version: The version of the analysis that computed the values.
+        expected_file_id: The file row the analysis read; the write is refused when the activity references another
+            since, or is no longer below ``analysis_version``, which a better source recomputed it from.
+        db: Database session.
+
+    Returns:
+        True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
+        updated, False otherwise.
+    """
+    return activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
+
+
+def count_below_analysis_version(analysis_version: int, db: Session) -> int:
+    """Count the activities whose analysis version is below the given one, legs included.
+
+    Args:
+        analysis_version: The analysis version an activity must be below to be counted.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_below_analysis_version(analysis_version, db)
+
+
+def list_ids_below_analysis_version(analysis_version: int, limit: int, db: Session) -> list[uuid.UUID]:
+    """Return the IDs of the activities whose analysis version is below the given one, legs after everything else.
+
+    Args:
+        analysis_version: The analysis version an activity must be below to be listed.
+        limit: Maximum number of IDs to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` IDs: those of activities that are not legs, smallest first, then those of legs.
+    """
+    return activity_crud.list_ids_below_analysis_version(analysis_version, limit, db)
+
+
+def stamp_analysis_version(
+    activity_id: uuid.UUID, analysis_version: int, file_id: uuid.UUID | None, db: Session
+) -> None:
+    """Stage the analysis version on an activity whose values were not recomputed, leaving everything else as it is.
+
+    The caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        analysis_version: The version to stamp; an activity already at it or above it is left as it is.
+        file_id: The file row it referenced when visited; one that references another is left as it is.
+        db: Database session.
+    """
+    activity_crud.stamp_analysis_version(activity_id, analysis_version, file_id, db)
+
+
+def reset_analysis_version(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage an activity as not analysed yet, so the reprocess visits it; the caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        db: Database session.
+    """
+    activity_crud.reset_analysis_version(activity_id, db)
 
 
 def resolve_readable_parent(
@@ -462,7 +991,7 @@ def list_activities_missing_location(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_EXTERNAL_IO_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityLocationRef]:
-    """Return one id-ordered page of activities whose location is unresolved and due a lookup.
+    """Return one id-ordered page of activities with a start point whose location is unresolved and due a lookup.
 
     Args:
         db: Database session.
@@ -474,6 +1003,19 @@ def list_activities_missing_location(
         One page of activity references whose location is unresolved.
     """
     return activity_crud.get_activities_missing_location(db, due_at=due_at, after_id=after_id, limit=limit)
+
+
+def get_activity_start_point(activity_id: uuid.UUID, db: Session) -> tuple[float, float] | None:
+    """Return where an activity starts.
+
+    Args:
+        activity_id: ID of the activity.
+        db: Database session.
+
+    Returns:
+        The ``(latitude, longitude)`` start point, or None when the activity has none or does not exist.
+    """
+    return activity_crud.get_activity_start_point(activity_id, db)
 
 
 def defer_location_lookups(activity_ids: Sequence[uuid.UUID], retry_at: datetime, db: Session) -> None:
@@ -566,6 +1108,71 @@ def filter_existing_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session)
     return activity_crud.get_existing_activity_ids(activity_ids, db)
 
 
+def filter_unadopted_activity_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of the given activities may still keep a file of their own under their own id.
+
+    Used by the ``processed/`` sweep to keep the file of an activity the reprocess walk has not adopted: a top-level
+    activity's while it has no file row, and any leg's, as only the walk tells a leg's own recording from a copy of
+    its multisport activity's file.
+
+    Args:
+        activity_ids: The IDs to look up.
+        db: Database session.
+
+    Returns:
+        The subset of ``activity_ids`` that exist and are a leg or reference no file row.
+    """
+    return activity_crud.get_unadopted_activity_ids(activity_ids, db)
+
+
+def get_file_ids(activity_ids: Sequence[uuid.UUID], db: Session) -> dict[uuid.UUID, uuid.UUID]:
+    """Return the retained source file row each of the given activities references.
+
+    Args:
+        activity_ids: The IDs to look up.
+        db: Database session.
+
+    Returns:
+        The file id by activity id; an activity with no file row, or that does not exist, is absent.
+    """
+    return activity_crud.get_file_ids(activity_ids, db)
+
+
+def filter_referenced_file_ids(file_ids: Sequence[uuid.UUID], db: Session) -> set[uuid.UUID]:
+    """Return which of the given retained source file rows some activity still references.
+
+    Args:
+        file_ids: The file ids to look up.
+        db: Database session.
+
+    Returns:
+        The subset of ``file_ids`` an activity references.
+    """
+    return activity_crud.get_referenced_file_ids(file_ids, db)
+
+
+def set_file_id(
+    activity_id: uuid.UUID, file_id: uuid.UUID, db: Session, *, below_analysis_version: int | None = None
+) -> bool:
+    """Stage the retained source file row an activity with no file row references.
+
+    The caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        file_id: The retained file row.
+        db: Database session.
+        below_analysis_version: When given, write only while the activity is below this analysis version: the
+            condition the reprocess's derived write holds to, which a better source that recomputed the activity
+            meanwhile no longer meets.
+
+    Returns:
+        ``True`` when the activity exists with no file row (and below ``below_analysis_version`` when given) and was
+        updated, ``False`` otherwise.
+    """
+    return activity_crud.set_activity_file_id(activity_id, file_id, db, below_analysis_version=below_analysis_version)
+
+
 def get_readable_activity(
     activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
 ) -> activity_schema.ActivityRead:
@@ -615,6 +1222,22 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     return activity_service.get_public_activity(activity_id, db)
+
+
+def list_legs_for_activity(
+    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID | None, db: Session
+) -> activity_schema.ActivityPage:
+    """Return the first page of the legs of an activity the viewer may already see.
+
+    Args:
+        activity: The parent activity, as the viewer is allowed to see it.
+        requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
+        db: Database session.
+
+    Returns:
+        The page envelope, empty for an activity with no legs.
+    """
+    return activity_service.list_legs_for_activity(activity, requester_user_id, db)
 
 
 def shutdown_bulk_edit_pool() -> None:
@@ -669,6 +1292,23 @@ def list_changed_activities(
         The activities in ``(updated_at, id)`` order, each with its thumbnail URL and media.
     """
     return activity_service.list_changed_activities(user_id, after, until, limit, db)
+
+
+def list_deleted_file_ids(
+    since: datetime, after: core_sync.Position | None, limit: int, db: Session
+) -> list[tuple[core_sync.Position, uuid.UUID]]:
+    """List the retained files the activities deleted since an instant referenced, a tombstone at a time.
+
+    Args:
+        since: Return the deletions at or after this instant.
+        after: Return deletions strictly after this ``(deleted_at, id)``; None from the first.
+        limit: The most deletions to return.
+        db: Database session.
+
+    Returns:
+        Each deletion's ``(deleted_at, id)`` and file, in that order; a file shared by deleted activities repeats.
+    """
+    return activity_crud.list_deleted_file_ids(since, after, limit, db)
 
 
 def list_activity_deletions(

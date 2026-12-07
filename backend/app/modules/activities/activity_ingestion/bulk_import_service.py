@@ -11,7 +11,7 @@ job row. A batch that leaves files over reports it to its caller, and the durabl
 subscriber ends the pass with ``ContinueJob`` so the same job runs the next batch.
 A large import therefore interleaves with everyone else's work instead of holding a
 worker, never outlives a job lease, and resumes from its cursor after a crash. Importing a file is idempotent
-(a content-derived dedup key), so a batch that is repeated after a crash costs
+(the file's hash is its source), so a batch that is repeated after a crash costs
 nothing but time.
 
 Without durable jobs there is no queue to yield to, so the same batch runs once with
@@ -88,8 +88,6 @@ _ARCHIVE_KEY_PREFIX = "bulk-"
 # job lease, so a batch can never be mistaken for a dead worker.
 _BATCH_MAX_FILES = 200
 _PROGRESS_EVERY_FILES = 10
-_MIN_BATCH_SECONDS = 30
-_LEASE_FRACTION = 3
 
 # While a folder is packed and staged, the job is touched this often. The stale-job reaper fails a
 # folder import that has been quiet for longer than a few of these, so it must stay well below that.
@@ -159,9 +157,7 @@ def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
         is_activity_member=_is_supported_member,
         is_export_member=_is_supported_member,
         drop_directory=core_config.bulk_import_dir_for,
-        build_source=lambda user_id, import_initiated_time, _read_member: activity_ingestion_contracts.BulkImportSource(
-            import_initiated_time=import_initiated_time, user_id=user_id
-        ),
+        build_source=lambda user_id, _read_member: activity_ingestion_contracts.BulkImportSource(user_id=user_id),
     )
 
 
@@ -231,7 +227,7 @@ def _ensure_none_running(user_id: uuid.UUID, db: Session) -> None:
 def _stage_import_request(
     job_id: uuid.UUID,
     user_id: uuid.UUID,
-    source: activity_ingestion_audit_actions.ImportSource,
+    source: activity_ingestion_audit_actions.BulkImportOrigin,
     file_count: int | None,
     db: Session,
 ) -> None:
@@ -313,8 +309,12 @@ def accept_archive(
     bulk_format = resolve_format(source)
     if filename is None or os.path.splitext(filename)[1].lower() != ".zip":
         raise core_exceptions.InvalidInputError("A bulk import takes a .zip archive")
-    # A repeat of a request that is the running import must be answered with that import, so the key is
-    # looked up before the running-import refusal. Whether it is a repeat is decided once the archive is read.
+    # A repeat of a request that is the running import must be answered with that import, so the running import
+    # is refused only when no job holds the key. The running import is read first: each statement sees what was
+    # committed before it began, so a job the running read sees is one the key lookup sees too, and a repeat whose
+    # original commits between the two reads is still answered with it. Whether it is a repeat is decided once the
+    # archive is read.
+    running_id = activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)
     prior = (
         activity_ingestion_crud.get_job_for_idempotency(
             idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
@@ -322,8 +322,8 @@ def accept_archive(
         if idempotency_key
         else None
     )
-    if prior is None:
-        _ensure_none_running(user_id, db)
+    if prior is None and running_id is not None:
+        raise _already_running(running_id)
     # The check read, which holds a pooled connection until the transaction ends; the archive can be
     # 500 MiB, so staging it must not keep that connection.
     db.commit()
@@ -370,7 +370,9 @@ def accept_archive(
             idempotency_key=idempotency_key,
             request_fingerprint=fingerprint,
         )
-        _stage_import_request(job_id, user_id, activity_ingestion_audit_actions.ImportSource.ARCHIVE, files_total, db)
+        _stage_import_request(
+            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.ARCHIVE, files_total, db
+        )
         activity_ingestion_dispatch_service.commit_or_publish(
             db,
             publish=lambda commit: activity_ingestion_event_publishers.publish_bulk_import_continue(
@@ -449,7 +451,9 @@ def start_from_directory(
             db,
             import_source=bulk_format.name,
         )
-        _stage_import_request(job_id, user_id, activity_ingestion_audit_actions.ImportSource.SERVER_DIRECTORY, None, db)
+        _stage_import_request(
+            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY, None, db
+        )
         db.commit()
     except IntegrityError as err:
         db.rollback()
@@ -669,8 +673,7 @@ def _batch_budget() -> tuple[int, float | None]:
     """
     if not activity_ingestion_dispatch_service.worker_retries():
         return 10**9, None
-    lease = core_config.settings.JOBS_LEASE_SECONDS
-    return _BATCH_MAX_FILES, float(max(_MIN_BATCH_SECONDS, lease // _LEASE_FRACTION))
+    return _BATCH_MAX_FILES, core_config.durable_pass_seconds()
 
 
 def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
@@ -731,9 +734,7 @@ def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -
 
         with zipfile.ZipFile(archive_path) as archive:
             try:
-                source = bulk_format.build_source(
-                    state.user_id, state.created_at.isoformat(), _member_reader(archive, listed)
-                )
+                source = bulk_format.build_source(state.user_id, _member_reader(archive, listed))
             except core_exceptions.DomainError as err:
                 logger.warning(
                     "Bulk import archive is not a valid export",
@@ -840,7 +841,9 @@ def _import_member(
 
     One bad file must not stop the rest, so any failure of the file itself is logged and its bytes are
     kept. A database or storage outage is not the file's fault and would fail every following file
-    too, so it is raised for the batch's caller to retry from its cursor.
+    too, so it is raised for the batch's caller to retry from its cursor. A staged file row released
+    before the file's activity referenced it is not the file's fault either: on a worker that retries it
+    is raised the same way, and the retry stages the file again; without one it fails the file.
 
     Args:
         archive: The open archive.
@@ -857,6 +860,8 @@ def _import_member(
         OperationalError: When the database is unreachable.
         InterfaceError: When the database connection is unusable.
         StorageBackendUnavailableError: When the storage backend is unreachable.
+        StagedFileReleasedError: When the file's staged row was released before the attach, on a worker that
+            retries.
     """
     base_name = os.path.basename(member.name)
     with tempfile.TemporaryDirectory(prefix="bulk-member-") as member_dir:
@@ -873,6 +878,11 @@ def _import_member(
         except _OUTAGE_ERRORS:
             raise
         except Exception as err:
+            if (
+                isinstance(err, core_exceptions.StagedFileReleasedError)
+                and activity_ingestion_dispatch_service.worker_retries()
+            ):
+                raise
             _log_bulk_failure(
                 "Bulk import: a file could not be imported", err, user_id=user_id, job_id=job_id, file=base_name
             )

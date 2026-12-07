@@ -220,7 +220,8 @@ export function createChartJsChartProvider(config: ChartJsChartProviderConfig = 
             return
           }
           chart.data = nextConfig.data
-          chart.options.locale = nextConfig.options?.locale
+          // All of them, not only the locale: the formatters live in the options too.
+          chart.options = nextConfig.options ?? {}
           chart.update()
         },
         destroy(): void {

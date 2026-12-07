@@ -72,6 +72,7 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   field('general', 'general-num-records', 'settings.server.general.numRecords'),
   SECTIONS.retention,
   field('retention', 'retention-read-notifications', 'settings.server.retention.readNotifications'),
+  field('retention', 'retention-activity-files', 'settings.server.retention.activityFiles'),
   SECTIONS.photo,
 
   SECTIONS.sso,

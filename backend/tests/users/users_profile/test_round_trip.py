@@ -27,8 +27,6 @@ from sqlalchemy.orm import Session, sessionmaker
 import core.hashing as core_hashing
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
-import modules.activities.activity_exercise_titles.contracts as titles_contracts
-import modules.activities.activity_exercise_titles.crud as titles_crud
 import modules.activities.activity_file_storage.constants as activity_file_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.crud as laps_crud
@@ -78,6 +76,7 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
+from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
 #: The checked-in archive of an export written by a UUID-era release, which the import accepts.
@@ -221,15 +220,16 @@ def _seed_activities(
     db: Session, user_id: uuid.UUID, gear_ids: list[uuid.UUID], storage: platform_providers.StorageProvider
 ):
     """Add three activities with every kind of per-activity child, an activity file and a media blob."""
-    titles_crud.create_activity_exercise_titles(
-        [
-            titles_contracts.ActivityExerciseTitlesCreate(exercise_category=1, exercise_name=2, wkt_step_name="Bench"),
-            titles_contracts.ActivityExerciseTitlesCreate(exercise_category=3, exercise_name=4, wkt_step_name="Row"),
-        ],
-        db,
-    )
     for index in range(3):
-        created = activity_crud.create_activity(_activity(user_id, index, gear_ids[index % 2]), db)
+        # Each activity is stored with the source ingestion gives it, so the archive lists sources as a real one does.
+        source = activity_contracts.NewSource(
+            "file",
+            None,
+            core_hashing.sha256_hex(f"seed-{index}".encode()),
+            datetime(2026, 7, 20 + index, 9, tzinfo=UTC),
+            2,
+        )
+        created = activity_crud.create_activity(_activity(user_id, index, gear_ids[index % 2]), db, source=source)
         activity_id = created.id
         assert activity_id is not None
         laps_crud.create_activity_laps(
@@ -257,19 +257,15 @@ def _seed_activities(
             activity_id,
             db,
         )
-        streams_crud.create_activity_streams(
-            [
-                streams_contracts.ActivityStreamsCreate(
-                    activity_id=activity_id,
-                    stream_type=stream_type,
-                    stream_waypoints=[
-                        {"time": f"2026-07-{20 + index}T09:00:0{sample}", "hr": 120 + sample + stream_type}
-                        for sample in range(2)
-                    ],
-                )
-                for stream_type in (1, 2)
-            ],
-            created,
+        streams_crud.create_activity_samples(
+            activity_id,
+            streams_contracts.ParsedSamples(
+                offsets_ms=[0, 1500, 3000],
+                heart_rate=[120.0 + index, None, 125.0 + index],
+                speed=[2.5, 3.0, 3.5],
+                latitude=[38.7 + index, 38.8 + index, None],
+                longitude=[-9.1 - index, -9.2 - index, None],
+            ),
             db,
         )
         steps_crud.create_activity_workout_steps(
@@ -295,7 +291,9 @@ def _seed_activities(
         )
         storage.save(media_constants.MEDIA_STORAGE_AREA, media_key, blob)
         if index != 1:
-            activity_file_storage_integration.store_activity_file(activity_id, ".gpx", _GPX, storage)
+            # Committed first: two activities with the same file take one row, and the second stage must see the first.
+            db.commit()
+            retain_file(user_id, activity_id, _GPX, storage, extension=".gpx")
 
 
 def _seed_health(db: Session, user_id: uuid.UUID) -> None:
@@ -419,7 +417,11 @@ def _import(
 
 
 def _wipe(factory: sessionmaker[Session], storage: platform_providers.StorageProvider, user_id: uuid.UUID) -> None:
-    """Delete the account's rows through the database cascade and every blob the account owned."""
+    """Delete the account's rows and every blob the account owned, activities and files first as erasure does."""
+    with factory() as db:
+        db.execute(text("DELETE FROM activities WHERE user_id = :id"), {"id": user_id})
+        db.commit()
+    activity_file_storage_integration.erase_user_files(user_id, storage, None)
     with factory() as db:
         users_crud.delete_user(user_id, db)
         db.commit()
@@ -493,7 +495,7 @@ class _Normaliser:
 
 
 #: The per-activity child files, whole or split into numbered parts (``data/activity_laps_001.json``).
-_CHILD_FILE = re.compile(r"^data/(?P<family>activity_(?!exercise_titles)\w+?)(_\d{3})?\.json$")
+_CHILD_FILE = re.compile(r"^data/(?P<family>activity_\w+?)(_\d{3})?\.json$")
 
 
 def _normalised(archive: bytes) -> tuple[dict[str, Any], dict[str, bytes]]:
@@ -536,6 +538,10 @@ def test_an_export_imported_into_a_fresh_account_exports_the_same_archive(commit
     second_data, second_binaries = _normalised(second)
 
     assert first_data.keys() == second_data.keys()
+    assert any(name.startswith("data/activity_samples") for name in first_data), "the samples are exported"
+    assert not any("activity_streams" in name for name in first_data), "the old streams are not"
+    assert "activity_samples" in first_data["counts.json"][0]
+    assert "activity_streams" not in first_data["counts.json"][0]
     assert any(re.fullmatch(r"data/activity_laps_\d{3}\.json \(size\)", name) for name in first_data), "no split files"
     assert first_binaries.keys() == second_binaries.keys()
     assert {name for name in first_binaries if name.startswith("activity_files/")}
@@ -590,7 +596,8 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
     imported = _import(committed_sessions, storage, user_id, _archive_of(document))
 
     exported = document["counts.json"]["json"][0]
-    assert imported == {key: exported[key] for key in imported}
+    # The archive predates the samples, so it counts none of them.
+    assert imported == {key: exported.get(key, 0) for key in imported}
     assert imported["gears"] == 2
     assert imported["gear_components"] == 2
     assert imported["activities"] == 3
@@ -627,3 +634,13 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
         ).one()
         assert (float(targets.weight_kg), targets.sleep_seconds) == (68.0, 28800)
         assert users_integration.require_user(user_id, db).city == "Lisbon"
+        # The streams of the old archive are stored as samples, and no old stream row is written.
+        owned = "FROM {table} t JOIN activities a ON a.id = t.activity_id WHERE a.user_id = :u"
+        assert (
+            db.execute(text("SELECT count(*) " + owned.format(table="activity_samples")), {"u": user_id}).scalar_one()
+            == 3
+        )
+        assert (
+            db.execute(text("SELECT count(*) " + owned.format(table="activities_streams")), {"u": user_id}).scalar_one()
+            == 0
+        )

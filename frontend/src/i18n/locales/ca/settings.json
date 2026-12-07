@@ -407,7 +407,20 @@
     "retention": {
       "title": "Conservació de dades",
       "readNotifications": "Elimina les notificacions llegides després de (dies)",
-      "readNotificationsHint": "0 conserva les notificacions llegides per sempre. Les notificacions no llegides mai s'eliminen."
+      "readNotificationsHint": "0 conserva les notificacions llegides per sempre. Les notificacions no llegides mai s'eliminen.",
+      "activityFiles": "Fitxers originals de les activitats",
+      "activityFilesHint": "Els fitxers originals permeten tornar a calcular una activitat després d'un canvi de càlcul i s'inclouen a les exportacions del perfil. Sense ells cap de les dues coses és possible, i tornar a pujar el mateix fitxer es reconeix com la mateixa activitat i no el recupera. Un fitxer l'activitat del qual encara espera ser recalculada després d'una actualització es conserva fins aleshores.",
+      "activityFilesOptions": {
+        "forever": "Conserva per sempre",
+        "days": "Conserva durant un nombre de dies",
+        "none": "No conservis"
+      },
+      "activityFilesDays": "Elimina els fitxers originals després de (dies)",
+      "activityFilesDaysHint": "De 1 a 3650, comptats des que es va desar el fitxer. S'usa quan els fitxers originals es conserven durant un nombre de dies.",
+      "activityFilesWarning": {
+        "days": "Un fitxer desat des de fa més d'aquest temps s'elimina en la propera execució diària, inclosos els fitxers ja desats. L'eliminació no es pot desfer.",
+        "none": "No es conserva cap fitxer original. Els fitxers ja desats s'eliminen en la propera execució diària, i l'eliminació no es pot desfer."
+      }
     },
     "signup": {
       "title": "Registre",
@@ -502,9 +515,7 @@
       "clearConfirm": {
         "title": "Netejar els registres del servidor?",
         "description": "Això elimina de manera permanent el fitxer de registre i les seves còpies rotades. Baixa'l primer si el pots necessitar. L'acció queda registrada al nou registre.",
-        "confirm": "Neteja els registres",
-        "cancel": "Cancel·la",
-        "close": "Tanca"
+        "confirm": "Neteja els registres"
       },
       "loadError": "No s'han pogut carregar els registres.",
       "empty": "No s'ha trobat cap registre"
@@ -1039,7 +1050,8 @@
       "modeRange": "Interval de dates",
       "days": "Nombre de dies",
       "startDate": "Data d'inici",
-      "endDate": "Data de fi"
+      "endDate": "Data de fi",
+      "rangeTooLong": "Tria un interval de fins a {count} dia. | Tria un interval de fins a {count} dies."
     },
     "strava": {
       "title": "Strava",
