@@ -38,6 +38,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.jwt_keys as core_jwt_keys
 import core.rate_limit as core_rate_limit
+import migrations.public_router as migrations_public_router
 import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
@@ -383,6 +384,7 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(server_settings_public_router.read_login_photo, core_rate_limit.PUBLIC_READ, id="public-login-photo"),
     pytest.param(idp_public_router.read_identity_provider_icon, core_rate_limit.PUBLIC_READ, id="public-idp-icon"),
+    pytest.param(migrations_public_router.read_upgrade_status, core_rate_limit.PUBLIC_READ, id="public-upgrade"),
 ]
 
 

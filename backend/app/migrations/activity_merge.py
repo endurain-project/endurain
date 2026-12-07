@@ -70,6 +70,21 @@ def _read_position(state: platform_providers.StateProvider) -> uuid.UUID | None:
     return None if raw is None else uuid.UUID(raw.decode())
 
 
+def _count_users_left(state: platform_providers.StateProvider) -> int:
+    """Count the users the walk has not finished yet.
+
+    Args:
+        state: The platform state provider the walk's position is kept in.
+
+    Returns:
+        The users who own activities after the walk's position.
+
+    Raises:
+        StateBackendUnavailableError: When the state is out of reach.
+    """
+    return activity_ingestion_migration.count_owners_after(_read_position(state))
+
+
 def _write_position(user_id: uuid.UUID, state: platform_providers.StateProvider) -> None:
     state.set(
         migrations_walk.state_key(WALK, "position"),
@@ -248,6 +263,7 @@ WALK = migrations_walk.Walk(
     payload=migrations_events.ActivityMergeRequestedPayload,
     request_id=_request_id,
     is_due=_is_due,
+    remaining=_count_users_left,
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("activity-merge", workers=1, max_pending=2),
     totals=("users", "merged", "conflicts", "unmovable", "failed"),

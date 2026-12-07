@@ -85,6 +85,7 @@ _UNAUTHENTICATED_ROUTES = {
     "POST /api/v1/public/onboarding": "first-run setup, refused once an account exists",
     "GET /api/v1/public/server-settings": "settings the sign-in page needs",
     "GET /api/v1/public/server-settings/tile-maps-templates": "catalogue of map tile templates",
+    "GET /api/v1/public/upgrade": "how far the upgrade of the stored data is, answered while it closes the API",
     "GET /api/v1/public/server-settings/login-photo": "branding shown on the sign-in page",
     "GET /api/v1/about": "server version and identity",
     "GET /api/v1/health": "liveness probe",

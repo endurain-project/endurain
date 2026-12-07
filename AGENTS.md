@@ -108,6 +108,7 @@ npm run gen:api      # after backend API changes
 - Enforced by `backend/.importlinter` and `backend/tests/architecture/`.
 - A client-editable resource is versioned: reads carry an `ETag`, `PUT`/`PATCH` require `If-Match` (`core_dependencies.IfMatch`), a stale write is 412, and an HTTP route never accepts `*` (`docs/developer-guide/optimistic-concurrency.md`).
 - Nothing blocks an API request: provider calls, large uploads, exports and bulk deletes run as a job or bounded pool and answer 202, and no database session stays open across a network call.
+- A data migration longer than seconds is a background `migrations.walk.Walk` with the API open; it closes the API (`migrations/upgrade_service.py` `WALKS_CLOSING_THE_API`) only when its half-done state would mislead a user (`docs/developer-guide/module-structure.md#data-migrations`).
 - A route that names another user (`{user_id}`) requires an admin scope or checks ownership against `CurrentUserId`; `users:read` and `profile` belong to every user.
 - State shared across requests or replicas (rate limits, OAuth state, tickets, claims) goes through the platform `StateProvider`, never a module-level dict, lock or cache; review against `.agents/skills/endurain-backend/references/scaling-review.md`.
 - A security-relevant change or refusal (auth, credentials, admin actions, integrations, data leaving or entering, who can see data) writes an audit row as `docs/developer-guide/audit-trail.md` says; `details` never hold a value or a secret.

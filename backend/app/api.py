@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Security
 
 import core.config as core_config
 import core.router as core_router
+import migrations.public_router as migrations_public_router
 
 # Alphabetized router imports
 import modules.activities.activity.public_router as activity_public_router
@@ -125,6 +126,7 @@ OPENAPI_TAGS = [
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
     {"name": "public_onboarding", "description": "First-run setup of a new server."},
     {"name": "public_server_settings", "description": "Server settings visible without signing in."},
+    {"name": "public_upgrade", "description": "How far the upgrade of the stored data to this release is."},
     {"name": "server_settings", "description": "Administration of server settings and logs."},
     {"name": "sessions", "description": "Administration of user sessions."},
     {"name": "sign_up_tokens", "description": "Sign-up by email verification."},
@@ -536,6 +538,11 @@ router.include_router(
     server_settings_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/server-settings",
     tags=["public_server_settings"],
+)
+router.include_router(
+    migrations_public_router.router,
+    prefix=core_config.ROOT_PATH + "/public/upgrade",
+    tags=["public_upgrade"],
 )
 router.include_router(
     core_router.router,

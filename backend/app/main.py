@@ -35,6 +35,7 @@ import core.request_context as core_request_context
 import core.scheduler as core_scheduler
 import core.signing as core_signing
 import migrations.startup as migrations_startup
+import migrations.upgrade_middleware as migrations_upgrade_middleware
 import module_registry as runtime_module_registry
 import modules.auth.authentication.dependencies as auth_dependencies
 import modules.server_settings.constants as server_settings_constants
@@ -403,6 +404,10 @@ def create_app() -> FastAPI:
 
     # Refuse an oversized body before anything reads it. Added before CORS, so the 413 still carries CORS headers.
     fastapi_app.add_middleware(core_middleware_body_limit.BodySizeLimitMiddleware)
+
+    # Refuse the API while the stored data is upgraded to this release. Added before CORS, so the 503 carries CORS
+    # headers and a request id, and outside the body cap, so a refused request's body is never read.
+    fastapi_app.add_middleware(migrations_upgrade_middleware.UpgradeGateMiddleware)
 
     # Add CORS middleware to allow requests from the frontend
     if is_development:

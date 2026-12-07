@@ -63,6 +63,8 @@ class Walk:
         payload: The request event's payload model.
         request_id: The event id of a request made at an instant, the same for every request of one hour.
         is_due: Whether the walk has work, so a pass is requested.
+        remaining: ``(state)`` -> how much work the walk has left, in its own unit (activities, users), for the status
+            of an upgrade that closes the API (:mod:`migrations.upgrade_service`).
         run_batch: One pass: ``(storage, isolation, state, time_budget)`` -> whether work is left. It raises an outage
             (:func:`migrations.outages.is_outage`) for a later pass to retry.
         pool: The pool that runs the passes without durable jobs. One pass at a time is all the lock allows, so it
@@ -79,6 +81,7 @@ class Walk:
     payload: type[VersionedPayload]
     request_id: Callable[[datetime], str]
     is_due: Callable[[], bool]
+    remaining: Callable[[platform_providers.StateProvider], int]
     run_batch: Callable[
         [
             platform_providers.StorageProvider,

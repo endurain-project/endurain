@@ -607,6 +607,14 @@ class ServiceUnavailableError(DomainError):
     default_detail = "Service Unavailable"
 
 
+class UpgradeInProgressError(ServiceUnavailableError):
+    """The server is upgrading its stored data to this release, and serves the API once it is done."""
+
+    code = "upgrade-in-progress"
+    title = "Upgrade In Progress"
+    default_detail = "The server is upgrading its stored data; try again later"
+
+
 class StagedFileReleasedError(ServiceUnavailableError):
     """A file row staged for an activity was released before the activity referenced it.
 

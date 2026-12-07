@@ -377,6 +377,7 @@ WALK = migrations_walk.Walk(
     payload=migrations_events.ActivityReprocessRequestedPayload,
     request_id=_request_id,
     is_due=_is_due,
+    remaining=lambda _state: activity_ingestion_migration.count_activities_to_reprocess(),
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("activity-reprocess", workers=1, max_pending=2),
     totals=("reprocessed", "skipped", "converted", "failed"),
