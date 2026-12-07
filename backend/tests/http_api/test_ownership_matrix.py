@@ -216,6 +216,7 @@ class Case:
         route: ``METHOD /path`` as the application declares it, relative to the API root.
         body: The JSON body, or ``None``.
         files: A multipart upload, or ``None``.
+        query: The query parameters, or ``None``.
         use: Path parameters that name a different id of the world than their own name.
         missing: Path parameters replaced with an id that does not exist, for the answer B must not tell from it.
         status: The status B gets.
@@ -226,6 +227,7 @@ class Case:
     route: str
     body: dict[str, object] | None = None
     files: dict[str, object] | None = None
+    query: dict[str, str] | None = None
     use: dict[str, str] = field(default_factory=dict)
     missing: tuple[str, ...] | None = None
     status: int = 404
@@ -258,6 +260,9 @@ CASES: list[Case] = [
     Case(f"GET {_ACTIVITY}/sets"),
     Case(f"GET {_ACTIVITY}/workout-steps"),
     Case(f"GET {_ACTIVITY}/streams"),
+    # A file carries every stored value, so even an activity B may see is refused.
+    Case(f"GET {_ACTIVITY}/file"),
+    Case(f"GET {_ACTIVITY}/export", query={"format": "tcx"}),
     # Media answers a refusal with the empty page, as it answers an activity that has none.
     Case(f"GET {_ACTIVITY}/media", status=_EMPTY_PAGE_STATUS),
     Case(f"POST {_ACTIVITY}/media", **_UPLOAD),
@@ -375,9 +380,9 @@ def _url(route: str, ids: dict[str, str]) -> tuple[str, str]:
     return method, core_config.ROOT_PATH + _PLACEHOLDER.sub(lambda match: ids[match.group(1)], path)
 
 
-def _send(client, case_route: str, ids: dict[str, str], body, files) -> Any:
+def _send(client, case_route: str, ids: dict[str, str], body, files, query=None) -> Any:
     method, url = _url(case_route, ids)
-    kwargs: dict[str, Any] = {"headers": _IF_MATCH}
+    kwargs: dict[str, Any] = {"headers": _IF_MATCH, "params": query}
     if body is not None:
         kwargs["json"] = body
     if files is not None:
@@ -416,8 +421,8 @@ class TestResourcesOfAnotherUser:
         for name in _PLACEHOLDER.findall(case.route):
             absent[name] = str(uuid.uuid4())
 
-        refused = _send(world.b_client, case.route, ids, case.body, case.files)
-        missing = _send(world.b_client, case.route, absent, case.body, case.files)
+        refused = _send(world.b_client, case.route, ids, case.body, case.files, case.query)
+        missing = _send(world.b_client, case.route, absent, case.body, case.files, case.query)
 
         assert refused.status_code == case.status, refused.text
         assert missing.status_code == case.status, missing.text

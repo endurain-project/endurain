@@ -42,6 +42,7 @@ import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
+import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_media.public_router as activity_media_public_router
@@ -334,6 +335,12 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(
         activity_streams_router.read_activity_streams, core_rate_limit.EXPENSIVE_READ, id="activity-streams-read"
+    ),
+    pytest.param(
+        activity_export_router.download_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-download"
+    ),
+    pytest.param(
+        activity_export_router.export_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-export"
     ),
     pytest.param(
         activity_streams_public_router.read_public_activity_streams,

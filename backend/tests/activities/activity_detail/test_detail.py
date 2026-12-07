@@ -16,6 +16,7 @@ from tests._factories.activities import (
     make_workout_steps,
 )
 from tests._factories.followers import make_follow
+from tests._factories.ingestion import retain_file
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 
@@ -291,3 +292,37 @@ class TestRoutes:
 
     def test_a_malformed_public_id_is_422(self, client):
         assert client.get(f"{_PUBLIC_URL}/not-a-uuid/detail").status_code == 422
+
+
+class TestOriginalFileFormat:
+    @pytest.fixture
+    def storage(self, _publish_local_platform):
+        return _publish_local_platform.storage
+
+    @pytest.fixture
+    def author(self, arrange):
+        return arrange(lambda db: make_user(db, timezone="UTC"))
+
+    @pytest.fixture
+    def public(self, arrange, author):
+        return arrange(lambda db: make_activity(db, author.id, visibility=_Visibility.PUBLIC))
+
+    def test_the_owner_learns_the_format_of_the_retained_file_and_nobody_else_does(
+        self, sign_in, client, arrange, author, public, storage
+    ):
+        retain_file(author.id, public.id, b"fit-bytes", storage, extension=".fit")
+        arrange(lambda db: edit_server_settings(db, public_shareable_links=True))
+        viewer = sign_in(arrange(lambda db: make_user(db, timezone="UTC")))
+
+        owned = sign_in(author).client.get(f"{_URL}/{public.id}/detail").json()
+        followed = viewer.client.get(f"{_URL}/{public.id}/detail").json()
+        anonymous = client.get(f"{_PUBLIC_URL}/{public.id}/detail").json()
+
+        assert owned["original_file_format"] == "fit"
+        assert followed["original_file_format"] is None
+        assert anonymous["original_file_format"] is None
+
+    def test_an_activity_without_a_retained_file_has_no_format(self, sign_in, author, public):
+        body = sign_in(author).client.get(f"{_URL}/{public.id}/detail").json()
+
+        assert body["original_file_format"] is None

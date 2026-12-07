@@ -13,6 +13,7 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_detail.schema as activity_detail_schema
+import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
@@ -31,7 +32,7 @@ def get_activity_detail(
         db: Database session.
 
     Returns:
-        The activity and the first page of each child collection.
+        The activity, the first page of each child collection, and for its owner the format of its original file.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
@@ -43,7 +44,11 @@ def get_activity_detail(
         if activity.user_id
         else None
     )
-    return _with_children(activity, owner, requester_user_id, db)
+    detail = _with_children(activity, owner, requester_user_id, db)
+    if activity.user_id == requester_user_id:
+        original = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
+        detail.original_file_format = None if original is None else original.extension.removeprefix(".")
+    return detail
 
 
 def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_detail_schema.ActivityDetailRead:

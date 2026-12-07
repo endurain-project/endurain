@@ -12,6 +12,7 @@ import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity.user_router as activity_user_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
 import modules.activities.activity_detail.router as activity_detail_router
+import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as activity_ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_laps.router as activity_laps_router
@@ -88,6 +89,7 @@ OPENAPI_SERVERS = [{"url": "/", "description": "This server. Every path starts w
 OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
     {"name": "activity_detail", "description": "An activity with the first page of its laps, sets, steps and legs."},
+    {"name": "activity_export", "description": "An activity's original file, or the activity written as GPX or TCX."},
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
@@ -188,6 +190,14 @@ router.include_router(
     activity_detail_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_detail"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_export_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_export"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
