@@ -49,7 +49,7 @@ def list_own_activities(
     db: core_dependencies.DbSession,
     page: core_pagination.ListPage,
     date_range: core_date_range.DateRangeQuery,
-    activity_type: activity_dependencies.ActivityTypeFilter = None,
+    activity_types: activity_dependencies.ActivityTypesFilter = None,
     name_contains: Annotated[
         str | None,
         Query(min_length=1, max_length=250, description="Keep only activities whose name contains this text"),
@@ -71,7 +71,7 @@ def list_own_activities(
         db,
         page_number=page.page_number,
         num_records=page.num_records,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=date_range.start_date,
         end_date=date_range.end_date,
         name_search=name_contains,

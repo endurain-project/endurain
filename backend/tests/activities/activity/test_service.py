@@ -165,7 +165,7 @@ class TestProfileSummary:
         assert activity_service.count_user_activities(owner.id, db, name_search="tempo") == 1
         assert (
             activity_service.count_user_activities(
-                owner.id, db, activity_type=activity_constants.ActivityType.RIDE, start_date=_DAY.date()
+                owner.id, db, activity_types=[activity_constants.ActivityType.RIDE], start_date=_DAY.date()
             )
             == 1
         )

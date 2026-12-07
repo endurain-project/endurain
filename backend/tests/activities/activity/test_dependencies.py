@@ -26,6 +26,10 @@ def _client() -> TestClient:
             "sort_order": sort_order.value if sort_order else None,
         }
 
+    @app.get("/list-many")
+    def list_many(activity_types: activity_dependencies.ActivityTypesFilter = None) -> dict:
+        return {"type": [t.value for t in activity_types] if activity_types else None}
+
     @app.get("/{activity_id}")
     def read(activity_id: activity_dependencies.ActivityId) -> dict:
         return {"id": activity_id}
@@ -46,6 +50,24 @@ class TestActivityTypeFilter:
 
         assert response.status_code == 422
         assert response.json()["errors"][0]["field"] == "query.type"
+
+
+class TestActivityTypesFilter:
+    def test_one_type_several_types_and_no_filter_are_accepted(self):
+        client = _client()
+
+        assert client.get("/list-many", params={"type": "run"}).json()["type"] == ["run"]
+        assert client.get("/list-many", params=[("type", "run"), ("type", "gravel_ride")]).json()["type"] == [
+            "run",
+            "gravel_ride",
+        ]
+        assert client.get("/list-many").json()["type"] is None
+
+    def test_an_unknown_type_among_several_is_a_validation_error(self):
+        response = _client().get("/list-many", params=[("type", "run"), ("type", "nope")])
+
+        assert response.status_code == 422
+        assert response.json()["errors"][0]["field"] == "query.type.1"
 
 
 class TestSortParameters:

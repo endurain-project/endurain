@@ -197,7 +197,7 @@ def _apply_activity_visibility_filter[*Ts](
 def _apply_user_activity_filters[*Ts](
     stmt: Select[*Ts],
     *,
-    activity_type: activity_constants.ActivityType | None,
+    activity_types: Sequence[activity_constants.ActivityType] | None,
     start_date: date | None,
     end_date: date | None,
     name_search: str | None,
@@ -214,7 +214,7 @@ def _apply_user_activity_filters[*Ts](
 
     Args:
         stmt: SQLAlchemy select statement.
-        activity_type: Optional activity type filter.
+        activity_types: Optional activity types filter; an activity of any of them matches.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
         name_search: Optional case-insensitive name search.
@@ -232,8 +232,8 @@ def _apply_user_activity_filters[*Ts](
         stmt = stmt.where(activity_query.is_top_level())
     if gear_id is not None:
         stmt = stmt.where(activity_models.Activity.gear_id == gear_id)
-    if activity_type:
-        stmt = stmt.where(activity_models.Activity.activity_type == activity_type.stored)
+    if activity_types:
+        stmt = stmt.where(activity_models.Activity.activity_type.in_([t.stored for t in activity_types]))
     # Date filters are evaluated in each activity's own timezone, so a
     # user filtering "1 May" gets their 1 May, not UTC's.
     stmt = stmt.where(*activity_query.local_date_range_conditions(start_date, end_date, end_exclusive=False))
@@ -250,7 +250,7 @@ def get_user_activities(
     user_id: uuid.UUID,
     db: Session,
     *,
-    activity_type: activity_constants.ActivityType | None = None,
+    activity_types: Sequence[activity_constants.ActivityType] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     name_search: str | None = None,
@@ -262,7 +262,7 @@ def get_user_activities(
     Args:
         user_id: Owner user ID.
         db: Database session.
-        activity_type: Optional activity type filter.
+        activity_types: Optional activity types filter; an activity of any of them matches.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
         name_search: Optional case-insensitive name search.
@@ -277,7 +277,7 @@ def get_user_activities(
     stmt = select(activity_models.Activity).where(activity_models.Activity.user_id == user_id)
     stmt = _apply_user_activity_filters(
         stmt,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,
@@ -300,7 +300,7 @@ def count_user_activities(
     user_id: uuid.UUID,
     db: Session,
     *,
-    activity_type: activity_constants.ActivityType | None = None,
+    activity_types: Sequence[activity_constants.ActivityType] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     name_search: str | None = None,
@@ -316,7 +316,7 @@ def count_user_activities(
     Args:
         user_id: Owner user ID.
         db: Database session.
-        activity_type: Optional activity type filter.
+        activity_types: Optional activity types filter; an activity of any of them matches.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
         name_search: Optional case-insensitive name search.
@@ -332,7 +332,7 @@ def count_user_activities(
     stmt = select(func.count()).select_from(activity_models.Activity).where(activity_models.Activity.user_id == user_id)
     stmt = _apply_user_activity_filters(
         stmt,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,
@@ -384,7 +384,7 @@ def get_user_activities_with_pagination(
     *,
     page_number: int = 1,
     num_records: int = core_pagination.DEFAULT_NUM_RECORDS,
-    activity_type: activity_constants.ActivityType | None = None,
+    activity_types: Sequence[activity_constants.ActivityType] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     name_search: str | None = None,
@@ -402,7 +402,7 @@ def get_user_activities_with_pagination(
         db: Database session.
         page_number: 1-based page number.
         num_records: Records per page.
-        activity_type: Optional activity type filter.
+        activity_types: Optional activity types filter; an activity of any of them matches.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
         name_search: Optional case-insensitive name search.
@@ -424,7 +424,7 @@ def get_user_activities_with_pagination(
     )
     stmt = _apply_user_activity_filters(
         stmt,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,

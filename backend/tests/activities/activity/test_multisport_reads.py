@@ -67,8 +67,8 @@ class TestTopLevelReaders:
     def test_filtering_by_a_leg_type_finds_no_leg_and_filtering_by_multisport_finds_the_parent(self, db, owner):
         parent, _ = make_multisport(db, owner.id)
 
-        assert _page(db, owner, owner, activity_type=_Type.RUN).items == []
-        assert [item.id for item in _page(db, owner, owner, activity_type=_Type.MULTISPORT).items] == [parent.id]
+        assert _page(db, owner, owner, activity_types=[_Type.RUN]).items == []
+        assert [item.id for item in _page(db, owner, owner, activity_types=[_Type.MULTISPORT]).items] == [parent.id]
 
     def test_a_name_search_finds_the_parent_and_never_a_leg(self, db, owner):
         parent, _ = make_multisport(db, owner.id, legs=[{"activity_type": 1, "distance": 5000, "minutes": 30}])

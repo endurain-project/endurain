@@ -17,7 +17,7 @@ one owner.
 import calendar
 import dataclasses
 import uuid
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy.exc import IntegrityError
@@ -335,7 +335,7 @@ def count_user_activities(
     user_id: uuid.UUID,
     db: Session,
     *,
-    activity_type: activity_constants.ActivityType | None = None,
+    activity_types: Sequence[activity_constants.ActivityType] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     name_search: str | None = None,
@@ -345,7 +345,7 @@ def count_user_activities(
     Args:
         user_id: ID of the user.
         db: Database session.
-        activity_type: Activity type to filter by, or None.
+        activity_types: Activity types to filter by, any of them matching, or None.
         start_date: Earliest activity date to include, or None.
         end_date: Latest activity date to include, or None.
         name_search: Case-insensitive name fragment to filter by, or None.
@@ -356,7 +356,7 @@ def count_user_activities(
     return activity_crud.count_user_activities(
         user_id=user_id,
         db=db,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,
@@ -453,7 +453,7 @@ def list_user_activities_paginated(
     *,
     page_number: int,
     num_records: int,
-    activity_type: activity_constants.ActivityType | None = None,
+    activity_types: Sequence[activity_constants.ActivityType] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     name_search: str | None = None,
@@ -473,7 +473,7 @@ def list_user_activities_paginated(
         page_number: 1-based page number.
         num_records: Page size.
         db: Database session.
-        activity_type: Activity type to filter by, or None.
+        activity_types: Activity types to filter by, any of them matching, or None.
         start_date: Earliest activity date to include, or None.
         end_date: Latest activity date to include, or None.
         name_search: Case-insensitive name fragment to filter by, or None.
@@ -489,7 +489,7 @@ def list_user_activities_paginated(
         db=db,
         page_number=page_number,
         num_records=num_records,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,
@@ -527,7 +527,7 @@ def page_user_activities(
     *,
     page_number: int,
     num_records: int,
-    activity_type: activity_constants.ActivityType | None = None,
+    activity_types: Sequence[activity_constants.ActivityType] | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     name_search: str | None = None,
@@ -543,7 +543,7 @@ def page_user_activities(
         page_number: 1-based page number.
         num_records: Page size.
         db: Database session.
-        activity_type: Optional sport-type filter.
+        activity_types: Optional activity types filter; an activity of any of them matches.
         start_date: Optional inclusive start date filter.
         end_date: Optional inclusive end date filter.
         name_search: Optional case-insensitive name search.
@@ -565,7 +565,7 @@ def page_user_activities(
         db,
         page_number=page_number,
         num_records=num_records,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,
@@ -576,7 +576,7 @@ def page_user_activities(
     total = activity_crud.count_user_activities(
         user_id=user_id,
         db=db,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=start_date,
         end_date=end_date,
         name_search=name_search,

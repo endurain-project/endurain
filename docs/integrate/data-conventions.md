@@ -28,6 +28,8 @@ Every collection answers a page (`items`, `total`, `page`, `num_records`, `next`
 
 A collection that is not a child of another resource (`/gears`, `/gear-components`, `/activities`) pages 25 records by default and at most 200. A child collection (`/activities/{activity_id}/laps`, `/gears/{gear_id}/components`) pages 200 by default.
 
+`GET /activities` and `GET /users/{user_id}/activities` take `type`, an [activity type](#activity-types-and-sports), to keep only the activities of that type. Repeat it to keep the activities of any of several types (`?type=ride&type=gravel_ride`); an unknown type is refused with `422`.
+
 `GET /activities` also takes `gear_id` to keep only the activities recorded with that gear, on top of the other filters; the page and its `total` both follow it. Another user's list (`GET /users/{user_id}/activities`) has no gear filter, so a gear its owner hides cannot be probed.
 
 The activity lists (`GET /activities`, `GET /users/{user_id}/activities` and `GET /activities/feed`) return a summary of each activity: every field of the activity except `private_notes` and `sources`, which only `GET /activities/{activity_id}` and the detail read carry. Read the activity before editing `private_notes`.

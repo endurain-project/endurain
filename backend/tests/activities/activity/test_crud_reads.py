@@ -138,7 +138,7 @@ class TestFilters:
         run = make_activity_at(db, owner.id, _DAY, activity_type=_Type.RUN.stored)
         make_activity_at(db, owner.id, _DAY + timedelta(hours=3), activity_type=_Type.RIDE.stored)
 
-        assert _listed(db, owner.id, is_owner=True, activity_type=_Type.RUN) == [run.id]
+        assert _listed(db, owner.id, is_owner=True, activity_types=[_Type.RUN]) == [run.id]
 
     def test_a_gear_filter_keeps_only_that_gears_activities_and_counts_them(self, db, owner, viewer):
         mine = make_gear(db, owner.id, nickname="Mine")
@@ -173,7 +173,7 @@ class TestFilters:
             db,
             owner.id,
             is_owner=True,
-            activity_type=_Type.RUN,
+            activity_types=[_Type.RUN],
             name_search="long",
             start_date=date(2026, 7, 10),
         )
