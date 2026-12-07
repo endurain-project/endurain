@@ -94,6 +94,7 @@ def read_original_file(
 
     Raises:
         NotFoundError: When the activity does not exist, another user owns it, or it has no retained file.
+        OriginalFileMissingError: When its file is recorded but the bytes are gone from storage.
     """
     activity = _owned_activity(activity_id, requester_user_id, db)
     ref = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
@@ -101,6 +102,8 @@ def read_original_file(
     # storage.
     db.commit()
     stored = activity_file_storage_integration.read_file(activity.id, ref, storage)
+    if stored is None and ref is not None:
+        raise core_exceptions.OriginalFileMissingError()
     if stored is None:
         raise core_exceptions.NotFoundError("The activity has no original file")
     extension, data = stored

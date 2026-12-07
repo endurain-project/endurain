@@ -8,6 +8,8 @@ from sqlalchemy import select
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_file_storage.constants as file_storage_constants
+import modules.activities.activity_file_storage.integration_service as file_storage_integration
 from tests._factories.activities import DEFAULT_START, make_activity, make_laps, make_multisport, make_samples
 from tests._factories.ingestion import retain_file, store_legacy_file
 from tests._factories.users import make_user
@@ -89,7 +91,24 @@ class TestOriginalFile:
         assert response.headers["content-type"] == "application/vnd.garmin.tcx+xml"
 
     def test_an_activity_without_a_retained_file_has_none_to_download(self, committed_sessions, me, activity):
-        assert me.client.get(f"{_URL}/{activity.id}/file").status_code == 404
+        response = me.client.get(f"{_URL}/{activity.id}/file")
+
+        assert response.status_code == 404
+        assert response.json()["type"] == "urn:endurain:error:not-found"
+        assert _downloads(committed_sessions) == []
+
+    def test_a_file_whose_blob_was_lost_is_missing_and_not_audited(
+        self, committed_sessions, me, owner, activity, storage
+    ):
+        retain_file(owner.id, activity.id, b"fit-bytes", storage, extension=".fit")
+        with committed_sessions() as db:
+            key = file_storage_integration.get_activity_file_ref(activity.id, db).storage_key
+        storage.delete(file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, key)
+
+        response = me.client.get(f"{_URL}/{activity.id}/file")
+
+        assert response.status_code == 404
+        assert response.json()["type"] == "urn:endurain:error:original-file-missing"
         assert _downloads(committed_sessions) == []
 
     def test_another_user_gets_no_file_even_of_a_public_activity(

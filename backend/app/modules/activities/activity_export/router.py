@@ -57,7 +57,9 @@ def download_activity_file(
 
     Answers 404 for an activity of another user, and for one with no original file: an activity from a provider's
     API, one whose file the server's retention deleted, and a multisport leg, whose file is the multisport
-    activity's. The activity detail's `original_file_format` says whether there is one.
+    activity's. The activity detail's `original_file_format` says whether there is one. A file the server records
+    but whose bytes are gone from its storage answers 404 with the `original-file-missing` problem type; uploading the
+    same file again restores it.
     """
     file_format, data = activity_export_service.read_original_file(activity_id, token_user_id, storage, db)
     return Response(
