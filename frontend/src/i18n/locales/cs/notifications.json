@@ -25,6 +25,14 @@
       "title": "Nová aktivita",
       "body": "Do vašeho účtu byla přidána nová aktivita."
     },
+    "activityKudos": {
+      "title": "Nové kudos",
+      "body": "{name} ({'@'}{username}) dal(a) kudos vaší aktivitě."
+    },
+    "activityComment": {
+      "title": "Nový komentář",
+      "body": "{name} ({'@'}{username}) okomentoval(a) vaši aktivitu."
+    },
     "newFollowerRequest": {
       "title": "Nová žádost o sledování",
       "body": "{name} ({'@'}{username}) vás chce sledovat."

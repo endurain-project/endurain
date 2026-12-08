@@ -25,6 +25,14 @@
       "title": "Uusi aktiviteetti",
       "body": "Tilillesi lisättiin uusi aktiviteetti."
     },
+    "activityKudos": {
+      "title": "Uusi kudos",
+      "body": "{name} ({'@'}{username}) antoi kudosta aktiviteetillesi."
+    },
+    "activityComment": {
+      "title": "Uusi kommentti",
+      "body": "{name} ({'@'}{username}) kommentoi aktiviteettiasi."
+    },
     "newFollowerRequest": {
       "title": "Uusi seurauspyyntö",
       "body": "{name} ({'@'}{username}) haluaa seurata sinua."

@@ -25,6 +25,14 @@
       "title": "Nowa aktywność",
       "body": "Do Twojego konta dodano nową aktywność."
     },
+    "activityKudos": {
+      "title": "Nowe kudos",
+      "body": "{name} ({'@'}{username}) przyznał(a) kudos Twojej aktywności."
+    },
+    "activityComment": {
+      "title": "Nowy komentarz",
+      "body": "{name} ({'@'}{username}) skomentował(a) Twoją aktywność."
+    },
     "newFollowerRequest": {
       "title": "Nowa prośba o obserwowanie",
       "body": "{name} ({'@'}{username}) chce Cię obserwować."

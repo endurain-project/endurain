@@ -25,6 +25,14 @@
       "title": "Uus tegevus",
       "body": "Sinu kontole lisati uus tegevus."
     },
+    "activityKudos": {
+      "title": "Uus kudos",
+      "body": "{name} ({'@'}{username}) andis sinu tegevusele kudose."
+    },
+    "activityComment": {
+      "title": "Uus kommentaar",
+      "body": "{name} ({'@'}{username}) kommenteeris sinu tegevust."
+    },
     "newFollowerRequest": {
       "title": "Uus jälgimistaotlus",
       "body": "{name} ({'@'}{username}) soovib sind jälgida."

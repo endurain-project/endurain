@@ -25,6 +25,14 @@
       "title": "Nova aktivnost",
       "body": "Tvojemu računu je bila dodana nova aktivnost."
     },
+    "activityKudos": {
+      "title": "Nov kudos",
+      "body": "{name} ({'@'}{username}) je dal(a) kudos vaši aktivnosti."
+    },
+    "activityComment": {
+      "title": "Nov komentar",
+      "body": "{name} ({'@'}{username}) je komentiral(a) vašo aktivnost."
+    },
     "newFollowerRequest": {
       "title": "Nova zahteva za sledenje",
       "body": "{name} ({'@'}{username}) te želi slediti."

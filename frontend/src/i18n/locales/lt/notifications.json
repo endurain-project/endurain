@@ -25,6 +25,14 @@
       "title": "Nauja veikla",
       "body": "Į jūsų paskyrą pridėta nauja veikla."
     },
+    "activityKudos": {
+      "title": "Naujas kudos",
+      "body": "{name} ({'@'}{username}) davė kudos jūsų veiklai."
+    },
+    "activityComment": {
+      "title": "Naujas komentaras",
+      "body": "{name} ({'@'}{username}) pakomentavo jūsų veiklą."
+    },
     "newFollowerRequest": {
       "title": "Nauja sekimo užklausa",
       "body": "{name} ({'@'}{username}) nori jus sekti."

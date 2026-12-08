@@ -25,6 +25,14 @@
       "title": "Ny aktivitet",
       "body": "En ny aktivitet har lagts till i ditt konto."
     },
+    "activityKudos": {
+      "title": "Ny kudos",
+      "body": "{name} ({'@'}{username}) gav din aktivitet kudos."
+    },
+    "activityComment": {
+      "title": "Ny kommentar",
+      "body": "{name} ({'@'}{username}) kommenterade din aktivitet."
+    },
     "newFollowerRequest": {
       "title": "Ny följarförfrågan",
       "body": "{name} ({'@'}{username}) vill följa dig."

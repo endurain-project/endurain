@@ -25,6 +25,14 @@
       "title": "Yeni etkinlik",
       "body": "Hesabınıza yeni bir etkinlik eklendi."
     },
+    "activityKudos": {
+      "title": "Yeni kudos",
+      "body": "{name} ({'@'}{username}) etkinliğinize kudos verdi."
+    },
+    "activityComment": {
+      "title": "Yeni yorum",
+      "body": "{name} ({'@'}{username}) etkinliğinize yorum yaptı."
+    },
     "newFollowerRequest": {
       "title": "Yeni takip isteği",
       "body": "{name} ({'@'}{username}) sizi takip etmek istiyor."

@@ -25,6 +25,14 @@
       "title": "Jauna aktivitāte",
       "body": "Jūsu kontam tika pievienota jauna aktivitāte."
     },
+    "activityKudos": {
+      "title": "Jauns kudos",
+      "body": "{name} ({'@'}{username}) piešķīra kudos jūsu aktivitātei."
+    },
+    "activityComment": {
+      "title": "Jauns komentārs",
+      "body": "{name} ({'@'}{username}) komentēja jūsu aktivitāti."
+    },
     "newFollowerRequest": {
       "title": "Jauns sekošanas pieprasījums",
       "body": "{name} ({'@'}{username}) vēlas jums sekot."

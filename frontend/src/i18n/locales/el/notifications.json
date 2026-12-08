@@ -25,6 +25,14 @@
       "title": "Νέα δραστηριότητα",
       "body": "Μια νέα δραστηριότητα προστέθηκε στον λογαριασμό σας."
     },
+    "activityKudos": {
+      "title": "Νέο kudos",
+      "body": "Ο/Η {name} ({'@'}{username}) έδωσε kudos στη δραστηριότητά σας."
+    },
+    "activityComment": {
+      "title": "Νέο σχόλιο",
+      "body": "Ο/Η {name} ({'@'}{username}) σχολίασε τη δραστηριότητά σας."
+    },
     "newFollowerRequest": {
       "title": "Νέο αίτημα ακολούθησης",
       "body": "Ο/Η {name} ({'@'}{username}) θέλει να σας ακολουθήσει."

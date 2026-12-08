@@ -185,6 +185,21 @@ export interface ActivityPrivacy {
 }
 
 /**
+ * The social summary of an activity.
+ *
+ * @property kudosCount - How many kudos the activity received.
+ * @property commentCount - How many comments are on the activity.
+ * @property viewerKudosId - The id of the viewer's own kudos, or `null` when they gave none.
+ * @property isKudosListVisible - Whether the viewer may list who gave kudos (the owner and accepted followers).
+ */
+export interface ActivitySocial {
+  kudosCount: number
+  commentCount: number
+  viewerKudosId: string | null
+  isKudosListVisible: boolean
+}
+
+/**
  * Clean camelCase activity as the list responses return it (the list, the feed, a user's week and
  * the search): everything except the owner-only private notes. Decoupled from the wire DTO via
  * {@link mapActivitySummary} so views never touch snake_case and a schema change is caught at the
@@ -271,6 +286,12 @@ export interface ActivitySummary {
    * every other response (a single-activity read, someone else's activity).
    */
   media: ActivityMedia[]
+
+  /**
+   * The kudos and comment counts and the viewer's own kudos. Set on the feeds, another user's
+   * activity list and the signed-in detail; `null` on every other response.
+   */
+  social: ActivitySocial | null
 
   privacy: ActivityPrivacy
 }

@@ -25,6 +25,14 @@
       "title": "Activitate nouă",
       "body": "O activitate nouă a fost adăugată în contul tău."
     },
+    "activityKudos": {
+      "title": "Kudos nou",
+      "body": "{name} ({'@'}{username}) a dat kudos activității tale."
+    },
+    "activityComment": {
+      "title": "Comentariu nou",
+      "body": "{name} ({'@'}{username}) a comentat activitatea ta."
+    },
     "newFollowerRequest": {
       "title": "Cerere nouă de urmărire",
       "body": "{name} ({'@'}{username}) dorește să te urmărească."

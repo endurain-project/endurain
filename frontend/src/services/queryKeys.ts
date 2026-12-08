@@ -199,6 +199,10 @@ export const queryKeys = {
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
+    /** The kudos givers of one activity, read as an infinite list. */
+    kudos: (id: string) => ['activities', 'detail', id, 'kudos'] as const,
+    /** The comments of one activity, read as an infinite list. */
+    comments: (id: string) => ['activities', 'detail', id, 'comments'] as const,
     /** The format of one activity's original file, which only its detail read carries. */
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */

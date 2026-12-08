@@ -957,6 +957,7 @@
         "activitiesRead": "读取活动",
         "activitiesWrite": "创建、编辑和删除活动",
         "activitiesUpload": "上传活动文件",
+        "activityInteractionsWrite": "为活动点赞，以及发布或删除活动评论",
         "followersRead": "查看你关注的人和关注你的人",
         "followersWrite": "更改你关注的人和关注你的人",
         "gearsRead": "读取装备",

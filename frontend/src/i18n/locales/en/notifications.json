@@ -25,6 +25,14 @@
       "title": "New activity",
       "body": "A new activity was added to your account."
     },
+    "activityKudos": {
+      "title": "New kudos",
+      "body": "{name} ({'@'}{username}) gave kudos to your activity."
+    },
+    "activityComment": {
+      "title": "New comment",
+      "body": "{name} ({'@'}{username}) commented on your activity."
+    },
     "newFollowerRequest": {
       "title": "New follower request",
       "body": "{name} ({'@'}{username}) wants to follow you."
