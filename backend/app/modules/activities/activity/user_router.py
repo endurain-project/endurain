@@ -80,5 +80,4 @@ def list_user_activities(
         name_search=name_contains,
         sort_by=sort_by,
         sort_order=sort_order,
-        with_social=True,
     )

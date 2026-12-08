@@ -558,7 +558,6 @@ def page_user_activities(
     sort_by: str | None = None,
     sort_order: str | None = None,
     gear_id: uuid.UUID | None = None,
-    with_social: bool = False,
 ) -> activity_schema.ActivityPage:
     """Return one page of a user's activities together with the matching total.
 
@@ -575,8 +574,6 @@ def page_user_activities(
         sort_by: Optional sort field.
         sort_order: Optional sort direction.
         gear_id: Gear to filter by, or None.
-        with_social: Whether to set the kudos and comment summary on each item, as the list of a user's activities
-            does and the caller's own list does not.
 
     Returns:
         The page envelope. ``total`` carries the same filters and the same
@@ -611,9 +608,7 @@ def page_user_activities(
         user_is_owner=(user_id == requester_user_id),
         followee_ids=_followees_of(requester_user_id, db),
     )
-    activities = with_media(_with_thumbnail_urls(items), requester_user_id, db)
-    if with_social:
-        activities = _with_social(activities, requester_user_id, db)
+    activities = _with_social(with_media(_with_thumbnail_urls(items), requester_user_id, db), requester_user_id, db)
     return activity_schema.ActivityPage.build(
         _to_summaries(activities),
         total,

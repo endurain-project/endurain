@@ -130,6 +130,21 @@ class TestAnotherUsersList:
             "is_like_list_visible": True,
         }
 
+    def test_the_own_list_carries_the_counts_and_lets_the_owner_list_the_likers(
+        self, sign_in, people, make_owned_activity, given
+    ):
+        activity = make_owned_activity()
+        given(activity)
+
+        body = sign_in(people.owner).client.get(f"{_ROOT}/activities").json()
+
+        assert _item(body, activity.id)["social"] == {
+            "like_count": 2,
+            "comment_count": 2,
+            "viewer_like_id": None,
+            "is_like_list_visible": True,
+        }
+
 
 class TestDetail:
     def test_the_signed_in_detail_carries_the_summary_of_its_activity(
@@ -165,14 +180,10 @@ class TestNoSummaryElsewhere:
         given(activity)
         return activity
 
-    def test_the_activity_read_and_the_own_list_carry_none(self, sign_in, people, reacted):
-        client = sign_in(people.owner).client
-
-        read = client.get(f"{_ROOT}/activities/{reacted.id}").json()
-        listed = client.get(f"{_ROOT}/activities").json()
+    def test_the_activity_read_carries_none(self, sign_in, people, reacted):
+        read = sign_in(people.owner).client.get(f"{_ROOT}/activities/{reacted.id}").json()
 
         assert read["social"] is None
-        assert _item(listed, reacted.id)["social"] is None
 
     def test_the_sync_carries_none(self, sign_in, people, reacted, committed_sessions):
         with committed_sessions() as db:
