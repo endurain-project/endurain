@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesija je opozvana",
       "revokeError": "Nije moguće opozvati sesiju. Pokušajte ponovo."
     },
+    "comments": {
+      "title": "Komentari",
+      "subtitle": "Komentari koje je ovaj korisnik ostavio na aktivnostima",
+      "empty": "Ovaj korisnik nema komentara",
+      "error": "Komentare nije moguće učitati",
+      "retry": "Pokušaj ponovo",
+      "loadMore": "Učitaj još",
+      "viewActivity": "Prikaži aktivnost",
+      "delete": "Obriši komentar",
+      "deleteTitle": "Obriši komentar",
+      "deleteBody": "Obrisati ovaj komentar? Ova radnja se ne može poništiti.",
+      "deleteConfirm": "Obriši",
+      "deleted": "Komentar je obrisan",
+      "deleteError": "Komentar nije moguće obrisati"
+    },
     "apiKeys": {
       "title": "API ključevi",
       "subtitle": "API ključevi koje je ovaj korisnik napravio za skripte i alate trećih strana",

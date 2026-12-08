@@ -252,6 +252,21 @@
       "revokeSuccess": "Sitzung widerrufen",
       "revokeError": "Sitzung konnte nicht widerrufen werden. Bitte versuche es erneut."
     },
+    "comments": {
+      "title": "Kommentare",
+      "subtitle": "Kommentare, die dieser Benutzer zu Aktivitäten geschrieben hat",
+      "empty": "Dieser Benutzer hat keine Kommentare",
+      "error": "Die Kommentare konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "loadMore": "Mehr laden",
+      "viewActivity": "Aktivität ansehen",
+      "delete": "Kommentar löschen",
+      "deleteTitle": "Kommentar löschen",
+      "deleteBody": "Diesen Kommentar löschen? Das lässt sich nicht rückgängig machen.",
+      "deleteConfirm": "Löschen",
+      "deleted": "Kommentar gelöscht",
+      "deleteError": "Der Kommentar konnte nicht gelöscht werden"
+    },
     "apiKeys": {
       "title": "API-Schlüssel",
       "subtitle": "API-Schlüssel, die dieser Benutzer für Skripte und Tools von Drittanbietern erstellt hat",

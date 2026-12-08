@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesija atsaukta",
       "revokeError": "Neizdevās atsaukt sesiju. Lūdzu, mēģiniet vēlreiz."
     },
+    "comments": {
+      "title": "Komentāri",
+      "subtitle": "Komentāri, ko šis lietotājs atstājis aktivitātēm",
+      "empty": "Šim lietotājam nav komentāru",
+      "error": "Neizdevās ielādēt komentārus",
+      "retry": "Mēģināt vēlreiz",
+      "loadMore": "Ielādēt vairāk",
+      "viewActivity": "Skatīt aktivitāti",
+      "delete": "Dzēst komentāru",
+      "deleteTitle": "Dzēst komentāru",
+      "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
+      "deleteConfirm": "Dzēst",
+      "deleted": "Komentārs izdzēsts",
+      "deleteError": "Neizdevās izdzēst komentāru"
+    },
     "apiKeys": {
       "title": "API atslēgas",
       "subtitle": "API atslēgas, ko šis lietotājs izveidojis skriptiem un trešo pušu rīkiem",

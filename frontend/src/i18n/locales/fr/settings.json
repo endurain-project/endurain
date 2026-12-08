@@ -252,6 +252,21 @@
       "revokeSuccess": "Session révoquée",
       "revokeError": "Impossible de révoquer la session. Veuillez réessayer."
     },
+    "comments": {
+      "title": "Commentaires",
+      "subtitle": "Commentaires laissés par cet utilisateur sur des activités",
+      "empty": "Cet utilisateur n'a aucun commentaire",
+      "error": "Impossible de charger les commentaires",
+      "retry": "Réessayer",
+      "loadMore": "Charger plus",
+      "viewActivity": "Voir l'activité",
+      "delete": "Supprimer le commentaire",
+      "deleteTitle": "Supprimer le commentaire",
+      "deleteBody": "Supprimer ce commentaire ? Cette action est irréversible.",
+      "deleteConfirm": "Supprimer",
+      "deleted": "Commentaire supprimé",
+      "deleteError": "Impossible de supprimer le commentaire"
+    },
     "apiKeys": {
       "title": "Clés API",
       "subtitle": "Clés d'API que cet utilisateur a créées pour des scripts et des outils tiers",

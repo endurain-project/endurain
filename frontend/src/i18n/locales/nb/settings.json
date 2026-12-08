@@ -252,6 +252,21 @@
       "revokeSuccess": "Økt tilbakekalt",
       "revokeError": "Kunne ikke tilbakekalle økten. Vennligst prøv igjen."
     },
+    "comments": {
+      "title": "Kommentarer",
+      "subtitle": "Kommentarer denne brukeren har lagt igjen på aktiviteter",
+      "empty": "Denne brukeren har ingen kommentarer",
+      "error": "Kunne ikke laste kommentarene",
+      "retry": "Prøv igjen",
+      "loadMore": "Last inn flere",
+      "viewActivity": "Se aktivitet",
+      "delete": "Slett kommentar",
+      "deleteTitle": "Slett kommentar",
+      "deleteBody": "Vil du slette denne kommentaren? Dette kan ikke angres.",
+      "deleteConfirm": "Slett",
+      "deleted": "Kommentaren er slettet",
+      "deleteError": "Kunne ikke slette kommentaren"
+    },
     "apiKeys": {
       "title": "API-nøkler",
       "subtitle": "API-nøkler denne brukeren har opprettet for skript og tredjepartsverktøy",

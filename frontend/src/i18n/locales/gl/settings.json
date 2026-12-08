@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesión revogada",
       "revokeError": "Non se puido revogar a sesión. Por favor, téntao de novo."
     },
+    "comments": {
+      "title": "Comentarios",
+      "subtitle": "Comentarios que este usuario deixou en actividades",
+      "empty": "Este usuario non ten comentarios",
+      "error": "Non se puideron cargar os comentarios",
+      "retry": "Tentar de novo",
+      "loadMore": "Cargar máis",
+      "viewActivity": "Ver actividade",
+      "delete": "Eliminar comentario",
+      "deleteTitle": "Eliminar comentario",
+      "deleteBody": "Eliminar este comentario? Esta acción non se pode desfacer.",
+      "deleteConfirm": "Eliminar",
+      "deleted": "Comentario eliminado",
+      "deleteError": "Non se puido eliminar o comentario"
+    },
     "apiKeys": {
       "title": "Claves de API",
       "subtitle": "Claves de API que este usuario creou para scripts e ferramentas de terceiros",

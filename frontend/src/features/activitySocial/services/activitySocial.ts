@@ -7,11 +7,17 @@ import type {
   LikeDto,
   LikePageDto,
   LikeSlice,
+  UserActivityComment,
+  UserActivityCommentDto,
+  UserActivityCommentPageDto,
+  UserActivityCommentSlice,
 } from '@/features/activitySocial/types'
+import type { StepUpInput, StepUpRequestDto } from '@/features/security/types'
 import type { Schemas } from '@/types'
 
 import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
 import { apiFetch } from '@/services/http'
+import { toStepUpWire } from '@/features/security/services/security'
 
 /**
  * Maps a raw like to the clean model.
@@ -173,6 +179,63 @@ export async function postComment(activityId: string, body: string): Promise<Act
 export async function deleteComment(activityId: string, commentId: string): Promise<void> {
   await apiFetch<void>(`/activities/${activityId}/comments/${commentId}`, {
     method: 'DELETE',
+    responseType: 'void',
+  })
+}
+
+/**
+ * Maps a raw admin-listed comment to the clean model.
+ *
+ * @param dto - The comment wire payload.
+ * @returns The comment model.
+ */
+export function mapUserActivityComment(dto: UserActivityCommentDto): UserActivityComment {
+  return {
+    id: dto.id,
+    activityId: dto.activity_id,
+    userId: dto.user_id,
+    body: dto.body,
+    createdAt: dto.created_at,
+  }
+}
+
+/**
+ * Reads one slice of the comments a user wrote on any activity, newest first (admin).
+ *
+ * @param userId - The comments' author.
+ * @param cursor - Opaque cursor from the previous slice, or null to start.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The slice's comments and the cursor for the next one.
+ * @throws {HttpError} When the request fails.
+ */
+export async function fetchUserActivityComments(
+  userId: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<UserActivityCommentSlice> {
+  const page = await apiFetch<UserActivityCommentPageDto>(
+    `/users/${userId}/activity-comments${cursorQuery(cursor)}`,
+    { signal },
+  )
+  return { items: page.items.map(mapUserActivityComment), nextCursor: page.next_cursor ?? null }
+}
+
+/**
+ * Deletes a comment a user wrote (admin scope `activity-comments:write`), after the administrator's step-up.
+ *
+ * @param userId - The comment's author.
+ * @param commentId - The comment.
+ * @param stepUp - The administrator's step-up credentials.
+ * @throws {HttpError} When the request fails (`403` when the step-up is refused).
+ */
+export async function deleteUserActivityComment(
+  userId: string,
+  commentId: string,
+  stepUp: StepUpInput,
+): Promise<void> {
+  await apiFetch<void>(`/users/${userId}/activity-comments/${commentId}/delete`, {
+    method: 'POST',
+    body: JSON.stringify({ step_up: toStepUpWire(stepUp) } satisfies StepUpRequestDto),
     responseType: 'void',
   })
 }

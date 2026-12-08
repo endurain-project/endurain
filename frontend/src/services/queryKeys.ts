@@ -365,6 +365,11 @@ export const queryKeys = {
      * @returns A query key for a user's linked identity providers.
      */
     identityProviders: (userId: string) => ['users', 'identity-providers', userId] as const,
+    /**
+     * @param userId - The comments' author.
+     * @returns A query key for the activity comments a user wrote, read as an infinite list.
+     */
+    activityComments: (userId: string) => ['users', 'activity-comments', userId] as const,
   },
 
   /**

@@ -252,6 +252,21 @@
       "revokeSuccess": "Munkamenet visszavonva",
       "revokeError": "Nem sikerült visszavonni a munkamenetet. Kérjük, próbáld újra."
     },
+    "comments": {
+      "title": "Hozzászólások",
+      "subtitle": "Hozzászólások, amelyeket ez a felhasználó tevékenységekhez írt",
+      "empty": "Ennek a felhasználónak nincsenek hozzászólásai",
+      "error": "A hozzászólások betöltése sikertelen",
+      "retry": "Újra",
+      "loadMore": "Továbbiak betöltése",
+      "viewActivity": "Tevékenység megtekintése",
+      "delete": "Hozzászólás törlése",
+      "deleteTitle": "Hozzászólás törlése",
+      "deleteBody": "Törlöd ezt a hozzászólást? Ez nem vonható vissza.",
+      "deleteConfirm": "Törlés",
+      "deleted": "Hozzászólás törölve",
+      "deleteError": "A hozzászólás törlése sikertelen"
+    },
     "apiKeys": {
       "title": "API-kulcsok",
       "subtitle": "API-kulcsok, amelyeket ez a felhasználó szkriptekhez és külső eszközökhöz hozott létre",

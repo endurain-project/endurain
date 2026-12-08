@@ -20,15 +20,20 @@ import type {
   CommentSlice,
   Like,
   LikeSlice,
+  UserActivityComment,
+  UserActivityCommentSlice,
 } from '@/features/activitySocial/types'
+import type { StepUpInput } from '@/features/security/types'
 
 import { isProblem } from '@/services/problems'
 import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import {
   deleteComment,
+  deleteUserActivityComment,
   fetchComments,
   fetchLikes,
+  fetchUserActivityComments,
   likeActivity,
   postComment,
   unlikeActivity,
@@ -324,6 +329,54 @@ export function useDeleteCommentMutation(activityId: MaybeRefOrGetter<string>) {
       const id = toValue(activityId)
       void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
       void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
+    },
+  })
+}
+
+/**
+ * The comments a user wrote on any activity, newest first, loaded a slice at a time (admin). A
+ * slice can be short or empty while more remain: keep loading while `hasNextPage` is true.
+ *
+ * @param userId - Reactive id of the comments' author.
+ * @returns The TanStack infinite-query result; each page is a {@link UserActivityCommentSlice}.
+ */
+export function useUserActivityCommentsQuery(userId: MaybeRefOrGetter<string>) {
+  const { isAuthenticated } = storeToRefs(useAuthStore())
+
+  return useInfiniteQuery({
+    queryKey: computed(() => queryKeys.users.activityComments(toValue(userId))),
+    queryFn: ({ pageParam, signal }) =>
+      fetchUserActivityComments(toValue(userId), pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastSlice: UserActivityCommentSlice) => lastSlice.nextCursor ?? undefined,
+    enabled: computed(() => isAuthenticated.value && toValue(userId) !== ''),
+  })
+}
+
+/**
+ * Deletes a comment a user wrote (admin). On success or failure the user's comment list refetches,
+ * and on success so do the comment list and detail of the activity it was on. Raises no toast: the
+ * view decides.
+ *
+ * @param userId - The comments' author.
+ * @returns The TanStack mutation; the variable is the comment to delete with the administrator's
+ *   step-up.
+ */
+export function useDeleteUserActivityCommentMutation(userId: MaybeRefOrGetter<string>) {
+  const client = useQueryClient()
+
+  return useMutation<void, Error, { comment: UserActivityComment; stepUp: StepUpInput }>({
+    mutationFn: ({ comment, stepUp }) =>
+      deleteUserActivityComment(toValue(userId), comment.id, stepUp),
+    onSuccess: (_data, { comment }) => {
+      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(comment.activityId) })
+      void client.invalidateQueries({
+        queryKey: queryKeys.activities.detail(comment.activityId),
+        exact: true,
+      })
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: queryKeys.users.activityComments(toValue(userId)) })
     },
   })
 }

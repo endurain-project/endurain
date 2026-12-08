@@ -252,6 +252,21 @@
       "revokeSuccess": "Session revoked",
       "revokeError": "Couldn't revoke the session. Please try again."
     },
+    "comments": {
+      "title": "Comments",
+      "subtitle": "Comments this user left on activities",
+      "empty": "This user has no comments",
+      "error": "Couldn't load comments",
+      "retry": "Try again",
+      "loadMore": "Load more",
+      "viewActivity": "View activity",
+      "delete": "Delete comment",
+      "deleteTitle": "Delete comment",
+      "deleteBody": "Delete this comment? This can't be undone.",
+      "deleteConfirm": "Delete",
+      "deleted": "Comment deleted",
+      "deleteError": "Couldn't delete the comment"
+    },
     "apiKeys": {
       "title": "API keys",
       "subtitle": "API keys this user created for scripts and third-party tools",

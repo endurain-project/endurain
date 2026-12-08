@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesiune revocată",
       "revokeError": "Nu am putut revoca sesiunea. Te rugăm să încerci din nou."
     },
+    "comments": {
+      "title": "Comentarii",
+      "subtitle": "Comentariile lăsate de acest utilizator la activități",
+      "empty": "Acest utilizator nu are comentarii",
+      "error": "Comentariile nu au putut fi încărcate",
+      "retry": "Încearcă din nou",
+      "loadMore": "Încarcă mai multe",
+      "viewActivity": "Vezi activitatea",
+      "delete": "Șterge comentariul",
+      "deleteTitle": "Șterge comentariul",
+      "deleteBody": "Ștergi acest comentariu? Acțiunea nu poate fi anulată.",
+      "deleteConfirm": "Șterge",
+      "deleted": "Comentariu șters",
+      "deleteError": "Comentariul nu a putut fi șters"
+    },
     "apiKeys": {
       "title": "Chei API",
       "subtitle": "Chei API create de acest utilizator pentru scripturi și instrumente terțe",

@@ -252,6 +252,21 @@
       "revokeSuccess": "Seja preklicana",
       "revokeError": "Seje ni bilo mogoče preklicati. Prosim, poskusi znova."
     },
+    "comments": {
+      "title": "Komentarji",
+      "subtitle": "Komentarji, ki jih je ta uporabnik pustil pri dejavnostih",
+      "empty": "Ta uporabnik nima komentarjev",
+      "error": "Komentarjev ni bilo mogoče naložiti",
+      "retry": "Poskusi znova",
+      "loadMore": "Naloži več",
+      "viewActivity": "Poglej dejavnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Izbriši komentar",
+      "deleteBody": "Želite izbrisati ta komentar? Tega ni mogoče razveljaviti.",
+      "deleteConfirm": "Izbriši",
+      "deleted": "Komentar izbrisan",
+      "deleteError": "Komentarja ni bilo mogoče izbrisati"
+    },
     "apiKeys": {
       "title": "API ključi",
       "subtitle": "API ključi, ki jih je ta uporabnik ustvaril za skripte in orodja tretjih oseb",

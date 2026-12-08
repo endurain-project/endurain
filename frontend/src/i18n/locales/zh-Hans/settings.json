@@ -252,6 +252,21 @@
       "revokeSuccess": "会话已撤销",
       "revokeError": "无法撤销会话，请重试。"
     },
+    "comments": {
+      "title": "评论",
+      "subtitle": "该用户在活动下发表的评论",
+      "empty": "该用户没有评论",
+      "error": "无法加载评论",
+      "retry": "重试",
+      "loadMore": "加载更多",
+      "viewActivity": "查看活动",
+      "delete": "删除评论",
+      "deleteTitle": "删除评论",
+      "deleteBody": "删除这条评论？此操作无法撤销。",
+      "deleteConfirm": "删除",
+      "deleted": "评论已删除",
+      "deleteError": "无法删除评论"
+    },
     "apiKeys": {
       "title": "API 密钥",
       "subtitle": "此用户为脚本和第三方工具创建的 API 密钥",

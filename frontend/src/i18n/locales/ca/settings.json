@@ -252,6 +252,21 @@
       "revokeSuccess": "Sessió revocada",
       "revokeError": "No s'ha pogut revocar la sessió. Torna-ho a intentar."
     },
+    "comments": {
+      "title": "Comentaris",
+      "subtitle": "Comentaris que aquest usuari ha deixat a les activitats",
+      "empty": "Aquest usuari no té cap comentari",
+      "error": "No s'han pogut carregar els comentaris",
+      "retry": "Torna-ho a provar",
+      "loadMore": "Carrega'n més",
+      "viewActivity": "Veure l'activitat",
+      "delete": "Elimina el comentari",
+      "deleteTitle": "Elimina el comentari",
+      "deleteBody": "Vols eliminar aquest comentari? Aquesta acció no es pot desfer.",
+      "deleteConfirm": "Elimina",
+      "deleted": "Comentari eliminat",
+      "deleteError": "No s'ha pogut eliminar el comentari"
+    },
     "apiKeys": {
       "title": "Claus API",
       "subtitle": "Claus d'API que aquest usuari ha creat per a scripts i eines de tercers",

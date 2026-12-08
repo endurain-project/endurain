@@ -10,6 +10,12 @@ export type CommentDto = Schemas['ActivityCommentRead']
 /** One raw page of an activity's likes. */
 export type LikePageDto = Schemas['ActivityLikePage']
 
+/** Raw comment of a user as the admin listing returns it. */
+export type UserActivityCommentDto = Schemas['UserActivityCommentRead']
+
+/** One raw page of the comments a user wrote. */
+export type UserActivityCommentPageDto = Schemas['UserActivityCommentPage']
+
 /** One raw page of an activity's comments. */
 export type CommentPageDto = Schemas['ActivityCommentPage']
 
@@ -73,4 +79,33 @@ export interface CommentSlice {
   items: ActivityComment[]
   nextCursor: string | null
   users: Map<string, PublicUser | null>
+}
+
+/**
+ * A comment a user wrote, on any activity, as the admin listing shows it.
+ *
+ * @property id - The comment id.
+ * @property activityId - The activity the comment is on.
+ * @property userId - The comment's author.
+ * @property body - The comment text, as written.
+ * @property createdAt - ISO timestamp of when it was left.
+ */
+export interface UserActivityComment {
+  id: string
+  activityId: string
+  userId: string
+  body: string
+  createdAt: string
+}
+
+/**
+ * One slice of the comments a user wrote, newest first. A slice can be short or empty while
+ * `nextCursor` is set, so a reader keeps loading until `nextCursor` is `null`.
+ *
+ * @property items - The comments on this slice.
+ * @property nextCursor - The cursor of the next slice, or `null` on the last one.
+ */
+export interface UserActivityCommentSlice {
+  items: UserActivityComment[]
+  nextCursor: string | null
 }

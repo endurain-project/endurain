@@ -252,6 +252,21 @@
       "revokeSuccess": "Session återkallad",
       "revokeError": "Kunde inte återkalla sessionen. Försök igen."
     },
+    "comments": {
+      "title": "Kommentarer",
+      "subtitle": "Kommentarer som den här användaren har lämnat på aktiviteter",
+      "empty": "Den här användaren har inga kommentarer",
+      "error": "Kommentarerna kunde inte läsas in",
+      "retry": "Försök igen",
+      "loadMore": "Läs in fler",
+      "viewActivity": "Visa aktivitet",
+      "delete": "Ta bort kommentar",
+      "deleteTitle": "Ta bort kommentar",
+      "deleteBody": "Vill du ta bort den här kommentaren? Det går inte att ångra.",
+      "deleteConfirm": "Ta bort",
+      "deleted": "Kommentaren har tagits bort",
+      "deleteError": "Kommentaren kunde inte tas bort"
+    },
     "apiKeys": {
       "title": "API-nycklar",
       "subtitle": "API-nycklar som den här användaren har skapat för skript och tredjepartsverktyg",

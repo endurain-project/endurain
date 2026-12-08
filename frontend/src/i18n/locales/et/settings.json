@@ -252,6 +252,21 @@
       "revokeSuccess": "Seanss tühistatud",
       "revokeError": "Seanssi ei õnnestunud tühistada. Palun proovi uuesti."
     },
+    "comments": {
+      "title": "Kommentaarid",
+      "subtitle": "Kommentaarid, mille see kasutaja on tegevustele jätnud",
+      "empty": "Sellel kasutajal pole kommentaare",
+      "error": "Kommentaaride laadimine ebaõnnestus",
+      "retry": "Proovi uuesti",
+      "loadMore": "Laadi rohkem",
+      "viewActivity": "Vaata tegevust",
+      "delete": "Kustuta kommentaar",
+      "deleteTitle": "Kustuta kommentaar",
+      "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta",
+      "deleted": "Kommentaar kustutati",
+      "deleteError": "Kommentaari kustutamine ebaõnnestus"
+    },
     "apiKeys": {
       "title": "API-võtmed",
       "subtitle": "API võtmed, mille see kasutaja on loonud skriptide ja kolmandate osapoolte tööriistade jaoks",
