@@ -73,6 +73,10 @@ ACTIVITIES_SCOPE: Final[tuple[str, ...]] = (
     "activities:write",
     "activities:upload",
 )
+# Kudos and comments are posted under the user's name to other users, so they get their own scope rather than riding
+# ``activities:write``: an integration token issued to edit the user's own activities should not be able to post in
+# their name (least privilege, OWASP A01).
+ACTIVITY_INTERACTIONS_SCOPE: Final[tuple[str, ...]] = ("activity-interactions:write",)
 # The full provider configuration (client ids, endpoints, user mapping, disabled providers) is for administrators;
 # regular users see the public listing instead.
 IDENTITY_PROVIDERS_ADMIN_SCOPE: Final[tuple[str, ...]] = ("identity-providers:read", "identity-providers:write")
@@ -121,6 +125,7 @@ SCOPE_DICT: Final[dict[str, str]] = {
     "activities:read": "Read privileges over activities",
     "activities:write": "Write privileges over activities",
     "activities:upload": "Upload privileges over activities",
+    "activity-interactions:write": "Give kudos and post or delete comments on activities",
     "followers:read": "Read privileges over the follower/following graph",
     "followers:write": "Follow, unfollow, accept and remove followers",
     "health:read": "Read privileges over health data",
@@ -140,6 +145,7 @@ SCOPE_DICT: Final[dict[str, str]] = {
 REGULAR_ACCESS_SCOPE: Final[tuple[str, ...]] = (
     USERS_REGULAR_SCOPE
     + ACTIVITIES_SCOPE
+    + ACTIVITY_INTERACTIONS_SCOPE
     + FOLLOWERS_SCOPE
     + GEARS_SCOPE
     + HEALTH_SCOPE

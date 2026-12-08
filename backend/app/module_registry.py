@@ -45,6 +45,7 @@ import modules.activities.activity_media.scheduled_jobs as activity_media_schedu
 import modules.activities.activity_media.subscriber_registry as activity_media_subscriber_registry
 import modules.activities.activity_profile_transfer.integration_service as activity_profile_transfer_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_social.audit_actions as activity_social_audit_actions
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.integration_service as activity_thumbnail_integration
@@ -544,6 +545,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         ),
     ),
     RuntimeModule(name="followers", audit_actions=followers_audit_actions.ACTIONS),
+    RuntimeModule(name="activity_social", audit_actions=activity_social_audit_actions.ACTIONS),
     RuntimeModule(
         name="migrations",
         register_durable=migrations_activity_reprocess.register_durable_handlers,

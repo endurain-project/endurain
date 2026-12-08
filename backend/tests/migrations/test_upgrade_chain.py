@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "c3d8f1a6b2e9"
+_HEAD_REVISION = "4dd2f2f9eaa0"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -175,6 +175,12 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activities_user_id_start_time"),
         ("add_index", "ix_activity_files_attached_created_at"),
         ("add_index", "ix_activity_deletions_with_file_deleted_at_id"),
+        ("add_index", "ix_activity_kudos_activity_created"),
+        ("add_index", "ix_activity_kudos_owner_user"),
+        ("add_index", "ix_activity_kudos_user_id"),
+        ("add_index", "ix_activity_comments_activity_created"),
+        ("add_index", "ix_activity_comments_owner_user"),
+        ("add_index", "ix_activity_comments_user_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them and no workout step name.

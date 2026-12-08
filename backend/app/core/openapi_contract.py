@@ -173,16 +173,18 @@ def _declare_headers(document: dict[str, Any], path: str, method: str, operation
     """Declare the ``ETag`` and ``Location`` the operation's success responses send.
 
     Only a signed-in read or write of a versioned resource sends an ``ETag``: a public read has no ``If-Match``
-    to feed, and an upload reports its parent's version without being the versioned resource.
+    to feed, and an upload reports its parent's version without being the versioned resource. A signed-in create
+    whose resource has a ``GET`` by id sends a ``Location``, versioned or not.
     """
     if not operation.get("security") or _UPLOAD_EXTENSION in operation:
         return
     for code, response in operation["responses"].items():
-        if code not in ("200", "201") or not _carries_version(document, response):
+        if code not in ("200", "201"):
             continue
-        response.setdefault("headers", {})["ETag"] = _ETAG_HEADER
         if code == "201" and method == "post" and _is_readable_by_id(document, path):
-            response["headers"]["Location"] = _LOCATION_HEADER
+            response.setdefault("headers", {})["Location"] = _LOCATION_HEADER
+        if _carries_version(document, response):
+            response.setdefault("headers", {})["ETag"] = _ETAG_HEADER
 
 
 def _declare_errors(operation: dict[str, Any], method: str, replays: bool) -> None:

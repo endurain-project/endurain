@@ -24,6 +24,7 @@ import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_laps.models as laps_models
 import modules.activities.activity_media.models as media_models
 import modules.activities.activity_sets.models as sets_models
+import modules.activities.activity_social.models as social_models
 import modules.activities.activity_streams.models as streams_models
 import modules.activities.activity_workout_steps.models as steps_models
 import modules.auth.api_keys.constants as api_keys_constants
@@ -130,6 +131,8 @@ def world(committed_sessions, sign_in) -> World:
         for activity in (private, shared_with_followers, public):
             activity_factories.make_activity_children(db, activity)
         media = activity_factories.make_activity_media(db, private, f"{private.id}_photo.png")
+        kudos = activity_factories.make_kudos(db, private, follower.id)
+        comment = activity_factories.make_comment(db, private, a.id)
         gear = gear_factories.make_gear(db, a.id)
         component = gear_factories.make_gear_component(db, a.id, gear.id)
         weight = health_factories.make_health_weight(db, a.id)
@@ -154,6 +157,8 @@ def world(committed_sessions, sign_in) -> World:
     world.ids = {
         "activity_id": private.id,
         "media_id": media.id,
+        "kudos_id": kudos.id,
+        "comment_id": comment.id,
         "gear_id": gear.id,
         "gear_component_id": component.id,
         "health_weight_id": weight.id,
@@ -181,6 +186,8 @@ def world(committed_sessions, sign_in) -> World:
         (activity_models.Activity, "id", shared_with_followers.id),
         (activity_models.Activity, "id", public.id),
         (media_models.ActivityMedia, "activity_id", private.id),
+        (social_models.ActivityKudos, "activity_id", private.id),
+        (social_models.ActivityComment, "activity_id", private.id),
         (laps_models.ActivityLaps, "activity_id", private.id),
         (sets_models.ActivitySets, "activity_id", private.id),
         (steps_models.ActivityWorkoutSteps, "activity_id", private.id),
@@ -268,6 +275,15 @@ CASES: list[Case] = [
     Case(f"GET {_ACTIVITY}/media", status=_EMPTY_PAGE_STATUS),
     Case(f"POST {_ACTIVITY}/media", **_UPLOAD),
     Case(f"DELETE {_ACTIVITY}/media/{{media_id}}"),
+    # Kudos and comments answer a refusal as they answer a missing activity: an empty page on a list, 404 elsewhere.
+    Case(f"GET {_ACTIVITY}/kudos", status=_EMPTY_PAGE_STATUS),
+    Case(f"POST {_ACTIVITY}/kudos"),
+    Case(f"GET {_ACTIVITY}/kudos/{{kudos_id}}"),
+    Case(f"DELETE {_ACTIVITY}/kudos/{{kudos_id}}"),
+    Case(f"GET {_ACTIVITY}/comments", status=_EMPTY_PAGE_STATUS),
+    Case(f"POST {_ACTIVITY}/comments", body={"body": "x"}),
+    Case(f"GET {_ACTIVITY}/comments/{{comment_id}}"),
+    Case(f"DELETE {_ACTIVITY}/comments/{{comment_id}}"),
     Case("GET /gears/{gear_id}"),
     Case("PATCH /gears/{gear_id}", body={"nickname": "hijacked"}),
     Case("DELETE /gears/{gear_id}"),

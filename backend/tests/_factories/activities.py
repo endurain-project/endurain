@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as platform_runtime
@@ -22,6 +23,10 @@ import modules.activities.activity_media.service as activity_media_service
 import modules.activities.activity_sets.contracts as activity_sets_contracts
 import modules.activities.activity_sets.crud as activity_sets_crud
 import modules.activities.activity_sets.schema as activity_sets_schema
+import modules.activities.activity_social.contracts as activity_social_contracts
+import modules.activities.activity_social.crud as activity_social_crud
+import modules.activities.activity_social.models as activity_social_models
+import modules.activities.activity_social.schema as activity_social_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.models as activity_streams_models
@@ -260,6 +265,71 @@ def make_activity_media(
         The staged record.
     """
     return activity_media_crud.create_activity_media(activity.id, media_key, db)
+
+
+def make_kudos(
+    db: Session,
+    activity: activity_schema.ActivityRead,
+    user_id: uuid.UUID,
+    *,
+    created_at: datetime | None = None,
+) -> activity_social_schema.ActivityKudosRead:
+    """Stage a kudos through the module's create function (flushed, not committed).
+
+    The database stamps ``created_at`` with the transaction's start, so kudos staged in one transaction share it; a
+    test of the listing order arranges the times itself.
+
+    Args:
+        db: Database session.
+        activity: The activity receiving the kudos.
+        user_id: The user giving it.
+        created_at: When the kudos was given, instead of the transaction's start.
+
+    Returns:
+        The staged kudos.
+    """
+    kudos = activity_social_crud.create_kudos(activity.id, activity.user_id, user_id, db)
+    if created_at is None:
+        return kudos
+    db.execute(
+        update(activity_social_models.ActivityKudos)
+        .where(activity_social_models.ActivityKudos.id == kudos.id)
+        .values(created_at=created_at)
+    )
+    db.expire_all()
+    return kudos.model_copy(update={"created_at": created_at})
+
+
+def make_comment(
+    db: Session,
+    activity: activity_schema.ActivityRead,
+    user_id: uuid.UUID,
+    body: str = "Nice run",
+    *,
+    created_at: datetime | None = None,
+) -> activity_social_contracts.ActivityCommentRecord:
+    """Stage a comment through the module's create function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The activity receiving the comment.
+        user_id: The comment's author.
+        body: The comment text.
+        created_at: When the comment was left, instead of the transaction's start.
+
+    Returns:
+        The staged comment.
+    """
+    comment = activity_social_crud.create_comment(activity.id, activity.user_id, user_id, body, db)
+    if created_at is None:
+        return comment
+    db.execute(
+        update(activity_social_models.ActivityComment)
+        .where(activity_social_models.ActivityComment.id == comment.id)
+        .values(created_at=created_at)
+    )
+    db.expire_all()
+    return replace(comment, created_at=created_at)
 
 
 def make_activity_at(

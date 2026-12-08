@@ -16,6 +16,7 @@ _ALLOWED = {
     "activities:read",
     "activities:write",
     "activities:upload",
+    "activity-interactions:write",
     "followers:read",
     "followers:write",
     "gears:read",
