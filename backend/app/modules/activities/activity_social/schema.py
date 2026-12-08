@@ -81,8 +81,8 @@ class ActivityLikeRead(BaseModel):
     created_at: core_types.ImportedInstant = Field(..., description="When the like was added")
 
 
-class ActivityCommentRead(BaseModel):
-    """A comment on an activity.
+class UserActivityCommentRead(BaseModel):
+    """A comment as its author's own listing shows it: on any activity, without the viewer-relative fields.
 
     Attributes:
         id: Comment ID.
@@ -90,7 +90,6 @@ class ActivityCommentRead(BaseModel):
         user_id: The comment's author.
         body: The comment text, as written.
         created_at: When the comment was left.
-        is_deletable: Whether the viewer may delete it: the author, or the activity's owner.
     """
 
     id: uuid.UUID = Field(..., description="Comment ID")
@@ -98,7 +97,20 @@ class ActivityCommentRead(BaseModel):
     user_id: uuid.UUID = Field(..., description="User who wrote the comment")
     body: str = Field(..., description="Plain-text comment, as written")
     created_at: core_types.ImportedInstant = Field(..., description="When the comment was left")
+
+
+class ActivityCommentRead(UserActivityCommentRead):
+    """A comment on an activity.
+
+    Attributes:
+        is_deletable: Whether the viewer may delete it: the author, or the activity's owner.
+    """
+
     is_deletable: bool = Field(..., description="Whether the viewer may delete the comment")
+
+
+class UserActivityCommentPage(core_pagination.CursorPage[UserActivityCommentRead]):
+    """One keyset slice of the comments a user wrote, newest first."""
 
 
 class ActivityLikePage(core_pagination.CursorPage[ActivityLikeRead]):

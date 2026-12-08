@@ -21,6 +21,7 @@ import modules.activities.activity_media.public_router as activity_media_public_
 import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
 import modules.activities.activity_sets.router as activity_sets_router
+import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
 import modules.activities.activity_social.router as activity_social_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
@@ -472,6 +473,12 @@ router.include_router(
     auth_sessions_router.router,
     prefix=core_config.ROOT_PATH + "/users",
     tags=["sessions"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    activity_social_admin_comments_router.router,
+    prefix=core_config.ROOT_PATH + "/users",
+    tags=["activity_social"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

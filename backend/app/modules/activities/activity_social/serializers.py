@@ -61,3 +61,23 @@ def comment_to_read_schema(
         created_at=comment.created_at,
         is_deletable=viewer_user_id in (comment.user_id, comment.activity_owner_id),
     )
+
+
+def comment_to_user_read_schema(
+    comment: activity_social_contracts.ActivityCommentRecord,
+) -> activity_social_schema.UserActivityCommentRead:
+    """Build the comment its author's own listing shows.
+
+    Args:
+        comment: The stored comment.
+
+    Returns:
+        The comment read schema without the viewer-relative fields.
+    """
+    return activity_social_schema.UserActivityCommentRead(
+        id=comment.id,
+        activity_id=comment.activity_id,
+        user_id=comment.user_id,
+        body=comment.body,
+        created_at=comment.created_at,
+    )

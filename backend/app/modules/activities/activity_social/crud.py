@@ -221,6 +221,71 @@ def list_comments_after(
     return [activity_social_serializers.comment_to_record(row) for row in db.execute(stmt).scalars()]
 
 
+def list_user_comments(user_id: uuid.UUID, db: Session) -> list[activity_social_schema.UserActivityCommentRead]:
+    """Get every comment a user wrote, on any activity, oldest first.
+
+    Args:
+        user_id: The author.
+        db: Database session.
+
+    Returns:
+        The comments.
+    """
+    rows = db.execute(select(_Comment).where(_Comment.user_id == user_id).order_by(_Comment.created_at, _Comment.id))
+    return [
+        activity_social_serializers.comment_to_user_read_schema(activity_social_serializers.comment_to_record(row))
+        for row in rows.scalars()
+    ]
+
+
+def list_user_comments_after(
+    user_id: uuid.UUID,
+    after: tuple[datetime, uuid.UUID] | None,
+    num_records: int,
+    db: Session,
+) -> list[activity_social_schema.UserActivityCommentRead]:
+    """Get one keyset slice of the comments a user wrote, on any activity, newest first.
+
+    Args:
+        user_id: The author.
+        after: The ``(created_at, id)`` position to resume strictly after, or None for the first slice.
+        num_records: Maximum records to return.
+        db: Database session.
+
+    Returns:
+        The slice (empty when there is nothing more).
+    """
+    stmt = select(_Comment).where(_Comment.user_id == user_id)
+    if after is not None:
+        stmt = stmt.where(tuple_(_Comment.created_at, _Comment.id) < tuple_(*after))
+    stmt = stmt.order_by(_Comment.created_at.desc(), _Comment.id.desc()).limit(num_records)
+    return [
+        activity_social_serializers.comment_to_user_read_schema(activity_social_serializers.comment_to_record(row))
+        for row in db.execute(stmt).scalars()
+    ]
+
+
+def delete_user_comment(
+    user_id: uuid.UUID,
+    comment_id: uuid.UUID,
+    db: Session,
+) -> activity_social_contracts.ActivityCommentRecord | None:
+    """Stage the deletion of a comment a user wrote, on any activity.
+
+    Args:
+        user_id: The author, who must have written it.
+        comment_id: The comment ID.
+        db: Database session.
+
+    Returns:
+        The deleted comment, or None when the user wrote no such comment.
+    """
+    row = db.execute(
+        delete(_Comment).where(_Comment.id == comment_id, _Comment.user_id == user_id).returning(_Comment)
+    ).scalar_one_or_none()
+    return activity_social_serializers.comment_to_record(row) if row is not None else None
+
+
 def count_for_activities(
     activity_ids: Collection[uuid.UUID],
     db: Session,

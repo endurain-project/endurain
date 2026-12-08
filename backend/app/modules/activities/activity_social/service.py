@@ -20,6 +20,9 @@ import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.event_publishers as activity_social_event_publishers
 import modules.activities.activity_social.schema as activity_social_schema
 import modules.activities.activity_social.serializers as activity_social_serializers
+import modules.auth.identity_providers.constants as identity_providers_constants
+import modules.auth.identity_providers.contracts as identity_providers_contracts
+import modules.auth.schema as auth_schema
 import modules.followers.integration_service as followers_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
@@ -138,9 +141,13 @@ def _visible_items[ItemT: (activity_social_schema.ActivityLikeRead, activity_soc
     return kept, users
 
 
-def _page_of[ItemT: (activity_social_schema.ActivityLikeRead, activity_social_contracts.ActivityCommentRecord)](
-    fetched: list[ItemT], num_records: int
-) -> tuple[list[ItemT], str | None]:
+def _page_of[
+    ItemT: (
+        activity_social_schema.ActivityLikeRead,
+        activity_social_contracts.ActivityCommentRecord,
+        activity_social_schema.UserActivityCommentRead,
+    )
+](fetched: list[ItemT], num_records: int) -> tuple[list[ItemT], str | None]:
     """Cut an over-fetched slice to the page and encode the cursor of the next one.
 
     The cursor comes from the last fetched row of the page, before any row is hidden.
@@ -412,4 +419,67 @@ def delete_comment(activity_id: uuid.UUID, comment_id: uuid.UUID, requester_user
     logger.info(
         "Activity comment deleted",
         extra=core_logger.context(activity_id=activity_id, comment_id=comment_id, requester_user_id=requester_user_id),
+    )
+
+
+def list_user_comments(
+    user_id: uuid.UUID, cursor: str | None, num_records: int, db: Session
+) -> activity_social_schema.UserActivityCommentPage:
+    """Return one slice of every comment a user wrote, on any activity, newest first, for an administrator.
+
+    Args:
+        user_id: The author.
+        cursor: Opaque cursor from the previous slice, or ``None`` to start.
+        num_records: Slice size.
+        db: Database session.
+
+    Returns:
+        The slice and the cursor for the next one.
+    """
+    after = core_pagination.decode_uuid_cursor(cursor) if cursor else None
+    # Over-fetch by one: the extra row proves another slice exists without a second query.
+    fetched = activity_social_crud.list_user_comments_after(user_id, after, num_records + 1, db)
+    page_rows, next_cursor = _page_of(fetched, num_records)
+    return activity_social_schema.UserActivityCommentPage(
+        items=page_rows, num_records=num_records, next_cursor=next_cursor
+    )
+
+
+def delete_user_comment(
+    user_id: uuid.UUID,
+    comment_id: uuid.UUID,
+    step_up: auth_schema.StepUpVerification,
+    verify_step_up: identity_providers_contracts.StepUpVerifier,
+    db: Session,
+) -> None:
+    """Delete a comment a user wrote, on any activity, as an administrator after their step-up, and audit it.
+
+    Args:
+        user_id: The author.
+        comment_id: The comment.
+        step_up: The administrator's step-up verification.
+        verify_step_up: Verifies the step-up for the calling administrator.
+        db: Database session.
+
+    Raises:
+        StepUpFailedError: If the step-up does not verify.
+        NotFoundError: If the user wrote no such comment, also when a concurrent delete removed it first.
+    """
+    verify_step_up(step_up, identity_providers_constants.StepUpAction.ADMIN_ACTIVITY_COMMENT_DELETE)
+    db.commit()
+    comment = activity_social_crud.delete_user_comment(user_id, comment_id, db)
+    if comment is None:
+        raise core_exceptions.NotFoundError(_COMMENT_NOT_FOUND)
+    jasil_audit.stage(
+        db,
+        activity_social_audit_actions.COMMENT_ADMIN_REMOVE,
+        target_type="activity_comment",
+        target_id=str(comment.id),
+        target_owner_id=str(comment.user_id),
+        details=activity_social_audit_actions.CommentModerateDetails(activity_id=comment.activity_id),
+    )
+    db.commit()
+    logger.info(
+        "Activity comment deleted by an administrator",
+        extra=core_logger.context(activity_id=comment.activity_id, comment_id=comment_id, user_id=user_id),
     )

@@ -61,7 +61,7 @@ Signed-in users can like an activity and comment on it.
 - Blocking someone, in either direction, stops new likes and comments between you and deletes the existing ones, with the notifications they caused. They are not told, but may notice. Unblocking does not bring them back. A block covers only the two people's own activities: on a third person's activity, both still see each other's comments.
 - Public links show no likes or comments.
 - If you lose access to an activity, because you no longer follow its owner or it became private, your comments on it stay. You can no longer list them, and deleting your account removes them.
-- You can delete your own comments, and the owner of an activity can delete any comment on it. A comment cannot be edited, and one person can leave at most 50 comments on one activity.
+- You can delete your own comments, and the owner of an activity can delete any comment on it. An administrator can also list and delete the comments any user wrote, after confirming with their own password or identity provider, and the deletion is recorded in the audit trail without the comment's text. A comment cannot be edited, and one person can leave at most 50 comments on one activity.
 - On a server with open sign-up, any account can comment on your public activities. Block someone to stop them.
 - The time of each like and comment is visible to the people who can see it, even on an activity whose start time is hidden.
 - Comments are plain text. Likes and comments are not part of [the export](export-import.md).

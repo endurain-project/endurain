@@ -364,6 +364,8 @@ ADMINISTRATOR_ROUTES: dict[str, dict[str, object] | None] = {
     "GET /users/{user_id}/api-keys": None,
     "POST /users/{user_id}/api-keys/revoke": _STEP_UP,
     "POST /users/{user_id}/api-keys/{api_key_id}/revoke": _STEP_UP,
+    "GET /users/{user_id}/activity-comments": None,
+    "POST /users/{user_id}/activity-comments/{comment_id}/delete": _STEP_UP,
     "GET /users/{user_id}/sessions": None,
     "POST /users/{user_id}/sessions/revoke": _STEP_UP,
     "POST /users/{user_id}/sessions/{session_id}/revoke": _STEP_UP,

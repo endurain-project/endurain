@@ -31,6 +31,8 @@ _ALLOWED = {
 }
 #: The scopes an API key never holds.
 _EXCLUDED = {
+    "activity-comments:read",
+    "activity-comments:write",
     "account:export",
     "account:integrations",
     "account:security",

@@ -1,4 +1,4 @@
-"""Audit actions written by the activity-social package: an activity owner removing another user's comment.
+"""Audit actions written by the activity-social package: an owner or an administrator removing another user's comment.
 
 Ids are stable forever: rows outlive the code. ``details`` carry ids only, never a comment body or a name.
 """
@@ -12,7 +12,7 @@ from pydantic import ConfigDict
 
 
 class CommentModerateDetails(VersionedPayload):
-    """Details of ``activities.comment.moderate``.
+    """Details of ``activities.comment.moderate`` and ``activities.comment.admin_remove``.
 
     Attributes:
         activity_id: The activity the comment was on.
@@ -34,5 +34,14 @@ COMMENT_MODERATE = jasil_audit.AuditAction(
     details_model=CommentModerateDetails,
 )
 
+COMMENT_ADMIN_REMOVE = jasil_audit.AuditAction(
+    id="activities.comment.admin_remove",
+    category=jasil_audit.Category.ADMIN,
+    severity=jasil_audit.Severity.MEDIUM,
+    description_key="audit.activities.comment.admin_remove",
+    description_default="An administrator deleted a user's comment",
+    details_model=CommentModerateDetails,
+)
+
 #: Every action this package writes, registered by the composition root.
-ACTIONS: tuple[jasil_audit.AuditAction, ...] = (COMMENT_MODERATE,)
+ACTIONS: tuple[jasil_audit.AuditAction, ...] = (COMMENT_MODERATE, COMMENT_ADMIN_REMOVE)

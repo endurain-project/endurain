@@ -54,6 +54,9 @@ _UNAUDITED_ROUTERS: dict[str, str] = {
 _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("activities/activity/router.py", "edit_activities"): ("activities.visibility.bulk_update",),
     ("activities/activity/router.py", "edit_activity"): ("activities.visibility.update",),
+    ("activities/activity_social/admin_comments_router.py", "delete_activity_comment_user"): (
+        "activities.comment.admin_remove",
+    ),
     ("activities/activity_social/router.py", "delete_activity_comment"): ("activities.comment.moderate",),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): ("activities.import.request",),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): ("activities.import.request",),
