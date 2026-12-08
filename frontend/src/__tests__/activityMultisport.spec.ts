@@ -786,9 +786,14 @@ describe('a multisport activity with no pace or speed', () => {
 
   it('shows the list row with the multisport label, the totals and empty pace and speed', () => {
     const wrapper = mount(ActivityListItem, {
-      props: { activity: multisport, units: 'metric', columns: ACTIVITY_METRIC_COLUMNS },
+      props: {
+        activity: multisport,
+        currentUserId: null,
+        units: 'metric',
+        columns: ACTIVITY_METRIC_COLUMNS,
+      },
       global: {
-        plugins: [i18n],
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
         stubs: { RouterLink: { props: ['to'], template: '<a><slot /></a>' } },
       },
     })
@@ -804,7 +809,11 @@ describe('a multisport activity with no pace or speed', () => {
 
   it('shows the feed card with the multisport badge and the totals but no pace or speed pill', async () => {
     const wrapper = mount(HomeActivityCard, {
-      props: { activity: multisport, units: 'metric', currentUserId: OWNER.id },
+      props: {
+        activity: multisport,
+        units: 'metric',
+        currentUserId: OWNER.id,
+      },
       global: {
         plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
         stubs: {
