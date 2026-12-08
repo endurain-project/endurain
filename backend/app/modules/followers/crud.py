@@ -604,6 +604,29 @@ def is_blocked(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> boo
     return bool(db.scalar(stmt))
 
 
+def exists_block_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether either of two users has blocked the other.
+
+    Args:
+        user_a_id: One of the two users.
+        user_b_id: The other user.
+        db: Database session.
+
+    Returns:
+        True when a block exists in either direction.
+    """
+    block = followers_models.FollowerBlock
+    stmt = select(
+        exists().where(
+            or_(
+                and_(block.blocker_id == user_a_id, block.blocked_id == user_b_id),
+                and_(block.blocker_id == user_b_id, block.blocked_id == user_a_id),
+            )
+        )
+    )
+    return bool(db.scalar(stmt))
+
+
 def create_block(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> bool:
     """Stage a block, leaving an existing one as it is.
 

@@ -28,6 +28,7 @@ import core.pagination as core_pagination
 import modules.followers.audit_actions as followers_audit_actions
 import modules.followers.constants as followers_constants
 import modules.followers.contracts as followers_contracts
+import modules.followers.contributor_registry as followers_contributor_registry
 import modules.followers.crud as followers_crud
 import modules.followers.event_publishers as followers_event_publishers
 import modules.followers.schema as followers_schema
@@ -531,9 +532,12 @@ def accept_follow_request(
 def block_user(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> None:
     """Block a user: end every follow between the two and refuse the blocked user's future requests.
 
+    Every kudos and comment between the two is deleted, in both directions, in the block's transaction. The
+    installed cleaners run on every call, so blocking again repairs any leftovers.
+
     The answer is the same for a user that does not exist, so the route cannot be used to look users up.
     Nothing tells the blocked user: only a pending request is taken back, as when it is withdrawn.
-    Blocking again changes nothing and writes no audit row.
+    Blocking again writes no audit row.
 
     Args:
         blocker_id: The user who blocks.
@@ -548,6 +552,9 @@ def block_user(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> Non
         followers_crud.lock_pending_requests(user_id, db)
     created = followers_crud.create_block(blocker_id, blocked_id, db)
     removed = followers_crud.delete_follows_between(blocker_id, blocked_id, db)
+    cleaners = followers_contributor_registry.cleaners()
+    cleaners.interactions(blocker_id, blocked_id, db)
+    cleaners.interaction_notifications(blocker_id, blocked_id, db)
     if created:
         jasil_audit.stage(
             db,
