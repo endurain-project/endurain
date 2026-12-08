@@ -9,11 +9,13 @@ import {
   isLikeConflict,
   PENDING_LIKE_ID,
   useDeleteCommentMutation,
+  useDeleteUserActivityCommentMutation,
   usePostCommentMutation,
   useToggleLikeMutation,
 } from '@/features/activitySocial/composables/useActivitySocial'
 import {
   deleteComment,
+  deleteUserActivityComment,
   likeActivity,
   postComment,
   unlikeActivity,
@@ -29,6 +31,7 @@ vi.mock('@/features/activitySocial/services/activitySocial', async (importOrigin
   unlikeActivity: vi.fn<typeof unlikeActivity>(),
   postComment: vi.fn<typeof postComment>(),
   deleteComment: vi.fn<typeof deleteComment>(),
+  deleteUserActivityComment: vi.fn<typeof deleteUserActivityComment>(),
 }))
 
 const ID = activityUuid(5)
@@ -120,6 +123,19 @@ describe('useToggleLikeMutation', () => {
     expect(socialOf(queryClient)).toMatchObject({ likeCount: 4, viewerLikeId: 'likes-1' })
     expect(isInvalidated(queryClient, queryKeys.activities.likes(ID))).toBe(true)
     expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
+  })
+
+  it('refetches the lists once settled, since only the server knows the recent likers', async () => {
+    const queryClient = seededClient()
+    const feedKey = queryKeys.activities.userFeed('u', 25)
+    queryClient.setQueryData(feedKey, { pages: [], pageParams: [] })
+    vi.mocked(likeActivity).mockResolvedValue(REAL_LIKE)
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
+
+    await mutation.mutateAsync({ activityId: ID, likeId: null })
+    await flushPromises()
+
+    expect(isInvalidated(queryClient, feedKey)).toBe(true)
   })
 
   it('removes the like at once and sends the viewer like id', async () => {
@@ -243,5 +259,27 @@ describe('comment mutations', () => {
     expect(socialOf(queryClient)).toEqual(SOCIAL)
     expect(isInvalidated(queryClient, queryKeys.activities.comments(ID))).toBe(true)
     expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
+  })
+})
+
+describe('useDeleteUserActivityCommentMutation', () => {
+  it('refetches the comments, the detail and the lists of the activity the comment was on', async () => {
+    const queryClient = seededClient()
+    const feedKey = queryKeys.activities.userFeed('u', 25)
+    queryClient.setQueryData(feedKey, { pages: [], pageParams: [] })
+    vi.mocked(deleteUserActivityComment).mockResolvedValue()
+    const mutation = mountComposable(queryClient, () =>
+      useDeleteUserActivityCommentMutation(userUuid(1)),
+    )
+
+    await mutation.mutateAsync({
+      comment: COMMENT,
+      stepUp: { currentPassword: 'admin-pw', mfaCode: null },
+    })
+    await flushPromises()
+
+    expect(isInvalidated(queryClient, queryKeys.activities.comments(ID))).toBe(true)
+    expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
+    expect(isInvalidated(queryClient, feedKey)).toBe(true)
   })
 })

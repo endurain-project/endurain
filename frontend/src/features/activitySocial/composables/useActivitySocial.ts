@@ -227,10 +227,12 @@ export interface ToggleLikeInput {
 /**
  * Adds a like, or removes the viewer's when `likeId` is set. The cached copies of the activity
  * update at once (a like carries {@link PENDING_LIKE_ID} until the server answers, then the real
- * id), roll back on failure and refresh from the server when settled. Any failure also refreshes the lists and the detail, because the
- * cached state may be stale (a `conflict` means the like already exists, a 404 that it is gone); the
- * error is still thrown, so check it with {@link isLikeConflict} to stay silent. Raises no toast: the view decides. The caller should
- * disable the control while the mutation is pending, because an unlike needs the real id.
+ * id) and roll back on failure. Once settled, the detail, the likers and the lists refetch: only
+ * the server knows the recent likers the lists show, and after a failure the cached state may be
+ * stale (a `conflict` means the like already exists, a 404 that it is gone). The error is still
+ * thrown, so check it with {@link isLikeConflict} to stay silent. Raises no toast: the view
+ * decides. The caller should disable the control while the mutation is pending, because an unlike
+ * needs the real id.
  *
  * @returns The TanStack mutation; resolves to the new like when liking and `null` when unliking.
  */
@@ -263,17 +265,13 @@ export function useToggleLikeMutation() {
         }))
       }
     },
-    onError: (_error, { activityId }, snapshot) => {
+    onError: (_error, _input, snapshot) => {
       if (snapshot) {
         restoreActivitySocial(client, snapshot)
       }
-      void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
-      void client.invalidateQueries({
-        queryKey: queryKeys.activities.detail(activityId),
-        exact: true,
-      })
     },
     onSettled: (_data, _error, { activityId }) => {
+      void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
       void client.invalidateQueries({ queryKey: queryKeys.activities.likes(activityId) })
       void client.invalidateQueries({
         queryKey: queryKeys.activities.detail(activityId),
@@ -376,8 +374,8 @@ export function useUserActivityCommentsQuery(userId: MaybeRefOrGetter<string>) {
 
 /**
  * Deletes a comment a user wrote (admin). On success or failure the user's comment list refetches,
- * and on success so do the comment list and detail of the activity it was on. Raises no toast: the
- * view decides.
+ * and on success so do the comment list and detail of the activity it was on, and the activity
+ * lists. Raises no toast: the view decides.
  *
  * @param userId - The comments' author.
  * @returns The TanStack mutation; the variable is the comment to delete with the administrator's
@@ -395,6 +393,7 @@ export function useDeleteUserActivityCommentMutation(userId: MaybeRefOrGetter<st
         queryKey: queryKeys.activities.detail(comment.activityId),
         exact: true,
       })
+      void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: queryKeys.users.activityComments(toValue(userId)) })
