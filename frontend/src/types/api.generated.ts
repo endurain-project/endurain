@@ -282,7 +282,7 @@ export interface paths {
          *
          *     ``If-Match`` with the ETag from the read is required: a request without it is
          *     refused with 428, and a stale tag with 412 rather than silently overwriting
-         *     whoever saved in between.
+         *     whoever saved in between. The answer carries the activity's likes and comment summary, as the read does.
          */
         patch: operations["edit_activity"];
         trace?: never;
@@ -5859,7 +5859,7 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
-            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the activity read and detail for a signed-in viewer, null elsewhere */
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**
              * Sources
@@ -6341,7 +6341,7 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
-            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the activity read and detail for a signed-in viewer, null elsewhere */
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list, the activity read and detail and an edit for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /** Start Time */
             start_time?: string | null;

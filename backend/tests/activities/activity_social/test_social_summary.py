@@ -1,4 +1,4 @@
-"""The likes and comment summary on the feed, the activity lists and the signed-in reads, and nowhere else."""
+"""The likes and comment summary on the feed, the activity lists, the signed-in reads and an edit, and nowhere else."""
 
 from datetime import UTC, datetime
 
@@ -214,6 +214,24 @@ class TestDetail:
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": str(mine.id),
+            "is_like_list_visible": True,
+        }
+
+    def test_an_edit_answers_with_the_summary_of_its_activity(self, sign_in, people, make_owned_activity, given):
+        activity = make_owned_activity(_VISIBILITY.FOLLOWERS)
+        given(activity)
+
+        response = sign_in(people.owner).client.patch(
+            f"{_ROOT}/activities/{activity.id}",
+            json={"name": "Renamed"},
+            headers={"If-Match": f'"{activity.version}"'},
+        )
+
+        assert response.status_code == 200
+        assert _without_likers(response.json()["social"]) == {
+            "like_count": 2,
+            "comment_count": 2,
+            "viewer_like_id": None,
             "is_like_list_visible": True,
         }
 

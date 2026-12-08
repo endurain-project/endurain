@@ -1181,7 +1181,7 @@ def edit_activity(
         if_match: The ``If-Match`` precondition.
 
     Returns:
-        The updated activity.
+        The updated activity, with its likes and comment summary unless it is a leg.
     """
     logger.debug(
         "Editing an activity",
@@ -1224,7 +1224,7 @@ def edit_activity(
         "Edited an activity",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id, changed_fields=sorted(changed_fields)),
     )
-    return _with_thumbnail_urls([updated])[0]
+    return _with_social(_with_thumbnail_urls([updated]), user_id, db)[0]
 
 
 def make_private(activity_id: uuid.UUID, db: Session, *, source: str) -> bool:
