@@ -16,6 +16,7 @@ _ALLOWED = {
     "activities:read",
     "activities:write",
     "activities:upload",
+    "activity-interactions:write",
     "followers:read",
     "followers:write",
     "gears:read",
@@ -30,6 +31,8 @@ _ALLOWED = {
 }
 #: The scopes an API key never holds.
 _EXCLUDED = {
+    "activity-comments:read",
+    "activity-comments:write",
     "account:export",
     "account:integrations",
     "account:security",

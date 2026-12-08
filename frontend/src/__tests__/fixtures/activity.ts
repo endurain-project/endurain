@@ -71,6 +71,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     garminActivityId: null,
     mapThumbnailUrl: null,
     media: [],
+    social: null,
     ...overrides,
     privacy: { ...NO_PRIVACY, ...overrides.privacy },
   }

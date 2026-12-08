@@ -252,6 +252,21 @@
       "revokeSuccess": "Oturum iptal edildi",
       "revokeError": "Oturum iptal edilemedi. Lütfen tekrar deneyin."
     },
+    "comments": {
+      "title": "Yorumlar",
+      "subtitle": "Bu kullanıcının etkinliklere bıraktığı yorumlar",
+      "empty": "Bu kullanıcının yorumu yok",
+      "error": "Yorumlar yüklenemedi",
+      "retry": "Tekrar dene",
+      "loadMore": "Daha fazla yükle",
+      "viewActivity": "Etkinliği görüntüle",
+      "delete": "Yorumu sil",
+      "deleteTitle": "Yorumu sil",
+      "deleteBody": "Bu yorum silinsin mi? Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "deleted": "Yorum silindi",
+      "deleteError": "Yorum silinemedi"
+    },
     "apiKeys": {
       "title": "API anahtarları",
       "subtitle": "Bu kullanıcının betikler ve üçüncü taraf araçlar için oluşturduğu API anahtarları",
@@ -957,6 +972,7 @@
         "activitiesRead": "Aktiviteleri oku",
         "activitiesWrite": "Aktiviteleri oluştur, düzenle ve sil",
         "activitiesUpload": "Aktivite dosyalarını yükle",
+        "activityInteractionsWrite": "Etkinlikleri beğenme ve etkinliklere yorum yazma veya silme",
         "followersRead": "Kimi takip ettiğinizi ve sizi kimin takip ettiğini gör",
         "followersWrite": "Kimi takip ettiğinizi ve sizi kimin takip ettiğini değiştir",
         "gearsRead": "Ekipmanı oku",

@@ -249,6 +249,46 @@
     "lightbox": "Fotovisare",
     "close": "Stäng fotovisare"
   },
+  "social": {
+    "like": "Gilla",
+    "likeCount": "{count} gillning | {count} gillningar",
+    "commentCount": "{count} kommentar | {count} kommentarer",
+    "likeError": "Din gillning kunde inte uppdateras",
+    "unknownUser": "Okänd användare",
+    "likes": {
+      "loadError": "Gillningar kunde inte laddas",
+      "empty": "Inga gillningar än",
+      "loadMore": "Läs in fler"
+    },
+    "dialog": {
+      "description": "Gillningar och kommentarer för den här aktiviteten.",
+      "likesTab": "Gillningar ({count})",
+      "commentsTab": "Kommentarer ({count})",
+      "close": "Stäng"
+    },
+    "comments": {
+      "title": "Kommentarer",
+      "loadError": "Kommentarerna kunde inte läsas in",
+      "empty": "Inga kommentarer än. Starta samtalet.",
+      "showOlder": "Visa äldre kommentarer",
+      "label": "Lägg till en kommentar",
+      "placeholder": "Skriv en kommentar…",
+      "charactersLeft": "{count} tecken kvar | {count} tecken kvar",
+      "post": "Publicera kommentar",
+      "posting": "Publicerar…",
+      "posted": "Kommentaren publicerades",
+      "postError": "Kommentaren kunde inte publiceras",
+      "limitReached": "Du har nått kommentarsgränsen för den här aktiviteten",
+      "delete": "Ta bort kommentar",
+      "deleteTitle": "Ta bort kommentar",
+      "deleteBody": "Ta bort den här kommentaren? Det går inte att ångra.",
+      "deleteConfirm": "Ta bort",
+      "cancel": "Avbryt",
+      "close": "Stäng",
+      "deleted": "Kommentaren togs bort",
+      "deleteError": "Kommentaren kunde inte tas bort"
+    }
+  },
   "edit": {
     "title": "Redigera aktivitet",
     "loading": "Laddar aktiviteten",

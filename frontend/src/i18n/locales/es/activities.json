@@ -249,6 +249,46 @@
     "lightbox": "Visor de fotos",
     "close": "Cerrar visor de fotos"
   },
+  "social": {
+    "like": "Me gusta",
+    "likeCount": "{count} me gusta | {count} me gusta",
+    "commentCount": "{count} comentario | {count} comentarios",
+    "likeError": "No se pudo actualizar tu me gusta",
+    "unknownUser": "Usuario desconocido",
+    "likes": {
+      "loadError": "No se pudieron cargar los me gusta",
+      "empty": "Aún no hay me gusta",
+      "loadMore": "Cargar más"
+    },
+    "dialog": {
+      "description": "Me gusta y comentarios de esta actividad.",
+      "likesTab": "Me gusta ({count})",
+      "commentsTab": "Comentarios ({count})",
+      "close": "Cerrar"
+    },
+    "comments": {
+      "title": "Comentarios",
+      "loadError": "No se pudieron cargar los comentarios",
+      "empty": "Aún no hay comentarios. Empieza la conversación.",
+      "showOlder": "Mostrar comentarios anteriores",
+      "label": "Añadir un comentario",
+      "placeholder": "Escribe un comentario…",
+      "charactersLeft": "{count} carácter restante | {count} caracteres restantes",
+      "post": "Publicar comentario",
+      "posting": "Publicando…",
+      "posted": "Comentario publicado",
+      "postError": "No se pudo publicar el comentario",
+      "limitReached": "Has alcanzado el límite de comentarios de esta actividad",
+      "delete": "Eliminar comentario",
+      "deleteTitle": "Eliminar comentario",
+      "deleteBody": "¿Eliminar este comentario? Esta acción no se puede deshacer.",
+      "deleteConfirm": "Eliminar",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "deleted": "Comentario eliminado",
+      "deleteError": "No se pudo eliminar el comentario"
+    }
+  },
   "edit": {
     "title": "Editar actividad",
     "loading": "Cargando la actividad",

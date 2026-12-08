@@ -25,6 +25,14 @@
       "title": "Uusi aktiviteetti",
       "body": "Tilillesi lisättiin uusi aktiviteetti."
     },
+    "activityLike": {
+      "title": "Uusi tykkäys",
+      "body": "{name} ({'@'}{username}) tykkäsi aktiviteetistasi."
+    },
+    "activityComment": {
+      "title": "Uusi kommentti",
+      "body": "{name} ({'@'}{username}) kommentoi aktiviteettiasi."
+    },
     "newFollowerRequest": {
       "title": "Uusi seurauspyyntö",
       "body": "{name} ({'@'}{username}) haluaa seurata sinua."

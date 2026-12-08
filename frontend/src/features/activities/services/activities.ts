@@ -5,7 +5,7 @@ import { isProblem } from '@/services/problems'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
 import { fetchAllPages } from '@/services/pagination'
-import { mapEmbeddedUsers } from '@/features/users/services/publicUsers'
+import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
@@ -30,6 +30,7 @@ import type {
   ActivityStats,
   ActivitySamplesDto,
   ActivityStreams,
+  ActivitySocial,
   ActivitySummary,
   ActivitySummaryDto,
   ActivityType,
@@ -65,6 +66,27 @@ interface ChildPage<T> {
   items: T[] | null
   /** Next page number, or `null`/absent on the last page. */
   next?: number | null
+}
+
+/**
+ * Maps the social summary an activity read may carry.
+ *
+ * @param dto - The social summary wire payload, or absent when the response carries none.
+ * @returns The social summary model, or `null` when the response carries none.
+ */
+export function mapActivitySocial(
+  dto: Schemas['ActivitySocialSummary'] | null | undefined,
+): ActivitySocial | null {
+  if (!dto) {
+    return null
+  }
+  return {
+    likeCount: dto.like_count,
+    commentCount: dto.comment_count,
+    viewerLikeId: dto.viewer_like_id ?? null,
+    isLikeListVisible: dto.is_like_list_visible,
+    recentLikers: (dto.recent_likers ?? []).map(mapPublicUser),
+  }
 }
 
 /**
@@ -119,6 +141,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
 
     mapThumbnailUrl: dto.map_thumbnail_url ?? null,
     media: (dto.media ?? []).map(mapActivityMedia),
+    social: mapActivitySocial(dto.social),
 
     privacy: {
       hideStartTime: dto.hide_start_time ?? false,

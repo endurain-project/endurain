@@ -427,6 +427,30 @@ def with_media(
     return activities
 
 
+def _with_social(
+    activities: list[activity_schema.ActivityRead],
+    requester_user_id: uuid.UUID,
+    db: Session,
+) -> list[activity_schema.ActivityRead]:
+    """Set the likes and comment summary of a list response, in a constant number of queries for the page.
+
+    Resolved through the registry because the social package asks this one whether an activity is readable
+    and so may not be imported from here.
+
+    Args:
+        activities: Masked activities about to be returned to a signed-in client.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The same activities, with ``social`` set on each once a resolver is installed.
+    """
+    summaries = activities_contributor_registry.resolve_social(activities, requester_user_id, db)
+    for activity in activities:
+        activity.social = summaries.get(activity.id)
+    return activities
+
+
 def list_changed_activities(
     user_id: uuid.UUID, after: core_sync.Position | None, until: datetime, limit: int, db: Session
 ) -> list[activity_schema.ActivityRead]:
@@ -584,8 +608,12 @@ def page_user_activities(
         user_is_owner=(user_id == requester_user_id),
         followee_ids=_followees_of(requester_user_id, db),
     )
+    activities = _with_social(with_media(_with_thumbnail_urls(items), requester_user_id, db), requester_user_id, db)
     return activity_schema.ActivityPage.build(
-        _to_summaries(with_media(_with_thumbnail_urls(items), requester_user_id, db)), total, page_number, num_records
+        _to_summaries(activities),
+        total,
+        page_number,
+        num_records,
     )
 
 
@@ -619,7 +647,11 @@ def scroll_feed(
     has_more = len(entries) > num_records
     page_entries = entries[:num_records]
     items = _to_summaries(
-        with_media(_with_thumbnail_urls([entry.activity for entry in page_entries]), requester_user_id, db)
+        _with_social(
+            with_media(_with_thumbnail_urls([entry.activity for entry in page_entries]), requester_user_id, db),
+            requester_user_id,
+            db,
+        )
     )
     next_cursor = (
         core_pagination.encode_cursor(page_entries[-1].cursor_sort_value, page_entries[-1].cursor_id)
@@ -884,8 +916,8 @@ def regroup_legs(
 
     The parent takes the legs' common name, description and Garmin id when they share one, else the parsed parent's,
     and the strictest privacy of the legs; each leg adopts that privacy, and a leg whose privacy fields
-    change gets an audit row. Names, notes, types and gear of the legs are kept. Publishes no event. The
-    caller commits.
+    change gets an audit row. Names, notes, types and gear of the legs are kept; their likes and comments move to
+    the parent. Publishes no event. The caller commits.
 
     Args:
         parent: The multisport activity as the file parsed, with the file's hash as its source.
@@ -935,8 +967,9 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
     """Stage activities stored on their own as legs of a restored multisport activity.
 
     The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; a
-    leg whose privacy fields change gets an audit row, and each adopted activity publishes
-    ``activity.updated``. One that is gone or no longer on its own is left alone. The caller commits.
+    leg whose privacy fields change gets an audit row, each adopted activity publishes
+    ``activity.updated`` and its likes and comments move to the parent. One that is gone or no longer on its own is
+    left alone. The caller commits.
 
     Args:
         parent_id: The restored multisport activity.

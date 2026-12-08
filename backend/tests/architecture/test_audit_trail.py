@@ -30,6 +30,7 @@ _ACTION_MODULES = tuple(_dotted(path) for path in sorted(_MODULES_ROOT.rglob("au
 _PERSONAL = "the user's own personal record, not security-relevant"
 _ROUTINE = "routine sync or refresh, traced by its events"
 _NO_ACCESS = "grants or removes no access: a follow request or its decline"
+_CONTENT = "user-generated content on an activity the caller may read; grants or removes no access"
 _MFA_SETUP = "only stores a pending MFA secret; enabling MFA is audited"
 
 #: Router files in which every write is a personal record.
@@ -53,6 +54,10 @@ _UNAUDITED_ROUTERS: dict[str, str] = {
 _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("activities/activity/router.py", "edit_activities"): ("activities.visibility.bulk_update",),
     ("activities/activity/router.py", "edit_activity"): ("activities.visibility.update",),
+    ("activities/activity_social/admin_comments_router.py", "delete_activity_comment_user"): (
+        "activities.comment.admin_remove",
+    ),
+    ("activities/activity_social/router.py", "delete_activity_comment"): ("activities.comment.moderate",),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): ("activities.import.request",),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): ("activities.import.request",),
     ("auth/account_security/admin_api_keys_router.py", "revoke_api_key_user"): (
@@ -232,6 +237,9 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("activities/activity/router.py", "delete_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "refresh_activities"): _ROUTINE,
+    ("activities/activity_social/router.py", "create_activity_like"): _CONTENT,
+    ("activities/activity_social/router.py", "post_activity_comment"): _CONTENT,
+    ("activities/activity_social/router.py", "delete_activity_like"): _CONTENT,
     ("auth/account_security/mfa_router.py", "setup_mfa"): _MFA_SETUP,
     (
         "auth/sign_up_tokens/public_router.py",

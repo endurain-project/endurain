@@ -25,6 +25,14 @@
       "title": "Nieuwe activiteit",
       "body": "Er is een nieuwe activiteit toegevoegd aan je account."
     },
+    "activityLike": {
+      "title": "Nieuwe like",
+      "body": "{name} ({'@'}{username}) vindt je activiteit leuk."
+    },
+    "activityComment": {
+      "title": "Nieuwe reactie",
+      "body": "{name} ({'@'}{username}) heeft gereageerd op je activiteit."
+    },
     "newFollowerRequest": {
       "title": "Nieuw volgverzoek",
       "body": "{name} ({'@'}{username}) wil je volgen."

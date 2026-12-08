@@ -23,6 +23,7 @@ class ApiKeyScope(StrEnum):
     ACTIVITIES_READ = "activities:read"
     ACTIVITIES_WRITE = "activities:write"
     ACTIVITIES_UPLOAD = "activities:upload"
+    ACTIVITY_INTERACTIONS_WRITE = "activity-interactions:write"
     FOLLOWERS_READ = "followers:read"
     FOLLOWERS_WRITE = "followers:write"
     GEARS_READ = "gears:read"

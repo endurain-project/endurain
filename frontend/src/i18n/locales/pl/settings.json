@@ -252,6 +252,21 @@
       "revokeSuccess": "Unieważniono sesję",
       "revokeError": "Nie udało się unieważnić sesji. Spróbuj ponownie."
     },
+    "comments": {
+      "title": "Komentarze",
+      "subtitle": "Komentarze, które ten użytkownik zostawił przy aktywnościach",
+      "empty": "Ten użytkownik nie ma komentarzy",
+      "error": "Nie udało się wczytać komentarzy",
+      "retry": "Spróbuj ponownie",
+      "loadMore": "Wczytaj więcej",
+      "viewActivity": "Zobacz aktywność",
+      "delete": "Usuń komentarz",
+      "deleteTitle": "Usuń komentarz",
+      "deleteBody": "Usunąć ten komentarz? Tej operacji nie można cofnąć.",
+      "deleteConfirm": "Usuń",
+      "deleted": "Komentarz usunięty",
+      "deleteError": "Nie udało się usunąć komentarza"
+    },
     "apiKeys": {
       "title": "Klucze API",
       "subtitle": "Klucze API utworzone przez tego użytkownika dla skryptów i narzędzi zewnętrznych",
@@ -957,6 +972,7 @@
         "activitiesRead": "Odczyt aktywności",
         "activitiesWrite": "Tworzenie, edycja i usuwanie aktywności",
         "activitiesUpload": "Przesyłanie plików aktywności",
+        "activityInteractionsWrite": "Polubienia aktywności oraz dodawanie i usuwanie komentarzy do aktywności",
         "followersRead": "Podgląd, kogo obserwujesz i kto obserwuje Ciebie",
         "followersWrite": "Zmiana tego, kogo obserwujesz i kto obserwuje Ciebie",
         "gearsRead": "Odczyt sprzętu",

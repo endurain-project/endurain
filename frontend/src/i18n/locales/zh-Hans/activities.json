@@ -249,6 +249,46 @@
     "lightbox": "照片查看器",
     "close": "关闭照片查看器"
   },
+  "social": {
+    "like": "点赞",
+    "likeCount": "{count} 个赞",
+    "commentCount": "{count} 条评论",
+    "likeError": "无法更新您的点赞",
+    "unknownUser": "未知用户",
+    "likes": {
+      "loadError": "无法加载点赞",
+      "empty": "暂无点赞",
+      "loadMore": "加载更多"
+    },
+    "dialog": {
+      "description": "此活动的点赞和评论。",
+      "likesTab": "点赞 ({count})",
+      "commentsTab": "评论 ({count})",
+      "close": "关闭"
+    },
+    "comments": {
+      "title": "评论",
+      "loadError": "无法加载评论",
+      "empty": "暂无评论。开始交流吧。",
+      "showOlder": "显示更早的评论",
+      "label": "添加评论",
+      "placeholder": "写下您的评论…",
+      "charactersLeft": "还可输入 {count} 个字符",
+      "post": "发表评论",
+      "posting": "正在发表…",
+      "posted": "评论已发表",
+      "postError": "无法发表您的评论",
+      "limitReached": "您在此活动上的评论数量已达上限",
+      "delete": "删除评论",
+      "deleteTitle": "删除评论",
+      "deleteBody": "要删除此评论吗？此操作无法撤销。",
+      "deleteConfirm": "删除",
+      "cancel": "取消",
+      "close": "关闭",
+      "deleted": "评论已删除",
+      "deleteError": "无法删除评论"
+    }
+  },
   "edit": {
     "title": "编辑活动",
     "loading": "正在加载活动",

@@ -252,6 +252,21 @@
       "revokeSuccess": "工作階段已撤銷",
       "revokeError": "無法撤銷工作階段，請再試一次。"
     },
+    "comments": {
+      "title": "留言",
+      "subtitle": "此使用者在活動下發表的留言",
+      "empty": "此使用者沒有留言",
+      "error": "無法載入留言",
+      "retry": "重試",
+      "loadMore": "載入更多",
+      "viewActivity": "檢視活動",
+      "delete": "刪除留言",
+      "deleteTitle": "刪除留言",
+      "deleteBody": "刪除這則留言？此操作無法復原。",
+      "deleteConfirm": "刪除",
+      "deleted": "留言已刪除",
+      "deleteError": "無法刪除留言"
+    },
     "apiKeys": {
       "title": "API 金鑰",
       "subtitle": "此使用者為腳本和第三方工具建立的 API 金鑰",
@@ -957,6 +972,7 @@
         "activitiesRead": "讀取活動",
         "activitiesWrite": "建立、編輯和刪除活動",
         "activitiesUpload": "上傳活動檔案",
+        "activityInteractionsWrite": "為活動按讚，以及發表或刪除活動留言",
         "followersRead": "查看你追蹤的人和追蹤你的人",
         "followersWrite": "變更你追蹤的人和追蹤你的人",
         "gearsRead": "讀取裝備",

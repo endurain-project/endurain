@@ -249,6 +249,46 @@
     "lightbox": "Fotoattēlu skatītājs",
     "close": "Aizvērt fotoattēlu skatītāju"
   },
+  "social": {
+    "like": "Patīk",
+    "likeCount": "{count} patīk | {count} patīk | {count} patīk",
+    "commentCount": "{count} komentāru | {count} komentārs | {count} komentāri",
+    "likeError": "Neizdevās atjaunināt jūsu atzīmi “Patīk”",
+    "unknownUser": "Nezināms lietotājs",
+    "likes": {
+      "loadError": "Neizdevās ielādēt atzīmes “Patīk”",
+      "empty": "Pagaidām nav atzīmju “Patīk”",
+      "loadMore": "Ielādēt vairāk"
+    },
+    "dialog": {
+      "description": "Šīs aktivitātes atzīmes “Patīk” un komentāri.",
+      "likesTab": "Patīk ({count})",
+      "commentsTab": "Komentāri ({count})",
+      "close": "Aizvērt"
+    },
+    "comments": {
+      "title": "Komentāri",
+      "loadError": "Neizdevās ielādēt komentārus",
+      "empty": "Vēl nav komentāru. Sāciet sarunu.",
+      "showOlder": "Rādīt vecākus komentārus",
+      "label": "Pievienot komentāru",
+      "placeholder": "Uzrakstiet komentāru…",
+      "charactersLeft": "atlikušas {count} rakstzīmes | atlikusi {count} rakstzīme | atlikušas {count} rakstzīmes",
+      "post": "Publicēt komentāru",
+      "posting": "Publicē…",
+      "posted": "Komentārs publicēts",
+      "postError": "Neizdevās publicēt komentāru",
+      "limitReached": "Esat sasniedzis komentāru ierobežojumu šai aktivitātei",
+      "delete": "Dzēst komentāru",
+      "deleteTitle": "Dzēst komentāru",
+      "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
+      "deleteConfirm": "Dzēst",
+      "cancel": "Atcelt",
+      "close": "Aizvērt",
+      "deleted": "Komentārs izdzēsts",
+      "deleteError": "Neizdevās izdzēst komentāru"
+    }
+  },
   "edit": {
     "title": "Rediģēt aktivitāti",
     "loading": "Notiek aktivitātes ielāde",

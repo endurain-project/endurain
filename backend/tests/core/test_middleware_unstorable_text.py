@@ -1,4 +1,4 @@
-"""NUL characters are refused before they reach a text column, which PostgreSQL cannot store them in."""
+"""NUL characters and lone surrogates are refused before they reach a text column, which PostgreSQL cannot store."""
 
 import ast
 import json
@@ -11,7 +11,7 @@ from pydantic import BaseModel
 
 import core.exceptions as core_exceptions
 import core.middleware_body_limit as body_limit
-import core.middleware_nul_bytes as nul_bytes
+import core.middleware_unstorable_text as unstorable_text
 
 
 class Payload(BaseModel):
@@ -23,7 +23,7 @@ def client():
     app = FastAPI()
     core_exceptions.register_exception_handlers(app)
     # The inner middleware is added first, so the body cap wraps it and still sees the stream.
-    app.add_middleware(nul_bytes.NulByteMiddleware)
+    app.add_middleware(unstorable_text.UnstorableTextMiddleware)
     app.add_middleware(body_limit.BodySizeLimitMiddleware)
 
     @app.post("/json")
@@ -53,12 +53,17 @@ def client():
     return TestClient(app)
 
 
-def _refused(response, field):
+def _refused(response, field, error_type="nul_character"):
     assert response.status_code == 422
     assert response.headers["content-type"].startswith("application/problem+json")
     body = response.json()
     assert body["type"] == "urn:endurain:error:validation-failed"
     assert body["errors"][0]["field"] == field
+    assert body["errors"][0]["type"] == error_type
+
+
+def _json(client, body: bytes, path: str = "/raw"):
+    return client.post(path, content=body, headers={"content-type": "application/json"})
 
 
 class TestRefused:
@@ -97,6 +102,37 @@ class TestRefused:
         _refused(client.get("/things/a%00b"), "path")
 
 
+class TestLoneSurrogatesRefused:
+    @pytest.mark.parametrize(
+        "body",
+        [
+            b'{"name": "a\\ud800b"}',
+            b'{"name": "a\\uDFFFb"}',
+            b'{"name": "a\\uDbFfb"}',
+            b'{"name": "\\ude00\\ud83d"}',
+            b'{"name": "\\ud83d"}',
+        ],
+        ids=["high", "low-upper-case", "mixed-case", "pair-in-the-wrong-order", "high-at-the-end"],
+    )
+    def test_an_escaped_lone_surrogate_in_a_json_string(self, client, body):
+        _refused(_json(client, body, "/json"), "body", "surrogate_character")
+
+    def test_an_escaped_lone_surrogate_in_a_json_key(self, client):
+        _refused(_json(client, b'{"a\\udc00": 1}'), "body", "surrogate_character")
+
+    def test_a_lone_surrogate_nested_in_a_json_structure(self, client):
+        _refused(_json(client, b'{"a": [{"b": ["x\\ud800"]}]}'), "body", "surrogate_character")
+
+    def test_a_surrogate_encoded_in_the_raw_utf_8_bytes(self, client):
+        """``json.loads`` decodes bytes with ``surrogatepass``, so the route would receive the surrogate."""
+        _refused(_json(client, b'{"name": "a\xed\xa0\x80b"}'), "body", "surrogate_character")
+
+    def test_a_lone_surrogate_in_the_raw_utf_16_code_units(self, client):
+        body = '{"name": "a'.encode("utf-16-le") + b"\x00\xd8" + '"}'.encode("utf-16-le")
+
+        _refused(_json(client, body), "body", "surrogate_character")
+
+
 class TestAccepted:
     def test_an_escaped_backslash_followed_by_u0000_text_is_not_a_nul(self, client):
         response = client.post(
@@ -104,6 +140,23 @@ class TestAccepted:
         )
 
         assert response.json() == {"name": "a\\u0000b"}
+
+    def test_a_surrogate_pair_written_as_two_escapes_is_one_character(self, client):
+        assert _json(client, b'{"name": "\\ud83d\\ude00"}', "/json").json() == {"name": "\U0001f600"}
+
+    def test_an_escaped_backslash_followed_by_surrogate_text_is_not_a_surrogate(self, client):
+        assert _json(client, b'{"name": "a\\\\ud800"}', "/json").json() == {"name": "a\\ud800"}
+
+    def test_an_encoded_surrogate_in_a_query_or_form_arrives_as_the_replacement_character(self, client):
+        """Percent-decoding replaces what is not UTF-8, so neither can carry a surrogate or is checked for one."""
+        form = client.post(
+            "/login",
+            content=b"username=a%ED%A0%80&password=x",
+            headers={"content-type": "application/x-www-form-urlencoded"},
+        )
+
+        assert client.get("/search?q=a%ED%A0%80").json() == {"q": "a\ufffd\ufffd\ufffd"}
+        assert form.json() == {"username": "a\ufffd\ufffd\ufffd"}
 
     def test_a_normal_json_body_reaches_the_route_intact(self, client):
         assert client.post("/json", json={"name": "Ana"}).json() == {"name": "Ana"}
@@ -143,7 +196,7 @@ class TestAccepted:
         assert response.status_code == 413
 
 
-class TestJsonIsParsedOnlyWhenItCanHoldANul:
+class TestJsonIsParsedOnlyWhenItCanHoldUnstorableText:
     def test_a_large_body_without_the_escape_passes(self, client):
         body = json.dumps({"name": "x" * 100_000})
 
@@ -197,5 +250,5 @@ def test_the_application_installs_it_inside_the_body_cap():
     """
     order = _middleware_registration_order()
 
-    assert order.count("NulByteMiddleware") == 1
-    assert order.index("NulByteMiddleware") < order.index("BodySizeLimitMiddleware")
+    assert order.count("UnstorableTextMiddleware") == 1
+    assert order.index("UnstorableTextMiddleware") < order.index("BodySizeLimitMiddleware")

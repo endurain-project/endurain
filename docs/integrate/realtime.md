@@ -50,6 +50,8 @@ The server sends JSON text frames. The client sends nothing: a text or binary fr
 | `NEW_FOLLOWER_REQUEST_NOTIFICATION` | Someone asked to follow you |
 | `NEW_FOLLOWER_REQUEST_REMOVED_NOTIFICATION` | A follow request to you was withdrawn |
 | `NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION` | Someone accepted your follow request |
+| `NEW_ACTIVITY_LIKE_NOTIFICATION` | Someone liked an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
+| `NEW_ACTIVITY_COMMENT_NOTIFICATION` | Someone commented on an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
 | `GARMIN_TOKEN_EXPIRED_NOTIFICATION` | Garmin Connect was unlinked because its login expired |
 | `STRAVA_TOKEN_EXPIRED_NOTIFICATION` | Strava was unlinked because it rejected the stored token, or because access was revoked on Strava |
 | `STRAVA_DATA_DELETED_NOTIFICATION` | The Strava-synced activities and gear were deleted after access was revoked on Strava |

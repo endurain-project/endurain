@@ -249,6 +249,46 @@
     "lightbox": "Nuotraukų peržiūra",
     "close": "Uždaryti nuotraukų peržiūrą"
   },
+  "social": {
+    "like": "Patinka",
+    "likeCount": "{count} patiktukas | {count} patiktukai | {count} patiktukų",
+    "commentCount": "{count} komentaras | {count} komentarai | {count} komentarų",
+    "likeError": "Nepavyko atnaujinti jūsų patiktuko",
+    "unknownUser": "Nežinomas naudotojas",
+    "likes": {
+      "loadError": "Nepavyko įkelti patiktukų",
+      "empty": "Patiktukų dar nėra",
+      "loadMore": "Įkelti daugiau"
+    },
+    "dialog": {
+      "description": "Šios veiklos patiktukai ir komentarai.",
+      "likesTab": "Patiktukai ({count})",
+      "commentsTab": "Komentarai ({count})",
+      "close": "Uždaryti"
+    },
+    "comments": {
+      "title": "Komentarai",
+      "loadError": "Nepavyko įkelti komentarų",
+      "empty": "Komentarų dar nėra. Pradėkite pokalbį.",
+      "showOlder": "Rodyti senesnius komentarus",
+      "label": "Pridėti komentarą",
+      "placeholder": "Parašykite komentarą…",
+      "charactersLeft": "liko {count} simbolis | liko {count} simboliai | liko {count} simbolių",
+      "post": "Paskelbti komentarą",
+      "posting": "Skelbiama…",
+      "posted": "Komentaras paskelbtas",
+      "postError": "Nepavyko paskelbti komentaro",
+      "limitReached": "Pasiekėte šios veiklos komentarų limitą",
+      "delete": "Ištrinti komentarą",
+      "deleteTitle": "Ištrinti komentarą",
+      "deleteBody": "Ištrinti šį komentarą? Šio veiksmo atšaukti negalima.",
+      "deleteConfirm": "Ištrinti",
+      "cancel": "Atšaukti",
+      "close": "Uždaryti",
+      "deleted": "Komentaras ištrintas",
+      "deleteError": "Nepavyko ištrinti komentaro"
+    }
+  },
   "edit": {
     "title": "Redaguoti veiklą",
     "loading": "Įkeliama veikla",

@@ -249,6 +249,46 @@
     "lightbox": "Visualitzador de fotos",
     "close": "Tanca el visualitzador de fotos"
   },
+  "social": {
+    "like": "M'agrada",
+    "likeCount": "{count} m'agrada | {count} m'agrada",
+    "commentCount": "{count} comentari | {count} comentaris",
+    "likeError": "No s'ha pogut actualitzar el teu m'agrada",
+    "unknownUser": "Usuari desconegut",
+    "likes": {
+      "loadError": "No s'han pogut carregar els m'agrada",
+      "empty": "Encara no hi ha cap m'agrada",
+      "loadMore": "Carrega'n més"
+    },
+    "dialog": {
+      "description": "M'agrada i comentaris d'aquesta activitat.",
+      "likesTab": "M'agrada ({count})",
+      "commentsTab": "Comentaris ({count})",
+      "close": "Tanca"
+    },
+    "comments": {
+      "title": "Comentaris",
+      "loadError": "No s'han pogut carregar els comentaris",
+      "empty": "Encara no hi ha comentaris. Comença la conversa.",
+      "showOlder": "Mostra els comentaris més antics",
+      "label": "Afegeix un comentari",
+      "placeholder": "Escriu un comentari…",
+      "charactersLeft": "{count} caràcter restant | {count} caràcters restants",
+      "post": "Publica el comentari",
+      "posting": "Publicant…",
+      "posted": "Comentari publicat",
+      "postError": "No s'ha pogut publicar el comentari",
+      "limitReached": "Has arribat al límit de comentaris d'aquesta activitat",
+      "delete": "Suprimeix el comentari",
+      "deleteTitle": "Suprimeix el comentari",
+      "deleteBody": "Vols suprimir aquest comentari? Aquesta acció no es pot desfer.",
+      "deleteConfirm": "Elimina",
+      "cancel": "Cancel·la",
+      "close": "Tanca",
+      "deleted": "Comentari suprimit",
+      "deleteError": "No s'ha pogut suprimir el comentari"
+    }
+  },
   "edit": {
     "title": "Edita l'activitat",
     "loading": "Carregant l'activitat",

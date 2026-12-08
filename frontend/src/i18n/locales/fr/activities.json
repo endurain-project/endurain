@@ -249,6 +249,46 @@
     "lightbox": "Visionneuse de photos",
     "close": "Fermer la visionneuse"
   },
+  "social": {
+    "like": "J'aime",
+    "likeCount": "{count} j'aime | {count} j'aime",
+    "commentCount": "{count} commentaire | {count} commentaires",
+    "likeError": "Impossible de mettre à jour votre j'aime",
+    "unknownUser": "Utilisateur inconnu",
+    "likes": {
+      "loadError": "Impossible de charger les j'aime",
+      "empty": "Aucun j'aime pour l'instant",
+      "loadMore": "Charger plus"
+    },
+    "dialog": {
+      "description": "J'aime et commentaires de cette activité.",
+      "likesTab": "J'aime ({count})",
+      "commentsTab": "Commentaires ({count})",
+      "close": "Fermer"
+    },
+    "comments": {
+      "title": "Commentaires",
+      "loadError": "Impossible de charger les commentaires",
+      "empty": "Aucun commentaire pour le moment. Lancez la conversation.",
+      "showOlder": "Afficher les commentaires plus anciens",
+      "label": "Ajouter un commentaire",
+      "placeholder": "Écrivez un commentaire…",
+      "charactersLeft": "{count} caractère restant | {count} caractères restants",
+      "post": "Publier le commentaire",
+      "posting": "Publication…",
+      "posted": "Commentaire publié",
+      "postError": "Impossible de publier le commentaire",
+      "limitReached": "Vous avez atteint la limite de commentaires pour cette activité",
+      "delete": "Supprimer le commentaire",
+      "deleteTitle": "Supprimer le commentaire",
+      "deleteBody": "Supprimer ce commentaire ? Cette action est irréversible.",
+      "deleteConfirm": "Supprimer",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "deleted": "Commentaire supprimé",
+      "deleteError": "Impossible de supprimer le commentaire"
+    }
+  },
   "edit": {
     "title": "Modifier l'activité",
     "loading": "Chargement de l'activité",

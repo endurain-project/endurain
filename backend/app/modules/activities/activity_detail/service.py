@@ -16,6 +16,7 @@ import modules.activities.activity_detail.schema as activity_detail_schema
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
@@ -39,6 +40,7 @@ def get_activity_detail(
     """
     activity = activity_integration.get_readable_activity(activity_id, requester_user_id, db)
     activity = activity_integration.with_media(activity, requester_user_id, db)
+    activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[activity.id]
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id

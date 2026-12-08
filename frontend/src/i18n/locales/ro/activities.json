@@ -249,6 +249,46 @@
     "lightbox": "Vizualizator de fotografii",
     "close": "Închide vizualizatorul de fotografii"
   },
+  "social": {
+    "like": "Apreciază",
+    "likeCount": "{count} apreciere | {count} aprecieri | {count} de aprecieri",
+    "commentCount": "{count} comentariu | {count} comentarii | {count} de comentarii",
+    "likeError": "Aprecierea ta nu a putut fi actualizată",
+    "unknownUser": "Utilizator necunoscut",
+    "likes": {
+      "loadError": "Aprecierile nu au putut fi încărcate",
+      "empty": "Încă nu există aprecieri",
+      "loadMore": "Încarcă mai multe"
+    },
+    "dialog": {
+      "description": "Aprecieri și comentarii pentru această activitate.",
+      "likesTab": "Aprecieri ({count})",
+      "commentsTab": "Comentarii ({count})",
+      "close": "Închide"
+    },
+    "comments": {
+      "title": "Comentarii",
+      "loadError": "Comentariile nu au putut fi încărcate",
+      "empty": "Încă nu există comentarii. Începe conversația.",
+      "showOlder": "Afișează comentariile mai vechi",
+      "label": "Adaugă un comentariu",
+      "placeholder": "Scrie un comentariu…",
+      "charactersLeft": "a rămas {count} caracter | au rămas {count} caractere | au rămas {count} de caractere",
+      "post": "Publică comentariul",
+      "posting": "Se publică…",
+      "posted": "Comentariu publicat",
+      "postError": "Comentariul nu a putut fi publicat",
+      "limitReached": "Ai atins limita de comentarii pentru această activitate",
+      "delete": "Șterge comentariul",
+      "deleteTitle": "Ștergere comentariu",
+      "deleteBody": "Ștergi acest comentariu? Acțiunea nu poate fi anulată.",
+      "deleteConfirm": "Șterge",
+      "cancel": "Anulează",
+      "close": "Închide",
+      "deleted": "Comentariu șters",
+      "deleteError": "Comentariul nu a putut fi șters"
+    }
+  },
   "edit": {
     "title": "Editează activitatea",
     "loading": "Se încarcă activitatea",

@@ -1104,6 +1104,23 @@ def lock_standalone_activities(
     return sorted((activity_serializers.to_read_schema(row) for row in rows), key=lambda leg: (leg.start_time, leg.id))
 
 
+def lock_key_share(activity_id: uuid.UUID, db: Session) -> None:
+    """Take a ``FOR KEY SHARE`` lock on an activity until the transaction ends.
+
+    It conflicts only with ``FOR UPDATE``, which :func:`lock_standalone_activities` and :func:`adopt_legs` take, and
+    with a delete: edits of the activity and other key-share holders do not wait.
+
+    Args:
+        activity_id: The activity; nothing is locked when it does not exist.
+        db: Database session.
+    """
+    db.execute(
+        select(activity_models.Activity.id)
+        .where(activity_models.Activity.id == activity_id)
+        .with_for_update(read=True, key_share=True)
+    )
+
+
 def adopt_legs(
     user_id: uuid.UUID,
     leg_ids: Collection[uuid.UUID],

@@ -249,6 +249,46 @@
     "lightbox": "Przeglądarka zdjęć",
     "close": "Zamknij przeglądarkę zdjęć"
   },
+  "social": {
+    "like": "Lubię to",
+    "likeCount": "{count} polubienie | {count} polubienia | {count} polubień",
+    "commentCount": "{count} komentarz | {count} komentarze | {count} komentarzy",
+    "likeError": "Nie udało się zaktualizować polubienia",
+    "unknownUser": "Nieznany użytkownik",
+    "likes": {
+      "loadError": "Nie udało się wczytać polubień",
+      "empty": "Brak polubień",
+      "loadMore": "Wczytaj więcej"
+    },
+    "dialog": {
+      "description": "Polubienia i komentarze do tej aktywności.",
+      "likesTab": "Polubienia ({count})",
+      "commentsTab": "Komentarze ({count})",
+      "close": "Zamknij"
+    },
+    "comments": {
+      "title": "Komentarze",
+      "loadError": "Nie udało się wczytać komentarzy",
+      "empty": "Brak komentarzy. Rozpocznij rozmowę.",
+      "showOlder": "Pokaż starsze komentarze",
+      "label": "Dodaj komentarz",
+      "placeholder": "Napisz komentarz…",
+      "charactersLeft": "pozostał {count} znak | pozostały {count} znaki | pozostało {count} znaków",
+      "post": "Opublikuj komentarz",
+      "posting": "Publikowanie…",
+      "posted": "Komentarz opublikowany",
+      "postError": "Nie udało się opublikować komentarza",
+      "limitReached": "Osiągnięto limit komentarzy dla tej aktywności",
+      "delete": "Usuń komentarz",
+      "deleteTitle": "Usuń komentarz",
+      "deleteBody": "Usunąć ten komentarz? Tej czynności nie można cofnąć.",
+      "deleteConfirm": "Usuń",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "deleted": "Komentarz usunięty",
+      "deleteError": "Nie udało się usunąć komentarza"
+    }
+  },
   "edit": {
     "title": "Edytuj aktywność",
     "loading": "Wczytywanie aktywności",

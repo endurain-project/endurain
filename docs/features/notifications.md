@@ -14,11 +14,15 @@ Notifications tell you that something happened that you did not do yourself on t
 | Strava data deleted | The account owner | Your Strava-synced activities and gear were deleted because you withdrew Endurain's access on Strava and did not connect again in time |
 | Identity provider linked | The account owner | An identity provider was linked to your account |
 | Account security changed | The account owner | Your password was changed, reset by an emailed link or set by an administrator; two-step verification was turned on or off; new backup codes were generated; your username was changed; a backup code was used (the notice says how many are left); an API key was created; an administrator revoked your API keys, reset your two-step verification or required a password change; an identity provider was unlinked; repeated wrong passwords or two-step verification codes locked the account; a refresh token that had already been used was presented again and ended one of your sessions; repeated wrong confirmations of a sensitive change ended one of your sessions or locked confirming sensitive changes; or an administrator changed your access type or deactivated your account. See [Security notifications](accounts-and-sign-in.md#security-notifications) |
+| Like on your activity | The activity's owner | Someone liked one of your activities |
+| Comment on your activity | The activity's owner | Someone commented on one of your activities |
 | Sign-in from a new device | The account owner | You signed in from a browser or app that was not seen before. The first device of an account created in the last 24 hours does not send it; any other first device does |
 | User promoted to administrator | Every other active administrator | An administrator gave a user administrator access, by changing their access type or by creating an administrator account. The notice names the user |
 | Sign-up waiting for approval | Every administrator | A new user verified their email, or signed up with email verification off, and needs [approval](user-management.md#approving-sign-ups). It is created only when [email](server-settings.md#email) is configured |
 
 If someone withdraws a follow request, the "new follower request" notification it left behind is removed.
+
+While you have an unread like notification from someone about an activity, their liking it again (after removing the like) adds no notification, and while you have an unread comment notification from them about it, their further comments add none. Likes and comments are kept apart: an unread like notification does not hold back a comment notification, nor the other way round. Removing a like or deleting a comment does not remove the notification, which never contains the comment text. Blocking someone removes the likes and comment notifications between you.
 
 ## Reading and clearing
 

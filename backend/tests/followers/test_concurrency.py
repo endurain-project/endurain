@@ -15,10 +15,14 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_social.models as activity_social_models
+import modules.activities.activity_social.service as activity_social_service
 import modules.followers.constants as followers_constants
 import modules.followers.crud as followers_crud
 import modules.followers.models as followers_models
 import modules.followers.service as followers_service
+from tests._factories.activities import make_activity
 from tests._factories.followers import make_follow
 from tests._factories.users import make_user
 
@@ -320,6 +324,34 @@ class TestAdvisoryLocks:
             lambda db: followers_crud.lock_accepted_followees(user, db),
         )
 
+    def test_the_pair_lock_is_one_lock_whichever_user_is_named_first(self, factory, people):
+        first, second = people[:2]
+
+        assert self._blocks(
+            factory,
+            lambda db: followers_crud.lock_pair(first, second, db),
+            lambda db: followers_crud.lock_pair(second, first, db),
+        )
+
+    def test_the_pair_lock_does_not_hold_up_another_pair(self, factory, people):
+        first, second, third = people[:3]
+
+        assert not self._blocks(
+            factory,
+            lambda db: followers_crud.lock_pair(first, second, db),
+            lambda db: followers_crud.lock_pair(first, third, db),
+        )
+
+    def test_the_pair_lock_is_apart_from_the_pending_one(self, factory, people):
+        """An interaction on a user's activity does not hold up a follow request to that user."""
+        first, second = people[:2]
+
+        assert not self._blocks(
+            factory,
+            lambda db: followers_crud.lock_pending_requests(first, db),
+            lambda db: followers_crud.lock_pair(first, second, db),
+        )
+
 
 def _follow_and_block_interleaved(factory, monkeypatch, requester: uuid.UUID, blocker: uuid.UUID, target: uuid.UUID):
     """Hold the follow between its last block check and its insert until the block ran or 2 s passed."""
@@ -377,3 +409,35 @@ def test_the_requester_blocking_the_target_during_their_own_follow_leaves_no_pen
     _follow_and_block_interleaved(factory, monkeypatch, requester=requester, blocker=requester, target=target)
 
     assert _status(factory, requester, target) is None
+
+
+def test_a_block_racing_a_comment_never_leaves_a_comment_by_the_blocked_user(factory, people):
+    """Either the comment is refused, or the block removed it: never a block next to a surviving comment."""
+    owner = people[0]
+    with factory() as db:
+        activity_id = make_activity(db, owner, visibility=activity_constants.ActivityVisibility.PUBLIC).id
+        db.commit()
+
+    for commenter in people[1:]:
+        roles = ["block", "comment"]
+
+        def work(db, commenter=commenter, roles=roles):
+            if roles.pop() == "block":
+                return followers_service.block_user(owner, commenter, db)
+            return activity_social_service.post_comment(activity_id, commenter, "Nice run", db)
+
+        outcomes = _race(factory, work, count=2)
+
+        assert len(outcomes) == 2
+        refused = [outcome for outcome in outcomes if isinstance(outcome, Exception)]
+        assert all(isinstance(outcome, core_exceptions.AccessConcealedError) for outcome in refused), outcomes
+        with factory() as db:
+            blocked = followers_crud.is_blocked(owner, commenter, db)
+            comments = db.scalars(
+                select(activity_social_models.ActivityComment.id).where(
+                    activity_social_models.ActivityComment.activity_id == activity_id,
+                    activity_social_models.ActivityComment.user_id == commenter,
+                )
+            ).all()
+        assert blocked
+        assert comments == []

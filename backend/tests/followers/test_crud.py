@@ -325,6 +325,16 @@ class TestBlocks:
         assert followers_crud.is_blocked(alice.id, bob.id, db)
         assert not followers_crud.is_blocked(bob.id, alice.id, db)
 
+    def test_a_block_between_two_users_is_found_from_either_side(self, db, alice, bob, carol):
+        assert not followers_crud.exists_block_between(alice.id, bob.id, db)
+
+        make_block(db, alice.id, bob.id)
+
+        assert followers_crud.exists_block_between(alice.id, bob.id, db)
+        assert followers_crud.exists_block_between(bob.id, alice.id, db)
+        assert not followers_crud.exists_block_between(alice.id, carol.id, db)
+        assert not followers_crud.exists_block_between(carol.id, bob.id, db)
+
     def test_blocking_again_changes_nothing(self, db, alice, bob):
         make_block(db, alice.id, bob.id)
 

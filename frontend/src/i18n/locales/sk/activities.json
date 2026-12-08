@@ -249,6 +249,46 @@
     "lightbox": "Prehliadač fotiek",
     "close": "Zavrieť prehliadač fotiek"
   },
+  "social": {
+    "like": "Páči sa mi to",
+    "likeCount": "{count} lajk | {count} lajky | {count} lajkov",
+    "commentCount": "{count} komentár | {count} komentáre | {count} komentárov",
+    "likeError": "Váš lajk sa nepodarilo aktualizovať",
+    "unknownUser": "Neznámy používateľ",
+    "likes": {
+      "loadError": "Lajky sa nepodarilo načítať",
+      "empty": "Zatiaľ žiadne lajky",
+      "loadMore": "Načítať ďalšie"
+    },
+    "dialog": {
+      "description": "Lajky a komentáre k tejto aktivite.",
+      "likesTab": "Lajky ({count})",
+      "commentsTab": "Komentáre ({count})",
+      "close": "Zavrieť"
+    },
+    "comments": {
+      "title": "Komentáre",
+      "loadError": "Komentáre sa nepodarilo načítať",
+      "empty": "Zatiaľ žiadne komentáre. Začnite konverzáciu.",
+      "showOlder": "Zobraziť staršie komentáre",
+      "label": "Pridať komentár",
+      "placeholder": "Napíšte komentár…",
+      "charactersLeft": "zostáva {count} znak | zostávajú {count} znaky | zostáva {count} znakov",
+      "post": "Odoslať komentár",
+      "posting": "Odosielanie…",
+      "posted": "Komentár bol odoslaný",
+      "postError": "Komentár sa nepodarilo odoslať",
+      "limitReached": "Dosiahli ste limit komentárov pri tejto aktivite",
+      "delete": "Odstrániť komentár",
+      "deleteTitle": "Odstrániť komentár",
+      "deleteBody": "Odstrániť tento komentár? Túto akciu nie je možné vrátiť späť.",
+      "deleteConfirm": "Odstrániť",
+      "cancel": "Zrušiť",
+      "close": "Zavrieť",
+      "deleted": "Komentár bol odstránený",
+      "deleteError": "Komentár sa nepodarilo odstrániť"
+    }
+  },
   "edit": {
     "title": "Upraviť aktivitu",
     "loading": "Načítavanie aktivity",

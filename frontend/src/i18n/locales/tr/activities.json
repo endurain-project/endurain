@@ -249,6 +249,46 @@
     "lightbox": "Fotoğraf görüntüleyici",
     "close": "Fotoğraf görüntüleyiciyi kapat"
   },
+  "social": {
+    "like": "Beğen",
+    "likeCount": "{count} beğeni | {count} beğeni",
+    "commentCount": "{count} yorum | {count} yorum",
+    "likeError": "Beğeniniz güncellenemedi",
+    "unknownUser": "Bilinmeyen kullanıcı",
+    "likes": {
+      "loadError": "Beğeniler yüklenemedi",
+      "empty": "Henüz beğeni yok",
+      "loadMore": "Daha fazla yükle"
+    },
+    "dialog": {
+      "description": "Bu etkinliğin beğenileri ve yorumları.",
+      "likesTab": "Beğeniler ({count})",
+      "commentsTab": "Yorumlar ({count})",
+      "close": "Kapat"
+    },
+    "comments": {
+      "title": "Yorumlar",
+      "loadError": "Yorumlar yüklenemedi",
+      "empty": "Henüz yorum yok. Sohbeti başlatın.",
+      "showOlder": "Daha eski yorumları göster",
+      "label": "Yorum ekle",
+      "placeholder": "Bir yorum yazın…",
+      "charactersLeft": "{count} karakter kaldı | {count} karakter kaldı",
+      "post": "Yorumu gönder",
+      "posting": "Gönderiliyor…",
+      "posted": "Yorum gönderildi",
+      "postError": "Yorum gönderilemedi",
+      "limitReached": "Bu etkinlik için yorum sınırına ulaştınız",
+      "delete": "Yorumu sil",
+      "deleteTitle": "Yorumu sil",
+      "deleteBody": "Bu yorum silinsin mi? Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "cancel": "İptal",
+      "close": "Kapat",
+      "deleted": "Yorum silindi",
+      "deleteError": "Yorum silinemedi"
+    }
+  },
   "edit": {
     "title": "Etkinliği düzenle",
     "loading": "Etkinlik yükleniyor",

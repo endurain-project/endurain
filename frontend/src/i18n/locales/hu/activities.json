@@ -249,6 +249,46 @@
     "lightbox": "Fényképnézegető",
     "close": "Fényképnézegető bezárása"
   },
+  "social": {
+    "like": "Kedvelés",
+    "likeCount": "{count} kedvelés | {count} kedvelés",
+    "commentCount": "{count} hozzászólás | {count} hozzászólás",
+    "likeError": "A kedvelésedet nem sikerült frissíteni",
+    "unknownUser": "Ismeretlen felhasználó",
+    "likes": {
+      "loadError": "A kedvelések betöltése nem sikerült",
+      "empty": "Még nincs kedvelés",
+      "loadMore": "Továbbiak betöltése"
+    },
+    "dialog": {
+      "description": "A tevékenység kedvelései és hozzászólásai.",
+      "likesTab": "Kedvelések ({count})",
+      "commentsTab": "Hozzászólások ({count})",
+      "close": "Bezárás"
+    },
+    "comments": {
+      "title": "Hozzászólások",
+      "loadError": "A hozzászólások betöltése nem sikerült",
+      "empty": "Még nincs hozzászólás. Kezdd el a beszélgetést.",
+      "showOlder": "Régebbi hozzászólások megjelenítése",
+      "label": "Hozzászólás hozzáadása",
+      "placeholder": "Írj egy hozzászólást…",
+      "charactersLeft": "{count} karakter maradt | {count} karakter maradt",
+      "post": "Hozzászólás közzététele",
+      "posting": "Közzététel…",
+      "posted": "Hozzászólás közzétéve",
+      "postError": "A hozzászólás közzététele nem sikerült",
+      "limitReached": "Elérted a hozzászólások korlátját ennél a tevékenységnél",
+      "delete": "Hozzászólás törlése",
+      "deleteTitle": "Hozzászólás törlése",
+      "deleteBody": "Törlöd ezt a hozzászólást? Ez a művelet nem vonható vissza.",
+      "deleteConfirm": "Törlés",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "deleted": "Hozzászólás törölve",
+      "deleteError": "A hozzászólás törlése nem sikerült"
+    }
+  },
   "edit": {
     "title": "Tevékenység szerkesztése",
     "loading": "Tevékenység betöltése",

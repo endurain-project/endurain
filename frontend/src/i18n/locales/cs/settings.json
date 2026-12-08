@@ -252,6 +252,21 @@
       "revokeSuccess": "Relace zrušena",
       "revokeError": "Nepodařilo se zrušit relaci. Zkuste to prosím znovu."
     },
+    "comments": {
+      "title": "Komentáře",
+      "subtitle": "Komentáře, které tento uživatel zanechal u aktivit",
+      "empty": "Tento uživatel nemá žádné komentáře",
+      "error": "Komentáře se nepodařilo načíst",
+      "retry": "Zkusit znovu",
+      "loadMore": "Načíst další",
+      "viewActivity": "Zobrazit aktivitu",
+      "delete": "Smazat komentář",
+      "deleteTitle": "Smazat komentář",
+      "deleteBody": "Smazat tento komentář? Tuto akci nelze vrátit zpět.",
+      "deleteConfirm": "Smazat",
+      "deleted": "Komentář byl smazán",
+      "deleteError": "Komentář se nepodařilo smazat"
+    },
     "apiKeys": {
       "title": "API klíče",
       "subtitle": "Klíče API, které tento uživatel vytvořil pro skripty a nástroje třetích stran",
@@ -957,6 +972,7 @@
         "activitiesRead": "Číst aktivity",
         "activitiesWrite": "Vytvářet, upravovat a mazat aktivity",
         "activitiesUpload": "Nahrávat soubory aktivit",
+        "activityInteractionsWrite": "Lajkovat aktivity a přidávat nebo mazat komentáře u aktivit",
         "followersRead": "Zobrazit, koho sledujete a kdo sleduje vás",
         "followersWrite": "Měnit, koho sledujete a kdo sleduje vás",
         "gearsRead": "Číst vybavení",

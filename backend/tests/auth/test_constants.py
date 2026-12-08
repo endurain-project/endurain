@@ -9,6 +9,8 @@ _ADMINISTRATOR_ONLY = (
     "users:read-all",
     "sessions:write",
     "api-keys:write",
+    "activity-comments:read",
+    "activity-comments:write",
     "identity-providers:read",
     "identity-providers:write",
     "server-settings:write",

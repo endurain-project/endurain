@@ -302,3 +302,57 @@ class TestDelete:
         assert (first, second) == (2, 1)
         assert _stored_ids(db) == {n.id for n in kept}
         assert not {n.id for n in old_read} & _stored_ids(db)
+
+
+_LIKE = notifications_constants.NotificationType.ACTIVITY_LIKE
+_COMMENT = notifications_constants.NotificationType.ACTIVITY_COMMENT
+
+
+def _interaction(db, owner, actor, activity_id, notification_type=_LIKE, **kwargs):
+    options = {**_naming(actor), "activity_id": str(activity_id)}
+    return make_notification_of(db, owner.id, notification_type, options, **kwargs)
+
+
+class TestUnreadInteractionNotification:
+    def test_an_unread_notification_of_the_type_from_the_actor_about_the_activity_is_found(self, db):
+        owner, actor, activity_id = make_user(db), make_user(db), uuid.uuid4()
+        _interaction(db, owner, actor, activity_id)
+
+        assert notifications_crud.has_unread_interaction_notification(owner.id, _LIKE, actor.id, activity_id, db)
+
+    def test_a_read_notification_is_not_found(self, db):
+        owner, actor, activity_id = make_user(db), make_user(db), uuid.uuid4()
+        _interaction(db, owner, actor, activity_id, read=True)
+
+        assert not notifications_crud.has_unread_interaction_notification(owner.id, _LIKE, actor.id, activity_id, db)
+
+    def test_another_type_owner_actor_or_activity_is_not_found(self, db):
+        owner, actor, activity_id = make_user(db), make_user(db), uuid.uuid4()
+        _interaction(db, owner, actor, activity_id)
+        stranger = make_user(db)
+
+        has = notifications_crud.has_unread_interaction_notification
+        assert not has(owner.id, _COMMENT, actor.id, activity_id, db)
+        assert not has(stranger.id, _LIKE, actor.id, activity_id, db)
+        assert not has(owner.id, _LIKE, stranger.id, activity_id, db)
+        assert not has(owner.id, _LIKE, actor.id, uuid.uuid4(), db)
+
+
+class TestDeleteInteractionNotificationsBetween:
+    def test_each_users_like_and_comment_notifications_from_the_other_are_deleted(self, db):
+        a, b, third = make_user(db), make_user(db), make_user(db)
+        activity_id = uuid.uuid4()
+        for owner, actor in ((a, b), (b, a)):
+            _interaction(db, owner, actor, activity_id, _LIKE)
+            _interaction(db, owner, actor, activity_id, _COMMENT, read=True)
+        kept = [
+            _interaction(db, a, third, activity_id),
+            _interaction(db, third, a, activity_id, _COMMENT),
+            _interaction(db, third, b, activity_id),
+            make_notification_of(db, a.id, _FOLLOW_REQUEST, _naming(b)),
+            _activity(db, a.id),
+        ]
+
+        notifications_crud.delete_interaction_notifications_between(a.id, b.id, db)
+
+        assert _stored_ids(db) == {n.id for n in kept}

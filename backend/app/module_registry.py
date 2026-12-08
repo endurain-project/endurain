@@ -45,6 +45,8 @@ import modules.activities.activity_media.scheduled_jobs as activity_media_schedu
 import modules.activities.activity_media.subscriber_registry as activity_media_subscriber_registry
 import modules.activities.activity_profile_transfer.integration_service as activity_profile_transfer_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_social.audit_actions as activity_social_audit_actions
+import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.integration_service as activity_thumbnail_integration
@@ -52,6 +54,7 @@ import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnai
 import modules.activities.activity_thumbnail.subscriber_registry as activity_thumbnail_subscriber_registry
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.activities.contributors as activities_contributors
 import modules.auth.account_security.audit_actions as account_security_audit_actions
 import modules.auth.account_security.subscriber_registry as account_security_subscriber_registry
 import modules.auth.api_keys.scheduled_jobs as api_keys_scheduled_jobs
@@ -81,6 +84,8 @@ import modules.auth.sign_up_tokens.audit_actions as sign_up_tokens_audit_actions
 import modules.auth.sign_up_tokens.scheduled_jobs as sign_up_tokens_scheduled_jobs
 import modules.auth.sign_up_tokens.subscriber_registry as sign_up_tokens_subscriber_registry
 import modules.followers.audit_actions as followers_audit_actions
+import modules.followers.contributor_registry as followers_contributor_registry
+import modules.followers.contributors as followers_contributors
 import modules.followers.integration_service as followers_integration
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.integration_service as garmin_integration
@@ -544,6 +549,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         ),
     ),
     RuntimeModule(name="followers", audit_actions=followers_audit_actions.ACTIONS),
+    RuntimeModule(name="activity_social", audit_actions=activity_social_audit_actions.ACTIONS),
     RuntimeModule(
         name="migrations",
         register_durable=migrations_activity_reprocess.register_durable_handlers,
@@ -605,6 +611,13 @@ def configure_activity_contributors() -> None:
     activities_contributor_registry.mark_profile_installed()
     activities_contributor_registry.register_thumbnail_url_resolver(activity_thumbnail_integration.thumbnail_url)
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
+    activities_contributor_registry.register_social_resolver(activity_social_integration.social_for_activities)
+    activities_contributor_registry.register_absorbed_stagers(
+        activities_contributors.AbsorbedStagers(
+            interactions=activity_social_integration.move_to,
+            interaction_notifications=notifications_integration.repoint_interaction_notifications,
+        )
+    )
     activities_contributor_registry.register_exercise_catalogue(activity_file_import_integration.exercise_catalogue())
 
 
@@ -623,6 +636,16 @@ def configure_gear_contributors() -> None:
     )
 
 
+def configure_followers_contributors() -> None:
+    """Install the clean-ups a new block asks the activity-social and notification packages to run."""
+    followers_contributor_registry.register(
+        followers_contributors.BlockCleaners(
+            interactions=activity_social_integration.delete_interactions_between,
+            interaction_notifications=notifications_integration.delete_interaction_notifications_between,
+        )
+    )
+
+
 def configure_application() -> None:
     """Install everything the API and the standalone worker both need before they run work.
 
@@ -634,6 +657,7 @@ def configure_application() -> None:
     """
     configure_activity_contributors()
     configure_gear_contributors()
+    configure_followers_contributors()
     configure_user_contributors()
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
@@ -690,6 +714,8 @@ def configure_user_contributors() -> None:
         )
     )
     users_contributor_registry.register_profile_section(activity_profile_transfer_integration.profile_section())
+    users_contributor_registry.register_profile_section(activity_social_integration.profile_comments_section())
+    users_contributor_registry.register_profile_section(activity_social_integration.profile_likes_section())
     users_contributor_registry.register_profile_section(health_weight_integration.profile_section())
     users_contributor_registry.register_profile_section(health_targets_integration.profile_section())
     users_contributor_registry.register_profile_section(health_sleep_integration.profile_section())

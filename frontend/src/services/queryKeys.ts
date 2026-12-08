@@ -199,6 +199,10 @@ export const queryKeys = {
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
+    /** The likers of one activity, read as an infinite list. */
+    likes: (id: string) => ['activities', 'detail', id, 'likes'] as const,
+    /** The comments of one activity, read as an infinite list. */
+    comments: (id: string) => ['activities', 'detail', id, 'comments'] as const,
     /** The format of one activity's original file, which only its detail read carries. */
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
@@ -361,6 +365,11 @@ export const queryKeys = {
      * @returns A query key for a user's linked identity providers.
      */
     identityProviders: (userId: string) => ['users', 'identity-providers', userId] as const,
+    /**
+     * @param userId - The comments' author.
+     * @returns A query key for the activity comments a user wrote, read as an infinite list.
+     */
+    activityComments: (userId: string) => ['users', 'activity-comments', userId] as const,
   },
 
   /**

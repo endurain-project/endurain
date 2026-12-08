@@ -426,6 +426,8 @@ class ImportService:
         for section in users_contributor_registry.profile_sections():
             check_timeout()
             if isinstance(section, users_profile_contracts.ProfileRecordsSection):
+                if section.restore is None:
+                    continue
                 records = archive.load_json(f"data/{section.key}.json")
                 self.counts[section.key] = self.counts.get(section.key, 0) + section.restore(
                     records, self.user_id, ids, self.db

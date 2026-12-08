@@ -139,3 +139,29 @@ class TestTypedOptions:
     def test_an_unknown_type_is_refused(self):
         with pytest.raises(ValidationError):
             self._read("nope", {})
+
+
+class TestActivityInteractionNotificationRead:
+    """Likes and comment notifications read back with the actor and the activity."""
+
+    @pytest.mark.parametrize("notification_type", ["activity_like", "activity_comment"])
+    def test_both_types_validate_through_the_union(self, notification_type):
+        notification = notifications_schema.NOTIFICATION_READ_ADAPTER.validate_python(
+            {
+                "id": uuid.UUID(int=1),
+                "user_id": str(_ID_1),
+                "type": notification_type,
+                "options": {
+                    "user_id": str(_ID_2),
+                    "user_name": "Ada",
+                    "user_username": "ada",
+                    "activity_id": str(uuid.UUID(int=7)),
+                },
+                "read": False,
+                "created_at": datetime(2026, 7, 16, tzinfo=UTC),
+            }
+        )
+
+        assert isinstance(notification, notifications_schema.ActivityInteractionNotificationRead)
+        assert notification.options.activity_id == uuid.UUID(int=7)
+        assert notification.options.user_id == _ID_2

@@ -252,6 +252,21 @@
       "revokeSuccess": "Sessie ingetrokken",
       "revokeError": "Sessie kon niet worden ingetrokken. Probeer het opnieuw."
     },
+    "comments": {
+      "title": "Reacties",
+      "subtitle": "Reacties die deze gebruiker bij activiteiten heeft achtergelaten",
+      "empty": "Deze gebruiker heeft geen reacties",
+      "error": "De reacties konden niet worden geladen",
+      "retry": "Opnieuw proberen",
+      "loadMore": "Meer laden",
+      "viewActivity": "Activiteit bekijken",
+      "delete": "Reactie verwijderen",
+      "deleteTitle": "Reactie verwijderen",
+      "deleteBody": "Deze reactie verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "deleteConfirm": "Verwijderen",
+      "deleted": "Reactie verwijderd",
+      "deleteError": "De reactie kon niet worden verwijderd"
+    },
     "apiKeys": {
       "title": "API-sleutels",
       "subtitle": "API-sleutels die deze gebruiker heeft gemaakt voor scripts en tools van derden",
@@ -957,6 +972,7 @@
         "activitiesRead": "Activiteiten lezen",
         "activitiesWrite": "Activiteiten maken, bewerken en verwijderen",
         "activitiesUpload": "Activiteitsbestanden uploaden",
+        "activityInteractionsWrite": "Activiteiten leuk vinden en reacties op activiteiten plaatsen of verwijderen",
         "followersRead": "Zien wie je volgt en wie jou volgt",
         "followersWrite": "Wijzigen wie je volgt en wie jou volgt",
         "gearsRead": "Uitrusting lezen",

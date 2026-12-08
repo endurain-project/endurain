@@ -25,6 +25,14 @@
       "title": "新活動",
       "body": "您的帳號中已新增一筆活動。"
     },
+    "activityLike": {
+      "title": "新的讚",
+      "body": "{name} ({'@'}{username}) 對您的活動按了讚。"
+    },
+    "activityComment": {
+      "title": "新的留言",
+      "body": "{name} ({'@'}{username}) 在您的活動留言。"
+    },
     "newFollowerRequest": {
       "title": "新的追蹤請求",
       "body": "{name} ({'@'}{username}) 想要追蹤您。"

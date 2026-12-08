@@ -25,6 +25,14 @@
       "title": "Nova aktivnost",
       "body": "Nova aktivnost je dodata na vaš nalog."
     },
+    "activityLike": {
+      "title": "Novo sviđanje",
+      "body": "{name} ({'@'}{username}) je označio/la vašu aktivnost sa „sviđa mi se”."
+    },
+    "activityComment": {
+      "title": "Novi komentar",
+      "body": "{name} ({'@'}{username}) je komentarisao/la vašu aktivnost."
+    },
     "newFollowerRequest": {
       "title": "Novi zahtev za praćenje",
       "body": "{name} ({'@'}{username}) želi da vas prati."

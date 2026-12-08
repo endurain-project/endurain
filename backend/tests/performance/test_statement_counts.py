@@ -36,13 +36,22 @@ def _activity_list_filtered(db: Session, user: users_schema.UserRead, size: int)
 
 
 def _followed_feed(db: Session, user: users_schema.UserRead, size: int) -> str:
-    support.arrange_followed_feed(db, user, followees=size, per_followee=2)
+    owners = support.arrange_followed_feed(db, user, followees=size, per_followee=2)
+    support.arrange_reactions(db, owners, user.id)
     return f"{_ROOT}/activities/feed?num_records=100"
 
 
 def _own_feed(db: Session, user: users_schema.UserRead, size: int) -> str:
-    support.arrange_activities(db, user.id, size)
+    activity_ids = support.arrange_activities(db, user.id, size)
+    support.arrange_reactions(db, dict.fromkeys(activity_ids, user.id), user.id)
     return f"{_ROOT}/activities/feed?scope=mine&num_records=100"
+
+
+def _another_users_activities(db: Session, user: users_schema.UserRead, size: int) -> str:
+    owner = support.make_followee(db, user)
+    activity_ids = support.arrange_activities(db, owner.id, size, children=0)
+    support.arrange_reactions(db, dict.fromkeys(activity_ids, owner.id), user.id)
+    return f"{_ROOT}/users/{owner.id}/activities?num_records=100"
 
 
 def _activity_types(db: Session, user: users_schema.UserRead, size: int) -> str:
@@ -126,6 +135,7 @@ _CASES: dict[str, Arrange] = {
     "activity list with filters": _activity_list_filtered,
     "followed feed": _followed_feed,
     "own feed": _own_feed,
+    "another user's activities": _another_users_activities,
     "activity types": _activity_types,
     "activity detail": _child_route(""),
     "activity detail view": _child_route("/detail"),

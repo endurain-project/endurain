@@ -16,7 +16,8 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
-from tests._factories.activities import make_activity, make_activity_at, make_multisport
+import modules.activities.activity_social.models as social_models
+from tests._factories.activities import make_activity, make_activity_at, make_comment, make_like, make_multisport
 from tests._factories.gears import make_gear
 from tests._factories.users import audit_rows_of, make_user
 
@@ -180,6 +181,18 @@ class TestEditPrivacy:
         db.commit()
 
         assert {event.source for event in published[activity_events.ACTIVITY_UPDATED]} == {"job:import_profile"}
+
+    def test_a_restored_group_takes_the_likes_and_comments_of_the_activity_it_adopts(self, db, owner):
+        parent = make_activity(db, owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored)
+        leg = make_activity(db, owner.id)
+        friend = make_user(db)
+        like, comment = make_like(db, leg, friend.id), make_comment(db, leg, friend.id)
+
+        activity_service.regroup_restored_legs(parent.id, [leg.id], db)
+
+        db.expire_all()
+        assert db.get(social_models.ActivityLike, like.id).activity_id == parent.id
+        assert db.get(social_models.ActivityComment, comment.id).activity_id == parent.id
 
     def test_each_leg_that_changed_stages_a_visibility_audit_row_naming_the_fields_and_never_the_values(
         self, db, owner

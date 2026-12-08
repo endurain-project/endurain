@@ -25,8 +25,8 @@ import core.idempotency as core_idempotency
 import core.logger as core_logger
 import core.middleware as core_middleware
 import core.middleware_body_limit as core_middleware_body_limit
-import core.middleware_nul_bytes as core_middleware_nul_bytes
 import core.middleware_request_id as core_middleware_request_id
+import core.middleware_unstorable_text as core_middleware_unstorable_text
 import core.network as core_network
 import core.platform_settings as core_platform_settings
 import core.problem_details as core_problem_details
@@ -398,9 +398,9 @@ def create_app() -> FastAPI:
     # the security headers and its 403 carries both.
     fastapi_app.add_middleware(core_middleware.CookieRouteOriginMiddleware)
 
-    # Refuse a NUL character, which a text column cannot store. Added before the body cap, so it sits inside it and
-    # reads the body through the cap.
-    fastapi_app.add_middleware(core_middleware_nul_bytes.NulByteMiddleware)
+    # Refuse text PostgreSQL cannot store (a NUL character, a lone surrogate). Added before the body cap, so it sits
+    # inside it and reads the body through the cap.
+    fastapi_app.add_middleware(core_middleware_unstorable_text.UnstorableTextMiddleware)
 
     # Refuse an oversized body before anything reads it. Added before CORS, so the 413 still carries CORS headers.
     fastapi_app.add_middleware(core_middleware_body_limit.BodySizeLimitMiddleware)

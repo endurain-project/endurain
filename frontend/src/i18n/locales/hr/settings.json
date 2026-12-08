@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesija je opozvana",
       "revokeError": "Nije moguće opozvati sesiju. Pokušajte ponovno."
     },
+    "comments": {
+      "title": "Komentari",
+      "subtitle": "Komentari koje je ovaj korisnik ostavio na aktivnostima",
+      "empty": "Ovaj korisnik nema komentara",
+      "error": "Komentare nije moguće učitati",
+      "retry": "Pokušaj ponovno",
+      "loadMore": "Učitaj više",
+      "viewActivity": "Prikaži aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Izbriši komentar",
+      "deleteBody": "Izbrisati ovaj komentar? Ova radnja se ne može poništiti.",
+      "deleteConfirm": "Izbriši",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentar nije moguće izbrisati"
+    },
     "apiKeys": {
       "title": "API ključevi",
       "subtitle": "API ključevi koje je ovaj korisnik izradio za skripte i alate trećih strana",
@@ -957,6 +972,7 @@
         "activitiesRead": "Čitanje aktivnosti",
         "activitiesWrite": "Stvaranje, uređivanje i brisanje aktivnosti",
         "activitiesUpload": "Prijenos datoteka aktivnosti",
+        "activityInteractionsWrite": "Označavanje aktivnosti sa „sviđa mi se” te objavljivanje ili brisanje komentara na aktivnostima",
         "followersRead": "Pregled koga pratite i tko prati vas",
         "followersWrite": "Promjena koga pratite i tko prati vas",
         "gearsRead": "Čitanje opreme",

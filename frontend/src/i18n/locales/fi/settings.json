@@ -252,6 +252,21 @@
       "revokeSuccess": "Istunto peruutettu",
       "revokeError": "Istuntoa ei voitu peruuttaa. Yritä uudelleen."
     },
+    "comments": {
+      "title": "Kommentit",
+      "subtitle": "Tämän käyttäjän aktiviteetteihin jättämät kommentit",
+      "empty": "Tällä käyttäjällä ei ole kommentteja",
+      "error": "Kommenttien lataus epäonnistui",
+      "retry": "Yritä uudelleen",
+      "loadMore": "Lataa lisää",
+      "viewActivity": "Näytä aktiviteetti",
+      "delete": "Poista kommentti",
+      "deleteTitle": "Poista kommentti",
+      "deleteBody": "Poistetaanko tämä kommentti? Toimintoa ei voi perua.",
+      "deleteConfirm": "Poista",
+      "deleted": "Kommentti poistettu",
+      "deleteError": "Kommentin poistaminen epäonnistui"
+    },
     "apiKeys": {
       "title": "API-avaimet",
       "subtitle": "API-avaimet, jotka tämä käyttäjä on luonut skripteille ja kolmansien osapuolten työkaluille",
@@ -957,6 +972,7 @@
         "activitiesRead": "Lue aktiviteetteja",
         "activitiesWrite": "Luo, muokkaa ja poista aktiviteetteja",
         "activitiesUpload": "Lähetä aktiviteettitiedostoja",
+        "activityInteractionsWrite": "Aktiviteeteista tykkääminen sekä aktiviteettien kommenttien lisääminen ja poistaminen",
         "followersRead": "Näe, ketä seuraat ja ketkä seuraavat sinua",
         "followersWrite": "Muuta, ketä seuraat ja ketkä seuraavat sinua",
         "gearsRead": "Lue varusteita",

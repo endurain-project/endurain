@@ -25,6 +25,14 @@
       "title": "Activitate nouă",
       "body": "O activitate nouă a fost adăugată în contul tău."
     },
+    "activityLike": {
+      "title": "Apreciere nouă",
+      "body": "{name} ({'@'}{username}) a apreciat activitatea ta."
+    },
+    "activityComment": {
+      "title": "Comentariu nou",
+      "body": "{name} ({'@'}{username}) a comentat activitatea ta."
+    },
     "newFollowerRequest": {
       "title": "Cerere nouă de urmărire",
       "body": "{name} ({'@'}{username}) dorește să te urmărească."

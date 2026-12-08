@@ -443,6 +443,7 @@ it rather than the platform importing it. Worked examples in the tree:
 | Activity ingestion needed child records | Each child returns typed contributor objects from `integration_service`; `app/module_registry.py` installs them in `activities.contributor_registry`. |
 | Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the health hooks, the followers reader and the sections in import order: gears, gear components, activities, then the health packages. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
 | Returning an activity needed its thumbnail's URL | `activity.service` asks `contributor_registry.resolve_thumbnail_url` for each activity it hands a client; `activity_thumbnail` registers the resolver at composition time. The stored key never leaves the server. |
+| Making activities the legs of a multisport activity, or merging one into another, needed their likes, comments and notifications to follow them | `activity.privacy_service.adopt_legs` and `merge` call `contributor_registry.stage_absorbed` in the caller's transaction; composition installs the `activity_social` and `notifications` stagers, and the registry refuses a regroup or merge without them rather than strand the rows on legs or delete them with the merged activity. |
 | Gear totals needed the distance and time activities recorded, and activities needs gear ownership checks | `gears` sits below activities. It states the questions in `gears/contributors.py` and keeps the answers in `gears/contributor_registry.py`; `module_registry.configure_gear_contributors` installs the activities readers in both entrypoints. |
 
 The shape is always the same: the lower layer owns the *seam* (a registry, a base
@@ -616,7 +617,8 @@ when it goes stale, not an exemption in the rule.
    that factory in `app/module_registry.py`. Do not register at import time.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one
-   `data/<key>.json` of plain rows, a `ProfileArchiveSection` when it writes its own entries or files.
+   `data/<key>.json` of plain rows (leave `restore` unset for an export-only section, whose rows point at other
+   users' data, so an import never reads its entry), a `ProfileArchiveSection` when it writes its own entries or files.
    `users_profile` is forbidden from importing the module (`users-profile-owns-no-sections`).
 9. Add a new top-level bounded context to `MODULES` in
    `backend/tests/_helpers/module_roles.py`; the architecture and logging tests

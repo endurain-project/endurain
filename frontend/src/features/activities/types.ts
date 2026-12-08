@@ -1,3 +1,4 @@
+import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
 
 /**
@@ -185,6 +186,23 @@ export interface ActivityPrivacy {
 }
 
 /**
+ * The social summary of an activity.
+ *
+ * @property likeCount - How many likes the activity received.
+ * @property commentCount - How many comments are on the activity.
+ * @property viewerLikeId - The id of the viewer's own like, or `null` when they have not liked it.
+ * @property isLikeListVisible - Whether the viewer may list who liked (the owner and accepted followers).
+ * @property recentLikers - Up to three of the latest likers, newest like first; empty unless the viewer may list who liked.
+ */
+export interface ActivitySocial {
+  likeCount: number
+  commentCount: number
+  viewerLikeId: string | null
+  isLikeListVisible: boolean
+  recentLikers: PublicUser[]
+}
+
+/**
  * Clean camelCase activity as the list responses return it (the list, the feed, a user's week and
  * the search): everything except the owner-only private notes. Decoupled from the wire DTO via
  * {@link mapActivitySummary} so views never touch snake_case and a schema change is caught at the
@@ -271,6 +289,12 @@ export interface ActivitySummary {
    * every other response (a single-activity read, someone else's activity).
    */
   media: ActivityMedia[]
+
+  /**
+   * The likes and comment counts and the viewer's own like. Set on the feeds, another user's
+   * activity list and the signed-in detail; `null` on every other response.
+   */
+  social: ActivitySocial | null
 
   privacy: ActivityPrivacy
 }

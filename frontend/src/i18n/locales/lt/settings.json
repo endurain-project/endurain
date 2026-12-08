@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesija atšaukta",
       "revokeError": "Nepavyko atšaukti sesijos. Bandykite dar kartą."
     },
+    "comments": {
+      "title": "Komentarai",
+      "subtitle": "Komentarai, kuriuos šis naudotojas paliko veikloms",
+      "empty": "Šis naudotojas neturi komentarų",
+      "error": "Nepavyko įkelti komentarų",
+      "retry": "Bandyti dar kartą",
+      "loadMore": "Įkelti daugiau",
+      "viewActivity": "Peržiūrėti veiklą",
+      "delete": "Ištrinti komentarą",
+      "deleteTitle": "Ištrinti komentarą",
+      "deleteBody": "Ištrinti šį komentarą? Šio veiksmo anuliuoti nebus galima.",
+      "deleteConfirm": "Ištrinti",
+      "deleted": "Komentaras ištrintas",
+      "deleteError": "Nepavyko ištrinti komentaro"
+    },
     "apiKeys": {
       "title": "API raktai",
       "subtitle": "API raktai, kuriuos šis naudotojas sukūrė scenarijams ir trečiųjų šalių įrankiams",
@@ -957,6 +972,7 @@
         "activitiesRead": "Skaityti veiklas",
         "activitiesWrite": "Kurti, redaguoti ir trinti veiklas",
         "activitiesUpload": "Įkelti veiklų failus",
+        "activityInteractionsWrite": "Veiklų žymėjimas patiktukais ir komentarų prie veiklų rašymas ar trynimas",
         "followersRead": "Matyti, ką sekate ir kas seka jus",
         "followersWrite": "Keisti, ką sekate ir kas seka jus",
         "gearsRead": "Skaityti įrangą",

@@ -25,6 +25,14 @@
       "title": "Nova activitat",
       "body": "S'ha afegit una nova activitat al teu compte."
     },
+    "activityLike": {
+      "title": "Nou m'agrada",
+      "body": "A {name} ({'@'}{username}) li ha agradat la teva activitat."
+    },
+    "activityComment": {
+      "title": "Nou comentari",
+      "body": "{name} ({'@'}{username}) ha comentat la teva activitat."
+    },
     "newFollowerRequest": {
       "title": "Nova sol·licitud de seguidor",
       "body": "{name} ({'@'}{username}) vol seguir-te."

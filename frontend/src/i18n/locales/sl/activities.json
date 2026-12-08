@@ -249,6 +249,46 @@
     "lightbox": "Pregledovalnik fotografij",
     "close": "Zapri pregledovalnik fotografij"
   },
+  "social": {
+    "like": "Všeč mi je",
+    "likeCount": "{count} všeček | {count} všečka | {count} všečki | {count} všečkov",
+    "commentCount": "{count} komentar | {count} komentarja | {count} komentarji | {count} komentarjev",
+    "likeError": "Vašega všečka ni bilo mogoče posodobiti",
+    "unknownUser": "Neznan uporabnik",
+    "likes": {
+      "loadError": "Všečkov ni bilo mogoče naložiti",
+      "empty": "Še ni všečkov",
+      "loadMore": "Naloži več"
+    },
+    "dialog": {
+      "description": "Všečki in komentarji te aktivnosti.",
+      "likesTab": "Všečki ({count})",
+      "commentsTab": "Komentarji ({count})",
+      "close": "Zapri"
+    },
+    "comments": {
+      "title": "Komentarji",
+      "loadError": "Komentarjev ni bilo mogoče naložiti",
+      "empty": "Še ni komentarjev. Začnite pogovor.",
+      "showOlder": "Prikaži starejše komentarje",
+      "label": "Dodaj komentar",
+      "placeholder": "Napišite komentar…",
+      "charactersLeft": "ostaja {count} znak | ostajata {count} znaka | ostajajo {count} znaki | ostaja {count} znakov",
+      "post": "Objavi komentar",
+      "posting": "Objavljanje…",
+      "posted": "Komentar je objavljen",
+      "postError": "Komentarja ni bilo mogoče objaviti",
+      "limitReached": "Dosegli ste omejitev komentarjev za to aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Brisanje komentarja",
+      "deleteBody": "Želite izbrisati ta komentar? Tega dejanja ni mogoče razveljaviti.",
+      "deleteConfirm": "Izbriši",
+      "cancel": "Prekliči",
+      "close": "Zapri",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentarja ni bilo mogoče izbrisati"
+    }
+  },
   "edit": {
     "title": "Uredi aktivnost",
     "loading": "Nalaganje aktivnosti",

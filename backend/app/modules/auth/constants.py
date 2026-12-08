@@ -73,6 +73,12 @@ ACTIVITIES_SCOPE: Final[tuple[str, ...]] = (
     "activities:write",
     "activities:upload",
 )
+# Likes and comments are posted under the user's name to other users, so they get their own scope rather than riding
+# ``activities:write``: an integration token issued to edit the user's own activities should not be able to post in
+# their name (least privilege, OWASP A01).
+ACTIVITY_INTERACTIONS_SCOPE: Final[tuple[str, ...]] = ("activity-interactions:write",)
+# An administrator lists and removes the comments a user wrote, which regular users cannot do for each other.
+ACTIVITY_COMMENTS_ADMIN_SCOPE: Final[tuple[str, ...]] = ("activity-comments:read", "activity-comments:write")
 # The full provider configuration (client ids, endpoints, user mapping, disabled providers) is for administrators;
 # regular users see the public listing instead.
 IDENTITY_PROVIDERS_ADMIN_SCOPE: Final[tuple[str, ...]] = ("identity-providers:read", "identity-providers:write")
@@ -121,6 +127,9 @@ SCOPE_DICT: Final[dict[str, str]] = {
     "activities:read": "Read privileges over activities",
     "activities:write": "Write privileges over activities",
     "activities:upload": "Upload privileges over activities",
+    "activity-interactions:write": "Like activities and post or delete comments on activities",
+    "activity-comments:read": "Read privileges over the comments every user wrote on activities",
+    "activity-comments:write": "Delete privileges over the comments every user wrote on activities",
     "followers:read": "Read privileges over the follower/following graph",
     "followers:write": "Follow, unfollow, accept and remove followers",
     "health:read": "Read privileges over health data",
@@ -140,6 +149,7 @@ SCOPE_DICT: Final[dict[str, str]] = {
 REGULAR_ACCESS_SCOPE: Final[tuple[str, ...]] = (
     USERS_REGULAR_SCOPE
     + ACTIVITIES_SCOPE
+    + ACTIVITY_INTERACTIONS_SCOPE
     + FOLLOWERS_SCOPE
     + GEARS_SCOPE
     + HEALTH_SCOPE
@@ -147,7 +157,11 @@ REGULAR_ACCESS_SCOPE: Final[tuple[str, ...]] = (
     + SERVER_SETTINGS_REGULAR_SCOPE
 )
 ADMIN_ACCESS_SCOPE: Final[tuple[str, ...]] = (
-    REGULAR_ACCESS_SCOPE + USERS_ADMIN_SCOPE + IDENTITY_PROVIDERS_ADMIN_SCOPE + SERVER_SETTINGS_ADMIN_SCOPE
+    REGULAR_ACCESS_SCOPE
+    + USERS_ADMIN_SCOPE
+    + ACTIVITY_COMMENTS_ADMIN_SCOPE
+    + IDENTITY_PROVIDERS_ADMIN_SCOPE
+    + SERVER_SETTINGS_ADMIN_SCOPE
 )
 
 # Startup invariant: every scope advertised in SCOPE_DICT (which feeds the

@@ -249,6 +249,46 @@
     "lightbox": "Fotoviewer",
     "close": "Fotoviewer sluiten"
   },
+  "social": {
+    "like": "Vind ik leuk",
+    "likeCount": "{count} like | {count} likes",
+    "commentCount": "{count} reactie | {count} reacties",
+    "likeError": "Je like kon niet worden bijgewerkt",
+    "unknownUser": "Onbekende gebruiker",
+    "likes": {
+      "loadError": "De likes konden niet worden geladen",
+      "empty": "Nog geen likes",
+      "loadMore": "Meer laden"
+    },
+    "dialog": {
+      "description": "Likes en reacties op deze activiteit.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Reacties ({count})",
+      "close": "Sluiten"
+    },
+    "comments": {
+      "title": "Reacties",
+      "loadError": "De reacties konden niet worden geladen",
+      "empty": "Nog geen reacties. Begin het gesprek.",
+      "showOlder": "Oudere reacties tonen",
+      "label": "Een reactie toevoegen",
+      "placeholder": "Schrijf een reactie…",
+      "charactersLeft": "{count} teken over | {count} tekens over",
+      "post": "Reactie plaatsen",
+      "posting": "Plaatsen…",
+      "posted": "Reactie geplaatst",
+      "postError": "Je reactie kon niet worden geplaatst",
+      "limitReached": "Je hebt de limiet voor reacties op deze activiteit bereikt",
+      "delete": "Reactie verwijderen",
+      "deleteTitle": "Reactie verwijderen",
+      "deleteBody": "Deze reactie verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "deleteConfirm": "Verwijderen",
+      "cancel": "Annuleren",
+      "close": "Sluiten",
+      "deleted": "Reactie verwijderd",
+      "deleteError": "De reactie kon niet worden verwijderd"
+    }
+  },
   "edit": {
     "title": "Activiteit bewerken",
     "loading": "Activiteit wordt geladen",

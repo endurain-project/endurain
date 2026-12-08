@@ -249,6 +249,46 @@
     "lightbox": "Pregledač fotografija",
     "close": "Zatvori pregledač fotografija"
   },
+  "social": {
+    "like": "Sviđa mi se",
+    "likeCount": "{count} sviđanje | {count} sviđanja | {count} sviđanja",
+    "commentCount": "{count} komentar | {count} komentara | {count} komentara",
+    "likeError": "Vaše sviđanje nije moglo biti ažurirano",
+    "unknownUser": "Nepoznati korisnik",
+    "likes": {
+      "loadError": "Sviđanja nisu mogla biti učitana",
+      "empty": "Još nema sviđanja",
+      "loadMore": "Učitaj još"
+    },
+    "dialog": {
+      "description": "Sviđanja i komentari za ovu aktivnost.",
+      "likesTab": "Sviđanja ({count})",
+      "commentsTab": "Komentari ({count})",
+      "close": "Zatvori"
+    },
+    "comments": {
+      "title": "Komentari",
+      "loadError": "Komentare nije moguće učitati",
+      "empty": "Još nema komentara. Započnite razgovor.",
+      "showOlder": "Prikaži starije komentare",
+      "label": "Dodaj komentar",
+      "placeholder": "Napišite komentar…",
+      "charactersLeft": "preostaje {count} znak | preostaju {count} znaka | preostaje {count} znakova",
+      "post": "Objavi komentar",
+      "posting": "Objavljivanje…",
+      "posted": "Komentar je objavljen",
+      "postError": "Komentar nije moguće objaviti",
+      "limitReached": "Dostigli ste ograničenje komentara za ovu aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Brisanje komentara",
+      "deleteBody": "Izbrisati ovaj komentar? Ova radnja se ne može poništiti.",
+      "deleteConfirm": "Obriši",
+      "cancel": "Otkaži",
+      "close": "Zatvori",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentar nije moguće izbrisati"
+    }
+  },
   "edit": {
     "title": "Izmeni aktivnost",
     "loading": "Učitavanje aktivnosti",

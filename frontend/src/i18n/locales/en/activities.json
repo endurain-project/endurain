@@ -249,6 +249,46 @@
     "lightbox": "Photo viewer",
     "close": "Close photo viewer"
   },
+  "social": {
+    "like": "Like",
+    "likeCount": "{count} like | {count} likes",
+    "commentCount": "{count} comment | {count} comments",
+    "likeError": "Couldn't update your like",
+    "unknownUser": "Unknown user",
+    "likes": {
+      "loadError": "Couldn't load the likes",
+      "empty": "No likes yet",
+      "loadMore": "Load more"
+    },
+    "dialog": {
+      "description": "Likes and comments on this activity.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Comments ({count})",
+      "close": "Close"
+    },
+    "comments": {
+      "title": "Comments",
+      "loadError": "Couldn't load the comments",
+      "empty": "No comments yet. Start the conversation.",
+      "showOlder": "Show older comments",
+      "label": "Add a comment",
+      "placeholder": "Write a comment…",
+      "charactersLeft": "{count} character left | {count} characters left",
+      "post": "Post comment",
+      "posting": "Posting…",
+      "posted": "Comment posted",
+      "postError": "Couldn't post your comment",
+      "limitReached": "You've reached the comment limit for this activity",
+      "delete": "Delete comment",
+      "deleteTitle": "Delete comment",
+      "deleteBody": "Delete this comment? This can't be undone.",
+      "deleteConfirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close",
+      "deleted": "Comment deleted",
+      "deleteError": "Couldn't delete the comment"
+    }
+  },
   "edit": {
     "title": "Edit activity",
     "loading": "Loading the activity",

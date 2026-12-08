@@ -249,6 +249,46 @@
     "lightbox": "Visor de fotos",
     "close": "Pechar visor de fotos"
   },
+  "social": {
+    "like": "Gústame",
+    "likeCount": "{count} gústame | {count} gústame",
+    "commentCount": "{count} comentario | {count} comentarios",
+    "likeError": "Non se puido actualizar o teu gústame",
+    "unknownUser": "Usuario descoñecido",
+    "likes": {
+      "loadError": "Non se puideron cargar os gústame",
+      "empty": "Aínda non hai gústame",
+      "loadMore": "Cargar máis"
+    },
+    "dialog": {
+      "description": "Gústame e comentarios desta actividade.",
+      "likesTab": "Gústame ({count})",
+      "commentsTab": "Comentarios ({count})",
+      "close": "Pechar"
+    },
+    "comments": {
+      "title": "Comentarios",
+      "loadError": "Non se puideron cargar os comentarios",
+      "empty": "Aínda non hai comentarios. Comeza a conversa.",
+      "showOlder": "Mostrar comentarios anteriores",
+      "label": "Engadir un comentario",
+      "placeholder": "Escribe un comentario…",
+      "charactersLeft": "{count} carácter restante | {count} caracteres restantes",
+      "post": "Publicar comentario",
+      "posting": "Publicando…",
+      "posted": "Comentario publicado",
+      "postError": "Non se puido publicar o comentario",
+      "limitReached": "Alcanzaches o límite de comentarios desta actividade",
+      "delete": "Eliminar comentario",
+      "deleteTitle": "Eliminar comentario",
+      "deleteBody": "Eliminar este comentario? Esta acción non se pode desfacer.",
+      "deleteConfirm": "Eliminar",
+      "cancel": "Cancelar",
+      "close": "Pechar",
+      "deleted": "Comentario eliminado",
+      "deleteError": "Non se puido eliminar o comentario"
+    }
+  },
   "edit": {
     "title": "Editar actividade",
     "loading": "Cargando a actividade",

@@ -249,6 +249,46 @@
     "lightbox": "Prohlížeč fotografií",
     "close": "Zavřít prohlížeč fotografií"
   },
+  "social": {
+    "like": "Líbí se mi",
+    "likeCount": "{count} lajk | {count} lajky | {count} lajků",
+    "commentCount": "{count} komentář | {count} komentáře | {count} komentářů",
+    "likeError": "Nepodařilo se aktualizovat váš lajk",
+    "unknownUser": "Neznámý uživatel",
+    "likes": {
+      "loadError": "Lajky se nepodařilo načíst",
+      "empty": "Zatím žádné lajky",
+      "loadMore": "Načíst další"
+    },
+    "dialog": {
+      "description": "Lajky a komentáře k této aktivitě.",
+      "likesTab": "Lajky ({count})",
+      "commentsTab": "Komentáře ({count})",
+      "close": "Zavřít"
+    },
+    "comments": {
+      "title": "Komentáře",
+      "loadError": "Komentáře se nepodařilo načíst",
+      "empty": "Zatím žádné komentáře. Začněte konverzaci.",
+      "showOlder": "Zobrazit starší komentáře",
+      "label": "Přidat komentář",
+      "placeholder": "Napište komentář…",
+      "charactersLeft": "zbývá {count} znak | zbývají {count} znaky | zbývá {count} znaků",
+      "post": "Odeslat komentář",
+      "posting": "Odesílání…",
+      "posted": "Komentář byl odeslán",
+      "postError": "Komentář se nepodařilo odeslat",
+      "limitReached": "Dosáhli jste limitu komentářů u této aktivity",
+      "delete": "Smazat komentář",
+      "deleteTitle": "Smazat komentář",
+      "deleteBody": "Smazat tento komentář? Tuto akci nelze vrátit zpět.",
+      "deleteConfirm": "Smazat",
+      "cancel": "Zrušit",
+      "close": "Zavřít",
+      "deleted": "Komentář byl smazán",
+      "deleteError": "Komentář se nepodařilo smazat"
+    }
+  },
   "edit": {
     "title": "Upravit aktivitu",
     "loading": "Načítání aktivity",

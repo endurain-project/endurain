@@ -252,6 +252,21 @@
       "revokeSuccess": "Session tilbagekaldt",
       "revokeError": "Kunne ikke tilbagekalde sessionen. Prøv venligst igen."
     },
+    "comments": {
+      "title": "Kommentarer",
+      "subtitle": "Kommentarer, som denne bruger har skrevet på aktiviteter",
+      "empty": "Denne bruger har ingen kommentarer",
+      "error": "Kommentarerne kunne ikke indlæses",
+      "retry": "Prøv igen",
+      "loadMore": "Indlæs flere",
+      "viewActivity": "Se aktivitet",
+      "delete": "Slet kommentar",
+      "deleteTitle": "Slet kommentar",
+      "deleteBody": "Vil du slette denne kommentar? Det kan ikke fortrydes.",
+      "deleteConfirm": "Slet",
+      "deleted": "Kommentaren er slettet",
+      "deleteError": "Kommentaren kunne ikke slettes"
+    },
     "apiKeys": {
       "title": "API-nøgler",
       "subtitle": "API-nøgler, som denne bruger har oprettet til scripts og tredjepartsværktøjer",
@@ -957,6 +972,7 @@
         "activitiesRead": "Læse aktiviteter",
         "activitiesWrite": "Oprette, redigere og slette aktiviteter",
         "activitiesUpload": "Uploade aktivitetsfiler",
+        "activityInteractionsWrite": "Like aktiviteter samt skrive eller slette kommentarer på aktiviteter",
         "followersRead": "Se, hvem du følger, og hvem der følger dig",
         "followersWrite": "Ændre, hvem du følger, og hvem der følger dig",
         "gearsRead": "Læse udstyr",

@@ -249,6 +249,46 @@
     "lightbox": "Billedfremviser",
     "close": "Luk billedfremviser"
   },
+  "social": {
+    "like": "Like",
+    "likeCount": "{count} like | {count} likes",
+    "commentCount": "{count} kommentar | {count} kommentarer",
+    "likeError": "Dit like kunne ikke opdateres",
+    "unknownUser": "Ukendt bruger",
+    "likes": {
+      "loadError": "Likes kunne ikke indlæses",
+      "empty": "Ingen likes endnu",
+      "loadMore": "Indlæs flere"
+    },
+    "dialog": {
+      "description": "Likes og kommentarer til denne aktivitet.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Kommentarer ({count})",
+      "close": "Luk"
+    },
+    "comments": {
+      "title": "Kommentarer",
+      "loadError": "Kommentarerne kunne ikke indlæses",
+      "empty": "Ingen kommentarer endnu. Start samtalen.",
+      "showOlder": "Vis ældre kommentarer",
+      "label": "Tilføj en kommentar",
+      "placeholder": "Skriv en kommentar…",
+      "charactersLeft": "{count} tegn tilbage | {count} tegn tilbage",
+      "post": "Send kommentar",
+      "posting": "Sender…",
+      "posted": "Kommentar sendt",
+      "postError": "Din kommentar kunne ikke sendes",
+      "limitReached": "Du har nået grænsen for kommentarer på denne aktivitet",
+      "delete": "Slet kommentar",
+      "deleteTitle": "Slet kommentar",
+      "deleteBody": "Vil du slette denne kommentar? Det kan ikke fortrydes.",
+      "deleteConfirm": "Slet",
+      "cancel": "Annullér",
+      "close": "Luk",
+      "deleted": "Kommentar slettet",
+      "deleteError": "Kommentaren kunne ikke slettes"
+    }
+  },
   "edit": {
     "title": "Redigér aktivitet",
     "loading": "Indlæser aktiviteten",

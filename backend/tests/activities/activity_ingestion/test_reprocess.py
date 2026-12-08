@@ -5,7 +5,7 @@ import hashlib
 import json
 import time
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -28,12 +28,14 @@ import modules.activities.activity_ingestion.migration_service as migration_serv
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
 import modules.activities.activity_sets.models as set_models
+import modules.activities.activity_social.models as social_models
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_workout_steps.models as step_models
 import modules.activities.computation as activities_computation
+import modules.activities.contributor_registry as activities_contributor_registry
 import modules.users.users.models as user_models
-from tests._factories.activities import make_activity
+from tests._factories.activities import make_activity, make_comment, make_like
 from tests._factories.gears import make_gear
 from tests._factories.ingestion import fit_file, retained_file, store_legacy_file
 from tests._factories.reprocess import (
@@ -938,6 +940,7 @@ def _all_columns(db: Session, activity_id: uuid.UUID) -> dict[str, object]:
 
 
 _SHA = hashlib.sha256(TRIATHLON.read_bytes()).hexdigest()
+_LIKED = datetime(2026, 1, 5, 12, tzinfo=UTC)
 
 
 class TestRegroupingLegacyLegs:
@@ -1005,6 +1008,29 @@ class TestRegroupingLegacyLegs:
                 "is_hidden",
                 *_HIDE_FLAGS,
             }
+
+    def test_the_likes_and_comments_on_the_legs_move_to_the_parent_with_one_like_per_person(
+        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
+    ):
+        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
+        rows = {leg: activity_crud.get_activity_by_id(leg, db) for leg in legs}
+        earliest = make_like(db, rows[legs[0]], other.id, created_at=_LIKED)
+        make_like(db, rows[legs[2]], other.id, created_at=_LIKED + timedelta(minutes=5))
+        comments = {make_comment(db, rows[leg], other.id).id for leg in (legs[1], legs[4])}
+        db.commit()
+
+        migration_service.reprocess_activity(legs[2], storage, isolation)
+
+        parent_id = _parent_of(db, legs[0])
+        assert parent_id is not None
+        likes = db.scalars(select(social_models.ActivityLike)).all()
+        assert [(like.id, like.activity_id, like.created_at) for like in likes] == [(earliest.id, parent_id, _LIKED)]
+        moved = db.scalars(select(social_models.ActivityComment)).all()
+        assert {comment.id for comment in moved} == comments
+        assert {comment.activity_id for comment in moved} == {parent_id}
+        parent = activity_crud.get_activity_by_id(parent_id, db)
+        [summary] = activities_contributor_registry.resolve_social([parent], owner.id, db).values()
+        assert (summary.like_count, summary.comment_count) == (1, 2)
 
     def test_each_leg_whose_visibility_changed_gets_one_audit_row_without_values(
         self, db, owner, storage, isolation, tmp_path, monkeypatch

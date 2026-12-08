@@ -252,6 +252,21 @@
       "revokeSuccess": "Seanss tühistatud",
       "revokeError": "Seanssi ei õnnestunud tühistada. Palun proovi uuesti."
     },
+    "comments": {
+      "title": "Kommentaarid",
+      "subtitle": "Kommentaarid, mille see kasutaja on tegevustele jätnud",
+      "empty": "Sellel kasutajal pole kommentaare",
+      "error": "Kommentaaride laadimine ebaõnnestus",
+      "retry": "Proovi uuesti",
+      "loadMore": "Laadi rohkem",
+      "viewActivity": "Vaata tegevust",
+      "delete": "Kustuta kommentaar",
+      "deleteTitle": "Kustuta kommentaar",
+      "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta",
+      "deleted": "Kommentaar kustutati",
+      "deleteError": "Kommentaari kustutamine ebaõnnestus"
+    },
     "apiKeys": {
       "title": "API-võtmed",
       "subtitle": "API võtmed, mille see kasutaja on loonud skriptide ja kolmandate osapoolte tööriistade jaoks",
@@ -957,6 +972,7 @@
         "activitiesRead": "Tegevuste lugemine",
         "activitiesWrite": "Tegevuste loomine, muutmine ja kustutamine",
         "activitiesUpload": "Tegevusfailide üleslaadimine",
+        "activityInteractionsWrite": "Tegevuste meeldivaks märkimine ning tegevuste kommentaaride lisamine või kustutamine",
         "followersRead": "Vaata, keda sa jälgid ja kes sind jälgib",
         "followersWrite": "Muuda, keda sa jälgid ja kes sind jälgib",
         "gearsRead": "Varustuse lugemine",

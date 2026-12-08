@@ -25,6 +25,14 @@
       "title": "Nowa aktywność",
       "body": "Do Twojego konta dodano nową aktywność."
     },
+    "activityLike": {
+      "title": "Nowe polubienie",
+      "body": "{name} ({'@'}{username}) polubił(a) Twoją aktywność."
+    },
+    "activityComment": {
+      "title": "Nowy komentarz",
+      "body": "{name} ({'@'}{username}) skomentował(a) Twoją aktywność."
+    },
     "newFollowerRequest": {
       "title": "Nowa prośba o obserwowanie",
       "body": "{name} ({'@'}{username}) chce Cię obserwować."

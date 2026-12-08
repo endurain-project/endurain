@@ -21,6 +21,8 @@ import modules.activities.activity_media.public_router as activity_media_public_
 import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
 import modules.activities.activity_sets.router as activity_sets_router
+import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
+import modules.activities.activity_social.router as activity_social_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
 import modules.auth.account_security.admin_api_keys_router as auth_admin_api_keys_router
@@ -94,6 +96,7 @@ OPENAPI_TAGS = [
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
+    {"name": "activity_social", "description": "Likes and comments on an activity."},
     {"name": "activity_streams", "description": "Per-sample data of an activity: heart rate, power, cadence, pace."},
     {"name": "activity_summaries", "description": "Totals of activities over a period."},
     {"name": "activity_workout_steps", "description": "Planned workout steps of an activity."},
@@ -216,6 +219,14 @@ router.include_router(
     activity_media_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_media"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_social_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_social"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
@@ -462,6 +473,12 @@ router.include_router(
     auth_sessions_router.router,
     prefix=core_config.ROOT_PATH + "/users",
     tags=["sessions"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    activity_social_admin_comments_router.router,
+    prefix=core_config.ROOT_PATH + "/users",
+    tags=["activity_social"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

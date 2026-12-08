@@ -376,7 +376,12 @@ useRouteQueryReplacement(activitiesQueryState)
           </div>
           <ul class="divide-y divide-border">
             <li v-for="activity in activities" :key="activity.id">
-              <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns" />
+              <ActivityListItem
+                :activity="activity"
+                :current-user-id="userId"
+                :units="units"
+                :columns="visibleColumns"
+              />
             </li>
           </ul>
         </div>

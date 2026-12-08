@@ -82,8 +82,8 @@ def read_logout_token(
 ) -> str:
     """Read the ``logout_token`` form field, refusing a NUL character in it.
 
-    The NUL middleware reads urlencoded bodies but leaves multipart ones streaming, and FastAPI parses this form
-    from multipart too, so the field is checked here.
+    The unstorable-text middleware reads urlencoded bodies but leaves multipart ones streaming, and FastAPI parses
+    this form from multipart too, so the field is checked here.
 
     Args:
         logout_token: The posted field.

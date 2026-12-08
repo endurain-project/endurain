@@ -249,6 +249,46 @@
     "lightbox": "Fotoanzeige",
     "close": "Fotoanzeige schließen"
   },
+  "social": {
+    "like": "Gefällt mir",
+    "likeCount": "{count} Like | {count} Likes",
+    "commentCount": "{count} Kommentar | {count} Kommentare",
+    "likeError": "Dein Like konnte nicht aktualisiert werden",
+    "unknownUser": "Unbekannter Benutzer",
+    "likes": {
+      "loadError": "Likes konnten nicht geladen werden",
+      "empty": "Noch keine Likes",
+      "loadMore": "Mehr laden"
+    },
+    "dialog": {
+      "description": "Likes und Kommentare zu dieser Aktivität.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Kommentare ({count})",
+      "close": "Schließen"
+    },
+    "comments": {
+      "title": "Kommentare",
+      "loadError": "Kommentare konnten nicht geladen werden",
+      "empty": "Noch keine Kommentare. Starte die Unterhaltung.",
+      "showOlder": "Ältere Kommentare anzeigen",
+      "label": "Kommentar hinzufügen",
+      "placeholder": "Kommentar schreiben…",
+      "charactersLeft": "{count} Zeichen übrig | {count} Zeichen übrig",
+      "post": "Kommentar senden",
+      "posting": "Wird gesendet…",
+      "posted": "Kommentar gesendet",
+      "postError": "Kommentar konnte nicht gesendet werden",
+      "limitReached": "Du hast das Kommentarlimit für diese Aktivität erreicht",
+      "delete": "Kommentar löschen",
+      "deleteTitle": "Kommentar löschen",
+      "deleteBody": "Diesen Kommentar löschen? Dies kann nicht rückgängig gemacht werden.",
+      "deleteConfirm": "Löschen",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "deleted": "Kommentar gelöscht",
+      "deleteError": "Kommentar konnte nicht gelöscht werden"
+    }
+  },
   "edit": {
     "title": "Aktivität bearbeiten",
     "loading": "Aktivität wird geladen",

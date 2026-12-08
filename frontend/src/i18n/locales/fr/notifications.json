@@ -25,6 +25,14 @@
       "title": "Nouvelle activité",
       "body": "Une nouvelle activité a été ajoutée à votre compte."
     },
+    "activityLike": {
+      "title": "Nouveau j'aime",
+      "body": "{name} ({'@'}{username}) a aimé votre activité."
+    },
+    "activityComment": {
+      "title": "Nouveau commentaire",
+      "body": "{name} ({'@'}{username}) a commenté votre activité."
+    },
     "newFollowerRequest": {
       "title": "Nouvelle demande d'abonnement",
       "body": "{name} ({'@'}{username}) souhaite vous suivre."

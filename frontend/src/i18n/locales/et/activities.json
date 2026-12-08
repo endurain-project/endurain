@@ -249,6 +249,46 @@
     "lightbox": "Fotovaatur",
     "close": "Sulge fotovaatur"
   },
+  "social": {
+    "like": "Meeldib",
+    "likeCount": "{count} meeldimine | {count} meeldimist",
+    "commentCount": "{count} kommentaar | {count} kommentaari",
+    "likeError": "Sinu meeldimist ei saanud uuendada",
+    "unknownUser": "Tundmatu kasutaja",
+    "likes": {
+      "loadError": "Meeldimisi ei saanud laadida",
+      "empty": "Meeldimisi pole veel",
+      "loadMore": "Laadi rohkem"
+    },
+    "dialog": {
+      "description": "Selle tegevuse meeldimised ja kommentaarid.",
+      "likesTab": "Meeldimised ({count})",
+      "commentsTab": "Kommentaarid ({count})",
+      "close": "Sulge"
+    },
+    "comments": {
+      "title": "Kommentaarid",
+      "loadError": "Kommentaare ei õnnestunud laadida",
+      "empty": "Kommentaare veel pole. Alusta vestlust.",
+      "showOlder": "Näita vanemaid kommentaare",
+      "label": "Lisa kommentaar",
+      "placeholder": "Kirjuta kommentaar…",
+      "charactersLeft": "{count} märk jäänud | {count} märki jäänud",
+      "post": "Postita kommentaar",
+      "posting": "Postitamine…",
+      "posted": "Kommentaar postitatud",
+      "postError": "Kommentaari postitamine ebaõnnestus",
+      "limitReached": "Oled jõudnud selle tegevuse kommentaaride piirini",
+      "delete": "Kustuta kommentaar",
+      "deleteTitle": "Kustuta kommentaar",
+      "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta",
+      "cancel": "Tühista",
+      "close": "Sulge",
+      "deleted": "Kommentaar kustutatud",
+      "deleteError": "Kommentaari kustutamine ebaõnnestus"
+    }
+  },
   "edit": {
     "title": "Muuda tegevust",
     "loading": "Tegevuse laadimine",

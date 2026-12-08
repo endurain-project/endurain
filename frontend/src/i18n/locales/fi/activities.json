@@ -249,6 +249,46 @@
     "lightbox": "Kuvankatselin",
     "close": "Sulje kuvankatselin"
   },
+  "social": {
+    "like": "Tykkää",
+    "likeCount": "{count} tykkäys | {count} tykkäystä",
+    "commentCount": "{count} kommentti | {count} kommenttia",
+    "likeError": "Tykkäystäsi ei voitu päivittää",
+    "unknownUser": "Tuntematon käyttäjä",
+    "likes": {
+      "loadError": "Tykkäyksiä ei voitu ladata",
+      "empty": "Ei vielä tykkäyksiä",
+      "loadMore": "Lataa lisää"
+    },
+    "dialog": {
+      "description": "Tämän aktiviteetin tykkäykset ja kommentit.",
+      "likesTab": "Tykkäykset ({count})",
+      "commentsTab": "Kommentit ({count})",
+      "close": "Sulje"
+    },
+    "comments": {
+      "title": "Kommentit",
+      "loadError": "Kommenttien lataus epäonnistui",
+      "empty": "Ei vielä kommentteja. Aloita keskustelu.",
+      "showOlder": "Näytä vanhemmat kommentit",
+      "label": "Lisää kommentti",
+      "placeholder": "Kirjoita kommentti…",
+      "charactersLeft": "{count} merkki jäljellä | {count} merkkiä jäljellä",
+      "post": "Julkaise kommentti",
+      "posting": "Julkaistaan…",
+      "posted": "Kommentti julkaistu",
+      "postError": "Kommentin julkaisu epäonnistui",
+      "limitReached": "Olet saavuttanut tämän aktiviteetin kommenttirajan",
+      "delete": "Poista kommentti",
+      "deleteTitle": "Poista kommentti",
+      "deleteBody": "Poistetaanko tämä kommentti? Toimintoa ei voi kumota.",
+      "deleteConfirm": "Poista",
+      "cancel": "Peruuta",
+      "close": "Sulje",
+      "deleted": "Kommentti poistettu",
+      "deleteError": "Kommentin poisto epäonnistui"
+    }
+  },
   "edit": {
     "title": "Muokkaa aktiviteettia",
     "loading": "Ladataan aktiviteettia",

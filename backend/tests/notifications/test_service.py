@@ -9,12 +9,14 @@ from sqlalchemy import select, update
 import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.notifications.constants as notifications_constants
+import modules.notifications.crud as notifications_crud
 import modules.notifications.models as notifications_models
 import modules.notifications.service as notifications_service
 import modules.server_settings.models as server_settings_models
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification, make_notification_of
 from tests._factories.users import make_user
+from tests._helpers.concurrency import run_while_held
 
 _NEW_ACTIVITY = notifications_constants.NotificationType.NEW_ACTIVITY
 _TYPES = notifications_constants.NotificationType
@@ -359,3 +361,32 @@ class TestRemoveFollowRequestNotifications:
         assert notifications_service.remove_follow_request_notifications(requester.id, target.id, db) is True
         assert notifications_service.remove_follow_request_notifications(requester.id, target.id, db) is False
         assert [n.id for n in _stored(db)] == [kept.id]
+
+
+class TestInteractionCoalescing:
+    def test_two_events_delivered_at_once_leave_one_unread_notification(self, committed_sessions, monkeypatch):
+        """The second delivery waits for the first to commit, then finds its notification unread."""
+        with committed_sessions() as db:
+            owner, actor = make_user(db), make_user(db)
+            db.commit()
+        activity_id = uuid.uuid4()
+
+        def deliver(event_id: str):
+            return lambda db: notifications_service.create_activity_interaction_notification(
+                _TYPES.ACTIVITY_LIKE, actor.id, owner.id, activity_id, event_id, db
+            )
+
+        first, second = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            notifications_crud,
+            "has_unread_interaction_notification",
+            deliver("event-1"),
+            deliver("event-2"),
+        )
+
+        assert (first.error, second.error) == (None, None)
+        assert first.result is not None
+        assert second.result is None
+        with committed_sessions() as db:
+            assert len(_stored(db, owner.id)) == 1

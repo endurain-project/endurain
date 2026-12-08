@@ -5,7 +5,9 @@ import {
   KeyRound,
   LockKeyhole,
   LogIn,
+  MessageCircle,
   ShieldAlert,
+  ThumbsUp,
   UserCheck,
   UserPlus,
   Unplug,
@@ -80,6 +82,34 @@ describe('presentNotification', () => {
 
     expect(result.icon).toBe(UserCheck)
     expect(result.to).toEqual({ name: 'user', params: { id: userUuid(3) } })
+  })
+
+  it('links a like notification to the activity', () => {
+    const result = presentNotification(
+      make('activity_like', { ...USER, activity_id: activityUuid(42) }),
+    )
+
+    expect(result.icon).toBe(ThumbsUp)
+    expect(result.titleKey).toBe('notifications.types.activityLike.title')
+    expect(result.bodyKey).toBe('notifications.types.activityLike.body')
+    expect(result.bodyParams).toEqual({ name: 'Ada', username: 'ada' })
+    expect(result.to).toEqual({ name: 'activity', params: { id: activityUuid(42) } })
+  })
+
+  it('links a comment notification to the comments of the activity', () => {
+    const result = presentNotification(
+      make('activity_comment', { ...USER, activity_id: activityUuid(42) }),
+    )
+
+    expect(result.icon).toBe(MessageCircle)
+    expect(result.titleKey).toBe('notifications.types.activityComment.title')
+    expect(result.bodyKey).toBe('notifications.types.activityComment.body')
+    expect(result.bodyParams).toEqual({ name: 'Ada', username: 'ada' })
+    expect(result.to).toEqual({
+      name: 'activity',
+      params: { id: activityUuid(42) },
+      hash: '#comments',
+    })
   })
 
   it('routes a Garmin token expiry to settings integrations', () => {

@@ -252,6 +252,21 @@
       "revokeSuccess": "Relácia zrušená",
       "revokeError": "Reláciu sa nepodarilo zrušiť. Skúste to znova."
     },
+    "comments": {
+      "title": "Komentáre",
+      "subtitle": "Komentáre, ktoré tento používateľ zanechal pri aktivitách",
+      "empty": "Tento používateľ nemá žiadne komentáre",
+      "error": "Komentáre sa nepodarilo načítať",
+      "retry": "Skúsiť znova",
+      "loadMore": "Načítať ďalšie",
+      "viewActivity": "Zobraziť aktivitu",
+      "delete": "Odstrániť komentár",
+      "deleteTitle": "Odstrániť komentár",
+      "deleteBody": "Odstrániť tento komentár? Túto akciu nemožno vrátiť späť.",
+      "deleteConfirm": "Odstrániť",
+      "deleted": "Komentár bol odstránený",
+      "deleteError": "Komentár sa nepodarilo odstrániť"
+    },
     "apiKeys": {
       "title": "API kľúče",
       "subtitle": "Kľúče API, ktoré tento používateľ vytvoril pre skripty a nástroje tretích strán",
@@ -957,6 +972,7 @@
         "activitiesRead": "Čítať aktivity",
         "activitiesWrite": "Vytvárať, upravovať a mazať aktivity",
         "activitiesUpload": "Nahrávať súbory aktivít",
+        "activityInteractionsWrite": "Lajkovanie aktivít a pridávanie alebo mazanie komentárov pri aktivitách",
         "followersRead": "Zobraziť, koho sledujete a kto sleduje vás",
         "followersWrite": "Meniť, koho sledujete a kto sleduje vás",
         "gearsRead": "Čítať vybavenie",
