@@ -50,7 +50,7 @@ from tests._helpers.pools import DrainedPool
 _CURRENT = activities_computation.ANALYSIS_VERSION
 
 #: A walk that ends requests the merge; no test here runs one.
-pytestmark = pytest.mark.usefixtures("merge_requests")
+pytestmark = pytest.mark.usefixtures("upgrade_pending", "merge_requests")
 
 
 @pytest.fixture

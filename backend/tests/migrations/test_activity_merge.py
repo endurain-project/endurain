@@ -45,6 +45,8 @@ _BUSY_DATABASE = [
 ]
 _BUSY_DATABASE_IDS = ["deadlock", "lock timeout"]
 
+pytestmark = pytest.mark.usefixtures("upgrade_pending")
+
 
 @pytest.fixture
 def storage():

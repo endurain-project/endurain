@@ -56,6 +56,7 @@ def _assert_refused(response) -> None:
     assert int(response.headers["retry-after"]) > 0
 
 
+@pytest.mark.usefixtures("upgrade_pending")
 class TestWhileTheUpgradeRuns:
     @pytest.mark.parametrize("method", ["GET", "POST"])
     def test_an_api_request_is_refused_with_503_retry_after_and_the_problem_type(self, gated, method):
