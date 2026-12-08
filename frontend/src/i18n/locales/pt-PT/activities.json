@@ -213,7 +213,18 @@
     "close": "Fechar",
     "deleteSuccess": "Atividade eliminada",
     "deleteError": "Não foi possível eliminar a atividade",
-    "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada."
+    "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada.",
+    "downloadOriginal": "Transferir ficheiro original ({format})",
+    "exportGpx": "Exportar como GPX",
+    "exportTcx": "Exportar como TCX",
+    "downloadError": "Não foi possível transferir o ficheiro",
+    "refetchFromGarmin": "Obter o ficheiro original do Garmin Connect",
+    "refetchStarted": "A obter o ficheiro original do Garmin Connect…",
+    "refetchSuccess": "Ficheiro original obtido do Garmin Connect",
+    "refetchGrouped": "Ficheiro original obtido. As suas etapas são agora uma atividade multidesporto",
+    "refetchError": "Não foi possível obter o ficheiro original do Garmin Connect",
+    "originalMissingRefetch": "O ficheiro original não está no servidor. Volte a obtê-lo do Garmin Connect neste menu",
+    "originalMissingUpload": "O ficheiro original não está no servidor. Carregue o mesmo ficheiro novamente para o restaurar"
   },
   "media": {
     "alt": "Foto da atividade",

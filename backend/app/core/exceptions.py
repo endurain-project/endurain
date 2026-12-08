@@ -97,6 +97,17 @@ class NotFoundError(DomainError):
     default_detail = "Not found"
 
 
+class OriginalFileMissingError(NotFoundError):
+    """An activity's retained original file is recorded but its bytes are gone from storage.
+
+    Renders as a ``404`` with the ``original-file-missing`` problem type, so a client can offer to fetch the file
+    again from where it came from; code that catches :class:`NotFoundError` still catches it.
+    """
+
+    code = "original-file-missing"
+    default_detail = "The activity's original file is missing from storage"
+
+
 class AccessConcealedError(NotFoundError):
     """A caller was refused, and the refusal is answered exactly like a missing resource.
 
@@ -605,6 +616,14 @@ class ServiceUnavailableError(DomainError):
     code = "service-unavailable"
     title = "Service Unavailable"
     default_detail = "Service Unavailable"
+
+
+class UpgradeInProgressError(ServiceUnavailableError):
+    """The server is upgrading its stored data to this release, and serves the API once it is done."""
+
+    code = "upgrade-in-progress"
+    title = "Upgrade In Progress"
+    default_detail = "The server is upgrading its stored data; try again later"
 
 
 class StagedFileReleasedError(ServiceUnavailableError):

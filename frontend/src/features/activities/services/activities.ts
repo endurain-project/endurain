@@ -22,6 +22,7 @@ import type {
   ActivityDto,
   ActivityEditDto,
   ActivityEditInput,
+  ActivityExportFormat,
   ActivityFeedSlice,
   ActivityLap,
   ActivityLapDto,
@@ -274,6 +275,7 @@ export async function fetchActivityDetail(
       workoutSteps: completeRows(dto.workout_steps, mapActivityWorkoutStep),
       legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
+      originalFileFormat: dto.original_file_format ?? null,
     }
   } catch (error) {
     if (isProblem(error, 'not-found', 'validation-failed')) {
@@ -284,25 +286,80 @@ export async function fetchActivityDetail(
 }
 
 /**
- * Searches the viewer's own activities whose name contains the given term.
+ * Downloads the original file of one of the caller's activities. The timeout is disabled because
+ * a large file can take a while to arrive.
  *
- * @param name - The search term.
+ * @param id - Activity identifier.
  * @param signal - Optional abort signal for cancellation.
- * @returns The matching activities, mapped to the clean model.
- * @throws {HttpError} When the request fails.
+ * @returns The file as a {@link Blob}.
+ * @throws {HttpError} When the activity has no original file or is not the caller's.
  */
-export async function searchActivitiesByName(
-  name: string,
-  signal?: AbortSignal,
-): Promise<ActivitySummary[]> {
-  const params = new URLSearchParams({ name_contains: name })
-  const page_ = await apiFetch<Schemas['Page_ActivitySummaryRead_']>(
-    `/activities?${params.toString()}`,
-    {
-      signal,
-    },
+export function downloadActivityFile(id: string, signal?: AbortSignal): Promise<Blob> {
+  return apiFetch<Blob>(`/activities/${id}/file`, { responseType: 'blob', timeoutMs: 0, signal })
+}
+
+/** How often the job fetching an activity's original file from Garmin Connect again is read. */
+const GARMIN_REFETCH_POLL_MS = 1_500
+
+/** How long that job is followed before giving up on it. */
+const GARMIN_REFETCH_TIMEOUT_MS = 120_000
+
+/**
+ * Fetches the original file of one of the caller's Garmin Connect activities again, for one whose
+ * file is missing, and follows the queued job until it finishes. Legs of a Garmin Connect
+ * multisport activity stored on their own are grouped under a new multisport activity that keeps
+ * the file.
+ *
+ * @param id - Activity identifier.
+ * @returns The activity read again; its `parentActivityId` names the multisport activity it was
+ *   grouped under, if any. `null` when it is gone.
+ * @throws {HttpError} When the request is refused: 409 for a leg, an activity not from Garmin
+ *   Connect, a server that keeps no files, or while another refetch runs.
+ * @throws {Error} When the job fails on the server or does not finish in time.
+ */
+export async function refetchActivityFileFromGarmin(id: string): Promise<Activity | null> {
+  const queued = await apiFetch<Schemas['GarminSyncStatus']>(
+    `/garmin/activities/${id}/refetch-file`,
+    { method: 'POST' },
   )
-  return (page_.items ?? []).map(mapActivitySummary)
+  let job: JobOf<'garmin_sync_activity_file'>
+  try {
+    job = await followJob<'garmin_sync_activity_file'>(queued.id, {
+      intervalMs: GARMIN_REFETCH_POLL_MS,
+      timeoutMs: GARMIN_REFETCH_TIMEOUT_MS,
+    })
+  } catch (error) {
+    throw error instanceof JobTimeoutError
+      ? new Error('Fetching the original file from Garmin Connect did not finish in time')
+      : error
+  }
+  if (job.status === 'failed') {
+    throw new Error('Fetching the original file from Garmin Connect failed')
+  }
+  return fetchActivity(id)
+}
+
+/**
+ * Downloads one of the caller's activities written as a GPX or TCX file. The timeout is disabled
+ * because the server writes a long activity a sample at a time.
+ *
+ * @param id - Activity identifier.
+ * @param format - The file format.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The file as a {@link Blob}.
+ * @throws {HttpError} When the activity is not the caller's, or has no position for a GPX file.
+ */
+export function exportActivityFile(
+  id: string,
+  format: ActivityExportFormat,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const params = new URLSearchParams({ format })
+  return apiFetch<Blob>(`/activities/${id}/export?${params.toString()}`, {
+    responseType: 'blob',
+    timeoutMs: 0,
+    signal,
+  })
 }
 
 /** A timeframe accepted by the activity stats endpoints. */
@@ -407,8 +464,8 @@ export type ActivitySortOrder = 'asc' | 'desc'
 
 /** Server-side filters for the user activities list. */
 export interface ActivityListFilters {
-  /** Activity type, or `null` for all types. */
-  type: ActivityType | null
+  /** Activity types an activity may be of; empty for all types. */
+  types: ActivityType[]
   /** Inclusive start date (`YYYY-MM-DD`), or `null`. */
   startDate: string | null
   /** Inclusive end date (`YYYY-MM-DD`), or `null`. */
@@ -441,8 +498,8 @@ export interface ActivityListParams {
  * @param filters - The active filters.
  */
 function appendActivityFilters(params: URLSearchParams, filters: ActivityListFilters): void {
-  if (filters.type !== null) {
-    params.set('type', filters.type)
+  for (const type of filters.types) {
+    params.append('type', type)
   }
   if (filters.startDate) {
     params.set('start_date', filters.startDate)

@@ -7,7 +7,8 @@ activity with the file's id, attach in the same transaction.
 
 An activity whose file was stored before rows existed has no ``file_id``: :func:`read_file` and
 :func:`delete_legacy_activity_file` address it by activity id until those files are adopted. There is no servable
-URL: the retained file is only consumed in-process (reprocess, profile export) and on cleanup, never served.
+URL: the file is read in-process (reprocess, profile export, and ``activity_export``, which sends it to its owner) and
+on cleanup.
 """
 
 import uuid
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_storage.contracts as activity_file_storage_contracts
 import modules.activities.activity_file_storage.service as activity_file_storage_service
 
@@ -157,6 +159,23 @@ def resolve_refs(
     return activity_file_storage_service.resolve_refs(file_ids, db)
 
 
+def get_activity_file_ref(
+    activity_id: uuid.UUID, db: Session
+) -> activity_file_storage_contracts.ActivityFileRef | None:
+    """Return the retained file row an activity references.
+
+    Args:
+        activity_id: The activity.
+        db: Database session.
+
+    Returns:
+        The reference, or ``None`` when the activity references no file row: it has no retained file, its file
+        expired, or it was stored before rows existed and :func:`read_file` probes it under its own id.
+    """
+    file_id = activity_integration.get_file_ids([activity_id], db).get(activity_id)
+    return None if file_id is None else resolve_refs([file_id], db).get(file_id)
+
+
 def read_file(
     activity_id: uuid.UUID,
     ref: activity_file_storage_contracts.ActivityFileRef | None,
@@ -174,6 +193,35 @@ def read_file(
         The file's ``(extension, data)``, or ``None`` when the activity has no retained file.
     """
     return activity_file_storage_service.read_file(activity_id, ref, storage)
+
+
+def has_blob(ref: activity_file_storage_contracts.ActivityFileRef, storage: platform_providers.StorageProvider) -> bool:
+    """Return whether a file row's blob is in storage.
+
+    Args:
+        ref: The file row.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the blob is stored under the row's key.
+    """
+    return activity_file_storage_service.has_blob(ref, storage)
+
+
+def restore_blob(
+    ref: activity_file_storage_contracts.ActivityFileRef, data: bytes, storage: platform_providers.StorageProvider
+) -> bool:
+    """Write a file row's bytes back under its key, for a row whose blob was lost.
+
+    Args:
+        ref: The file row.
+        data: The file's bytes, fetched again from where it came from.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the bytes are the row's and were written, ``False`` when they differ and nothing was written.
+    """
+    return activity_file_storage_service.restore_blob(ref, data, storage)
 
 
 def delete_legacy_activity_file(

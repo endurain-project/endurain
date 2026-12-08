@@ -213,7 +213,18 @@
     "close": "Sulje",
     "deleteSuccess": "Aktiviteetti poistettu",
     "deleteError": "Aktiviteettia ei voitu poistaa",
-    "deleteMultisportBody": "Poistetaanko \"{name}\" ja kaikki sen osuudet? Toimintoa ei voi perua."
+    "deleteMultisportBody": "Poistetaanko \"{name}\" ja kaikki sen osuudet? Toimintoa ei voi perua.",
+    "downloadOriginal": "Lataa alkuperäinen tiedosto ({format})",
+    "exportGpx": "Vie GPX-muodossa",
+    "exportTcx": "Vie TCX-muodossa",
+    "downloadError": "Tiedoston lataaminen epäonnistui",
+    "refetchFromGarmin": "Hae alkuperäinen tiedosto Garmin Connectista",
+    "refetchStarted": "Haetaan alkuperäistä tiedostoa Garmin Connectista…",
+    "refetchSuccess": "Alkuperäinen tiedosto haettiin Garmin Connectista",
+    "refetchGrouped": "Alkuperäinen tiedosto haettiin. Sen osuudet ovat nyt yksi monilajisuoritus",
+    "refetchError": "Alkuperäistä tiedostoa ei voitu hakea Garmin Connectista",
+    "originalMissingRefetch": "Alkuperäinen tiedosto puuttuu palvelimelta. Hae se uudelleen Garmin Connectista tästä valikosta",
+    "originalMissingUpload": "Alkuperäinen tiedosto puuttuu palvelimelta. Palauta se lataamalla sama tiedosto uudelleen"
   },
   "media": {
     "alt": "Aktiviteetin valokuva",

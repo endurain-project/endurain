@@ -213,7 +213,18 @@
     "close": "Sluiten",
     "deleteSuccess": "Activiteit verwijderd",
     "deleteError": "Activiteit kon niet worden verwijderd",
-    "deleteMultisportBody": "\"{name}\" en alle onderdelen verwijderen? Deze actie kan niet ongedaan worden gemaakt."
+    "deleteMultisportBody": "\"{name}\" en alle onderdelen verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+    "downloadOriginal": "Origineel bestand downloaden ({format})",
+    "exportGpx": "Exporteren als GPX",
+    "exportTcx": "Exporteren als TCX",
+    "downloadError": "Kan het bestand niet downloaden",
+    "refetchFromGarmin": "Origineel bestand ophalen van Garmin Connect",
+    "refetchStarted": "Origineel bestand ophalen van Garmin Connect…",
+    "refetchSuccess": "Origineel bestand opgehaald van Garmin Connect",
+    "refetchGrouped": "Origineel bestand opgehaald. De onderdelen zijn nu één multisportactiviteit",
+    "refetchError": "Kan het originele bestand niet ophalen van Garmin Connect",
+    "originalMissingRefetch": "Het originele bestand ontbreekt op de server. Haal het opnieuw op van Garmin Connect in dit menu",
+    "originalMissingUpload": "Het originele bestand ontbreekt op de server. Upload hetzelfde bestand opnieuw om het te herstellen"
   },
   "media": {
     "alt": "Activiteitsfoto",

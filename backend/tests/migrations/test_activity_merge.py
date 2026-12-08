@@ -31,7 +31,8 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_ingestion.migration_service as ingestion_migration
-from tests._factories.activities import make_activity_at
+import modules.activities.computation as activities_computation
+from tests._factories.activities import make_activity, make_activity_at
 from tests._factories.users import make_user
 from tests._helpers.pools import DrainedPool
 
@@ -43,6 +44,8 @@ _BUSY_DATABASE = [
     OperationalError("UPDATE", {}, psycopg.errors.LockNotAvailable("canceling statement due to lock timeout")),
 ]
 _BUSY_DATABASE_IDS = ["deadlock", "lock timeout"]
+
+pytestmark = pytest.mark.usefixtures("upgrade_pending")
 
 
 @pytest.fixture
@@ -60,14 +63,9 @@ def state():
     return platform_runtime.get_active_platform().state
 
 
-@pytest.fixture
-def reprocessed(db) -> None:
-    """The reprocess (row 15) the merge waits for is executed."""
-    _reprocess_executed(db)
-
-
-def _reprocess_executed(db: Session) -> None:
-    db.get(migrations_models.Migration, reprocess_job.MIGRATION_ID).executed = True
+def _below_the_analysis_version(db: Session) -> None:
+    """Store an activity the reprocess has not recomputed yet, which the merge waits for."""
+    make_activity(db, make_user(db).id)
     db.commit()
 
 
@@ -77,7 +75,11 @@ def _executed(db: Session) -> bool:
 
 
 def _owner_with_a_duplicate(db: Session, index: int) -> uuid.UUID:
-    """Store a user's run twice, a Garmin sync and a GPX upload, as v0.21 left them; returns the user id."""
+    """Store a user's run twice, a Garmin sync and a GPX upload, as v0.21 left them and the reprocess recomputed them.
+
+    Returns:
+        The user id.
+    """
     user = make_user(db, timezone="UTC")
     garmin = activity_contracts.NewSource(
         "garmin",
@@ -92,6 +94,11 @@ def _owner_with_a_duplicate(db: Session, index: int) -> uuid.UUID:
     )
     for source in (garmin, gpx):
         make_activity_at(db, user.id, _START, duration=timedelta(minutes=58), source=source)
+    db.execute(
+        sa.update(activity_models.Activity)
+        .where(activity_models.Activity.user_id == user.id)
+        .values(analysis_version=activities_computation.ANALYSIS_VERSION)
+    )
     db.commit()
     return user.id
 
@@ -269,13 +276,20 @@ def _requests(db: Session) -> list[str]:
 
 
 class TestRequestingTheMerge:
-    def test_with_durable_jobs_nothing_is_requested_while_the_reprocess_is_pending(self, db, durable_jobs):
+    def test_with_durable_jobs_nothing_is_requested_while_an_activity_is_below_the_analysis_version(
+        self, db, durable_jobs
+    ):
+        _below_the_analysis_version(db)
+
         merge_job.request_merge()
 
         assert _requests(db) == []
 
-    def test_without_durable_jobs_nothing_is_run_while_the_reprocess_is_pending(self, db, pool, monkeypatch):
+    def test_without_durable_jobs_nothing_is_run_while_an_activity_is_below_the_analysis_version(
+        self, db, pool, monkeypatch
+    ):
         monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        _below_the_analysis_version(db)
         submitted: list[object] = []
         monkeypatch.setattr(pool, "submit", lambda *args, **kwargs: submitted.append(args))
 
@@ -284,7 +298,7 @@ class TestRequestingTheMerge:
         assert submitted == []
 
     def test_with_durable_jobs_the_requests_of_one_hour_queue_one_pass_and_the_next_hour_another(
-        self, db, reprocessed, durable_jobs
+        self, db, durable_jobs
     ):
         clock = platform_runtime.get_active_platform().clock
         hour = f"{clock.now():%Y%m%d%H}"
@@ -304,7 +318,6 @@ class TestRequestingTheMerge:
     ):
         monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
         with committed_sessions() as db:
-            _reprocess_executed(db)
             owners = _owners(db)
 
         merge_job.request_merge()
@@ -316,7 +329,7 @@ class TestRequestingTheMerge:
             assert _requests(db) == []
 
     @pytest.mark.parametrize("durable", [True, False])
-    def test_once_the_migration_is_executed_it_does_nothing(self, db, reprocessed, pool, monkeypatch, durable):
+    def test_once_the_migration_is_executed_it_does_nothing(self, db, pool, monkeypatch, durable):
         monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", durable)
         db.get(migrations_models.Migration, merge_job.MIGRATION_ID).executed = True
         db.commit()
@@ -327,6 +340,17 @@ class TestRequestingTheMerge:
 
         assert submitted == []
         assert _requests(db) == []
+
+    def test_with_durable_jobs_the_reprocess_requests_it_when_its_walk_ends(
+        self, db, storage, isolation, state, durable_jobs
+    ):
+        _below_the_analysis_version(db)
+        merge_job.request_merge()
+        assert _requests(db) == []
+
+        assert reprocess_job.run_batch(storage, isolation, state, None) is False
+
+        assert len(_requests(db)) == 1
 
     def test_runs_at_startup_and_every_hour_under_a_lock_of_its_own(self):
         [job] = merge_job.recurring_jobs()
@@ -442,7 +466,6 @@ class TestThePoolRun:
     ):
         monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
         with committed_sessions() as db:
-            _reprocess_executed(db)
             owners = _owners(db)
 
         merge_job.request_merge()
@@ -459,7 +482,7 @@ class TestThePoolRun:
         ids=["storage", *_BUSY_DATABASE_IDS],
     )
     def test_a_busy_dependency_ends_the_run_with_a_warning_for_the_hourly_request_to_resume(
-        self, db, reprocessed, storage, pool, monkeypatch, caplog, error
+        self, db, storage, pool, monkeypatch, caplog, error
     ):
         monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
         [owner] = _owners(db, 1)

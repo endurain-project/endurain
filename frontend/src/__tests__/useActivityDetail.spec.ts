@@ -57,7 +57,6 @@ const AGGREGATE_KEYS = {
   feed: queryKeys.activities.userFeed(userUuid(7), 25),
   summary: queryKeys.activities.summary({ viewType: 'week' }),
   stats: queryKeys.activities.stats(userUuid(7), 'week'),
-  search: queryKeys.activities.search('run'),
   types: queryKeys.activities.types(),
 }
 

@@ -10,6 +10,7 @@ import {
 import { emitMfaEnrolmentRequired } from './mfaEnrolment'
 import { getApiBaseUrl } from './runtime'
 import { emitSessionExpired } from './sessionExpiry'
+import { emitUpgradeInProgress } from './upgradeInProgress'
 
 /** API base URL resolved from `/env.js`, then `VITE_API_URL`, then same-origin. */
 export const API_BASE_URL = getApiBaseUrl()
@@ -24,6 +25,9 @@ const SESSION_ENDED_PROBLEM = 'urn:endurain:error:session-ended'
 
 /** Problem type of a 403 saying the server requires MFA of this account, which has none yet. */
 const MFA_ENROLMENT_REQUIRED_PROBLEM = 'urn:endurain:error:mfa-enrolment-required'
+
+/** Problem type of a 503 saying the server is upgrading its stored data and serves the API once it is done. */
+const UPGRADE_IN_PROGRESS_PROBLEM = 'urn:endurain:error:upgrade-in-progress'
 
 /**
  * Default per-request timeout. Caps a hung backend so requests fail fast
@@ -294,6 +298,9 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
     if (parsed.type === MFA_ENROLMENT_REQUIRED_PROBLEM) {
       emitMfaEnrolmentRequired()
     }
+    if (parsed.type === UPGRADE_IN_PROGRESS_PROBLEM) {
+      emitUpgradeInProgress()
+    }
     throw new HttpError(
       response.status,
       response.statusText,
@@ -346,6 +353,8 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
  *
  * A 403 whose problem type is `urn:endurain:error:mfa-enrolment-required` (the server requires MFA of this
  * account, which has none) signals the handler registered with `onMfaEnrolmentRequired`, then is thrown as-is.
+ * A 503 whose problem type is `urn:endurain:error:upgrade-in-progress` (the server is upgrading its stored data)
+ * signals the handler registered with `onUpgradeInProgress`, then is thrown as-is.
  *
  * @typeParam T - Expected shape of the parsed JSON response.
  * @param path - Path relative to {@link API_BASE_URL} (e.g. `/config`).

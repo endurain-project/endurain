@@ -73,6 +73,10 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
         "Read-only composition above the child packages: it assembles an activity and their "
         "surfaces into one response. Nothing calls it."
     ),
+    "activity_export": (
+        "Read-only composition above the child packages: it writes an activity and their surfaces into a "
+        "downloaded file, or sends its retained one. Nothing calls it."
+    ),
     "sync": (
         "Read-only and above every module that owns synced records: it merges their changes and tombstones into "
         "the sync route. Nothing calls it."

@@ -341,6 +341,7 @@ class TestAdoptedLegacyFiles:
         assert storage.get(AREA, f"processed/{first.id}.fit") == data
         assert storage.get(AREA, f"processed/{second.id}.gpx") is None
 
+    @pytest.mark.usefixtures("merge_requests")
     def test_the_blob_of_a_leg_whose_visit_failed_is_kept(
         self, storage, isolation, committed_sessions, user, tmp_path, monkeypatch
     ):

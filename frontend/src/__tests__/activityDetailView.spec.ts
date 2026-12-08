@@ -79,6 +79,7 @@ describe('ActivityDetailView', () => {
         workoutSteps: [],
         legs: id === parentId ? legs : null,
         owner: null,
+        originalFileFormat: null,
       }
       return detail
     })

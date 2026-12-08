@@ -213,7 +213,18 @@
     "close": "Zatvori",
     "deleteSuccess": "Aktivnost je obrisana",
     "deleteError": "Nije moguće obrisati aktivnost",
-    "deleteMultisportBody": "Obrisati \"{name}\" i sve njene deonice? Ova radnja se ne može poništiti."
+    "deleteMultisportBody": "Obrisati \"{name}\" i sve njene deonice? Ova radnja se ne može poništiti.",
+    "downloadOriginal": "Preuzmi originalnu datoteku ({format})",
+    "exportGpx": "Izvezi kao GPX",
+    "exportTcx": "Izvezi kao TCX",
+    "downloadError": "Datoteku nije moguće preuzeti",
+    "refetchFromGarmin": "Преузми оригиналну датотеку са Garmin Connect-а",
+    "refetchStarted": "Преузимање оригиналне датотеке са Garmin Connect-а…",
+    "refetchSuccess": "Оригинална датотека је преузета са Garmin Connect-а",
+    "refetchGrouped": "Оригинална датотека је преузета. Њене деонице су сада једна вишеспортска активност",
+    "refetchError": "Није могуће преузети оригиналну датотеку са Garmin Connect-а",
+    "originalMissingRefetch": "Оригинална датотека недостаје на серверу. Поново је преузмите са Garmin Connect-а у овом менију",
+    "originalMissingUpload": "Оригинална датотека недостаје на серверу. Поново отпремите исту датотеку да бисте је вратили"
   },
   "media": {
     "alt": "Fotografija aktivnosti",

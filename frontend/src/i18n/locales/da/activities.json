@@ -213,7 +213,18 @@
     "close": "Luk",
     "deleteSuccess": "Aktivitet slettet",
     "deleteError": "Kunne ikke slette aktiviteten",
-    "deleteMultisportBody": "Slet \"{name}\" og alle dens etaper? Denne handling kan ikke fortrydes."
+    "deleteMultisportBody": "Slet \"{name}\" og alle dens etaper? Denne handling kan ikke fortrydes.",
+    "downloadOriginal": "Download originalfil ({format})",
+    "exportGpx": "Eksportér som GPX",
+    "exportTcx": "Eksportér som TCX",
+    "downloadError": "Filen kunne ikke downloades",
+    "refetchFromGarmin": "Hent original fil fra Garmin Connect",
+    "refetchStarted": "Henter den originale fil fra Garmin Connect…",
+    "refetchSuccess": "Den originale fil er hentet fra Garmin Connect",
+    "refetchGrouped": "Den originale fil er hentet. Dens etaper er nu én multisportsaktivitet",
+    "refetchError": "Kunne ikke hente den originale fil fra Garmin Connect",
+    "originalMissingRefetch": "Den originale fil mangler på serveren. Hent den igen fra Garmin Connect i denne menu",
+    "originalMissingUpload": "Den originale fil mangler på serveren. Upload den samme fil igen for at gendanne den"
   },
   "media": {
     "alt": "Aktivitetsbillede",

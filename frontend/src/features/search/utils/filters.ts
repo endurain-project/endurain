@@ -1,6 +1,8 @@
 /**
- * Client-side sub-type filters for the search view: the activity-category and
- * gear-type dropdowns, built on the shared, unit-tested `activityType` predicates so the groupings stay in lock-step with
+ * Sub-type filters for the search view: the activity categories, which the
+ * server filters as the list of types each one covers, and the gear-type
+ * filter, applied to the gear results. The categories are built on the shared,
+ * unit-tested `activityType` predicates so the groupings stay in lock-step with
  * the rest of the app. Kept as pure functions (no Vue, no i18n) so they are
  * trivial to test and reuse.
  */
@@ -9,8 +11,11 @@ import type { ActivityType } from '@/features/activities/types'
 import type { GearType } from '@/features/gears/types'
 
 import {
+  ACTIVITY_TYPE_LABEL_KEYS,
   activityTypeIsCycling,
+  activityTypeIsFitness,
   activityTypeIsIceSkating,
+  activityTypeIsMultisport,
   activityTypeIsRacquet,
   activityTypeIsRowing,
   activityTypeIsRunning,
@@ -23,6 +28,7 @@ import {
   activityTypeIsSwimming,
   activityTypeIsWalking,
   activityTypeIsWindsurf,
+  isActivityType,
 } from '@/features/activities/utils/activityType'
 
 /** Sentinel category meaning "no activity filter" (show every type). */
@@ -47,8 +53,8 @@ export interface ActivityCategoryFilter {
 
 /**
  * Activity-discipline filters, in display order (excluding the "all" option).
- * Grouped into families rather than exposing all 46 raw types: the niche/gym
- * types remain reachable via the unfiltered "all" option.
+ * Grouped into families rather than exposing every raw type: the niche types
+ * remain reachable via the unfiltered "all" option.
  */
 export const ACTIVITY_CATEGORY_FILTERS: readonly ActivityCategoryFilter[] = [
   { value: 'running', matches: activityTypeIsRunning },
@@ -73,29 +79,27 @@ export const ACTIVITY_CATEGORY_FILTERS: readonly ActivityCategoryFilter[] = [
       activityTypeIsSurf(type),
   },
   { value: 'skating', matches: activityTypeIsSkating },
+  { value: 'fitness', matches: activityTypeIsFitness },
+  { value: 'multisport', matches: activityTypeIsMultisport },
 ]
 
 /** Category lookup by `value`, built once for O(1) filtering. */
 const CATEGORY_BY_VALUE = new Map(ACTIVITY_CATEGORY_FILTERS.map((filter) => [filter.value, filter]))
 
+/** Every activity type, in the order the app defines them. */
+const ALL_TYPES = Object.keys(ACTIVITY_TYPE_LABEL_KEYS).filter(isActivityType)
+
 /**
- * Narrows activities to the chosen discipline category. The {@link
- * ALL_ACTIVITY_CATEGORIES} sentinel (or any unknown value) returns a copy of the
- * list unfiltered.
+ * Lists the activity types a discipline category covers, for the list's `type`
+ * filter. The {@link ALL_ACTIVITY_CATEGORIES} sentinel (or any unknown value)
+ * lists none, which filters nothing.
  *
- * @param activities - The activities to filter.
  * @param category - The selected category value.
- * @returns A new array of the activities matching the category.
+ * @returns The types in the category, empty for no type filter.
  */
-export function filterActivitiesByCategory<T extends { activityType: ActivityType }>(
-  activities: readonly T[],
-  category: string,
-): T[] {
+export function activityTypesInCategory(category: string): ActivityType[] {
   const filter = CATEGORY_BY_VALUE.get(category)
-  if (!filter) {
-    return activities.slice()
-  }
-  return activities.filter((activity) => filter.matches(activity.activityType))
+  return filter ? ALL_TYPES.filter(filter.matches) : []
 }
 
 /**

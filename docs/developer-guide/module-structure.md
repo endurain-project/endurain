@@ -506,6 +506,31 @@ process and across replicas alike. Tests do not enforce them yet, so review does
 - **Every outbound call has a timeout**, and a request path never waits on a lock or the pool
   longer than its client would.
 
+## Data migrations
+
+A change to stored data that a schema revision cannot make in SQL (it calls a module, writes an audit row or reads
+files) is a data migration in `app/migrations`. The Alembic revision inserts its row in the `migrations` table as
+pending, and the migration marks it executed when it has finished; a row is never set pending again. It reaches a
+module only through that module's `migration_service.py`.
+
+- **Startup migration**: short work that must be done before the API serves. List its function in
+  `migrations/utils.py` (`_SYNC_MIGRATIONS`); startup runs it under the migration lock, so it holds every replica's
+  start for as long as it takes. Keep it to seconds.
+- **Background walk**, the default for anything longer: a `migrations.walk.Walk` that startup and an hourly job
+  request while it is due, walked in bounded passes on a durable job or a pool of its own, resumable after a crash
+  (`activity_reprocess.py` and `activity_merge.py` are the examples). Its `remaining` says how much work it has left,
+  in its own unit. The API stays open while it runs.
+- **A walk that closes the API**: list it in `migrations/upgrade_service.py` (`WALKS_CLOSING_THE_API`, in the order
+  the walks run) only when its half-done state would mislead a user, such as activities not yet recomputed beside
+  recomputed ones. While its row is pending every API route but `/about`, `/health` and `/public/upgrade` answers
+  `503` `upgrade-in-progress` (`migrations/upgrade_middleware.py`), `GET /public/upgrade` reports the walk's `name`
+  as `step` and its `remaining`, and the frontend shows an upgrade screen until it ends. Work the walk takes up after
+  its row is executed (an activity restored later) runs with the API open. The screen shows a generic "left in this
+  step" for a step it does not know; give the step its own message under `app.upgrade.steps` in every locale, keyed
+  in `UpgradeInProgressOverlay.vue`. Closing the API is a change clients see, so state it in `docs/integrate/`.
+  Its revision inserts the row as executed when the database holds nothing for the walk (`NOT EXISTS` over what it
+  walks), so a new install starts with the API open instead of waiting on a worker for an empty walk.
+
 ## Enforcement
 
 Two mechanisms, deliberately:

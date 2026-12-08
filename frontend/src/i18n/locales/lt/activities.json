@@ -213,7 +213,18 @@
     "close": "Uždaryti",
     "deleteSuccess": "Veikla ištrinta",
     "deleteError": "Nepavyko ištrinti veiklos",
-    "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima."
+    "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima.",
+    "downloadOriginal": "Atsisiųsti originalų failą ({format})",
+    "exportGpx": "Eksportuoti kaip GPX",
+    "exportTcx": "Eksportuoti kaip TCX",
+    "downloadError": "Nepavyko atsisiųsti failo",
+    "refetchFromGarmin": "Gauti originalų failą iš Garmin Connect",
+    "refetchStarted": "Gaunamas originalus failas iš Garmin Connect…",
+    "refetchSuccess": "Originalus failas gautas iš Garmin Connect",
+    "refetchGrouped": "Originalus failas gautas. Jo etapai dabar yra viena daugiasportė veikla",
+    "refetchError": "Nepavyko gauti originalaus failo iš Garmin Connect",
+    "originalMissingRefetch": "Originalaus failo serveryje nėra. Gaukite jį iš Garmin Connect dar kartą šiame meniu",
+    "originalMissingUpload": "Originalaus failo serveryje nėra. Norėdami jį atkurti, dar kartą įkelkite tą patį failą"
   },
   "media": {
     "alt": "Veiklos nuotrauka",

@@ -20,6 +20,15 @@
   },
   "staleError": "Ceci a été modifié ailleurs pendant que vous le consultiez, donc rien n'a été enregistré. La version actuelle a été chargée. Vérifiez-la et réessayez.",
   "sessionRestoreError": "Impossible de vérifier si vous êtes connecté. Le serveur ou votre connexion est peut-être indisponible.",
+  "upgrade": {
+    "title": "Mise à niveau d'Endurain",
+    "message": "Le serveur met à jour vos données pour cette version. Endurain est indisponible jusqu'à la fin de l'opération, puis cette page se rechargera d'elle-même.",
+    "steps": {
+      "activityReprocess": "Activités restant à recalculer : {remaining}",
+      "activityMerge": "Utilisateurs restant à vérifier pour les activités en double : {remaining}"
+    },
+    "stepOther": "Restant à cette étape : {remaining}"
+  },
   "fieldError": {
     "required": "Ce champ est obligatoire",
     "tooShort": "Cette valeur est trop courte",

@@ -20,6 +20,15 @@
   },
   "staleError": "Tätä muutettiin muualla, kun katselit sitä, joten mitään ei tallennettu. Nykyinen versio on ladattu. Tarkista se ja yritä uudelleen.",
   "sessionRestoreError": "Emme voineet tarkistaa, oletko kirjautunut sisään. Palvelin tai yhteytesi ei ehkä ole käytettävissä.",
+  "upgrade": {
+    "title": "Endurainia päivitetään",
+    "message": "Palvelin päivittää tietojasi tätä versiota varten. Endurain ei ole käytettävissä ennen kuin päivitys valmistuu, ja tämä sivu latautuu sen jälkeen itsestään uudelleen.",
+    "steps": {
+      "activityReprocess": "Uudelleen laskettavia aktiviteetteja jäljellä: {remaining}",
+      "activityMerge": "Päällekkäisten aktiviteettien osalta tarkistettavia käyttäjiä jäljellä: {remaining}"
+    },
+    "stepOther": "Jäljellä tässä vaiheessa: {remaining}"
+  },
   "fieldError": {
     "required": "Tämä kenttä on pakollinen",
     "tooShort": "Tämä arvo on liian lyhyt",

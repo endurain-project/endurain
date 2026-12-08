@@ -8,12 +8,13 @@ The walk lists the activities below ``ANALYSIS_VERSION`` and settles them one at
 transaction: a reprocessed activity is stamped by the reprocess itself, any other (no retained file, no matching
 session, an unreadable file, an unexpected failure) is stamped here so it is not listed again. The migration is marked
 executed only when nothing is left below the version, so a walk that stops, in a pass or in a crash, resumes from what
-is left. A dependency that is unavailable or busy (storage, the platform state, a service, the database unreachable, a
-deadlock, a serialization failure, a lock or statement timeout) stops the pass with the activity it hit unstamped, so
-a later pass retries it. A busy dependency or a storage refusal is counted per activity in the platform state, shared
-by every replica: an activity it stops :data:`_MAX_RETRIED_FAILURES` times is settled as a failure, so one that always
-meets, say, a statement timeout or a file storage refuses does not hold back the activities listed after it. Storage,
-a database or a platform state out of reach is never counted: it stops every activity alike.
+is left; the walk then requests the merge (:mod:`migrations.activity_merge`), which reads what it recomputed. A
+dependency that is unavailable or busy (storage, the platform state, a service, the database unreachable, a deadlock, a
+serialization failure, a lock or statement timeout) stops the pass with the activity it hit unstamped, so a later pass
+retries it. A busy dependency or a storage refusal is counted per activity in the platform state, shared by every
+replica: an activity it stops :data:`_MAX_RETRIED_FAILURES` times is settled as a failure, so one that always meets,
+say, a statement timeout or a file storage refuses does not hold back the activities listed after it. Storage, a
+database or a platform state out of reach is never counted: it stops every activity alike.
 
 It also leaves no visited activity in the storage layout of an earlier release. An activity's file stored before file
 rows existed is adopted into an ``activity_files`` row at the key it has, whatever the file yields, and its file
@@ -37,6 +38,7 @@ import core.database as core_database
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.scheduler as core_scheduler
+import migrations.activity_merge as migrations_activity_merge
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
@@ -234,8 +236,8 @@ def run_batch(
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
-        True when activities may be left and the caller must run it again; False when none are, and the migration is
-        executed.
+        True when activities may be left and the caller must run it again; False when none are, the migration is
+        executed and the merge is requested.
 
     Raises:
         Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
@@ -270,6 +272,7 @@ def run_batch(
             "Activity reprocess finished with activities that kept data in the layout of an earlier release",
             extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
+    migrations_activity_merge.request_merge()
     return False
 
 
@@ -374,6 +377,7 @@ WALK = migrations_walk.Walk(
     payload=migrations_events.ActivityReprocessRequestedPayload,
     request_id=_request_id,
     is_due=_is_due,
+    remaining=lambda _state: activity_ingestion_migration.count_activities_to_reprocess(),
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("activity-reprocess", workers=1, max_pending=2),
     totals=("reprocessed", "skipped", "converted", "failed"),

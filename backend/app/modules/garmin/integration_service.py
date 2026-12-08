@@ -84,7 +84,7 @@ def read_link_job(job: core_job_status.JobRef, state: StateProvider) -> garmin_s
 
 
 def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> garmin_schema.GarminSyncStatus | None:
-    """Read the status of a Garmin Connect gear or health sync job.
+    """Read the status of a Garmin Connect gear, health or activity file sync job.
 
     Args:
         job: The job's reference.

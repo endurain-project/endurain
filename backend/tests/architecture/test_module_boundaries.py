@@ -468,6 +468,11 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
         "The background ingestion entry for provider syncs: it commits each activity and rolls back "
         "a refused file so the caller can keep using the session; any other failure is raised."
     ),
+    "activity_ingestion.integration_service.restore_activity_file": (
+        "The background entry a provider's job hands a file fetched again to: it stages the file and commits the "
+        "activity that takes it, or the regrouped legs, in its own sessions, so none is open across the parse or a "
+        "storage call."
+    ),
     "activity_ingestion.integration_service.request_range_sync": (
         "Creates the refresh job row and publishes its work event in one commit, so the job and the "
         "outbox event are atomic; the caller is a provider's own route with nothing else to commit."

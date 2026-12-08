@@ -213,7 +213,18 @@
     "close": "Aizvērt",
     "deleteSuccess": "Aktivitāte dzēsta",
     "deleteError": "Neizdevās dzēst aktivitāti",
-    "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt."
+    "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt.",
+    "downloadOriginal": "Lejupielādēt oriģinālo failu ({format})",
+    "exportGpx": "Eksportēt kā GPX",
+    "exportTcx": "Eksportēt kā TCX",
+    "downloadError": "Neizdevās lejupielādēt failu",
+    "refetchFromGarmin": "Iegūt oriģinālo failu no Garmin Connect",
+    "refetchStarted": "Iegūst oriģinālo failu no Garmin Connect…",
+    "refetchSuccess": "Oriģinālais fails iegūts no Garmin Connect",
+    "refetchGrouped": "Oriģinālais fails iegūts. Tā posmi tagad ir viena multisporta aktivitāte",
+    "refetchError": "Neizdevās iegūt oriģinālo failu no Garmin Connect",
+    "originalMissingRefetch": "Oriģinālā faila serverī nav. Iegūstiet to vēlreiz no Garmin Connect šajā izvēlnē",
+    "originalMissingUpload": "Oriģinālā faila serverī nav. Lai to atjaunotu, augšupielādējiet to pašu failu vēlreiz"
   },
   "media": {
     "alt": "Aktivitātes fotoattēls",

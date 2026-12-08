@@ -43,7 +43,7 @@ dependencies = [
     "staticmap>=0.5.7",
     # Pinned below the next minor: JASIL is pre-1.0 and documents breaking
     # changes on minor versions.
-    "jasil[audit,fastapi,geocoding,jobs,migrations]>=0.27.0,<0.28.0",
+    "jasil[audit,fastapi,geocoding,jobs,migrations]>=0.27.1,<0.28.0",
 ]
 
 [project.optional-dependencies]
@@ -53,7 +53,7 @@ dependencies = [
 distributed = [
     "boto3>=1.43.126",
     "redis>=8.1.0",
-    "jasil[redis,s3]>=0.27.0,<0.28.0",
+    "jasil[redis,s3]>=0.27.1,<0.28.0",
 ]
 
 [dependency-groups]

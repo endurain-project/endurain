@@ -5,6 +5,7 @@ A file row moves ``pending`` (row and blob written, no activity yet) to ``attach
 session open: a short transaction decides, the blob call follows, and a second short transaction records it.
 """
 
+import hashlib
 import time
 import uuid
 from collections.abc import Sequence
@@ -40,9 +41,9 @@ def stage_file(
     """Record a user's file and store its blob, ready for an activity to attach it.
 
     The row is committed in its own short transaction before the blob is written, so no session is open across the
-    storage call. Bytes the user already retained take the existing row and, when it is attached, write nothing. A
-    row taken again is held by every upload that took it: the creator's :func:`release_unattached` leaves it, so a
-    blob written after that call never lacks its row.
+    storage call. Bytes the user already retained take the existing row and, when it is attached, write its blob only
+    when storage lost it, so uploading the same file again restores it. A row taken again is held by every upload that
+    took it: the creator's :func:`release_unattached` leaves it, so a blob written after that call never lacks its row.
 
     Args:
         user_id: The owner.
@@ -57,7 +58,7 @@ def stage_file(
     with core_database.SessionLocal() as db:
         ref, state, created = activity_file_storage_crud.take_live_file(user_id, sha256, extension, len(data), db)
         db.commit()
-    if state != _State.ATTACHED:
+    if state != _State.ATTACHED or not storage.exists(_AREA, ref.storage_key):
         storage.save(_AREA, ref.storage_key, data)
     logger.debug(
         "Staged the activity source file",
@@ -473,3 +474,38 @@ def read_file(
         logger.warning("A retained activity file has no blob", extra=core_logger.context(file_id=ref.file_id))
         return None
     return ref.extension, data
+
+
+def has_blob(ref: activity_file_storage_contracts.ActivityFileRef, storage: platform_providers.StorageProvider) -> bool:
+    """Return whether a file row's blob is in storage.
+
+    Args:
+        ref: The file row.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the blob is stored under the row's key.
+    """
+    return storage.exists(_AREA, ref.storage_key)
+
+
+def restore_blob(
+    ref: activity_file_storage_contracts.ActivityFileRef, data: bytes, storage: platform_providers.StorageProvider
+) -> bool:
+    """Write a file row's bytes back under its key, for a row whose blob was lost.
+
+    Opens no session: the row already names the key, and only bytes with the row's SHA-256 are written.
+
+    Args:
+        ref: The file row.
+        data: The file's bytes, fetched again from where it came from.
+        storage: The blob-storage provider.
+
+    Returns:
+        ``True`` when the bytes are the row's and were written, ``False`` when they differ and nothing was written.
+    """
+    if hashlib.sha256(data).hexdigest() != ref.sha256:
+        return False
+    storage.save(_AREA, ref.storage_key, data)
+    logger.info("Restored the blob of a retained activity file", extra=core_logger.context(file_id=ref.file_id))
+    return True

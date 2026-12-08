@@ -248,6 +248,7 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
         "garminconnect_mfa_code",
     ): "hands an MFA code to a pending Garmin link; the link itself is audited by garminconnect_link",
     ("garmin/router.py", "garminconnect_retrieve_activities_days"): _ROUTINE,
+    ("garmin/router.py", "garminconnect_refetch_activity_file"): _ROUTINE,
     ("garmin/router.py", "garminconnect_retrieve_gear"): _ROUTINE,
     ("garmin/router.py", "garminconnect_retrieve_health_days"): _ROUTINE,
     (

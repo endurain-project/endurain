@@ -213,7 +213,18 @@
     "close": "Cerrar",
     "deleteSuccess": "Actividad eliminada",
     "deleteError": "No se pudo eliminar la actividad",
-    "deleteMultisportBody": "¿Eliminar \"{name}\" y todos sus tramos? Esta acción no se puede deshacer."
+    "deleteMultisportBody": "¿Eliminar \"{name}\" y todos sus tramos? Esta acción no se puede deshacer.",
+    "downloadOriginal": "Descargar archivo original ({format})",
+    "exportGpx": "Exportar como GPX",
+    "exportTcx": "Exportar como TCX",
+    "downloadError": "No se pudo descargar el archivo",
+    "refetchFromGarmin": "Obtener el archivo original de Garmin Connect",
+    "refetchStarted": "Obteniendo el archivo original de Garmin Connect…",
+    "refetchSuccess": "Archivo original obtenido de Garmin Connect",
+    "refetchGrouped": "Archivo original obtenido. Sus etapas ahora son una actividad multideporte",
+    "refetchError": "No se pudo obtener el archivo original de Garmin Connect",
+    "originalMissingRefetch": "Falta el archivo original en el servidor. Vuelve a obtenerlo de Garmin Connect desde este menú",
+    "originalMissingUpload": "Falta el archivo original en el servidor. Vuelve a subir el mismo archivo para restaurarlo"
   },
   "media": {
     "alt": "Foto de la actividad",

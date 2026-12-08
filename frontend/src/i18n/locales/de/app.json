@@ -20,6 +20,15 @@
   },
   "staleError": "Dies wurde an anderer Stelle geändert, während du es angesehen hast, daher wurde nichts gespeichert. Die aktuelle Version wurde geladen. Prüfe sie und versuche es erneut.",
   "sessionRestoreError": "Wir konnten nicht prüfen, ob du angemeldet bist. Der Server oder deine Verbindung ist möglicherweise nicht erreichbar.",
+  "upgrade": {
+    "title": "Endurain wird aktualisiert",
+    "message": "Der Server aktualisiert deine Daten für diese Version. Bis dahin ist Endurain nicht verfügbar; diese Seite lädt danach von selbst neu.",
+    "steps": {
+      "activityReprocess": "Noch neu zu berechnende Aktivitäten: {remaining}",
+      "activityMerge": "Noch auf doppelte Aktivitäten zu prüfende Benutzer: {remaining}"
+    },
+    "stepOther": "Noch offen in diesem Schritt: {remaining}"
+  },
   "fieldError": {
     "required": "Dieses Feld ist erforderlich",
     "tooShort": "Dieser Wert ist zu kurz",

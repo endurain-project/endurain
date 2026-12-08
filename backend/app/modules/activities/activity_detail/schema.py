@@ -1,6 +1,6 @@
 """Pydantic schema for the combined activity detail."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_laps.schema as activity_laps_schema
@@ -27,6 +27,8 @@ class ActivityDetailRead(BaseModel):
         workout_steps: The activity's planned workout steps.
         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
             any other activity.
+        original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
+            ``tcx``), for its owner only.
     """
 
     activity: activity_schema.ActivityRead
@@ -35,3 +37,10 @@ class ActivityDetailRead(BaseModel):
     sets: activity_sets_schema.ActivitySetsPage
     workout_steps: activity_workout_steps_schema.ActivityWorkoutStepsPage
     legs: activity_schema.ActivityPage
+    original_file_format: str | None = Field(
+        default=None,
+        description=(
+            "The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when "
+            "it has none, and for anyone else"
+        ),
+    )

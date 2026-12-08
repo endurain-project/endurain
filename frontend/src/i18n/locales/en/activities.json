@@ -213,7 +213,18 @@
     "close": "Close",
     "deleteSuccess": "Activity deleted",
     "deleteError": "Couldn't delete the activity",
-    "deleteMultisportBody": "Delete \"{name}\" and all of its legs? This action can't be undone."
+    "deleteMultisportBody": "Delete \"{name}\" and all of its legs? This action can't be undone.",
+    "downloadOriginal": "Download original file ({format})",
+    "exportGpx": "Export as GPX",
+    "exportTcx": "Export as TCX",
+    "downloadError": "Couldn't download the file",
+    "refetchFromGarmin": "Fetch original file from Garmin Connect",
+    "refetchStarted": "Fetching the original file from Garmin Connect…",
+    "refetchSuccess": "Original file fetched from Garmin Connect",
+    "refetchGrouped": "Original file fetched. Its legs are now one multisport activity",
+    "refetchError": "Couldn't fetch the original file from Garmin Connect",
+    "originalMissingRefetch": "The original file is missing from the server. Fetch it again from Garmin Connect in this menu",
+    "originalMissingUpload": "The original file is missing from the server. Upload the same file again to restore it"
   },
   "media": {
     "alt": "Activity photo",

@@ -63,7 +63,23 @@ class TestStageFile:
         assert second.ref.file_id == first.ref.file_id
         assert len(_rows(committed_sessions)) == 1
 
-    def test_an_attached_row_is_taken_without_writing_the_blob_again(self, storage, committed_sessions):
+    def test_an_attached_row_whose_blob_is_stored_is_taken_without_writing_it_again(
+        self, storage, committed_sessions, monkeypatch
+    ):
+        user = _user(committed_sessions)
+        with committed_sessions() as db:
+            activity = make_activity(db, user.id)
+            db.commit()
+        file_id = retain_file(user.id, activity.id, b"fit", storage)
+        saved: list[str] = []
+        monkeypatch.setattr(storage, "save", lambda area, key, data: saved.append(key))
+
+        staged = file_storage.stage_file(user.id, _sha(b"fit"), ".fit", b"fit", storage)
+
+        assert staged.ref.file_id == file_id
+        assert saved == [], "an attached file's stored blob is not rewritten"
+
+    def test_an_attached_row_whose_blob_is_gone_has_it_written_back(self, storage, committed_sessions):
         user = _user(committed_sessions)
         with committed_sessions() as db:
             activity = make_activity(db, user.id)
@@ -74,7 +90,7 @@ class TestStageFile:
         staged = file_storage.stage_file(user.id, _sha(b"fit"), ".fit", b"fit", storage)
 
         assert staged.ref.file_id == file_id
-        assert storage.get(AREA, staged.ref.storage_key) is None, "an attached file's blob is not rewritten"
+        assert storage.get(AREA, staged.ref.storage_key) == b"fit"
 
     def test_the_same_bytes_of_another_user_get_their_own_row(self, storage, committed_sessions):
         first_user, second_user = _user(committed_sessions), None

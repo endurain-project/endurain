@@ -122,7 +122,7 @@ function clearSearch(): void {
 
 /** The active server-side filters, recomputed whenever any input changes. */
 const filters = computed<ActivityListFilters>(() => ({
-  type: typeFilter.value || null,
+  types: typeFilter.value ? [typeFilter.value] : [],
   startDate: startDate.value || null,
   endDate: endDate.value || null,
   nameSearch: debouncedSearch.value.trim() || null,

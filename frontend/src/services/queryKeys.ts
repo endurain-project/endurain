@@ -41,6 +41,8 @@ export const queryKeys = {
     identityProviders: () => ['public-identity-providers'] as const,
     /** Whether the installation still needs its first administrator. */
     onboarding: () => ['public-onboarding'] as const,
+    /** How far the server's upgrade of its stored data is. */
+    upgrade: () => ['public-upgrade'] as const,
   },
 
   /**
@@ -167,11 +169,6 @@ export const queryKeys = {
     list: (filters: Record<string, unknown> = {}) => ['activities', 'list', filters] as const,
     details: () => ['activities', 'detail'] as const,
     /**
-     * @param name - The activity-name search term.
-     * @returns A query key for a name "contains" search.
-     */
-    search: (name: string) => ['activities', 'search', name] as const,
-    /**
      * @param id - Activity identifier.
      * @returns A detail query key for a single activity.
      */
@@ -202,6 +199,8 @@ export const queryKeys = {
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
+    /** The format of one activity's original file, which only its detail read carries. */
+    originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
     owners: () => ['activities', 'owner'] as const,
     /** The activity's owner user (public or authenticated), keyed by user id. */

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Security
 
 import core.config as core_config
 import core.router as core_router
+import migrations.public_router as migrations_public_router
 
 # Alphabetized router imports
 import modules.activities.activity.public_router as activity_public_router
@@ -12,6 +13,7 @@ import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity.user_router as activity_user_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
 import modules.activities.activity_detail.router as activity_detail_router
+import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as activity_ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_laps.router as activity_laps_router
@@ -88,6 +90,7 @@ OPENAPI_SERVERS = [{"url": "/", "description": "This server. Every path starts w
 OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
     {"name": "activity_detail", "description": "An activity with the first page of its laps, sets, steps and legs."},
+    {"name": "activity_export", "description": "An activity's original file, or the activity written as GPX or TCX."},
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
@@ -123,6 +126,7 @@ OPENAPI_TAGS = [
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
     {"name": "public_onboarding", "description": "First-run setup of a new server."},
     {"name": "public_server_settings", "description": "Server settings visible without signing in."},
+    {"name": "public_upgrade", "description": "How far the upgrade of the stored data to this release is."},
     {"name": "server_settings", "description": "Administration of server settings and logs."},
     {"name": "sessions", "description": "Administration of user sessions."},
     {"name": "sign_up_tokens", "description": "Sign-up by email verification."},
@@ -188,6 +192,14 @@ router.include_router(
     activity_detail_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_detail"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_export_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_export"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
@@ -526,6 +538,11 @@ router.include_router(
     server_settings_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/server-settings",
     tags=["public_server_settings"],
+)
+router.include_router(
+    migrations_public_router.router,
+    prefix=core_config.ROOT_PATH + "/public/upgrade",
+    tags=["public_upgrade"],
 )
 router.include_router(
     core_router.router,

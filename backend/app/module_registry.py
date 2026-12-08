@@ -25,6 +25,7 @@ import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
+import modules.activities.activity_export.audit_actions as activity_export_audit_actions
 import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
@@ -302,6 +303,7 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
     ),
+    RuntimeModule(name="activity_export", audit_actions=activity_export_audit_actions.ACTIONS),
     RuntimeModule(
         name="activity_file_storage",
         register_bus=activity_file_storage_subscriber_registry.register_bus_subscribers,

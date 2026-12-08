@@ -5,12 +5,13 @@ attaches a recording of an effort its owner already has to the activity they hav
 stay two activities: a device file and a GPX upload of one run, or a duplicate stored hidden. This merges each such
 pair (``activity_ingestion.merge_service``); a pair whose owner-filled fields conflict is left apart and logged.
 
-It runs once the reprocess (row 15) is executed, as the matching reads the starts, ends and sports the reprocess
-recomputes. The walk visits the users who own activities in id order, one at a time, and keeps the last one it
-finished in the platform state, so the next pass resumes after it. A walk whose position is lost starts over, which
-merges nothing twice: a merged pair is gone. The migration is marked executed when no user is left. A dependency that
-is out of reach or busy (:func:`migrations.outages.is_outage`) stops the pass with the user it hit not finished, so a
-later pass merges that user; any other failure is logged and the walk moves on.
+It runs once no activity is below the current analysis version, as the matching reads the starts, ends and sports the
+reprocess recomputes; the reprocess requests it when its walk ends. The walk visits the users who own activities in id
+order, one at a time, and keeps the last one it finished in the platform state, so the next pass resumes after it. A
+walk whose position is lost starts over, which merges nothing twice: a merged pair is gone. The migration is marked
+executed when no user is left. A dependency that is out of reach or busy (:func:`migrations.outages.is_outage`) stops
+the pass with the user it hit not finished, so a later pass merges that user; any other failure is logged and the walk
+moves on.
 """
 
 import time
@@ -26,7 +27,6 @@ import core.database as core_database
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.scheduler as core_scheduler
-import migrations.activity_reprocess as migrations_activity_reprocess
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
@@ -68,6 +68,21 @@ def _read_position(state: platform_providers.StateProvider) -> uuid.UUID | None:
     """
     raw = state.get(migrations_walk.state_key(WALK, "position"))
     return None if raw is None else uuid.UUID(raw.decode())
+
+
+def _count_users_left(state: platform_providers.StateProvider) -> int:
+    """Count the users the walk has not finished yet.
+
+    Args:
+        state: The platform state provider the walk's position is kept in.
+
+    Returns:
+        The users who own activities after the walk's position.
+
+    Raises:
+        StateBackendUnavailableError: When the state is out of reach.
+    """
+    return activity_ingestion_migration.count_owners_after(_read_position(state))
 
 
 def _write_position(user_id: uuid.UUID, state: platform_providers.StateProvider) -> None:
@@ -188,14 +203,14 @@ def _walk(
 
 
 def _is_due() -> bool:
-    """Return whether the merge has work: it is not executed, and the reprocess it reads the results of is.
+    """Return whether the merge has work: it is not executed, and no activity waits for the reprocess it reads.
 
     Returns:
         True when a pass is to be requested.
     """
     with core_database.SessionLocal() as db:
-        pending = {migration.id for migration in migrations_crud.get_migrations_not_executed(db)}
-    return MIGRATION_ID in pending and migrations_activity_reprocess.MIGRATION_ID not in pending
+        pending = any(migration.id == MIGRATION_ID for migration in migrations_crud.get_migrations_not_executed(db))
+    return pending and not activity_ingestion_migration.list_activities_to_reprocess(1)
 
 
 def request_merge() -> None:
@@ -204,7 +219,7 @@ def request_merge() -> None:
 
 
 def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
-    """Return the hourly request, the net for a pass lost, dead-lettered or stopped, and for a reprocess that finished.
+    """Return the hourly request, the net for a pass lost, dead-lettered or stopped, and for a request not made.
 
     Returns:
         The jobs to schedule.
@@ -248,6 +263,7 @@ WALK = migrations_walk.Walk(
     payload=migrations_events.ActivityMergeRequestedPayload,
     request_id=_request_id,
     is_due=_is_due,
+    remaining=_count_users_left,
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("activity-merge", workers=1, max_pending=2),
     totals=("users", "merged", "conflicts", "unmovable", "failed"),

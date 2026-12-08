@@ -165,6 +165,7 @@ class TestRequestWithDurableJobs:
             "kind": "health",
             "start_date": (today - timedelta(days=2)).isoformat(),
             "end_date": today.isoformat(),
+            "activity_id": None,
         }
         assert result.status == Status.QUEUED
         assert sync_states.get(linked.id, Kind.HEALTH).status == Status.QUEUED

@@ -164,6 +164,7 @@ class TestErrorCodesAreStable:
         ("error", "expected_type", "expected_status"),
         [
             (core_exceptions.NotFoundError, "urn:endurain:error:not-found", 404),
+            (core_exceptions.OriginalFileMissingError, "urn:endurain:error:original-file-missing", 404),
             (core_exceptions.PermissionDeniedError, "urn:endurain:error:permission-denied", 403),
             (core_exceptions.InvalidInputError, "urn:endurain:error:invalid-input", 400),
             (core_exceptions.InvalidMfaCodeError, "urn:endurain:error:invalid-mfa-code", 400),

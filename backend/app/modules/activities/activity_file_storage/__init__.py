@@ -8,8 +8,9 @@ one live row per SHA-256, which every activity imported from those bytes shares.
 The activity core holds only the row's opaque id; this package sits above it.
 
 - :mod:`integration_service` — stage a file, attach it to the activity being
-  stored, read it and remove it; the surface ``activity_ingestion``, reprocess and
-  the profile export/import call.
+  stored, read it and remove it; the surface ``activity_ingestion``, reprocess,
+  the profile export/import, ``activity_detail`` (which format the owner's file
+  is) and ``activity_export`` (the owner's download) call.
 - :mod:`service` — the file lifecycle (``pending``, ``attached``, ``deleting``),
   the daily sweep and the erasure of a user's files.
 - :mod:`crud`, :mod:`models`, :mod:`serializers` — the ``activity_files`` table.

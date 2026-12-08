@@ -213,7 +213,18 @@
     "close": "Stäng",
     "deleteSuccess": "Aktivitet borttagen",
     "deleteError": "Kunde inte ta bort aktiviteten",
-    "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra."
+    "deleteMultisportBody": "Ta bort \"{name}\" och alla dess etapper? Det går inte att ångra.",
+    "downloadOriginal": "Ladda ned originalfil ({format})",
+    "exportGpx": "Exportera som GPX",
+    "exportTcx": "Exportera som TCX",
+    "downloadError": "Det gick inte att ladda ned filen",
+    "refetchFromGarmin": "Hämta originalfilen från Garmin Connect",
+    "refetchStarted": "Hämtar originalfilen från Garmin Connect…",
+    "refetchSuccess": "Originalfilen har hämtats från Garmin Connect",
+    "refetchGrouped": "Originalfilen har hämtats. Dess etapper är nu en multisportaktivitet",
+    "refetchError": "Det gick inte att hämta originalfilen från Garmin Connect",
+    "originalMissingRefetch": "Originalfilen saknas på servern. Hämta den igen från Garmin Connect i den här menyn",
+    "originalMissingUpload": "Originalfilen saknas på servern. Ladda upp samma fil igen för att återställa den"
   },
   "media": {
     "alt": "Aktivitetsfoto",

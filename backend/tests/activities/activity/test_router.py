@@ -85,6 +85,19 @@ class TestListOwnActivities:
         assert by_name["total"] == 1 and by_name["items"][0]["name"] == "Easy ride"
         assert [i["id"] for i in by_date["items"]] == [str(run.id)]
 
+    def test_a_repeated_type_keeps_the_activities_of_any_type_given(self, me, owner, arrange):
+        run, ride, _ = arrange(
+            lambda db: (
+                make_activity_at(db, owner.id, _DAY, activity_type=1),
+                make_activity_at(db, owner.id, _DAY + timedelta(days=1), activity_type=4),
+                make_activity_at(db, owner.id, _DAY + timedelta(days=2), activity_type=10),
+            )
+        )
+
+        body = me.client.get(_URL, params=[("type", "run"), ("type", "ride")]).json()
+
+        assert [i["id"] for i in body["items"]] == [str(ride.id), str(run.id)] and body["total"] == 2
+
     def test_the_list_sorts_by_the_key_and_direction_asked_for(self, me, owner, arrange):
         arrange(
             lambda db: [

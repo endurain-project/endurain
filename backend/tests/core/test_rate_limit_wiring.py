@@ -38,10 +38,12 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.jwt_keys as core_jwt_keys
 import core.rate_limit as core_rate_limit
+import migrations.public_router as migrations_public_router
 import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
+import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_media.public_router as activity_media_public_router
@@ -281,6 +283,11 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(garmin_router.garminconnect_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-gear"),
     pytest.param(
+        garmin_router.garminconnect_refetch_activity_file,
+        core_rate_limit.PROVIDER_SYNC,
+        id="garmin-refetch-activity-file",
+    ),
+    pytest.param(
         garmin_router.garminconnect_retrieve_health_days, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-health"
     ),
     pytest.param(garmin_router.garminconnect_link, core_rate_limit.SENSITIVE, id="garmin-link"),
@@ -336,6 +343,12 @@ _TIERED_ENDPOINTS = [
         activity_streams_router.read_activity_streams, core_rate_limit.EXPENSIVE_READ, id="activity-streams-read"
     ),
     pytest.param(
+        activity_export_router.download_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-download"
+    ),
+    pytest.param(
+        activity_export_router.export_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-export"
+    ),
+    pytest.param(
         activity_streams_public_router.read_public_activity_streams,
         core_rate_limit.EXPENSIVE_PUBLIC_READ,
         id="public-activity-streams-read",
@@ -376,6 +389,7 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(server_settings_public_router.read_login_photo, core_rate_limit.PUBLIC_READ, id="public-login-photo"),
     pytest.param(idp_public_router.read_identity_provider_icon, core_rate_limit.PUBLIC_READ, id="public-idp-icon"),
+    pytest.param(migrations_public_router.read_upgrade_status, core_rate_limit.PUBLIC_READ, id="public-upgrade"),
 ]
 
 

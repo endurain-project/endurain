@@ -4,8 +4,9 @@
 that existed before versions is 0, so the reprocess data migration, which walks the activities below the current
 version in ``(analysis_version, id)`` order, visits every one of them.
 
-The upgrade registers that data migration as pending (id 15). The downgrade deletes the row, drops the index and the
-column; values the reprocess already recomputed stay as they are.
+The upgrade registers that data migration (id 15), pending when there are activities to recompute and executed on a
+database without any, such as a new install, which has nothing to upgrade. The downgrade deletes the row, drops the
+index and the column; values the reprocess already recomputed stay as they are.
 
 Revision ID: 069908f3eab8
 Revises: daa50e9181bb
@@ -29,7 +30,7 @@ _REPROCESS_MIGRATION_ID = 15
 
 
 def upgrade() -> None:
-    """Add ``analysis_version`` and its keyset index, and register the pending reprocess data migration."""
+    """Add ``analysis_version`` and its keyset index, and register the reprocess data migration."""
     op.add_column(
         "activities",
         sa.Column(
@@ -46,8 +47,9 @@ def upgrade() -> None:
     op.create_index("ix_activities_analysis_version_id", "activities", ["analysis_version", "id"], unique=False)
     op.execute(
         sa.text(
-            "INSERT INTO migrations (id, name, description, executed) VALUES "
-            "(:id, 'v0.22.0', 'Reprocess activities from their retained files with the v0.22 analysis', false)"
+            "INSERT INTO migrations (id, name, description, executed) SELECT "
+            ":id, 'v0.22.0', 'Reprocess activities from their retained files with the v0.22 analysis', "
+            "NOT EXISTS (SELECT 1 FROM activities)"
         ).bindparams(id=_REPROCESS_MIGRATION_ID)
     )
 

@@ -213,7 +213,18 @@
     "close": "关闭",
     "deleteSuccess": "活动已删除",
     "deleteError": "无法删除活动",
-    "deleteMultisportBody": "要删除“{name}”及其所有分段吗？此操作无法撤销。"
+    "deleteMultisportBody": "要删除“{name}”及其所有分段吗？此操作无法撤销。",
+    "downloadOriginal": "下载原始文件（{format}）",
+    "exportGpx": "导出为 GPX",
+    "exportTcx": "导出为 TCX",
+    "downloadError": "无法下载文件",
+    "refetchFromGarmin": "从 Garmin Connect 获取原始文件",
+    "refetchStarted": "正在从 Garmin Connect 获取原始文件…",
+    "refetchSuccess": "已从 Garmin Connect 获取原始文件",
+    "refetchGrouped": "已获取原始文件。其各分段现已合并为一个多项运动活动",
+    "refetchError": "无法从 Garmin Connect 获取原始文件",
+    "originalMissingRefetch": "服务器上缺少原始文件。请在此菜单中从 Garmin Connect 重新获取",
+    "originalMissingUpload": "服务器上缺少原始文件。重新上传同一文件即可恢复"
   },
   "media": {
     "alt": "活动照片",

@@ -213,7 +213,18 @@
     "close": "Zavřít",
     "deleteSuccess": "Aktivita smazána",
     "deleteError": "Nepodařilo se smazat aktivitu",
-    "deleteMultisportBody": "Smazat \"{name}\" i všechny její úseky? Tuto akci nelze vrátit zpět."
+    "deleteMultisportBody": "Smazat \"{name}\" i všechny její úseky? Tuto akci nelze vrátit zpět.",
+    "downloadOriginal": "Stáhnout původní soubor ({format})",
+    "exportGpx": "Exportovat jako GPX",
+    "exportTcx": "Exportovat jako TCX",
+    "downloadError": "Soubor se nepodařilo stáhnout",
+    "refetchFromGarmin": "Načíst původní soubor z Garmin Connect",
+    "refetchStarted": "Načítání původního souboru z Garmin Connect…",
+    "refetchSuccess": "Původní soubor byl načten z Garmin Connect",
+    "refetchGrouped": "Původní soubor byl načten. Jeho úseky jsou nyní jedna multisportovní aktivita",
+    "refetchError": "Původní soubor se nepodařilo načíst z Garmin Connect",
+    "originalMissingRefetch": "Původní soubor na serveru chybí. Načtěte ho znovu z Garmin Connect v této nabídce",
+    "originalMissingUpload": "Původní soubor na serveru chybí. Obnovíte ho opětovným nahráním stejného souboru"
   },
   "media": {
     "alt": "Fotografie aktivity",
