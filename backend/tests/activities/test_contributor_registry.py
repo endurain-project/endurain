@@ -1,10 +1,12 @@
 """Tests for the process-local activity contributor registry."""
 
+import uuid
 from unittest.mock import MagicMock
 
 import pytest
 
 import module_registry
+import modules.activities.activity.schema as activity_schema
 import modules.activities.contributor_registry as contributor_registry
 import modules.activities.contributors as contributors
 
@@ -76,3 +78,41 @@ def test_composition_installs_the_profile_contributors() -> None:
     module_registry.configure_activity_contributors()
 
     assert contributor_registry.profile_activity_contributors()
+
+
+def _summary(activity_id: uuid.UUID) -> activity_schema.ActivitySocialSummary:
+    return activity_schema.ActivitySocialSummary(kudos_count=1, comment_count=2)
+
+
+def test_the_social_resolver_answers_for_the_activities_it_is_given() -> None:
+    """The registry hands the activities, the viewer and the session to the installed resolver."""
+    activity, viewer, db = MagicMock(id=uuid.uuid4()), uuid.uuid4(), MagicMock()
+    resolver = MagicMock(return_value={activity.id: _summary(activity.id)})
+
+    contributor_registry.register_social_resolver(resolver)
+
+    assert contributor_registry.resolve_social([activity], viewer, db) == {activity.id: _summary(activity.id)}
+    resolver.assert_called_once_with([activity], viewer, db)
+
+
+def test_resolving_social_without_activities_does_not_call_the_resolver() -> None:
+    """An empty page needs no summary, so the resolver is not asked."""
+    resolver = MagicMock()
+    contributor_registry.register_social_resolver(resolver)
+
+    assert contributor_registry.resolve_social([], uuid.uuid4(), MagicMock()) == {}
+    resolver.assert_not_called()
+
+
+def test_resolving_social_without_a_resolver_is_empty() -> None:
+    """A composition that installs no social subsystem leaves the summaries out."""
+    assert contributor_registry.resolve_social([MagicMock(id=uuid.uuid4())], uuid.uuid4(), MagicMock()) == {}
+
+
+def test_clear_removes_the_social_resolver() -> None:
+    """Composition reset removes the social resolver too."""
+    contributor_registry.register_social_resolver(MagicMock())
+
+    contributor_registry.clear()
+
+    assert contributor_registry.resolve_social([MagicMock(id=uuid.uuid4())], uuid.uuid4(), MagicMock()) == {}

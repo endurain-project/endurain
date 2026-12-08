@@ -427,6 +427,30 @@ def with_media(
     return activities
 
 
+def _with_social(
+    activities: list[activity_schema.ActivityRead],
+    requester_user_id: uuid.UUID,
+    db: Session,
+) -> list[activity_schema.ActivityRead]:
+    """Set the kudos and comment summary of a list response, in a constant number of queries for the page.
+
+    Resolved through the registry because the social package asks this one whether an activity is readable
+    and so may not be imported from here.
+
+    Args:
+        activities: Masked activities about to be returned to a signed-in client.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The same activities, with ``social`` set on each once a resolver is installed.
+    """
+    summaries = activities_contributor_registry.resolve_social(activities, requester_user_id, db)
+    for activity in activities:
+        activity.social = summaries.get(activity.id)
+    return activities
+
+
 def list_changed_activities(
     user_id: uuid.UUID, after: core_sync.Position | None, until: datetime, limit: int, db: Session
 ) -> list[activity_schema.ActivityRead]:
@@ -534,6 +558,7 @@ def page_user_activities(
     sort_by: str | None = None,
     sort_order: str | None = None,
     gear_id: uuid.UUID | None = None,
+    with_social: bool = False,
 ) -> activity_schema.ActivityPage:
     """Return one page of a user's activities together with the matching total.
 
@@ -550,6 +575,8 @@ def page_user_activities(
         sort_by: Optional sort field.
         sort_order: Optional sort direction.
         gear_id: Gear to filter by, or None.
+        with_social: Whether to set the kudos and comment summary on each item, as the list of a user's activities
+            does and the caller's own list does not.
 
     Returns:
         The page envelope. ``total`` carries the same filters and the same
@@ -584,8 +611,14 @@ def page_user_activities(
         user_is_owner=(user_id == requester_user_id),
         followee_ids=_followees_of(requester_user_id, db),
     )
+    activities = with_media(_with_thumbnail_urls(items), requester_user_id, db)
+    if with_social:
+        activities = _with_social(activities, requester_user_id, db)
     return activity_schema.ActivityPage.build(
-        _to_summaries(with_media(_with_thumbnail_urls(items), requester_user_id, db)), total, page_number, num_records
+        _to_summaries(activities),
+        total,
+        page_number,
+        num_records,
     )
 
 
@@ -619,7 +652,11 @@ def scroll_feed(
     has_more = len(entries) > num_records
     page_entries = entries[:num_records]
     items = _to_summaries(
-        with_media(_with_thumbnail_urls([entry.activity for entry in page_entries]), requester_user_id, db)
+        _with_social(
+            with_media(_with_thumbnail_urls([entry.activity for entry in page_entries]), requester_user_id, db),
+            requester_user_id,
+            db,
+        )
     )
     next_cursor = (
         core_pagination.encode_cursor(page_entries[-1].cursor_sort_value, page_entries[-1].cursor_id)

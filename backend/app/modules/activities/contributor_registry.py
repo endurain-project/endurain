@@ -13,6 +13,7 @@ _profile_activity: dict[str, activities_contributors.ProfileActivityContributor]
 _profile_installed = False
 _thumbnail_url_resolver: activities_contributors.ThumbnailUrlResolver | None = None
 _media_resolver: activities_contributors.ActivityMediaResolver | None = None
+_social_resolver: activities_contributors.ActivitySocialResolver | None = None
 _exercise_catalogue: activities_contributors.ExerciseCatalogue | None = None
 
 
@@ -154,6 +155,37 @@ def resolve_media(
     return _media_resolver(activity_ids, db)
 
 
+def register_social_resolver(resolver: activities_contributors.ActivitySocialResolver) -> None:
+    """Install the resolver that reads the kudos and comment summary of several activities at once.
+
+    Args:
+        resolver: Callable resolving activities and a viewer to their social summaries.
+    """
+    global _social_resolver
+    _social_resolver = resolver
+
+
+def resolve_social(
+    activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
+) -> Mapping[uuid.UUID, activity_schema.ActivitySocialSummary]:
+    """Return the social summary of several activities in one batch.
+
+    The seam that keeps the root ``activity`` package from importing ``activity_social``, which itself asks the
+    root whether an activity is readable.
+
+    Args:
+        activities: The activities the requester may read.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The summary keyed by activity ID, empty when there are no activities or no installed social subsystem.
+    """
+    if _social_resolver is None or not activities:
+        return {}
+    return _social_resolver(activities, requester_user_id, db)
+
+
 def register_exercise_catalogue(catalogue: activities_contributors.ExerciseCatalogue) -> None:
     """Install the catalogue that names the exercise codes of workout steps and sets.
 
@@ -198,10 +230,11 @@ def resolve_exercise_key(category: int | None, exercise: int | None) -> str | No
 
 def clear() -> None:
     """Remove every installed contributor."""
-    global _profile_installed, _thumbnail_url_resolver, _media_resolver, _exercise_catalogue
+    global _profile_installed, _thumbnail_url_resolver, _media_resolver, _social_resolver, _exercise_catalogue
     _profile_installed = False
     _activity_ingestion.clear()
     _profile_activity.clear()
     _thumbnail_url_resolver = None
     _media_resolver = None
+    _social_resolver = None
     _exercise_catalogue = None

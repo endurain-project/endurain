@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_social.crud as activity_social_crud
 import modules.gears.gear.models as gear_models
 import modules.gears.gear_components.models as gear_component_models
 import modules.health.health_weight.models as weight_models
@@ -80,17 +81,42 @@ def make_followee(db: Session, follower: users_schema.UserRead) -> users_schema.
     return followee
 
 
-def arrange_followed_feed(db: Session, user: users_schema.UserRead, followees: int, per_followee: int) -> None:
-    """Give a user ``followees`` accepted followees with ``per_followee`` follower-visible activities each."""
+def arrange_followed_feed(
+    db: Session, user: users_schema.UserRead, followees: int, per_followee: int
+) -> dict[uuid.UUID, uuid.UUID]:
+    """Give a user ``followees`` accepted followees with ``per_followee`` follower-visible activities each.
+
+    Returns:
+        The owner of each activity, keyed by activity ID.
+    """
+    owners: dict[uuid.UUID, uuid.UUID] = {}
     for _ in range(followees):
         followee = make_followee(db, user)
         for index in range(per_followee):
-            activity_factories.make_activity_at(
+            activity = activity_factories.make_activity_at(
                 db,
                 followee.id,
                 activity_factories.DEFAULT_START + timedelta(hours=3 * index),
                 visibility=activity_constants.ActivityVisibility.FOLLOWERS,
             )
+            owners[activity.id] = followee.id
+    return owners
+
+
+def arrange_reactions(db: Session, owners: dict[uuid.UUID, uuid.UUID], viewer_id: uuid.UUID) -> None:
+    """Give each activity a viewer comment, a kudos from someone else and, unless the viewer owns it, their own kudos.
+
+    Args:
+        db: Database session.
+        owners: The owner of each activity, keyed by activity ID.
+        viewer_id: The user who reads the activities.
+    """
+    other = user_factories.make_user(db)
+    for activity_id, owner_id in owners.items():
+        if owner_id != viewer_id:
+            activity_social_crud.create_kudos(activity_id, owner_id, viewer_id, db)
+        activity_social_crud.create_kudos(activity_id, owner_id, other.id, db)
+        activity_social_crud.create_comment(activity_id, owner_id, viewer_id, "Nice run", db)
 
 
 def arrange_activities(
