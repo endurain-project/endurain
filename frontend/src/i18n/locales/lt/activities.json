@@ -249,6 +249,44 @@
     "lightbox": "Nuotraukų peržiūra",
     "close": "Uždaryti nuotraukų peržiūrą"
   },
+  "social": {
+    "giveKudos": "Skirti kudos",
+    "takeBackKudos": "Atšaukti kudos",
+    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "commentCount": "{count} komentaras | {count} komentarai | {count} komentarų",
+    "kudosError": "Nepavyko atnaujinti kudos",
+    "unknownUser": "Nežinomas naudotojas",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Žmonės, kurie skyrė kudos šiai veiklai.",
+      "loadError": "Nepavyko įkelti kudos",
+      "empty": "Kudos dar nėra",
+      "loadMore": "Įkelti daugiau",
+      "close": "Uždaryti"
+    },
+    "comments": {
+      "title": "Komentarai",
+      "loadError": "Nepavyko įkelti komentarų",
+      "empty": "Komentarų dar nėra. Pradėkite pokalbį.",
+      "showOlder": "Rodyti senesnius komentarus",
+      "label": "Pridėti komentarą",
+      "placeholder": "Parašykite komentarą…",
+      "charactersLeft": "liko {count} simbolis | liko {count} simboliai | liko {count} simbolių",
+      "post": "Paskelbti komentarą",
+      "posting": "Skelbiama…",
+      "posted": "Komentaras paskelbtas",
+      "postError": "Nepavyko paskelbti komentaro",
+      "limitReached": "Pasiekėte šios veiklos komentarų limitą",
+      "delete": "Ištrinti komentarą",
+      "deleteTitle": "Ištrinti komentarą",
+      "deleteBody": "Ištrinti šį komentarą? Šio veiksmo atšaukti negalima.",
+      "deleteConfirm": "Ištrinti",
+      "cancel": "Atšaukti",
+      "close": "Uždaryti",
+      "deleted": "Komentaras ištrintas",
+      "deleteError": "Nepavyko ištrinti komentaro"
+    }
+  },
   "edit": {
     "title": "Redaguoti veiklą",
     "loading": "Įkeliama veikla",

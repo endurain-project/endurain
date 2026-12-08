@@ -249,6 +249,44 @@
     "lightbox": "Fényképnézegető",
     "close": "Fényképnézegető bezárása"
   },
+  "social": {
+    "giveKudos": "Kudos adása",
+    "takeBackKudos": "Kudos visszavonása",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} hozzászólás | {count} hozzászólás",
+    "kudosError": "A kudos frissítése nem sikerült",
+    "unknownUser": "Ismeretlen felhasználó",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Akik kudost adtak erre a tevékenységre.",
+      "loadError": "A kudosok betöltése nem sikerült",
+      "empty": "Még nincs kudos",
+      "loadMore": "Továbbiak betöltése",
+      "close": "Bezárás"
+    },
+    "comments": {
+      "title": "Hozzászólások",
+      "loadError": "A hozzászólások betöltése nem sikerült",
+      "empty": "Még nincs hozzászólás. Kezdd el a beszélgetést.",
+      "showOlder": "Régebbi hozzászólások megjelenítése",
+      "label": "Hozzászólás hozzáadása",
+      "placeholder": "Írj egy hozzászólást…",
+      "charactersLeft": "{count} karakter maradt | {count} karakter maradt",
+      "post": "Hozzászólás közzététele",
+      "posting": "Közzététel…",
+      "posted": "Hozzászólás közzétéve",
+      "postError": "A hozzászólás közzététele nem sikerült",
+      "limitReached": "Elérted a hozzászólások korlátját ennél a tevékenységnél",
+      "delete": "Hozzászólás törlése",
+      "deleteTitle": "Hozzászólás törlése",
+      "deleteBody": "Törlöd ezt a hozzászólást? Ez a művelet nem vonható vissza.",
+      "deleteConfirm": "Törlés",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "deleted": "Hozzászólás törölve",
+      "deleteError": "A hozzászólás törlése nem sikerült"
+    }
+  },
   "edit": {
     "title": "Tevékenység szerkesztése",
     "loading": "Tevékenység betöltése",

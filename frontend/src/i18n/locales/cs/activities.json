@@ -249,6 +249,44 @@
     "lightbox": "Prohlížeč fotografií",
     "close": "Zavřít prohlížeč fotografií"
   },
+  "social": {
+    "giveKudos": "Dát kudos",
+    "takeBackKudos": "Vzít kudos zpět",
+    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "commentCount": "{count} komentář | {count} komentáře | {count} komentářů",
+    "kudosError": "Kudos se nepodařilo aktualizovat",
+    "unknownUser": "Neznámý uživatel",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Lidé, kteří dali této aktivitě kudos.",
+      "loadError": "Kudos se nepodařilo načíst",
+      "empty": "Zatím žádné kudos",
+      "loadMore": "Načíst další",
+      "close": "Zavřít"
+    },
+    "comments": {
+      "title": "Komentáře",
+      "loadError": "Komentáře se nepodařilo načíst",
+      "empty": "Zatím žádné komentáře. Začněte konverzaci.",
+      "showOlder": "Zobrazit starší komentáře",
+      "label": "Přidat komentář",
+      "placeholder": "Napište komentář…",
+      "charactersLeft": "zbývá {count} znak | zbývají {count} znaky | zbývá {count} znaků",
+      "post": "Odeslat komentář",
+      "posting": "Odesílání…",
+      "posted": "Komentář byl odeslán",
+      "postError": "Komentář se nepodařilo odeslat",
+      "limitReached": "Dosáhli jste limitu komentářů u této aktivity",
+      "delete": "Smazat komentář",
+      "deleteTitle": "Smazat komentář",
+      "deleteBody": "Smazat tento komentář? Tuto akci nelze vrátit zpět.",
+      "deleteConfirm": "Smazat",
+      "cancel": "Zrušit",
+      "close": "Zavřít",
+      "deleted": "Komentář byl smazán",
+      "deleteError": "Komentář se nepodařilo smazat"
+    }
+  },
   "edit": {
     "title": "Upravit aktivitu",
     "loading": "Načítání aktivity",

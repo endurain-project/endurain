@@ -249,6 +249,44 @@
     "lightbox": "Pregledovalnik fotografij",
     "close": "Zapri pregledovalnik fotografij"
   },
+  "social": {
+    "giveKudos": "Daj kudos",
+    "takeBackKudos": "Umakni kudos",
+    "kudosCount": "{count} kudos | {count} kudos | {count} kudos | {count} kudos",
+    "commentCount": "{count} komentar | {count} komentarja | {count} komentarji | {count} komentarjev",
+    "kudosError": "Kudos ni bilo mogoče posodobiti",
+    "unknownUser": "Neznan uporabnik",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Ljudje, ki so dali kudos tej aktivnosti.",
+      "loadError": "Kudos ni bilo mogoče naložiti",
+      "empty": "Še ni kudos",
+      "loadMore": "Naloži več",
+      "close": "Zapri"
+    },
+    "comments": {
+      "title": "Komentarji",
+      "loadError": "Komentarjev ni bilo mogoče naložiti",
+      "empty": "Še ni komentarjev. Začnite pogovor.",
+      "showOlder": "Prikaži starejše komentarje",
+      "label": "Dodaj komentar",
+      "placeholder": "Napišite komentar…",
+      "charactersLeft": "ostaja {count} znak | ostajata {count} znaka | ostajajo {count} znaki | ostaja {count} znakov",
+      "post": "Objavi komentar",
+      "posting": "Objavljanje…",
+      "posted": "Komentar je objavljen",
+      "postError": "Komentarja ni bilo mogoče objaviti",
+      "limitReached": "Dosegli ste omejitev komentarjev za to aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Brisanje komentarja",
+      "deleteBody": "Želite izbrisati ta komentar? Tega dejanja ni mogoče razveljaviti.",
+      "deleteConfirm": "Izbriši",
+      "cancel": "Prekliči",
+      "close": "Zapri",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentarja ni bilo mogoče izbrisati"
+    }
+  },
   "edit": {
     "title": "Uredi aktivnost",
     "loading": "Nalaganje aktivnosti",

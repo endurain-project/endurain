@@ -249,6 +249,44 @@
     "lightbox": "Fotoattēlu skatītājs",
     "close": "Aizvērt fotoattēlu skatītāju"
   },
+  "social": {
+    "giveKudos": "Piešķirt kudos",
+    "takeBackKudos": "Atsaukt kudos",
+    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "commentCount": "{count} komentāru | {count} komentārs | {count} komentāri",
+    "kudosError": "Neizdevās atjaunināt kudos",
+    "unknownUser": "Nezināms lietotājs",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Cilvēki, kuri piešķīra kudos šai aktivitātei.",
+      "loadError": "Neizdevās ielādēt kudos",
+      "empty": "Vēl nav kudos",
+      "loadMore": "Ielādēt vairāk",
+      "close": "Aizvērt"
+    },
+    "comments": {
+      "title": "Komentāri",
+      "loadError": "Neizdevās ielādēt komentārus",
+      "empty": "Vēl nav komentāru. Sāciet sarunu.",
+      "showOlder": "Rādīt vecākus komentārus",
+      "label": "Pievienot komentāru",
+      "placeholder": "Uzrakstiet komentāru…",
+      "charactersLeft": "atlikušas {count} rakstzīmes | atlikusi {count} rakstzīme | atlikušas {count} rakstzīmes",
+      "post": "Publicēt komentāru",
+      "posting": "Publicē…",
+      "posted": "Komentārs publicēts",
+      "postError": "Neizdevās publicēt komentāru",
+      "limitReached": "Esat sasniedzis komentāru ierobežojumu šai aktivitātei",
+      "delete": "Dzēst komentāru",
+      "deleteTitle": "Dzēst komentāru",
+      "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
+      "deleteConfirm": "Dzēst",
+      "cancel": "Atcelt",
+      "close": "Aizvērt",
+      "deleted": "Komentārs izdzēsts",
+      "deleteError": "Neizdevās izdzēst komentāru"
+    }
+  },
   "edit": {
     "title": "Rediģēt aktivitāti",
     "loading": "Notiek aktivitātes ielāde",

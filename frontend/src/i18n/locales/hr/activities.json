@@ -249,6 +249,44 @@
     "lightbox": "Preglednik fotografija",
     "close": "Zatvori preglednik fotografija"
   },
+  "social": {
+    "giveKudos": "Daj kudos",
+    "takeBackKudos": "Povuci kudos",
+    "kudosCount": "{count} kudos | {count} kudosa | {count} kudosa",
+    "commentCount": "{count} komentar | {count} komentara | {count} komentara",
+    "kudosError": "Kudos nije moguće ažurirati",
+    "unknownUser": "Nepoznati korisnik",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Osobe koje su dale kudos ovoj aktivnosti.",
+      "loadError": "Kudos nije moguće učitati",
+      "empty": "Još nema kudosa",
+      "loadMore": "Učitaj više",
+      "close": "Zatvori"
+    },
+    "comments": {
+      "title": "Komentari",
+      "loadError": "Komentare nije moguće učitati",
+      "empty": "Još nema komentara. Započnite razgovor.",
+      "showOlder": "Prikaži starije komentare",
+      "label": "Dodaj komentar",
+      "placeholder": "Napišite komentar…",
+      "charactersLeft": "preostaje {count} znak | preostaju {count} znaka | preostaje {count} znakova",
+      "post": "Objavi komentar",
+      "posting": "Objavljivanje…",
+      "posted": "Komentar je objavljen",
+      "postError": "Komentar nije moguće objaviti",
+      "limitReached": "Dosegnuli ste ograničenje komentara za ovu aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Brisanje komentara",
+      "deleteBody": "Izbrisati ovaj komentar? Ova se radnja ne može poništiti.",
+      "deleteConfirm": "Izbriši",
+      "cancel": "Odustani",
+      "close": "Zatvori",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentar nije moguće izbrisati"
+    }
+  },
   "edit": {
     "title": "Uredi aktivnost",
     "loading": "Učitavanje aktivnosti",

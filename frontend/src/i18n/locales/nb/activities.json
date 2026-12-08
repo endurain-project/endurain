@@ -249,6 +249,44 @@
     "lightbox": "Bildeviser",
     "close": "Lukk bildeviser"
   },
+  "social": {
+    "giveKudos": "Gi kudos",
+    "takeBackKudos": "Trekk tilbake kudos",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} kommentar | {count} kommentarer",
+    "kudosError": "Kunne ikke oppdatere kudos",
+    "unknownUser": "Ukjent bruker",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Personer som har gitt kudos til denne aktiviteten.",
+      "loadError": "Kunne ikke laste kudos",
+      "empty": "Ingen kudos ennå",
+      "loadMore": "Last inn flere",
+      "close": "Lukk"
+    },
+    "comments": {
+      "title": "Kommentarer",
+      "loadError": "Kunne ikke laste kommentarene",
+      "empty": "Ingen kommentarer ennå. Start samtalen.",
+      "showOlder": "Vis eldre kommentarer",
+      "label": "Legg til en kommentar",
+      "placeholder": "Skriv en kommentar…",
+      "charactersLeft": "{count} tegn igjen | {count} tegn igjen",
+      "post": "Publiser kommentar",
+      "posting": "Publiserer…",
+      "posted": "Kommentar publisert",
+      "postError": "Kunne ikke publisere kommentaren",
+      "limitReached": "Du har nådd kommentargrensen for denne aktiviteten",
+      "delete": "Slett kommentar",
+      "deleteTitle": "Slett kommentar",
+      "deleteBody": "Vil du slette denne kommentaren? Dette kan ikke angres.",
+      "deleteConfirm": "Slett",
+      "cancel": "Avbryt",
+      "close": "Lukk",
+      "deleted": "Kommentar slettet",
+      "deleteError": "Kunne ikke slette kommentaren"
+    }
+  },
   "edit": {
     "title": "Rediger aktivitet",
     "loading": "Laster aktiviteten",

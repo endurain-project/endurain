@@ -249,6 +249,44 @@
     "lightbox": "Visualitzador de fotos",
     "close": "Tanca el visualitzador de fotos"
   },
+  "social": {
+    "giveKudos": "Dona kudos",
+    "takeBackKudos": "Retira el kudos",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} comentari | {count} comentaris",
+    "kudosError": "No s'han pogut actualitzar els teus kudos",
+    "unknownUser": "Usuari desconegut",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Persones que han donat kudos a aquesta activitat.",
+      "loadError": "No s'han pogut carregar els kudos",
+      "empty": "Encara no hi ha kudos",
+      "loadMore": "Carrega'n més",
+      "close": "Tanca"
+    },
+    "comments": {
+      "title": "Comentaris",
+      "loadError": "No s'han pogut carregar els comentaris",
+      "empty": "Encara no hi ha comentaris. Comença la conversa.",
+      "showOlder": "Mostra els comentaris més antics",
+      "label": "Afegeix un comentari",
+      "placeholder": "Escriu un comentari…",
+      "charactersLeft": "{count} caràcter restant | {count} caràcters restants",
+      "post": "Publica el comentari",
+      "posting": "Publicant…",
+      "posted": "Comentari publicat",
+      "postError": "No s'ha pogut publicar el comentari",
+      "limitReached": "Has arribat al límit de comentaris d'aquesta activitat",
+      "delete": "Suprimeix el comentari",
+      "deleteTitle": "Suprimeix el comentari",
+      "deleteBody": "Vols suprimir aquest comentari? Aquesta acció no es pot desfer.",
+      "deleteConfirm": "Elimina",
+      "cancel": "Cancel·la",
+      "close": "Tanca",
+      "deleted": "Comentari suprimit",
+      "deleteError": "No s'ha pogut suprimir el comentari"
+    }
+  },
   "edit": {
     "title": "Edita l'activitat",
     "loading": "Carregant l'activitat",

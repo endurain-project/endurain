@@ -29,10 +29,15 @@ declare module 'vue-router' {
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  // Restore the saved position on back/forward, otherwise scroll to top so a
-  // new view never opens halfway down the page.
-  scrollBehavior(_to, _from, savedPosition) {
-    return savedPosition ?? { top: 0 }
+  // Restore the saved position on back/forward, then scroll to a hash target already on the page,
+  // otherwise scroll to top so a new view never opens halfway down the page. A hash target that
+  // renders later (the activity's comments) is scrolled to by its own view.
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    }
+    const target = to.hash ? document.getElementById(to.hash.slice(1)) : null
+    return target ? { el: target, behavior: 'smooth' } : { top: 0 }
   },
   routes: [
     {

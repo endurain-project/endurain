@@ -249,6 +249,44 @@
     "lightbox": "Visualizzatore foto",
     "close": "Chiudi visualizzatore foto"
   },
+  "social": {
+    "giveKudos": "Dai un kudos",
+    "takeBackKudos": "Ritira il kudos",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} commento | {count} commenti",
+    "kudosError": "Impossibile aggiornare i tuoi kudos",
+    "unknownUser": "Utente sconosciuto",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Persone che hanno dato un kudos a questa attività.",
+      "loadError": "Impossibile caricare i kudos",
+      "empty": "Ancora nessun kudos",
+      "loadMore": "Carica altro",
+      "close": "Chiudi"
+    },
+    "comments": {
+      "title": "Commenti",
+      "loadError": "Impossibile caricare i commenti",
+      "empty": "Ancora nessun commento. Inizia la conversazione.",
+      "showOlder": "Mostra commenti meno recenti",
+      "label": "Aggiungi un commento",
+      "placeholder": "Scrivi un commento…",
+      "charactersLeft": "{count} carattere rimasto | {count} caratteri rimasti",
+      "post": "Pubblica commento",
+      "posting": "Pubblicazione…",
+      "posted": "Commento pubblicato",
+      "postError": "Impossibile pubblicare il commento",
+      "limitReached": "Hai raggiunto il limite di commenti per questa attività",
+      "delete": "Elimina commento",
+      "deleteTitle": "Elimina commento",
+      "deleteBody": "Eliminare questo commento? L'azione non può essere annullata.",
+      "deleteConfirm": "Elimina",
+      "cancel": "Annulla",
+      "close": "Chiudi",
+      "deleted": "Commento eliminato",
+      "deleteError": "Impossibile eliminare il commento"
+    }
+  },
   "edit": {
     "title": "Modifica attività",
     "loading": "Caricamento dell'attività",

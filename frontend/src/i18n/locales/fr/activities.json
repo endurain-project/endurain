@@ -249,6 +249,44 @@
     "lightbox": "Visionneuse de photos",
     "close": "Fermer la visionneuse"
   },
+  "social": {
+    "giveKudos": "Donner un kudos",
+    "takeBackKudos": "Retirer le kudos",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} commentaire | {count} commentaires",
+    "kudosError": "Impossible de mettre à jour vos kudos",
+    "unknownUser": "Utilisateur inconnu",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Personnes qui ont donné un kudos à cette activité.",
+      "loadError": "Impossible de charger les kudos",
+      "empty": "Aucun kudos pour le moment",
+      "loadMore": "Charger plus",
+      "close": "Fermer"
+    },
+    "comments": {
+      "title": "Commentaires",
+      "loadError": "Impossible de charger les commentaires",
+      "empty": "Aucun commentaire pour le moment. Lancez la conversation.",
+      "showOlder": "Afficher les commentaires plus anciens",
+      "label": "Ajouter un commentaire",
+      "placeholder": "Écrivez un commentaire…",
+      "charactersLeft": "{count} caractère restant | {count} caractères restants",
+      "post": "Publier le commentaire",
+      "posting": "Publication…",
+      "posted": "Commentaire publié",
+      "postError": "Impossible de publier le commentaire",
+      "limitReached": "Vous avez atteint la limite de commentaires pour cette activité",
+      "delete": "Supprimer le commentaire",
+      "deleteTitle": "Supprimer le commentaire",
+      "deleteBody": "Supprimer ce commentaire ? Cette action est irréversible.",
+      "deleteConfirm": "Supprimer",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "deleted": "Commentaire supprimé",
+      "deleteError": "Impossible de supprimer le commentaire"
+    }
+  },
   "edit": {
     "title": "Modifier l'activité",
     "loading": "Chargement de l'activité",

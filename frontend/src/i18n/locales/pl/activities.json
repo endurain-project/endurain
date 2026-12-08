@@ -249,6 +249,44 @@
     "lightbox": "Przeglądarka zdjęć",
     "close": "Zamknij przeglądarkę zdjęć"
   },
+  "social": {
+    "giveKudos": "Daj kudos",
+    "takeBackKudos": "Cofnij kudos",
+    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "commentCount": "{count} komentarz | {count} komentarze | {count} komentarzy",
+    "kudosError": "Nie udało się zaktualizować kudos",
+    "unknownUser": "Nieznany użytkownik",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Osoby, które dały kudos tej aktywności.",
+      "loadError": "Nie udało się wczytać kudos",
+      "empty": "Brak kudos",
+      "loadMore": "Wczytaj więcej",
+      "close": "Zamknij"
+    },
+    "comments": {
+      "title": "Komentarze",
+      "loadError": "Nie udało się wczytać komentarzy",
+      "empty": "Brak komentarzy. Rozpocznij rozmowę.",
+      "showOlder": "Pokaż starsze komentarze",
+      "label": "Dodaj komentarz",
+      "placeholder": "Napisz komentarz…",
+      "charactersLeft": "pozostał {count} znak | pozostały {count} znaki | pozostało {count} znaków",
+      "post": "Opublikuj komentarz",
+      "posting": "Publikowanie…",
+      "posted": "Komentarz opublikowany",
+      "postError": "Nie udało się opublikować komentarza",
+      "limitReached": "Osiągnięto limit komentarzy dla tej aktywności",
+      "delete": "Usuń komentarz",
+      "deleteTitle": "Usuń komentarz",
+      "deleteBody": "Usunąć ten komentarz? Tej czynności nie można cofnąć.",
+      "deleteConfirm": "Usuń",
+      "cancel": "Anuluj",
+      "close": "Zamknij",
+      "deleted": "Komentarz usunięty",
+      "deleteError": "Nie udało się usunąć komentarza"
+    }
+  },
   "edit": {
     "title": "Edytuj aktywność",
     "loading": "Wczytywanie aktywności",

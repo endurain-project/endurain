@@ -249,6 +249,44 @@
     "lightbox": "Fotoanzeige",
     "close": "Fotoanzeige schließen"
   },
+  "social": {
+    "giveKudos": "Kudos geben",
+    "takeBackKudos": "Kudos zurücknehmen",
+    "kudosCount": "{count} Kudos | {count} Kudos",
+    "commentCount": "{count} Kommentar | {count} Kommentare",
+    "kudosError": "Deine Kudos konnten nicht aktualisiert werden",
+    "unknownUser": "Unbekannter Benutzer",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Personen, die dieser Aktivität Kudos gegeben haben.",
+      "loadError": "Kudos konnten nicht geladen werden",
+      "empty": "Noch keine Kudos",
+      "loadMore": "Mehr laden",
+      "close": "Schließen"
+    },
+    "comments": {
+      "title": "Kommentare",
+      "loadError": "Kommentare konnten nicht geladen werden",
+      "empty": "Noch keine Kommentare. Starte die Unterhaltung.",
+      "showOlder": "Ältere Kommentare anzeigen",
+      "label": "Kommentar hinzufügen",
+      "placeholder": "Kommentar schreiben…",
+      "charactersLeft": "{count} Zeichen übrig | {count} Zeichen übrig",
+      "post": "Kommentar senden",
+      "posting": "Wird gesendet…",
+      "posted": "Kommentar gesendet",
+      "postError": "Kommentar konnte nicht gesendet werden",
+      "limitReached": "Du hast das Kommentarlimit für diese Aktivität erreicht",
+      "delete": "Kommentar löschen",
+      "deleteTitle": "Kommentar löschen",
+      "deleteBody": "Diesen Kommentar löschen? Dies kann nicht rückgängig gemacht werden.",
+      "deleteConfirm": "Löschen",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "deleted": "Kommentar gelöscht",
+      "deleteError": "Kommentar konnte nicht gelöscht werden"
+    }
+  },
   "edit": {
     "title": "Aktivität bearbeiten",
     "loading": "Aktivität wird geladen",

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
@@ -25,6 +25,8 @@ import ActivityMetricsGrid from '@/features/activities/components/ActivityMetric
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import ActivityCommentsCard from '@/features/activitySocial/components/ActivityCommentsCard.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
   useActivityLapsQuery,
   useActivityLegsQuery,
@@ -215,6 +217,22 @@ const chartPanels = computed<ChartGridPanel[]>(() => {
 // `data` is `null` (not `undefined`) once a fetch resolves to a missing or
 // non-shareable activity; distinguish that from the still-loading state.
 const notFound = computed(() => !isLoading.value && !isError.value && !activity.value)
+
+// The comments card only exists for a viewer who gets social data (never for anonymous viewers).
+const showComments = computed(() => !!activity.value?.social)
+
+// A `#comments` link (the social bar, a notification) opening this page lands before the card has
+// rendered, so the router cannot scroll to it; scroll once the card is there.
+watch(
+  showComments,
+  async (visible) => {
+    if (visible && route.hash === '#comments') {
+      await nextTick()
+      document.getElementById('comments')?.scrollIntoView()
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -245,6 +263,11 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Skeleton v-for="n in 6" :key="n" class="h-16 rounded-input" />
           </div>
+        </div>
+        <div class="flex items-center gap-4 border-t border-border pt-2">
+          <Skeleton class="size-8 rounded-input" />
+          <Skeleton class="h-4 w-20" />
+          <Skeleton class="h-4 w-24" />
         </div>
       </Card>
 
@@ -278,6 +301,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         <div class="space-y-2">
           <Skeleton v-for="n in 4" :key="n" class="h-8 w-full" />
         </div>
+      </Card>
+
+      <!-- Comments. -->
+      <Card class="flex flex-col gap-3" aria-busy="true">
+        <Skeleton class="h-5 w-28" />
+        <Skeleton v-for="n in 2" :key="n" class="h-12 w-full rounded-input" />
       </Card>
     </template>
 
@@ -338,6 +367,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         <div class="border-t border-border pt-4">
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
         </div>
+        <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" />
       </Card>
 
       <!-- Leg switcher: Overview plus one tab per leg. -->
@@ -428,6 +458,12 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           />
         </template>
       </Card>
+
+      <ActivityCommentsCard
+        v-if="activity.social"
+        :activity-id="activity.id"
+        :comment-count="activity.social.commentCount"
+      />
     </template>
   </div>
 </template>

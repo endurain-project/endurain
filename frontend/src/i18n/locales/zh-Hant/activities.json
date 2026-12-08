@@ -249,6 +249,44 @@
     "lightbox": "照片檢視器",
     "close": "關閉照片檢視器"
   },
+  "social": {
+    "giveKudos": "按讚",
+    "takeBackKudos": "收回讚",
+    "kudosCount": "{count} 個讚",
+    "commentCount": "{count} 則留言",
+    "kudosError": "無法更新您的讚",
+    "unknownUser": "未知使用者",
+    "kudosDialog": {
+      "title": "讚",
+      "description": "為此活動按讚的使用者。",
+      "loadError": "無法載入讚",
+      "empty": "尚無讚",
+      "loadMore": "載入更多",
+      "close": "關閉"
+    },
+    "comments": {
+      "title": "留言",
+      "loadError": "無法載入留言",
+      "empty": "尚無留言。開始交流吧。",
+      "showOlder": "顯示較早的留言",
+      "label": "新增留言",
+      "placeholder": "寫下您的留言…",
+      "charactersLeft": "還可輸入 {count} 個字元",
+      "post": "發佈留言",
+      "posting": "發佈中…",
+      "posted": "留言已發佈",
+      "postError": "無法發佈您的留言",
+      "limitReached": "您在此活動的留言數量已達上限",
+      "delete": "刪除留言",
+      "deleteTitle": "刪除留言",
+      "deleteBody": "要刪除此留言嗎？此操作無法復原。",
+      "deleteConfirm": "刪除",
+      "cancel": "取消",
+      "close": "關閉",
+      "deleted": "留言已刪除",
+      "deleteError": "無法刪除留言"
+    }
+  },
   "edit": {
     "title": "編輯活動",
     "loading": "正在載入活動",

@@ -249,6 +249,44 @@
     "lightbox": "Fotovaatur",
     "close": "Sulge fotovaatur"
   },
+  "social": {
+    "giveKudos": "Anna kudos",
+    "takeBackKudos": "Võta kudos tagasi",
+    "kudosCount": "{count} kudos | {count} kudost",
+    "commentCount": "{count} kommentaar | {count} kommentaari",
+    "kudosError": "Sinu kudosi ei õnnestunud uuendada",
+    "unknownUser": "Tundmatu kasutaja",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Inimesed, kes andsid sellele tegevusele kudose.",
+      "loadError": "Kudosi ei õnnestunud laadida",
+      "empty": "Kudosi veel pole",
+      "loadMore": "Laadi rohkem",
+      "close": "Sulge"
+    },
+    "comments": {
+      "title": "Kommentaarid",
+      "loadError": "Kommentaare ei õnnestunud laadida",
+      "empty": "Kommentaare veel pole. Alusta vestlust.",
+      "showOlder": "Näita vanemaid kommentaare",
+      "label": "Lisa kommentaar",
+      "placeholder": "Kirjuta kommentaar…",
+      "charactersLeft": "{count} märk jäänud | {count} märki jäänud",
+      "post": "Postita kommentaar",
+      "posting": "Postitamine…",
+      "posted": "Kommentaar postitatud",
+      "postError": "Kommentaari postitamine ebaõnnestus",
+      "limitReached": "Oled jõudnud selle tegevuse kommentaaride piirini",
+      "delete": "Kustuta kommentaar",
+      "deleteTitle": "Kustuta kommentaar",
+      "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta",
+      "cancel": "Tühista",
+      "close": "Sulge",
+      "deleted": "Kommentaar kustutatud",
+      "deleteError": "Kommentaari kustutamine ebaõnnestus"
+    }
+  },
   "edit": {
     "title": "Muuda tegevust",
     "loading": "Tegevuse laadimine",

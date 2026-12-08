@@ -19,6 +19,7 @@ import UserAvatar from '@/components/UserAvatar.vue'
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { useActivityOwnerQuery } from '@/features/activities/composables/useActivityDetail'
@@ -243,5 +244,7 @@ const ownerRoute = computed(() =>
       :is-owner="isOwner"
       height-class="h-65"
     />
+
+    <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" />
   </Card>
 </template>

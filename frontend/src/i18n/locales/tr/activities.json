@@ -249,6 +249,44 @@
     "lightbox": "Fotoğraf görüntüleyici",
     "close": "Fotoğraf görüntüleyiciyi kapat"
   },
+  "social": {
+    "giveKudos": "Kudos ver",
+    "takeBackKudos": "Kudos'u geri al",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} yorum | {count} yorum",
+    "kudosError": "Kudos güncellenemedi",
+    "unknownUser": "Bilinmeyen kullanıcı",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Bu etkinliğe kudos veren kişiler.",
+      "loadError": "Kudos yüklenemedi",
+      "empty": "Henüz kudos yok",
+      "loadMore": "Daha fazla yükle",
+      "close": "Kapat"
+    },
+    "comments": {
+      "title": "Yorumlar",
+      "loadError": "Yorumlar yüklenemedi",
+      "empty": "Henüz yorum yok. Sohbeti başlatın.",
+      "showOlder": "Daha eski yorumları göster",
+      "label": "Yorum ekle",
+      "placeholder": "Bir yorum yazın…",
+      "charactersLeft": "{count} karakter kaldı | {count} karakter kaldı",
+      "post": "Yorumu gönder",
+      "posting": "Gönderiliyor…",
+      "posted": "Yorum gönderildi",
+      "postError": "Yorum gönderilemedi",
+      "limitReached": "Bu etkinlik için yorum sınırına ulaştınız",
+      "delete": "Yorumu sil",
+      "deleteTitle": "Yorumu sil",
+      "deleteBody": "Bu yorum silinsin mi? Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "cancel": "İptal",
+      "close": "Kapat",
+      "deleted": "Yorum silindi",
+      "deleteError": "Yorum silinemedi"
+    }
+  },
   "edit": {
     "title": "Etkinliği düzenle",
     "loading": "Etkinlik yükleniyor",

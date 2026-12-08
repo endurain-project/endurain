@@ -249,6 +249,44 @@
     "lightbox": "Prehliadač fotiek",
     "close": "Zavrieť prehliadač fotiek"
   },
+  "social": {
+    "giveKudos": "Dať kudos",
+    "takeBackKudos": "Vziať kudos späť",
+    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "commentCount": "{count} komentár | {count} komentáre | {count} komentárov",
+    "kudosError": "Kudos sa nepodarilo aktualizovať",
+    "unknownUser": "Neznámy používateľ",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Ľudia, ktorí dali tejto aktivite kudos.",
+      "loadError": "Kudos sa nepodarilo načítať",
+      "empty": "Zatiaľ žiadne kudos",
+      "loadMore": "Načítať ďalšie",
+      "close": "Zavrieť"
+    },
+    "comments": {
+      "title": "Komentáre",
+      "loadError": "Komentáre sa nepodarilo načítať",
+      "empty": "Zatiaľ žiadne komentáre. Začnite konverzáciu.",
+      "showOlder": "Zobraziť staršie komentáre",
+      "label": "Pridať komentár",
+      "placeholder": "Napíšte komentár…",
+      "charactersLeft": "zostáva {count} znak | zostávajú {count} znaky | zostáva {count} znakov",
+      "post": "Odoslať komentár",
+      "posting": "Odosielanie…",
+      "posted": "Komentár bol odoslaný",
+      "postError": "Komentár sa nepodarilo odoslať",
+      "limitReached": "Dosiahli ste limit komentárov pri tejto aktivite",
+      "delete": "Odstrániť komentár",
+      "deleteTitle": "Odstrániť komentár",
+      "deleteBody": "Odstrániť tento komentár? Túto akciu nie je možné vrátiť späť.",
+      "deleteConfirm": "Odstrániť",
+      "cancel": "Zrušiť",
+      "close": "Zavrieť",
+      "deleted": "Komentár bol odstránený",
+      "deleteError": "Komentár sa nepodarilo odstrániť"
+    }
+  },
   "edit": {
     "title": "Upraviť aktivitu",
     "loading": "Načítavanie aktivity",

@@ -249,6 +249,44 @@
     "lightbox": "Visor de fotos",
     "close": "Cerrar visor de fotos"
   },
+  "social": {
+    "giveKudos": "Dar kudos",
+    "takeBackKudos": "Retirar el kudos",
+    "kudosCount": "{count} kudos | {count} kudos",
+    "commentCount": "{count} comentario | {count} comentarios",
+    "kudosError": "No se pudieron actualizar tus kudos",
+    "unknownUser": "Usuario desconocido",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Personas que han dado kudos a esta actividad.",
+      "loadError": "No se pudieron cargar los kudos",
+      "empty": "Aún no hay kudos",
+      "loadMore": "Cargar más",
+      "close": "Cerrar"
+    },
+    "comments": {
+      "title": "Comentarios",
+      "loadError": "No se pudieron cargar los comentarios",
+      "empty": "Aún no hay comentarios. Empieza la conversación.",
+      "showOlder": "Mostrar comentarios anteriores",
+      "label": "Añadir un comentario",
+      "placeholder": "Escribe un comentario…",
+      "charactersLeft": "{count} carácter restante | {count} caracteres restantes",
+      "post": "Publicar comentario",
+      "posting": "Publicando…",
+      "posted": "Comentario publicado",
+      "postError": "No se pudo publicar el comentario",
+      "limitReached": "Has alcanzado el límite de comentarios de esta actividad",
+      "delete": "Eliminar comentario",
+      "deleteTitle": "Eliminar comentario",
+      "deleteBody": "¿Eliminar este comentario? Esta acción no se puede deshacer.",
+      "deleteConfirm": "Eliminar",
+      "cancel": "Cancelar",
+      "close": "Cerrar",
+      "deleted": "Comentario eliminado",
+      "deleteError": "No se pudo eliminar el comentario"
+    }
+  },
   "edit": {
     "title": "Editar actividad",
     "loading": "Cargando la actividad",

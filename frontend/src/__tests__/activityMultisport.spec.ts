@@ -823,4 +823,28 @@ describe('a multisport activity with no pace or speed', () => {
     expect(text).not.toContain(t('activities.metrics.avgSpeed'))
     expect(text).not.toContain('NaN')
   })
+  it('shows the social bar as the last child of the feed card', async () => {
+    const wrapper = mount(HomeActivityCard, {
+      props: {
+        activity: makeActivitySummary({
+          social: {
+            kudosCount: 1,
+            commentCount: 0,
+            viewerKudosId: null,
+            isKudosListVisible: false,
+          },
+        }),
+        units: 'metric',
+        currentUserId: OWNER.id,
+      },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs: { ActivityGallery: true, ActivityActionsMenu: true },
+      },
+    })
+    await flushPromises()
+
+    const card = wrapper.element
+    expect(card.lastElementChild?.getAttribute('data-testid')).toBe('activity-social-bar')
+  })
 })

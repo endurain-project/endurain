@@ -249,6 +249,44 @@
     "lightbox": "Kuvankatselin",
     "close": "Sulje kuvankatselin"
   },
+  "social": {
+    "giveKudos": "Anna kudosta",
+    "takeBackKudos": "Peru kudos",
+    "kudosCount": "{count} kudos | {count} kudosta",
+    "commentCount": "{count} kommentti | {count} kommenttia",
+    "kudosError": "Kudoksen päivitys epäonnistui",
+    "unknownUser": "Tuntematon käyttäjä",
+    "kudosDialog": {
+      "title": "Kudos",
+      "description": "Ihmiset, jotka antoivat tälle aktiviteetille kudosta.",
+      "loadError": "Kudosten lataus epäonnistui",
+      "empty": "Ei vielä kudosta",
+      "loadMore": "Lataa lisää",
+      "close": "Sulje"
+    },
+    "comments": {
+      "title": "Kommentit",
+      "loadError": "Kommenttien lataus epäonnistui",
+      "empty": "Ei vielä kommentteja. Aloita keskustelu.",
+      "showOlder": "Näytä vanhemmat kommentit",
+      "label": "Lisää kommentti",
+      "placeholder": "Kirjoita kommentti…",
+      "charactersLeft": "{count} merkki jäljellä | {count} merkkiä jäljellä",
+      "post": "Julkaise kommentti",
+      "posting": "Julkaistaan…",
+      "posted": "Kommentti julkaistu",
+      "postError": "Kommentin julkaisu epäonnistui",
+      "limitReached": "Olet saavuttanut tämän aktiviteetin kommenttirajan",
+      "delete": "Poista kommentti",
+      "deleteTitle": "Poista kommentti",
+      "deleteBody": "Poistetaanko tämä kommentti? Toimintoa ei voi kumota.",
+      "deleteConfirm": "Poista",
+      "cancel": "Peruuta",
+      "close": "Sulje",
+      "deleted": "Kommentti poistettu",
+      "deleteError": "Kommentin poisto epäonnistui"
+    }
+  },
   "edit": {
     "title": "Muokkaa aktiviteettia",
     "loading": "Ladataan aktiviteettia",
