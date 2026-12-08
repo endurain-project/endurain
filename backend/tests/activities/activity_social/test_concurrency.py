@@ -4,18 +4,21 @@ One write is held right after a step while another session acts, so each test sh
 one shared transaction never can.
 """
 
+import pytest
 from sqlalchemy import select
 
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.service as activity_service
 import modules.activities.activity_social.audit_actions as social_audit_actions
 import modules.activities.activity_social.constants as social_constants
 import modules.activities.activity_social.crud as social_crud
 import modules.activities.activity_social.models as social_models
 import modules.activities.activity_social.service as social_service
+import modules.activities.contributor_registry as activities_contributor_registry
 import modules.followers.crud as followers_crud
 import modules.followers.service as followers_service
-from tests._factories.activities import make_comment
+from tests._factories.activities import make_comment, make_parsed_activity
 from tests._factories.users import audit_rows_of
 from tests._helpers.concurrency import run_while_held
 
@@ -105,3 +108,77 @@ class TestConcurrentCommentDeletes:
         with committed_sessions() as db:
             audited = [row.target_id for row in audit_rows_of(db, social_audit_actions.COMMENT_MODERATE.id)]
         assert audited == [str(comment.id)]
+
+
+def _regroup(owner_id, leg_ids):
+    """Return work that groups the activities into a new multisport activity and commits it."""
+
+    def regroup(db):
+        parent = activity_service.regroup_legs(
+            make_parsed_activity(owner_id, activity_type=activity_constants.ActivityType.MULTISPORT.stored),
+            leg_ids,
+            db,
+        )
+        db.commit()
+        return parent
+
+    return regroup
+
+
+def _like(activity_id, user_id):
+    return lambda db: social_service.add_like(activity_id, user_id, db)
+
+
+def _comment(activity_id, user_id):
+    return lambda db: social_service.post_comment(activity_id, user_id, "Nice run", db)
+
+
+class TestRegroupsRacingInteractions:
+    """A regroup and a like or comment on one of its activities take turns, so none is left on a leg."""
+
+    @pytest.mark.parametrize(
+        ("write", "model"), [(_like, social_models.ActivityLike), (_comment, social_models.ActivityComment)]
+    )
+    def test_a_write_on_an_activity_that_is_becoming_a_leg_is_refused(
+        self, committed_sessions, monkeypatch, people, make_owned_activity, write, model
+    ):
+        legs = [make_owned_activity(_PUBLIC), make_owned_activity(_PUBLIC)]
+
+        first, second = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            activities_contributor_registry,
+            "stage_absorbed",
+            _regroup(people.owner.id, [leg.id for leg in legs]),
+            write(legs[0].id, people.stranger.id),
+        )
+
+        assert first.error is None
+        assert isinstance(second.error, core_exceptions.NotFoundError)
+        assert _rows_by(committed_sessions, model, legs[0].id, people.stranger.id) == []
+        assert _rows_by(committed_sessions, model, first.result.id, people.stranger.id) == []
+
+    @pytest.mark.parametrize(
+        ("write", "model", "crud_step"),
+        [
+            (_like, social_models.ActivityLike, "create_like"),
+            (_comment, social_models.ActivityComment, "create_comment"),
+        ],
+    )
+    def test_a_write_that_committed_while_the_regroup_waited_moves_to_the_multisport_activity(
+        self, committed_sessions, monkeypatch, people, make_owned_activity, write, model, crud_step
+    ):
+        legs = [make_owned_activity(_PUBLIC), make_owned_activity(_PUBLIC)]
+
+        first, second = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            social_crud,
+            crud_step,
+            write(legs[0].id, people.stranger.id),
+            _regroup(people.owner.id, [leg.id for leg in legs]),
+        )
+
+        assert (first.error, second.error) == (None, None)
+        assert _rows_by(committed_sessions, model, legs[0].id, people.stranger.id) == []
+        assert _rows_by(committed_sessions, model, second.result.id, people.stranger.id) == [first.result.id]

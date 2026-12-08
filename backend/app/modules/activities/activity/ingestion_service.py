@@ -815,10 +815,11 @@ def _regroup_in_place(
     """Stage a multisport recording around the activities of its legs the owner stored on their own.
 
     The parent is stored from the file, with the file's source, and so is every leg the owner does not have, each with
-    ``activity.created``. Each stored activity becomes the leg it records, keeping its id, its edits, media, comments,
-    gear and sources: it takes the parent and its privacy (its ``version`` moves, a change of who can see it is
-    audited) and ``activity.updated`` names what changed. The group takes the strictest privacy of the stored
-    activities and of the owner's defaults the recording carries, so nothing becomes more visible than it was.
+    ``activity.created``. Each stored activity becomes the leg it records, keeping its id, its edits, media, gear and
+    sources, while its likes and comments move to the parent: it takes the parent and its privacy (its ``version``
+    moves, a change of who can see it is audited) and ``activity.updated`` names what changed. The group takes the
+    strictest privacy of the stored activities and of the owner's defaults the recording carries, so nothing becomes
+    more visible than it was.
 
     The leg's source is attached to its stored activity, unless it is a better record than any the activity holds and
     the caller can recompute: it is then handed back in ``better_legs``, and nothing of it is staged.
@@ -1089,6 +1090,7 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
     one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each carried
     field (:func:`_carried_fields`) it has none of from the other, and the strictest privacy of the two: it is hidden
     when either is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`).
+    The merged activity's likes and comments move to the kept one, a person's earliest like staying.
     The caller holds the owner's matching lock and commits.
 
     Args:

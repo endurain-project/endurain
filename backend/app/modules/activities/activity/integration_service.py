@@ -536,6 +536,19 @@ def lock_activity(activity_id: uuid.UUID, db: Session) -> bool:
     return activity_crud.lock_file_id(activity_id, db)[0]
 
 
+def lock_against_regrouping(activity_id: uuid.UUID, db: Session) -> None:
+    """Keep an activity from becoming a multisport leg until the transaction ends.
+
+    A regroup locks the activities it makes legs ``FOR UPDATE``, so it waits for this transaction, or this lock waits
+    for the regroup to commit and a read after it sees the activity as a leg. Edits of the activity do not wait.
+
+    Args:
+        activity_id: The activity.
+        db: Database session, in the transaction that writes on the activity.
+    """
+    activity_crud.lock_key_share(activity_id, db)
+
+
 def is_live_strava_activity(activity_id: uuid.UUID, db: Session) -> bool:
     """Return whether an activity's only sources are Strava's.
 

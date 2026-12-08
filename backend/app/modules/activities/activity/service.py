@@ -916,8 +916,8 @@ def regroup_legs(
 
     The parent takes the legs' common name, description and Garmin id when they share one, else the parsed parent's,
     and the strictest privacy of the legs; each leg adopts that privacy, and a leg whose privacy fields
-    change gets an audit row. Names, notes, types and gear of the legs are kept. Publishes no event. The
-    caller commits.
+    change gets an audit row. Names, notes, types and gear of the legs are kept; their likes and comments move to
+    the parent. Publishes no event. The caller commits.
 
     Args:
         parent: The multisport activity as the file parsed, with the file's hash as its source.
@@ -967,8 +967,9 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
     """Stage activities stored on their own as legs of a restored multisport activity.
 
     The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; a
-    leg whose privacy fields change gets an audit row, and each adopted activity publishes
-    ``activity.updated``. One that is gone or no longer on its own is left alone. The caller commits.
+    leg whose privacy fields change gets an audit row, each adopted activity publishes
+    ``activity.updated`` and its likes and comments move to the parent. One that is gone or no longer on its own is
+    left alone. The caller commits.
 
     Args:
         parent_id: The restored multisport activity.

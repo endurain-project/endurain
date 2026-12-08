@@ -4,9 +4,9 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import and_, delete, func, or_, select, tuple_
+from sqlalchemy import and_, delete, exists, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 import core.database as core_database
 import core.exceptions as core_exceptions
@@ -266,8 +266,8 @@ def count_user_comments(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session)
 def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
     """Read the activity a like is on now, locking the like ``FOR SHARE`` until the transaction ends.
 
-    A block or delete removing the like waits for this transaction, or this read waits for it to commit and sees
-    that the like is gone.
+    A regroup or merge moving the like, or a block or delete removing it, waits for this transaction, or this read
+    waits for it to commit and sees where the like is, or that it is gone.
 
     Args:
         like_id: The like ID.
@@ -282,8 +282,8 @@ def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
 def lock_comment_activity_id(comment_id: uuid.UUID, db: Session) -> uuid.UUID | None:
     """Read the activity a comment is on now, locking the comment ``FOR SHARE`` until the transaction ends.
 
-    A block or delete removing the comment waits for this transaction, or this read waits for it to commit and sees
-    that the comment is gone.
+    A regroup or merge moving the comment, or a block or delete removing it, waits for this transaction, or this read
+    waits for it to commit and sees where the comment is, or that it is gone.
 
     Args:
         comment_id: The comment ID.
@@ -333,3 +333,32 @@ def delete_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> N
                 )
             )
         )
+
+
+def move_to(absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+    """Stage moving the likes and comments of absorbed activities onto the activity that absorbed them.
+
+    Every comment moves with its id, author, body and ``created_at``. A user keeps one like on the survivor: of their
+    likes on the absorbed activities and the survivor, the earliest (``created_at``, then ``id``) stays, so the time
+    they first liked the effort is what the survivor shows, and the rest are dropped. ``activity_owner_id`` is
+    unchanged, as they all share one owner.
+
+    Args:
+        absorbed_ids: The activities that became legs of the survivor or are merged into it.
+        into_id: The surviving activity.
+        db: Database session.
+    """
+    activity_ids = [*absorbed_ids, into_id]
+    earlier = aliased(_Like)
+    db.execute(
+        delete(_Like).where(
+            _Like.activity_id.in_(activity_ids),
+            exists().where(
+                earlier.user_id == _Like.user_id,
+                earlier.activity_id.in_(activity_ids),
+                tuple_(earlier.created_at, earlier.id) < tuple_(_Like.created_at, _Like.id),
+            ),
+        )
+    )
+    for model in (_Like, _Comment):
+        db.execute(update(model).where(model.activity_id.in_(absorbed_ids)).values(activity_id=into_id))

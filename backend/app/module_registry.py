@@ -54,6 +54,7 @@ import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnai
 import modules.activities.activity_thumbnail.subscriber_registry as activity_thumbnail_subscriber_registry
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.activities.contributors as activities_contributors
 import modules.auth.account_security.audit_actions as account_security_audit_actions
 import modules.auth.account_security.subscriber_registry as account_security_subscriber_registry
 import modules.auth.api_keys.scheduled_jobs as api_keys_scheduled_jobs
@@ -611,6 +612,12 @@ def configure_activity_contributors() -> None:
     activities_contributor_registry.register_thumbnail_url_resolver(activity_thumbnail_integration.thumbnail_url)
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
     activities_contributor_registry.register_social_resolver(activity_social_integration.social_for_activities)
+    activities_contributor_registry.register_absorbed_stagers(
+        activities_contributors.AbsorbedStagers(
+            interactions=activity_social_integration.move_to,
+            interaction_notifications=notifications_integration.repoint_interaction_notifications,
+        )
+    )
     activities_contributor_registry.register_exercise_catalogue(activity_file_import_integration.exercise_catalogue())
 
 

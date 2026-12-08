@@ -369,7 +369,8 @@ def notify_activity_like_created_for_event(event: Event) -> None:
     """Notify the activity owner that someone liked their activity.
 
     The like is read and locked in the handler's own session, so a like removed by a block before delivery notifies
-    nobody. The lock lasts to the commit, so a block that comes after waits and then finds the notification.
+    nobody, and the notification names the activity the like is on now, as a regroup or merge may have moved it. The
+    lock lasts to the commit, so a block, regroup or merge that comes after waits and then finds the notification.
     """
     payload = platform_event_versioning.parse_payload(activity_social_events.ActivityLikeCreatedPayload, event)
 
@@ -398,8 +399,9 @@ def notify_activity_comment_created_for_event(event: Event) -> None:
     """Notify the activity owner that someone commented on their activity.
 
     The comment text is never read. The comment is read and locked in the handler's own session, so a comment deleted
-    or removed by a block before delivery notifies nobody. The lock lasts to the commit, so a block that comes after
-    waits and then finds the notification.
+    or removed by a block before delivery notifies nobody, and the notification names the activity the comment is on
+    now, as a regroup or merge may have moved it. The lock lasts to the commit, so a block, regroup or merge that
+    comes after waits and then finds the notification.
     """
     payload = platform_event_versioning.parse_payload(activity_social_events.ActivityCommentCreatedPayload, event)
     if payload.user_id == payload.activity_owner_id:

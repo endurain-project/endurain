@@ -1,11 +1,12 @@
 """CRUD operations for notifications."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import and_, delete, desc, exists, func, literal, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 import core.database as core_database
 import core.exceptions as core_exceptions
@@ -415,6 +416,50 @@ def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uu
             or_(
                 and_(owner == user_a_id, actor == str(user_b_id)),
                 and_(owner == user_b_id, actor == str(user_a_id)),
+            ),
+        )
+    )
+    db.flush()
+
+
+def repoint_interaction_notifications(absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+    """Stage making the like and comment notifications of absorbed activities name the activity that absorbed them.
+
+    A like notification stands for a like, and a person keeps one like on the survivor, so of one actor's like
+    notifications to an owner about the survivor the earliest (``created_at``, then ``id``) stays and the rest are
+    deleted. Comment notifications all stay, as every comment does.
+
+    Args:
+        absorbed_ids: The activities that became legs of the survivor or are merged into it.
+        into_id: The surviving activity.
+        db: Database session.
+    """
+    interaction_types = [
+        notifications_constants.NotificationType.ACTIVITY_LIKE.stored,
+        notifications_constants.NotificationType.ACTIVITY_COMMENT.stored,
+    ]
+    named = notifications_models.Notification.options["activity_id"].as_string()
+    for notification in db.scalars(
+        select(notifications_models.Notification).where(
+            notifications_models.Notification.type.in_(interaction_types),
+            named.in_([str(activity_id) for activity_id in absorbed_ids]),
+        )
+    ):
+        notification.options = {**(notification.options or {}), "activity_id": str(into_id)}
+    db.flush()
+    earlier = aliased(notifications_models.Notification)
+    actor = notifications_models.Notification.options["user_id"].as_string()
+    db.execute(
+        delete(notifications_models.Notification).where(
+            notifications_models.Notification.type == notifications_constants.NotificationType.ACTIVITY_LIKE.stored,
+            named == str(into_id),
+            exists().where(
+                earlier.user_id == notifications_models.Notification.user_id,
+                earlier.type == notifications_models.Notification.type,
+                earlier.options["user_id"].as_string() == actor,
+                earlier.options["activity_id"].as_string() == str(into_id),
+                tuple_(earlier.created_at, earlier.id)
+                < tuple_(notifications_models.Notification.created_at, notifications_models.Notification.id),
             ),
         )
     )

@@ -2,8 +2,9 @@
 
 An edit, the reprocess walk that regroups legs stored on their own, an import that regroups them all and a merge of
 two activities of one effort change who can see an activity. The rules they share are here once: the strictest
-privacy of several activities, and the audit row a change of visibility stages. A source that ends an activity being
-its owner's alone is attached here, with its audit row. Nothing here commits or publishes.
+privacy of several activities, and the audit row a change of visibility stages. Making activities legs is here too,
+with the likes and comments they carry moving to the multisport activity. A source that ends an activity being its
+owner's alone is attached here, with its audit row. Nothing here commits or publishes.
 """
 
 import uuid
@@ -17,6 +18,7 @@ import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.schema as activity_schema
+import modules.activities.contributor_registry as activities_contributor_registry
 
 
 def is_visibility_field(field: str) -> bool:
@@ -94,7 +96,9 @@ def adopt_legs(
 ) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
     """Stage activities stored on their own as the legs of a multisport activity, with the privacy it gives them.
 
-    Each leg's ``version`` moves; a leg whose privacy fields change gets an audit row.
+    Each leg's ``version`` moves; a leg whose privacy fields change gets an audit row. The likes and comments on the
+    legs, and the notifications that name them, move to the multisport activity through the installed absorbed stagers,
+    as only that one shows them.
 
     Args:
         user_id: The owner.
@@ -110,6 +114,7 @@ def adopt_legs(
     adopted = activity_crud.adopt_legs(user_id, leg_ids, parent_activity_id, privacy, db)
     for before, after in adopted:
         stage_visibility_update(after.id, user_id, before, after, visibility_fields, db)
+    activities_contributor_registry.stage_absorbed([after.id for _before, after in adopted], parent_activity_id, db)
     return adopted
 
 
@@ -152,7 +157,9 @@ def merge(
     """Stage the merge of an activity into another of its effort, with the audit row of a change of who can see it.
 
     The kept activity has the best source of the two, so it is never an activity whose only sources are Strava's
-    taking another kind of source: no merge ends an activity being its owner's alone.
+    taking another kind of source: no merge ends an activity being its owner's alone. The merged activity's likes and
+    comments, and the notifications that name it, move to the kept one through the installed absorbed stagers before
+    it is deleted.
 
     Args:
         kept_id: The activity that stays, locked by the caller.
@@ -164,6 +171,7 @@ def merge(
     Returns:
         The kept activity before and after, and the deleted activity followed by the legs deleted with it.
     """
+    activities_contributor_registry.stage_absorbed([merged_id], kept_id, db)
     before, after, deleted = activity_crud.merge_into(kept_id, merged_id, user_id, values, db)
     stage_visibility_update(kept_id, user_id, before, after, sorted(activity_constants.PRIVACY_FIELDS), db)
     return before, after, deleted

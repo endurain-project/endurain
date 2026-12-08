@@ -74,10 +74,12 @@ def _require_readable_parent(activity_id: uuid.UUID, requester_user_id: uuid.UUI
 def _require_interactable_parent(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> uuid.UUID:
     """Return the activity's owner when the requester may write on the activity.
 
-    Takes the lock of the (owner, requester) pair, the owner's own pair when they write on their own activity. A
-    concurrent block either commits first (and is seen here) or waits for the insert to commit (and its cleanup
-    deletes it), and two writes by the same user on the owner's activities take turns, so the comment cap holds. The
-    caller must insert and commit in the same transaction.
+    First keeps the activity from becoming a multisport leg until the caller's transaction ends: a regroup either
+    commits first (and the leg is refused here) or waits for the insert to commit (and moves it to the multisport
+    activity). Then takes the lock of the (owner, requester) pair, the owner's own pair when they write on their own
+    activity. A concurrent block between the two either commits first (and is seen here) or waits for the insert to
+    commit (and its cleanup deletes it), and two writes by the same user on the owner's activities take turns, so the
+    comment cap holds. The caller must insert and commit in the same transaction.
 
     Args:
         activity_id: The activity.
@@ -91,6 +93,7 @@ def _require_interactable_parent(activity_id: uuid.UUID, requester_user_id: uuid
         NotFoundError: If the activity is missing, the requester may not read it or it is a multisport leg.
         AccessConcealedError: If the owner and the requester are in a block relationship.
     """
+    activity_integration.lock_against_regrouping(activity_id, db)
     owner_id = _require_readable_parent(activity_id, requester_user_id, db)
     if followers_integration.lock_pair_and_check_block(owner_id, requester_user_id, db):
         logger.warning(

@@ -8,6 +8,7 @@ realtime hint the recipient's browser would get.
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
@@ -16,7 +17,9 @@ from jasil.jobs.registry import JobHandlerRegistry
 from jasil.testing import capture_hints
 from sqlalchemy import select
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
+import modules.activities.activity.service as activity_service
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.events as activity_social_events
 import modules.activities.activity_social.service as activity_social_service
@@ -35,10 +38,19 @@ import modules.notifications.subscribers as notifications_subscribers
 import modules.users.users.events as users_events
 import modules.users.users.schema as users_schema
 import modules.websocket.keys as websocket_keys
-from tests._factories.activities import make_activity, make_comment, make_like
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity,
+    make_activity_at,
+    make_comment,
+    make_like,
+    make_parsed_activity,
+)
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
+from tests._helpers.concurrency import run_while_held
+from tests.activities.activity_social.test_merged_activities import _merge, _stage_pair
 
 _TYPES = notifications_constants.NotificationType
 _CHANGE = account_security_events.AccountSecurityChange
@@ -643,6 +655,58 @@ class TestActivityInteractions:
         assert _stored(db) == []
         assert hints == []
 
+    @staticmethod
+    def _by_regroup(db, owner):
+        """An activity that is regrouped into a multisport activity, and the function that does it."""
+        legs = [
+            make_activity_at(db, owner.id, DEFAULT_START + timedelta(minutes=20 * i), duration=timedelta(minutes=20))
+            for i in range(2)
+        ]
+
+        def absorb():
+            parent = activity_service.regroup_legs(
+                make_parsed_activity(owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored),
+                [leg.id for leg in legs],
+                db,
+            )
+            assert parent is not None
+            return parent.id
+
+        return legs[0], absorb
+
+    @staticmethod
+    def _by_merge(db, owner):
+        """An activity that is merged into another of its effort, and the function that does it."""
+        kept, merged = _stage_pair(db, owner.id)
+
+        def absorb():
+            _merge(owner.id)(db)
+            return kept.id
+
+        return merged, absorb
+
+    @pytest.mark.parametrize("setup", ["_by_regroup", "_by_merge"])
+    @pytest.mark.parametrize("kind", ["like", "comment"])
+    def test_an_interaction_moved_before_delivery_notifies_naming_the_surviving_activity(
+        self, db, hints, durable, owner, actor, kind, setup
+    ):
+        activity, absorb = getattr(self, setup)(db, owner)
+        like, comment = make_like(db, activity, actor.id), make_comment(db, activity, actor.id)
+        event = (self._like_event if kind == "like" else self._comment_event)(
+            owner, actor, activity, like.id if kind == "like" else comment.id
+        )
+        survivor = absorb()
+        subscriber = (
+            notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID
+            if kind == "like"
+            else notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID
+        )
+
+        durable.get(subscriber)(event)
+
+        (row,) = _stored(db)
+        assert row.options["activity_id"] == str(survivor)
+
     def test_the_owners_own_comment_creates_nothing(self, db, hints, durable, owner, activity):
         comment = make_comment(db, activity, owner.id)
 
@@ -663,3 +727,66 @@ class TestActivityInteractions:
 
         assert _stored(db) == []
         assert hints == []
+
+
+class TestInteractionNotificationsRacingAnAbsorb:
+    """A regroup or merge that commits while a handler holds the interaction row leaves a notification that names
+    the surviving activity."""
+
+    @pytest.mark.parametrize("kind", ["like", "comment"])
+    def test_a_regroup_committing_after_the_handler_took_the_row_repoints_its_notification(
+        self, committed_sessions, monkeypatch, kind
+    ):
+        with committed_sessions() as db:
+            owner, actor = make_user(db, timezone="UTC"), make_user(db)
+            legs = [
+                make_activity_at(
+                    db,
+                    owner.id,
+                    DEFAULT_START + timedelta(minutes=20 * index),
+                    duration=timedelta(minutes=20),
+                    visibility=activity_constants.ActivityVisibility.PUBLIC,
+                )
+                for index in range(2)
+            ]
+            row = make_like(db, legs[0], actor.id) if kind == "like" else make_comment(db, legs[0], actor.id)
+            db.commit()
+        payload = {
+            "activity_id": str(legs[0].id),
+            "activity_owner_id": str(owner.id),
+            "user_id": str(actor.id),
+            f"{kind}_id": str(row.id),
+        }
+        event_type = (
+            activity_social_events.ACTIVITY_LIKE_CREATED
+            if kind == "like"
+            else activity_social_events.ACTIVITY_COMMENT_CREATED
+        )
+        handler = (
+            notifications_subscribers.notify_activity_like_created_for_event
+            if kind == "like"
+            else notifications_subscribers.notify_activity_comment_created_for_event
+        )
+
+        def regroup(db):
+            parent = activity_service.regroup_legs(
+                make_parsed_activity(owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored),
+                [leg.id for leg in legs],
+                db,
+            )
+            db.commit()
+            return parent
+
+        first, second = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            activity_social_crud,
+            f"lock_{kind}_activity_id",
+            lambda _db: handler(new_event(event_type, payload, source="test")),
+            regroup,
+        )
+
+        assert (first.error, second.error) == (None, None)
+        with committed_sessions() as db:
+            (stored,) = _stored(db)
+        assert stored.options["activity_id"] == str(second.result.id)

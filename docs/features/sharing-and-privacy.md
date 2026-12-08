@@ -54,6 +54,7 @@ Signed-in users can like an activity and comment on it.
 
 - Anyone signed in who can see an activity can like and comment on it. You cannot like your own activity, but you can comment on it, for example to reply.
 - A multisport activity is liked and commented on as a whole: its legs have no likes or comments of their own.
+- Likes and comments on activities that are later grouped into a multisport activity, for example when you import a multisport recording of activities you had stored on their own, move to the multisport activity. A person who liked several of them keeps one like, the earliest. The same holds when Endurain merges an activity into another of the same effort recorded twice: its likes and comments move to the activity that stays, and the like and comment notifications you got about it now point to that activity.
 - A comment shows your name and photo to everyone who can see the activity. If the owner later widens its visibility, for example from Followers to Public, the comments become visible to the wider audience too.
 - Only the activity's owner and the owner's accepted followers can see who liked. Everyone else who can see the activity sees the count and whether they liked it themselves, but not the list of who liked, not even their own place in it.
 - Likes and comments by accounts that are inactive or awaiting approval are not shown, but they stay in the like and comment counts for as long as the account stays so.

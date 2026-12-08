@@ -1,7 +1,7 @@
 """Public operations of the activity-social package for other modules."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from sqlalchemy.orm import Session
 
@@ -11,7 +11,7 @@ import modules.activities.activity_social.service as activity_social_service
 
 
 def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
-    """Read the activity a like is on now and keep the like from going until the transaction ends.
+    """Read the activity a like is on now and keep the like from moving or going until the transaction ends.
 
     Args:
         like_id: The like ID.
@@ -24,7 +24,7 @@ def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
 
 
 def lock_comment_activity_id(comment_id: uuid.UUID, db: Session) -> uuid.UUID | None:
-    """Read the activity a comment is on now and keep the comment from going until the transaction ends.
+    """Read the activity a comment is on now and keep the comment from moving or going until the transaction ends.
 
     Args:
         comment_id: The comment ID.
@@ -47,6 +47,20 @@ def delete_interactions_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: 
         db: Database session.
     """
     activity_social_crud.delete_between(user_a_id, user_b_id, db)
+
+
+def move_to(absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+    """Stage moving the likes and comments of absorbed activities onto the activity that absorbed them.
+
+    Only stages; the regroup or merge that absorbed them commits. A user who liked several of them keeps their
+    earliest like.
+
+    Args:
+        absorbed_ids: The activities that became legs of the survivor or are merged into it.
+        into_id: The surviving activity.
+        db: Database session.
+    """
+    activity_social_crud.move_to(absorbed_ids, into_id, db)
 
 
 def social_for_activities(

@@ -14,13 +14,14 @@ import modules.activities.activity.events as activity_events
 import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_ingestion.events as ingestion_events
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
+import modules.activities.activity_social.models as social_models
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.followers.contributor_registry as followers_contributor_registry
 import modules.garmin.constants as garmin_constants
 import modules.gears.contributor_registry as gears_contributor_registry
 import modules.strava.constants as strava_constants
 import modules.users.contributor_registry as users_contributor_registry
-from tests._factories.activities import make_activity, make_activity_media
+from tests._factories.activities import make_activity, make_activity_media, make_like
 from tests._factories.users import make_user
 
 _EXPECTED_CREATED_SUBSCRIBERS = {
@@ -133,6 +134,27 @@ class TestRuntimeModuleRegistry:
 
         assert [(item.id, item.activity_id) for item in media[activity.id]] == [(stored.id, activity.id)]
 
+    def test_installs_the_absorbed_stagers(self, db):
+        """Without it the likes and comments of activities grouped into a multisport activity stay on legs no route
+        reads, so a missing registration fails the regroup instead.
+        """
+        owner, friend = make_user(db), make_user(db)
+        parent, leg = make_activity(db, owner.id), make_activity(db, owner.id)
+        like = make_like(db, leg, friend.id)
+
+        activities_contributor_registry.clear()
+        try:
+            with pytest.raises(RuntimeError):
+                activities_contributor_registry.stage_absorbed([leg.id], parent.id, db)
+
+            runtime_module_registry.configure_activity_contributors()
+            activities_contributor_registry.stage_absorbed([leg.id], parent.id, db)
+        finally:
+            runtime_module_registry.configure_activity_contributors()
+
+        db.expire_all()
+        assert db.get(social_models.ActivityLike, like.id).activity_id == parent.id
+
     def test_registers_every_activity_bus_subscriber(self):
         events = MagicMock()
         runtime_module_registry.register_bus_subscribers(events)
@@ -192,6 +214,8 @@ class TestConfigureApplication:
         users_contributor_registry.clear()
         activity_ingestion_provider_registry.clear()
         with pytest.raises(RuntimeError):
+            activities_contributor_registry.stage_absorbed([], activity.id, db)
+        with pytest.raises(RuntimeError):
             gears_contributor_registry.readers()
         with pytest.raises(RuntimeError):
             followers_contributor_registry.cleaners()
@@ -219,6 +243,7 @@ class TestConfigureApplication:
         assert activities_contributor_registry.resolve_thumbnail_url("42.webp", 42) is not None
         media = activities_contributor_registry.resolve_media([activity.id], db)
         assert [(item.id, item.activity_id) for item in media[activity.id]] == [(stored.id, activity.id)]
+        activities_contributor_registry.stage_absorbed([], activity.id, db)
         assert gears_contributor_registry.readers() is not None
         assert followers_contributor_registry.cleaners() is not None
         assert users_contributor_registry.erasers() is not None

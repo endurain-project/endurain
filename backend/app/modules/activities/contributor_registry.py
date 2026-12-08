@@ -1,7 +1,7 @@
 """Process-local registry for installed activity package contributors."""
 
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,7 @@ _profile_installed = False
 _thumbnail_url_resolver: activities_contributors.ThumbnailUrlResolver | None = None
 _media_resolver: activities_contributors.ActivityMediaResolver | None = None
 _social_resolver: activities_contributors.ActivitySocialResolver | None = None
+_absorbed_stagers: activities_contributors.AbsorbedStagers | None = None
 _exercise_catalogue: activities_contributors.ExerciseCatalogue | None = None
 
 
@@ -186,6 +187,42 @@ def resolve_social(
     return _social_resolver(activities, requester_user_id, db)
 
 
+def register_absorbed_stagers(stagers: activities_contributors.AbsorbedStagers) -> None:
+    """Install what a regroup or a merge stages for the activities it absorbs into another.
+
+    Args:
+        stagers: Callables staging the likes, comments and their notifications of the absorbed activities onto the
+            surviving one.
+    """
+    global _absorbed_stagers
+    _absorbed_stagers = stagers
+
+
+def stage_absorbed(absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+    """Stage, in the caller's transaction, what the installed stagers move from absorbed activities onto the survivor.
+
+    The seam that keeps the root ``activity`` package from importing ``activity_social`` and ``notifications``;
+    ``activity_social`` itself asks the root whether an activity is readable. Likes and comments are only read on the
+    activity the feed and the activity page show, so they follow an activity that becomes a leg of a multisport
+    activity or is merged into another, and so do the notifications that name it.
+
+    Args:
+        absorbed_ids: The activities that became legs of ``into_id`` or are deleted by a merge into it.
+        into_id: The surviving activity; it and the absorbed ones share one owner.
+        db: Database session; the caller commits.
+
+    Raises:
+        RuntimeError: If composition has not installed the stagers, so a missing registration fails the regroup or
+            merge instead of leaving the likes and comments on activities no route reads, or deleting them.
+    """
+    if _absorbed_stagers is None:
+        raise RuntimeError(
+            "The activity absorbed stagers are not installed; call module_registry.configure_activity_contributors()"
+        )
+    _absorbed_stagers.interactions(absorbed_ids, into_id, db)
+    _absorbed_stagers.interaction_notifications(absorbed_ids, into_id, db)
+
+
 def register_exercise_catalogue(catalogue: activities_contributors.ExerciseCatalogue) -> None:
     """Install the catalogue that names the exercise codes of workout steps and sets.
 
@@ -230,11 +267,13 @@ def resolve_exercise_key(category: int | None, exercise: int | None) -> str | No
 
 def clear() -> None:
     """Remove every installed contributor."""
-    global _profile_installed, _thumbnail_url_resolver, _media_resolver, _social_resolver, _exercise_catalogue
+    global _profile_installed, _thumbnail_url_resolver, _media_resolver, _social_resolver, _absorbed_stagers
+    global _exercise_catalogue
     _profile_installed = False
     _activity_ingestion.clear()
     _profile_activity.clear()
     _thumbnail_url_resolver = None
     _media_resolver = None
     _social_resolver = None
+    _absorbed_stagers = None
     _exercise_catalogue = None

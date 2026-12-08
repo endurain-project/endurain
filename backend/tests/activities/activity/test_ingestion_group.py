@@ -13,8 +13,15 @@ import modules.activities.activity.events as activity_events
 import modules.activities.activity.ingestion_service as ingestion_service
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as laps_models
+import modules.activities.activity_social.models as social_models
 import modules.activities.computation as computation
-from tests._factories.activities import DEFAULT_START, make_activity_at, make_parsed_activity
+from tests._factories.activities import (
+    DEFAULT_START,
+    make_activity_at,
+    make_comment,
+    make_like,
+    make_parsed_activity,
+)
 from tests._factories.users import audit_rows_of, make_user
 
 _Type = activity_constants.ActivityType
@@ -418,6 +425,25 @@ class TestAGroupOverActivitiesStoredOnTheirOwn:
         assert [row.id for row in leg_rows][::2] == [first.id, last.id]
         assert leg_rows[1].activity_type == _Type.RIDE.stored
         assert len(_rows(db)) == 4
+
+    def test_the_likes_and_comments_of_the_stored_activities_move_to_the_group_one_like_per_person(self, db, owner):
+        first = _stored_leg(db, owner.id, 0, _Type.RUN)
+        last = _stored_leg(db, owner.id, 2, _Type.RUN)
+        friend = make_user(db)
+        earliest = make_like(db, first, friend.id, created_at=DEFAULT_START + timedelta(hours=2))
+        make_like(db, last, friend.id, created_at=DEFAULT_START + timedelta(hours=3))
+        comments = [make_comment(db, first, friend.id).id, make_comment(db, last, friend.id).id]
+        parent, legs = _group(owner.id)
+
+        [top] = ingestion_service.ingest_group(parent, legs, db, allow_recompute=True).activities
+
+        db.expire_all()
+        likes = db.scalars(select(social_models.ActivityLike)).all()
+        assert [(like.id, like.activity_id) for like in likes] == [(earliest.id, top.id)]
+        moved = db.scalars(select(social_models.ActivityComment)).all()
+        assert sorted((comment.id, comment.activity_id) for comment in moved) == sorted(
+            (comment_id, top.id) for comment_id in comments
+        )
 
     def test_a_visible_activity_of_a_legs_effort_is_adopted_before_a_hidden_duplicate(self, db, owner):
         hidden = _stored_leg(db, owner.id, 1, _Type.RIDE, is_hidden=True)

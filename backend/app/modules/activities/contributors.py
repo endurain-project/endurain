@@ -7,7 +7,7 @@ guard and the re-keying filter live here once.
 """
 
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -141,6 +141,36 @@ class ActivitySocialResolver(Protocol):
         Returns:
             The summary keyed by activity ID, with an entry for every activity passed.
         """
+
+
+class AbsorbedStager(Protocol):
+    """Stage what a package keeps on activities that another activity just absorbed.
+
+    The caller owns the transaction: the regroup or merge that absorbed them commits both together.
+    """
+
+    def __call__(self, absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+        """Stage the package's rows of the absorbed activities onto the activity that absorbed them.
+
+        Args:
+            absorbed_ids: The activities that became legs of ``into_id``, or are deleted by a merge into it; they and
+                ``into_id`` share one owner.
+            into_id: The surviving activity.
+            db: Database session.
+        """
+
+
+@dataclass(frozen=True, kw_only=True)
+class AbsorbedStagers:
+    """The stagers composition installs for activities another activity absorbs.
+
+    Attributes:
+        interactions: Moves the likes and comments onto the surviving activity.
+        interaction_notifications: Repoints the like and comment notifications to the surviving activity.
+    """
+
+    interactions: AbsorbedStager
+    interaction_notifications: AbsorbedStager
 
 
 class ExerciseCatalogue(Protocol):
