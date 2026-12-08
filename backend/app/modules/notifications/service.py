@@ -299,14 +299,15 @@ def create_activity_interaction_notification(
     source_event_id: str,
     db: Session,
 ) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
-    """Record the notification that someone gave kudos to or commented on an activity.
+    """Record the notification that someone liked or commented on an activity.
 
     Notifications are coalesced: while the owner has an unread notification of this type from the same actor about the
-    same activity, nothing is created.
+    same activity, nothing is created. The owner's lock is taken before the check and held to the commit, so two
+    events delivered at once create one notification.
 
     Args:
-        notification_type: ``ACTIVITY_KUDOS`` or ``ACTIVITY_COMMENT``.
-        actor_id: The user who gave the kudos or commented, named in the notification.
+        notification_type: ``ACTIVITY_LIKE`` or ``ACTIVITY_COMMENT``.
+        actor_id: The user who liked or commented, named in the notification.
         owner_id: The activity's owner, who owns the notification row.
         activity_id: The activity the interaction is on.
         source_event_id: Stable durable event identifier.
@@ -319,11 +320,12 @@ def create_activity_interaction_notification(
     Raises:
         NotFoundError: When the actor no longer exists.
     """
+    notifications_crud.lock_interaction_notifications(owner_id, db)
     if notifications_crud.has_unread_interaction_notification(owner_id, notification_type, actor_id, activity_id, db):
         return None
     ws_message = (
-        notifications_constants.ACTIVITY_KUDOS_WS_MESSAGE
-        if notification_type is notifications_constants.NotificationType.ACTIVITY_KUDOS
+        notifications_constants.ACTIVITY_LIKE_WS_MESSAGE
+        if notification_type is notifications_constants.NotificationType.ACTIVITY_LIKE
         else notifications_constants.ACTIVITY_COMMENT_WS_MESSAGE
     )
     user = users_integration.get_user(actor_id, db)

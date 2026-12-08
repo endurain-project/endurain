@@ -1,4 +1,4 @@
-"""ORM-to-record and record-to-read-schema transformation for activity kudos and comments."""
+"""ORM-to-record and record-to-read-schema transformation for activity likes and comments."""
 
 import uuid
 
@@ -7,16 +7,16 @@ import modules.activities.activity_social.models as activity_social_models
 import modules.activities.activity_social.schema as activity_social_schema
 
 
-def kudos_to_read_schema(orm_kudos: activity_social_models.ActivityKudos) -> activity_social_schema.ActivityKudosRead:
-    """Convert an ORM ``ActivityKudos`` row to its read schema.
+def like_to_read_schema(orm_like: activity_social_models.ActivityLike) -> activity_social_schema.ActivityLikeRead:
+    """Convert an ORM ``ActivityLike`` row to its read schema.
 
     Args:
-        orm_kudos: The ORM row to convert.
+        orm_like: The ORM row to convert.
 
     Returns:
-        The kudos read schema.
+        The likes read schema.
     """
-    return activity_social_schema.ActivityKudosRead.model_validate(orm_kudos)
+    return activity_social_schema.ActivityLikeRead.model_validate(orm_like)
 
 
 def comment_to_record(

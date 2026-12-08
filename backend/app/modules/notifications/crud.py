@@ -20,6 +20,9 @@ logger = core_logger.get_logger(__name__)
 #: The unique constraint on ``(source_event_id, user_id, type)``.
 _UNIQUE_EVENT_CONSTRAINT = "uq_notifications_source_event_user_type"
 
+#: Advisory-lock namespace of a user's like and comment notifications, kept apart from every other advisory lock.
+_INTERACTION_LOCK_NAMESPACE = 7305
+
 
 def get_user_notification_by_id(
     notification_id: uuid.UUID,
@@ -344,6 +347,19 @@ def delete_user_reference_notifications(
     return matched
 
 
+def lock_interaction_notifications(owner_id: uuid.UUID, db: Session) -> None:
+    """Serialise the writers of a user's like and comment notifications, until the transaction ends.
+
+    Coalescing checks for an unread notification and then inserts, so concurrent events would each find none and
+    all insert; the writer takes this lock first. It blocks only writers for the same user.
+
+    Args:
+        owner_id: The user who owns the notifications.
+        db: Database session.
+    """
+    core_database.lock_user_scope(_INTERACTION_LOCK_NAMESPACE, owner_id, db)
+
+
 def has_unread_interaction_notification(
     owner_id: uuid.UUID,
     notification_type: notifications_constants.NotificationType,
@@ -351,7 +367,7 @@ def has_unread_interaction_notification(
     activity_id: uuid.UUID,
     db: Session,
 ) -> bool:
-    """Tell whether a user has an unread kudos or comment notification from an actor about an activity.
+    """Tell whether a user has an unread like or comment notification from an actor about an activity.
 
     Args:
         owner_id: The user who owns the notification.
@@ -379,7 +395,7 @@ def has_unread_interaction_notification(
 
 
 def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
-    """Stage deleting the kudos and comment notifications each of two users received from the other.
+    """Stage deleting the likes and comment notifications each of two users received from the other.
 
     Args:
         user_a_id: One user.
@@ -392,7 +408,7 @@ def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uu
         delete(notifications_models.Notification).where(
             notifications_models.Notification.type.in_(
                 [
-                    notifications_constants.NotificationType.ACTIVITY_KUDOS.stored,
+                    notifications_constants.NotificationType.ACTIVITY_LIKE.stored,
                     notifications_constants.NotificationType.ACTIVITY_COMMENT.stored,
                 ]
             ),

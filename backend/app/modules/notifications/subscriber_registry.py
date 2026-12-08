@@ -155,10 +155,10 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         ),
     ),
     DurableSubscriberNet(
-        notification_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID,
+        notification_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         None,
         exempt_reason=(
-            "The kudos row is the source of truth; its notification is a transient reaction "
+            "The like row is the source of truth; its notification is a transient reaction "
             "with no independently reconcilable state."
         ),
     ),

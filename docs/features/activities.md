@@ -87,7 +87,7 @@ Open the actions menu on your own activity.
 | Hide this activity from everyone | Removes it from lists, feeds and goals |
 | Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear |
 
-You can also **add a photo** (images only) and **delete** the activity. Deleting removes its laps, streams, photos, thumbnail, stored source file, kudos and comments as well. Who can give kudos and comment is described in [Kudos and comments](sharing-and-privacy.md#kudos-and-comments).
+You can also **add a photo** (images only) and **delete** the activity. Deleting removes its laps, streams, photos, thumbnail, stored source file, likes and comments as well. Who can like and comment is described in [Likes and comments](sharing-and-privacy.md#likes-and-comments).
 
 ### Visibility and hiding details
 

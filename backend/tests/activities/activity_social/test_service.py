@@ -1,4 +1,4 @@
-"""The kudos and comment rules the HTTP matrix cannot reach: paging past hidden authors, events and logs."""
+"""The likes and comment rules the HTTP matrix cannot reach: paging past hidden authors, events and logs."""
 
 import logging
 import uuid
@@ -15,7 +15,7 @@ import modules.activities.activity_social.crud as social_crud
 import modules.activities.activity_social.events as social_events
 import modules.activities.activity_social.service as social_service
 import modules.users.users.models as users_models
-from tests._factories.activities import DEFAULT_START, make_activity, make_comment, make_kudos
+from tests._factories.activities import DEFAULT_START, make_activity, make_comment, make_like
 from tests._factories.followers import make_block
 from tests._factories.users import make_user
 
@@ -32,10 +32,10 @@ def activity(db, owner):
 
 @pytest.fixture
 def published() -> list[Event]:
-    """The kudos and comment events published during the test, in order."""
+    """The likes and comment events published during the test, in order."""
     events: list[Event] = []
     bus = jasil_runtime.get_active_platform().events
-    for channel in (social_events.ACTIVITY_KUDOS_GIVEN, social_events.ACTIVITY_COMMENT_CREATED):
+    for channel in (social_events.ACTIVITY_LIKE_CREATED, social_events.ACTIVITY_COMMENT_CREATED):
         bus.subscribe(channel, events.append)
     return events
 
@@ -47,23 +47,23 @@ def _deactivate(db, user_id: uuid.UUID) -> None:
 
 
 class TestEvents:
-    def test_kudos_given_is_announced_to_the_owner_with_the_ids_only(self, db, owner, activity, published):
-        giver = make_user(db)
+    def test_like_created_is_announced_to_the_owner_with_the_ids_only(self, db, owner, activity, published):
+        liker = make_user(db)
 
-        kudos = social_service.give_kudos(activity.id, giver.id, db)
+        like = social_service.add_like(activity.id, liker.id, db)
 
         [event] = published
-        assert event.event_type == social_events.ACTIVITY_KUDOS_GIVEN
-        assert event.source == "api:give_activity_kudos"
+        assert event.event_type == social_events.ACTIVITY_LIKE_CREATED
+        assert event.source == "api:create_activity_like"
         assert event.payload == {
-            "kudos_id": str(kudos.id),
+            "like_id": str(like.id),
             "activity_id": str(activity.id),
             "activity_owner_id": str(owner.id),
-            "user_id": str(giver.id),
+            "user_id": str(liker.id),
         }
         assert event.metadata[core_event_metadata.META_USER_ID] == str(owner.id)
         assert event.metadata[core_event_metadata.META_ACTIVITY_ID] == str(activity.id)
-        assert event.schema_version == social_events.ActivityKudosGivenPayload.SCHEMA_VERSION
+        assert event.schema_version == social_events.ActivityLikeCreatedPayload.SCHEMA_VERSION
 
     def test_a_comment_is_announced_without_its_text(self, db, owner, activity, published):
         author = make_user(db)
@@ -88,9 +88,9 @@ class TestEvents:
         make_block(db, owner.id, blocked.id)
 
         with pytest.raises(core_exceptions.AccessConcealedError):
-            social_service.give_kudos(activity.id, blocked.id, db)
+            social_service.add_like(activity.id, blocked.id, db)
         with pytest.raises(core_exceptions.PermissionDeniedError):
-            social_service.give_kudos(activity.id, owner.id, db)
+            social_service.add_like(activity.id, owner.id, db)
 
         assert published == []
 
@@ -125,10 +125,10 @@ class TestLogs:
 
 
 class TestPagingPastHiddenAuthors:
-    @pytest.mark.parametrize("kind", ["kudos", "comments"])
+    @pytest.mark.parametrize("kind", ["likes", "comments"])
     def test_a_page_of_only_hidden_authors_is_empty_and_still_names_the_next_page(self, db, owner, activity, kind):
-        make = make_kudos if kind == "kudos" else make_comment
-        listing = social_service.list_kudos if kind == "kudos" else social_service.list_comments
+        make = make_like if kind == "likes" else make_comment
+        listing = social_service.list_likes if kind == "likes" else social_service.list_comments
         gone, kept = make_user(db), make_user(db)
         old = make(db, activity, kept.id, created_at=DEFAULT_START)
         new = make(db, activity, gone.id, created_at=DEFAULT_START + timedelta(minutes=1))
@@ -144,23 +144,23 @@ class TestPagingPastHiddenAuthors:
         assert new.id not in [item.id for item in second.items]
 
     def test_the_last_page_has_no_cursor(self, db, owner, activity):
-        make_kudos(db, activity, make_user(db).id)
+        make_like(db, activity, make_user(db).id)
 
-        page = social_service.list_kudos(activity.id, owner.id, None, 1, db)
+        page = social_service.list_likes(activity.id, owner.id, None, 1, db)
 
         assert (len(page.items), page.next_cursor) == (1, None)
 
 
 class TestTheAuthorSeesTheirOwnWords:
-    def test_an_inactive_authors_kudos_stays_readable_to_them_and_counted(self, db, owner, activity):
+    def test_an_inactive_authors_like_stays_readable_to_them_and_counted(self, db, owner, activity):
         author = make_user(db)
-        kudos = make_kudos(db, activity, author.id)
+        like = make_like(db, activity, author.id)
         _deactivate(db, author.id)
 
-        assert social_service.get_kudos(activity.id, kudos.id, author.id, db) == kudos
+        assert social_service.get_like(activity.id, like.id, author.id, db) == like
         assert social_crud.count_for_activities([activity.id], db) == ({activity.id: 1}, {})
         with pytest.raises(core_exceptions.NotFoundError):
-            social_service.get_kudos(activity.id, kudos.id, owner.id, db)
+            social_service.get_like(activity.id, like.id, owner.id, db)
 
     def test_an_inactive_authors_comment_stays_readable_and_listed_for_them(self, db, owner, activity):
         author = make_user(db)
@@ -180,11 +180,11 @@ class TestTheAuthorSeesTheirOwnWords:
 
 
 class TestRemovals:
-    def test_taking_back_a_kudos_that_is_not_yours_is_not_found(self, db, activity):
-        kudos = make_kudos(db, activity, make_user(db).id)
+    def test_removing_a_like_that_is_not_yours_is_not_found(self, db, activity):
+        like = make_like(db, activity, make_user(db).id)
 
-        with pytest.raises(core_exceptions.NotFoundError, match="Kudos not found"):
-            social_service.remove_kudos(activity.id, kudos.id, make_user(db).id, db)
+        with pytest.raises(core_exceptions.NotFoundError, match="Like not found"):
+            social_service.remove_like(activity.id, like.id, make_user(db).id, db)
 
     def test_deleting_a_missing_comment_is_not_found(self, db, activity):
         with pytest.raises(core_exceptions.NotFoundError, match="Comment not found"):

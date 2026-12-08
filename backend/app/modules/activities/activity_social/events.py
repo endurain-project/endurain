@@ -1,6 +1,6 @@
 """Domain event channels owned by the activity-social package.
 
-The kudos and comment services publish the facts below; the notification subscribers react by subscribing to the
+The likes and comment services publish the facts below; the notification subscribers react by subscribing to the
 same constants, so producer and subscriber cannot drift on the string. Convention: ``<domain>.<fact>``, past tense.
 """
 
@@ -10,28 +10,28 @@ from typing import ClassVar
 from jasil.event_versioning import VersionedPayload
 from pydantic import ConfigDict
 
-# Published after a kudos row has been created, so the activity owner can be notified.
-ACTIVITY_KUDOS_GIVEN = "activity_kudos.given"
+# Published after a like row has been created, so the activity owner can be notified.
+ACTIVITY_LIKE_CREATED = "activity_like.created"
 
 # Published after a comment row has been created, so the activity owner can be notified.
 ACTIVITY_COMMENT_CREATED = "activity_comment.created"
 
 
-class ActivityKudosGivenPayload(VersionedPayload):
-    """Validated payload for the ``activity_kudos.given`` event.
+class ActivityLikeCreatedPayload(VersionedPayload):
+    """Validated payload for the ``activity_like.created`` event.
 
     Attributes:
-        kudos_id: The kudos that was given.
-        activity_id: The activity the kudos is on.
+        like_id: The like that was added.
+        activity_id: The activity the like is on.
         activity_owner_id: The activity's owner (who is notified).
-        user_id: The user who gave the kudos.
+        user_id: The user who liked.
     """
 
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
 
-    kudos_id: uuid.UUID
+    like_id: uuid.UUID
     activity_id: uuid.UUID
     activity_owner_id: uuid.UUID
     user_id: uuid.UUID

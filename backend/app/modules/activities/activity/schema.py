@@ -307,22 +307,22 @@ class ActivityMediaEmbedded(BaseModel):
 
 
 class ActivitySocialSummary(BaseModel):
-    """The kudos and comments of an activity, as embedded in a signed-in viewer's activity read.
+    """The likes and comments of an activity, as embedded in a signed-in viewer's activity read.
 
     The activity social package reads the rows; the root package declares the shape it embeds without importing it.
 
     Attributes:
-        kudos_count: Number of kudos the activity received.
+        like_count: Number of likes the activity received.
         comment_count: Number of comments on the activity.
-        viewer_kudos_id: ID of the viewer's own kudos, if given.
-        is_kudos_list_visible: Whether the viewer may list who gave kudos: the owner and accepted followers.
+        viewer_like_id: ID of the viewer's own like, if any.
+        is_like_list_visible: Whether the viewer may list who liked: the owner and accepted followers.
     """
 
-    kudos_count: int = Field(ge=0, description="Number of kudos the activity received")
+    like_count: int = Field(ge=0, description="Number of likes the activity received")
     comment_count: int = Field(ge=0, description="Number of comments on the activity")
-    viewer_kudos_id: uuid.UUID | None = Field(default=None, description="ID of the viewer's own kudos, if given")
-    is_kudos_list_visible: bool = Field(
-        default=False, description="Whether the viewer may list who gave kudos: the owner and accepted followers"
+    viewer_like_id: uuid.UUID | None = Field(default=None, description="ID of the viewer's own like, if any")
+    is_like_list_visible: bool = Field(
+        default=False, description="Whether the viewer may list who liked: the owner and accepted followers"
     )
 
 
@@ -343,7 +343,7 @@ class _ActivityServerFields(BaseModel):
         updated_at: When the activity last changed, including a change the server derives (thumbnail, media).
         media: The activity's photos with signed URLs, set by the service layer on list
             responses for the viewer's own activities and empty otherwise.
-        social: The activity's kudos and comment counts and the viewer's own kudos, set by the service layer on the
+        social: The activity's likes and comment counts and the viewer's own like, set by the service layer on the
             feed, the list of a user's activities and the signed-in detail; null elsewhere.
     """
 
@@ -359,7 +359,7 @@ class _ActivityServerFields(BaseModel):
     )
     social: ActivitySocialSummary | None = Field(
         default=None,
-        description="Kudos and comment counts and the viewer's own kudos; set on the feed, a user's activity "
+        description="Likes and comment counts and the viewer's own like; set on the feed, a user's activity "
         "list and the detail for a signed-in viewer, null elsewhere",
     )
 

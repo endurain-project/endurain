@@ -27,13 +27,13 @@ def test_profile_follow_counts_are_absent_for_a_viewer_who_may_not_see_the_netwo
     assert followers_integration.get_profile_follow_counts(alice.id, bob.id, db) is None
 
 
-def test_a_block_in_either_direction_is_found_after_taking_the_owners_lock(db, alice, bob, carol):
-    assert followers_integration.lock_and_check_block(alice.id, bob.id, db) is False
+def test_a_block_in_either_direction_is_found_after_taking_the_pairs_lock(db, alice, bob, carol):
+    assert followers_integration.lock_pair_and_check_block(alice.id, bob.id, db) is False
 
     make_block(db, alice.id, bob.id)
     make_block(db, carol.id, alice.id)
 
-    assert followers_integration.lock_and_check_block(alice.id, bob.id, db) is True
-    assert followers_integration.lock_and_check_block(bob.id, alice.id, db) is True
-    assert followers_integration.lock_and_check_block(alice.id, carol.id, db) is True
-    assert followers_integration.lock_and_check_block(bob.id, carol.id, db) is False
+    assert followers_integration.lock_pair_and_check_block(alice.id, bob.id, db) is True
+    assert followers_integration.lock_pair_and_check_block(bob.id, alice.id, db) is True
+    assert followers_integration.lock_pair_and_check_block(alice.id, carol.id, db) is True
+    assert followers_integration.lock_pair_and_check_block(bob.id, carol.id, db) is False

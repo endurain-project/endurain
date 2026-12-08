@@ -1,6 +1,6 @@
-"""Application logic for kudos and comments on an activity.
+"""Application logic for likes and comments on an activity.
 
-Owns who may give kudos or comment, the block rule, who may see the givers, the comment cap, audit and the commit.
+Owns who may like or comment, the block rule, who may see the likers, the comment cap, audit and the commit.
 ``crud.py`` is pure persistence and the router is a thin HTTP adapter.
 """
 
@@ -27,12 +27,32 @@ import modules.users.users.schema as users_schema
 logger = core_logger.get_logger(__name__)
 
 _ACTIVITY_NOT_FOUND = "Activity not found"
-_KUDOS_NOT_FOUND = "Kudos not found"
+_LIKE_NOT_FOUND = "Like not found"
 _COMMENT_NOT_FOUND = "Comment not found"
 
 
+def _readable_parent_owner(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> uuid.UUID | None:
+    """Return the owner of an activity the requester may read and that can hold likes and comments.
+
+    A multisport leg answers like a missing activity: likes and comments go on the multisport activity it belongs
+    to, which is the one the feed and the activity page show.
+
+    Args:
+        activity_id: The activity.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The owner's ID, or None when the activity is missing, not readable or a multisport leg.
+    """
+    parent = activity_integration.resolve_readable_parent(activity_id, requester_user_id, db)
+    if parent is None or parent.user_id is None or parent.parent_activity_id is not None:
+        return None
+    return parent.user_id
+
+
 def _require_readable_parent(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> uuid.UUID:
-    """Return the activity's owner when the requester may read the activity.
+    """Return the activity's owner when the requester may read the activity and it can hold likes and comments.
 
     Args:
         activity_id: The activity.
@@ -43,20 +63,21 @@ def _require_readable_parent(activity_id: uuid.UUID, requester_user_id: uuid.UUI
         The owner's ID.
 
     Raises:
-        NotFoundError: If the activity is missing or the requester may not read it.
+        NotFoundError: If the activity is missing, the requester may not read it or it is a multisport leg.
     """
-    parent = activity_integration.resolve_readable_parent(activity_id, requester_user_id, db)
-    if parent is None or parent.user_id is None:
+    owner_id = _readable_parent_owner(activity_id, requester_user_id, db)
+    if owner_id is None:
         raise core_exceptions.NotFoundError(_ACTIVITY_NOT_FOUND)
-    return parent.user_id
+    return owner_id
 
 
 def _require_interactable_parent(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> uuid.UUID:
     """Return the activity's owner when the requester may write on the activity.
 
-    A non-owner takes the owner's lock until the caller's transaction ends, so a concurrent block either commits first
-    (and is seen here) or waits for the insert to commit (and its cleanup deletes it). The caller must insert and
-    commit in the same transaction.
+    Takes the lock of the (owner, requester) pair, the owner's own pair when they write on their own activity. A
+    concurrent block either commits first (and is seen here) or waits for the insert to commit (and its cleanup
+    deletes it), and two writes by the same user on the owner's activities take turns, so the comment cap holds. The
+    caller must insert and commit in the same transaction.
 
     Args:
         activity_id: The activity.
@@ -67,11 +88,11 @@ def _require_interactable_parent(activity_id: uuid.UUID, requester_user_id: uuid
         The owner's ID.
 
     Raises:
-        NotFoundError: If the activity is missing or the requester may not read it.
+        NotFoundError: If the activity is missing, the requester may not read it or it is a multisport leg.
         AccessConcealedError: If the owner and the requester are in a block relationship.
     """
     owner_id = _require_readable_parent(activity_id, requester_user_id, db)
-    if owner_id != requester_user_id and followers_integration.lock_and_check_block(owner_id, requester_user_id, db):
+    if followers_integration.lock_pair_and_check_block(owner_id, requester_user_id, db):
         logger.warning(
             "Refused an activity interaction across a block",
             extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id),
@@ -80,8 +101,8 @@ def _require_interactable_parent(activity_id: uuid.UUID, requester_user_id: uuid
     return owner_id
 
 
-def may_list_givers(owner_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> bool:
-    """Tell whether the requester may see who gave kudos to the owner's activity.
+def may_list_likers(owner_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> bool:
+    """Tell whether the requester may see who liked the owner's activity.
 
     Args:
         owner_id: The activity's owner.
@@ -96,13 +117,13 @@ def may_list_givers(owner_id: uuid.UUID, requester_user_id: uuid.UUID, db: Sessi
     )
 
 
-def _visible_items[ItemT: (activity_social_schema.ActivityKudosRead, activity_social_contracts.ActivityCommentRecord)](
+def _visible_items[ItemT: (activity_social_schema.ActivityLikeRead, activity_social_contracts.ActivityCommentRecord)](
     items: list[ItemT], requester_user_id: uuid.UUID, db: Session
 ) -> tuple[list[ItemT], dict[uuid.UUID, users_schema.UserPublicRead]]:
     """Drop the items whose author is inactive or awaiting approval, except the requester's own.
 
     Args:
-        items: Fetched kudos or comments.
+        items: Fetched likes or comments.
         requester_user_id: The authenticated caller.
         db: Database session.
 
@@ -114,7 +135,7 @@ def _visible_items[ItemT: (activity_social_schema.ActivityKudosRead, activity_so
     return kept, users
 
 
-def _page_of[ItemT: (activity_social_schema.ActivityKudosRead, activity_social_contracts.ActivityCommentRecord)](
+def _page_of[ItemT: (activity_social_schema.ActivityLikeRead, activity_social_contracts.ActivityCommentRecord)](
     fetched: list[ItemT], num_records: int
 ) -> tuple[list[ItemT], str | None]:
     """Cut an over-fetched slice to the page and encode the cursor of the next one.
@@ -137,10 +158,10 @@ def _page_of[ItemT: (activity_social_schema.ActivityKudosRead, activity_social_c
     return page_rows, next_cursor
 
 
-def give_kudos(
+def add_like(
     activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
-) -> activity_social_schema.ActivityKudosRead:
-    """Give kudos to an activity the requester may read.
+) -> activity_social_schema.ActivityLikeRead:
+    """Like an activity the requester may read.
 
     Args:
         activity_id: The activity.
@@ -148,89 +169,89 @@ def give_kudos(
         db: Database session.
 
     Returns:
-        The kudos.
+        The like.
 
     Raises:
-        NotFoundError: If the activity is missing or not readable.
+        NotFoundError: If the activity is missing, not readable or a multisport leg.
         AccessConcealedError: If the owner and the requester are in a block relationship.
         PermissionDeniedError: If the requester owns the activity.
-        ConflictError: If the requester already gave kudos to it.
+        ConflictError: If the requester already liked it.
     """
     owner_id = _require_interactable_parent(activity_id, requester_user_id, db)
     if owner_id == requester_user_id:
         logger.warning(
-            "Refused kudos on the requester's own activity",
+            "Refused likes on the requester's own activity",
             extra=core_logger.context(activity_id=activity_id, requester_user_id=requester_user_id),
         )
-        raise core_exceptions.PermissionDeniedError("You cannot give kudos to your own activity")
-    kudos = activity_social_crud.create_kudos(activity_id, owner_id, requester_user_id, db)
-    activity_social_event_publishers.publish_kudos_given(
-        kudos.id, activity_id, owner_id, requester_user_id, db, commit=db.commit
+        raise core_exceptions.PermissionDeniedError("You cannot like your own activity")
+    like = activity_social_crud.create_like(activity_id, owner_id, requester_user_id, db)
+    activity_social_event_publishers.publish_like_created(
+        like.id, activity_id, owner_id, requester_user_id, db, commit=db.commit
     )
     logger.info(
-        "Activity kudos given",
-        extra=core_logger.context(activity_id=activity_id, kudos_id=kudos.id, requester_user_id=requester_user_id),
+        "Activity liked",
+        extra=core_logger.context(activity_id=activity_id, like_id=like.id, requester_user_id=requester_user_id),
     )
-    return kudos
+    return like
 
 
-def get_kudos(
-    activity_id: uuid.UUID, kudos_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
-) -> activity_social_schema.ActivityKudosRead:
-    """Return one kudos the requester may see.
+def get_like(
+    activity_id: uuid.UUID, like_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
+) -> activity_social_schema.ActivityLikeRead:
+    """Return one like the requester may see.
 
     Args:
         activity_id: The activity.
-        kudos_id: The kudos.
+        like_id: The like.
         requester_user_id: The authenticated caller.
         db: Database session.
 
     Returns:
-        The kudos.
+        The like.
 
     Raises:
-        NotFoundError: If the activity is not readable, the kudos is missing, or it is another user's and the
-            requester may not list the givers or its giver is inactive.
+        NotFoundError: If the activity is not readable or is a multisport leg, the like is missing, or it is another
+            user's and the requester may not list the likers or its liker is inactive.
     """
     owner_id = _require_readable_parent(activity_id, requester_user_id, db)
-    kudos = activity_social_crud.get_kudos(activity_id, kudos_id, db)
-    if kudos is None:
-        raise core_exceptions.NotFoundError(_KUDOS_NOT_FOUND)
-    if kudos.user_id != requester_user_id:
-        if not may_list_givers(owner_id, requester_user_id, db):
-            raise core_exceptions.NotFoundError(_KUDOS_NOT_FOUND)
-        if not _visible_items([kudos], requester_user_id, db)[0]:
-            raise core_exceptions.NotFoundError(_KUDOS_NOT_FOUND)
-    return kudos
+    like = activity_social_crud.get_like(activity_id, like_id, db)
+    if like is None:
+        raise core_exceptions.NotFoundError(_LIKE_NOT_FOUND)
+    if like.user_id != requester_user_id:
+        if not may_list_likers(owner_id, requester_user_id, db):
+            raise core_exceptions.NotFoundError(_LIKE_NOT_FOUND)
+        if not _visible_items([like], requester_user_id, db)[0]:
+            raise core_exceptions.NotFoundError(_LIKE_NOT_FOUND)
+    return like
 
 
-def remove_kudos(activity_id: uuid.UUID, kudos_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> None:
-    """Take back the requester's own kudos, even after losing access to the activity.
+def remove_like(activity_id: uuid.UUID, like_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session) -> None:
+    """Remove the requester's own like, even after losing access to the activity.
 
     Args:
         activity_id: The activity.
-        kudos_id: The kudos.
+        like_id: The like.
         requester_user_id: The authenticated caller.
         db: Database session.
 
     Raises:
-        NotFoundError: If the kudos is missing or is not the requester's.
+        NotFoundError: If the like is missing or is not the requester's.
     """
-    if activity_social_crud.delete_kudos(activity_id, kudos_id, requester_user_id, db) is None:
-        raise core_exceptions.NotFoundError(_KUDOS_NOT_FOUND)
+    if activity_social_crud.delete_like(activity_id, like_id, requester_user_id, db) is None:
+        raise core_exceptions.NotFoundError(_LIKE_NOT_FOUND)
     db.commit()
     logger.info(
-        "Activity kudos removed",
-        extra=core_logger.context(activity_id=activity_id, kudos_id=kudos_id, requester_user_id=requester_user_id),
+        "Activity like removed",
+        extra=core_logger.context(activity_id=activity_id, like_id=like_id, requester_user_id=requester_user_id),
     )
 
 
-def list_kudos(
+def list_likes(
     activity_id: uuid.UUID, requester_user_id: uuid.UUID, cursor: str | None, num_records: int, db: Session
-) -> activity_social_schema.ActivityKudosPage:
-    """Return one slice of the kudos on an activity, newest first.
+) -> activity_social_schema.ActivityLikePage:
+    """Return one slice of the likes on an activity, newest first.
 
-    The page is empty when the activity is not readable or the requester may not see the givers.
+    The page is empty when the activity is not readable, is a multisport leg or the requester may not see the likers.
 
     Args:
         activity_id: The activity.
@@ -240,17 +261,17 @@ def list_kudos(
         db: Database session.
 
     Returns:
-        The slice, the cursor for the next one and the public profile of each visible giver.
+        The slice, the cursor for the next one and the public profile of each visible liker.
     """
     after = core_pagination.decode_uuid_cursor(cursor) if cursor else None
-    parent = activity_integration.resolve_readable_parent(activity_id, requester_user_id, db)
-    if parent is None or parent.user_id is None or not may_list_givers(parent.user_id, requester_user_id, db):
-        return activity_social_schema.ActivityKudosPage(items=[], num_records=num_records, next_cursor=None)
+    owner_id = _readable_parent_owner(activity_id, requester_user_id, db)
+    if owner_id is None or not may_list_likers(owner_id, requester_user_id, db):
+        return activity_social_schema.ActivityLikePage(items=[], num_records=num_records, next_cursor=None)
     # Over-fetch by one: the extra row proves another slice exists without a second query.
-    fetched = activity_social_crud.list_kudos_after(activity_id, after, num_records + 1, db)
+    fetched = activity_social_crud.list_likes_after(activity_id, after, num_records + 1, db)
     page_rows, next_cursor = _page_of(fetched, num_records)
     items, users = _visible_items(page_rows, requester_user_id, db)
-    return activity_social_schema.ActivityKudosPage(
+    return activity_social_schema.ActivityLikePage(
         items=items, num_records=num_records, next_cursor=next_cursor, users=users
     )
 
@@ -270,7 +291,7 @@ def post_comment(
         The comment.
 
     Raises:
-        NotFoundError: If the activity is missing or not readable.
+        NotFoundError: If the activity is missing, not readable or a multisport leg.
         AccessConcealedError: If the owner and the requester are in a block relationship.
         ConflictError: If the requester already has the most comments allowed on the activity.
     """
@@ -306,8 +327,8 @@ def get_comment(
         The comment.
 
     Raises:
-        NotFoundError: If the activity is not readable, the comment is missing, or its author is inactive and is not
-            the requester.
+        NotFoundError: If the activity is not readable or is a multisport leg, the comment is missing, or its author
+            is inactive and is not the requester.
     """
     _require_readable_parent(activity_id, requester_user_id, db)
     comment = activity_social_crud.get_comment(activity_id, comment_id, db)
@@ -321,7 +342,7 @@ def list_comments(
 ) -> activity_social_schema.ActivityCommentPage:
     """Return one slice of the comments on an activity, newest first.
 
-    The page is empty when the activity is not readable.
+    The page is empty when the activity is not readable or is a multisport leg.
 
     Args:
         activity_id: The activity.
@@ -334,7 +355,7 @@ def list_comments(
         The slice, the cursor for the next one and the public profile of each visible author.
     """
     after = core_pagination.decode_uuid_cursor(cursor) if cursor else None
-    if activity_integration.resolve_readable_parent(activity_id, requester_user_id, db) is None:
+    if _readable_parent_owner(activity_id, requester_user_id, db) is None:
         return activity_social_schema.ActivityCommentPage(items=[], num_records=num_records, next_cursor=None)
     # Over-fetch by one: the extra row proves another slice exists without a second query.
     fetched = activity_social_crud.list_comments_after(activity_id, after, num_records + 1, db)
@@ -358,7 +379,7 @@ def delete_comment(activity_id: uuid.UUID, comment_id: uuid.UUID, requester_user
         db: Database session.
 
     Raises:
-        NotFoundError: If the comment is missing.
+        NotFoundError: If the comment is missing, also when a concurrent delete removed it first.
         AccessConcealedError: If the requester is neither the comment's author nor the activity's owner.
     """
     comment = activity_social_crud.get_comment(activity_id, comment_id, db)
@@ -372,7 +393,9 @@ def delete_comment(activity_id: uuid.UUID, comment_id: uuid.UUID, requester_user
             ),
         )
         raise core_exceptions.AccessConcealedError(_COMMENT_NOT_FOUND)
-    activity_social_crud.delete_comment(activity_id, comment_id, db)
+    if activity_social_crud.delete_comment(activity_id, comment_id, db) is None:
+        # A concurrent delete committed after the read: that request deleted it and wrote the audit row.
+        raise core_exceptions.NotFoundError(_COMMENT_NOT_FOUND)
     if requester_user_id != comment.user_id:
         jasil_audit.stage(
             db,

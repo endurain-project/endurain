@@ -49,7 +49,7 @@ ADMIN_SIGN_UP_APPROVAL_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_admin_sign_up_a
 BACKUP_CODE_USED_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_backup_code_used"
 REFRESH_REUSE_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_refresh_reuse"
 ADMIN_USER_PROMOTED_NOTIFICATION_SUBSCRIBER_ID = "users.notify_admin_user_promoted"
-ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_kudos_given"
+ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_like_created"
 ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_comment_created"
 
 
@@ -365,23 +365,23 @@ def notify_admin_user_promoted_for_event(event: Event) -> None:
         )
 
 
-def notify_activity_kudos_given_for_event(event: Event) -> None:
-    """Notify the activity owner that someone gave kudos to their activity.
+def notify_activity_like_created_for_event(event: Event) -> None:
+    """Notify the activity owner that someone liked their activity.
 
-    The kudos is re-checked in the handler's own session, so a kudos taken back or removed by a block before
-    delivery notifies nobody. A block can still commit between that check and the insert, which leaves at most one
-    notification the owner can dismiss.
+    The like is read and locked in the handler's own session, so a like removed by a block before delivery notifies
+    nobody. The lock lasts to the commit, so a block that comes after waits and then finds the notification.
     """
-    payload = platform_event_versioning.parse_payload(activity_social_events.ActivityKudosGivenPayload, event)
+    payload = platform_event_versioning.parse_payload(activity_social_events.ActivityLikeCreatedPayload, event)
 
     def create(db: Session) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
-        if not activity_social_integration.kudos_exists(payload.kudos_id, db):
+        activity_id = activity_social_integration.lock_like_activity_id(payload.like_id, db)
+        if activity_id is None:
             return None
         return notifications_service.create_activity_interaction_notification(
-            notifications_constants.NotificationType.ACTIVITY_KUDOS,
+            notifications_constants.NotificationType.ACTIVITY_LIKE,
             payload.user_id,
             payload.activity_owner_id,
-            payload.activity_id,
+            activity_id,
             event.event_id,
             db,
         )
@@ -389,7 +389,7 @@ def notify_activity_kudos_given_for_event(event: Event) -> None:
     created = _notify_and_push(event, payload.activity_owner_id, create)
     if created:
         logger.debug(
-            "Created activity-kudos notification",
+            "Created activity-likes notification",
             extra=core_logger.context(activity_id=payload.activity_id, user_id=payload.user_id),
         )
 
@@ -397,22 +397,23 @@ def notify_activity_kudos_given_for_event(event: Event) -> None:
 def notify_activity_comment_created_for_event(event: Event) -> None:
     """Notify the activity owner that someone commented on their activity.
 
-    The comment text is never read. The comment is re-checked in the handler's own session, so a comment deleted or
-    removed by a block before delivery notifies nobody. A block can still commit between that check and the insert,
-    which leaves at most one notification the owner can dismiss.
+    The comment text is never read. The comment is read and locked in the handler's own session, so a comment deleted
+    or removed by a block before delivery notifies nobody. The lock lasts to the commit, so a block that comes after
+    waits and then finds the notification.
     """
     payload = platform_event_versioning.parse_payload(activity_social_events.ActivityCommentCreatedPayload, event)
     if payload.user_id == payload.activity_owner_id:
         return
 
     def create(db: Session) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
-        if not activity_social_integration.comment_exists(payload.comment_id, db):
+        activity_id = activity_social_integration.lock_comment_activity_id(payload.comment_id, db)
+        if activity_id is None:
             return None
         return notifications_service.create_activity_interaction_notification(
             notifications_constants.NotificationType.ACTIVITY_COMMENT,
             payload.user_id,
             payload.activity_owner_id,
-            payload.activity_id,
+            activity_id,
             event.event_id,
             db,
         )
@@ -465,7 +466,7 @@ on_admin_sign_up_approval_notify = best_effort(notify_admin_sign_up_approval_for
 on_backup_code_used_notify = best_effort(notify_backup_code_used_for_event)
 on_refresh_reuse_notify = best_effort(notify_refresh_reuse_for_event)
 on_admin_user_promoted_notify = best_effort(notify_admin_user_promoted_for_event)
-on_activity_kudos_given_notify = best_effort(notify_activity_kudos_given_for_event)
+on_activity_like_created_notify = best_effort(notify_activity_like_created_for_event)
 on_activity_comment_created_notify = best_effort(notify_activity_comment_created_for_event)
 
 
@@ -487,7 +488,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(backup_codes_events.BACKUP_CODE_USED, on_backup_code_used_notify)
     events.subscribe(authentication_events.REFRESH_REUSE_DETECTED, on_refresh_reuse_notify)
     events.subscribe(users_events.USERS_ADMIN_PROMOTED, on_admin_user_promoted_notify)
-    events.subscribe(activity_social_events.ACTIVITY_KUDOS_GIVEN, on_activity_kudos_given_notify)
+    events.subscribe(activity_social_events.ACTIVITY_LIKE_CREATED, on_activity_like_created_notify)
     events.subscribe(activity_social_events.ACTIVITY_COMMENT_CREATED, on_activity_comment_created_notify)
 
 
@@ -574,9 +575,9 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         notify_admin_user_promoted_for_event,
     )
     registry.register(
-        activity_social_events.ACTIVITY_KUDOS_GIVEN,
-        ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID,
-        notify_activity_kudos_given_for_event,
+        activity_social_events.ACTIVITY_LIKE_CREATED,
+        ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
+        notify_activity_like_created_for_event,
     )
     registry.register(
         activity_social_events.ACTIVITY_COMMENT_CREATED,

@@ -34,7 +34,7 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_22_activity_kudos_and_comments_revision() -> None:
+def test_the_head_is_the_v0_22_activity_likes_and_comments_revision() -> None:
     assert alembic_chain.script_directory().get_heads() == ["4dd2f2f9eaa0"]
 
 

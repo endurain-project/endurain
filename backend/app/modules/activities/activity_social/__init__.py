@@ -1,1 +1,1 @@
-"""Kudos and comments on activities."""
+"""Likes and comments on activities."""

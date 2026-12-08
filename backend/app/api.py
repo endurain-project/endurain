@@ -95,7 +95,7 @@ OPENAPI_TAGS = [
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
-    {"name": "activity_social", "description": "Kudos and comments on an activity."},
+    {"name": "activity_social", "description": "Likes and comments on an activity."},
     {"name": "activity_streams", "description": "Per-sample data of an activity: heart rate, power, cadence, pace."},
     {"name": "activity_summaries", "description": "Totals of activities over a period."},
     {"name": "activity_workout_steps", "description": "Planned workout steps of an activity."},

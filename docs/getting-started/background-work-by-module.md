@@ -265,7 +265,7 @@ A file stored before v0.22 has no row until the reprocess after the upgrade has 
 
 | | |
 | --- | --- |
-| Triggers | `activity.created`, follower requested, accepted and removed, kudos given and comment created (coalesced: none is added while an unread one from the same person about the same activity exists, and one whose kudos or comment is gone is skipped) |
+| Triggers | `activity.created`, follower requested, accepted and removed, likes and comments created (coalesced: none is added while an unread one of the same type from the same person about the same activity exists, and one whose like or comment is gone is skipped) |
 | Local | Created on the subscriber pool. A hint then goes to the browser in the same process |
 | Distributed | Durable job. The hint travels over the Redis channel to whichever replica holds your socket |
 | If dropped | The notification is not created and not recreated. The creation is idempotent, so a redelivered event does not duplicate it |
@@ -355,7 +355,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `followers.notify_requested` | `follower.requested` | Bus | Nothing, by design | Nothing |
 | `followers.notify_accepted` | `follower.accepted` | Bus | Nothing, by design | Nothing |
 | `followers.clear_request_notification` | `follower.request_removed` | Bus | Nothing, by design | Nothing |
-| `activity_social.notify_kudos_given` | `activity_kudos.given` | Bus | Nothing, by design | Nothing |
+| `activity_social.notify_like_created` | `activity_like.created` | Bus | Nothing, by design | Nothing |
 | `activity_social.notify_comment_created` | `activity_comment.created` | Bus | Nothing, by design | Nothing |
 | `auth.send_sign_up_verification_email` | `auth.sign_up_verification_requested` | Bus | The user signs up again, or an administrator helps | Nothing |
 | `auth.send_admin_invitation_email` | `auth.admin_invitation_requested` | Bus | The administrator sets a password for the account | Nothing |

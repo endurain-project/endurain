@@ -432,7 +432,7 @@ def _with_social(
     requester_user_id: uuid.UUID,
     db: Session,
 ) -> list[activity_schema.ActivityRead]:
-    """Set the kudos and comment summary of a list response, in a constant number of queries for the page.
+    """Set the likes and comment summary of a list response, in a constant number of queries for the page.
 
     Resolved through the registry because the social package asks this one whether an activity is readable
     and so may not be imported from here.

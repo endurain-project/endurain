@@ -1,4 +1,4 @@
-"""An owner and the people around them, and the owner's activities, for the kudos and comments tests."""
+"""An owner and the people around them, and the owner's activities, for the likes and comments tests."""
 
 from collections.abc import Callable
 from types import SimpleNamespace

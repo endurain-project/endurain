@@ -1,6 +1,6 @@
-"""Add activity kudos and comments
+"""Add activity likes and comments
 
-``activity_kudos`` holds one user's kudos on an activity (one per user and activity, never the owner's own) and
+``activity_likes`` holds one user's like on an activity (one per user and activity, never the owner's own) and
 ``activity_comments`` holds the plain-text comments on an activity. Both copy the activity's owner at insert, so the
 interactions between two users are removed by one indexed delete, and both cascade with the activity and either user.
 
@@ -25,45 +25,45 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    """Create ``activity_kudos`` and ``activity_comments`` with their indexes."""
+    """Create ``activity_likes`` and ``activity_comments`` with their indexes."""
     op.create_table(
-        "activity_kudos",
+        "activity_likes",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column(
             "activity_id",
             sa.Uuid(),
             sa.ForeignKey("activities.id", ondelete="CASCADE"),
             nullable=False,
-            comment="Activity ID that the kudos was given to",
+            comment="Activity ID that the like was added to",
         ),
         sa.Column(
             "activity_owner_id",
             sa.Uuid(),
             sa.ForeignKey("users.id", ondelete="CASCADE"),
             nullable=False,
-            comment="User ID that owns the activity, copied from the activity when the kudos was given",
+            comment="User ID that owns the activity, copied from the activity when the like was added",
         ),
         sa.Column(
             "user_id",
             sa.Uuid(),
             sa.ForeignKey("users.id", ondelete="CASCADE"),
             nullable=False,
-            comment="User ID that gave the kudos",
+            comment="User ID that added the like",
         ),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
             server_default=sa.func.now(),
             nullable=False,
-            comment="When the kudos was given",
+            comment="When the like was added",
         ),
         sa.PrimaryKeyConstraint("id"),
-        sa.UniqueConstraint("activity_id", "user_id", name="uq_activity_kudos_activity_user"),
-        sa.CheckConstraint("user_id <> activity_owner_id", name="ck_activity_kudos_not_owner"),
+        sa.UniqueConstraint("activity_id", "user_id", name="uq_activity_likes_activity_user"),
+        sa.CheckConstraint("user_id <> activity_owner_id", name="ck_activity_likes_not_owner"),
     )
-    op.create_index("ix_activity_kudos_activity_created", "activity_kudos", ["activity_id", "created_at", "id"])
-    op.create_index("ix_activity_kudos_owner_user", "activity_kudos", ["activity_owner_id", "user_id"])
-    op.create_index("ix_activity_kudos_user_id", "activity_kudos", ["user_id"])
+    op.create_index("ix_activity_likes_activity_created", "activity_likes", ["activity_id", "created_at", "id"])
+    op.create_index("ix_activity_likes_owner_user", "activity_likes", ["activity_owner_id", "user_id"])
+    op.create_index("ix_activity_likes_user_id", "activity_likes", ["user_id"])
     op.create_table(
         "activity_comments",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -114,7 +114,7 @@ def downgrade() -> None:
     op.drop_index("ix_activity_comments_owner_user", table_name="activity_comments")
     op.drop_index("ix_activity_comments_activity_created", table_name="activity_comments")
     op.drop_table("activity_comments")
-    op.drop_index("ix_activity_kudos_user_id", table_name="activity_kudos")
-    op.drop_index("ix_activity_kudos_owner_user", table_name="activity_kudos")
-    op.drop_index("ix_activity_kudos_activity_created", table_name="activity_kudos")
-    op.drop_table("activity_kudos")
+    op.drop_index("ix_activity_likes_user_id", table_name="activity_likes")
+    op.drop_index("ix_activity_likes_owner_user", table_name="activity_likes")
+    op.drop_index("ix_activity_likes_activity_created", table_name="activity_likes")
+    op.drop_table("activity_likes")

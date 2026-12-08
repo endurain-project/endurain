@@ -156,7 +156,7 @@ def resolve_media(
 
 
 def register_social_resolver(resolver: activities_contributors.ActivitySocialResolver) -> None:
-    """Install the resolver that reads the kudos and comment summary of several activities at once.
+    """Install the resolver that reads the likes and comment summary of several activities at once.
 
     Args:
         resolver: Callable resolving activities and a viewer to their social summaries.

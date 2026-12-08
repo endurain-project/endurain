@@ -1,4 +1,4 @@
-"""Limits of the kudos and comments on an activity."""
+"""Limits of the likes and comments on an activity."""
 
 #: Longest comment body, in characters.
 COMMENT_MAX_LENGTH = 1000

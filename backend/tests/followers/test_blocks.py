@@ -15,7 +15,7 @@ import modules.followers.events as followers_events
 import modules.followers.service as followers_service
 import modules.notifications.constants as notifications_constants
 import modules.notifications.models as notifications_models
-from tests._factories.activities import make_activity, make_comment, make_kudos
+from tests._factories.activities import make_activity, make_comment, make_like
 from tests._factories.followers import make_block, make_follow
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
@@ -113,6 +113,17 @@ class TestUnblockUser:
 
         assert followers_crud.count_followers_by_user_id(alice.id, db) == 0
 
+    def test_likes_and_comments_removed_by_the_block_are_not_restored(self, db, alice, bob):
+        activity = make_activity(db, alice.id)
+        make_like(db, activity, bob.id)
+        make_comment(db, activity, bob.id)
+        followers_service.block_user(alice.id, bob.id, db)
+
+        followers_service.unblock_user(alice.id, bob.id, db)
+
+        for model in (activity_social_models.ActivityLike, activity_social_models.ActivityComment):
+            assert db.scalars(select(model.id).where(model.activity_id == activity.id)).all() == []
+
     def test_unblocking_someone_not_blocked_is_not_found_and_audits_nothing(self, db, alice, bob):
         with pytest.raises(core_exceptions.NotFoundError):
             followers_service.unblock_user(alice.id, bob.id, db)
@@ -154,7 +165,7 @@ class TestListBlockedUsers:
 
 
 class TestBlockRemovesInteractions:
-    """Blocking deletes the kudos and comments between the two users and the notifications they caused."""
+    """Blocking deletes the likes and comments between the two users and the notifications they caused."""
 
     @staticmethod
     def _notify(db, owner, actor, activity, notification_type):
@@ -166,28 +177,28 @@ class TestBlockRemovesInteractions:
         }
         return make_notification_of(db, owner.id, notification_type, options)
 
-    def test_every_kudos_comment_and_interaction_notification_between_them_is_removed(self, db, alice, bob):
+    def test_every_like_comment_and_interaction_notification_between_them_is_removed(self, db, alice, bob):
         carol = make_user(db)
         alice_activity, bob_activity, carol_activity = (make_activity(db, user.id) for user in (alice, bob, carol))
         types = notifications_constants.NotificationType
         for activity, other in ((bob_activity, alice), (alice_activity, bob)):
-            make_kudos(db, activity, other.id)
+            make_like(db, activity, other.id)
             make_comment(db, activity, other.id)
-        kept_kudos = make_kudos(db, alice_activity, carol.id)
+        kept_like = make_like(db, alice_activity, carol.id)
         kept_comment = make_comment(db, carol_activity, alice.id)
         removed = [
             self._notify(db, owner, actor, activity, kind)
             for owner, actor, activity in ((alice, bob, alice_activity), (bob, alice, bob_activity))
-            for kind in (types.ACTIVITY_KUDOS, types.ACTIVITY_COMMENT)
+            for kind in (types.ACTIVITY_LIKE, types.ACTIVITY_COMMENT)
         ]
         kept_notifications = [
-            self._notify(db, alice, carol, alice_activity, types.ACTIVITY_KUDOS),
+            self._notify(db, alice, carol, alice_activity, types.ACTIVITY_LIKE),
             self._notify(db, carol, alice, carol_activity, types.ACTIVITY_COMMENT),
         ]
 
         followers_service.block_user(alice.id, bob.id, db)
 
-        assert db.scalars(select(activity_social_models.ActivityKudos.id)).all() == [kept_kudos.id]
+        assert db.scalars(select(activity_social_models.ActivityLike.id)).all() == [kept_like.id]
         assert db.scalars(select(activity_social_models.ActivityComment.id)).all() == [kept_comment.id]
         stored = set(db.scalars(select(notifications_models.Notification.id)))
         assert stored == {n.id for n in kept_notifications}

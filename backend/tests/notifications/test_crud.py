@@ -304,11 +304,11 @@ class TestDelete:
         assert not {n.id for n in old_read} & _stored_ids(db)
 
 
-_KUDOS = notifications_constants.NotificationType.ACTIVITY_KUDOS
+_LIKE = notifications_constants.NotificationType.ACTIVITY_LIKE
 _COMMENT = notifications_constants.NotificationType.ACTIVITY_COMMENT
 
 
-def _interaction(db, owner, actor, activity_id, notification_type=_KUDOS, **kwargs):
+def _interaction(db, owner, actor, activity_id, notification_type=_LIKE, **kwargs):
     options = {**_naming(actor), "activity_id": str(activity_id)}
     return make_notification_of(db, owner.id, notification_type, options, **kwargs)
 
@@ -318,13 +318,13 @@ class TestUnreadInteractionNotification:
         owner, actor, activity_id = make_user(db), make_user(db), uuid.uuid4()
         _interaction(db, owner, actor, activity_id)
 
-        assert notifications_crud.has_unread_interaction_notification(owner.id, _KUDOS, actor.id, activity_id, db)
+        assert notifications_crud.has_unread_interaction_notification(owner.id, _LIKE, actor.id, activity_id, db)
 
     def test_a_read_notification_is_not_found(self, db):
         owner, actor, activity_id = make_user(db), make_user(db), uuid.uuid4()
         _interaction(db, owner, actor, activity_id, read=True)
 
-        assert not notifications_crud.has_unread_interaction_notification(owner.id, _KUDOS, actor.id, activity_id, db)
+        assert not notifications_crud.has_unread_interaction_notification(owner.id, _LIKE, actor.id, activity_id, db)
 
     def test_another_type_owner_actor_or_activity_is_not_found(self, db):
         owner, actor, activity_id = make_user(db), make_user(db), uuid.uuid4()
@@ -333,17 +333,17 @@ class TestUnreadInteractionNotification:
 
         has = notifications_crud.has_unread_interaction_notification
         assert not has(owner.id, _COMMENT, actor.id, activity_id, db)
-        assert not has(stranger.id, _KUDOS, actor.id, activity_id, db)
-        assert not has(owner.id, _KUDOS, stranger.id, activity_id, db)
-        assert not has(owner.id, _KUDOS, actor.id, uuid.uuid4(), db)
+        assert not has(stranger.id, _LIKE, actor.id, activity_id, db)
+        assert not has(owner.id, _LIKE, stranger.id, activity_id, db)
+        assert not has(owner.id, _LIKE, actor.id, uuid.uuid4(), db)
 
 
 class TestDeleteInteractionNotificationsBetween:
-    def test_each_users_kudos_and_comment_notifications_from_the_other_are_deleted(self, db):
+    def test_each_users_like_and_comment_notifications_from_the_other_are_deleted(self, db):
         a, b, third = make_user(db), make_user(db), make_user(db)
         activity_id = uuid.uuid4()
         for owner, actor in ((a, b), (b, a)):
-            _interaction(db, owner, actor, activity_id, _KUDOS)
+            _interaction(db, owner, actor, activity_id, _LIKE)
             _interaction(db, owner, actor, activity_id, _COMMENT, read=True)
         kept = [
             _interaction(db, a, third, activity_id),

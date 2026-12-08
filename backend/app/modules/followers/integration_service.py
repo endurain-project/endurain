@@ -2,8 +2,8 @@
 
 That is the accepted-followee lookup the activities feed and visibility filter are
 built on, the profile follow counts, and the block check a writer on a user's records
-runs under that user's lock. The follow graph itself stays behind ``service``, which
-privacy-checks every read.
+runs under the lock of the two users' pair. The follow graph itself stays behind
+``service``, which privacy-checks every read.
 """
 
 import uuid
@@ -54,19 +54,21 @@ def get_profile_follow_counts(
     return followers_service.get_profile_follow_counts(target_user_id, requester_user_id, db)
 
 
-def lock_and_check_block(owner_id: uuid.UUID, requester_id: uuid.UUID, db: Session) -> bool:
-    """Take the owner's lock, then tell whether either user has blocked the other.
+def lock_pair_and_check_block(owner_id: uuid.UUID, requester_id: uuid.UUID, db: Session) -> bool:
+    """Take the lock of the two users' pair, then tell whether either user has blocked the other.
 
-    A block takes the same lock, so a block and a write guarded by this check cannot interleave. The lock is
-    held until the caller's transaction ends: the caller must insert and commit in that same transaction.
+    A block takes the same lock, so a block and a write guarded by this check cannot interleave, and two writes by
+    the same requester on the owner's records take turns, so a cap counted before the insert holds. The lock is held
+    until the caller's transaction ends: the caller must insert and commit in that same transaction. The owner
+    writing on their own records passes their own ID twice.
 
     Args:
-        owner_id: The user whose records the requester wants to write on; their lock is taken.
+        owner_id: The user whose records the requester wants to write on.
         requester_id: The user who wants to write.
         db: Database session.
 
     Returns:
         True when a block exists in either direction.
     """
-    followers_crud.lock_pending_requests(owner_id, db)
+    followers_crud.lock_pair(owner_id, requester_id, db)
     return followers_crud.exists_block_between(owner_id, requester_id, db)

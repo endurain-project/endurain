@@ -532,7 +532,7 @@ def accept_follow_request(
 def block_user(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> None:
     """Block a user: end every follow between the two and refuse the blocked user's future requests.
 
-    Every kudos and comment between the two is deleted, in both directions, in the block's transaction. The
+    Every like and comment between the two is deleted, in both directions, in the block's transaction. The
     installed cleaners run on every call, so blocking again repairs any leftovers.
 
     The answer is the same for a user that does not exist, so the route cannot be used to look users up.
@@ -546,10 +546,13 @@ def block_user(blocker_id: uuid.UUID, blocked_id: uuid.UUID, db: Session) -> Non
     """
     if users_integration.get_user(blocked_id, db) is None:
         return
-    # A follow in either direction takes the addressee's lock; holding both, in a fixed order so two blocks
-    # cannot deadlock, makes a follow either commit before the block (and be removed by it) or see the block.
+    # A follow in either direction takes the addressee's lock; holding both makes a follow either commit before the
+    # block (and be removed by it) or see the block. A like or comment between the two takes the pair's lock, for the
+    # same reason. Every block takes them in one order, both pending locks sorted by user and then the pair lock, so
+    # two blocks cannot deadlock; a follow and an interaction each take only one of them.
     for user_id in sorted((blocker_id, blocked_id), key=str):
         followers_crud.lock_pending_requests(user_id, db)
+    followers_crud.lock_pair(blocker_id, blocked_id, db)
     created = followers_crud.create_block(blocker_id, blocked_id, db)
     removed = followers_crud.delete_follows_between(blocker_id, blocked_id, db)
     cleaners = followers_contributor_registry.cleaners()

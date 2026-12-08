@@ -48,21 +48,22 @@ Following is by request:
 
 You can block a user from their profile or from **Settings → My profile → Blocked users**: they can no longer ask to follow you, every follow between you is removed and they are not told. After you decline a follow request, the same person cannot ask again for 7 days. You can remove a follower at any time. Your follower and following lists are visible only to you and to your accepted followers, and nobody else can list them.
 
-## Kudos and comments
+## Likes and comments
 
-Signed-in users can give kudos to an activity and comment on it.
+Signed-in users can like an activity and comment on it.
 
-- Anyone signed in who can see an activity can give kudos and comment on it. You cannot give kudos to your own activity, but you can comment on it, for example to reply.
+- Anyone signed in who can see an activity can like and comment on it. You cannot like your own activity, but you can comment on it, for example to reply.
+- A multisport activity is liked and commented on as a whole: its legs have no likes or comments of their own.
 - A comment shows your name and photo to everyone who can see the activity. If the owner later widens its visibility, for example from Followers to Public, the comments become visible to the wider audience too.
-- Only the activity's owner and the owner's accepted followers can see who gave kudos. Everyone else who can see the activity sees the count only, and always sees their own kudos.
-- Kudos and comments by accounts that are inactive or awaiting approval are not shown.
-- Blocking someone, in either direction, stops new kudos and comments between you and deletes the existing ones, with the notifications they caused. They are not told, but may notice. Unblocking does not bring them back.
-- Public links show no kudos or comments.
+- Only the activity's owner and the owner's accepted followers can see who liked. Everyone else who can see the activity sees the count and whether they liked it themselves, but not the list of who liked, not even their own place in it.
+- Likes and comments by accounts that are inactive or awaiting approval are not shown, but they stay in the like and comment counts for as long as the account stays so.
+- Blocking someone, in either direction, stops new likes and comments between you and deletes the existing ones, with the notifications they caused. They are not told, but may notice. Unblocking does not bring them back. A block covers only the two people's own activities: on a third person's activity, both still see each other's comments.
+- Public links show no likes or comments.
 - If you lose access to an activity, because you no longer follow its owner or it became private, your comments on it stay. You can no longer list them, and deleting your account removes them.
 - You can delete your own comments, and the owner of an activity can delete any comment on it. A comment cannot be edited, and one person can leave at most 50 comments on one activity.
 - On a server with open sign-up, any account can comment on your public activities. Block someone to stop them.
-- The time of each kudos and comment is visible to the people who can see it, even on an activity whose start time is hidden.
-- Comments are plain text. Kudos and comments are not part of [the export](export-import.md).
+- The time of each like and comment is visible to the people who can see it, even on an activity whose start time is hidden.
+- Comments are plain text. Likes and comments are not part of [the export](export-import.md).
 
 ## For administrators
 

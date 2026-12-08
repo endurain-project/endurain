@@ -81,7 +81,7 @@ def test_composition_installs_the_profile_contributors() -> None:
 
 
 def _summary(activity_id: uuid.UUID) -> activity_schema.ActivitySocialSummary:
-    return activity_schema.ActivitySocialSummary(kudos_count=1, comment_count=2)
+    return activity_schema.ActivitySocialSummary(like_count=1, comment_count=2)
 
 
 def test_the_social_resolver_answers_for_the_activities_it_is_given() -> None:

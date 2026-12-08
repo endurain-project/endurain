@@ -142,9 +142,9 @@ class TestTypedOptions:
 
 
 class TestActivityInteractionNotificationRead:
-    """Kudos and comment notifications read back with the actor and the activity."""
+    """Likes and comment notifications read back with the actor and the activity."""
 
-    @pytest.mark.parametrize("notification_type", ["activity_kudos", "activity_comment"])
+    @pytest.mark.parametrize("notification_type", ["activity_like", "activity_comment"])
     def test_both_types_validate_through_the_union(self, notification_type):
         notification = notifications_schema.NOTIFICATION_READ_ADAPTER.validate_python(
             {

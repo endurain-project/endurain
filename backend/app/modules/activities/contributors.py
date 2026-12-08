@@ -126,7 +126,7 @@ class ActivityMediaResolver(Protocol):
 
 
 class ActivitySocialResolver(Protocol):
-    """Resolve the kudos and comment summary of several activities for one viewer."""
+    """Resolve the likes and comment summary of several activities for one viewer."""
 
     def __call__(
         self, activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
@@ -134,7 +134,7 @@ class ActivitySocialResolver(Protocol):
         """Return the social summary of the given activities in a constant number of queries.
 
         Args:
-            activities: The activities the requester may read; the owners decide who may list the givers.
+            activities: The activities the requester may read; the owners decide who may list the likers.
             requester_user_id: The authenticated caller.
             db: Database session.
 

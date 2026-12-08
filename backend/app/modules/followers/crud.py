@@ -27,6 +27,9 @@ _PENDING_LOCK_NAMESPACE = 7301
 #: Advisory-lock namespace of a user's accepted followees, kept apart from every other advisory lock.
 _ACCEPTED_LOCK_NAMESPACE = 7302
 
+#: Advisory-lock namespace of the interactions between two users, kept apart from every other advisory lock.
+_PAIR_LOCK_NAMESPACE = 7304
+
 #: The name of the model's unique (follower, followee) constraint.
 _UNIQUE_PAIR_CONSTRAINT = "uq_followers_follower_followee"
 
@@ -260,6 +263,21 @@ def lock_accepted_followees(follower_id: uuid.UUID, db: Session) -> None:
         db: Database session.
     """
     core_database.lock_user_scope(_ACCEPTED_LOCK_NAMESPACE, follower_id, db)
+
+
+def lock_pair(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
+    """Serialise the writes between two users and a block between them, until the transaction ends.
+
+    A like or comment checks for a block and then inserts, and a block deletes what is between the two, so both take
+    this lock and cannot interleave. The pair is unordered, so either user may be named first; one user's own pair
+    serialises their writes on their own records. It blocks only requests for the same two users.
+
+    Args:
+        user_a_id: One user of the pair.
+        user_b_id: The other user of the pair.
+        db: Database session.
+    """
+    core_database.lock_user_pair_scope(_PAIR_LOCK_NAMESPACE, user_a_id, user_b_id, db)
 
 
 def count_pending_requests_for_user_id(user_id: uuid.UUID, db: Session) -> int:

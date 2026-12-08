@@ -234,9 +234,9 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("activities/activity/router.py", "delete_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "refresh_activities"): _ROUTINE,
-    ("activities/activity_social/router.py", "give_activity_kudos"): _CONTENT,
+    ("activities/activity_social/router.py", "create_activity_like"): _CONTENT,
     ("activities/activity_social/router.py", "post_activity_comment"): _CONTENT,
-    ("activities/activity_social/router.py", "remove_activity_kudos"): _CONTENT,
+    ("activities/activity_social/router.py", "delete_activity_like"): _CONTENT,
     ("auth/account_security/mfa_router.py", "setup_mfa"): _MFA_SETUP,
     (
         "auth/sign_up_tokens/public_router.py",

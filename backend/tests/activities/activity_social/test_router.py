@@ -1,4 +1,4 @@
-"""Kudos and comments through the production application: who may read and write, and who is told what."""
+"""Likes and comments through the production application: who may read and write, and who is told what."""
 
 import re
 import uuid
@@ -15,13 +15,13 @@ import modules.activities.activity_social.constants as social_constants
 import modules.activities.activity_social.models as social_models
 import modules.auth.api_keys.constants as api_keys_constants
 import modules.users.users.models as users_models
-from tests._factories.activities import DEFAULT_START, make_comment, make_kudos
+from tests._factories.activities import DEFAULT_START, make_comment, make_like, make_multisport
 from tests._factories.api_keys import key_client, make_api_key
 from tests._factories.users import audit_rows_of, make_user
 
 _VISIBILITY = activity_constants.ActivityVisibility
-_KINDS = ["kudos", "comments"]
-_MODEL = {"kudos": social_models.ActivityKudos, "comments": social_models.ActivityComment}
+_KINDS = ["likes", "comments"]
+_MODEL = {"likes": social_models.ActivityLike, "comments": social_models.ActivityComment}
 _MODERATE = "activities.comment.moderate"
 _COMMENT = {"body": "Well run"}
 
@@ -53,9 +53,9 @@ def _rows(committed_sessions, kind: str, activity_id: uuid.UUID):
 
 
 def _give(committed_sessions, kind: str, activity, user_id: uuid.UUID, **kwargs):
-    """Commit one kudos or comment by a user and return it."""
+    """Commit one like or comment by a user and return it."""
     with committed_sessions() as db:
-        item = (make_kudos if kind == "kudos" else make_comment)(db, activity, user_id, **kwargs)
+        item = (make_like if kind == "likes" else make_comment)(db, activity, user_id, **kwargs)
         db.commit()
     return item
 
@@ -64,6 +64,14 @@ def _deactivate(committed_sessions, user_id: uuid.UUID) -> None:
     with committed_sessions() as db:
         db.execute(update(users_models.Users).where(users_models.Users.id == user_id).values(active=False))
         db.commit()
+
+
+def _make_public_leg(committed_sessions, people):
+    """Commit a public multisport activity of the owner's and return its first leg."""
+    with committed_sessions() as db:
+        _, legs = make_multisport(db, people.owner.id, visibility=_VISIBILITY.PUBLIC)
+        db.commit()
+    return legs[0]
 
 
 def _assert_refused_like_a_missing_activity(client, kind: str, activity_id: uuid.UUID, committed_sessions) -> None:
@@ -83,7 +91,7 @@ def _assert_refused_like_a_missing_activity(client, kind: str, activity_id: uuid
 
 @pytest.mark.parametrize("kind", _KINDS)
 class TestWhoMayInteract:
-    """Anyone who can see an activity (signed in) can give kudos and comment."""
+    """Anyone who can see an activity (signed in) can like and comment."""
 
     def test_the_owner_reads_the_lists(self, sign_in, people, make_owned_activity, kind):
         activity = make_owned_activity()
@@ -158,6 +166,25 @@ class TestWhoMayInteract:
         _deactivate(committed_sessions, people.owner.id)
 
         _assert_refused_like_a_missing_activity(sign_in(people.stranger).client, kind, activity.id, committed_sessions)
+
+    @pytest.mark.parametrize("who", ["owner", "follower", "stranger"])
+    def test_a_multisport_leg_answers_like_a_missing_activity(self, sign_in, people, committed_sessions, kind, who):
+        leg = _make_public_leg(committed_sessions, people)
+
+        _assert_refused_like_a_missing_activity(sign_in(getattr(people, who)).client, kind, leg.id, committed_sessions)
+
+    def test_an_item_stored_on_a_multisport_leg_is_not_read(self, sign_in, people, committed_sessions, kind):
+        leg = _make_public_leg(committed_sessions, people)
+        item = _give(committed_sessions, kind, leg, people.follower.id)
+        client = sign_in(people.follower).client
+        missing_activity, missing_item = uuid.uuid4(), uuid.uuid4()
+
+        read = client.get(f"{_base(leg.id)}/{kind}/{item.id}")
+        missing = client.get(f"{_base(missing_activity)}/{kind}/{missing_item}")
+
+        assert read.status_code == missing.status_code == 404
+        assert _shape(read, leg.id, item.id) == _shape(missing, missing_activity, missing_item)
+        assert _list(client, kind, leg.id).json() == _list(client, kind, missing_activity).json()
 
     def test_a_malformed_activity_id_is_a_validation_error(self, sign_in, people, kind):
         client = sign_in(people.owner).client
@@ -278,12 +305,12 @@ class TestWhoMayInteract:
     ):
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
         with committed_sessions() as db:
-            givers = [make_user(db) for _ in range(5)]
+            likers = [make_user(db) for _ in range(5)]
             expected = [
-                (make_kudos if kind == "kudos" else make_comment)(
-                    db, activity, giver.id, created_at=DEFAULT_START + timedelta(minutes=number)
+                (make_like if kind == "likes" else make_comment)(
+                    db, activity, liker.id, created_at=DEFAULT_START + timedelta(minutes=number)
                 ).id
-                for number, giver in enumerate(givers)
+                for number, liker in enumerate(likers)
             ]
             db.commit()
         client = sign_in(people.owner).client
@@ -304,87 +331,87 @@ class TestWhoMayInteract:
         assert _list(client, kind, activity.id, num_records=0).status_code == 422
 
 
-class TestKudos:
-    def test_the_owner_cannot_give_kudos_to_their_own_activity(
+class TestLike:
+    def test_the_owner_cannot_add_like_to_their_own_activity(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
 
-        response = _post(sign_in(people.owner).client, "kudos", activity.id)
+        response = _post(sign_in(people.owner).client, "likes", activity.id)
 
         assert response.status_code == 403
         assert response.json()["type"] == "urn:endurain:error:permission-denied"
-        assert _rows(committed_sessions, "kudos", activity.id) == []
+        assert _rows(committed_sessions, "likes", activity.id) == []
 
-    def test_a_second_kudos_is_a_conflict_and_leaves_one_row(
+    def test_a_second_like_is_a_conflict_and_leaves_one_row(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
         client = sign_in(people.stranger).client
 
-        first = _post(client, "kudos", activity.id)
-        second = _post(client, "kudos", activity.id)
+        first = _post(client, "likes", activity.id)
+        second = _post(client, "likes", activity.id)
 
         assert (first.status_code, second.status_code) == (201, 409)
         assert second.json()["type"] == "urn:endurain:error:conflict"
-        assert len(_rows(committed_sessions, "kudos", activity.id)) == 1
+        assert len(_rows(committed_sessions, "likes", activity.id)) == 1
 
-    def test_a_giver_takes_their_kudos_back_and_may_give_it_again(
+    def test_a_liker_removes_their_like_and_may_like_again(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
         client = sign_in(people.stranger).client
-        kudos = _post(client, "kudos", activity.id).json()
+        like = _post(client, "likes", activity.id).json()
 
-        removed = client.delete(f"{_base(activity.id)}/kudos/{kudos['id']}")
+        removed = client.delete(f"{_base(activity.id)}/likes/{like['id']}")
 
         assert removed.status_code == 204
-        assert _rows(committed_sessions, "kudos", activity.id) == []
-        assert client.get(f"{_base(activity.id)}/kudos/{kudos['id']}").status_code == 404
-        assert _post(client, "kudos", activity.id).status_code == 201
+        assert _rows(committed_sessions, "likes", activity.id) == []
+        assert client.get(f"{_base(activity.id)}/likes/{like['id']}").status_code == 404
+        assert _post(client, "likes", activity.id).status_code == 201
 
-    def test_someone_elses_kudos_cannot_be_taken_back_and_is_told_nothing_more_than_for_a_missing_one(
+    def test_someone_elses_like_cannot_be_removed_and_is_told_nothing_more_than_for_a_missing_one(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
-        kudos = _give(committed_sessions, "kudos", activity, people.follower.id)
+        like = _give(committed_sessions, "likes", activity, people.follower.id)
         client = sign_in(people.stranger).client
         random_id = uuid.uuid4()
 
-        refused = client.delete(f"{_base(activity.id)}/kudos/{kudos.id}")
-        missing = client.delete(f"{_base(activity.id)}/kudos/{random_id}")
+        refused = client.delete(f"{_base(activity.id)}/likes/{like.id}")
+        missing = client.delete(f"{_base(activity.id)}/likes/{random_id}")
 
         assert refused.status_code == missing.status_code == 404
-        assert _shape(refused, activity.id, kudos.id) == _shape(missing, activity.id, random_id)
-        assert [row.id for row in _rows(committed_sessions, "kudos", activity.id)] == [kudos.id]
+        assert _shape(refused, activity.id, like.id) == _shape(missing, activity.id, random_id)
+        assert [row.id for row in _rows(committed_sessions, "likes", activity.id)] == [like.id]
 
-    def test_only_the_owner_and_their_accepted_followers_can_see_who_gave_kudos(
+    def test_only_the_owner_and_their_accepted_followers_can_see_who_gave_like(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
         with committed_sessions() as db:
-            giver = make_user(db)
-            own = make_kudos(db, activity, people.stranger.id)
-            theirs = make_kudos(db, activity, giver.id)
+            liker = make_user(db)
+            own = make_like(db, activity, people.stranger.id)
+            theirs = make_like(db, activity, liker.id)
             db.commit()
         stranger = sign_in(people.stranger).client
 
         for client in (sign_in(people.owner).client, sign_in(people.follower).client):
-            page = _list(client, "kudos", activity.id).json()
+            page = _list(client, "likes", activity.id).json()
             assert {item["id"] for item in page["items"]} == {str(own.id), str(theirs.id)}
-            assert set(page["users"]) == {str(people.stranger.id), str(giver.id)}
-            assert client.get(f"{_base(activity.id)}/kudos/{theirs.id}").status_code == 200
-        assert _list(stranger, "kudos", activity.id).json() == {
+            assert set(page["users"]) == {str(people.stranger.id), str(liker.id)}
+            assert client.get(f"{_base(activity.id)}/likes/{theirs.id}").status_code == 200
+        assert _list(stranger, "likes", activity.id).json() == {
             "items": [],
             "num_records": core_pagination.DEFAULT_NUM_RECORDS,
             "next_cursor": None,
             "users": {},
         }
-        hidden = stranger.get(f"{_base(activity.id)}/kudos/{theirs.id}")
-        missing = stranger.get(f"{_base(activity.id)}/kudos/{uuid.uuid4()}")
+        hidden = stranger.get(f"{_base(activity.id)}/likes/{theirs.id}")
+        missing = stranger.get(f"{_base(activity.id)}/likes/{uuid.uuid4()}")
         assert hidden.status_code == missing.status_code == 404
         assert hidden.json()["detail"] == missing.json()["detail"]
-        assert stranger.get(f"{_base(activity.id)}/kudos/{own.id}").status_code == 200
+        assert stranger.get(f"{_base(activity.id)}/likes/{own.id}").status_code == 200
 
     def test_interactions_by_inactive_accounts_are_not_shown_to_others(
         self, sign_in, people, make_owned_activity, committed_sessions
@@ -393,24 +420,24 @@ class TestKudos:
         with committed_sessions() as db:
             gone = make_user(db)
             kept = make_user(db)
-            gone_kudos = make_kudos(db, activity, gone.id)
-            kept_kudos = make_kudos(db, activity, kept.id)
+            gone_like = make_like(db, activity, gone.id)
+            kept_like = make_like(db, activity, kept.id)
             db.commit()
         _deactivate(committed_sessions, gone.id)
         client = sign_in(people.owner).client
 
-        page = _list(client, "kudos", activity.id).json()
+        page = _list(client, "likes", activity.id).json()
 
-        assert [item["id"] for item in page["items"]] == [str(kept_kudos.id)]
+        assert [item["id"] for item in page["items"]] == [str(kept_like.id)]
         assert set(page["users"]) == {str(kept.id)}
-        assert client.get(f"{_base(activity.id)}/kudos/{gone_kudos.id}").status_code == 404
-        assert client.get(f"{_base(activity.id)}/kudos/{kept_kudos.id}").status_code == 200
+        assert client.get(f"{_base(activity.id)}/likes/{gone_like.id}").status_code == 404
+        assert client.get(f"{_base(activity.id)}/likes/{kept_like.id}").status_code == 200
 
-    def test_if_you_lose_access_to_an_activity_you_can_still_take_your_kudos_back(
+    def test_if_you_lose_access_to_an_activity_you_can_still_remove_your_like(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.FOLLOWERS)
-        kudos = _give(committed_sessions, "kudos", activity, people.follower.id)
+        like = _give(committed_sessions, "likes", activity, people.follower.id)
         with committed_sessions() as db:
             db.execute(
                 update(activity_models.Activity)
@@ -420,9 +447,9 @@ class TestKudos:
             db.commit()
         client = sign_in(people.follower).client
 
-        assert client.get(f"{_base(activity.id)}/kudos/{kudos.id}").status_code == 404
-        assert client.delete(f"{_base(activity.id)}/kudos/{kudos.id}").status_code == 204
-        assert _rows(committed_sessions, "kudos", activity.id) == []
+        assert client.get(f"{_base(activity.id)}/likes/{like.id}").status_code == 404
+        assert client.delete(f"{_base(activity.id)}/likes/{like.id}").status_code == 204
+        assert _rows(committed_sessions, "likes", activity.id) == []
 
 
 class TestComments:
@@ -609,31 +636,31 @@ class TestComments:
 
         assert [item["id"] for item in _list(client, "comments", activity.id).json()["items"]] == [str(comment.id)]
 
-    def test_the_time_of_each_kudos_and_comment_is_visible_even_on_an_activity_whose_start_time_is_hidden(
+    def test_the_time_of_each_like_and_comment_is_visible_even_on_an_activity_whose_start_time_is_hidden(
         self, sign_in, people, make_owned_activity, committed_sessions
     ):
         activity = make_owned_activity(_VISIBILITY.FOLLOWERS, hide_start_time=True)
-        kudos = _give(committed_sessions, "kudos", activity, people.follower.id)
+        like = _give(committed_sessions, "likes", activity, people.follower.id)
         comment = _give(committed_sessions, "comments", activity, people.follower.id)
         client = sign_in(people.follower).client
 
-        [listed_kudos] = _list(client, "kudos", activity.id).json()["items"]
+        [listed_like] = _list(client, "likes", activity.id).json()["items"]
         [listed_comment] = _list(client, "comments", activity.id).json()["items"]
 
-        assert (listed_kudos["id"], listed_kudos["created_at"] is not None) == (str(kudos.id), True)
+        assert (listed_like["id"], listed_like["created_at"] is not None) == (str(like.id), True)
         assert (listed_comment["id"], listed_comment["created_at"] is not None) == (str(comment.id), True)
 
 
 class TestEverySocialRouteIsClosedToAnonymousCallers:
-    """Public links show no kudos or comments."""
+    """Public links show no likes or comments."""
 
     @pytest.mark.parametrize(
         "route",
         [
-            "GET /activities/{a}/kudos",
-            "POST /activities/{a}/kudos",
-            "GET /activities/{a}/kudos/{i}",
-            "DELETE /activities/{a}/kudos/{i}",
+            "GET /activities/{a}/likes",
+            "POST /activities/{a}/likes",
+            "GET /activities/{a}/likes/{i}",
+            "DELETE /activities/{a}/likes/{i}",
             "GET /activities/{a}/comments",
             "POST /activities/{a}/comments",
             "GET /activities/{a}/comments/{i}",

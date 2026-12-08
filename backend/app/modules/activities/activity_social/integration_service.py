@@ -10,34 +10,34 @@ import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.service as activity_social_service
 
 
-def kudos_exists(kudos_id: uuid.UUID, db: Session) -> bool:
-    """Tell whether a kudos still exists.
+def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
+    """Read the activity a like is on now and keep the like from going until the transaction ends.
 
     Args:
-        kudos_id: The kudos ID.
+        like_id: The like ID.
         db: Database session.
 
     Returns:
-        True when the kudos exists.
+        The activity the like is on, or None when the like is gone.
     """
-    return activity_social_crud.kudos_exists(kudos_id, db)
+    return activity_social_crud.lock_like_activity_id(like_id, db)
 
 
-def comment_exists(comment_id: uuid.UUID, db: Session) -> bool:
-    """Tell whether a comment still exists.
+def lock_comment_activity_id(comment_id: uuid.UUID, db: Session) -> uuid.UUID | None:
+    """Read the activity a comment is on now and keep the comment from going until the transaction ends.
 
     Args:
         comment_id: The comment ID.
         db: Database session.
 
     Returns:
-        True when the comment exists.
+        The activity the comment is on, or None when the comment is gone.
     """
-    return activity_social_crud.comment_exists(comment_id, db)
+    return activity_social_crud.lock_comment_activity_id(comment_id, db)
 
 
 def delete_interactions_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
-    """Stage the deletion of the kudos and comments either user gave on the other's activities.
+    """Stage the deletion of the likes and comments either user left on the other's activities.
 
     Only stages; the caller commits.
 
@@ -52,10 +52,10 @@ def delete_interactions_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: 
 def social_for_activities(
     activities: Sequence[activity_schema.ActivityRead], requester_user_id: uuid.UUID, db: Session
 ) -> dict[uuid.UUID, activity_schema.ActivitySocialSummary]:
-    """Summarise the kudos and comments of several activities for one viewer, in a constant number of queries.
+    """Summarise the likes and comments of several activities for one viewer, in a constant number of queries.
 
-    The counts include every stored row, so they can briefly exceed what the lists show while an author's account
-    is inactive or being deleted.
+    The counts include every stored row, so they also count the likes and comments of accounts that are inactive or
+    awaiting approval, which the lists leave out, for as long as those accounts stay so.
 
     Args:
         activities: The activities the requester may read.
@@ -68,15 +68,15 @@ def social_for_activities(
     if not activities:
         return {}
     activity_ids = [activity.id for activity in activities]
-    kudos_counts, comment_counts = activity_social_crud.count_for_activities(activity_ids, db)
-    viewer_kudos = activity_social_crud.viewer_kudos_for_activities(activity_ids, requester_user_id, db)
+    like_counts, comment_counts = activity_social_crud.count_for_activities(activity_ids, db)
+    viewer_likes = activity_social_crud.viewer_likes_for_activities(activity_ids, requester_user_id, db)
     return {
         activity.id: activity_schema.ActivitySocialSummary(
-            kudos_count=kudos_counts.get(activity.id, 0),
+            like_count=like_counts.get(activity.id, 0),
             comment_count=comment_counts.get(activity.id, 0),
-            viewer_kudos_id=viewer_kudos.get(activity.id),
-            is_kudos_list_visible=activity.user_id is not None
-            and activity_social_service.may_list_givers(activity.user_id, requester_user_id, db),
+            viewer_like_id=viewer_likes.get(activity.id),
+            is_like_list_visible=activity.user_id is not None
+            and activity_social_service.may_list_likers(activity.user_id, requester_user_id, db),
         )
         for activity in activities
     }

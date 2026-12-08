@@ -111,7 +111,7 @@ def create_strava_data_deleted_notification(
 
 
 def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
-    """Stage deleting the kudos and comment notifications each of two users received from the other.
+    """Stage deleting the likes and comment notifications each of two users received from the other.
 
     Only stages; the caller commits.
 

@@ -324,6 +324,34 @@ class TestAdvisoryLocks:
             lambda db: followers_crud.lock_accepted_followees(user, db),
         )
 
+    def test_the_pair_lock_is_one_lock_whichever_user_is_named_first(self, factory, people):
+        first, second = people[:2]
+
+        assert self._blocks(
+            factory,
+            lambda db: followers_crud.lock_pair(first, second, db),
+            lambda db: followers_crud.lock_pair(second, first, db),
+        )
+
+    def test_the_pair_lock_does_not_hold_up_another_pair(self, factory, people):
+        first, second, third = people[:3]
+
+        assert not self._blocks(
+            factory,
+            lambda db: followers_crud.lock_pair(first, second, db),
+            lambda db: followers_crud.lock_pair(first, third, db),
+        )
+
+    def test_the_pair_lock_is_apart_from_the_pending_one(self, factory, people):
+        """An interaction on a user's activity does not hold up a follow request to that user."""
+        first, second = people[:2]
+
+        assert not self._blocks(
+            factory,
+            lambda db: followers_crud.lock_pending_requests(first, db),
+            lambda db: followers_crud.lock_pair(first, second, db),
+        )
+
 
 def _follow_and_block_interleaved(factory, monkeypatch, requester: uuid.UUID, blocker: uuid.UUID, target: uuid.UUID):
     """Hold the follow between its last block check and its insert until the block ran or 2 s passed."""

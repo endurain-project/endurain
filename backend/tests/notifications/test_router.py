@@ -231,7 +231,7 @@ class TestDelete:
 
 
 class TestListInteractionNotifications:
-    def test_kudos_and_comment_notifications_are_serialised_with_their_options(
+    def test_like_and_comment_notifications_are_serialised_with_their_options(
         self, me, user, other, committed_sessions
     ):
         activity_id = uuid.uuid4()
@@ -242,8 +242,8 @@ class TestListInteractionNotifications:
             "activity_id": str(activity_id),
         }
         with committed_sessions() as db:
-            kudos = make_notification_of(
-                db, user.id, notifications_constants.NotificationType.ACTIVITY_KUDOS, options, created_at=_T0
+            like = make_notification_of(
+                db, user.id, notifications_constants.NotificationType.ACTIVITY_LIKE, options, created_at=_T0
             )
             comment = make_notification_of(
                 db,
@@ -260,5 +260,5 @@ class TestListInteractionNotifications:
         items = response.json()["items"]
         assert [(item["id"], item["type"], item["options"]) for item in items] == [
             (str(comment.id), "activity_comment", options),
-            (str(kudos.id), "activity_kudos", options),
+            (str(like.id), "activity_like", options),
         ]

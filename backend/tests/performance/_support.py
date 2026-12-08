@@ -104,7 +104,7 @@ def arrange_followed_feed(
 
 
 def arrange_reactions(db: Session, owners: dict[uuid.UUID, uuid.UUID], viewer_id: uuid.UUID) -> None:
-    """Give each activity a viewer comment, a kudos from someone else and, unless the viewer owns it, their own kudos.
+    """Give each activity a viewer comment, a like from someone else and, unless the viewer owns it, their own like.
 
     Args:
         db: Database session.
@@ -114,8 +114,8 @@ def arrange_reactions(db: Session, owners: dict[uuid.UUID, uuid.UUID], viewer_id
     other = user_factories.make_user(db)
     for activity_id, owner_id in owners.items():
         if owner_id != viewer_id:
-            activity_social_crud.create_kudos(activity_id, owner_id, viewer_id, db)
-        activity_social_crud.create_kudos(activity_id, owner_id, other.id, db)
+            activity_social_crud.create_like(activity_id, owner_id, viewer_id, db)
+        activity_social_crud.create_like(activity_id, owner_id, other.id, db)
         activity_social_crud.create_comment(activity_id, owner_id, viewer_id, "Nice run", db)
 
 

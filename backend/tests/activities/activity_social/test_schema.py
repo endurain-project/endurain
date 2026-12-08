@@ -22,8 +22,15 @@ import modules.activities.activity_social.serializers as social_serializers
         ("hi\u0085", "control characters"),
         ("hi\x9f", "control characters"),
         ("hi\x00", "control characters"),
-        ("hi‮", "bidirectional override"),
-        ("hi‭", "bidirectional override"),
+        ("hi\u202a", "bidirectional control"),
+        ("hi\u202b", "bidirectional control"),
+        ("hi\u202c", "bidirectional control"),
+        ("hi\u202d", "bidirectional control"),
+        ("hi\u202e", "bidirectional control"),
+        ("hi\u2066", "bidirectional control"),
+        ("hi\u2067", "bidirectional control"),
+        ("hi\u2068", "bidirectional control"),
+        ("hi\u2069", "bidirectional control"),
     ],
 )
 def test_a_body_that_shows_nothing_or_hides_something_is_refused_with_its_own_message(body, message):

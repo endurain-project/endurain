@@ -19,8 +19,8 @@ class BlockCleaners:
     """The clean-ups composition installs for a new block.
 
     Attributes:
-        interactions: Stages deleting the kudos and comments between the two users, both directions.
-        interaction_notifications: Stages deleting the kudos and comment notifications each received from the other.
+        interactions: Stages deleting the likes and comments between the two users, both directions.
+        interaction_notifications: Stages deleting the likes and comment notifications each received from the other.
     """
 
     interactions: BlockCleaner

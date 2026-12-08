@@ -107,7 +107,7 @@ def _interaction(db, owner, actor, notification_type):
 
 def test_erasing_a_user_removes_the_interaction_notifications_that_name_them(db):
     owner, erased = make_user(db), make_user(db)
-    _interaction(db, owner, erased, _TYPES.ACTIVITY_KUDOS)
+    _interaction(db, owner, erased, _TYPES.ACTIVITY_LIKE)
     _interaction(db, owner, erased, _TYPES.ACTIVITY_COMMENT)
     kept = make_notification_of(db, owner.id, _TYPES.GARMIN_TOKEN_EXPIRED)
 
@@ -118,9 +118,9 @@ def test_erasing_a_user_removes_the_interaction_notifications_that_name_them(db)
 
 def test_a_block_cleaner_stages_deleting_the_interaction_notifications_between_two_users(db):
     a, b, third = make_user(db), make_user(db), make_user(db)
-    _interaction(db, a, b, _TYPES.ACTIVITY_KUDOS)
+    _interaction(db, a, b, _TYPES.ACTIVITY_LIKE)
     _interaction(db, b, a, _TYPES.ACTIVITY_COMMENT)
-    kept = _interaction(db, a, third, _TYPES.ACTIVITY_KUDOS)
+    kept = _interaction(db, a, third, _TYPES.ACTIVITY_LIKE)
 
     notifications_integration.delete_interaction_notifications_between(a.id, b.id, db)
 

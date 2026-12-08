@@ -19,6 +19,7 @@ from sqlalchemy import select
 import modules.activities.activity.events as activity_events
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.events as activity_social_events
+import modules.activities.activity_social.service as activity_social_service
 import modules.auth.account_security.events as account_security_events
 import modules.auth.authentication.events as authentication_events
 import modules.auth.identity_providers.events as idp_events
@@ -34,7 +35,7 @@ import modules.notifications.subscribers as notifications_subscribers
 import modules.users.users.events as users_events
 import modules.users.users.schema as users_schema
 import modules.websocket.keys as websocket_keys
-from tests._factories.activities import make_activity, make_comment, make_kudos
+from tests._factories.activities import make_activity, make_comment, make_like
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
@@ -346,7 +347,7 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
     assert {d.subscriber_id for d in _DELIVERIES.values()} < registered
     assert notifications_subscribers.FOLLOWER_REQUEST_REMOVED_NOTIFICATION_SUBSCRIBER_ID in registered
     assert {
-        notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID,
+        notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
         notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
     } < registered
     assert len(registered) == 18
@@ -409,7 +410,7 @@ class TestFollowRequestRemoved:
 
 
 class TestActivityInteractions:
-    """A kudos or a comment notifies the activity owner once per unread (type, actor, activity)."""
+    """A like or a comment notifies the activity owner once per unread (type, actor, activity)."""
 
     @pytest.fixture
     def owner(self, db):
@@ -432,9 +433,9 @@ class TestActivityInteractions:
             **{key: str(value) for key, value in ids.items()},
         }
 
-    def _kudos_event(self, owner, actor, activity, kudos_id) -> Event:
-        payload = self._payload(owner, actor, activity, kudos_id=kudos_id)
-        return new_event(activity_social_events.ACTIVITY_KUDOS_GIVEN, payload, source="test")
+    def _like_event(self, owner, actor, activity, like_id) -> Event:
+        payload = self._payload(owner, actor, activity, like_id=like_id)
+        return new_event(activity_social_events.ACTIVITY_LIKE_CREATED, payload, source="test")
 
     def _comment_event(self, owner, actor, activity, comment_id) -> Event:
         payload = self._payload(owner, actor, activity, comment_id=comment_id)
@@ -449,19 +450,19 @@ class TestActivityInteractions:
             "activity_id": str(activity.id),
         }
 
-    def test_a_kudos_event_on_the_bus_notifies_the_owner_and_pushes(self, db, hints, bus, owner, actor, activity):
-        kudos = make_kudos(db, activity, actor.id)
+    def test_a_like_event_on_the_bus_notifies_the_owner_and_pushes(self, db, hints, bus, owner, actor, activity):
+        like = make_like(db, activity, actor.id)
 
-        bus.publish(self._kudos_event(owner, actor, activity, kudos.id))
+        bus.publish(self._like_event(owner, actor, activity, like.id))
 
         (row,) = _stored(db)
-        assert (row.user_id, row.type, row.read) == (owner.id, _TYPES.ACTIVITY_KUDOS.stored, False)
+        assert (row.user_id, row.type, row.read) == (owner.id, _TYPES.ACTIVITY_LIKE.stored, False)
         assert row.options == self._options(actor, activity)
         assert hints == [
             (
                 websocket_keys.user_key(owner.id),
                 {
-                    "message": notifications_constants.ACTIVITY_KUDOS_WS_MESSAGE,
+                    "message": notifications_constants.ACTIVITY_LIKE_WS_MESSAGE,
                     "notification_id": str(row.id),
                 },
             )
@@ -480,9 +481,9 @@ class TestActivityInteractions:
         assert "a private remark" not in str(row.options)
         assert [message["message"] for _, message in hints] == [notifications_constants.ACTIVITY_COMMENT_WS_MESSAGE]
 
-    def test_a_redelivered_kudos_event_stores_and_pushes_once(self, db, hints, durable, owner, actor, activity):
-        handler = durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)
-        event = self._kudos_event(owner, actor, activity, make_kudos(db, activity, actor.id).id)
+    def test_a_redelivered_like_event_stores_and_pushes_once(self, db, hints, durable, owner, actor, activity):
+        handler = durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)
+        event = self._like_event(owner, actor, activity, make_like(db, activity, actor.id).id)
 
         handler(event)
         handler(event)
@@ -500,30 +501,30 @@ class TestActivityInteractions:
         assert len(_stored(db)) == 1
         assert len(hints) == 1
 
-    def test_a_second_kudos_event_creates_nothing_while_the_first_is_unread(
+    def test_a_second_like_event_creates_nothing_while_the_first_is_unread(
         self, db, hints, durable, owner, actor, activity
     ):
-        handler = durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)
-        first = make_kudos(db, activity, actor.id)
-        handler(self._kudos_event(owner, actor, activity, first.id))
-        activity_social_crud.delete_kudos(activity.id, first.id, actor.id, db)
-        second = make_kudos(db, activity, actor.id)
+        handler = durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)
+        first = make_like(db, activity, actor.id)
+        handler(self._like_event(owner, actor, activity, first.id))
+        activity_social_crud.delete_like(activity.id, first.id, actor.id, db)
+        second = make_like(db, activity, actor.id)
 
-        handler(self._kudos_event(owner, actor, activity, second.id))
+        handler(self._like_event(owner, actor, activity, second.id))
 
         assert len(_stored(db)) == 1
         assert len(hints) == 1
 
-    def test_after_the_first_is_read_a_new_kudos_event_notifies_again(self, db, hints, durable, owner, actor, activity):
-        handler = durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)
-        kudos = make_kudos(db, activity, actor.id)
-        handler(self._kudos_event(owner, actor, activity, kudos.id))
+    def test_after_the_first_is_read_a_new_like_event_notifies_again(self, db, hints, durable, owner, actor, activity):
+        handler = durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)
+        like = make_like(db, activity, actor.id)
+        handler(self._like_event(owner, actor, activity, like.id))
         (first,) = _stored(db)
         first.read = True
         db.commit()
-        activity_social_crud.delete_kudos(activity.id, kudos.id, actor.id, db)
+        activity_social_crud.delete_like(activity.id, like.id, actor.id, db)
 
-        handler(self._kudos_event(owner, actor, activity, make_kudos(db, activity, actor.id).id))
+        handler(self._like_event(owner, actor, activity, make_like(db, activity, actor.id).id))
 
         assert len(_stored(db)) == 2
         assert len(hints) == 2
@@ -553,6 +554,47 @@ class TestActivityInteractions:
         assert len(_stored(db)) == 2
         assert len(hints) == 2
 
+    def test_a_like_does_not_hold_back_a_comment_notification(self, db, hints, durable, owner, actor, activity):
+        like = make_like(db, activity, actor.id)
+        durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)(
+            self._like_event(owner, actor, activity, like.id)
+        )
+
+        durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
+            self._comment_event(owner, actor, activity, make_comment(db, activity, actor.id).id)
+        )
+
+        assert sorted(row.type for row in _stored(db)) == [_TYPES.ACTIVITY_LIKE.stored, _TYPES.ACTIVITY_COMMENT.stored]
+
+    def test_a_delivered_like_notification_stays_after_the_like_is_removed(
+        self, db, hints, durable, owner, actor, activity
+    ):
+        like = make_like(db, activity, actor.id)
+        durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)(
+            self._like_event(owner, actor, activity, like.id)
+        )
+
+        activity_social_service.remove_like(activity.id, like.id, actor.id, db)
+
+        (row,) = _stored(db)
+        assert (row.user_id, row.type) == (owner.id, _TYPES.ACTIVITY_LIKE.stored)
+
+    @pytest.mark.parametrize("deleted_by", ["author", "owner"])
+    def test_a_delivered_comment_notification_stays_after_the_comment_is_deleted(
+        self, db, hints, durable, owner, actor, activity, deleted_by
+    ):
+        comment = make_comment(db, activity, actor.id)
+        durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
+            self._comment_event(owner, actor, activity, comment.id)
+        )
+
+        activity_social_service.delete_comment(
+            activity.id, comment.id, actor.id if deleted_by == "author" else owner.id, db
+        )
+
+        (row,) = _stored(db)
+        assert (row.user_id, row.type) == (owner.id, _TYPES.ACTIVITY_COMMENT.stored)
+
     def test_another_actor_or_activity_is_not_coalesced(self, db, hints, durable, owner, actor, activity):
         handler = durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)
         other_actor, other_activity = make_user(db), make_activity(db, owner.id)
@@ -562,12 +604,12 @@ class TestActivityInteractions:
         assert len(_stored(db)) == 3
         assert len(hints) == 3
 
-    def test_a_taken_back_kudos_creates_nothing(self, db, hints, durable, owner, actor, activity):
-        kudos = make_kudos(db, activity, actor.id)
-        activity_social_crud.delete_kudos(activity.id, kudos.id, actor.id, db)
+    def test_a_removed_like_creates_nothing(self, db, hints, durable, owner, actor, activity):
+        like = make_like(db, activity, actor.id)
+        activity_social_crud.delete_like(activity.id, like.id, actor.id, db)
 
-        durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)(
-            self._kudos_event(owner, actor, activity, kudos.id)
+        durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)(
+            self._like_event(owner, actor, activity, like.id)
         )
 
         assert _stored(db) == []
@@ -587,12 +629,12 @@ class TestActivityInteractions:
     def test_interactions_removed_by_a_block_before_delivery_create_nothing(
         self, db, hints, durable, owner, actor, activity
     ):
-        kudos = make_kudos(db, activity, actor.id)
+        like = make_like(db, activity, actor.id)
         comment = make_comment(db, activity, actor.id)
         activity_social_crud.delete_between(owner.id, actor.id, db)
 
-        durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)(
-            self._kudos_event(owner, actor, activity, kudos.id)
+        durable.get(notifications_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID)(
+            self._like_event(owner, actor, activity, like.id)
         )
         durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
             self._comment_event(owner, actor, activity, comment.id)

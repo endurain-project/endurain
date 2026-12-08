@@ -1,6 +1,6 @@
-"""API routes for kudos and comments on an activity.
+"""API routes for likes and comments on an activity.
 
-Thin HTTP adapter: who may give kudos or comment, the block rule and who may see the givers live in
+Thin HTTP adapter: who may like or comment, the block rule and who may see the likers live in
 :mod:`modules.activities.activity_social.service`.
 """
 
@@ -23,30 +23,30 @@ router = APIRouter()
 
 
 @router.get(
-    "/kudos",
-    response_model=activity_social_schema.ActivityKudosPage,
+    "/likes",
+    response_model=activity_social_schema.ActivityLikePage,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
 )
-def list_activity_kudos(
+def list_activity_likes(
     activity_id: activity_dependencies.ActivityId,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     cursor: Annotated[str | None, Query()] = None,
     num_records: Annotated[int | None, Query(ge=1, le=core_pagination.MAX_NUM_RECORDS)] = None,
-) -> activity_social_schema.ActivityKudosPage:
-    """Return one page of the users who gave kudos to an activity, newest first.
+) -> activity_social_schema.ActivityLikePage:
+    """Return one page of the users who liked an activity, newest first.
 
-    Only the activity's owner and the owner's accepted followers see who gave kudos. The page is empty for everyone
+    Only the activity's owner and the owner's accepted followers see who liked. The page is empty for everyone
     else, and when the activity is not readable by the caller.
     """
-    return activity_social_service.list_kudos(
+    return activity_social_service.list_likes(
         activity_id, token_user_id, cursor, num_records or core_pagination.DEFAULT_NUM_RECORDS, db
     )
 
 
 @router.post(
-    "/kudos",
-    response_model=activity_social_schema.ActivityKudosRead,
+    "/likes",
+    response_model=activity_social_schema.ActivityLikeRead,
     status_code=status.HTTP_201_CREATED,
     dependencies=[
         Security(auth_dependencies.check_scopes, scopes=["activity-interactions:write"]),
@@ -54,61 +54,61 @@ def list_activity_kudos(
     ],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
-def give_activity_kudos(
+def create_activity_like(
     request: Request,
     activity_id: activity_dependencies.ActivityId,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     response: Response,
-) -> activity_social_schema.ActivityKudosRead:
-    """Give kudos to an activity the caller may read.
+) -> activity_social_schema.ActivityLikeRead:
+    """Like an activity the caller may read.
 
     Not found when the activity is not readable by the caller or either user has blocked the other. Forbidden on the
-    caller's own activity. Conflict when the caller already gave kudos to it.
+    caller's own activity. Conflict when the caller already liked it.
     """
-    created = activity_social_service.give_kudos(activity_id, token_user_id, db)
-    core_location.set_location(response, request, "read_activity_kudos", activity_id=activity_id, kudos_id=created.id)
+    created = activity_social_service.add_like(activity_id, token_user_id, db)
+    core_location.set_location(response, request, "read_activity_like", activity_id=activity_id, like_id=created.id)
     return created
 
 
 @router.get(
-    "/kudos/{kudos_id}",
-    response_model=activity_social_schema.ActivityKudosRead,
+    "/likes/{like_id}",
+    response_model=activity_social_schema.ActivityLikeRead,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
 )
-def read_activity_kudos(
+def read_activity_like(
     activity_id: activity_dependencies.ActivityId,
-    kudos_id: core_dependencies.UuidId,
+    like_id: core_dependencies.UuidId,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
-) -> activity_social_schema.ActivityKudosRead:
-    """Return one kudos on an activity.
+) -> activity_social_schema.ActivityLikeRead:
+    """Return one like on an activity.
 
-    Not found when the activity is not readable by the caller, the kudos does not exist, or it is another user's and
-    the caller may not see who gave kudos. The caller can always read their own.
+    Not found when the activity is not readable by the caller, the like does not exist, or it is another user's and
+    the caller may not see who liked. The caller can always read their own.
     """
-    return activity_social_service.get_kudos(activity_id, kudos_id, token_user_id, db)
+    return activity_social_service.get_like(activity_id, like_id, token_user_id, db)
 
 
 @router.delete(
-    "/kudos/{kudos_id}",
+    "/likes/{like_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     response_model=None,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activity-interactions:write"])],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
-def remove_activity_kudos(
+def delete_activity_like(
     request: Request,
     activity_id: activity_dependencies.ActivityId,
-    kudos_id: core_dependencies.UuidId,
+    like_id: core_dependencies.UuidId,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
 ) -> None:
-    """Take back the caller's own kudos.
+    """Remove the caller's own like.
 
-    Not found when the kudos does not exist or is not the caller's.
+    Not found when the like does not exist or is not the caller's.
     """
-    activity_social_service.remove_kudos(activity_id, kudos_id, token_user_id, db)
+    activity_social_service.remove_like(activity_id, like_id, token_user_id, db)
 
 
 @router.get(

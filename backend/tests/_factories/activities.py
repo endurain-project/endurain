@@ -267,37 +267,37 @@ def make_activity_media(
     return activity_media_crud.create_activity_media(activity.id, media_key, db)
 
 
-def make_kudos(
+def make_like(
     db: Session,
     activity: activity_schema.ActivityRead,
     user_id: uuid.UUID,
     *,
     created_at: datetime | None = None,
-) -> activity_social_schema.ActivityKudosRead:
-    """Stage a kudos through the module's create function (flushed, not committed).
+) -> activity_social_schema.ActivityLikeRead:
+    """Stage a like through the module's create function (flushed, not committed).
 
-    The database stamps ``created_at`` with the transaction's start, so kudos staged in one transaction share it; a
+    The database stamps ``created_at`` with the transaction's start, so likes staged in one transaction share it; a
     test of the listing order arranges the times itself.
 
     Args:
         db: Database session.
-        activity: The activity receiving the kudos.
+        activity: The activity receiving the like.
         user_id: The user giving it.
-        created_at: When the kudos was given, instead of the transaction's start.
+        created_at: When the like was added, instead of the transaction's start.
 
     Returns:
-        The staged kudos.
+        The staged likes.
     """
-    kudos = activity_social_crud.create_kudos(activity.id, activity.user_id, user_id, db)
+    like = activity_social_crud.create_like(activity.id, activity.user_id, user_id, db)
     if created_at is None:
-        return kudos
+        return like
     db.execute(
-        update(activity_social_models.ActivityKudos)
-        .where(activity_social_models.ActivityKudos.id == kudos.id)
+        update(activity_social_models.ActivityLike)
+        .where(activity_social_models.ActivityLike.id == like.id)
         .values(created_at=created_at)
     )
     db.expire_all()
-    return kudos.model_copy(update={"created_at": created_at})
+    return like.model_copy(update={"created_at": created_at})
 
 
 def make_comment(

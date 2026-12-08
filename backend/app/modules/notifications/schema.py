@@ -104,16 +104,16 @@ class UserReferenceNotificationOptions(NotificationOptions):
 
 
 class ActivityInteractionNotificationOptions(NotificationOptions):
-    """Options of a notification that someone gave kudos to or commented on an activity.
+    """Options of a notification that someone liked or commented on an activity.
 
     Attributes:
-        user_id: The user who gave the kudos or commented.
+        user_id: The user who liked or commented.
         user_name: That user's name when the notification was created.
         user_username: That user's username when the notification was created.
         activity_id: The activity the interaction is on.
     """
 
-    user_id: uuid.UUID = Field(..., description="ID of the user who gave the kudos or commented")
+    user_id: uuid.UUID = Field(..., description="ID of the user who liked or commented")
     user_name: StrictStr = Field(..., description="Name of that user when the notification was created")
     user_username: StrictStr = Field(..., description="Username of that user when the notification was created")
     activity_id: uuid.UUID = Field(..., description="ID of the activity the interaction is on")
@@ -237,9 +237,9 @@ class UserReferenceNotificationRead(_NotificationReadBase):
 
 
 class ActivityInteractionNotificationRead(_NotificationReadBase):
-    """A kudos or comment notification, which names the user and the activity."""
+    """A like or comment notification, which names the user and the activity."""
 
-    type: Literal[_Type.ACTIVITY_KUDOS, _Type.ACTIVITY_COMMENT] = Field(..., description="Type of the notification")
+    type: Literal[_Type.ACTIVITY_LIKE, _Type.ACTIVITY_COMMENT] = Field(..., description="Type of the notification")
     options: ActivityInteractionNotificationOptions
 
 
