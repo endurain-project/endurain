@@ -207,8 +207,7 @@ def refresh_token(
     r"""Handles the refresh token process for user sessions.
 
     This endpoint validates the provided refresh token, checks session status, and issues new tokens. A web client sends
-    its refresh cookie and no
-    body. A mobile client sends its refresh token in the JSON body as refresh_token (RFC 6749 section 6), never in
+    its refresh cookie and no body. A mobile client sends its refresh token in the JSON body as refresh_token, never in
     the Authorization header; a body token sent by a web client is not read.
 
     A web request carrying an Origin header the server does not allow is refused with 403, since the refresh cookie
@@ -261,7 +260,7 @@ def logout(
     nothing and gets the same 200 answer with a null idp_logout_url, and a web client's refresh cookie is cleared
     all the same.
 
-    A mobile client sends its refresh token in the JSON body as refresh_token (RFC 7009), never in the Authorization
+    A mobile client sends its refresh token in the JSON body as refresh_token, never in the Authorization
     header. A web client sends its refresh cookie and no body; a body token sent by a web client is not read.
     """
     idp_logout_url = None

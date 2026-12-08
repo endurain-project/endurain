@@ -170,7 +170,7 @@ class TokenMobileRead(BaseModel):
 
 
 class RefreshTokenRequest(BaseModel):
-    """Request body that carries a mobile client's refresh token (RFC 6749 section 6, RFC 7009).
+    """Request body that carries a mobile client's refresh token.
 
     Attributes:
         refresh_token (str): The refresh token the client holds.
