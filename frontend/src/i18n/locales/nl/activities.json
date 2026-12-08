@@ -250,17 +250,16 @@
     "close": "Fotoviewer sluiten"
   },
   "social": {
-    "giveKudos": "Kudos geven",
-    "takeBackKudos": "Kudos intrekken",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Vind ik leuk",
+    "likeCount": "{count} like | {count} likes",
     "commentCount": "{count} reactie | {count} reacties",
-    "kudosError": "Je kudos konden niet worden bijgewerkt",
+    "likeError": "Je like kon niet worden bijgewerkt",
     "unknownUser": "Onbekende gebruiker",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Mensen die kudos hebben gegeven aan deze activiteit.",
-      "loadError": "De kudos konden niet worden geladen",
-      "empty": "Nog geen kudos",
+    "likesDialog": {
+      "title": "Likes",
+      "description": "Mensen die deze activiteit leuk vonden.",
+      "loadError": "De likes konden niet worden geladen",
+      "empty": "Nog geen likes",
       "loadMore": "Meer laden",
       "close": "Sluiten"
     },

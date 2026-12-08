@@ -25,9 +25,9 @@
       "title": "Nova aktivnost",
       "body": "Tvojemu računu je bila dodana nova aktivnost."
     },
-    "activityKudos": {
-      "title": "Nov kudos",
-      "body": "{name} ({'@'}{username}) je dal(a) kudos vaši aktivnosti."
+    "activityLike": {
+      "title": "Nov všeček",
+      "body": "{name} ({'@'}{username}) je všečkal(a) vašo aktivnost."
     },
     "activityComment": {
       "title": "Nov komentar",

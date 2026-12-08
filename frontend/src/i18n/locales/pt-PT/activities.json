@@ -250,17 +250,16 @@
     "close": "Fechar visualizador de fotos"
   },
   "social": {
-    "giveKudos": "Dar kudos",
-    "takeBackKudos": "Retirar o kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Gostar",
+    "likeCount": "{count} gosto | {count} gostos",
     "commentCount": "{count} comentário | {count} comentários",
-    "kudosError": "Não foi possível atualizar os teus kudos",
+    "likeError": "Não foi possível atualizar o teu gosto",
     "unknownUser": "Utilizador desconhecido",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Pessoas que deram kudos a esta atividade.",
-      "loadError": "Não foi possível carregar os kudos",
-      "empty": "Ainda sem kudos",
+    "likesDialog": {
+      "title": "Gostos",
+      "description": "Pessoas que gostaram desta atividade.",
+      "loadError": "Não foi possível carregar os gostos",
+      "empty": "Ainda não há gostos",
       "loadMore": "Carregar mais",
       "close": "Fechar"
     },

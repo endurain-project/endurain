@@ -25,9 +25,9 @@
       "title": "Ny aktivitet",
       "body": "En ny aktivitet ble lagt til på kontoen din."
     },
-    "activityKudos": {
-      "title": "Ny kudos",
-      "body": "{name} ({'@'}{username}) ga aktiviteten din kudos."
+    "activityLike": {
+      "title": "Nytt like",
+      "body": "{name} ({'@'}{username}) likte aktiviteten din."
     },
     "activityComment": {
       "title": "Ny kommentar",

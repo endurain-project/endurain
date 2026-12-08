@@ -250,17 +250,16 @@
     "close": "Close photo viewer"
   },
   "social": {
-    "giveKudos": "Give kudos",
-    "takeBackKudos": "Take back kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Like",
+    "likeCount": "{count} like | {count} likes",
     "commentCount": "{count} comment | {count} comments",
-    "kudosError": "Couldn't update your kudos",
+    "likeError": "Couldn't update your like",
     "unknownUser": "Unknown user",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "People who gave kudos to this activity.",
-      "loadError": "Couldn't load the kudos",
-      "empty": "No kudos yet",
+    "likesDialog": {
+      "title": "Likes",
+      "description": "People who liked this activity.",
+      "loadError": "Couldn't load the likes",
+      "empty": "No likes yet",
       "loadMore": "Load more",
       "close": "Close"
     },

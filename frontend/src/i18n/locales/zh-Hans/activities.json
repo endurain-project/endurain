@@ -250,13 +250,12 @@
     "close": "关闭照片查看器"
   },
   "social": {
-    "giveKudos": "点赞",
-    "takeBackKudos": "取消点赞",
-    "kudosCount": "{count} 个赞",
+    "like": "点赞",
+    "likeCount": "{count} 个赞",
     "commentCount": "{count} 条评论",
-    "kudosError": "无法更新您的点赞",
+    "likeError": "无法更新您的点赞",
     "unknownUser": "未知用户",
-    "kudosDialog": {
+    "likesDialog": {
       "title": "点赞",
       "description": "为此活动点赞的用户。",
       "loadError": "无法加载点赞",

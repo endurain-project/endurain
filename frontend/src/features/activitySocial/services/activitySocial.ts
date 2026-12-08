@@ -3,10 +3,10 @@ import type {
   CommentDto,
   CommentPageDto,
   CommentSlice,
-  Kudos,
-  KudosDto,
-  KudosPageDto,
-  KudosSlice,
+  Like,
+  LikeDto,
+  LikePageDto,
+  LikeSlice,
 } from '@/features/activitySocial/types'
 import type { Schemas } from '@/types'
 
@@ -14,12 +14,12 @@ import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publi
 import { apiFetch } from '@/services/http'
 
 /**
- * Maps a raw kudos to the clean model.
+ * Maps a raw like to the clean model.
  *
- * @param dto - The kudos wire payload.
- * @returns The kudos model.
+ * @param dto - The like wire payload.
+ * @returns The like model.
  */
-export function mapKudos(dto: KudosDto): Kudos {
+export function mapLike(dto: LikeDto): Like {
   return {
     id: dto.id,
     activityId: dto.activity_id,
@@ -56,30 +56,30 @@ function cursorQuery(cursor: string | null): string {
 }
 
 /**
- * Reads one slice of the people who gave kudos to an activity, newest first. The server answers an
- * empty slice when the viewer may not list the givers.
+ * Reads one slice of the people who liked an activity, newest first. The server answers an
+ * empty slice when the viewer may not list the likers.
  *
  * @param activityId - The activity.
  * @param cursor - Opaque cursor from the previous slice, or null to start.
  * @param signal - Optional abort signal for cancellation.
- * @returns The slice's kudos, the cursor for the next one, and each giver's profile.
+ * @returns The slice's likes, the cursor for the next one, and each liker's profile.
  * @throws {HttpError} When the request fails.
  */
-export async function fetchKudos(
+export async function fetchLikes(
   activityId: string,
   cursor: string | null,
   signal?: AbortSignal,
-): Promise<KudosSlice> {
-  const page = await apiFetch<KudosPageDto>(
-    `/activities/${activityId}/kudos${cursorQuery(cursor)}`,
+): Promise<LikeSlice> {
+  const page = await apiFetch<LikePageDto>(
+    `/activities/${activityId}/likes${cursorQuery(cursor)}`,
     { signal },
   )
-  const items = page.items.map(mapKudos)
+  const items = page.items.map(mapLike)
   return {
     items,
     nextCursor: page.next_cursor ?? null,
     users: mapEmbeddedUsers(
-      items.map((kudos) => kudos.userId),
+      items.map((likes) => likes.userId),
       page.users,
       mapPublicUser,
     ),
@@ -87,29 +87,29 @@ export async function fetchKudos(
 }
 
 /**
- * Gives kudos to an activity.
+ * Likes an activity.
  *
  * @param activityId - The activity.
- * @returns The new kudos.
- * @throws {HttpError} When the request fails; a `conflict` problem means the viewer already gave kudos.
+ * @returns The new like.
+ * @throws {HttpError} When the request fails; a `conflict` problem means the viewer already liked it.
  */
-export async function giveKudos(activityId: string): Promise<Kudos> {
-  const dto = await apiFetch<KudosDto>(`/activities/${activityId}/kudos`, {
+export async function likeActivity(activityId: string): Promise<Like> {
+  const dto = await apiFetch<LikeDto>(`/activities/${activityId}/likes`, {
     method: 'POST',
     idempotent: true,
   })
-  return mapKudos(dto)
+  return mapLike(dto)
 }
 
 /**
- * Takes the viewer's kudos back.
+ * Removes the viewer's like.
  *
  * @param activityId - The activity.
- * @param kudosId - The viewer's kudos.
+ * @param likeId - The viewer's like.
  * @throws {HttpError} When the request fails.
  */
-export async function removeKudos(activityId: string, kudosId: string): Promise<void> {
-  await apiFetch<void>(`/activities/${activityId}/kudos/${kudosId}`, {
+export async function unlikeActivity(activityId: string, likeId: string): Promise<void> {
+  await apiFetch<void>(`/activities/${activityId}/likes/${likeId}`, {
     method: 'DELETE',
     responseType: 'void',
   })

@@ -84,14 +84,14 @@ describe('presentNotification', () => {
     expect(result.to).toEqual({ name: 'user', params: { id: userUuid(3) } })
   })
 
-  it('links a kudos notification to the activity', () => {
+  it('links a like notification to the activity', () => {
     const result = presentNotification(
-      make('activity_kudos', { ...USER, activity_id: activityUuid(42) }),
+      make('activity_like', { ...USER, activity_id: activityUuid(42) }),
     )
 
     expect(result.icon).toBe(ThumbsUp)
-    expect(result.titleKey).toBe('notifications.types.activityKudos.title')
-    expect(result.bodyKey).toBe('notifications.types.activityKudos.body')
+    expect(result.titleKey).toBe('notifications.types.activityLike.title')
+    expect(result.bodyKey).toBe('notifications.types.activityLike.body')
     expect(result.bodyParams).toEqual({ name: 'Ada', username: 'ada' })
     expect(result.to).toEqual({ name: 'activity', params: { id: activityUuid(42) } })
   })

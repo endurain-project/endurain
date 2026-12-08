@@ -250,17 +250,16 @@
     "close": "Fotoğraf görüntüleyiciyi kapat"
   },
   "social": {
-    "giveKudos": "Kudos ver",
-    "takeBackKudos": "Kudos'u geri al",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Beğen",
+    "likeCount": "{count} beğeni | {count} beğeni",
     "commentCount": "{count} yorum | {count} yorum",
-    "kudosError": "Kudos güncellenemedi",
+    "likeError": "Beğeniniz güncellenemedi",
     "unknownUser": "Bilinmeyen kullanıcı",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Bu etkinliğe kudos veren kişiler.",
-      "loadError": "Kudos yüklenemedi",
-      "empty": "Henüz kudos yok",
+    "likesDialog": {
+      "title": "Beğeniler",
+      "description": "Bu etkinliği beğenen kişiler.",
+      "loadError": "Beğeniler yüklenemedi",
+      "empty": "Henüz beğeni yok",
       "loadMore": "Daha fazla yükle",
       "close": "Kapat"
     },

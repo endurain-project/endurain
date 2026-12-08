@@ -25,9 +25,9 @@
       "title": "Nowa aktywność",
       "body": "Do Twojego konta dodano nową aktywność."
     },
-    "activityKudos": {
-      "title": "Nowe kudos",
-      "body": "{name} ({'@'}{username}) przyznał(a) kudos Twojej aktywności."
+    "activityLike": {
+      "title": "Nowe polubienie",
+      "body": "{name} ({'@'}{username}) polubił(a) Twoją aktywność."
     },
     "activityComment": {
       "title": "Nowy komentarz",

@@ -250,17 +250,16 @@
     "close": "Fényképnézegető bezárása"
   },
   "social": {
-    "giveKudos": "Kudos adása",
-    "takeBackKudos": "Kudos visszavonása",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Kedvelés",
+    "likeCount": "{count} kedvelés | {count} kedvelés",
     "commentCount": "{count} hozzászólás | {count} hozzászólás",
-    "kudosError": "A kudos frissítése nem sikerült",
+    "likeError": "A kedvelésedet nem sikerült frissíteni",
     "unknownUser": "Ismeretlen felhasználó",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Akik kudost adtak erre a tevékenységre.",
-      "loadError": "A kudosok betöltése nem sikerült",
-      "empty": "Még nincs kudos",
+    "likesDialog": {
+      "title": "Kedvelések",
+      "description": "Akik kedvelték ezt a tevékenységet.",
+      "loadError": "A kedvelések betöltése nem sikerült",
+      "empty": "Még nincs kedvelés",
       "loadMore": "Továbbiak betöltése",
       "close": "Bezárás"
     },

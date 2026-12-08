@@ -250,17 +250,16 @@
     "close": "Închide vizualizatorul de fotografii"
   },
   "social": {
-    "giveKudos": "Dă kudos",
-    "takeBackKudos": "Retrage kudos",
-    "kudosCount": "{count} kudos | {count} kudos | {count} de kudos",
+    "like": "Apreciază",
+    "likeCount": "{count} apreciere | {count} aprecieri | {count} de aprecieri",
     "commentCount": "{count} comentariu | {count} comentarii | {count} de comentarii",
-    "kudosError": "Kudos nu a putut fi actualizat",
+    "likeError": "Aprecierea ta nu a putut fi actualizată",
     "unknownUser": "Utilizator necunoscut",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Persoane care au dat kudos acestei activități.",
-      "loadError": "Kudos nu a putut fi încărcat",
-      "empty": "Încă nu există kudos",
+    "likesDialog": {
+      "title": "Aprecieri",
+      "description": "Persoane care au apreciat această activitate.",
+      "loadError": "Aprecierile nu au putut fi încărcate",
+      "empty": "Încă nu există aprecieri",
       "loadMore": "Încarcă mai multe",
       "close": "Închide"
     },

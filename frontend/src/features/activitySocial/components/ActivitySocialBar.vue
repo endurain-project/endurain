@@ -9,16 +9,16 @@ import type { ActivitySummary } from '@/features/activities/types'
 import { Button } from '@/components/ui/button'
 import { useToasts } from '@/composables/useToasts'
 import { isActivityOwner } from '@/features/activities/utils/privacy'
-import KudosListDialog from '@/features/activitySocial/components/KudosListDialog.vue'
+import LikesListDialog from '@/features/activitySocial/components/LikesListDialog.vue'
 import {
-  isKudosConflict,
-  useToggleKudosMutation,
+  isLikeConflict,
+  useToggleLikeMutation,
 } from '@/features/activitySocial/composables/useActivitySocial'
 import { cn } from '@/lib/utils'
 
 /**
- * The kudos and comment summary of an activity: the viewer's kudos toggle, the kudos count (which
- * opens the givers when the viewer may list them) and a comment count linking to the comments.
+ * The likes and comment summary of an activity: the viewer's like toggle, the like count (which
+ * opens the likers when the viewer may list them) and a comment count linking to the comments.
  * Renders nothing when the viewer gets no social data.
  */
 const props = defineProps<{
@@ -30,12 +30,12 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const toasts = useToasts()
-const toggleKudos = useToggleKudosMutation()
+const toggleLike = useToggleLikeMutation()
 
 const social = computed(() => props.activity.social)
-const canGiveKudos = computed(() => !isActivityOwner(props.activity, props.currentUserId))
-const hasGivenKudos = computed(() => social.value?.viewerKudosId != null)
-const isGiversOpen = ref(false)
+const canLike = computed(() => !isActivityOwner(props.activity, props.currentUserId))
+const hasLiked = computed(() => social.value?.viewerLikeId != null)
+const isLikersOpen = ref(false)
 
 const commentsRoute = computed(() => ({
   name: 'activity',
@@ -43,17 +43,17 @@ const commentsRoute = computed(() => ({
   hash: '#comments',
 }))
 
-/** Gives kudos, or takes the viewer's back; a kudos that already exists refreshes silently. */
-function onToggleKudos(): void {
+/** Adds a like, or removes the viewer's; a like that already exists refreshes silently. */
+function onToggleLike(): void {
   if (!social.value) {
     return
   }
-  toggleKudos.mutate(
-    { activityId: props.activity.id, kudosId: social.value.viewerKudosId },
+  toggleLike.mutate(
+    { activityId: props.activity.id, likeId: social.value.viewerLikeId },
     {
       onError: (error) => {
-        if (!isKudosConflict(error)) {
-          toasts.error(t('activities.social.kudosError'))
+        if (!isLikeConflict(error)) {
+          toasts.error(t('activities.social.likeError'))
         }
       },
     },
@@ -67,41 +67,33 @@ function onToggleKudos(): void {
     data-testid="activity-social-bar"
     class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2"
   >
-    <div v-if="canGiveKudos || social.kudosCount > 0" class="inline-flex items-center">
+    <div v-if="canLike || social.likeCount > 0" class="inline-flex items-center">
       <Button
-        v-if="canGiveKudos"
+        v-if="canLike"
         type="button"
         variant="ghost"
         size="icon-sm"
-        :class="cn(hasGivenKudos && 'text-primary')"
-        :aria-pressed="hasGivenKudos"
-        :aria-label="
-          hasGivenKudos ? t('activities.social.takeBackKudos') : t('activities.social.giveKudos')
-        "
-        :title="
-          hasGivenKudos ? t('activities.social.takeBackKudos') : t('activities.social.giveKudos')
-        "
-        :disabled="toggleKudos.isPending.value"
-        @click="onToggleKudos"
+        :class="cn(hasLiked && 'text-primary')"
+        :aria-pressed="hasLiked"
+        :aria-label="t('activities.social.like')"
+        :title="t('activities.social.like')"
+        :disabled="toggleLike.isPending.value"
+        @click="onToggleLike"
       >
-        <ThumbsUp
-          class="size-4"
-          :fill="hasGivenKudos ? 'currentColor' : 'none'"
-          aria-hidden="true"
-        />
+        <ThumbsUp class="size-4" :fill="hasLiked ? 'currentColor' : 'none'" aria-hidden="true" />
       </Button>
 
-      <template v-if="social.kudosCount > 0">
+      <template v-if="social.likeCount > 0">
         <button
-          v-if="social.isKudosListVisible"
+          v-if="social.isLikeListVisible"
           type="button"
           class="rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          @click="isGiversOpen = true"
+          @click="isLikersOpen = true"
         >
-          {{ t('activities.social.kudosCount', { count: social.kudosCount }) }}
+          {{ t('activities.social.likeCount', { count: social.likeCount }) }}
         </button>
         <span v-else class="text-caption">
-          {{ t('activities.social.kudosCount', { count: social.kudosCount }) }}
+          {{ t('activities.social.likeCount', { count: social.likeCount }) }}
         </span>
       </template>
     </div>
@@ -114,9 +106,9 @@ function onToggleKudos(): void {
       {{ t('activities.social.commentCount', { count: social.commentCount }) }}
     </RouterLink>
 
-    <KudosListDialog
-      v-if="social.isKudosListVisible"
-      v-model:open="isGiversOpen"
+    <LikesListDialog
+      v-if="social.isLikeListVisible"
+      v-model:open="isLikersOpen"
       :activity-id="activity.id"
     />
   </div>

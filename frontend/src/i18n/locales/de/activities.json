@@ -250,17 +250,16 @@
     "close": "Fotoanzeige schließen"
   },
   "social": {
-    "giveKudos": "Kudos geben",
-    "takeBackKudos": "Kudos zurücknehmen",
-    "kudosCount": "{count} Kudos | {count} Kudos",
+    "like": "Gefällt mir",
+    "likeCount": "{count} Like | {count} Likes",
     "commentCount": "{count} Kommentar | {count} Kommentare",
-    "kudosError": "Deine Kudos konnten nicht aktualisiert werden",
+    "likeError": "Dein Like konnte nicht aktualisiert werden",
     "unknownUser": "Unbekannter Benutzer",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Personen, die dieser Aktivität Kudos gegeben haben.",
-      "loadError": "Kudos konnten nicht geladen werden",
-      "empty": "Noch keine Kudos",
+    "likesDialog": {
+      "title": "Likes",
+      "description": "Personen, denen diese Aktivität gefällt.",
+      "loadError": "Likes konnten nicht geladen werden",
+      "empty": "Noch keine Likes",
       "loadMore": "Mehr laden",
       "close": "Schließen"
     },

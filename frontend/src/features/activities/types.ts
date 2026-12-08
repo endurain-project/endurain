@@ -187,16 +187,16 @@ export interface ActivityPrivacy {
 /**
  * The social summary of an activity.
  *
- * @property kudosCount - How many kudos the activity received.
+ * @property likeCount - How many likes the activity received.
  * @property commentCount - How many comments are on the activity.
- * @property viewerKudosId - The id of the viewer's own kudos, or `null` when they gave none.
- * @property isKudosListVisible - Whether the viewer may list who gave kudos (the owner and accepted followers).
+ * @property viewerLikeId - The id of the viewer's own like, or `null` when they have not liked it.
+ * @property isLikeListVisible - Whether the viewer may list who liked (the owner and accepted followers).
  */
 export interface ActivitySocial {
-  kudosCount: number
+  likeCount: number
   commentCount: number
-  viewerKudosId: string | null
-  isKudosListVisible: boolean
+  viewerLikeId: string | null
+  isLikeListVisible: boolean
 }
 
 /**
@@ -288,7 +288,7 @@ export interface ActivitySummary {
   media: ActivityMedia[]
 
   /**
-   * The kudos and comment counts and the viewer's own kudos. Set on the feeds, another user's
+   * The likes and comment counts and the viewer's own like. Set on the feeds, another user's
    * activity list and the signed-in detail; `null` on every other response.
    */
   social: ActivitySocial | null

@@ -25,9 +25,9 @@
       "title": "Activitate nouă",
       "body": "O activitate nouă a fost adăugată în contul tău."
     },
-    "activityKudos": {
-      "title": "Kudos nou",
-      "body": "{name} ({'@'}{username}) a dat kudos activității tale."
+    "activityLike": {
+      "title": "Apreciere nouă",
+      "body": "{name} ({'@'}{username}) a apreciat activitatea ta."
     },
     "activityComment": {
       "title": "Comentariu nou",

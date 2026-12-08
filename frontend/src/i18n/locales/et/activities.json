@@ -250,17 +250,16 @@
     "close": "Sulge fotovaatur"
   },
   "social": {
-    "giveKudos": "Anna kudos",
-    "takeBackKudos": "Võta kudos tagasi",
-    "kudosCount": "{count} kudos | {count} kudost",
+    "like": "Meeldib",
+    "likeCount": "{count} meeldimine | {count} meeldimist",
     "commentCount": "{count} kommentaar | {count} kommentaari",
-    "kudosError": "Sinu kudosi ei õnnestunud uuendada",
+    "likeError": "Sinu meeldimist ei saanud uuendada",
     "unknownUser": "Tundmatu kasutaja",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Inimesed, kes andsid sellele tegevusele kudose.",
-      "loadError": "Kudosi ei õnnestunud laadida",
-      "empty": "Kudosi veel pole",
+    "likesDialog": {
+      "title": "Meeldimised",
+      "description": "Inimesed, kellele see tegevus meeldis.",
+      "loadError": "Meeldimisi ei saanud laadida",
+      "empty": "Meeldimisi pole veel",
       "loadMore": "Laadi rohkem",
       "close": "Sulge"
     },

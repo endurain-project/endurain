@@ -213,6 +213,71 @@ describe('ActivityCommentsCard', () => {
     expect(textarea().value).toBe('')
   })
 
+  it('closes the dialog, refetches and refocuses the composer when a delete fails', async () => {
+    vi.mocked(fetchComments).mockResolvedValue(
+      slice({ items: [comment('c1', 'bye', { isDeletable: true })] }),
+    )
+    vi.mocked(deleteComment).mockRejectedValue(new HttpError(404, 'Not Found'))
+    const card = mountCard()
+    await flushPromises()
+
+    card
+      .find(`[aria-label="${t('activities.social.comments.delete')}"]`)
+      .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    buttonWithText(t('activities.social.comments.deleteConfirm'))!.click()
+    await flushPromises()
+
+    expect(buttonWithText(t('activities.social.comments.deleteConfirm'))).toBeUndefined()
+    expect(useToasts().toasts.value.map((toast) => toast.message)).toEqual([
+      t('activities.social.comments.deleteError'),
+    ])
+    expect(fetchComments).toHaveBeenCalledTimes(2)
+    expect(document.activeElement).toBe(textarea())
+  })
+
+  it('refocuses the composer after a comment is deleted', async () => {
+    vi.mocked(fetchComments).mockResolvedValue(
+      slice({ items: [comment('c1', 'bye', { isDeletable: true })] }),
+    )
+    vi.mocked(deleteComment).mockResolvedValue(undefined)
+    const card = mountCard()
+    await flushPromises()
+
+    card
+      .find(`[aria-label="${t('activities.social.comments.delete')}"]`)
+      .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    buttonWithText(t('activities.social.comments.deleteConfirm'))!.click()
+    await flushPromises()
+
+    expect(document.activeElement).toBe(textarea())
+  })
+
+  it('keeps the composer focusable while posting and refocuses it afterwards', async () => {
+    vi.mocked(fetchComments).mockResolvedValue(slice({}))
+    let resolve: (value: ReturnType<typeof comment>) => void = () => {}
+    vi.mocked(postComment).mockReturnValue(new Promise((done) => (resolve = done)))
+    mountCard()
+    await flushPromises()
+    await type('hello')
+    textarea().focus()
+
+    postButton().click()
+    await flushPromises()
+
+    expect(textarea().disabled).toBe(false)
+    expect(textarea().readOnly).toBe(true)
+    expect(postButton().disabled).toBe(true)
+    expect(document.activeElement).toBe(textarea())
+
+    resolve(comment('c1', 'hello'))
+    await flushPromises()
+
+    expect(textarea().readOnly).toBe(false)
+    expect(document.activeElement).toBe(textarea())
+  })
+
   it('renders the body as text, not markup, and sets dir="auto" on it', async () => {
     vi.mocked(fetchComments).mockResolvedValueOnce(
       slice({ items: [comment('c1', 'a <b>bold</b> move')] }),

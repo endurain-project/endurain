@@ -422,65 +422,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/activities/{activity_id}/kudos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Activity Kudos
-         * @description Return one page of the users who gave kudos to an activity, newest first.
-         *
-         *     Only the activity's owner and the owner's accepted followers see who gave kudos. The page is empty for everyone
-         *     else, and when the activity is not readable by the caller.
-         */
-        get: operations["list_activity_kudos"];
-        put?: never;
-        /**
-         * Give Activity Kudos
-         * @description Give kudos to an activity the caller may read.
-         *
-         *     Not found when the activity is not readable by the caller or either user has blocked the other. Forbidden on the
-         *     caller's own activity. Conflict when the caller already gave kudos to it.
-         */
-        post: operations["give_activity_kudos"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/activities/{activity_id}/kudos/{kudos_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Read Activity Kudos
-         * @description Return one kudos on an activity.
-         *
-         *     Not found when the activity is not readable by the caller, the kudos does not exist, or it is another user's and
-         *     the caller may not see who gave kudos. The caller can always read their own.
-         */
-        get: operations["read_activity_kudos"];
-        put?: never;
-        post?: never;
-        /**
-         * Remove Activity Kudos
-         * @description Take back the caller's own kudos.
-         *
-         *     Not found when the kudos does not exist or is not the caller's.
-         */
-        delete: operations["remove_activity_kudos"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/activities/{activity_id}/laps": {
         parameters: {
             query?: never;
@@ -520,6 +461,65 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/likes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Likes
+         * @description Return one page of the users who liked an activity, newest first.
+         *
+         *     Only the activity's owner and the owner's accepted followers see who liked. The page is empty for everyone
+         *     else, and when the activity is not readable by the caller.
+         */
+        get: operations["list_activity_likes"];
+        put?: never;
+        /**
+         * Create Activity Like
+         * @description Like an activity the caller may read.
+         *
+         *     Not found when the activity is not readable by the caller or either user has blocked the other. Forbidden on the
+         *     caller's own activity. Conflict when the caller already liked it.
+         */
+        post: operations["create_activity_like"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activities/{activity_id}/likes/{like_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Activity Like
+         * @description Return one like on an activity.
+         *
+         *     Not found when the activity is not readable by the caller, the like does not exist, or it is another user's and
+         *     the caller may not see who liked. The caller can always read their own.
+         */
+        get: operations["read_activity_like"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Activity Like
+         * @description Remove the caller's own like.
+         *
+         *     Not found when the like does not exist or is not the caller's.
+         */
+        delete: operations["delete_activity_like"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4266,6 +4266,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_id}/activity-comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Comments User
+         * @description Return one page of every comment a user wrote, on any activity, newest first.
+         *
+         *     Comments by an inactive account are included. The page is empty when the user wrote none or does not exist.
+         */
+        get: operations["list_activity_comments_user"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/activity-comments/{comment_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Activity Comment User
+         * @description Delete a comment a user wrote, on any activity.
+         *
+         *     Needs the administrator's own step-up verification in `step_up`. Not found when the comment does not exist or
+         *     the user did not write it. The deletion is recorded in the audit trail.
+         */
+        post: operations["delete_activity_comment_user"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/api-keys": {
         parameters: {
             query?: never;
@@ -4989,11 +5034,6 @@ export interface components {
          * @description A comment on an activity.
          *
          *     Attributes:
-         *         id: Comment ID.
-         *         activity_id: The activity the comment is on.
-         *         user_id: The comment's author.
-         *         body: The comment text, as written.
-         *         created_at: When the comment was left.
          *         is_deletable: Whether the viewer may delete it: the author, or the activity's owner.
          */
         ActivityCommentRead: {
@@ -5254,10 +5294,10 @@ export interface components {
         };
         /**
          * ActivityInteractionNotificationOptions
-         * @description Options of a notification that someone gave kudos to or commented on an activity.
+         * @description Options of a notification that someone liked or commented on an activity.
          *
          *     Attributes:
-         *         user_id: The user who gave the kudos or commented.
+         *         user_id: The user who liked or commented.
          *         user_name: That user's name when the notification was created.
          *         user_username: That user's username when the notification was created.
          *         activity_id: The activity the interaction is on.
@@ -5272,7 +5312,7 @@ export interface components {
             /**
              * User Id
              * Format: uuid
-             * @description ID of the user who gave the kudos or commented
+             * @description ID of the user who liked or commented
              */
             user_id: string;
             /**
@@ -5288,7 +5328,7 @@ export interface components {
         };
         /**
          * ActivityInteractionNotificationRead
-         * @description A kudos or comment notification, which names the user and the activity.
+         * @description A like or comment notification, which names the user and the activity.
          */
         ActivityInteractionNotificationRead: {
             /**
@@ -5314,70 +5354,11 @@ export interface components {
              * @description Type of the notification (enum property replaced by openapi-typescript)
              * @enum {string}
              */
-            type: "activity_comment" | "activity_kudos";
+            type: "activity_comment" | "activity_like";
             /**
              * User Id
              * Format: uuid
              * @description FK to user
-             */
-            user_id: string;
-        };
-        /**
-         * ActivityKudosPage
-         * @description One keyset slice of the kudos on an activity, newest first.
-         *
-         *     Attributes:
-         *         users: The public profile of each giver on this slice, keyed by user ID. A giver who is inactive or awaiting
-         *             approval has no entry.
-         */
-        ActivityKudosPage: {
-            /** Items */
-            items: components["schemas"]["ActivityKudosRead"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-            /** Num Records */
-            num_records: number;
-            /**
-             * Users
-             * @description Public profile of each giver on this slice, keyed by user ID
-             */
-            users?: {
-                [key: string]: components["schemas"]["UserPublicRead"];
-            };
-        };
-        /**
-         * ActivityKudosRead
-         * @description A kudos on an activity.
-         *
-         *     Attributes:
-         *         id: Kudos ID.
-         *         activity_id: The activity the kudos is on.
-         *         user_id: The user who gave the kudos.
-         *         created_at: When the kudos was given.
-         */
-        ActivityKudosRead: {
-            /**
-             * Activity Id
-             * Format: uuid
-             * @description Activity the kudos is on
-             */
-            activity_id: string;
-            /**
-             * Created At
-             * Format: date-time
-             * @description When the kudos was given
-             */
-            readonly created_at: string;
-            /**
-             * Id
-             * Format: uuid
-             * @description Kudos ID
-             */
-            readonly id: string;
-            /**
-             * User Id
-             * Format: uuid
-             * @description User who gave the kudos
              */
             user_id: string;
         };
@@ -5572,6 +5553,65 @@ export interface components {
              * @description Work done in the lap in joules
              */
             total_work?: number | null;
+        };
+        /**
+         * ActivityLikePage
+         * @description One keyset slice of the likes on an activity, newest first.
+         *
+         *     Attributes:
+         *         users: The public profile of each liker on this slice, keyed by user ID. A liker who is inactive or awaiting
+         *             approval has no entry.
+         */
+        ActivityLikePage: {
+            /** Items */
+            items: components["schemas"]["ActivityLikeRead"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Num Records */
+            num_records: number;
+            /**
+             * Users
+             * @description Public profile of each liker on this slice, keyed by user ID
+             */
+            users?: {
+                [key: string]: components["schemas"]["UserPublicRead"];
+            };
+        };
+        /**
+         * ActivityLikeRead
+         * @description A like on an activity.
+         *
+         *     Attributes:
+         *         id: Like ID.
+         *         activity_id: The activity the like is on.
+         *         user_id: The user who liked.
+         *         created_at: When the like was added.
+         */
+        ActivityLikeRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description Activity the like is on
+             */
+            activity_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the like was added
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Like ID
+             */
+            readonly id: string;
+            /**
+             * User Id
+             * Format: uuid
+             * @description User who added the like
+             */
+            user_id: string;
         };
         /**
          * ActivityMediaEmbedded
@@ -5820,7 +5860,7 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
-            /** @description Kudos and comment counts and the viewer's own kudos; set on the feed, a user's activity list and the detail for a signed-in viewer, null elsewhere */
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the detail for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**
              * Sources
@@ -6000,15 +6040,15 @@ export interface components {
         };
         /**
          * ActivitySocialSummary
-         * @description The kudos and comments of an activity, as embedded in a signed-in viewer's activity read.
+         * @description The likes and comments of an activity, as embedded in a signed-in viewer's activity read.
          *
          *     The activity social package reads the rows; the root package declares the shape it embeds without importing it.
          *
          *     Attributes:
-         *         kudos_count: Number of kudos the activity received.
+         *         like_count: Number of likes the activity received.
          *         comment_count: Number of comments on the activity.
-         *         viewer_kudos_id: ID of the viewer's own kudos, if given.
-         *         is_kudos_list_visible: Whether the viewer may list who gave kudos: the owner and accepted followers.
+         *         viewer_like_id: ID of the viewer's own like, if any.
+         *         is_like_list_visible: Whether the viewer may list who liked: the owner and accepted followers.
          */
         ActivitySocialSummary: {
             /**
@@ -6017,21 +6057,21 @@ export interface components {
              */
             comment_count: number;
             /**
-             * Is Kudos List Visible
-             * @description Whether the viewer may list who gave kudos: the owner and accepted followers
+             * Is Like List Visible
+             * @description Whether the viewer may list who liked: the owner and accepted followers
              * @default false
              */
-            is_kudos_list_visible: boolean;
+            is_like_list_visible: boolean;
             /**
-             * Kudos Count
-             * @description Number of kudos the activity received
+             * Like Count
+             * @description Number of likes the activity received
              */
-            kudos_count: number;
+            like_count: number;
             /**
-             * Viewer Kudos Id
-             * @description ID of the viewer's own kudos, if given
+             * Viewer Like Id
+             * @description ID of the viewer's own like, if any
              */
-            viewer_kudos_id?: string | null;
+            viewer_like_id?: string | null;
         };
         /**
          * ActivitySortField
@@ -6295,7 +6335,7 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
-            /** @description Kudos and comment counts and the viewer's own kudos; set on the feed, a user's activity list and the detail for a signed-in viewer, null elsewhere */
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the detail for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /** Start Time */
             start_time?: string | null;
@@ -12540,12 +12580,13 @@ export interface components {
          *         ADMIN_SERVER_SETTINGS_EDIT: An administrator changes a server setting that governs sign-up, sign-in, sessions,
          *             the audit trail or the owner info on public links.
          *         ADMIN_SERVER_LOG_CLEAR: An administrator empties the server log and deletes its rotated backups.
+         *         ADMIN_ACTIVITY_COMMENT_DELETE: An administrator deletes a comment another user wrote on an activity.
          *         STRAVA_UNLINK: Disconnect Strava and delete what was imported from it.
          *         STRAVA_CLIENT_SET: Replace the Strava API client id and secret.
          *         GARMIN_UNLINK: Disconnect Garmin Connect.
          * @enum {string}
          */
-        StepUpAction: "api_key_create" | "idp_link" | "idp_unlink" | "email_change" | "username_change" | "account_delete" | "profile_export" | "profile_device_forget" | "profile_devices_forget_others" | "profile_devices_forget_all" | "mfa_enable" | "mfa_disable" | "mfa_backup_codes" | "admin_credential_reset" | "admin_mfa_reset" | "admin_credential_change_require" | "admin_user_edit" | "admin_user_delete" | "admin_idp_unlink" | "admin_user_create" | "admin_idp_create" | "admin_idp_edit" | "admin_idp_delete" | "admin_sessions_revoke" | "admin_api_keys_revoke" | "admin_mail_settings_edit" | "admin_server_settings_edit" | "admin_server_log_clear" | "strava_unlink" | "strava_client_set" | "garmin_unlink";
+        StepUpAction: "api_key_create" | "idp_link" | "idp_unlink" | "email_change" | "username_change" | "account_delete" | "profile_export" | "profile_device_forget" | "profile_devices_forget_others" | "profile_devices_forget_all" | "mfa_enable" | "mfa_disable" | "mfa_backup_codes" | "admin_credential_reset" | "admin_mfa_reset" | "admin_credential_change_require" | "admin_user_edit" | "admin_user_delete" | "admin_idp_unlink" | "admin_user_create" | "admin_idp_create" | "admin_idp_edit" | "admin_idp_delete" | "admin_sessions_revoke" | "admin_api_keys_revoke" | "admin_mail_settings_edit" | "admin_server_settings_edit" | "admin_server_log_clear" | "admin_activity_comment_delete" | "strava_unlink" | "strava_client_set" | "garmin_unlink";
         /**
          * StepUpRequest
          * @description Request body of an operation that needs nothing but a step-up verification.
@@ -13053,6 +13094,60 @@ export interface components {
          * @enum {string}
          */
         UserAccessType: "regular" | "admin";
+        /**
+         * UserActivityCommentPage
+         * @description One keyset slice of the comments a user wrote, newest first.
+         */
+        UserActivityCommentPage: {
+            /** Items */
+            items: components["schemas"]["UserActivityCommentRead"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Num Records */
+            num_records: number;
+        };
+        /**
+         * UserActivityCommentRead
+         * @description A comment as its author's own listing shows it: on any activity, without the viewer-relative fields.
+         *
+         *     Attributes:
+         *         id: Comment ID.
+         *         activity_id: The activity the comment is on.
+         *         user_id: The comment's author.
+         *         body: The comment text, as written.
+         *         created_at: When the comment was left.
+         */
+        UserActivityCommentRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description Activity the comment is on
+             */
+            activity_id: string;
+            /**
+             * Body
+             * @description Plain-text comment, as written
+             */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             * @description When the comment was left
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Comment ID
+             */
+            readonly id: string;
+            /**
+             * User Id
+             * Format: uuid
+             * @description User who wrote the comment
+             */
+            user_id: string;
+        };
         /**
          * UserAdminCreate
          * @description An administrator's creation of a user, the body of ``POST /users``.
@@ -17182,421 +17277,6 @@ export interface operations {
             };
         };
     };
-    list_activity_kudos: {
-        parameters: {
-            query?: {
-                cursor?: string | null;
-                num_records?: number | null;
-            };
-            header?: never;
-            path: {
-                activity_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityKudosPage"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The resource does not exist, or is concealed from the caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    give_activity_kudos: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
-                "Idempotency-Key"?: string | null;
-            };
-            path: {
-                activity_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    /** @description Path of the new resource. */
-                    Location?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityKudosRead"];
-                };
-            };
-            /** @description The request is refused. A malformed `Idempotency-Key` is refused with this status. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The resource does not exist, or is concealed from the caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The request conflicts with the current state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The request does not match the schema. An `Idempotency-Key` already used for a different request is refused with this status. */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    read_activity_kudos: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activity_id: string;
-                kudos_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ActivityKudosRead"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The resource does not exist, or is concealed from the caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
-    remove_activity_kudos: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                activity_id: string;
-                kudos_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The resource does not exist, or is concealed from the caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The request conflicts with the current state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
     list_activity_laps: {
         parameters: {
             query?: {
@@ -17740,6 +17420,421 @@ export interface operations {
             };
             /** @description The resource does not exist, or is concealed from the caller. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_likes: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLikePage"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    create_activity_like: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Path of the new resource. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLikeRead"];
+                };
+            };
+            /** @description The request is refused. A malformed `Idempotency-Key` is refused with this status. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request does not match the schema. An `Idempotency-Key` already used for a different request is refused with this status. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_activity_like: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+                like_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLikeRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_activity_like: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+                like_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -37541,6 +37636,220 @@ export interface operations {
             };
             /** @description The resource does not exist, or is concealed from the caller. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_comments_user: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserActivityCommentPage"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_activity_comment_user: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepUpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

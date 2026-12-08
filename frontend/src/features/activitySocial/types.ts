@@ -1,27 +1,27 @@
 import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
 
-/** Raw kudos payload as returned by the backend. */
-export type KudosDto = Schemas['ActivityKudosRead']
+/** Raw like payload as returned by the backend. */
+export type LikeDto = Schemas['ActivityLikeRead']
 
 /** Raw comment payload as returned by the backend. */
 export type CommentDto = Schemas['ActivityCommentRead']
 
-/** One raw page of an activity's kudos. */
-export type KudosPageDto = Schemas['ActivityKudosPage']
+/** One raw page of an activity's likes. */
+export type LikePageDto = Schemas['ActivityLikePage']
 
 /** One raw page of an activity's comments. */
 export type CommentPageDto = Schemas['ActivityCommentPage']
 
 /**
- * A kudos given on an activity.
+ * A like on an activity.
  *
- * @property id - The kudos id.
- * @property activityId - The activity the kudos is on.
- * @property userId - The user who gave it.
- * @property createdAt - ISO timestamp of when it was given.
+ * @property id - The like id.
+ * @property activityId - The activity the like is on.
+ * @property userId - The user who liked.
+ * @property createdAt - ISO timestamp of when it was added.
  */
-export interface Kudos {
+export interface Like {
   id: string
   activityId: string
   userId: string
@@ -48,15 +48,15 @@ export interface ActivityComment {
 }
 
 /**
- * One slice of an activity's kudos, newest first. A slice can be short or empty while `nextCursor`
+ * One slice of an activity's likes, newest first. A slice can be short or empty while `nextCursor`
  * is set, so a reader keeps loading until `nextCursor` is `null`.
  *
- * @property items - The kudos on this slice.
+ * @property items - The likes on this slice.
  * @property nextCursor - The cursor of the next slice, or `null` on the last one.
- * @property users - The giver of each kudos by user id; `null` for a user the server left out.
+ * @property users - The liker of each like by user id; `null` for a user the server left out.
  */
-export interface KudosSlice {
-  items: Kudos[]
+export interface LikeSlice {
+  items: Like[]
   nextCursor: string | null
   users: Map<string, PublicUser | null>
 }

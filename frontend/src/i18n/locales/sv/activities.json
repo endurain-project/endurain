@@ -250,17 +250,16 @@
     "close": "Stäng fotovisare"
   },
   "social": {
-    "giveKudos": "Ge kudos",
-    "takeBackKudos": "Ta tillbaka kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Gilla",
+    "likeCount": "{count} gillning | {count} gillningar",
     "commentCount": "{count} kommentar | {count} kommentarer",
-    "kudosError": "Dina kudos kunde inte uppdateras",
+    "likeError": "Din gillning kunde inte uppdateras",
     "unknownUser": "Okänd användare",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Personer som har gett kudos till den här aktiviteten.",
-      "loadError": "Kudos kunde inte läsas in",
-      "empty": "Inga kudos än",
+    "likesDialog": {
+      "title": "Gillningar",
+      "description": "Personer som har gillat den här aktiviteten.",
+      "loadError": "Gillningar kunde inte laddas",
+      "empty": "Inga gillningar än",
       "loadMore": "Läs in fler",
       "close": "Stäng"
     },

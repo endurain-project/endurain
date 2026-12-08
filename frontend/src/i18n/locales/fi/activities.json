@@ -250,17 +250,16 @@
     "close": "Sulje kuvankatselin"
   },
   "social": {
-    "giveKudos": "Anna kudosta",
-    "takeBackKudos": "Peru kudos",
-    "kudosCount": "{count} kudos | {count} kudosta",
+    "like": "Tykkää",
+    "likeCount": "{count} tykkäys | {count} tykkäystä",
     "commentCount": "{count} kommentti | {count} kommenttia",
-    "kudosError": "Kudoksen päivitys epäonnistui",
+    "likeError": "Tykkäystäsi ei voitu päivittää",
     "unknownUser": "Tuntematon käyttäjä",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Ihmiset, jotka antoivat tälle aktiviteetille kudosta.",
-      "loadError": "Kudosten lataus epäonnistui",
-      "empty": "Ei vielä kudosta",
+    "likesDialog": {
+      "title": "Tykkäykset",
+      "description": "Henkilöt, jotka ovat tykänneet tästä aktiviteetista.",
+      "loadError": "Tykkäyksiä ei voitu ladata",
+      "empty": "Ei vielä tykkäyksiä",
       "loadMore": "Lataa lisää",
       "close": "Sulje"
     },

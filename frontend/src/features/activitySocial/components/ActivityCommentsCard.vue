@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { LoaderCircle } from '@lucide/vue'
 
@@ -59,6 +59,7 @@ const isEmpty = computed(
     !comments.hasNextPage.value,
 )
 
+const composer = useTemplateRef<HTMLTextAreaElement>('composer')
 const draft = ref('')
 const postError = ref('')
 const charactersLeft = computed(() => COMMENT_MAX_LENGTH - draft.value.length)
@@ -78,6 +79,7 @@ function onSubmit(): void {
     onSuccess: () => {
       draft.value = ''
       toasts.success(t('activities.social.comments.posted'))
+      void focusComposer()
     },
     onError: (error) => {
       // A conflict is the per-activity comment limit.
@@ -92,6 +94,12 @@ function onSubmit(): void {
 
 const commentToDelete = ref<ActivityComment | null>(null)
 const isDeleteOpen = ref(false)
+
+/** Puts keyboard focus back in the composer once the DOM has settled. */
+async function focusComposer(): Promise<void> {
+  await nextTick()
+  composer.value?.focus()
+}
 
 function askToDelete(comment: ActivityComment): void {
   commentToDelete.value = comment
@@ -108,7 +116,12 @@ function confirmDelete(): void {
       isDeleteOpen.value = false
       toasts.success(t('activities.social.comments.deleted'))
     },
-    onError: () => toasts.error(t('activities.social.comments.deleteError')),
+    onError: () => {
+      isDeleteOpen.value = false
+      toasts.error(t('activities.social.comments.deleteError'))
+    },
+    // The trigger button is gone or the dialog closed either way: keep focus inside the card.
+    onSettled: () => focusComposer(),
   })
 }
 </script>
@@ -171,6 +184,7 @@ function confirmDelete(): void {
         <template #default="{ fieldId, describedBy }">
           <textarea
             :id="fieldId"
+            ref="composer"
             v-model="draft"
             :class="inputFieldClass"
             :maxlength="COMMENT_MAX_LENGTH"
@@ -178,7 +192,7 @@ function confirmDelete(): void {
             :aria-describedby="describedBy"
             :aria-invalid="postError !== ''"
             rows="3"
-            :disabled="postComment.isPending.value"
+            :readonly="postComment.isPending.value"
           />
         </template>
       </FormField>

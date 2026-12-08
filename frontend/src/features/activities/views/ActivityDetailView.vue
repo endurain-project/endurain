@@ -47,6 +47,7 @@ import {
   streamMetricVisibility,
 } from '@/features/activities/utils/privacy'
 import { buildStreamCharts, extractTrackPoints } from '@/features/activities/utils/streams'
+import { scrollBehavior } from '@/lib/motion'
 import { isUuid } from '@/utils/validation'
 
 const route = useRoute()
@@ -228,7 +229,7 @@ watch(
   async (visible) => {
     if (visible && route.hash === '#comments') {
       await nextTick()
-      document.getElementById('comments')?.scrollIntoView()
+      document.getElementById('comments')?.scrollIntoView({ behavior: scrollBehavior() })
     }
   },
   { immediate: true },

@@ -25,9 +25,9 @@
       "title": "Uus tegevus",
       "body": "Sinu kontole lisati uus tegevus."
     },
-    "activityKudos": {
-      "title": "Uus kudos",
-      "body": "{name} ({'@'}{username}) andis sinu tegevusele kudose."
+    "activityLike": {
+      "title": "Uus meeldimine",
+      "body": "{name} ({'@'}{username}) märkis sinu tegevuse meeldivaks."
     },
     "activityComment": {
       "title": "Uus kommentaar",

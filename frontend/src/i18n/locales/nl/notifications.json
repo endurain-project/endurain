@@ -25,9 +25,9 @@
       "title": "Nieuwe activiteit",
       "body": "Er is een nieuwe activiteit toegevoegd aan je account."
     },
-    "activityKudos": {
-      "title": "Nieuwe kudos",
-      "body": "{name} ({'@'}{username}) heeft kudos gegeven aan je activiteit."
+    "activityLike": {
+      "title": "Nieuwe like",
+      "body": "{name} ({'@'}{username}) vindt je activiteit leuk."
     },
     "activityComment": {
       "title": "Nieuwe reactie",

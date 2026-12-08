@@ -25,7 +25,7 @@
       "title": "新活動",
       "body": "您的帳號中已新增一筆活動。"
     },
-    "activityKudos": {
+    "activityLike": {
       "title": "新的讚",
       "body": "{name} ({'@'}{username}) 對您的活動按了讚。"
     },

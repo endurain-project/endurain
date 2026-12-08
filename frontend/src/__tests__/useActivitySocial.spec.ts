@@ -6,17 +6,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ActivitySocial } from '@/features/activities/types'
 
 import {
-  isKudosConflict,
-  PENDING_KUDOS_ID,
+  isLikeConflict,
+  PENDING_LIKE_ID,
   useDeleteCommentMutation,
   usePostCommentMutation,
-  useToggleKudosMutation,
+  useToggleLikeMutation,
 } from '@/features/activitySocial/composables/useActivitySocial'
 import {
   deleteComment,
-  giveKudos,
+  likeActivity,
   postComment,
-  removeKudos,
+  unlikeActivity,
 } from '@/features/activitySocial/services/activitySocial'
 import { HttpError } from '@/services/http'
 import { queryKeys } from '@/services/queryKeys'
@@ -25,21 +25,21 @@ import { activityUuid, makeActivity, userUuid } from './fixtures/activity'
 
 vi.mock('@/features/activitySocial/services/activitySocial', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activitySocial/services/activitySocial')>()),
-  giveKudos: vi.fn<typeof giveKudos>(),
-  removeKudos: vi.fn<typeof removeKudos>(),
+  likeActivity: vi.fn<typeof likeActivity>(),
+  unlikeActivity: vi.fn<typeof unlikeActivity>(),
   postComment: vi.fn<typeof postComment>(),
   deleteComment: vi.fn<typeof deleteComment>(),
 }))
 
 const ID = activityUuid(5)
 const SOCIAL: ActivitySocial = {
-  kudosCount: 3,
+  likeCount: 3,
   commentCount: 2,
-  viewerKudosId: null,
-  isKudosListVisible: false,
+  viewerLikeId: null,
+  isLikeListVisible: false,
 }
-const REAL_KUDOS = {
-  id: 'kudos-1',
+const REAL_LIKE = {
+  id: 'likes-1',
   activityId: ID,
   userId: userUuid(1),
   createdAt: '2026-01-01T00:00:00Z',
@@ -85,7 +85,7 @@ function seededClient(): QueryClient {
     queryKeys.activities.detail(ID),
     makeActivity({ id: ID, social: SOCIAL }),
   )
-  queryClient.setQueryData(queryKeys.activities.kudos(ID), { pages: [], pageParams: [] })
+  queryClient.setQueryData(queryKeys.activities.likes(ID), { pages: [], pageParams: [] })
   queryClient.setQueryData(queryKeys.activities.comments(ID), { pages: [], pageParams: [] })
   return queryClient
 }
@@ -100,52 +100,52 @@ function isInvalidated(queryClient: QueryClient, key: readonly unknown[]): boole
   return queryClient.getQueryState(key)?.isInvalidated ?? false
 }
 
-describe('useToggleKudosMutation', () => {
-  it('shows the give at once with a pending id, then the real id', async () => {
+describe('useToggleLikeMutation', () => {
+  it('shows the like at once with a pending id, then the real id', async () => {
     const queryClient = seededClient()
-    let resolve: (value: typeof REAL_KUDOS) => void = () => {}
-    vi.mocked(giveKudos).mockReturnValue(new Promise((done) => (resolve = done)))
-    const mutation = mountComposable(queryClient, useToggleKudosMutation)
+    let resolve: (value: typeof REAL_LIKE) => void = () => {}
+    vi.mocked(likeActivity).mockReturnValue(new Promise((done) => (resolve = done)))
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
 
-    const pending = mutation.mutateAsync({ activityId: ID, kudosId: null })
+    const pending = mutation.mutateAsync({ activityId: ID, likeId: null })
     await flushPromises()
 
-    expect(socialOf(queryClient)).toMatchObject({ kudosCount: 4, viewerKudosId: PENDING_KUDOS_ID })
+    expect(socialOf(queryClient)).toMatchObject({ likeCount: 4, viewerLikeId: PENDING_LIKE_ID })
 
-    resolve(REAL_KUDOS)
+    resolve(REAL_LIKE)
     await pending
     await flushPromises()
 
-    expect(socialOf(queryClient)).toMatchObject({ kudosCount: 4, viewerKudosId: 'kudos-1' })
-    expect(isInvalidated(queryClient, queryKeys.activities.kudos(ID))).toBe(true)
+    expect(socialOf(queryClient)).toMatchObject({ likeCount: 4, viewerLikeId: 'likes-1' })
+    expect(isInvalidated(queryClient, queryKeys.activities.likes(ID))).toBe(true)
     expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
   })
 
-  it('removes the kudos at once and sends the viewer kudos id', async () => {
+  it('removes the like at once and sends the viewer like id', async () => {
     const queryClient = seededClient()
     queryClient.setQueryData(
       queryKeys.activities.detail(ID),
-      makeActivity({ id: ID, social: { ...SOCIAL, kudosCount: 4, viewerKudosId: 'kudos-1' } }),
+      makeActivity({ id: ID, social: { ...SOCIAL, likeCount: 4, viewerLikeId: 'likes-1' } }),
     )
-    vi.mocked(removeKudos).mockResolvedValue()
-    const mutation = mountComposable(queryClient, useToggleKudosMutation)
+    vi.mocked(unlikeActivity).mockResolvedValue()
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
 
-    await mutation.mutateAsync({ activityId: ID, kudosId: 'kudos-1' })
+    await mutation.mutateAsync({ activityId: ID, likeId: 'likes-1' })
 
-    expect(removeKudos).toHaveBeenCalledWith(ID, 'kudos-1')
-    expect(socialOf(queryClient)).toMatchObject({ kudosCount: 3, viewerKudosId: null })
+    expect(unlikeActivity).toHaveBeenCalledWith(ID, 'likes-1')
+    expect(socialOf(queryClient)).toMatchObject({ likeCount: 3, viewerLikeId: null })
   })
 
-  it('rolls back a failed give', async () => {
+  it('rolls back a failed like', async () => {
     const queryClient = seededClient()
-    vi.mocked(giveKudos).mockRejectedValue(new Error('boom'))
-    const mutation = mountComposable(queryClient, useToggleKudosMutation)
+    vi.mocked(likeActivity).mockRejectedValue(new Error('boom'))
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
 
-    await expect(mutation.mutateAsync({ activityId: ID, kudosId: null })).rejects.toThrow('boom')
+    await expect(mutation.mutateAsync({ activityId: ID, likeId: null })).rejects.toThrow('boom')
     await flushPromises()
 
     expect(socialOf(queryClient)).toEqual(SOCIAL)
-    expect(isInvalidated(queryClient, queryKeys.activities.kudos(ID))).toBe(true)
+    expect(isInvalidated(queryClient, queryKeys.activities.likes(ID))).toBe(true)
   })
 
   it('rolls back a conflict and refetches the lists and the detail', async () => {
@@ -153,22 +153,37 @@ describe('useToggleKudosMutation', () => {
     const feedKey = queryKeys.activities.userFeed('u', 25)
     queryClient.setQueryData(feedKey, { pages: [], pageParams: [] })
     const conflict = new HttpError(409, 'Conflict', 'dup', 'urn:endurain:error:conflict', null)
-    vi.mocked(giveKudos).mockRejectedValue(conflict)
-    const mutation = mountComposable(queryClient, useToggleKudosMutation)
+    vi.mocked(likeActivity).mockRejectedValue(conflict)
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
 
-    await expect(mutation.mutateAsync({ activityId: ID, kudosId: null })).rejects.toBe(conflict)
+    await expect(mutation.mutateAsync({ activityId: ID, likeId: null })).rejects.toBe(conflict)
     await flushPromises()
 
-    expect(isKudosConflict(conflict)).toBe(true)
+    expect(isLikeConflict(conflict)).toBe(true)
     expect(socialOf(queryClient)).toEqual(SOCIAL)
     expect(isInvalidated(queryClient, feedKey)).toBe(true)
     expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
   })
 
-  it('does not treat other errors as a kudos conflict', () => {
-    expect(isKudosConflict(new Error('boom'))).toBe(false)
+  it('refetches the lists and the detail after a failed unlike that is not a conflict', async () => {
+    const queryClient = seededClient()
+    const feedKey = queryKeys.activities.userFeed('u', 25)
+    queryClient.setQueryData(feedKey, { pages: [], pageParams: [] })
+    const gone = new HttpError(404, 'Not Found', 'x', 'urn:endurain:error:not-found', null)
+    vi.mocked(unlikeActivity).mockRejectedValue(gone)
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
+
+    await expect(mutation.mutateAsync({ activityId: ID, likeId: 'likes-1' })).rejects.toBe(gone)
+    await flushPromises()
+
+    expect(isInvalidated(queryClient, feedKey)).toBe(true)
+    expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
+  })
+
+  it('does not treat other errors as a like conflict', () => {
+    expect(isLikeConflict(new Error('boom'))).toBe(false)
     expect(
-      isKudosConflict(new HttpError(404, 'Not Found', 'x', 'urn:endurain:error:not-found', null)),
+      isLikeConflict(new HttpError(404, 'Not Found', 'x', 'urn:endurain:error:not-found', null)),
     ).toBe(false)
   })
 })
@@ -185,7 +200,8 @@ describe('comment mutations', () => {
     expect(postComment).toHaveBeenCalledWith(ID, 'Nice')
     expect(socialOf(queryClient)).toMatchObject({ commentCount: 3 })
     expect(isInvalidated(queryClient, queryKeys.activities.comments(ID))).toBe(true)
-    expect(isInvalidated(queryClient, queryKeys.activities.kudos(ID))).toBe(false)
+    expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
+    expect(isInvalidated(queryClient, queryKeys.activities.likes(ID))).toBe(false)
   })
 
   it('a failed post changes nothing', async () => {
@@ -210,5 +226,19 @@ describe('comment mutations', () => {
     expect(deleteComment).toHaveBeenCalledWith(ID, 'comment-1')
     expect(socialOf(queryClient)).toMatchObject({ commentCount: 1 })
     expect(isInvalidated(queryClient, queryKeys.activities.comments(ID))).toBe(true)
+    expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
+  })
+
+  it('a failed delete refetches the comments and the detail', async () => {
+    const queryClient = seededClient()
+    vi.mocked(deleteComment).mockRejectedValue(new Error('gone'))
+    const mutation = mountComposable(queryClient, () => useDeleteCommentMutation(ID))
+
+    await expect(mutation.mutateAsync('comment-1')).rejects.toThrow('gone')
+    await flushPromises()
+
+    expect(socialOf(queryClient)).toEqual(SOCIAL)
+    expect(isInvalidated(queryClient, queryKeys.activities.comments(ID))).toBe(true)
+    expect(isInvalidated(queryClient, queryKeys.activities.detail(ID))).toBe(true)
   })
 })

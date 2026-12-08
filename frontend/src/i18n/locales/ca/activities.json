@@ -250,17 +250,16 @@
     "close": "Tanca el visualitzador de fotos"
   },
   "social": {
-    "giveKudos": "Dona kudos",
-    "takeBackKudos": "Retira el kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "M'agrada",
+    "likeCount": "{count} m'agrada | {count} m'agrada",
     "commentCount": "{count} comentari | {count} comentaris",
-    "kudosError": "No s'han pogut actualitzar els teus kudos",
+    "likeError": "No s'ha pogut actualitzar el teu m'agrada",
     "unknownUser": "Usuari desconegut",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Persones que han donat kudos a aquesta activitat.",
-      "loadError": "No s'han pogut carregar els kudos",
-      "empty": "Encara no hi ha kudos",
+    "likesDialog": {
+      "title": "M'agrada",
+      "description": "Persones a qui els ha agradat aquesta activitat.",
+      "loadError": "No s'han pogut carregar els m'agrada",
+      "empty": "Encara no hi ha cap m'agrada",
       "loadMore": "Carrega'n més",
       "close": "Tanca"
     },

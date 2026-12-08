@@ -250,17 +250,16 @@
     "close": "Zamknij przeglądarkę zdjęć"
   },
   "social": {
-    "giveKudos": "Daj kudos",
-    "takeBackKudos": "Cofnij kudos",
-    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "like": "Lubię to",
+    "likeCount": "{count} polubienie | {count} polubienia | {count} polubień",
     "commentCount": "{count} komentarz | {count} komentarze | {count} komentarzy",
-    "kudosError": "Nie udało się zaktualizować kudos",
+    "likeError": "Nie udało się zaktualizować polubienia",
     "unknownUser": "Nieznany użytkownik",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Osoby, które dały kudos tej aktywności.",
-      "loadError": "Nie udało się wczytać kudos",
-      "empty": "Brak kudos",
+    "likesDialog": {
+      "title": "Polubienia",
+      "description": "Osoby, którym spodobała się ta aktywność.",
+      "loadError": "Nie udało się wczytać polubień",
+      "empty": "Brak polubień",
       "loadMore": "Wczytaj więcej",
       "close": "Zamknij"
     },

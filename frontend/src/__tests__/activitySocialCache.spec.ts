@@ -8,8 +8,8 @@ import {
   restoreActivitySocial,
   updateActivitySocialInCache,
   withCommentCountChanged,
-  withKudosGiven,
-  withKudosRemoved,
+  withLikeAdded,
+  withLikeRemoved,
 } from '@/features/activitySocial/composables/useActivitySocial'
 import { queryKeys } from '@/services/queryKeys'
 
@@ -18,13 +18,13 @@ import { activityUuid, makeActivity, makeActivitySummary } from './fixtures/acti
 const ID = activityUuid(1)
 const OTHER = activityUuid(2)
 
-const NOT_GIVEN: ActivitySocial = {
-  kudosCount: 3,
+const NOT_LIKED: ActivitySocial = {
+  likeCount: 3,
   commentCount: 2,
-  viewerKudosId: null,
-  isKudosListVisible: true,
+  viewerLikeId: null,
+  isLikeListVisible: true,
 }
-const GIVEN: ActivitySocial = { ...NOT_GIVEN, kudosCount: 4, viewerKudosId: 'k-1' }
+const LIKED: ActivitySocial = { ...NOT_LIKED, likeCount: 4, viewerLikeId: 'k-1' }
 
 function feed(): InfiniteData<ActivityFeedSlice> {
   const slice = (items: ActivityFeedSlice['items']): ActivityFeedSlice => ({
@@ -35,28 +35,28 @@ function feed(): InfiniteData<ActivityFeedSlice> {
   return {
     pageParams: [null, 'c'],
     pages: [
-      slice([makeActivitySummary({ id: OTHER, social: NOT_GIVEN })]),
-      slice([makeActivitySummary({ id: ID, social: NOT_GIVEN })]),
+      slice([makeActivitySummary({ id: OTHER, social: NOT_LIKED })]),
+      slice([makeActivitySummary({ id: ID, social: NOT_LIKED })]),
     ],
   }
 }
 
 describe('updateActivitySocialInCache', () => {
-  it('gives kudos on a flat activity', () => {
-    const data = makeActivity({ id: ID, social: NOT_GIVEN })
+  it('likes on a flat activity', () => {
+    const data = makeActivity({ id: ID, social: NOT_LIKED })
 
-    const result = updateActivitySocialInCache(data, ID, withKudosGiven('k-1'))
+    const result = updateActivitySocialInCache(data, ID, withLikeAdded('k-1'))
 
-    expect(result).toEqual({ ...data, social: GIVEN })
-    expect(data.social).toEqual(NOT_GIVEN)
+    expect(result).toEqual({ ...data, social: LIKED })
+    expect(data.social).toEqual(NOT_LIKED)
   })
 
-  it('removes kudos and never goes below zero', () => {
-    const data = makeActivity({ id: ID, social: { ...GIVEN, kudosCount: 0 } })
+  it('removes likes and never goes below zero', () => {
+    const data = makeActivity({ id: ID, social: { ...LIKED, likeCount: 0 } })
 
-    expect(updateActivitySocialInCache(data, ID, withKudosRemoved)).toEqual({
+    expect(updateActivitySocialInCache(data, ID, withLikeRemoved)).toEqual({
       ...data,
-      social: { ...GIVEN, kudosCount: 0, viewerKudosId: null },
+      social: { ...LIKED, likeCount: 0, viewerLikeId: null },
     })
   })
 
@@ -64,33 +64,33 @@ describe('updateActivitySocialInCache', () => {
     const result = updateActivitySocialInCache(
       feed(),
       ID,
-      withKudosGiven('k-1'),
+      withLikeAdded('k-1'),
     ) as InfiniteData<ActivityFeedSlice>
 
-    expect(result.pages[0]?.items[0]?.social).toEqual(NOT_GIVEN)
-    expect(result.pages[1]?.items[0]?.social).toEqual(GIVEN)
+    expect(result.pages[0]?.items[0]?.social).toEqual(NOT_LIKED)
+    expect(result.pages[1]?.items[0]?.social).toEqual(LIKED)
     expect(result.pageParams).toEqual([null, 'c'])
   })
 
   it('updates a plain list and a records page', () => {
-    const list = [makeActivitySummary({ id: ID, social: NOT_GIVEN })]
+    const list = [makeActivitySummary({ id: ID, social: NOT_LIKED })]
 
-    expect(updateActivitySocialInCache(list, ID, withKudosGiven('k-1'))).toEqual([
-      { ...list[0], social: GIVEN },
+    expect(updateActivitySocialInCache(list, ID, withLikeAdded('k-1'))).toEqual([
+      { ...list[0], social: LIKED },
     ])
     expect(
-      updateActivitySocialInCache({ records: list, total: 1 }, ID, withKudosGiven('k-1')),
-    ).toEqual({ records: [{ ...list[0], social: GIVEN }], total: 1 })
+      updateActivitySocialInCache({ records: list, total: 1 }, ID, withLikeAdded('k-1')),
+    ).toEqual({ records: [{ ...list[0], social: LIKED }], total: 1 })
   })
 
   it('leaves an activity without a social summary alone', () => {
     const data = makeActivity({ id: ID, social: null })
 
-    expect(updateActivitySocialInCache(data, ID, withKudosGiven('k-1'))).toBe(data)
+    expect(updateActivitySocialInCache(data, ID, withLikeAdded('k-1'))).toBe(data)
   })
 
   it('moves the comment count and keeps it at zero or more', () => {
-    const data = makeActivity({ id: ID, social: NOT_GIVEN })
+    const data = makeActivity({ id: ID, social: NOT_LIKED })
 
     expect(updateActivitySocialInCache(data, ID, withCommentCountChanged(1))).toMatchObject({
       social: { commentCount: 3 },
@@ -101,8 +101,8 @@ describe('updateActivitySocialInCache', () => {
   })
 
   it('returns an unpopulated cache as it is', () => {
-    expect(updateActivitySocialInCache(undefined, ID, withKudosGiven('k-1'))).toBeUndefined()
-    expect(updateActivitySocialInCache(null, ID, withKudosGiven('k-1'))).toBeNull()
+    expect(updateActivitySocialInCache(undefined, ID, withLikeAdded('k-1'))).toBeUndefined()
+    expect(updateActivitySocialInCache(null, ID, withLikeAdded('k-1'))).toBeNull()
   })
 })
 
@@ -112,29 +112,29 @@ describe('applyActivitySocialChange and restoreActivitySocial', () => {
     const detailKey = queryKeys.activities.detail(ID)
     const feedKey = queryKeys.activities.userFeed('u', 25)
     const weekKey = queryKeys.activities.weekActivities('u', 0, 'monday')
-    client.setQueryData(detailKey, makeActivity({ id: ID, social: NOT_GIVEN }))
+    client.setQueryData(detailKey, makeActivity({ id: ID, social: NOT_LIKED }))
     client.setQueryData(feedKey, feed())
-    client.setQueryData(weekKey, [makeActivitySummary({ id: ID, social: NOT_GIVEN })])
+    client.setQueryData(weekKey, [makeActivitySummary({ id: ID, social: NOT_LIKED })])
     // A sub-resource under the detail prefix is not an activity and stays untouched.
     client.setQueryData(queryKeys.activities.laps(ID), [])
 
-    const snapshot = applyActivitySocialChange(client, ID, withKudosGiven('k-1'))
+    const snapshot = applyActivitySocialChange(client, ID, withLikeAdded('k-1'))
 
-    expect(client.getQueryData<{ social: ActivitySocial }>(detailKey)?.social).toEqual(GIVEN)
+    expect(client.getQueryData<{ social: ActivitySocial }>(detailKey)?.social).toEqual(LIKED)
     expect(
       client.getQueryData<InfiniteData<ActivityFeedSlice>>(feedKey)?.pages[1]?.items[0]?.social,
-    ).toEqual(GIVEN)
-    expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(GIVEN)
+    ).toEqual(LIKED)
+    expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(LIKED)
     expect(client.getQueryData(queryKeys.activities.laps(ID))).toEqual([])
 
     restoreActivitySocial(client, snapshot)
 
-    expect(client.getQueryData<{ social: ActivitySocial }>(detailKey)?.social).toEqual(NOT_GIVEN)
+    expect(client.getQueryData<{ social: ActivitySocial }>(detailKey)?.social).toEqual(NOT_LIKED)
     expect(
       client.getQueryData<InfiniteData<ActivityFeedSlice>>(feedKey)?.pages[1]?.items[0]?.social,
-    ).toEqual(NOT_GIVEN)
+    ).toEqual(NOT_LIKED)
     expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(
-      NOT_GIVEN,
+      NOT_LIKED,
     )
   })
 })

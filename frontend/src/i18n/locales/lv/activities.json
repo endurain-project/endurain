@@ -250,17 +250,16 @@
     "close": "Aizvērt fotoattēlu skatītāju"
   },
   "social": {
-    "giveKudos": "Piešķirt kudos",
-    "takeBackKudos": "Atsaukt kudos",
-    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "like": "Patīk",
+    "likeCount": "{count} patīk | {count} patīk | {count} patīk",
     "commentCount": "{count} komentāru | {count} komentārs | {count} komentāri",
-    "kudosError": "Neizdevās atjaunināt kudos",
+    "likeError": "Neizdevās atjaunināt jūsu atzīmi “Patīk”",
     "unknownUser": "Nezināms lietotājs",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Cilvēki, kuri piešķīra kudos šai aktivitātei.",
-      "loadError": "Neizdevās ielādēt kudos",
-      "empty": "Vēl nav kudos",
+    "likesDialog": {
+      "title": "Patīk",
+      "description": "Cilvēki, kuriem patika šī aktivitāte.",
+      "loadError": "Neizdevās ielādēt atzīmes “Patīk”",
+      "empty": "Pagaidām nav atzīmju “Patīk”",
       "loadMore": "Ielādēt vairāk",
       "close": "Aizvērt"
     },

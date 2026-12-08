@@ -250,17 +250,16 @@
     "close": "Zavřít prohlížeč fotografií"
   },
   "social": {
-    "giveKudos": "Dát kudos",
-    "takeBackKudos": "Vzít kudos zpět",
-    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "like": "Líbí se mi",
+    "likeCount": "{count} lajk | {count} lajky | {count} lajků",
     "commentCount": "{count} komentář | {count} komentáře | {count} komentářů",
-    "kudosError": "Kudos se nepodařilo aktualizovat",
+    "likeError": "Nepodařilo se aktualizovat váš lajk",
     "unknownUser": "Neznámý uživatel",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Lidé, kteří dali této aktivitě kudos.",
-      "loadError": "Kudos se nepodařilo načíst",
-      "empty": "Zatím žádné kudos",
+    "likesDialog": {
+      "title": "Lajky",
+      "description": "Lidé, kterým se tato aktivita líbila.",
+      "loadError": "Lajky se nepodařilo načíst",
+      "empty": "Zatím žádné lajky",
       "loadMore": "Načíst další",
       "close": "Zavřít"
     },

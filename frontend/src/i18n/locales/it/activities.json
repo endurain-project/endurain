@@ -250,17 +250,16 @@
     "close": "Chiudi visualizzatore foto"
   },
   "social": {
-    "giveKudos": "Dai un kudos",
-    "takeBackKudos": "Ritira il kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Mi piace",
+    "likeCount": "{count} mi piace | {count} mi piace",
     "commentCount": "{count} commento | {count} commenti",
-    "kudosError": "Impossibile aggiornare i tuoi kudos",
+    "likeError": "Impossibile aggiornare il tuo mi piace",
     "unknownUser": "Utente sconosciuto",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Persone che hanno dato un kudos a questa attività.",
-      "loadError": "Impossibile caricare i kudos",
-      "empty": "Ancora nessun kudos",
+    "likesDialog": {
+      "title": "Mi piace",
+      "description": "Persone a cui è piaciuta questa attività.",
+      "loadError": "Impossibile caricare i mi piace",
+      "empty": "Ancora nessun mi piace",
       "loadMore": "Carica altro",
       "close": "Chiudi"
     },

@@ -25,7 +25,7 @@
       "title": "新活动",
       "body": "您的账户中添加了一个新活动。"
     },
-    "activityKudos": {
+    "activityLike": {
       "title": "新的点赞",
       "body": "{name}（{'@'}{username}）给您的活动点了赞。"
     },

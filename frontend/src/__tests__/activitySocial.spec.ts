@@ -4,10 +4,10 @@ import { apiFetch } from '@/services/http'
 import {
   deleteComment,
   fetchComments,
-  fetchKudos,
-  giveKudos,
+  fetchLikes,
+  likeActivity,
   postComment,
-  removeKudos,
+  unlikeActivity,
 } from '@/features/activitySocial/services/activitySocial'
 
 import { activityUuid, userUuid } from './fixtures/activity'
@@ -27,8 +27,8 @@ beforeEach(() => {
   vi.mocked(apiFetch).mockReset()
 })
 
-describe('fetchKudos', () => {
-  it('maps a slice, its cursor and its givers, and sends the cursor', async () => {
+describe('fetchLikes', () => {
+  it('maps a slice, its cursor and its likers, and sends the cursor', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
       items: [
         { id: 'k1', activity_id: ID, user_id: userUuid(3), created_at: '2026-01-01T00:00:00Z' },
@@ -38,9 +38,9 @@ describe('fetchKudos', () => {
       users: { [userUuid(3)]: USER },
     })
 
-    const slice = await fetchKudos(ID, 'abc')
+    const slice = await fetchLikes(ID, 'abc')
 
-    expect(vi.mocked(apiFetch).mock.calls[0]?.[0]).toBe(`/activities/${ID}/kudos?cursor=abc`)
+    expect(vi.mocked(apiFetch).mock.calls[0]?.[0]).toBe(`/activities/${ID}/likes?cursor=abc`)
     expect(slice.items).toEqual([
       { id: 'k1', activityId: ID, userId: userUuid(3), createdAt: '2026-01-01T00:00:00Z' },
     ])
@@ -48,7 +48,7 @@ describe('fetchKudos', () => {
     expect(slice.users.get(userUuid(3))?.username).toBe('ada')
   })
 
-  it('keeps an empty slice that still has a cursor, with an unembedded giver as null', async () => {
+  it('keeps an empty slice that still has a cursor, with an unembedded liker as null', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
       items: [
         { id: 'k1', activity_id: ID, user_id: userUuid(4), created_at: '2026-01-01T00:00:00Z' },
@@ -57,16 +57,16 @@ describe('fetchKudos', () => {
       num_records: 25,
     })
 
-    const slice = await fetchKudos(ID, null)
+    const slice = await fetchLikes(ID, null)
 
-    expect(vi.mocked(apiFetch).mock.calls[0]?.[0]).toBe(`/activities/${ID}/kudos`)
+    expect(vi.mocked(apiFetch).mock.calls[0]?.[0]).toBe(`/activities/${ID}/likes`)
     expect(slice.users.get(userUuid(4))).toBeNull()
     expect(slice.nextCursor).toBe('next')
   })
 })
 
-describe('giveKudos and removeKudos', () => {
-  it('posts idempotently and maps the kudos', async () => {
+describe('likeActivity and unlikeActivity', () => {
+  it('posts idempotently and maps the like', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({
       id: 'k1',
       activity_id: ID,
@@ -74,21 +74,21 @@ describe('giveKudos and removeKudos', () => {
       created_at: '2026-01-01T00:00:00Z',
     })
 
-    const kudos = await giveKudos(ID)
+    const likes = await likeActivity(ID)
 
-    expect(apiFetch).toHaveBeenCalledWith(`/activities/${ID}/kudos`, {
+    expect(apiFetch).toHaveBeenCalledWith(`/activities/${ID}/likes`, {
       method: 'POST',
       idempotent: true,
     })
-    expect(kudos.id).toBe('k1')
+    expect(likes.id).toBe('k1')
   })
 
   it('deletes with a void response', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(undefined)
 
-    await removeKudos(ID, 'k1')
+    await unlikeActivity(ID, 'k1')
 
-    expect(apiFetch).toHaveBeenCalledWith(`/activities/${ID}/kudos/k1`, {
+    expect(apiFetch).toHaveBeenCalledWith(`/activities/${ID}/likes/k1`, {
       method: 'DELETE',
       responseType: 'void',
     })

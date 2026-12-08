@@ -215,7 +215,7 @@ describe('useRealtime', () => {
       'ACCOUNT_SECURITY_CHANGED_NOTIFICATION',
       'NEW_DEVICE_SIGN_IN_NOTIFICATION',
       'ADMIN_USER_PROMOTED_NOTIFICATION',
-      'NEW_ACTIVITY_KUDOS_NOTIFICATION',
+      'NEW_ACTIVITY_LIKE_NOTIFICATION',
       'NEW_ACTIVITY_COMMENT_NOTIFICATION',
     ])('refetches notifications for a %s hint', async (message) => {
       const socket = await openSocket()

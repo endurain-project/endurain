@@ -25,9 +25,9 @@
       "title": "Yeni etkinlik",
       "body": "Hesabınıza yeni bir etkinlik eklendi."
     },
-    "activityKudos": {
-      "title": "Yeni kudos",
-      "body": "{name} ({'@'}{username}) etkinliğinize kudos verdi."
+    "activityLike": {
+      "title": "Yeni beğeni",
+      "body": "{name} ({'@'}{username}) etkinliğinizi beğendi."
     },
     "activityComment": {
       "title": "Yeni yorum",

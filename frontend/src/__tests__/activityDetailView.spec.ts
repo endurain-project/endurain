@@ -97,10 +97,10 @@ describe('ActivityDetailView', () => {
   })
   describe('social', () => {
     const social = {
-      kudosCount: 1,
+      likeCount: 1,
       commentCount: 2,
-      viewerKudosId: null,
-      isKudosListVisible: false,
+      viewerLikeId: null,
+      isLikeListVisible: false,
     }
 
     async function mountWithSocial(value: typeof social | null) {

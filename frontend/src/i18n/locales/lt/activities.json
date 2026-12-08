@@ -250,17 +250,16 @@
     "close": "Uždaryti nuotraukų peržiūrą"
   },
   "social": {
-    "giveKudos": "Skirti kudos",
-    "takeBackKudos": "Atšaukti kudos",
-    "kudosCount": "{count} kudos | {count} kudos | {count} kudos",
+    "like": "Patinka",
+    "likeCount": "{count} patiktukas | {count} patiktukai | {count} patiktukų",
     "commentCount": "{count} komentaras | {count} komentarai | {count} komentarų",
-    "kudosError": "Nepavyko atnaujinti kudos",
+    "likeError": "Nepavyko atnaujinti jūsų patiktuko",
     "unknownUser": "Nežinomas naudotojas",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Žmonės, kurie skyrė kudos šiai veiklai.",
-      "loadError": "Nepavyko įkelti kudos",
-      "empty": "Kudos dar nėra",
+    "likesDialog": {
+      "title": "Patiktukai",
+      "description": "Žmonės, kuriems patiko ši veikla.",
+      "loadError": "Nepavyko įkelti patiktukų",
+      "empty": "Patiktukų dar nėra",
       "loadMore": "Įkelti daugiau",
       "close": "Uždaryti"
     },

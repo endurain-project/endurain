@@ -25,9 +25,9 @@
       "title": "Νέα δραστηριότητα",
       "body": "Μια νέα δραστηριότητα προστέθηκε στον λογαριασμό σας."
     },
-    "activityKudos": {
-      "title": "Νέο kudos",
-      "body": "Ο/Η {name} ({'@'}{username}) έδωσε kudos στη δραστηριότητά σας."
+    "activityLike": {
+      "title": "Νέο «Μου αρέσει»",
+      "body": "Η δραστηριότητά σας άρεσε στον/στην {name} ({'@'}{username})."
     },
     "activityComment": {
       "title": "Νέο σχόλιο",

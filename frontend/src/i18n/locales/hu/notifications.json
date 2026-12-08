@@ -25,9 +25,9 @@
       "title": "Új tevékenység",
       "body": "Új tevékenység került a fiókodba."
     },
-    "activityKudos": {
-      "title": "Új kudos",
-      "body": "{name} ({'@'}{username}) kudost adott a tevékenységedre."
+    "activityLike": {
+      "title": "Új kedvelés",
+      "body": "{name} ({'@'}{username}) kedvelte a tevékenységedet."
     },
     "activityComment": {
       "title": "Új hozzászólás",

@@ -81,10 +81,10 @@ export function mapActivitySocial(
     return null
   }
   return {
-    kudosCount: dto.kudos_count,
+    likeCount: dto.like_count,
     commentCount: dto.comment_count,
-    viewerKudosId: dto.viewer_kudos_id ?? null,
-    isKudosListVisible: dto.is_kudos_list_visible,
+    viewerLikeId: dto.viewer_like_id ?? null,
+    isLikeListVisible: dto.is_like_list_visible,
   }
 }
 

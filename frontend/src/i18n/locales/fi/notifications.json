@@ -25,9 +25,9 @@
       "title": "Uusi aktiviteetti",
       "body": "Tilillesi lisättiin uusi aktiviteetti."
     },
-    "activityKudos": {
-      "title": "Uusi kudos",
-      "body": "{name} ({'@'}{username}) antoi kudosta aktiviteetillesi."
+    "activityLike": {
+      "title": "Uusi tykkäys",
+      "body": "{name} ({'@'}{username}) tykkäsi aktiviteetistasi."
     },
     "activityComment": {
       "title": "Uusi kommentti",

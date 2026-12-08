@@ -250,17 +250,16 @@
     "close": "Fermer la visionneuse"
   },
   "social": {
-    "giveKudos": "Donner un kudos",
-    "takeBackKudos": "Retirer le kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "J'aime",
+    "likeCount": "{count} j'aime | {count} j'aime",
     "commentCount": "{count} commentaire | {count} commentaires",
-    "kudosError": "Impossible de mettre à jour vos kudos",
+    "likeError": "Impossible de mettre à jour votre j'aime",
     "unknownUser": "Utilisateur inconnu",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Personnes qui ont donné un kudos à cette activité.",
-      "loadError": "Impossible de charger les kudos",
-      "empty": "Aucun kudos pour le moment",
+    "likesDialog": {
+      "title": "J'aime",
+      "description": "Personnes qui ont aimé cette activité.",
+      "loadError": "Impossible de charger les j'aime",
+      "empty": "Aucun j'aime pour l'instant",
       "loadMore": "Charger plus",
       "close": "Fermer"
     },

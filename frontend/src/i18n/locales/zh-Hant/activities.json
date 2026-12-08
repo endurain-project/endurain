@@ -250,13 +250,12 @@
     "close": "關閉照片檢視器"
   },
   "social": {
-    "giveKudos": "按讚",
-    "takeBackKudos": "收回讚",
-    "kudosCount": "{count} 個讚",
+    "like": "按讚",
+    "likeCount": "{count} 個讚",
     "commentCount": "{count} 則留言",
-    "kudosError": "無法更新您的讚",
+    "likeError": "無法更新您的讚",
     "unknownUser": "未知使用者",
-    "kudosDialog": {
+    "likesDialog": {
       "title": "讚",
       "description": "為此活動按讚的使用者。",
       "loadError": "無法載入讚",

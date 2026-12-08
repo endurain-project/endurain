@@ -250,17 +250,16 @@
     "close": "Lukk bildeviser"
   },
   "social": {
-    "giveKudos": "Gi kudos",
-    "takeBackKudos": "Trekk tilbake kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Lik",
+    "likeCount": "{count} like | {count} likes",
     "commentCount": "{count} kommentar | {count} kommentarer",
-    "kudosError": "Kunne ikke oppdatere kudos",
+    "likeError": "Kunne ikke oppdatere liket ditt",
     "unknownUser": "Ukjent bruker",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Personer som har gitt kudos til denne aktiviteten.",
-      "loadError": "Kunne ikke laste kudos",
-      "empty": "Ingen kudos ennå",
+    "likesDialog": {
+      "title": "Likes",
+      "description": "Personer som har likt denne aktiviteten.",
+      "loadError": "Kunne ikke laste likes",
+      "empty": "Ingen likes ennå",
       "loadMore": "Last inn flere",
       "close": "Lukk"
     },

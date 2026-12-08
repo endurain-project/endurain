@@ -250,17 +250,16 @@
     "close": "Luk billedfremviser"
   },
   "social": {
-    "giveKudos": "Giv kudos",
-    "takeBackKudos": "Træk kudos tilbage",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Like",
+    "likeCount": "{count} like | {count} likes",
     "commentCount": "{count} kommentar | {count} kommentarer",
-    "kudosError": "Dine kudos kunne ikke opdateres",
+    "likeError": "Dit like kunne ikke opdateres",
     "unknownUser": "Ukendt bruger",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Personer, der har givet kudos til denne aktivitet.",
-      "loadError": "Kudos kunne ikke indlæses",
-      "empty": "Ingen kudos endnu",
+    "likesDialog": {
+      "title": "Likes",
+      "description": "Personer, der har liket denne aktivitet.",
+      "loadError": "Likes kunne ikke indlæses",
+      "empty": "Ingen likes endnu",
       "loadMore": "Indlæs flere",
       "close": "Luk"
     },

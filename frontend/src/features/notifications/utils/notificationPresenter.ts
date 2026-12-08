@@ -134,11 +134,11 @@ export function presentNotification(
         to: { name: 'user', params: { id: notification.options.user_id } },
       }
     }
-    case 'activity_kudos': {
+    case 'activity_like': {
       return {
         icon: ThumbsUp,
-        titleKey: `${base}.activityKudos.title`,
-        bodyKey: `${base}.activityKudos.body`,
+        titleKey: `${base}.activityLike.title`,
+        bodyKey: `${base}.activityLike.body`,
         bodyParams: {
           name: notification.options.user_name,
           username: notification.options.user_username,

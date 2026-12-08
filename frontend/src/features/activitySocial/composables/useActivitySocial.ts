@@ -18,8 +18,8 @@ import type {
 import type {
   ActivityComment,
   CommentSlice,
-  Kudos,
-  KudosSlice,
+  Like,
+  LikeSlice,
 } from '@/features/activitySocial/types'
 
 import { isProblem } from '@/services/problems'
@@ -28,14 +28,14 @@ import { useAuthStore } from '@/features/auth/stores/auth'
 import {
   deleteComment,
   fetchComments,
-  fetchKudos,
-  giveKudos,
+  fetchLikes,
+  likeActivity,
   postComment,
-  removeKudos,
+  unlikeActivity,
 } from '@/features/activitySocial/services/activitySocial'
 
-/** The `viewerKudosId` an optimistic give carries until the server answers with the real id. */
-export const PENDING_KUDOS_ID = 'pending'
+/** The `viewerLikeId` an optimistic like carries until the server answers with the real id. */
+export const PENDING_LIKE_ID = 'pending'
 
 /**
  * Every shape a cached copy of an activity can have: the detail query's activity, an infinite feed,
@@ -48,13 +48,13 @@ type CachedActivities =
 export type ActivitySocialSnapshot = [readonly unknown[], CachedActivities | undefined][]
 
 /**
- * Whether a kudos error means the viewer's kudos already exists on the server. The UI refreshes
+ * Whether a like error means the viewer's like already exists on the server. The UI refreshes
  * silently in that case rather than showing an error.
  *
- * @param error - The error a kudos mutation rejected with.
+ * @param error - The error a like mutation rejected with.
  * @returns True for a `conflict` problem.
  */
-export function isKudosConflict(error: unknown): boolean {
+export function isLikeConflict(error: unknown): boolean {
   return isProblem(error, 'conflict')
 }
 
@@ -95,23 +95,23 @@ export function updateActivitySocialInCache(
 }
 
 /**
- * The social summary after the viewer gave kudos.
+ * The social summary after the viewer liked the activity.
  *
- * @param kudosId - The id the viewer's kudos carries.
- * @returns A change that adds one kudos and records the viewer's own.
+ * @param likeId - The id the viewer's like carries.
+ * @returns A change that adds one like and records the viewer's own.
  */
-export function withKudosGiven(kudosId: string): (social: ActivitySocial) => ActivitySocial {
-  return (social) => ({ ...social, kudosCount: social.kudosCount + 1, viewerKudosId: kudosId })
+export function withLikeAdded(likeId: string): (social: ActivitySocial) => ActivitySocial {
+  return (social) => ({ ...social, likeCount: social.likeCount + 1, viewerLikeId: likeId })
 }
 
 /**
- * The social summary after the viewer took their kudos back.
+ * The social summary after the viewer removed their like.
  *
  * @param social - The current summary.
- * @returns The summary with one kudos fewer and no viewer kudos.
+ * @returns The summary with one like fewer and no viewer like.
  */
-export function withKudosRemoved(social: ActivitySocial): ActivitySocial {
-  return { ...social, kudosCount: Math.max(0, social.kudosCount - 1), viewerKudosId: null }
+export function withLikeRemoved(social: ActivitySocial): ActivitySocial {
+  return { ...social, likeCount: Math.max(0, social.likeCount - 1), viewerLikeId: null }
 }
 
 /**
@@ -164,25 +164,25 @@ export function restoreActivitySocial(client: QueryClient, snapshot: ActivitySoc
 }
 
 /**
- * The people who gave kudos to an activity, newest first, loaded a slice at a time. Meant for the
- * givers dialog, so it loads only while `enabled` is true. A slice can be short or empty while more
+ * The people who liked an activity, newest first, loaded a slice at a time. Meant for the
+ * likers dialog, so it loads only while `enabled` is true. A slice can be short or empty while more
  * remain: keep loading while `hasNextPage` is true.
  *
  * @param activityId - Reactive activity id.
  * @param enabled - Reactive gate, e.g. "the dialog is open", ANDed with the auth gate.
- * @returns The TanStack infinite-query result; each page is a {@link KudosSlice}.
+ * @returns The TanStack infinite-query result; each page is a {@link LikeSlice}.
  */
-export function useKudosQuery(
+export function useLikesQuery(
   activityId: MaybeRefOrGetter<string>,
   enabled: MaybeRefOrGetter<boolean> = true,
 ) {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useInfiniteQuery({
-    queryKey: computed(() => queryKeys.activities.kudos(toValue(activityId))),
-    queryFn: ({ pageParam, signal }) => fetchKudos(toValue(activityId), pageParam, signal),
+    queryKey: computed(() => queryKeys.activities.likes(toValue(activityId))),
+    queryFn: ({ pageParam, signal }) => fetchLikes(toValue(activityId), pageParam, signal),
     initialPageParam: null as string | null,
-    getNextPageParam: (lastSlice: KudosSlice) => lastSlice.nextCursor ?? undefined,
+    getNextPageParam: (lastSlice: LikeSlice) => lastSlice.nextCursor ?? undefined,
     enabled: computed(
       () => toValue(enabled) && isAuthenticated.value && toValue(activityId) !== '',
     ),
@@ -209,69 +209,67 @@ export function useCommentsQuery(activityId: MaybeRefOrGetter<string>) {
 }
 
 /**
- * Variables of {@link useToggleKudosMutation}.
+ * Variables of {@link useToggleLikeMutation}.
  *
  * @property activityId - The activity.
- * @property kudosId - The viewer's kudos to take back, or `null` to give kudos.
+ * @property likeId - The viewer's like to remove, or `null` to add one.
  */
-export interface ToggleKudosInput {
+export interface ToggleLikeInput {
   activityId: string
-  kudosId: string | null
+  likeId: string | null
 }
 
 /**
- * Gives kudos, or takes the viewer's back when `kudosId` is set. The cached copies of the activity
- * update at once (a give carries {@link PENDING_KUDOS_ID} until the server answers, then the real
- * id), roll back on failure and refresh from the server when settled. A `conflict` (the kudos
- * already exists) also refreshes the lists; the error is still thrown, so check it with
- * {@link isKudosConflict} to stay silent. Raises no toast: the view decides. The caller should
- * disable the control while the mutation is pending, because a take-back needs the real id.
+ * Adds a like, or removes the viewer's when `likeId` is set. The cached copies of the activity
+ * update at once (a like carries {@link PENDING_LIKE_ID} until the server answers, then the real
+ * id), roll back on failure and refresh from the server when settled. Any failure also refreshes the lists and the detail, because the
+ * cached state may be stale (a `conflict` means the like already exists, a 404 that it is gone); the
+ * error is still thrown, so check it with {@link isLikeConflict} to stay silent. Raises no toast: the view decides. The caller should
+ * disable the control while the mutation is pending, because an unlike needs the real id.
  *
- * @returns The TanStack mutation; resolves to the new kudos on a give and `null` on a take-back.
+ * @returns The TanStack mutation; resolves to the new like when liking and `null` when unliking.
  */
-export function useToggleKudosMutation() {
+export function useToggleLikeMutation() {
   const client = useQueryClient()
 
-  return useMutation<Kudos | null, Error, ToggleKudosInput, ActivitySocialSnapshot>({
+  return useMutation<Like | null, Error, ToggleLikeInput, ActivitySocialSnapshot>({
     mutationKey: queryKeys.activities.all(),
-    mutationFn: async ({ activityId, kudosId }) => {
-      if (kudosId === null) {
-        return giveKudos(activityId)
+    mutationFn: async ({ activityId, likeId }) => {
+      if (likeId === null) {
+        return likeActivity(activityId)
       }
-      await removeKudos(activityId, kudosId)
+      await unlikeActivity(activityId, likeId)
       return null
     },
-    onMutate: async ({ activityId, kudosId }) => {
+    onMutate: async ({ activityId, likeId }) => {
       await client.cancelQueries({ queryKey: queryKeys.activities.detail(activityId), exact: true })
       await client.cancelQueries({ queryKey: queryKeys.activities.lists() })
       return applyActivitySocialChange(
         client,
         activityId,
-        kudosId === null ? withKudosGiven(PENDING_KUDOS_ID) : withKudosRemoved,
+        likeId === null ? withLikeAdded(PENDING_LIKE_ID) : withLikeRemoved,
       )
     },
-    onSuccess: (kudos, { activityId }) => {
-      if (kudos) {
+    onSuccess: (likes, { activityId }) => {
+      if (likes) {
         applyActivitySocialChange(client, activityId, (social) => ({
           ...social,
-          viewerKudosId: kudos.id,
+          viewerLikeId: likes.id,
         }))
       }
     },
-    onError: (error, { activityId }, snapshot) => {
+    onError: (_error, { activityId }, snapshot) => {
       if (snapshot) {
         restoreActivitySocial(client, snapshot)
       }
-      if (isKudosConflict(error)) {
-        void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
-        void client.invalidateQueries({
-          queryKey: queryKeys.activities.detail(activityId),
-          exact: true,
-        })
-      }
+      void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
+      void client.invalidateQueries({
+        queryKey: queryKeys.activities.detail(activityId),
+        exact: true,
+      })
     },
     onSettled: (_data, _error, { activityId }) => {
-      void client.invalidateQueries({ queryKey: queryKeys.activities.kudos(activityId) })
+      void client.invalidateQueries({ queryKey: queryKeys.activities.likes(activityId) })
       void client.invalidateQueries({
         queryKey: queryKeys.activities.detail(activityId),
         exact: true,
@@ -281,8 +279,8 @@ export function useToggleKudosMutation() {
 }
 
 /**
- * Posts a comment. Not optimistic: on success the comments list refetches and the cached comment
- * count goes up by one. A `conflict` error means the viewer reached the per-activity comment
+ * Posts a comment. Not optimistic: on success the comments list and the detail refetch and the
+ * cached comment count goes up by one meanwhile. A `conflict` error means the viewer reached the per-activity comment
  * limit. Raises no toast: the view decides.
  *
  * @param activityId - The activity commented on.
@@ -298,13 +296,14 @@ export function usePostCommentMutation(activityId: MaybeRefOrGetter<string>) {
       const id = toValue(activityId)
       applyActivitySocialChange(client, id, withCommentCountChanged(1))
       void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
+      void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
     },
   })
 }
 
 /**
- * Deletes a comment. Not optimistic: on success the comments list refetches and the cached comment
- * count goes down by one. Raises no toast: the view decides.
+ * Deletes a comment. Not optimistic: on success the comments list and the detail refetch and the
+ * cached comment count goes down by one meanwhile. On failure (e.g. already deleted) they refetch too. Raises no toast: the view decides.
  *
  * @param activityId - The activity the comment is on.
  * @returns The TanStack mutation; the variable is the comment id.
@@ -319,6 +318,12 @@ export function useDeleteCommentMutation(activityId: MaybeRefOrGetter<string>) {
       const id = toValue(activityId)
       applyActivitySocialChange(client, id, withCommentCountChanged(-1))
       void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
+      void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
+    },
+    onError: () => {
+      const id = toValue(activityId)
+      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
+      void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
     },
   })
 }

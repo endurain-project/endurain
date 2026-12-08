@@ -250,17 +250,16 @@
     "close": "Κλείσιμο προβολής φωτογραφιών"
   },
   "social": {
-    "giveKudos": "Δώσε kudos",
-    "takeBackKudos": "Αφαίρεση kudos",
-    "kudosCount": "{count} kudos | {count} kudos",
+    "like": "Μου αρέσει",
+    "likeCount": "{count} «Μου αρέσει» | {count} «Μου αρέσει»",
     "commentCount": "{count} σχόλιο | {count} σχόλια",
-    "kudosError": "Δεν ήταν δυνατή η ενημέρωση των kudos σας",
+    "likeError": "Δεν ήταν δυνατή η ενημέρωση του «Μου αρέσει» σας",
     "unknownUser": "Άγνωστος χρήστης",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Άτομα που έδωσαν kudos σε αυτή τη δραστηριότητα.",
-      "loadError": "Δεν ήταν δυνατή η φόρτωση των kudos",
-      "empty": "Δεν υπάρχουν ακόμη kudos",
+    "likesDialog": {
+      "title": "Μου αρέσει",
+      "description": "Άτομα στα οποία άρεσε αυτή η δραστηριότητα.",
+      "loadError": "Δεν ήταν δυνατή η φόρτωση των «Μου αρέσει»",
+      "empty": "Κανένα «Μου αρέσει» ακόμη",
       "loadMore": "Φόρτωση περισσότερων",
       "close": "Κλείσιμο"
     },

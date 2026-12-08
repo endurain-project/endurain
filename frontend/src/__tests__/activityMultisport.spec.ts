@@ -828,10 +828,10 @@ describe('a multisport activity with no pace or speed', () => {
       props: {
         activity: makeActivitySummary({
           social: {
-            kudosCount: 1,
+            likeCount: 1,
             commentCount: 0,
-            viewerKudosId: null,
-            isKudosListVisible: false,
+            viewerLikeId: null,
+            isLikeListVisible: false,
           },
         }),
         units: 'metric',

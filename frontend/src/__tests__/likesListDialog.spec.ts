@@ -3,10 +3,10 @@ import { ref } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
-import type { KudosSlice } from '@/features/activitySocial/types'
+import type { LikeSlice } from '@/features/activitySocial/types'
 
-import KudosListDialog from '@/features/activitySocial/components/KudosListDialog.vue'
-import { fetchKudos } from '@/features/activitySocial/services/activitySocial'
+import LikesListDialog from '@/features/activitySocial/components/LikesListDialog.vue'
+import { fetchLikes } from '@/features/activitySocial/services/activitySocial'
 import i18n from '@/i18n'
 
 import { activityUuid, userUuid } from './fixtures/activity'
@@ -19,21 +19,21 @@ vi.mock('pinia', async (importOriginal) => ({
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
 vi.mock('@/features/activitySocial/services/activitySocial', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activitySocial/services/activitySocial')>()),
-  fetchKudos: vi.fn<typeof fetchKudos>(),
+  fetchLikes: vi.fn<typeof fetchLikes>(),
 }))
 
 const t = i18n.global.t
 const ID = activityUuid(1)
 const ADA = { id: userUuid(1), name: 'Ada', username: 'ada', city: null, avatarUrl: null }
 
-function slice(partial: Partial<KudosSlice>): KudosSlice {
+function slice(partial: Partial<LikeSlice>): LikeSlice {
   return { items: [], nextCursor: null, users: new Map(), ...partial }
 }
 
 let wrapper: VueWrapper | undefined
 
 function mountDialog(open = true) {
-  wrapper = mount(KudosListDialog, {
+  wrapper = mount(LikesListDialog, {
     props: { activityId: ID, open },
     global: {
       plugins: [
@@ -56,12 +56,12 @@ function dialogText(): string {
 
 function loadMoreButton(): HTMLButtonElement | undefined {
   return [...document.body.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === t('activities.social.kudosDialog.loadMore'),
+    (button) => button.textContent?.trim() === t('activities.social.likesDialog.loadMore'),
   )
 }
 
 beforeEach(() => {
-  vi.mocked(fetchKudos).mockReset()
+  vi.mocked(fetchLikes).mockReset()
 })
 
 afterEach(() => {
@@ -69,16 +69,16 @@ afterEach(() => {
   wrapper = undefined
 })
 
-describe('KudosListDialog', () => {
-  it('does not load the givers while closed', async () => {
+describe('LikesListDialog', () => {
+  it('does not load the likers while closed', async () => {
     mountDialog(false)
     await flushPromises()
 
-    expect(fetchKudos).not.toHaveBeenCalled()
+    expect(fetchLikes).not.toHaveBeenCalled()
   })
 
   it('keeps offering "Load more" after an empty slice while a next page exists', async () => {
-    vi.mocked(fetchKudos)
+    vi.mocked(fetchLikes)
       .mockResolvedValueOnce(slice({ nextCursor: 'c1' }))
       .mockResolvedValueOnce(
         slice({
@@ -90,29 +90,29 @@ describe('KudosListDialog', () => {
     await flushPromises()
 
     expect(loadMoreButton()).toBeDefined()
-    expect(dialogText()).not.toContain(t('activities.social.kudosDialog.empty'))
+    expect(dialogText()).not.toContain(t('activities.social.likesDialog.empty'))
 
     loadMoreButton()!.click()
     await flushPromises()
 
-    expect(vi.mocked(fetchKudos).mock.calls[1]?.[1]).toBe('c1')
+    expect(vi.mocked(fetchLikes).mock.calls[1]?.[1]).toBe('c1')
     expect(dialogText()).toContain('Ada')
     expect(loadMoreButton()).toBeUndefined()
   })
 
-  it('shows the empty state when there are no givers and no next page', async () => {
-    vi.mocked(fetchKudos).mockResolvedValueOnce(slice({}))
+  it('shows the empty state when there are no likers and no next page', async () => {
+    vi.mocked(fetchLikes).mockResolvedValueOnce(slice({}))
     mountDialog()
     await flushPromises()
 
-    expect(dialogText()).toContain(t('activities.social.kudosDialog.empty'))
+    expect(dialogText()).toContain(t('activities.social.likesDialog.empty'))
   })
 
   it('shows an error with a retry', async () => {
-    vi.mocked(fetchKudos).mockRejectedValue(new Error('boom'))
+    vi.mocked(fetchLikes).mockRejectedValue(new Error('boom'))
     mountDialog()
     await vi.waitFor(() =>
-      expect(dialogText()).toContain(t('activities.social.kudosDialog.loadError')),
+      expect(dialogText()).toContain(t('activities.social.likesDialog.loadError')),
     )
 
     expect(dialogText()).toContain(t('activities.error.retry'))

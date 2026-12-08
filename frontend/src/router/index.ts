@@ -4,6 +4,7 @@ import type { FeatureFlags } from '@/features/config/types'
 import type { User } from '@/features/auth/types'
 
 import { useFeatureFlags } from '@/features/config/composables/useAppConfig'
+import { scrollBehavior } from '@/lib/motion'
 import { useTelemetry } from '@/composables/useTelemetry'
 import { getLoginRedirect } from '@/composables/useRouteQuery'
 import { isAdminUser } from '@/features/auth/composables/useCurrentUser'
@@ -37,7 +38,7 @@ const router = createRouter({
       return savedPosition
     }
     const target = to.hash ? document.getElementById(to.hash.slice(1)) : null
-    return target ? { el: target, behavior: 'smooth' } : { top: 0 }
+    return target ? { el: target, behavior: scrollBehavior() } : { top: 0 }
   },
   routes: [
     {

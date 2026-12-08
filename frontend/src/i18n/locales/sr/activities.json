@@ -250,17 +250,16 @@
     "close": "Zatvori pregledač fotografija"
   },
   "social": {
-    "giveKudos": "Daj kudos",
-    "takeBackKudos": "Povuci kudos",
-    "kudosCount": "{count} kudos | {count} kudosa | {count} kudosa",
+    "like": "Sviđa mi se",
+    "likeCount": "{count} sviđanje | {count} sviđanja | {count} sviđanja",
     "commentCount": "{count} komentar | {count} komentara | {count} komentara",
-    "kudosError": "Kudos nije moguće ažurirati",
+    "likeError": "Vaše sviđanje nije moglo biti ažurirano",
     "unknownUser": "Nepoznati korisnik",
-    "kudosDialog": {
-      "title": "Kudos",
-      "description": "Osobe koje su dale kudos ovoj aktivnosti.",
-      "loadError": "Kudos nije moguće učitati",
-      "empty": "Još nema kudosa",
+    "likesDialog": {
+      "title": "Sviđanja",
+      "description": "Osobe kojima se ova aktivnost svidela.",
+      "loadError": "Sviđanja nisu mogla biti učitana",
+      "empty": "Još nema sviđanja",
       "loadMore": "Učitaj još",
       "close": "Zatvori"
     },

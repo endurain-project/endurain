@@ -25,9 +25,9 @@
       "title": "Jauna aktivitāte",
       "body": "Jūsu kontam tika pievienota jauna aktivitāte."
     },
-    "activityKudos": {
-      "title": "Jauns kudos",
-      "body": "{name} ({'@'}{username}) piešķīra kudos jūsu aktivitātei."
+    "activityLike": {
+      "title": "Jauns “Patīk”",
+      "body": "{name} ({'@'}{username}) atzīmēja jūsu aktivitāti ar “Patīk”."
     },
     "activityComment": {
       "title": "Jauns komentārs",

@@ -4,13 +4,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { ActivitySocial } from '@/features/activities/types'
-import type { KudosSlice } from '@/features/activitySocial/types'
+import type { LikeSlice } from '@/features/activitySocial/types'
 
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
-  fetchKudos,
-  giveKudos,
-  removeKudos,
+  fetchLikes,
+  likeActivity,
+  unlikeActivity,
 } from '@/features/activitySocial/services/activitySocial'
 import { useToasts } from '@/composables/useToasts'
 import { HttpError } from '@/services/http'
@@ -31,9 +31,9 @@ vi.mock('pinia', async (importOriginal) => ({
 vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
 vi.mock('@/features/activitySocial/services/activitySocial', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activitySocial/services/activitySocial')>()),
-  fetchKudos: vi.fn<typeof fetchKudos>(),
-  giveKudos: vi.fn<typeof giveKudos>(),
-  removeKudos: vi.fn<typeof removeKudos>(),
+  fetchLikes: vi.fn<typeof fetchLikes>(),
+  likeActivity: vi.fn<typeof likeActivity>(),
+  unlikeActivity: vi.fn<typeof unlikeActivity>(),
 }))
 
 const t = i18n.global.t
@@ -41,12 +41,12 @@ const ID = activityUuid(1)
 const OWNER_ID = userUuid(7)
 const VIEWER_ID = userUuid(8)
 const SOCIAL: ActivitySocial = {
-  kudosCount: 4,
+  likeCount: 4,
   commentCount: 2,
-  viewerKudosId: null,
-  isKudosListVisible: false,
+  viewerLikeId: null,
+  isLikeListVisible: false,
 }
-const GIVERS: KudosSlice = {
+const LIKERS: LikeSlice = {
   items: [{ id: 'k1', activityId: ID, userId: VIEWER_ID, createdAt: '2026-01-01T00:00:00Z' }],
   nextCursor: null,
   users: new Map([
@@ -66,14 +66,14 @@ function mountBar(social: ActivitySocial | null, currentUserId: string | null = 
   return wrapper
 }
 
-function kudosButton(wrapper: ReturnType<typeof mountBar>) {
+function likeButton(wrapper: ReturnType<typeof mountBar>) {
   return wrapper.find('button[aria-pressed]')
 }
 
 beforeEach(() => {
-  vi.mocked(fetchKudos).mockReset().mockResolvedValue(GIVERS)
-  vi.mocked(giveKudos).mockReset()
-  vi.mocked(removeKudos).mockReset()
+  vi.mocked(fetchLikes).mockReset().mockResolvedValue(LIKERS)
+  vi.mocked(likeActivity).mockReset()
+  vi.mocked(unlikeActivity).mockReset()
 })
 
 afterEach(() => {
@@ -90,44 +90,44 @@ describe('ActivitySocialBar', () => {
     expect(wrapper.text()).toBe('')
   })
 
-  it('has no kudos button for the activity owner but still shows the counts', () => {
+  it('has no like button for the activity owner but still shows the counts', () => {
     const wrapper = mountBar(SOCIAL, OWNER_ID)
 
-    expect(kudosButton(wrapper).exists()).toBe(false)
-    expect(wrapper.text()).toContain(t('activities.social.kudosCount', { count: 4 }))
+    expect(likeButton(wrapper).exists()).toBe(false)
+    expect(wrapper.text()).toContain(t('activities.social.likeCount', { count: 4 }))
     expect(wrapper.text()).toContain(t('activities.social.commentCount', { count: 2 }))
   })
 
-  it('reflects the viewer kudos in aria-pressed and the label', () => {
-    const given = mountBar({ ...SOCIAL, viewerKudosId: 'k1' })
-    const notGiven = mountBar(SOCIAL)
+  it('reflects the viewer like in aria-pressed and the label', () => {
+    const liked = mountBar({ ...SOCIAL, viewerLikeId: 'k1' })
+    const notLiked = mountBar(SOCIAL)
 
-    expect(kudosButton(given).attributes('aria-pressed')).toBe('true')
-    expect(kudosButton(given).attributes('aria-label')).toBe(t('activities.social.takeBackKudos'))
-    expect(kudosButton(notGiven).attributes('aria-pressed')).toBe('false')
-    expect(kudosButton(notGiven).attributes('aria-label')).toBe(t('activities.social.giveKudos'))
+    expect(likeButton(liked).attributes('aria-pressed')).toBe('true')
+    expect(likeButton(liked).attributes('aria-label')).toBe(t('activities.social.like'))
+    expect(likeButton(notLiked).attributes('aria-pressed')).toBe('false')
+    expect(likeButton(notLiked).attributes('aria-label')).toBe(t('activities.social.like'))
   })
 
-  it('opens the givers from the count only when the viewer may list them', async () => {
-    const listable = mountBar({ ...SOCIAL, isKudosListVisible: true })
-    const countLabel = t('activities.social.kudosCount', { count: 4 })
+  it('opens the likers from the count only when the viewer may list them', async () => {
+    const listable = mountBar({ ...SOCIAL, isLikeListVisible: true })
+    const countLabel = t('activities.social.likeCount', { count: 4 })
 
-    expect(fetchKudos).not.toHaveBeenCalled()
+    expect(fetchLikes).not.toHaveBeenCalled()
     await listable
       .findAll('button')
       .find((button) => button.text() === countLabel)!
       .trigger('click')
     await flushPromises()
 
-    expect(fetchKudos).toHaveBeenCalledTimes(1)
+    expect(fetchLikes).toHaveBeenCalledTimes(1)
     expect(document.body.textContent).toContain('Ada')
 
-    vi.mocked(fetchKudos).mockClear()
+    vi.mocked(fetchLikes).mockClear()
     const hidden = mountBar(SOCIAL)
 
     expect(hidden.findAll('button').some((button) => button.text() === countLabel)).toBe(false)
     expect(hidden.text()).toContain(countLabel)
-    expect(fetchKudos).not.toHaveBeenCalled()
+    expect(fetchLikes).not.toHaveBeenCalled()
   })
 
   it('links the comment count to the comments of the activity', () => {
@@ -137,40 +137,40 @@ describe('ActivitySocialBar', () => {
     expect(link.attributes('data-id')).toBe(ID)
   })
 
-  it('gives kudos, and takes them back with the viewer kudos id', async () => {
-    vi.mocked(giveKudos).mockResolvedValue({
+  it('likes, and unlikes with the viewer like id', async () => {
+    vi.mocked(likeActivity).mockResolvedValue({
       id: 'k9',
       activityId: ID,
       userId: VIEWER_ID,
       createdAt: '2026-01-01T00:00:00Z',
     })
-    vi.mocked(removeKudos).mockResolvedValue(undefined)
+    vi.mocked(unlikeActivity).mockResolvedValue(undefined)
 
-    await kudosButton(mountBar(SOCIAL)).trigger('click')
+    await likeButton(mountBar(SOCIAL)).trigger('click')
     await flushPromises()
-    await kudosButton(mountBar({ ...SOCIAL, viewerKudosId: 'k1' })).trigger('click')
+    await likeButton(mountBar({ ...SOCIAL, viewerLikeId: 'k1' })).trigger('click')
     await flushPromises()
 
-    expect(giveKudos).toHaveBeenCalledWith(ID)
-    expect(removeKudos).toHaveBeenCalledWith(ID, 'k1')
+    expect(likeActivity).toHaveBeenCalledWith(ID)
+    expect(unlikeActivity).toHaveBeenCalledWith(ID, 'k1')
   })
 
-  it('stays silent on a kudos conflict and shows an error toast on any other failure', async () => {
+  it('stays silent on a like conflict and shows an error toast on any other failure', async () => {
     const { toasts } = useToasts()
     const wrapper = mountBar(SOCIAL)
 
-    vi.mocked(giveKudos).mockRejectedValueOnce(
+    vi.mocked(likeActivity).mockRejectedValueOnce(
       new HttpError(409, 'Conflict', null, 'urn:endurain:error:conflict'),
     )
-    await kudosButton(wrapper).trigger('click')
+    await likeButton(wrapper).trigger('click')
     await flushPromises()
 
     expect(toasts.value).toHaveLength(0)
 
-    vi.mocked(giveKudos).mockRejectedValueOnce(new HttpError(500, 'Server Error'))
-    await kudosButton(wrapper).trigger('click')
+    vi.mocked(likeActivity).mockRejectedValueOnce(new HttpError(500, 'Server Error'))
+    await likeButton(wrapper).trigger('click')
     await flushPromises()
 
-    expect(toasts.value.map((toast) => toast.message)).toEqual([t('activities.social.kudosError')])
+    expect(toasts.value.map((toast) => toast.message)).toEqual([t('activities.social.likeError')])
   })
 })
