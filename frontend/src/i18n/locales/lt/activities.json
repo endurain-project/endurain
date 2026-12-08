@@ -255,12 +255,15 @@
     "commentCount": "{count} komentaras | {count} komentarai | {count} komentarų",
     "likeError": "Nepavyko atnaujinti jūsų patiktuko",
     "unknownUser": "Nežinomas naudotojas",
-    "likesDialog": {
-      "title": "Patiktukai",
-      "description": "Žmonės, kuriems patiko ši veikla.",
+    "likes": {
       "loadError": "Nepavyko įkelti patiktukų",
       "empty": "Patiktukų dar nėra",
-      "loadMore": "Įkelti daugiau",
+      "loadMore": "Įkelti daugiau"
+    },
+    "dialog": {
+      "description": "Šios veiklos patiktukai ir komentarai.",
+      "likesTab": "Patiktukai ({count})",
+      "commentsTab": "Komentarai ({count})",
       "close": "Uždaryti"
     },
     "comments": {

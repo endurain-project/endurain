@@ -368,7 +368,12 @@ watch(
         <div class="border-t border-border pt-4">
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
         </div>
-        <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" />
+        <ActivitySocialBar
+          :activity="activity"
+          :current-user-id="currentUserId"
+          :owner="owner"
+          comments-inline
+        />
       </Card>
 
       <!-- Leg switcher: Overview plus one tab per leg. -->

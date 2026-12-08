@@ -8,8 +8,10 @@ import type { LikeSlice } from '@/features/activitySocial/types'
 
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
+  fetchComments,
   fetchLikes,
   likeActivity,
+  postComment,
   unlikeActivity,
 } from '@/features/activitySocial/services/activitySocial'
 import { useToasts } from '@/composables/useToasts'
@@ -32,6 +34,8 @@ vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
 vi.mock('@/features/activitySocial/services/activitySocial', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activitySocial/services/activitySocial')>()),
   fetchLikes: vi.fn<typeof fetchLikes>(),
+  fetchComments: vi.fn<typeof fetchComments>(),
+  postComment: vi.fn<typeof postComment>(),
   likeActivity: vi.fn<typeof likeActivity>(),
   unlikeActivity: vi.fn<typeof unlikeActivity>(),
 }))
@@ -45,7 +49,15 @@ const SOCIAL: ActivitySocial = {
   commentCount: 2,
   viewerLikeId: null,
   isLikeListVisible: false,
+  recentLikers: [],
 }
+const FACES = ['Ada', 'Bo', 'Cy', 'Di'].map((name, index) => ({
+  id: userUuid(20 + index),
+  name,
+  username: name.toLowerCase(),
+  city: null,
+  avatarUrl: null,
+}))
 const LIKERS: LikeSlice = {
   items: [{ id: 'k1', activityId: ID, userId: VIEWER_ID, createdAt: '2026-01-01T00:00:00Z' }],
   nextCursor: null,
@@ -56,9 +68,17 @@ const LIKERS: LikeSlice = {
 
 const mounted: ReturnType<typeof mount>[] = []
 
-function mountBar(social: ActivitySocial | null, currentUserId: string | null = VIEWER_ID) {
+function mountBar(
+  social: ActivitySocial | null,
+  currentUserId: string | null = VIEWER_ID,
+  extra: { commentsInline?: boolean } = {},
+) {
   const wrapper = mount(ActivitySocialBar, {
-    props: { activity: makeActivitySummary({ id: ID, userId: OWNER_ID, social }), currentUserId },
+    props: {
+      activity: makeActivitySummary({ id: ID, userId: OWNER_ID, social }),
+      currentUserId,
+      ...extra,
+    },
     global: { plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
     attachTo: document.body,
   })
@@ -72,15 +92,27 @@ function likeButton(wrapper: ReturnType<typeof mountBar>) {
 
 beforeEach(() => {
   vi.mocked(fetchLikes).mockReset().mockResolvedValue(LIKERS)
+  vi.mocked(fetchComments).mockReset().mockResolvedValue({
+    items: [],
+    nextCursor: null,
+    users: new Map(),
+  })
+  vi.mocked(postComment).mockReset()
   vi.mocked(likeActivity).mockReset()
   vi.mocked(unlikeActivity).mockReset()
 })
 
 afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  document.body.innerHTML = ''
   const { toasts, dismiss } = useToasts()
   toasts.value.forEach((toast) => dismiss(toast.id))
 })
+
+/** The label of the dialog's selected tab; the dialog renders in a portal. */
+function selectedTab(): string | undefined {
+  return document.body.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()
+}
 
 describe('ActivitySocialBar', () => {
   it('renders nothing when the viewer gets no social data', () => {
@@ -130,11 +162,145 @@ describe('ActivitySocialBar', () => {
     expect(fetchLikes).not.toHaveBeenCalled()
   })
 
-  it('links the comment count to the comments of the activity', () => {
-    const link = mountBar(SOCIAL).find('a')
+  it('opens the dialog on the comments tab from the comment count', async () => {
+    const wrapper = mountBar(SOCIAL)
+    const label = t('activities.social.commentCount', { count: 2 })
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === label)!
+      .trigger('click')
+    await flushPromises()
+
+    expect(fetchComments).toHaveBeenCalledTimes(1)
+    expect(fetchLikes).not.toHaveBeenCalled()
+    expect(selectedTab()).toBe(t('activities.social.dialog.commentsTab', { count: 2 }))
+  })
+
+  it('opens the dialog on the likes tab from the like count', async () => {
+    const wrapper = mountBar({ ...SOCIAL, isLikeListVisible: true })
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === t('activities.social.likeCount', { count: 4 }))!
+      .trigger('click')
+    await flushPromises()
+
+    expect(selectedTab()).toBe(t('activities.social.dialog.likesTab', { count: 4 }))
+    expect(fetchComments).not.toHaveBeenCalled()
+  })
+
+  it('has no likes tab when the viewer may not list the likers', async () => {
+    const wrapper = mountBar(SOCIAL)
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === t('activities.social.commentCount', { count: 2 }))!
+      .trigger('click')
+    await flushPromises()
+
+    const tabs = [...document.body.querySelectorAll('[role="tab"]')]
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual([
+      t('activities.social.dialog.commentsTab', { count: 2 }),
+    ])
+  })
+
+  it('names the activity in the dialog title and posts a comment from the dialog', async () => {
+    vi.mocked(postComment).mockResolvedValue({
+      id: 'c1',
+      activityId: ID,
+      userId: VIEWER_ID,
+      body: 'Nice',
+      createdAt: '2026-01-01T00:00:00Z',
+      isDeletable: true,
+    })
+    const wrapper = mountBar(SOCIAL)
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === t('activities.social.commentCount', { count: 2 }))!
+      .trigger('click')
+    await flushPromises()
+
+    expect(document.body.querySelector('[role="dialog"] h2')?.textContent).toContain(
+      makeActivitySummary({ id: ID }).name,
+    )
+
+    const textarea = document.body.querySelector('textarea')!
+    textarea.value = 'Nice'
+    textarea.dispatchEvent(new Event('input'))
+    await flushPromises()
+    document.body.querySelector<HTMLButtonElement>('button[type="submit"]')!.click()
+    await flushPromises()
+
+    expect(postComment).toHaveBeenCalledWith(ID, 'Nice')
+  })
+
+  it('scrolls the thread and keeps the composer and the close button outside the scroll region', async () => {
+    const wrapper = mountBar(SOCIAL)
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === t('activities.social.commentCount', { count: 2 }))!
+      .trigger('click')
+    await flushPromises()
+
+    const thread = document.body.querySelector('[data-testid="comments-thread"]')!
+    expect(thread.classList.contains('overflow-y-auto')).toBe(true)
+    expect(thread.contains(document.body.querySelector('textarea'))).toBe(false)
+    expect(thread.contains(document.body.querySelector('button[type="submit"]'))).toBe(false)
+    expect(
+      document.body.querySelector(
+        `[role="dialog"] button[aria-label="${t('activities.social.dialog.close')}"]`,
+      ),
+    ).not.toBeNull()
+  })
+
+  it('links the comment count to the inline comments when the page holds them', () => {
+    const wrapper = mountBar(SOCIAL, VIEWER_ID, { commentsInline: true })
+    const link = wrapper.find('a')
 
     expect(link.attributes('data-hash')).toBe('#comments')
     expect(link.attributes('data-id')).toBe(ID)
+    expect(
+      wrapper
+        .findAll('button')
+        .some((button) => button.text() === t('activities.social.commentCount', { count: 2 })),
+    ).toBe(false)
+  })
+
+  it('still opens the likes dialog from the like count when the comments are inline', async () => {
+    const wrapper = mountBar({ ...SOCIAL, isLikeListVisible: true }, VIEWER_ID, {
+      commentsInline: true,
+    })
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === t('activities.social.likeCount', { count: 4 }))!
+      .trigger('click')
+    await flushPromises()
+
+    expect(fetchLikes).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows up to three recent likers next to the count, in the button that opens the likes', async () => {
+    const wrapper = mountBar({ ...SOCIAL, isLikeListVisible: true, recentLikers: FACES })
+    const button = wrapper
+      .findAll('button')
+      .find((candidate) => candidate.text() === t('activities.social.likeCount', { count: 4 }))!
+
+    expect(button.findAll('[data-testid="liker-face"]')).toHaveLength(3)
+    expect(wrapper.findAll('[data-testid="liker-face"]')).toHaveLength(3)
+
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(fetchLikes).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no faces when there are no recent likers', () => {
+    const wrapper = mountBar({ ...SOCIAL, isLikeListVisible: true })
+
+    expect(wrapper.find('[data-testid="liker-face"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="liker-facepile"]').exists()).toBe(false)
   })
 
   it('likes, and unlikes with the viewer like id', async () => {

@@ -1,3 +1,4 @@
+import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
 
 /**
@@ -191,12 +192,14 @@ export interface ActivityPrivacy {
  * @property commentCount - How many comments are on the activity.
  * @property viewerLikeId - The id of the viewer's own like, or `null` when they have not liked it.
  * @property isLikeListVisible - Whether the viewer may list who liked (the owner and accepted followers).
+ * @property recentLikers - Up to three of the latest likers, newest like first; empty unless the viewer may list who liked.
  */
 export interface ActivitySocial {
   likeCount: number
   commentCount: number
   viewerLikeId: string | null
   isLikeListVisible: boolean
+  recentLikers: PublicUser[]
 }
 
 /**

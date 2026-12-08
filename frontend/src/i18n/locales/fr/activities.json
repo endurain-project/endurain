@@ -255,12 +255,15 @@
     "commentCount": "{count} commentaire | {count} commentaires",
     "likeError": "Impossible de mettre à jour votre j'aime",
     "unknownUser": "Utilisateur inconnu",
-    "likesDialog": {
-      "title": "J'aime",
-      "description": "Personnes qui ont aimé cette activité.",
+    "likes": {
       "loadError": "Impossible de charger les j'aime",
       "empty": "Aucun j'aime pour l'instant",
-      "loadMore": "Charger plus",
+      "loadMore": "Charger plus"
+    },
+    "dialog": {
+      "description": "J'aime et commentaires de cette activité.",
+      "likesTab": "J'aime ({count})",
+      "commentsTab": "Commentaires ({count})",
       "close": "Fermer"
     },
     "comments": {

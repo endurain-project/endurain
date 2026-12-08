@@ -37,6 +37,7 @@ const SOCIAL: ActivitySocial = {
   commentCount: 2,
   viewerLikeId: null,
   isLikeListVisible: false,
+  recentLikers: [],
 }
 const REAL_LIKE = {
   id: 'likes-1',

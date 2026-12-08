@@ -255,12 +255,15 @@
     "commentCount": "{count} kommentti | {count} kommenttia",
     "likeError": "Tykkäystäsi ei voitu päivittää",
     "unknownUser": "Tuntematon käyttäjä",
-    "likesDialog": {
-      "title": "Tykkäykset",
-      "description": "Henkilöt, jotka ovat tykänneet tästä aktiviteetista.",
+    "likes": {
       "loadError": "Tykkäyksiä ei voitu ladata",
       "empty": "Ei vielä tykkäyksiä",
-      "loadMore": "Lataa lisää",
+      "loadMore": "Lataa lisää"
+    },
+    "dialog": {
+      "description": "Tämän aktiviteetin tykkäykset ja kommentit.",
+      "likesTab": "Tykkäykset ({count})",
+      "commentsTab": "Kommentit ({count})",
       "close": "Sulje"
     },
     "comments": {

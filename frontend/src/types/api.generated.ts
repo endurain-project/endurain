@@ -6049,6 +6049,8 @@ export interface components {
          *         comment_count: Number of comments on the activity.
          *         viewer_like_id: ID of the viewer's own like, if any.
          *         is_like_list_visible: Whether the viewer may list who liked: the owner and accepted followers.
+         *         recent_likers: Up to three of the latest likers, newest like first; empty unless the viewer may list who
+         *             liked, and without a liker whose account is inactive or awaiting approval.
          */
         ActivitySocialSummary: {
             /**
@@ -6067,6 +6069,11 @@ export interface components {
              * @description Number of likes the activity received
              */
             like_count: number;
+            /**
+             * Recent Likers
+             * @description Up to three of the latest likers, newest like first; empty unless the viewer may list who liked
+             */
+            recent_likers?: components["schemas"]["UserPublicRead"][];
             /**
              * Viewer Like Id
              * @description ID of the viewer's own like, if any

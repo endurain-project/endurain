@@ -255,12 +255,15 @@
     "commentCount": "{count} komentár | {count} komentáre | {count} komentárov",
     "likeError": "Váš lajk sa nepodarilo aktualizovať",
     "unknownUser": "Neznámy používateľ",
-    "likesDialog": {
-      "title": "Lajky",
-      "description": "Ľudia, ktorým sa táto aktivita páčila.",
+    "likes": {
       "loadError": "Lajky sa nepodarilo načítať",
       "empty": "Zatiaľ žiadne lajky",
-      "loadMore": "Načítať ďalšie",
+      "loadMore": "Načítať ďalšie"
+    },
+    "dialog": {
+      "description": "Lajky a komentáre k tejto aktivite.",
+      "likesTab": "Lajky ({count})",
+      "commentsTab": "Komentáre ({count})",
       "close": "Zavrieť"
     },
     "comments": {

@@ -255,12 +255,15 @@
     "commentCount": "{count} comentari | {count} comentaris",
     "likeError": "No s'ha pogut actualitzar el teu m'agrada",
     "unknownUser": "Usuari desconegut",
-    "likesDialog": {
-      "title": "M'agrada",
-      "description": "Persones a qui els ha agradat aquesta activitat.",
+    "likes": {
       "loadError": "No s'han pogut carregar els m'agrada",
       "empty": "Encara no hi ha cap m'agrada",
-      "loadMore": "Carrega'n més",
+      "loadMore": "Carrega'n més"
+    },
+    "dialog": {
+      "description": "M'agrada i comentaris d'aquesta activitat.",
+      "likesTab": "M'agrada ({count})",
+      "commentsTab": "Comentaris ({count})",
       "close": "Tanca"
     },
     "comments": {

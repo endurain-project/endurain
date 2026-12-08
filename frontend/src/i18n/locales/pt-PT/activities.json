@@ -255,12 +255,15 @@
     "commentCount": "{count} comentário | {count} comentários",
     "likeError": "Não foi possível atualizar o teu gosto",
     "unknownUser": "Utilizador desconhecido",
-    "likesDialog": {
-      "title": "Gostos",
-      "description": "Pessoas que gostaram desta atividade.",
+    "likes": {
       "loadError": "Não foi possível carregar os gostos",
       "empty": "Ainda não há gostos",
-      "loadMore": "Carregar mais",
+      "loadMore": "Carregar mais"
+    },
+    "dialog": {
+      "description": "Gostos e comentários desta atividade.",
+      "likesTab": "Gostos ({count})",
+      "commentsTab": "Comentários ({count})",
       "close": "Fechar"
     },
     "comments": {

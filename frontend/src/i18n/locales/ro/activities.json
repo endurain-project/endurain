@@ -255,12 +255,15 @@
     "commentCount": "{count} comentariu | {count} comentarii | {count} de comentarii",
     "likeError": "Aprecierea ta nu a putut fi actualizată",
     "unknownUser": "Utilizator necunoscut",
-    "likesDialog": {
-      "title": "Aprecieri",
-      "description": "Persoane care au apreciat această activitate.",
+    "likes": {
       "loadError": "Aprecierile nu au putut fi încărcate",
       "empty": "Încă nu există aprecieri",
-      "loadMore": "Încarcă mai multe",
+      "loadMore": "Încarcă mai multe"
+    },
+    "dialog": {
+      "description": "Aprecieri și comentarii pentru această activitate.",
+      "likesTab": "Aprecieri ({count})",
+      "commentsTab": "Comentarii ({count})",
       "close": "Închide"
     },
     "comments": {

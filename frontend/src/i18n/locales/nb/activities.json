@@ -255,12 +255,15 @@
     "commentCount": "{count} kommentar | {count} kommentarer",
     "likeError": "Kunne ikke oppdatere liket ditt",
     "unknownUser": "Ukjent bruker",
-    "likesDialog": {
-      "title": "Likes",
-      "description": "Personer som har likt denne aktiviteten.",
+    "likes": {
       "loadError": "Kunne ikke laste likes",
       "empty": "Ingen likes ennå",
-      "loadMore": "Last inn flere",
+      "loadMore": "Last inn flere"
+    },
+    "dialog": {
+      "description": "Likes og kommentarer til denne aktiviteten.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Kommentarer ({count})",
       "close": "Lukk"
     },
     "comments": {

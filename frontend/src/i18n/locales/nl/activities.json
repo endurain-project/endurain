@@ -255,12 +255,15 @@
     "commentCount": "{count} reactie | {count} reacties",
     "likeError": "Je like kon niet worden bijgewerkt",
     "unknownUser": "Onbekende gebruiker",
-    "likesDialog": {
-      "title": "Likes",
-      "description": "Mensen die deze activiteit leuk vonden.",
+    "likes": {
       "loadError": "De likes konden niet worden geladen",
       "empty": "Nog geen likes",
-      "loadMore": "Meer laden",
+      "loadMore": "Meer laden"
+    },
+    "dialog": {
+      "description": "Likes en reacties op deze activiteit.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Reacties ({count})",
       "close": "Sluiten"
     },
     "comments": {

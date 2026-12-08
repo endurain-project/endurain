@@ -255,12 +255,15 @@
     "commentCount": "{count} commento | {count} commenti",
     "likeError": "Impossibile aggiornare il tuo mi piace",
     "unknownUser": "Utente sconosciuto",
-    "likesDialog": {
-      "title": "Mi piace",
-      "description": "Persone a cui è piaciuta questa attività.",
+    "likes": {
       "loadError": "Impossibile caricare i mi piace",
       "empty": "Ancora nessun mi piace",
-      "loadMore": "Carica altro",
+      "loadMore": "Carica altro"
+    },
+    "dialog": {
+      "description": "Mi piace e commenti di questa attività.",
+      "likesTab": "Mi piace ({count})",
+      "commentsTab": "Commenti ({count})",
       "close": "Chiudi"
     },
     "comments": {

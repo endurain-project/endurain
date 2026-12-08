@@ -255,12 +255,15 @@
     "commentCount": "{count} komentarz | {count} komentarze | {count} komentarzy",
     "likeError": "Nie udało się zaktualizować polubienia",
     "unknownUser": "Nieznany użytkownik",
-    "likesDialog": {
-      "title": "Polubienia",
-      "description": "Osoby, którym spodobała się ta aktywność.",
+    "likes": {
       "loadError": "Nie udało się wczytać polubień",
       "empty": "Brak polubień",
-      "loadMore": "Wczytaj więcej",
+      "loadMore": "Wczytaj więcej"
+    },
+    "dialog": {
+      "description": "Polubienia i komentarze do tej aktywności.",
+      "likesTab": "Polubienia ({count})",
+      "commentsTab": "Komentarze ({count})",
       "close": "Zamknij"
     },
     "comments": {

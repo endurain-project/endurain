@@ -255,12 +255,15 @@
     "commentCount": "{count} kommentar | {count} kommentarer",
     "likeError": "Din gillning kunde inte uppdateras",
     "unknownUser": "Okänd användare",
-    "likesDialog": {
-      "title": "Gillningar",
-      "description": "Personer som har gillat den här aktiviteten.",
+    "likes": {
       "loadError": "Gillningar kunde inte laddas",
       "empty": "Inga gillningar än",
-      "loadMore": "Läs in fler",
+      "loadMore": "Läs in fler"
+    },
+    "dialog": {
+      "description": "Gillningar och kommentarer för den här aktiviteten.",
+      "likesTab": "Gillningar ({count})",
+      "commentsTab": "Kommentarer ({count})",
       "close": "Stäng"
     },
     "comments": {

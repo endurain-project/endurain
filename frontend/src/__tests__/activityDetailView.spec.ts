@@ -101,6 +101,7 @@ describe('ActivityDetailView', () => {
       commentCount: 2,
       viewerLikeId: null,
       isLikeListVisible: false,
+      recentLikers: [],
     }
 
     async function mountWithSocial(value: typeof social | null) {

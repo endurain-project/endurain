@@ -255,12 +255,15 @@
     "commentCount": "{count} 則留言",
     "likeError": "無法更新您的讚",
     "unknownUser": "未知使用者",
-    "likesDialog": {
-      "title": "讚",
-      "description": "為此活動按讚的使用者。",
+    "likes": {
       "loadError": "無法載入讚",
       "empty": "尚無讚",
-      "loadMore": "載入更多",
+      "loadMore": "載入更多"
+    },
+    "dialog": {
+      "description": "此活動的讚和留言。",
+      "likesTab": "讚 ({count})",
+      "commentsTab": "留言 ({count})",
       "close": "關閉"
     },
     "comments": {

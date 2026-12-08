@@ -255,12 +255,15 @@
     "commentCount": "{count} yorum | {count} yorum",
     "likeError": "Beğeniniz güncellenemedi",
     "unknownUser": "Bilinmeyen kullanıcı",
-    "likesDialog": {
-      "title": "Beğeniler",
-      "description": "Bu etkinliği beğenen kişiler.",
+    "likes": {
       "loadError": "Beğeniler yüklenemedi",
       "empty": "Henüz beğeni yok",
-      "loadMore": "Daha fazla yükle",
+      "loadMore": "Daha fazla yükle"
+    },
+    "dialog": {
+      "description": "Bu etkinliğin beğenileri ve yorumları.",
+      "likesTab": "Beğeniler ({count})",
+      "commentsTab": "Yorumlar ({count})",
       "close": "Kapat"
     },
     "comments": {

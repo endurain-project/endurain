@@ -255,12 +255,15 @@
     "commentCount": "{count} comentario | {count} comentarios",
     "likeError": "Non se puido actualizar o teu gústame",
     "unknownUser": "Usuario descoñecido",
-    "likesDialog": {
-      "title": "Gústame",
-      "description": "Persoas ás que lles gustou esta actividade.",
+    "likes": {
       "loadError": "Non se puideron cargar os gústame",
       "empty": "Aínda non hai gústame",
-      "loadMore": "Cargar máis",
+      "loadMore": "Cargar máis"
+    },
+    "dialog": {
+      "description": "Gústame e comentarios desta actividade.",
+      "likesTab": "Gústame ({count})",
+      "commentsTab": "Comentarios ({count})",
       "close": "Pechar"
     },
     "comments": {

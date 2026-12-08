@@ -255,12 +255,15 @@
     "commentCount": "{count} Kommentar | {count} Kommentare",
     "likeError": "Dein Like konnte nicht aktualisiert werden",
     "unknownUser": "Unbekannter Benutzer",
-    "likesDialog": {
-      "title": "Likes",
-      "description": "Personen, denen diese Aktivität gefällt.",
+    "likes": {
       "loadError": "Likes konnten nicht geladen werden",
       "empty": "Noch keine Likes",
-      "loadMore": "Mehr laden",
+      "loadMore": "Mehr laden"
+    },
+    "dialog": {
+      "description": "Likes und Kommentare zu dieser Aktivität.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Kommentare ({count})",
       "close": "Schließen"
     },
     "comments": {

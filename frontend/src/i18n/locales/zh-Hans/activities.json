@@ -255,12 +255,15 @@
     "commentCount": "{count} 条评论",
     "likeError": "无法更新您的点赞",
     "unknownUser": "未知用户",
-    "likesDialog": {
-      "title": "点赞",
-      "description": "为此活动点赞的用户。",
+    "likes": {
       "loadError": "无法加载点赞",
       "empty": "暂无点赞",
-      "loadMore": "加载更多",
+      "loadMore": "加载更多"
+    },
+    "dialog": {
+      "description": "此活动的点赞和评论。",
+      "likesTab": "点赞 ({count})",
+      "commentsTab": "评论 ({count})",
       "close": "关闭"
     },
     "comments": {

@@ -23,6 +23,7 @@ const NOT_LIKED: ActivitySocial = {
   commentCount: 2,
   viewerLikeId: null,
   isLikeListVisible: true,
+  recentLikers: [],
 }
 const LIKED: ActivitySocial = { ...NOT_LIKED, likeCount: 4, viewerLikeId: 'k-1' }
 

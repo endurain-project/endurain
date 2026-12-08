@@ -255,12 +255,15 @@
     "commentCount": "{count} komentāru | {count} komentārs | {count} komentāri",
     "likeError": "Neizdevās atjaunināt jūsu atzīmi “Patīk”",
     "unknownUser": "Nezināms lietotājs",
-    "likesDialog": {
-      "title": "Patīk",
-      "description": "Cilvēki, kuriem patika šī aktivitāte.",
+    "likes": {
       "loadError": "Neizdevās ielādēt atzīmes “Patīk”",
       "empty": "Pagaidām nav atzīmju “Patīk”",
-      "loadMore": "Ielādēt vairāk",
+      "loadMore": "Ielādēt vairāk"
+    },
+    "dialog": {
+      "description": "Šīs aktivitātes atzīmes “Patīk” un komentāri.",
+      "likesTab": "Patīk ({count})",
+      "commentsTab": "Komentāri ({count})",
       "close": "Aizvērt"
     },
     "comments": {

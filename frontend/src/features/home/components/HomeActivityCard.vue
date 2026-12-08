@@ -245,6 +245,6 @@ const ownerRoute = computed(() =>
       height-class="h-65"
     />
 
-    <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" />
+    <ActivitySocialBar :activity="activity" :current-user-id="currentUserId" :owner="owner" />
   </Card>
 </template>

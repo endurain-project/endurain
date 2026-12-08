@@ -841,6 +841,7 @@ describe('a multisport activity with no pace or speed', () => {
             commentCount: 0,
             viewerLikeId: null,
             isLikeListVisible: false,
+            recentLikers: [],
           },
         }),
         units: 'metric',

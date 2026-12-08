@@ -255,12 +255,15 @@
     "commentCount": "{count} comentario | {count} comentarios",
     "likeError": "No se pudo actualizar tu me gusta",
     "unknownUser": "Usuario desconocido",
-    "likesDialog": {
-      "title": "Me gusta",
-      "description": "Personas a las que les ha gustado esta actividad.",
+    "likes": {
       "loadError": "No se pudieron cargar los me gusta",
       "empty": "Aún no hay me gusta",
-      "loadMore": "Cargar más",
+      "loadMore": "Cargar más"
+    },
+    "dialog": {
+      "description": "Me gusta y comentarios de esta actividad.",
+      "likesTab": "Me gusta ({count})",
+      "commentsTab": "Comentarios ({count})",
       "close": "Cerrar"
     },
     "comments": {

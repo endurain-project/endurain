@@ -5,7 +5,7 @@ import { isProblem } from '@/services/problems'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
 import { fetchAllPages } from '@/services/pagination'
-import { mapEmbeddedUsers } from '@/features/users/services/publicUsers'
+import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
@@ -85,6 +85,7 @@ export function mapActivitySocial(
     commentCount: dto.comment_count,
     viewerLikeId: dto.viewer_like_id ?? null,
     isLikeListVisible: dto.is_like_list_visible,
+    recentLikers: (dto.recent_likers ?? []).map(mapPublicUser),
   }
 }
 

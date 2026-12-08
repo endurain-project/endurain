@@ -255,12 +255,15 @@
     "commentCount": "{count} komentar | {count} komentara | {count} komentara",
     "likeError": "Vaše sviđanje nije moglo biti ažurirano",
     "unknownUser": "Nepoznati korisnik",
-    "likesDialog": {
-      "title": "Sviđanja",
-      "description": "Osobe kojima se svidjela ova aktivnost.",
+    "likes": {
       "loadError": "Sviđanja se nisu mogla učitati",
       "empty": "Još nema sviđanja",
-      "loadMore": "Učitaj više",
+      "loadMore": "Učitaj više"
+    },
+    "dialog": {
+      "description": "Sviđanja i komentari za ovu aktivnost.",
+      "likesTab": "Sviđanja ({count})",
+      "commentsTab": "Komentari ({count})",
       "close": "Zatvori"
     },
     "comments": {

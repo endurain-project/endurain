@@ -255,12 +255,15 @@
     "commentCount": "{count} komentar | {count} komentarja | {count} komentarji | {count} komentarjev",
     "likeError": "Vašega všečka ni bilo mogoče posodobiti",
     "unknownUser": "Neznan uporabnik",
-    "likesDialog": {
-      "title": "Všečki",
-      "description": "Ljudje, ki jim je bila ta aktivnost všeč.",
+    "likes": {
       "loadError": "Všečkov ni bilo mogoče naložiti",
       "empty": "Še ni všečkov",
-      "loadMore": "Naloži več",
+      "loadMore": "Naloži več"
+    },
+    "dialog": {
+      "description": "Všečki in komentarji te aktivnosti.",
+      "likesTab": "Všečki ({count})",
+      "commentsTab": "Komentarji ({count})",
       "close": "Zapri"
     },
     "comments": {

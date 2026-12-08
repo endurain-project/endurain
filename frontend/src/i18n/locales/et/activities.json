@@ -255,12 +255,15 @@
     "commentCount": "{count} kommentaar | {count} kommentaari",
     "likeError": "Sinu meeldimist ei saanud uuendada",
     "unknownUser": "Tundmatu kasutaja",
-    "likesDialog": {
-      "title": "Meeldimised",
-      "description": "Inimesed, kellele see tegevus meeldis.",
+    "likes": {
       "loadError": "Meeldimisi ei saanud laadida",
       "empty": "Meeldimisi pole veel",
-      "loadMore": "Laadi rohkem",
+      "loadMore": "Laadi rohkem"
+    },
+    "dialog": {
+      "description": "Selle tegevuse meeldimised ja kommentaarid.",
+      "likesTab": "Meeldimised ({count})",
+      "commentsTab": "Kommentaarid ({count})",
       "close": "Sulge"
     },
     "comments": {

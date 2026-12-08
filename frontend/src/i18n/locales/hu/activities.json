@@ -255,12 +255,15 @@
     "commentCount": "{count} hozzászólás | {count} hozzászólás",
     "likeError": "A kedvelésedet nem sikerült frissíteni",
     "unknownUser": "Ismeretlen felhasználó",
-    "likesDialog": {
-      "title": "Kedvelések",
-      "description": "Akik kedvelték ezt a tevékenységet.",
+    "likes": {
       "loadError": "A kedvelések betöltése nem sikerült",
       "empty": "Még nincs kedvelés",
-      "loadMore": "Továbbiak betöltése",
+      "loadMore": "Továbbiak betöltése"
+    },
+    "dialog": {
+      "description": "A tevékenység kedvelései és hozzászólásai.",
+      "likesTab": "Kedvelések ({count})",
+      "commentsTab": "Hozzászólások ({count})",
       "close": "Bezárás"
     },
     "comments": {

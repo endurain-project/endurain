@@ -33,6 +33,7 @@ describe('ActivityListItem social summary', () => {
       commentCount: 2,
       viewerLikeId: null,
       isLikeListVisible: false,
+      recentLikers: [],
     })
 
     expect(wrapper.find('[data-testid="activity-social-bar"]').exists()).toBe(true)

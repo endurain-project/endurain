@@ -5,7 +5,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { LikeSlice } from '@/features/activitySocial/types'
 
-import LikesListDialog from '@/features/activitySocial/components/LikesListDialog.vue'
+import ActivityLikesPanel from '@/features/activitySocial/components/ActivityLikesPanel.vue'
 import { fetchLikes } from '@/features/activitySocial/services/activitySocial'
 import i18n from '@/i18n'
 
@@ -32,9 +32,9 @@ function slice(partial: Partial<LikeSlice>): LikeSlice {
 
 let wrapper: VueWrapper | undefined
 
-function mountDialog(open = true) {
-  wrapper = mount(LikesListDialog, {
-    props: { activityId: ID, open },
+function mountDialog() {
+  wrapper = mount(ActivityLikesPanel, {
+    props: { activityId: ID },
     global: {
       plugins: [
         i18n,
@@ -49,14 +49,13 @@ function mountDialog(open = true) {
   return wrapper
 }
 
-/** The dialog renders in a portal, so read it from the document. */
 function dialogText(): string {
   return document.body.textContent ?? ''
 }
 
 function loadMoreButton(): HTMLButtonElement | undefined {
   return [...document.body.querySelectorAll('button')].find(
-    (button) => button.textContent?.trim() === t('activities.social.likesDialog.loadMore'),
+    (button) => button.textContent?.trim() === t('activities.social.likes.loadMore'),
   )
 }
 
@@ -69,14 +68,7 @@ afterEach(() => {
   wrapper = undefined
 })
 
-describe('LikesListDialog', () => {
-  it('does not load the likers while closed', async () => {
-    mountDialog(false)
-    await flushPromises()
-
-    expect(fetchLikes).not.toHaveBeenCalled()
-  })
-
+describe('ActivityLikesPanel', () => {
   it('keeps offering "Load more" after an empty slice while a next page exists', async () => {
     vi.mocked(fetchLikes)
       .mockResolvedValueOnce(slice({ nextCursor: 'c1' }))
@@ -90,7 +82,7 @@ describe('LikesListDialog', () => {
     await flushPromises()
 
     expect(loadMoreButton()).toBeDefined()
-    expect(dialogText()).not.toContain(t('activities.social.likesDialog.empty'))
+    expect(dialogText()).not.toContain(t('activities.social.likes.empty'))
 
     loadMoreButton()!.click()
     await flushPromises()
@@ -105,15 +97,13 @@ describe('LikesListDialog', () => {
     mountDialog()
     await flushPromises()
 
-    expect(dialogText()).toContain(t('activities.social.likesDialog.empty'))
+    expect(dialogText()).toContain(t('activities.social.likes.empty'))
   })
 
   it('shows an error with a retry', async () => {
     vi.mocked(fetchLikes).mockRejectedValue(new Error('boom'))
     mountDialog()
-    await vi.waitFor(() =>
-      expect(dialogText()).toContain(t('activities.social.likesDialog.loadError')),
-    )
+    await vi.waitFor(() => expect(dialogText()).toContain(t('activities.social.likes.loadError')))
 
     expect(dialogText()).toContain(t('activities.error.retry'))
   })
