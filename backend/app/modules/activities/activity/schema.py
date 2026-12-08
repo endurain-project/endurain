@@ -350,7 +350,7 @@ class _ActivityServerFields(BaseModel):
         media: The activity's photos with signed URLs, set by the service layer on list
             responses for the viewer's own activities and empty otherwise.
         social: The activity's likes and comment counts and the viewer's own like, set by the service layer on the
-            feed, the list of a user's activities and the signed-in detail; null elsewhere.
+            feed, the list of a user's activities and the signed-in activity read and detail; null elsewhere.
     """
 
     id: uuid.UUID
@@ -366,7 +366,7 @@ class _ActivityServerFields(BaseModel):
     social: ActivitySocialSummary | None = Field(
         default=None,
         description="Likes and comment counts and the viewer's own like; set on the feed, a user's activity "
-        "list and the detail for a signed-in viewer, null elsewhere",
+        "list and the activity read and detail for a signed-in viewer, null elsewhere",
     )
 
 

@@ -432,10 +432,11 @@ def _with_social(
     requester_user_id: uuid.UUID,
     db: Session,
 ) -> list[activity_schema.ActivityRead]:
-    """Set the likes and comment summary of a list response, in a constant number of queries for the page.
+    """Set the likes and comment summary of a response, in a constant number of queries for the page.
 
     Resolved through the registry because the social package asks this one whether an activity is readable
-    and so may not be imported from here.
+    and so may not be imported from here. A leg of a multisport activity takes no likes or comments, so it
+    keeps a null ``social``.
 
     Args:
         activities: Masked activities about to be returned to a signed-in client.
@@ -443,9 +444,11 @@ def _with_social(
         db: Database session.
 
     Returns:
-        The same activities, with ``social`` set on each once a resolver is installed.
+        The same activities, with ``social`` set on each one that is not a leg once a resolver is installed.
     """
-    summaries = activities_contributor_registry.resolve_social(activities, requester_user_id, db)
+    summaries = activities_contributor_registry.resolve_social(
+        [activity for activity in activities if activity.parent_activity_id is None], requester_user_id, db
+    )
     for activity in activities:
         activity.social = summaries.get(activity.id)
     return activities
@@ -720,6 +723,25 @@ def get_activity(activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Sessi
         )
         raise core_exceptions.NotFoundError(f"Activity {activity_id} not found")
     return _with_thumbnail_urls([activity])[0]
+
+
+def get_activity_with_social(
+    activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
+) -> activity_schema.ActivityRead:
+    """Return an activity the requester owns or is permitted to see, with its likes and comment summary.
+
+    Args:
+        activity_id: The activity to read.
+        requester_user_id: The authenticated caller.
+        db: Database session.
+
+    Returns:
+        The activity, visibility-masked for a non-owner, with ``social`` set unless it is a leg.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not visible to the caller.
+    """
+    return _with_social([get_activity(activity_id, requester_user_id, db)], requester_user_id, db)[0]
 
 
 def _require_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:

@@ -172,8 +172,8 @@ def read_activity(
     db: core_dependencies.DbSession,
     response: Response,
 ) -> activity_schema.ActivityRead:
-    """Read a single activity the requester owns or is permitted to see."""
-    activity = activity_service.get_activity(activity_id, token_user_id, db)
+    """Read a single activity the requester owns or is permitted to see, with its likes and comment summary."""
+    activity = activity_service.get_activity_with_social(activity_id, token_user_id, db)
     if activity.version is not None:
         # The tag the client echoes back in If-Match when it later saves.
         core_etag.set_etag(response, activity.version)

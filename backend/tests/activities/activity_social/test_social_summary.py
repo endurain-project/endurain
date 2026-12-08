@@ -1,4 +1,4 @@
-"""The likes and comment summary on the feed, the activity lists and the signed-in detail, and nowhere else."""
+"""The likes and comment summary on the feed, the activity lists and the signed-in reads, and nowhere else."""
 
 from datetime import UTC, datetime
 
@@ -202,6 +202,31 @@ class TestDetail:
 
         assert body["legs"]["items"][0]["social"] is None
 
+    def test_the_signed_in_activity_read_carries_the_summary_of_its_activity(
+        self, sign_in, people, make_owned_activity, given
+    ):
+        activity = make_owned_activity(_VISIBILITY.FOLLOWERS)
+        mine = given(activity)
+
+        body = sign_in(people.follower).client.get(f"{_ROOT}/activities/{activity.id}").json()
+
+        assert _without_likers(body["social"]) == {
+            "like_count": 2,
+            "comment_count": 2,
+            "viewer_like_id": str(mine.id),
+            "is_like_list_visible": True,
+        }
+
+    def test_the_activity_read_of_a_leg_carries_none(self, sign_in, people, committed_sessions):
+        with committed_sessions() as db:
+            parent = make_activity(db, people.owner.id)
+            leg = make_activity(db, people.owner.id, parent_activity_id=parent.id)
+            db.commit()
+
+        body = sign_in(people.owner).client.get(f"{_ROOT}/activities/{leg.id}").json()
+
+        assert body["social"] is None
+
 
 class TestNoSummaryElsewhere:
     @pytest.fixture
@@ -209,11 +234,6 @@ class TestNoSummaryElsewhere:
         activity = make_owned_activity(_VISIBILITY.PUBLIC)
         given(activity)
         return activity
-
-    def test_the_activity_read_carries_none(self, sign_in, people, reacted):
-        read = sign_in(people.owner).client.get(f"{_ROOT}/activities/{reacted.id}").json()
-
-        assert read["social"] is None
 
     def test_the_sync_carries_none(self, sign_in, people, reacted, committed_sessions):
         with committed_sessions() as db:

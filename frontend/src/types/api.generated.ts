@@ -261,7 +261,7 @@ export interface paths {
         };
         /**
          * Read Activity
-         * @description Read a single activity the requester owns or is permitted to see.
+         * @description Read a single activity the requester owns or is permitted to see, with its likes and comment summary.
          */
         get: operations["read_activity"];
         put?: never;
@@ -5860,7 +5860,7 @@ export interface components {
             parent_activity_id?: string | null;
             /** Private Notes */
             private_notes?: string | null;
-            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the detail for a signed-in viewer, null elsewhere */
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the activity read and detail for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /**
              * Sources
@@ -6342,7 +6342,7 @@ export interface components {
             pace?: number | null;
             /** Parent Activity Id */
             parent_activity_id?: string | null;
-            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the detail for a signed-in viewer, null elsewhere */
+            /** @description Likes and comment counts and the viewer's own like; set on the feed, a user's activity list and the activity read and detail for a signed-in viewer, null elsewhere */
             social?: components["schemas"]["ActivitySocialSummary"] | null;
             /** Start Time */
             start_time?: string | null;
