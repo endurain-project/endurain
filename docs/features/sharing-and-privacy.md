@@ -64,7 +64,7 @@ Signed-in users can like an activity and comment on it.
 - You can delete your own comments, and the owner of an activity can delete any comment on it. An administrator can also list and delete the comments any user wrote, after confirming with their own password or identity provider, and the deletion is recorded in the audit trail without the comment's text. A comment cannot be edited, and one person can leave at most 50 comments on one activity.
 - On a server with open sign-up, any account can comment on your public activities. Block someone to stop them.
 - The time of each like and comment is visible to the people who can see it, even on an activity whose start time is hidden.
-- Comments are plain text. Likes and comments are not part of [the export](export-import.md).
+- Comments are plain text. [The export](export-import.md) holds the comments you wrote and the likes you gave, never other people's; an import skips them.
 
 ## For administrators
 

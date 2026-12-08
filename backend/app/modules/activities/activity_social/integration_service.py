@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.service as activity_social_service
+import modules.users.users_profile.contracts as users_profile_contracts
 
 
 def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
@@ -34,6 +35,28 @@ def lock_comment_activity_id(comment_id: uuid.UUID, db: Session) -> uuid.UUID | 
         The activity the comment is on, or None when the comment is gone.
     """
     return activity_social_crud.lock_comment_activity_id(comment_id, db)
+
+
+def profile_comments_section() -> users_profile_contracts.ProfileRecordsSection:
+    """Return the section of a profile export that holds the comments the user wrote.
+
+    Returns:
+        An export-only section: the comments are on other users' activities, so an import skips them.
+    """
+    return users_profile_contracts.ProfileRecordsSection(
+        key="activity_comments", export=activity_social_crud.list_user_comments
+    )
+
+
+def profile_likes_section() -> users_profile_contracts.ProfileRecordsSection:
+    """Return the section of a profile export that holds the likes the user gave.
+
+    Returns:
+        An export-only section: the likes are on other users' activities, so an import skips them.
+    """
+    return users_profile_contracts.ProfileRecordsSection(
+        key="activity_likes", export=activity_social_crud.list_user_likes
+    )
 
 
 def delete_interactions_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:

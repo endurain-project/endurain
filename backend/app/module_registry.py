@@ -714,6 +714,8 @@ def configure_user_contributors() -> None:
         )
     )
     users_contributor_registry.register_profile_section(activity_profile_transfer_integration.profile_section())
+    users_contributor_registry.register_profile_section(activity_social_integration.profile_comments_section())
+    users_contributor_registry.register_profile_section(activity_social_integration.profile_likes_section())
     users_contributor_registry.register_profile_section(health_weight_integration.profile_section())
     users_contributor_registry.register_profile_section(health_targets_integration.profile_section())
     users_contributor_registry.register_profile_section(health_sleep_integration.profile_section())

@@ -286,6 +286,20 @@ def delete_user_comment(
     return activity_social_serializers.comment_to_record(row) if row is not None else None
 
 
+def list_user_likes(user_id: uuid.UUID, db: Session) -> list[activity_social_schema.ActivityLikeRead]:
+    """Get every like a user gave, on any activity, oldest first.
+
+    Args:
+        user_id: The liker.
+        db: Database session.
+
+    Returns:
+        The likes.
+    """
+    rows = db.execute(select(_Like).where(_Like.user_id == user_id).order_by(_Like.created_at, _Like.id))
+    return [activity_social_serializers.like_to_read_schema(row) for row in rows.scalars()]
+
+
 def count_for_activities(
     activity_ids: Collection[uuid.UUID],
     db: Session,

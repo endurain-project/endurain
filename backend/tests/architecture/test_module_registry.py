@@ -253,6 +253,8 @@ class TestConfigureApplication:
             "gears",
             "gear_components",
             "activities",
+            "activity_comments",
+            "activity_likes",
             "health_weight",
             "health_targets",
             "health_sleep",
@@ -307,6 +309,8 @@ class TestConfigureUserContributors:
             "gears",
             "gear_components",
             "activities",
+            "activity_comments",
+            "activity_likes",
             "health_weight",
             "health_targets",
             "health_sleep",
@@ -316,6 +320,15 @@ class TestConfigureUserContributors:
             "health_poop",
         ]
         assert len({section.key for section in sections}) == len(sections)
+
+    def test_the_likes_and_comments_sections_are_export_only(self):
+        import modules.users.contributor_registry as users_contributor_registry
+
+        runtime_module_registry.configure_user_contributors()
+
+        restores = {section.key: section.restore for section in users_contributor_registry.profile_sections()}
+        assert restores["activity_comments"] is None
+        assert restores["activity_likes"] is None
 
 
 class TestConfigureAudit:
