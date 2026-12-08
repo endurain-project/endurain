@@ -8,11 +8,16 @@ from jasil.audit.models import AuditLog
 from sqlalchemy import select
 
 import core.exceptions as core_exceptions
+import modules.activities.activity_social.models as activity_social_models
 import modules.followers.audit_actions as followers_audit_actions
 import modules.followers.crud as followers_crud
 import modules.followers.events as followers_events
 import modules.followers.service as followers_service
+import modules.notifications.constants as notifications_constants
+import modules.notifications.models as notifications_models
+from tests._factories.activities import make_activity, make_comment, make_kudos
 from tests._factories.followers import make_block, make_follow
+from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
 from tests.followers.conftest import audited
 
@@ -146,3 +151,44 @@ class TestListBlockedUsers:
         page = followers_service.list_blocked_users(alice.id, db, page_number=1, num_records=10)
 
         assert (page.items, page.total) == ([], 0)
+
+
+class TestBlockRemovesInteractions:
+    """Blocking deletes the kudos and comments between the two users and the notifications they caused."""
+
+    @staticmethod
+    def _notify(db, owner, actor, activity, notification_type):
+        options = {
+            "user_id": str(actor.id),
+            "user_name": actor.name,
+            "user_username": actor.username,
+            "activity_id": str(activity.id),
+        }
+        return make_notification_of(db, owner.id, notification_type, options)
+
+    def test_every_kudos_comment_and_interaction_notification_between_them_is_removed(self, db, alice, bob):
+        carol = make_user(db)
+        alice_activity, bob_activity, carol_activity = (make_activity(db, user.id) for user in (alice, bob, carol))
+        types = notifications_constants.NotificationType
+        for activity, other in ((bob_activity, alice), (alice_activity, bob)):
+            make_kudos(db, activity, other.id)
+            make_comment(db, activity, other.id)
+        kept_kudos = make_kudos(db, alice_activity, carol.id)
+        kept_comment = make_comment(db, carol_activity, alice.id)
+        removed = [
+            self._notify(db, owner, actor, activity, kind)
+            for owner, actor, activity in ((alice, bob, alice_activity), (bob, alice, bob_activity))
+            for kind in (types.ACTIVITY_KUDOS, types.ACTIVITY_COMMENT)
+        ]
+        kept_notifications = [
+            self._notify(db, alice, carol, alice_activity, types.ACTIVITY_KUDOS),
+            self._notify(db, carol, alice, carol_activity, types.ACTIVITY_COMMENT),
+        ]
+
+        followers_service.block_user(alice.id, bob.id, db)
+
+        assert db.scalars(select(activity_social_models.ActivityKudos.id)).all() == [kept_kudos.id]
+        assert db.scalars(select(activity_social_models.ActivityComment.id)).all() == [kept_comment.id]
+        stored = set(db.scalars(select(notifications_models.Notification.id)))
+        assert stored == {n.id for n in kept_notifications}
+        assert stored.isdisjoint(n.id for n in removed)

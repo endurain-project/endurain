@@ -14,6 +14,8 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_social.events as activity_social_events
+import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.auth.account_security.events as account_security_events
 import modules.auth.authentication.events as authentication_events
 import modules.auth.identity_providers.events as idp_events
@@ -47,12 +49,14 @@ ADMIN_SIGN_UP_APPROVAL_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_admin_sign_up_a
 BACKUP_CODE_USED_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_backup_code_used"
 REFRESH_REUSE_NOTIFICATION_SUBSCRIBER_ID = "auth.notify_refresh_reuse"
 ADMIN_USER_PROMOTED_NOTIFICATION_SUBSCRIBER_ID = "users.notify_admin_user_promoted"
+ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_kudos_given"
+ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID = "activity_social.notify_comment_created"
 
 
 def _notify_and_push(
     event: Event,
     recipient_user_id: uuid.UUID,
-    create: Callable[[Session], tuple[notifications_schema.NotificationRead, str, bool]],
+    create: Callable[[Session], tuple[notifications_schema.NotificationRead, str, bool] | None],
 ) -> bool:
     """Create a notification for an event and push it to the recipient.
 
@@ -62,20 +66,28 @@ def _notify_and_push(
     Args:
         event: The event being handled, named in the log context.
         recipient_user_id: The user who owns the notification and receives the push.
-        create: Stages and commits the notification on the given session.
+        create: Stages and commits the notification on the given session; returns None when there is nothing
+            to notify.
 
     Returns:
         True when this call created the notification, False when it was skipped.
     """
     try:
         with core_database.SessionLocal() as db:
-            notification, ws_message, created = create(db)
+            result = create(db)
     except core_exceptions.NotFoundError:
         logger.warning(
             "Skipped notification for a user that no longer exists",
             extra=core_logger.context(event_id=event.event_id, event_type=event.event_type),
         )
         return False
+    if result is None:
+        logger.debug(
+            "Skipped notification with nothing to notify",
+            extra=core_logger.context(event_id=event.event_id, event_type=event.event_type),
+        )
+        return False
+    notification, ws_message, created = result
     if not created:
         logger.debug(
             "Skipped duplicate notification",
@@ -353,6 +365,66 @@ def notify_admin_user_promoted_for_event(event: Event) -> None:
         )
 
 
+def notify_activity_kudos_given_for_event(event: Event) -> None:
+    """Notify the activity owner that someone gave kudos to their activity.
+
+    The kudos is re-checked in the handler's own session, so a kudos taken back or removed by a block before
+    delivery notifies nobody. A block can still commit between that check and the insert, which leaves at most one
+    notification the owner can dismiss.
+    """
+    payload = platform_event_versioning.parse_payload(activity_social_events.ActivityKudosGivenPayload, event)
+
+    def create(db: Session) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+        if not activity_social_integration.kudos_exists(payload.kudos_id, db):
+            return None
+        return notifications_service.create_activity_interaction_notification(
+            notifications_constants.NotificationType.ACTIVITY_KUDOS,
+            payload.user_id,
+            payload.activity_owner_id,
+            payload.activity_id,
+            event.event_id,
+            db,
+        )
+
+    created = _notify_and_push(event, payload.activity_owner_id, create)
+    if created:
+        logger.debug(
+            "Created activity-kudos notification",
+            extra=core_logger.context(activity_id=payload.activity_id, user_id=payload.user_id),
+        )
+
+
+def notify_activity_comment_created_for_event(event: Event) -> None:
+    """Notify the activity owner that someone commented on their activity.
+
+    The comment text is never read. The comment is re-checked in the handler's own session, so a comment deleted or
+    removed by a block before delivery notifies nobody. A block can still commit between that check and the insert,
+    which leaves at most one notification the owner can dismiss.
+    """
+    payload = platform_event_versioning.parse_payload(activity_social_events.ActivityCommentCreatedPayload, event)
+    if payload.user_id == payload.activity_owner_id:
+        return
+
+    def create(db: Session) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+        if not activity_social_integration.comment_exists(payload.comment_id, db):
+            return None
+        return notifications_service.create_activity_interaction_notification(
+            notifications_constants.NotificationType.ACTIVITY_COMMENT,
+            payload.user_id,
+            payload.activity_owner_id,
+            payload.activity_id,
+            event.event_id,
+            db,
+        )
+
+    created = _notify_and_push(event, payload.activity_owner_id, create)
+    if created:
+        logger.debug(
+            "Created activity-comment notification",
+            extra=core_logger.context(activity_id=payload.activity_id, user_id=payload.user_id),
+        )
+
+
 def clear_follower_request_notification_for_event(event: Event) -> None:
     """Take back the follow-request notification once the request is gone unaccepted.
 
@@ -393,6 +465,8 @@ on_admin_sign_up_approval_notify = best_effort(notify_admin_sign_up_approval_for
 on_backup_code_used_notify = best_effort(notify_backup_code_used_for_event)
 on_refresh_reuse_notify = best_effort(notify_refresh_reuse_for_event)
 on_admin_user_promoted_notify = best_effort(notify_admin_user_promoted_for_event)
+on_activity_kudos_given_notify = best_effort(notify_activity_kudos_given_for_event)
+on_activity_comment_created_notify = best_effort(notify_activity_comment_created_for_event)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
@@ -413,6 +487,8 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(backup_codes_events.BACKUP_CODE_USED, on_backup_code_used_notify)
     events.subscribe(authentication_events.REFRESH_REUSE_DETECTED, on_refresh_reuse_notify)
     events.subscribe(users_events.USERS_ADMIN_PROMOTED, on_admin_user_promoted_notify)
+    events.subscribe(activity_social_events.ACTIVITY_KUDOS_GIVEN, on_activity_kudos_given_notify)
+    events.subscribe(activity_social_events.ACTIVITY_COMMENT_CREATED, on_activity_comment_created_notify)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -496,4 +572,14 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         users_events.USERS_ADMIN_PROMOTED,
         ADMIN_USER_PROMOTED_NOTIFICATION_SUBSCRIBER_ID,
         notify_admin_user_promoted_for_event,
+    )
+    registry.register(
+        activity_social_events.ACTIVITY_KUDOS_GIVEN,
+        ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID,
+        notify_activity_kudos_given_for_event,
+    )
+    registry.register(
+        activity_social_events.ACTIVITY_COMMENT_CREATED,
+        ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
+        notify_activity_comment_created_for_event,
     )

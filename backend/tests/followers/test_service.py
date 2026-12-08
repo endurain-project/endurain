@@ -9,8 +9,11 @@ from sqlalchemy import select
 
 import core.event_metadata as core_event_metadata
 import core.exceptions as core_exceptions
+import module_registry
 import modules.followers.audit_actions as followers_audit_actions
 import modules.followers.constants as followers_constants
+import modules.followers.contributor_registry as followers_contributor_registry
+import modules.followers.contributors as followers_contributors
 import modules.followers.crud as followers_crud
 import modules.followers.events as followers_events
 import modules.followers.models as followers_models
@@ -462,3 +465,70 @@ def test_a_relationships_whole_life_is_audited_in_order(db, alice, bob):
         followers_audit_actions.BLOCK_ADD.id,
         followers_audit_actions.BLOCK_REMOVE.id,
     ]
+
+
+class TestBlockCleaners:
+    """``block_user`` stages what the installed cleaners delete in the block's own transaction."""
+
+    @pytest.fixture
+    def cleaned(self):
+        """The cleaner calls ``block_user`` made: ``(name, blocker id, blocked id, session, block already staged)``."""
+        calls: list[tuple[str, uuid.UUID, uuid.UUID, object, bool]] = []
+
+        def recorder(name: str):
+            def clean(blocker_id, blocked_id, db) -> None:
+                calls.append((name, blocker_id, blocked_id, db, followers_crud.is_blocked(blocker_id, blocked_id, db)))
+
+            return clean
+
+        followers_contributor_registry.register(
+            followers_contributors.BlockCleaners(
+                interactions=recorder("interactions"), interaction_notifications=recorder("notifications")
+            )
+        )
+        try:
+            yield calls
+        finally:
+            module_registry.configure_followers_contributors()
+
+    def test_both_cleaners_run_on_the_same_session_once_the_block_is_staged(self, db, alice, bob, cleaned):
+        followers_service.block_user(alice.id, bob.id, db)
+
+        assert cleaned == [
+            ("interactions", alice.id, bob.id, db, True),
+            ("notifications", alice.id, bob.id, db, True),
+        ]
+
+    def test_they_run_again_when_the_block_already_exists(self, db, alice, bob, cleaned):
+        make_block(db, alice.id, bob.id)
+
+        followers_service.block_user(alice.id, bob.id, db)
+
+        assert [call[0] for call in cleaned] == ["interactions", "notifications"]
+
+    def test_they_do_not_run_for_a_user_that_does_not_exist(self, db, alice, cleaned):
+        followers_service.block_user(alice.id, uuid.uuid4(), db)
+
+        assert cleaned == []
+
+    def test_a_failing_cleaner_rolls_the_block_back(self, committed_sessions):
+        def fail(_blocker_id, _blocked_id, _db) -> None:
+            raise RuntimeError("clean-up failed")
+
+        def noop(_blocker_id, _blocked_id, _db) -> None:
+            return None
+
+        with committed_sessions() as setup:
+            blocker_id, blocked_id = make_user(setup).id, make_user(setup).id
+            setup.commit()
+        followers_contributor_registry.register(
+            followers_contributors.BlockCleaners(interactions=noop, interaction_notifications=fail)
+        )
+        try:
+            with committed_sessions() as db, pytest.raises(RuntimeError, match="clean-up failed"):
+                followers_service.block_user(blocker_id, blocked_id, db)
+        finally:
+            module_registry.configure_followers_contributors()
+
+        with committed_sessions() as check:
+            assert not followers_crud.is_blocked(blocker_id, blocked_id, check)

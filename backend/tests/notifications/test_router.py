@@ -228,3 +228,37 @@ class TestDelete:
         assert me.client.delete(f"{_URL}/{theirs.id}").status_code == 404
         assert me.client.delete(f"{_URL}/{uuid.uuid4()}").status_code == 404
         assert _read_flags(committed_sessions) == {theirs.id: False}
+
+
+class TestListInteractionNotifications:
+    def test_kudos_and_comment_notifications_are_serialised_with_their_options(
+        self, me, user, other, committed_sessions
+    ):
+        activity_id = uuid.uuid4()
+        options = {
+            "user_id": str(other.id),
+            "user_name": other.name,
+            "user_username": other.username,
+            "activity_id": str(activity_id),
+        }
+        with committed_sessions() as db:
+            kudos = make_notification_of(
+                db, user.id, notifications_constants.NotificationType.ACTIVITY_KUDOS, options, created_at=_T0
+            )
+            comment = make_notification_of(
+                db,
+                user.id,
+                notifications_constants.NotificationType.ACTIVITY_COMMENT,
+                options,
+                created_at=_T0 + timedelta(days=1),
+            )
+            db.commit()
+
+        response = me.client.get(_URL)
+
+        assert response.status_code == 200
+        items = response.json()["items"]
+        assert [(item["id"], item["type"], item["options"]) for item in items] == [
+            (str(comment.id), "activity_comment", options),
+            (str(kudos.id), "activity_kudos", options),
+        ]

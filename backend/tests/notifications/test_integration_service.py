@@ -1,5 +1,6 @@
 """The notifications surface other modules consume: staged notices, the cleanup of an erased user and the push."""
 
+import uuid
 from datetime import date
 
 import jasil.runtime as platform_runtime
@@ -92,3 +93,35 @@ def test_the_push_reaches_the_users_channel_with_the_message_and_the_notificatio
             {"message": "GARMIN_TOKEN_EXPIRED_NOTIFICATION", "notification_id": str(notification.id)},
         )
     ]
+
+
+def _interaction(db, owner, actor, notification_type):
+    options = {
+        "user_id": str(actor.id),
+        "user_name": actor.name,
+        "user_username": actor.username,
+        "activity_id": str(uuid.uuid4()),
+    }
+    return make_notification_of(db, owner.id, notification_type, options)
+
+
+def test_erasing_a_user_removes_the_interaction_notifications_that_name_them(db):
+    owner, erased = make_user(db), make_user(db)
+    _interaction(db, owner, erased, _TYPES.ACTIVITY_KUDOS)
+    _interaction(db, owner, erased, _TYPES.ACTIVITY_COMMENT)
+    kept = make_notification_of(db, owner.id, _TYPES.GARMIN_TOKEN_EXPIRED)
+
+    notifications_integration.delete_notifications_naming_user(erased.id, db)
+
+    assert [n.id for n in _stored(db)] == [kept.id]
+
+
+def test_a_block_cleaner_stages_deleting_the_interaction_notifications_between_two_users(db):
+    a, b, third = make_user(db), make_user(db), make_user(db)
+    _interaction(db, a, b, _TYPES.ACTIVITY_KUDOS)
+    _interaction(db, b, a, _TYPES.ACTIVITY_COMMENT)
+    kept = _interaction(db, a, third, _TYPES.ACTIVITY_KUDOS)
+
+    notifications_integration.delete_interaction_notifications_between(a.id, b.id, db)
+
+    assert [n.id for n in _stored(db)] == [kept.id]

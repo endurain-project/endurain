@@ -17,6 +17,8 @@ from jasil.testing import capture_hints
 from sqlalchemy import select
 
 import modules.activities.activity.events as activity_events
+import modules.activities.activity_social.crud as activity_social_crud
+import modules.activities.activity_social.events as activity_social_events
 import modules.auth.account_security.events as account_security_events
 import modules.auth.authentication.events as authentication_events
 import modules.auth.identity_providers.events as idp_events
@@ -32,6 +34,7 @@ import modules.notifications.subscribers as notifications_subscribers
 import modules.users.users.events as users_events
 import modules.users.users.schema as users_schema
 import modules.websocket.keys as websocket_keys
+from tests._factories.activities import make_activity, make_comment, make_kudos
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.notifications import make_notification_of
 from tests._factories.users import make_user
@@ -342,7 +345,11 @@ def test_every_consumer_is_registered_for_both_delivery_paths(durable):
 
     assert {d.subscriber_id for d in _DELIVERIES.values()} < registered
     assert notifications_subscribers.FOLLOWER_REQUEST_REMOVED_NOTIFICATION_SUBSCRIBER_ID in registered
-    assert len(registered) == 16
+    assert {
+        notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID,
+        notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
+    } < registered
+    assert len(registered) == 18
 
 
 def test_a_malformed_event_fails_the_durable_job_and_is_absorbed_on_the_bus(db, hints, durable, bus):
@@ -398,4 +405,219 @@ class TestFollowRequestRemoved:
             self._event(requester, target)
         )
 
+        assert hints == []
+
+
+class TestActivityInteractions:
+    """A kudos or a comment notifies the activity owner once per unread (type, actor, activity)."""
+
+    @pytest.fixture
+    def owner(self, db):
+        return make_user(db)
+
+    @pytest.fixture
+    def actor(self, db):
+        return make_user(db)
+
+    @pytest.fixture
+    def activity(self, db, owner):
+        return make_activity(db, owner.id)
+
+    @staticmethod
+    def _payload(owner, actor, activity, **ids) -> dict:
+        return {
+            "activity_id": str(activity.id),
+            "activity_owner_id": str(owner.id),
+            "user_id": str(actor.id),
+            **{key: str(value) for key, value in ids.items()},
+        }
+
+    def _kudos_event(self, owner, actor, activity, kudos_id) -> Event:
+        payload = self._payload(owner, actor, activity, kudos_id=kudos_id)
+        return new_event(activity_social_events.ACTIVITY_KUDOS_GIVEN, payload, source="test")
+
+    def _comment_event(self, owner, actor, activity, comment_id) -> Event:
+        payload = self._payload(owner, actor, activity, comment_id=comment_id)
+        return new_event(activity_social_events.ACTIVITY_COMMENT_CREATED, payload, source="test")
+
+    @staticmethod
+    def _options(actor, activity) -> dict:
+        return {
+            "user_id": str(actor.id),
+            "user_name": actor.name,
+            "user_username": actor.username,
+            "activity_id": str(activity.id),
+        }
+
+    def test_a_kudos_event_on_the_bus_notifies_the_owner_and_pushes(self, db, hints, bus, owner, actor, activity):
+        kudos = make_kudos(db, activity, actor.id)
+
+        bus.publish(self._kudos_event(owner, actor, activity, kudos.id))
+
+        (row,) = _stored(db)
+        assert (row.user_id, row.type, row.read) == (owner.id, _TYPES.ACTIVITY_KUDOS.stored, False)
+        assert row.options == self._options(actor, activity)
+        assert hints == [
+            (
+                websocket_keys.user_key(owner.id),
+                {
+                    "message": notifications_constants.ACTIVITY_KUDOS_WS_MESSAGE,
+                    "notification_id": str(row.id),
+                },
+            )
+        ]
+
+    def test_a_comment_event_on_the_bus_notifies_the_owner_without_the_text(
+        self, db, hints, bus, owner, actor, activity
+    ):
+        comment = make_comment(db, activity, actor.id, "a private remark")
+
+        bus.publish(self._comment_event(owner, actor, activity, comment.id))
+
+        (row,) = _stored(db)
+        assert (row.user_id, row.type) == (owner.id, _TYPES.ACTIVITY_COMMENT.stored)
+        assert row.options == self._options(actor, activity)
+        assert "a private remark" not in str(row.options)
+        assert [message["message"] for _, message in hints] == [notifications_constants.ACTIVITY_COMMENT_WS_MESSAGE]
+
+    def test_a_redelivered_kudos_event_stores_and_pushes_once(self, db, hints, durable, owner, actor, activity):
+        handler = durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)
+        event = self._kudos_event(owner, actor, activity, make_kudos(db, activity, actor.id).id)
+
+        handler(event)
+        handler(event)
+
+        assert len(_stored(db)) == 1
+        assert len(hints) == 1
+
+    def test_a_redelivered_comment_event_stores_and_pushes_once(self, db, hints, durable, owner, actor, activity):
+        handler = durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)
+        event = self._comment_event(owner, actor, activity, make_comment(db, activity, actor.id).id)
+
+        handler(event)
+        handler(event)
+
+        assert len(_stored(db)) == 1
+        assert len(hints) == 1
+
+    def test_a_second_kudos_event_creates_nothing_while_the_first_is_unread(
+        self, db, hints, durable, owner, actor, activity
+    ):
+        handler = durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)
+        first = make_kudos(db, activity, actor.id)
+        handler(self._kudos_event(owner, actor, activity, first.id))
+        activity_social_crud.delete_kudos(activity.id, first.id, actor.id, db)
+        second = make_kudos(db, activity, actor.id)
+
+        handler(self._kudos_event(owner, actor, activity, second.id))
+
+        assert len(_stored(db)) == 1
+        assert len(hints) == 1
+
+    def test_after_the_first_is_read_a_new_kudos_event_notifies_again(self, db, hints, durable, owner, actor, activity):
+        handler = durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)
+        kudos = make_kudos(db, activity, actor.id)
+        handler(self._kudos_event(owner, actor, activity, kudos.id))
+        (first,) = _stored(db)
+        first.read = True
+        db.commit()
+        activity_social_crud.delete_kudos(activity.id, kudos.id, actor.id, db)
+
+        handler(self._kudos_event(owner, actor, activity, make_kudos(db, activity, actor.id).id))
+
+        assert len(_stored(db)) == 2
+        assert len(hints) == 2
+
+    def test_a_second_comment_by_the_same_actor_creates_nothing_while_the_first_is_unread(
+        self, db, hints, durable, owner, actor, activity
+    ):
+        handler = durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)
+        handler(self._comment_event(owner, actor, activity, make_comment(db, activity, actor.id).id))
+
+        handler(self._comment_event(owner, actor, activity, make_comment(db, activity, actor.id).id))
+
+        assert len(_stored(db)) == 1
+        assert len(hints) == 1
+
+    def test_after_the_first_is_read_a_new_comment_event_notifies_again(
+        self, db, hints, durable, owner, actor, activity
+    ):
+        handler = durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)
+        handler(self._comment_event(owner, actor, activity, make_comment(db, activity, actor.id).id))
+        (first,) = _stored(db)
+        first.read = True
+        db.commit()
+
+        handler(self._comment_event(owner, actor, activity, make_comment(db, activity, actor.id).id))
+
+        assert len(_stored(db)) == 2
+        assert len(hints) == 2
+
+    def test_another_actor_or_activity_is_not_coalesced(self, db, hints, durable, owner, actor, activity):
+        handler = durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)
+        other_actor, other_activity = make_user(db), make_activity(db, owner.id)
+        for who, where in ((actor, activity), (other_actor, activity), (actor, other_activity)):
+            handler(self._comment_event(owner, who, where, make_comment(db, where, who.id).id))
+
+        assert len(_stored(db)) == 3
+        assert len(hints) == 3
+
+    def test_a_taken_back_kudos_creates_nothing(self, db, hints, durable, owner, actor, activity):
+        kudos = make_kudos(db, activity, actor.id)
+        activity_social_crud.delete_kudos(activity.id, kudos.id, actor.id, db)
+
+        durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)(
+            self._kudos_event(owner, actor, activity, kudos.id)
+        )
+
+        assert _stored(db) == []
+        assert hints == []
+
+    def test_a_deleted_comment_creates_nothing(self, db, hints, durable, owner, actor, activity):
+        comment = make_comment(db, activity, actor.id)
+        activity_social_crud.delete_comment(activity.id, comment.id, db)
+
+        durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
+            self._comment_event(owner, actor, activity, comment.id)
+        )
+
+        assert _stored(db) == []
+        assert hints == []
+
+    def test_interactions_removed_by_a_block_before_delivery_create_nothing(
+        self, db, hints, durable, owner, actor, activity
+    ):
+        kudos = make_kudos(db, activity, actor.id)
+        comment = make_comment(db, activity, actor.id)
+        activity_social_crud.delete_between(owner.id, actor.id, db)
+
+        durable.get(notifications_subscribers.ACTIVITY_KUDOS_NOTIFICATION_SUBSCRIBER_ID)(
+            self._kudos_event(owner, actor, activity, kudos.id)
+        )
+        durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
+            self._comment_event(owner, actor, activity, comment.id)
+        )
+
+        assert _stored(db) == []
+        assert hints == []
+
+    def test_the_owners_own_comment_creates_nothing(self, db, hints, durable, owner, activity):
+        comment = make_comment(db, activity, owner.id)
+
+        durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
+            self._comment_event(owner, owner, activity, comment.id)
+        )
+
+        assert _stored(db) == []
+        assert hints == []
+
+    def test_a_missing_actor_is_skipped_without_failing_the_job(self, db, hints, durable, owner, actor, activity):
+        comment = make_comment(db, activity, actor.id)
+        gone = type("Gone", (), {"id": uuid.uuid4()})()
+
+        durable.get(notifications_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID)(
+            self._comment_event(owner, gone, activity, comment.id)
+        )
+
+        assert _stored(db) == []
         assert hints == []

@@ -15,6 +15,7 @@ import modules.activities.activity_file_import.integration_service as activity_f
 import modules.activities.activity_ingestion.events as ingestion_events
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.followers.contributor_registry as followers_contributor_registry
 import modules.garmin.constants as garmin_constants
 import modules.gears.contributor_registry as gears_contributor_registry
 import modules.strava.constants as strava_constants
@@ -187,10 +188,13 @@ class TestConfigureApplication:
         jasil_testing.reset_all()
         activities_contributor_registry.clear()
         gears_contributor_registry.clear()
+        followers_contributor_registry.clear()
         users_contributor_registry.clear()
         activity_ingestion_provider_registry.clear()
         with pytest.raises(RuntimeError):
             gears_contributor_registry.readers()
+        with pytest.raises(RuntimeError):
+            followers_contributor_registry.cleaners()
         with pytest.raises(RuntimeError):
             users_contributor_registry.erasers()
         assert activity_ingestion_provider_registry.registered() == ()
@@ -216,6 +220,7 @@ class TestConfigureApplication:
         media = activities_contributor_registry.resolve_media([activity.id], db)
         assert [(item.id, item.activity_id) for item in media[activity.id]] == [(stored.id, activity.id)]
         assert gears_contributor_registry.readers() is not None
+        assert followers_contributor_registry.cleaners() is not None
         assert users_contributor_registry.erasers() is not None
         assert users_contributor_registry.lifecycle_hooks() is not None
         assert users_contributor_registry.profile_readers() is not None

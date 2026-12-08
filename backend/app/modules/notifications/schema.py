@@ -103,6 +103,22 @@ class UserReferenceNotificationOptions(NotificationOptions):
     user_username: StrictStr = Field(..., description="Username of that user when the notification was created")
 
 
+class ActivityInteractionNotificationOptions(NotificationOptions):
+    """Options of a notification that someone gave kudos to or commented on an activity.
+
+    Attributes:
+        user_id: The user who gave the kudos or commented.
+        user_name: That user's name when the notification was created.
+        user_username: That user's username when the notification was created.
+        activity_id: The activity the interaction is on.
+    """
+
+    user_id: uuid.UUID = Field(..., description="ID of the user who gave the kudos or commented")
+    user_name: StrictStr = Field(..., description="Name of that user when the notification was created")
+    user_username: StrictStr = Field(..., description="Username of that user when the notification was created")
+    activity_id: uuid.UUID = Field(..., description="ID of the activity the interaction is on")
+
+
 class StravaTokenExpiredNotificationOptions(NotificationOptions):
     """Options of the notification that a Strava account was unlinked.
 
@@ -220,6 +236,13 @@ class UserReferenceNotificationRead(_NotificationReadBase):
     options: UserReferenceNotificationOptions
 
 
+class ActivityInteractionNotificationRead(_NotificationReadBase):
+    """A kudos or comment notification, which names the user and the activity."""
+
+    type: Literal[_Type.ACTIVITY_KUDOS, _Type.ACTIVITY_COMMENT] = Field(..., description="Type of the notification")
+    options: ActivityInteractionNotificationOptions
+
+
 class AccountNoticeNotificationRead(_NotificationReadBase):
     """A Garmin-unlinked or Strava-data-deleted notification, which carries no options."""
 
@@ -261,6 +284,7 @@ class NewDeviceSignInNotificationRead(_NotificationReadBase):
 NotificationRead = Annotated[
     ActivityNotificationRead
     | UserReferenceNotificationRead
+    | ActivityInteractionNotificationRead
     | AccountNoticeNotificationRead
     | StravaTokenExpiredNotificationRead
     | IdpLinkedNotificationRead

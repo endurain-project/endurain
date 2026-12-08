@@ -291,6 +291,48 @@ def _create_user_reference_notification(
     )
 
 
+def create_activity_interaction_notification(
+    notification_type: notifications_constants.NotificationType,
+    actor_id: uuid.UUID,
+    owner_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    source_event_id: str,
+    db: Session,
+) -> tuple[notifications_schema.NotificationRead, str, bool] | None:
+    """Record the notification that someone gave kudos to or commented on an activity.
+
+    Notifications are coalesced: while the owner has an unread notification of this type from the same actor about the
+    same activity, nothing is created.
+
+    Args:
+        notification_type: ``ACTIVITY_KUDOS`` or ``ACTIVITY_COMMENT``.
+        actor_id: The user who gave the kudos or commented, named in the notification.
+        owner_id: The activity's owner, who owns the notification row.
+        activity_id: The activity the interaction is on.
+        source_event_id: Stable durable event identifier.
+        db: Database session.
+
+    Returns:
+        The notification, the websocket message type the caller should push, and whether this call created it, or
+        None when an unread notification already covers the interaction.
+
+    Raises:
+        NotFoundError: When the actor no longer exists.
+    """
+    if notifications_crud.has_unread_interaction_notification(owner_id, notification_type, actor_id, activity_id, db):
+        return None
+    ws_message = (
+        notifications_constants.ACTIVITY_KUDOS_WS_MESSAGE
+        if notification_type is notifications_constants.NotificationType.ACTIVITY_KUDOS
+        else notifications_constants.ACTIVITY_COMMENT_WS_MESSAGE
+    )
+    user = users_integration.get_user(actor_id, db)
+    if user is None:
+        raise core_exceptions.NotFoundError("User not found")
+    options = {**user_reference_options(user), "activity_id": str(activity_id)}
+    return _record_event_notification(owner_id, notification_type, ws_message, options, source_event_id, db)
+
+
 def create_follow_request_notification(
     requester_user_id: uuid.UUID,
     target_user_id: uuid.UUID,

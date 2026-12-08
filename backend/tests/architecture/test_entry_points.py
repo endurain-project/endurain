@@ -10,6 +10,7 @@ _ENTRY_POINTS = ("main.py", "worker.py")
 _SHARED_SETUP = "configure_application"
 _REQUIRED_CALLS = (
     "configure_activity_contributors",
+    "configure_followers_contributors",
     "configure_gear_contributors",
     "configure_user_contributors",
     "register_activity_provider",

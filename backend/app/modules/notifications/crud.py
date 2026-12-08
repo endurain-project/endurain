@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import delete, desc, func, literal, select, tuple_, update
+from sqlalchemy import and_, delete, desc, exists, func, literal, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -342,6 +342,67 @@ def delete_user_reference_notifications(
     )
     db.flush()
     return matched
+
+
+def has_unread_interaction_notification(
+    owner_id: uuid.UUID,
+    notification_type: notifications_constants.NotificationType,
+    actor_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    db: Session,
+) -> bool:
+    """Tell whether a user has an unread kudos or comment notification from an actor about an activity.
+
+    Args:
+        owner_id: The user who owns the notification.
+        notification_type: The notification type to look for.
+        actor_id: The user named in the notification options.
+        activity_id: The activity named in the notification options.
+        db: Database session.
+
+    Returns:
+        True when such an unread notification exists.
+    """
+    return bool(
+        db.scalar(
+            select(
+                exists().where(
+                    notifications_models.Notification.user_id == owner_id,
+                    notifications_models.Notification.type == notification_type.stored,
+                    notifications_models.Notification.read.is_(False),
+                    notifications_models.Notification.options["user_id"].as_string() == str(actor_id),
+                    notifications_models.Notification.options["activity_id"].as_string() == str(activity_id),
+                )
+            )
+        )
+    )
+
+
+def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
+    """Stage deleting the kudos and comment notifications each of two users received from the other.
+
+    Args:
+        user_a_id: One user.
+        user_b_id: The other user.
+        db: Database session.
+    """
+    owner = notifications_models.Notification.user_id
+    actor = notifications_models.Notification.options["user_id"].as_string()
+    db.execute(
+        delete(notifications_models.Notification).where(
+            notifications_models.Notification.type.in_(
+                [
+                    notifications_constants.NotificationType.ACTIVITY_KUDOS.stored,
+                    notifications_constants.NotificationType.ACTIVITY_COMMENT.stored,
+                ]
+            ),
+            or_(
+                and_(owner == user_a_id, actor == str(user_b_id)),
+                and_(owner == user_b_id, actor == str(user_a_id)),
+            ),
+        )
+    )
+    db.flush()
 
 
 def delete_notifications_naming_user(referenced_user_id: uuid.UUID, db: Session) -> int:
