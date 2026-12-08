@@ -39,7 +39,7 @@ v0.21 saved the values of these variables (except `ALGORITHM` and `ALGORITHM_FIL
 
 ## API changes
 
-- **The API is closed while the upgrade of the stored data runs.** After the first start of v0.22, until the recompute and the merge of the stored activities are done, every route but `GET /about`, `GET /health` and `GET /public/upgrade` answers `503` with `urn:endurain:error:upgrade-in-progress` and `Retry-After`. `GET /public/upgrade` tells how far it is. A client should wait and retry, not report an outage. See [Upgrade in progress](errors-and-limits.md#upgrade-in-progress).
+- **The API is closed while the upgrade of the stored data runs.** After the first start of v0.22, until the recompute and the merge of the stored activities are done, every route but `GET /about`, `GET /health` and `GET /public/upgrade` answers `503` with `urn:endurain:error:upgrade-in-progress` and `Retry-After`. `GET /public/upgrade` tells how far it is. A client should wait and retry, not report an outage. A new install, or any install without activities, has nothing to upgrade and starts with the API open. See [Upgrade in progress](errors-and-limits.md#upgrade-in-progress).
 
 The first two affect clients of the administrator settings routes, which need the `server-settings:read` or `server-settings:write` scope.
 

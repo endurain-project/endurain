@@ -528,6 +528,8 @@ module only through that module's `migration_service.py`.
   its row is executed (an activity restored later) runs with the API open. The screen shows a generic "left in this
   step" for a step it does not know; give the step its own message under `app.upgrade.steps` in every locale, keyed
   in `UpgradeInProgressOverlay.vue`. Closing the API is a change clients see, so state it in `docs/integrate/`.
+  Its revision inserts the row as executed when the database holds nothing for the walk (`NOT EXISTS` over what it
+  walks), so a new install starts with the API open instead of waiting on a worker for an empty walk.
 
 ## Enforcement
 
