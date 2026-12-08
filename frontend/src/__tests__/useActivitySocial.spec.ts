@@ -193,9 +193,9 @@ describe('comment mutations', () => {
   it('posting refreshes the comments and raises the cached count', async () => {
     const queryClient = seededClient()
     vi.mocked(postComment).mockResolvedValue(COMMENT)
-    const mutation = mountComposable(queryClient, () => usePostCommentMutation(ID))
+    const mutation = mountComposable(queryClient, usePostCommentMutation)
 
-    await mutation.mutateAsync('Nice')
+    await mutation.mutateAsync({ activityId: ID, body: 'Nice' })
     await flushPromises()
 
     expect(postComment).toHaveBeenCalledWith(ID, 'Nice')
@@ -208,9 +208,9 @@ describe('comment mutations', () => {
   it('a failed post changes nothing', async () => {
     const queryClient = seededClient()
     vi.mocked(postComment).mockRejectedValue(new Error('cap'))
-    const mutation = mountComposable(queryClient, () => usePostCommentMutation(ID))
+    const mutation = mountComposable(queryClient, usePostCommentMutation)
 
-    await expect(mutation.mutateAsync('Nice')).rejects.toThrow('cap')
+    await expect(mutation.mutateAsync({ activityId: ID, body: 'Nice' })).rejects.toThrow('cap')
 
     expect(socialOf(queryClient)).toEqual(SOCIAL)
     expect(isInvalidated(queryClient, queryKeys.activities.comments(ID))).toBe(false)
@@ -219,9 +219,9 @@ describe('comment mutations', () => {
   it('deleting refreshes the comments and lowers the cached count', async () => {
     const queryClient = seededClient()
     vi.mocked(deleteComment).mockResolvedValue()
-    const mutation = mountComposable(queryClient, () => useDeleteCommentMutation(ID))
+    const mutation = mountComposable(queryClient, useDeleteCommentMutation)
 
-    await mutation.mutateAsync('comment-1')
+    await mutation.mutateAsync({ activityId: ID, commentId: 'comment-1' })
     await flushPromises()
 
     expect(deleteComment).toHaveBeenCalledWith(ID, 'comment-1')
@@ -233,9 +233,11 @@ describe('comment mutations', () => {
   it('a failed delete refetches the comments and the detail', async () => {
     const queryClient = seededClient()
     vi.mocked(deleteComment).mockRejectedValue(new Error('gone'))
-    const mutation = mountComposable(queryClient, () => useDeleteCommentMutation(ID))
+    const mutation = mountComposable(queryClient, useDeleteCommentMutation)
 
-    await expect(mutation.mutateAsync('comment-1')).rejects.toThrow('gone')
+    await expect(mutation.mutateAsync({ activityId: ID, commentId: 'comment-1' })).rejects.toThrow(
+      'gone',
+    )
     await flushPromises()
 
     expect(socialOf(queryClient)).toEqual(SOCIAL)

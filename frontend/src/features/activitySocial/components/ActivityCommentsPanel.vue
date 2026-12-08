@@ -38,8 +38,8 @@ const { t } = useI18n()
 const toasts = useToasts()
 
 const comments = useCommentsQuery(() => props.activityId)
-const postComment = usePostCommentMutation(() => props.activityId)
-const deleteComment = useDeleteCommentMutation(() => props.activityId)
+const postComment = usePostCommentMutation()
+const deleteComment = useDeleteCommentMutation()
 
 /** The comments oldest to newest: the slices and each slice's items arrive newest first. */
 const thread = computed(() =>
@@ -75,21 +75,24 @@ function onSubmit(): void {
   if (!canPost.value) {
     return
   }
-  postComment.mutate(draft.value, {
-    onSuccess: () => {
-      draft.value = ''
-      toasts.success(t('activities.social.comments.posted'))
-      void focusComposer()
+  postComment.mutate(
+    { activityId: props.activityId, body: draft.value },
+    {
+      onSuccess: () => {
+        draft.value = ''
+        toasts.success(t('activities.social.comments.posted'))
+        void focusComposer()
+      },
+      onError: (error) => {
+        // A conflict is the per-activity comment limit.
+        const message = isProblem(error, 'conflict')
+          ? t('activities.social.comments.limitReached')
+          : t('activities.social.comments.postError')
+        postError.value = message
+        toasts.error(message)
+      },
     },
-    onError: (error) => {
-      // A conflict is the per-activity comment limit.
-      const message = isProblem(error, 'conflict')
-        ? t('activities.social.comments.limitReached')
-        : t('activities.social.comments.postError')
-      postError.value = message
-      toasts.error(message)
-    },
-  })
+  )
 }
 
 const commentToDelete = ref<ActivityComment | null>(null)
@@ -111,18 +114,21 @@ function confirmDelete(): void {
   if (!comment) {
     return
   }
-  deleteComment.mutate(comment.id, {
-    onSuccess: () => {
-      isDeleteOpen.value = false
-      toasts.success(t('activities.social.comments.deleted'))
+  deleteComment.mutate(
+    { activityId: props.activityId, commentId: comment.id },
+    {
+      onSuccess: () => {
+        isDeleteOpen.value = false
+        toasts.success(t('activities.social.comments.deleted'))
+      },
+      onError: () => {
+        isDeleteOpen.value = false
+        toasts.error(t('activities.social.comments.deleteError'))
+      },
+      // The trigger button is gone or the dialog closed either way: keep focus inside the panel.
+      onSettled: () => focusComposer(),
     },
-    onError: () => {
-      isDeleteOpen.value = false
-      toasts.error(t('activities.social.comments.deleteError'))
-    },
-    // The trigger button is gone or the dialog closed either way: keep focus inside the panel.
-    onSettled: () => focusComposer(),
-  })
+  )
 }
 </script>
 

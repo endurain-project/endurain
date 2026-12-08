@@ -284,51 +284,72 @@ export function useToggleLikeMutation() {
 }
 
 /**
+ * Variables of {@link usePostCommentMutation}.
+ *
+ * @property activityId - The activity commented on.
+ * @property body - The comment text.
+ */
+export interface PostCommentInput {
+  activityId: string
+  body: string
+}
+
+/**
  * Posts a comment. Not optimistic: on success the comments list and the detail refetch and the
  * cached comment count goes up by one meanwhile. A `conflict` error means the viewer reached the per-activity comment
  * limit. Raises no toast: the view decides.
  *
- * @param activityId - The activity commented on.
- * @returns The TanStack mutation; the variable is the comment body and it resolves to the new comment.
+ * @returns The TanStack mutation; it resolves to the new comment.
  */
-export function usePostCommentMutation(activityId: MaybeRefOrGetter<string>) {
+export function usePostCommentMutation() {
   const client = useQueryClient()
 
-  return useMutation<ActivityComment, Error, string>({
+  return useMutation<ActivityComment, Error, PostCommentInput>({
     mutationKey: queryKeys.activities.all(),
-    mutationFn: (body) => postComment(toValue(activityId), body),
-    onSuccess: () => {
-      const id = toValue(activityId)
-      applyActivitySocialChange(client, id, withCommentCountChanged(1))
-      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
-      void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
+    mutationFn: ({ activityId, body }) => postComment(activityId, body),
+    onSuccess: (_comment, { activityId }) => {
+      applyActivitySocialChange(client, activityId, withCommentCountChanged(1))
+      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(activityId) })
+      void client.invalidateQueries({
+        queryKey: queryKeys.activities.detail(activityId),
+        exact: true,
+      })
     },
   })
+}
+
+/**
+ * Variables of {@link useDeleteCommentMutation}.
+ *
+ * @property activityId - The activity the comment is on.
+ * @property commentId - The comment to delete.
+ */
+export interface DeleteCommentInput {
+  activityId: string
+  commentId: string
 }
 
 /**
  * Deletes a comment. Not optimistic: on success the comments list and the detail refetch and the
  * cached comment count goes down by one meanwhile. On failure (e.g. already deleted) they refetch too. Raises no toast: the view decides.
  *
- * @param activityId - The activity the comment is on.
- * @returns The TanStack mutation; the variable is the comment id.
+ * @returns The TanStack mutation.
  */
-export function useDeleteCommentMutation(activityId: MaybeRefOrGetter<string>) {
+export function useDeleteCommentMutation() {
   const client = useQueryClient()
 
-  return useMutation<void, Error, string>({
+  return useMutation<void, Error, DeleteCommentInput>({
     mutationKey: queryKeys.activities.all(),
-    mutationFn: (commentId) => deleteComment(toValue(activityId), commentId),
-    onSuccess: () => {
-      const id = toValue(activityId)
-      applyActivitySocialChange(client, id, withCommentCountChanged(-1))
-      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
-      void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
+    mutationFn: ({ activityId, commentId }) => deleteComment(activityId, commentId),
+    onSuccess: (_data, { activityId }) => {
+      applyActivitySocialChange(client, activityId, withCommentCountChanged(-1))
     },
-    onError: () => {
-      const id = toValue(activityId)
-      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(id) })
-      void client.invalidateQueries({ queryKey: queryKeys.activities.detail(id), exact: true })
+    onSettled: (_data, _error, { activityId }) => {
+      void client.invalidateQueries({ queryKey: queryKeys.activities.comments(activityId) })
+      void client.invalidateQueries({
+        queryKey: queryKeys.activities.detail(activityId),
+        exact: true,
+      })
     },
   })
 }

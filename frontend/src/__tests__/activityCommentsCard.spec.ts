@@ -15,7 +15,9 @@ import { useToasts } from '@/composables/useToasts'
 import { HttpError } from '@/services/http'
 import i18n from '@/i18n'
 
-import { activityUuid, userUuid } from './fixtures/activity'
+import { queryKeys } from '@/services/queryKeys'
+
+import { activityUuid, makeActivity, userUuid } from './fixtures/activity'
 
 vi.mock('vue-router', () => ({ RouterLink: { template: '<a><slot /></a>' } }))
 vi.mock('pinia', async (importOriginal) => ({
@@ -211,6 +213,45 @@ describe('ActivityCommentsCard', () => {
 
     expect(postComment).toHaveBeenCalledWith(ID, 'hello')
     expect(textarea().value).toBe('')
+  })
+
+  it('counts a post on the activity it was made on when the card moves to another one meanwhile', async () => {
+    const other = activityUuid(2)
+    const social = {
+      likeCount: 0,
+      commentCount: 2,
+      viewerLikeId: null,
+      isLikeListVisible: false,
+      recentLikers: [],
+    }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    queryClient.setQueryData(queryKeys.activities.detail(ID), makeActivity({ id: ID, social }))
+    queryClient.setQueryData(
+      queryKeys.activities.detail(other),
+      makeActivity({ id: other, social }),
+    )
+    let resolve: (value: ActivityComment) => void = () => {}
+    vi.mocked(fetchComments).mockResolvedValue(slice({}))
+    vi.mocked(postComment).mockReturnValue(new Promise((done) => (resolve = done)))
+    wrapper = mount(ActivityCommentsCard, {
+      props: { activityId: ID, commentCount: 2 },
+      global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    await type('hello')
+    postButton().click()
+    await flushPromises()
+    await wrapper.setProps({ activityId: other })
+    resolve(comment('c1', 'hello'))
+    await flushPromises()
+
+    const countOf = (id: string) =>
+      queryClient.getQueryData<ReturnType<typeof makeActivity>>(queryKeys.activities.detail(id))
+        ?.social?.commentCount
+    expect(countOf(ID)).toBe(3)
+    expect(countOf(other)).toBe(2)
   })
 
   it('closes the dialog, refetches and refocuses the composer when a delete fails', async () => {
