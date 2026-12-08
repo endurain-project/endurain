@@ -269,6 +269,44 @@ class TestUserinfo:
         assert claims["sub"] == "alice"
         assert provider.requests_to("/userinfo") == []
 
+    @pytest.mark.parametrize(
+        ("id_token_claims", "userinfo_claims", "expected"),
+        [
+            pytest.param(
+                {"email": "a@example.com"},
+                {"email": "b@example.com", "email_verified": True},
+                {"email": "a@example.com"},
+                id="the ID token address with no assertion of its own stays unverified",
+            ),
+            pytest.param(
+                {"email_verified": True},
+                {"email": "b@example.com"},
+                {"email": "b@example.com"},
+                id="the userinfo address with no assertion of its own stays unverified",
+            ),
+            pytest.param(
+                {"email": "a@example.com", "email_verified": True},
+                {"email": "b@example.com", "email_verified": False},
+                {"email": "a@example.com", "email_verified": True},
+                id="the ID token address keeps the ID token assertion",
+            ),
+            pytest.param(
+                {"email_verified": False},
+                {"email": "b@example.com", "email_verified": True},
+                {"email": "b@example.com", "email_verified": True},
+                id="the userinfo address keeps the userinfo assertion",
+            ),
+        ],
+    )
+    def test_the_email_and_its_verification_come_from_the_same_source(
+        self, id_token_claims, userinfo_claims, expected, client, oauth_client, provider
+    ):
+        provider.userinfo_body = {"sub": provider.sub, **userinfo_claims}
+
+        claims = self._get(client, oauth_client, provider, self._token_response(provider, **id_token_claims))
+
+        assert {key: claims[key] for key in ("email", "email_verified") if key in claims} == expected
+
     def test_a_response_without_an_access_token_asks_userinfo_nothing(self, client, oauth_client, provider):
         token_response = self._token_response(provider, sub="alice")
         del token_response["access_token"]
