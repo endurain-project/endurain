@@ -18,6 +18,8 @@ A gear's `total_distance` and `total_time` are computed from its activities, so 
 
 Laps, streams, workout sets and workout steps are not synced: they are written once with the activity, so read them when a new activity arrives.
 
+Kudos and comments are not synced either, and the `social` counts are set only on the feed, `GET /users/{user_id}/activities` and the detail, not in `/sync`.
+
 ## The loop
 
 ```text

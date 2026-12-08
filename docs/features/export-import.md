@@ -15,7 +15,7 @@ Export asks you to confirm your identity first: enter your password (or sign in 
 - weight, sleep, steps, water, fasting and bowel movement records, and health targets
 - your profile photo
 
-The archive does **not** include your password, MFA configuration, or other security settings. It also does not include your account's access level or status, so importing cannot be used to change them.
+Kudos and comments are not part of the export. The archive does **not** include your password, MFA configuration, or other security settings. It also does not include your account's access level or status, so importing cannot be used to change them.
 
 !!! note
     Large accounts take a while to export. If the server runs low on memory or the export takes too long, it stops with an error instead of producing a broken archive.
