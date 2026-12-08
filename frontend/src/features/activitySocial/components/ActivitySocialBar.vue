@@ -67,38 +67,44 @@ function onToggleKudos(): void {
     data-testid="activity-social-bar"
     class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2"
   >
-    <Button
-      v-if="canGiveKudos"
-      type="button"
-      variant="ghost"
-      size="sm"
-      :class="cn(hasGivenKudos && 'text-primary')"
-      :aria-pressed="hasGivenKudos"
-      :aria-label="
-        hasGivenKudos ? t('activities.social.takeBackKudos') : t('activities.social.giveKudos')
-      "
-      :title="
-        hasGivenKudos ? t('activities.social.takeBackKudos') : t('activities.social.giveKudos')
-      "
-      :disabled="toggleKudos.isPending.value"
-      @click="onToggleKudos"
-    >
-      <ThumbsUp class="size-4" :fill="hasGivenKudos ? 'currentColor' : 'none'" aria-hidden="true" />
-    </Button>
-
-    <template v-if="social.kudosCount > 0">
-      <button
-        v-if="social.isKudosListVisible"
+    <div v-if="canGiveKudos || social.kudosCount > 0" class="inline-flex items-center">
+      <Button
+        v-if="canGiveKudos"
         type="button"
-        class="rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-        @click="isGiversOpen = true"
+        variant="ghost"
+        size="icon-sm"
+        :class="cn(hasGivenKudos && 'text-primary')"
+        :aria-pressed="hasGivenKudos"
+        :aria-label="
+          hasGivenKudos ? t('activities.social.takeBackKudos') : t('activities.social.giveKudos')
+        "
+        :title="
+          hasGivenKudos ? t('activities.social.takeBackKudos') : t('activities.social.giveKudos')
+        "
+        :disabled="toggleKudos.isPending.value"
+        @click="onToggleKudos"
       >
-        {{ t('activities.social.kudosCount', { count: social.kudosCount }) }}
-      </button>
-      <span v-else class="text-caption">
-        {{ t('activities.social.kudosCount', { count: social.kudosCount }) }}
-      </span>
-    </template>
+        <ThumbsUp
+          class="size-4"
+          :fill="hasGivenKudos ? 'currentColor' : 'none'"
+          aria-hidden="true"
+        />
+      </Button>
+
+      <template v-if="social.kudosCount > 0">
+        <button
+          v-if="social.isKudosListVisible"
+          type="button"
+          class="rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          @click="isGiversOpen = true"
+        >
+          {{ t('activities.social.kudosCount', { count: social.kudosCount }) }}
+        </button>
+        <span v-else class="text-caption">
+          {{ t('activities.social.kudosCount', { count: social.kudosCount }) }}
+        </span>
+      </template>
+    </div>
 
     <RouterLink
       :to="commentsRoute"
