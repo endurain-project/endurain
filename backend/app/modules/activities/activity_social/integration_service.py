@@ -8,7 +8,11 @@ from sqlalchemy.orm import Session
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_social.crud as activity_social_crud
 import modules.activities.activity_social.service as activity_social_service
+import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.contracts as users_profile_contracts
+
+#: How many of the latest likers an activity's summary names.
+_RECENT_LIKERS = 3
 
 
 def lock_like_activity_id(like_id: uuid.UUID, db: Session) -> uuid.UUID | None:
@@ -92,7 +96,8 @@ def social_for_activities(
     """Summarise the likes and comments of several activities for one viewer, in a constant number of queries.
 
     The counts include every stored row, so they also count the likes and comments of accounts that are inactive or
-    awaiting approval, which the lists leave out, for as long as those accounts stay so.
+    awaiting approval, which the lists leave out, for as long as those accounts stay so. The recent likers leave
+    those accounts out too, and are named only for an activity whose likers the requester may list.
 
     Args:
         activities: The activities the requester may read.
@@ -107,13 +112,21 @@ def social_for_activities(
     activity_ids = [activity.id for activity in activities]
     like_counts, comment_counts = activity_social_crud.count_for_activities(activity_ids, db)
     viewer_likes = activity_social_crud.viewer_likes_for_activities(activity_ids, requester_user_id, db)
+    listable = {
+        activity.id
+        for activity in activities
+        if activity.user_id is not None
+        and activity_social_service.may_list_likers(activity.user_id, requester_user_id, db)
+    }
+    liker_ids = activity_social_crud.recent_likers_for_activities(listable, _RECENT_LIKERS, db) if listable else {}
+    profiles = users_integration.list_public_profiles({user_id for ids in liker_ids.values() for user_id in ids}, db)
     return {
         activity.id: activity_schema.ActivitySocialSummary(
             like_count=like_counts.get(activity.id, 0),
             comment_count=comment_counts.get(activity.id, 0),
             viewer_like_id=viewer_likes.get(activity.id),
-            is_like_list_visible=activity.user_id is not None
-            and activity_social_service.may_list_likers(activity.user_id, requester_user_id, db),
+            is_like_list_visible=activity.id in listable,
+            recent_likers=[profiles[user_id] for user_id in liker_ids.get(activity.id, []) if user_id in profiles],
         )
         for activity in activities
     }

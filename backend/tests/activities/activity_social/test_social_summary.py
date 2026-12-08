@@ -31,8 +31,38 @@ def given(committed_sessions, people):
     return give
 
 
+def _without_likers(social: dict) -> dict:
+    """The summary without its faces, whose order within one transaction is the database's to pick."""
+    return {key: value for key, value in social.items() if key != "recent_likers"}
+
+
 def _item(body: dict, activity_id) -> dict:
     return next(item for item in body["items"] if item["id"] == str(activity_id))
+
+
+class TestRecentLikers:
+    def test_whoever_may_list_the_likers_sees_their_faces_and_nobody_else_does(
+        self, sign_in, people, make_owned_activity, given
+    ):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC)
+        given(activity)
+
+        def faces(viewer) -> set[str]:
+            body = sign_in(viewer).client.get(f"{_ROOT}/users/{people.owner.id}/activities").json()
+            return {liker["id"] for liker in _item(body, activity.id)["social"]["recent_likers"]}
+
+        assert faces(people.owner) == {str(people.follower.id), str(people.stranger.id)}
+        assert faces(people.follower) == {str(people.follower.id), str(people.stranger.id)}
+        assert faces(people.stranger) == set()
+
+    def test_a_face_carries_the_public_profile_and_nothing_private(self, sign_in, people, make_owned_activity, given):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC)
+        given(activity)
+
+        body = sign_in(people.owner).client.get(f"{_ROOT}/activities/feed", params={"scope": "mine"}).json()
+
+        liker = _item(body, activity.id)["social"]["recent_likers"][0]
+        assert set(liker) == {"id", "name", "username", "city", "photo_path"}
 
 
 class TestFeed:
@@ -44,7 +74,7 @@ class TestFeed:
 
         body = sign_in(people.follower).client.get(f"{_ROOT}/activities/feed").json()
 
-        assert _item(body, activity.id)["social"] == {
+        assert _without_likers(_item(body, activity.id)["social"]) == {
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": str(mine.id),
@@ -59,7 +89,7 @@ class TestFeed:
 
         body = sign_in(people.owner).client.get(f"{_ROOT}/activities/feed", params={"scope": "mine"}).json()
 
-        assert _item(body, activity.id)["social"] == {
+        assert _without_likers(_item(body, activity.id)["social"]) == {
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": None,
@@ -71,7 +101,7 @@ class TestFeed:
 
         body = sign_in(people.owner).client.get(f"{_ROOT}/activities/feed", params={"scope": "mine"}).json()
 
-        assert _item(body, activity.id)["social"] == {
+        assert _without_likers(_item(body, activity.id)["social"]) == {
             "like_count": 0,
             "comment_count": 0,
             "viewer_like_id": None,
@@ -88,7 +118,7 @@ class TestAnotherUsersList:
 
         body = sign_in(people.follower).client.get(f"{_ROOT}/users/{people.owner.id}/activities").json()
 
-        assert _item(body, activity.id)["social"] == {
+        assert _without_likers(_item(body, activity.id)["social"]) == {
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": str(mine.id),
@@ -123,7 +153,7 @@ class TestAnotherUsersList:
 
         body = sign_in(people.owner).client.get(f"{_ROOT}/users/{people.owner.id}/activities").json()
 
-        assert _item(body, activity.id)["social"] == {
+        assert _without_likers(_item(body, activity.id)["social"]) == {
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": None,
@@ -138,7 +168,7 @@ class TestAnotherUsersList:
 
         body = sign_in(people.owner).client.get(f"{_ROOT}/activities").json()
 
-        assert _item(body, activity.id)["social"] == {
+        assert _without_likers(_item(body, activity.id)["social"]) == {
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": None,
@@ -155,7 +185,7 @@ class TestDetail:
 
         body = sign_in(people.follower).client.get(f"{_ROOT}/activities/{activity.id}/detail").json()
 
-        assert body["activity"]["social"] == {
+        assert _without_likers(body["activity"]["social"]) == {
             "like_count": 2,
             "comment_count": 2,
             "viewer_like_id": str(mine.id),

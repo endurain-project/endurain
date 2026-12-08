@@ -324,6 +324,43 @@ def count_for_activities(
     return dict(likes), dict(comments)
 
 
+def recent_likers_for_activities(
+    activity_ids: Collection[uuid.UUID],
+    per_activity: int,
+    db: Session,
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """Find the latest likers of each of a set of activities, in one query.
+
+    Args:
+        activity_ids: The activities to look at.
+        per_activity: How many likers to keep for each, newest like first.
+        db: Database session.
+
+    Returns:
+        The liker user IDs keyed by activity ID, newest like first, with no entry for an activity nobody liked.
+    """
+    ranked = (
+        select(
+            _Like.activity_id,
+            _Like.user_id,
+            func.row_number()
+            .over(partition_by=_Like.activity_id, order_by=(_Like.created_at.desc(), _Like.id.desc()))
+            .label("position"),
+        )
+        .where(_Like.activity_id.in_(activity_ids))
+        .subquery()
+    )
+    rows = db.execute(
+        select(ranked.c.activity_id, ranked.c.user_id)
+        .where(ranked.c.position <= per_activity)
+        .order_by(ranked.c.activity_id, ranked.c.position)
+    ).all()
+    likers: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for activity_id, user_id in rows:
+        likers.setdefault(activity_id, []).append(user_id)
+    return likers
+
+
 def count_user_comments(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> int:
     """Count the comments one user left on an activity.
 

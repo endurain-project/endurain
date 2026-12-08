@@ -1,6 +1,7 @@
 """The activity-social surface answers existence and removes the interactions between two users."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import modules.activities.activity_social.integration_service as social_integration
 from tests._factories.activities import make_activity, make_comment, make_like
@@ -58,12 +59,14 @@ def test_a_summary_has_an_entry_for_every_activity_with_the_counts_and_the_viewe
         "comment_count": 1,
         "viewer_like_id": mine.id,
         "is_like_list_visible": False,
+        "recent_likers": [],
     }
     assert summaries[quiet.id].model_dump() == {
         "like_count": 0,
         "comment_count": 0,
         "viewer_like_id": None,
         "is_like_list_visible": False,
+        "recent_likers": [],
     }
 
 
@@ -107,3 +110,78 @@ def test_the_summary_takes_the_same_number_of_statements_for_one_activity_as_for
         social_integration.social_for_activities(activities, viewer.id, db)
 
     assert len(many) == len(one)
+
+
+def _liked_by(db, activity, count):
+    """Stage ``count`` likes on the activity, one hour apart, the first oldest; return their users oldest first."""
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    users = [make_user(db) for _ in range(count)]
+    for index, user in enumerate(users):
+        make_like(db, activity, user.id, created_at=start + timedelta(hours=index))
+    return users
+
+
+def test_the_three_newest_likers_are_named_newest_first_to_whoever_may_list_them(db):
+    owner = make_user(db)
+    activity = make_activity(db, owner.id)
+    users = _liked_by(db, activity, 5)
+
+    summary = social_integration.social_for_activities([activity], owner.id, db)[activity.id]
+
+    assert [liker.id for liker in summary.recent_likers] == [user.id for user in reversed(users[2:])]
+    assert summary.like_count == 5
+    assert summary.recent_likers[0].username == users[4].username
+
+
+def test_nobody_else_is_shown_the_faces_of_the_likers(db):
+    owner, follower, pending, stranger = make_user(db), make_user(db), make_user(db), make_user(db)
+    make_follow(db, follower.id, owner.id, accepted=True)
+    make_follow(db, pending.id, owner.id, accepted=False)
+    activity = make_activity(db, owner.id)
+    _liked_by(db, activity, 2)
+
+    faces = {
+        name: len(social_integration.social_for_activities([activity], user.id, db)[activity.id].recent_likers)
+        for name, user in {"owner": owner, "follower": follower, "pending": pending, "stranger": stranger}.items()
+    }
+
+    assert faces == {"owner": 2, "follower": 2, "pending": 0, "stranger": 0}
+
+
+def test_a_liker_whose_account_is_inactive_or_awaiting_approval_is_left_out_but_still_counted(db):
+    owner, kept = make_user(db), make_user(db)
+    gone, waiting = make_user(db, active=False), make_user(db, pending_admin_approval=True)
+    activity = make_activity(db, owner.id)
+    start = datetime(2026, 1, 1, tzinfo=UTC)
+    for index, user in enumerate((kept, gone, waiting)):
+        make_like(db, activity, user.id, created_at=start + timedelta(hours=index))
+
+    summary = social_integration.social_for_activities([activity], owner.id, db)[activity.id]
+
+    assert [liker.id for liker in summary.recent_likers] == [kept.id]
+    assert summary.like_count == 3
+
+
+def test_the_recent_likers_of_several_activities_do_not_mix_and_cost_the_same_statements_as_one(db):
+    owner = make_user(db)
+    activities = [make_activity(db, owner.id) for _ in range(4)]
+    likers = {activity.id: _liked_by(db, activity, 4) for activity in activities}
+    social_integration.social_for_activities(activities[:1], owner.id, db)
+
+    with support.captured_statements() as one:
+        social_integration.social_for_activities(activities[:1], owner.id, db)
+    with support.captured_statements() as many:
+        summaries = social_integration.social_for_activities(activities, owner.id, db)
+
+    assert len(many) == len(one)
+    for activity in activities:
+        assert [liker.id for liker in summaries[activity.id].recent_likers] == [
+            user.id for user in reversed(likers[activity.id][1:])
+        ]
+
+
+def test_an_activity_nobody_liked_has_no_recent_likers(db):
+    owner = make_user(db)
+    activity = make_activity(db, owner.id)
+
+    assert social_integration.social_for_activities([activity], owner.id, db)[activity.id].recent_likers == []

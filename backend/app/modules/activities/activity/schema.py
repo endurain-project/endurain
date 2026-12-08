@@ -316,6 +316,8 @@ class ActivitySocialSummary(BaseModel):
         comment_count: Number of comments on the activity.
         viewer_like_id: ID of the viewer's own like, if any.
         is_like_list_visible: Whether the viewer may list who liked: the owner and accepted followers.
+        recent_likers: Up to three of the latest likers, newest like first; empty unless the viewer may list who
+            liked, and without a liker whose account is inactive or awaiting approval.
     """
 
     like_count: int = Field(ge=0, description="Number of likes the activity received")
@@ -323,6 +325,10 @@ class ActivitySocialSummary(BaseModel):
     viewer_like_id: uuid.UUID | None = Field(default=None, description="ID of the viewer's own like, if any")
     is_like_list_visible: bool = Field(
         default=False, description="Whether the viewer may list who liked: the owner and accepted followers"
+    )
+    recent_likers: list[users_schema.UserPublicRead] = Field(
+        default_factory=list,
+        description="Up to three of the latest likers, newest like first; empty unless the viewer may list who liked",
     )
 
 
