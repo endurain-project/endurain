@@ -203,7 +203,7 @@ def queue_sync(
 
 def close_dead_lettered(
     states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: StrEnum, job_id: uuid.UUID, label: str
-) -> None:
+) -> bool:
     """Close a sync the runner gave up on, so the user can queue another.
 
     Runs however the last attempt ended, including a lease that expired or a worker that died. A sync that
@@ -215,11 +215,16 @@ def close_dead_lettered(
         kind: What the sync did.
         job_id: The job the runner gave up on.
         label: The provider's name, for the log.
+
+    Returns:
+        True when a pending sync was closed.
     """
-    if states.close_pending(user_id, kind, job_id=job_id):
+    closed = states.close_pending(user_id, kind, job_id=job_id)
+    if closed:
         logger.error(
             "A <label> sync was dead-lettered", extra=core_logger.context(label=label, user_id=user_id, kind=kind)
         )
+    return closed
 
 
 def register_sync_job[PayloadT: VersionedPayload](
