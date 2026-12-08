@@ -76,6 +76,7 @@ The first two affect clients of the administrator settings routes, which need th
 - **Activity reads carry `social`.** The feed, `GET /users/{user_id}/activities` and the authenticated activity detail carry `social` (`kudos_count`, `comment_count`, `viewer_kudos_id`, `is_kudos_list_visible`) on each activity; it is `null` on every other read, including `GET /activities`, `GET /activities/{activity_id}`, `GET /sync` and the public routes. It does not change an activity's `ETag` or `version`. A client that reads activities with a strict schema must accept the new field.
 - **Two new notification types.** `activity_kudos` and `activity_comment` notify the owner of an activity, with the WebSocket messages `NEW_ACTIVITY_KUDOS_NOTIFICATION` and `NEW_ACTIVITY_COMMENT_NOTIFICATION`. Their `options` carry `user_id`, `user_name`, `user_username` and `activity_id`, and never the comment text. A client that switches on notification types must treat a type it does not know as an unknown notification.
 - **Blocking a user deletes the kudos and comments between you** in both directions, together with the kudos and comment notifications you received from them and they received from you.
+- **A lone surrogate in a JSON body is `422`.** A JSON string or object key holding a surrogate that is not part of a pair (`\ud800` to `\udfff`, escaped or in the raw bytes), which stored text cannot hold, is refused with `422` `urn:endurain:error:validation-failed` before any route runs, as a NUL character already was; on some routes it answered `500`.
 
 ## Idempotency keys
 

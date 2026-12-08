@@ -153,6 +153,22 @@ class TestFieldRules:
 
         assert response.status_code == 422, response.text
 
+    @pytest.mark.parametrize(
+        "mapping", [b'{"username": "a\\ud800b"}', b'{"a\\udfff": "b"}', b'{"username": "a\xed\xa0\x80"}']
+    )
+    def test_a_lone_surrogate_in_the_free_form_mapping_is_422_and_nothing_is_stored(self, ctx, mapping):
+        idp_id = _provider(ctx)
+        body = b'{"user_mapping": %s, "step_up": {"current_password": "%s"}}' % (mapping, PASSWORD.encode())
+
+        response = ctx.client.patch(
+            f"{_API}/identity-providers/{idp_id}",
+            content=body,
+            headers={"If-Match": '"1"', "content-type": "application/json"},
+        )
+
+        assert response.status_code == 422, response.text
+        assert _stored(ctx, idp_id).version == 1
+
 
 class TestRulesAcrossFields:
     def test_a_partial_change_to_oidc_without_an_issuer_gets_the_status_a_full_update_gets(self, ctx):

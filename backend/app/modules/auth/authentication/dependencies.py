@@ -151,8 +151,8 @@ def reject_nul_in_login_form(
     The username and the password are at most ``LOGIN_FIELD_MAX_LENGTH`` characters, so no oversized password
     reaches the hash.
 
-    PostgreSQL text cannot hold NUL. The NUL middleware reads urlencoded and JSON bodies but leaves multipart
-    ones streaming, and FastAPI parses this form from multipart too, so the fields are checked here.
+    PostgreSQL text cannot hold NUL. The unstorable-text middleware reads urlencoded and JSON bodies but leaves
+    multipart ones streaming, and FastAPI parses this form from multipart too, so the fields are checked here.
 
     A mobile client must send ``code_challenge`` and ``code_challenge_method`` (``S256``) and a web client must
     send neither, so a sign-in is valid or refused before the password is looked at.
