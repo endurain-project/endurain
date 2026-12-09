@@ -117,6 +117,6 @@ Thumbnails and geocoding also have a scheduled backfill that repairs missed even
 
 ## Adding to the pipeline
 
-- **A new file format:** write a decoder that returns a `Recording` and register it for its extension in `activity_file_import/parser_registry.py`; `assembly` and the adapter produce the canonical `ParsedFile`, with no database or provider coupling.
+- **A new file format:** write a decoder that returns a `Recording` and register it for its extension in `activity_file_import/parser_registry.py`; `assembly` turns the recording into the canonical `ParsedFile`, with no database or provider coupling.
 - **A new component stored with each activity:** register an activity-ingestion contributor in `contributor_registry`.
 - **A new provider export with its own rules:** subclass `BulkImportSource` and override `metadata_for`, `should_import`, `apply_metadata` or `import_side_artifacts` as needed; the Strava export overrides `metadata_for`, `should_import` and `import_side_artifacts`. Do not branch on the provider inside the pipeline.

@@ -49,7 +49,7 @@ uv run pytest tests/architecture -q
 uv run ruff format --check . && uv run ruff check .
 ```
 
-CI runs the whole suite with the 80% branch coverage gate (`uv run hatch run test`); run that before a PR.
+CI runs the whole suite with the branch coverage gate set by `fail_under` in `backend/pyproject.toml` (`uv run hatch run test`); run that before a PR.
 CI also gates on `uv run mypy` and `uv run ty check`: both must report no issues, without `# type: ignore` or casts.
 
 ## Repo hygiene
