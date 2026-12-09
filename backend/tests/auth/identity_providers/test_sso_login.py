@@ -445,6 +445,23 @@ class TestInactiveAccounts:
         row = _only(audit(committed_sessions, LOGIN))
         assert (row.outcome, row.details["reason"], row.target_id) == ("denied", "inactive", str(user.id))
 
+    def test_a_deactivated_account_matched_by_email_is_neither_linked_nor_signed_in(
+        self, browser, make_provider, committed_sessions
+    ):
+        idp_id = make_provider("acme", link_by_email=True)
+        with committed_sessions() as db:
+            user = make_user(db, email="match@example.com", email_verified=True, active=False)
+            db.commit()
+        browser.provider.claims = {"email": "match@example.com", "email_verified": True}
+
+        _, finished = browser.sign_in("acme")
+
+        assert _error(finished) == "sso_account_disabled"
+        assert links_of(committed_sessions, idp_id) == []
+        assert audit(committed_sessions, LINK) == []
+        row = _only(audit(committed_sessions, LOGIN))
+        assert (row.outcome, row.details["reason"], row.target_id) == ("denied", "inactive", str(user.id))
+
     def test_an_account_awaiting_approval_is_told_to_wait(self, browser, make_provider, committed_sessions):
         idp_id = make_provider("acme")
         with committed_sessions() as db:
