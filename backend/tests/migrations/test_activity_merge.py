@@ -242,6 +242,81 @@ class TestRunningABatch:
         assert _executed(db)
 
 
+def _retried_counts(state) -> dict[str, bytes | None]:
+    return {key: state.get(key) for key in state.iter_keys("endurain:") if "activity_merge:retried" in key}
+
+
+#: Errors counted against the user they stop: a busy dependency, and storage refusing one object.
+_COUNTED = [
+    core_exceptions.ServiceUnavailableError("busy"),
+    *_BUSY_DATABASE,
+    platform_providers.StorageBackendUnavailableError("access denied", transient=False),
+]
+_COUNTED_IDS = ["service", *_BUSY_DATABASE_IDS, "refused"]
+
+
+class TestAUserThatKeepsStoppingThePass:
+    @pytest.mark.parametrize("error", _COUNTED, ids=_COUNTED_IDS)
+    def test_four_failures_then_a_success_merge_the_user(self, db, storage, isolation, state, monkeypatch, error):
+        first, second = _owners(db)
+        _failing_for(monkeypatch, first, error, failures=4)
+
+        for _ in range(4):
+            with pytest.raises(type(error)):
+                merge_job.run_batch(storage, isolation, state, None)
+            assert _activity_counts(db, [first, second]) == [2, 2]
+
+        assert merge_job.run_batch(storage, isolation, state, None) is False
+
+        assert _activity_counts(db, [first, second]) == [1, 1]
+        assert _retried_counts(state) == {}, "the count is dropped once the user is finished"
+
+    @pytest.mark.parametrize("error", _COUNTED, ids=_COUNTED_IDS)
+    def test_the_fifth_failure_counts_the_user_failed_and_the_walk_goes_on(
+        self, db, storage, isolation, state, monkeypatch, caplog, error
+    ):
+        poison, other = _owners(db)
+        _failing_for(monkeypatch, poison, error)
+        for _ in range(4):
+            with pytest.raises(type(error)):
+                merge_job.run_batch(storage, isolation, state, None)
+
+        with caplog.at_level("INFO"):
+            assert merge_job.run_batch(storage, isolation, state, None) is False
+
+        assert _activity_counts(db, [poison, other]) == [2, 1]
+        [record] = [r for r in caplog.records if getattr(r, "user_id", None) == poison and r.levelname == "ERROR"]
+        assert record.exc_info[1] is error
+        [summary] = [r for r in caplog.records if r.getMessage() == "Activity merge finished"]
+        assert (summary.users, summary.failed) == (2, 1)
+        assert _executed(db)
+        assert _retried_counts(state) == {}
+
+    @pytest.mark.parametrize(
+        "error",
+        [
+            platform_providers.StorageBackendUnavailableError("storage is down"),
+            platform_providers.StateBackendUnavailableError("state is down"),
+            OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True),
+        ],
+        ids=["storage", "state", "database"],
+    )
+    def test_a_dependency_out_of_reach_is_retried_and_never_counted(
+        self, db, storage, isolation, state, monkeypatch, error
+    ):
+        # An outage of the whole dependency stops every pass at its first user; counting it would fail that one.
+        poison, other = _owners(db)
+        _failing_for(monkeypatch, poison, error, failures=6)
+
+        for _ in range(6):
+            with pytest.raises(type(error)):
+                merge_job.run_batch(storage, isolation, state, None)
+        assert _retried_counts(state) == {}
+
+        assert merge_job.run_batch(storage, isolation, state, None) is False
+        assert _activity_counts(db, [poison, other]) == [1, 1]
+
+
 @pytest.fixture
 def durable_jobs(monkeypatch) -> None:
     """Run the test on the durable profile: the request is staged in the outbox for a worker."""

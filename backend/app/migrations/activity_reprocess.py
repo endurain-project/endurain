@@ -12,9 +12,10 @@ is left; the walk then requests the merge (:mod:`migrations.activity_merge`), wh
 dependency that is unavailable or busy (storage, the platform state, a service, the database unreachable, a deadlock, a
 serialization failure, a lock or statement timeout) stops the pass with the activity it hit unstamped, so a later pass
 retries it. A busy dependency or a storage refusal is counted per activity in the platform state, shared by every
-replica: an activity it stops :data:`_MAX_RETRIED_FAILURES` times is settled as a failure, so one that always meets,
-say, a statement timeout or a file storage refuses does not hold back the activities listed after it. Storage, a
-database or a platform state out of reach is never counted: it stops every activity alike.
+replica (:func:`migrations.outages.is_retried`): an activity it stops
+:data:`migrations.outages.MAX_RETRIED_FAILURES` times is settled as a failure, so one that always meets, say, a
+statement timeout or a file storage refuses does not hold back the activities listed after it. Storage, a database or
+a platform state out of reach is never counted: it stops every activity alike.
 
 It also leaves no visited activity in the storage layout of an earlier release. An activity's file stored before file
 rows existed is adopted into an ``activity_files`` row at the key it has, whatever the file yields, and its file
@@ -33,7 +34,6 @@ from jasil.events import Event
 from jasil.jobs.reconciliation import DurableSubscriberNet
 from jasil.jobs.registry import JobHandlerRegistry
 
-import core.attempt_state as core_attempt_state
 import core.database as core_database
 import core.local_pool as core_local_pool
 import core.logger as core_logger
@@ -57,13 +57,6 @@ REPROCESS_SUBSCRIBER_ID = "migrations.activity_reprocess"
 #: Activities listed at a time.
 _BATCH_SIZE = 50
 
-#: Counted failures (:func:`_is_counted`) of one activity after which it is settled as a failure instead of retried.
-_MAX_RETRIED_FAILURES = 5
-
-#: How long the counted failures of an activity are kept after the latest: longer than the hourly request that
-#: resumes a walk such a failure stopped.
-_RETRIED_COUNT_TTL_SECONDS = 24 * 3600
-
 
 def shutdown_pool() -> None:
     """Stop the pool without waiting and drop a queued pass.
@@ -72,78 +65,6 @@ def shutdown_pool() -> None:
     one pass; the walk resumes at the next start or hourly request.
     """
     WALK.pool.shutdown()
-
-
-def _is_counted(err: Exception) -> bool:
-    """Return whether an outage is counted against the activity it stopped.
-
-    A storage refusal can be one object's: a file a permission or a bucket policy refuses while every other file
-    reads. Counting it lets the walk settle that activity. Storage out of reach (no connection, a timeout, a 5xx, a
-    throttled call) stops each pass at its first activity whichever it is, so it is not counted, and the walk resumes
-    where it stopped once storage is back (:func:`jasil.providers.is_storage_unavailable` tells the two apart).
-
-    Args:
-        err: An outage (:func:`migrations.outages.is_outage`).
-
-    Returns:
-        True for a busy dependency and for a storage refusal; False for storage, a database or a platform state out of
-        reach.
-    """
-    return migrations_outages.is_busy(err) or (
-        isinstance(err, platform_providers.StorageBackendUnavailableError)
-        and not platform_providers.is_storage_unavailable(err)
-    )
-
-
-def _retried_count_key(activity_id: uuid.UUID) -> str:
-    return core_attempt_state.key("migrations", "activity_reprocess:retried", str(activity_id))
-
-
-def _is_retried(err: Exception, activity_id: uuid.UUID, state: platform_providers.StateProvider) -> bool:
-    """Return whether an error stops the pass for a later one to retry the activity, counting the failure.
-
-    An outage is retried. One that is counted (:func:`_is_counted`) is retried until it has stopped the same activity
-    :data:`_MAX_RETRIED_FAILURES` times; while the state is out of reach the failure is not counted and is retried.
-
-    Args:
-        err: What settling the activity raised.
-        activity_id: The activity.
-        state: The platform state provider the count is kept in.
-
-    Returns:
-        True when the pass is to stop with the activity unstamped; False when the error is a failure of the activity.
-    """
-    if not migrations_outages.is_outage(err):
-        return False
-    if not _is_counted(err):
-        return True
-    try:
-        failures = state.incr(_retried_count_key(activity_id), ttl_seconds=_RETRIED_COUNT_TTL_SECONDS)
-    except platform_providers.StateBackendUnavailableError as state_err:
-        logger.warning(
-            "Could not count a retried failure of an activity; it is retried",
-            exc_info=state_err,
-            extra=core_logger.context(activity_id=activity_id),
-        )
-        return True
-    return failures < _MAX_RETRIED_FAILURES
-
-
-def _forget_retried_failures(activity_id: uuid.UUID, state: platform_providers.StateProvider) -> None:
-    """Drop the failures counted for a settled activity; while the state is out of reach the count expires.
-
-    Args:
-        activity_id: The activity.
-        state: The platform state provider the count is kept in.
-    """
-    try:
-        state.delete(_retried_count_key(activity_id))
-    except platform_providers.StateBackendUnavailableError as err:
-        logger.warning(
-            "Could not drop the failures counted for an activity; the count expires",
-            exc_info=err,
-            extra=core_logger.context(activity_id=activity_id),
-        )
 
 
 @dataclass(frozen=True)
@@ -179,15 +100,15 @@ def _settle(
         What was done.
 
     Raises:
-        Exception: An outage or a busy dependency (:func:`_is_retried`), so the pass is retried with the activity
-            unstamped.
+        Exception: An outage or a busy dependency (:func:`migrations.outages.is_retried`), so the pass is retried with
+            the activity unstamped.
     """
     failed = converted = False
     file_id = activity_ingestion_migration.get_file_id(activity_id)
     try:
         outcome = activity_ingestion_migration.reprocess_activity(activity_id, storage, isolation)
     except Exception as err:
-        if _is_retried(err, activity_id, state):
+        if migrations_outages.is_retried(err, WALK.name, activity_id, state):
             raise
         logger.error(
             "Could not reprocess an activity; it keeps its values and is not retried",
@@ -202,7 +123,7 @@ def _settle(
         try:
             converted = activity_ingestion_migration.convert_legacy_streams(activity_id)
         except Exception as err:
-            if _is_retried(err, activity_id, state):
+            if migrations_outages.is_retried(err, WALK.name, activity_id, state):
                 raise
             logger.error(
                 "Could not convert the streams of an activity; they are kept and not retried",
@@ -213,7 +134,7 @@ def _settle(
     # Stamped whatever the outcome, so an activity is never listed again and the walk always ends; a no-op on one
     # the reprocess already stamped. One that took a file meanwhile is listed once more, to be reprocessed from it.
     activity_ingestion_migration.mark_reprocess_visited(activity_id, file_id)
-    _forget_retried_failures(activity_id, state)
+    migrations_outages.forget_retried_failures(WALK.name, activity_id, state)
     return _Settled(reprocessed, converted, failed)
 
 
@@ -240,7 +161,8 @@ def run_batch(
         executed and the merge is requested.
 
     Raises:
-        Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
+        Exception: An outage or a busy dependency (:func:`migrations.outages.is_retried`); the activity it hit is left
+            unstamped.
     """
     deadline = None if time_budget is None else time.monotonic() + time_budget
     if migrations_walk.is_walk_start(WALK, state):
@@ -296,7 +218,8 @@ def _walk(
         True when no activity is left; False when the deadline passed with activities left.
 
     Raises:
-        Exception: An outage or a busy dependency (:func:`_is_retried`); the activity it hit is left unstamped.
+        Exception: An outage or a busy dependency (:func:`migrations.outages.is_retried`); the activity it hit is left
+            unstamped.
     """
     while True:
         activity_ids = activity_ingestion_migration.list_activities_to_reprocess(_BATCH_SIZE)

@@ -11,7 +11,9 @@ order, one at a time, and keeps the last one it finished in the platform state, 
 walk whose position is lost starts over, which merges nothing twice: a merged pair is gone. The migration is marked
 executed when no user is left. A dependency that is out of reach or busy (:func:`migrations.outages.is_outage`) stops
 the pass with the user it hit not finished, so a later pass merges that user; any other failure is logged and the walk
-moves on.
+moves on. A busy dependency or a storage refusal is counted per user (:func:`migrations.outages.is_retried`): a user
+it stops :data:`migrations.outages.MAX_RETRIED_FAILURES` times is counted as failed and the walk moves on, so one user
+whose merge always meets, say, a statement timeout does not hold back the users after them.
 """
 
 import time
@@ -115,7 +117,7 @@ def run_batch(
         executed.
 
     Raises:
-        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_outage`); the user it hit is not
+        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_retried`); the user it hit is not
             finished.
     """
     deadline = None if time_budget is None else time.monotonic() + time_budget
@@ -163,7 +165,7 @@ def _walk(
 
     Args:
         storage: The blob-storage provider the activities' media is stored in.
-        state: The platform state provider the walk's position is kept in.
+        state: The platform state provider the walk's position and the retried failures of a user are kept in.
         position: The last user the walk finished, or ``None`` to start from the first.
         deadline: The ``time.monotonic()`` after which to stop, or ``None`` to run to the end.
         counts: The pass's counts by name; updated in place as each user is finished.
@@ -172,7 +174,7 @@ def _walk(
         Whether no user is left, and the last user finished.
 
     Raises:
-        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_outage`); the user it hit is not
+        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_retried`); the user it hit is not
             finished.
     """
     while True:
@@ -183,7 +185,7 @@ def _walk(
             try:
                 merged = activity_ingestion_migration.merge_same_efforts(user_id, storage)
             except Exception as err:
-                if migrations_outages.is_outage(err):
+                if migrations_outages.is_retried(err, WALK.name, user_id, state):
                     raise
                 logger.error(
                     "Could not merge the activities of one effort of a user; the walk moves on",
@@ -198,6 +200,7 @@ def _walk(
             counts["users"] += 1
             position = user_id
             _write_position(user_id, state)
+            migrations_outages.forget_retried_failures(WALK.name, user_id, state)
             if deadline is not None and time.monotonic() >= deadline:
                 return False, position
 

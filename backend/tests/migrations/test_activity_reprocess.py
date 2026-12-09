@@ -549,9 +549,9 @@ class TestAnActivityThatKeepsStoppingThePass:
         # A store-wide outage stops every pass at its first activity; counting it would settle that one as failed.
         poison, *_others = sorted(_old_activities(db, tmp_path, storage, users=1))
         error = platform_providers.StorageBackendUnavailableError("storage is down")
-        _busy_for(monkeypatch, poison, error, failures=reprocess_job._MAX_RETRIED_FAILURES + 1)
+        _busy_for(monkeypatch, poison, error, failures=migrations_outages.MAX_RETRIED_FAILURES + 1)
 
-        for _ in range(reprocess_job._MAX_RETRIED_FAILURES + 1):
+        for _ in range(migrations_outages.MAX_RETRIED_FAILURES + 1):
             with pytest.raises(type(error)):
                 reprocess_job.run_batch(storage, isolation, state, None)
             assert _row(db, poison).analysis_version == 0
