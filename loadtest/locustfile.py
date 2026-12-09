@@ -1371,6 +1371,8 @@ def _summarise(environment) -> dict:
                 violations.append(f"{group}: error rate {row['error_rate']:.2%} > {limit['max_error_rate']:.2%}")
         group_rows[group] = row
     total = stats.total
+    if total.num_requests < thresholds["min_total_requests"]:
+        violations.append(f"total: {total.num_requests} requests < {thresholds['min_total_requests']}")
     return {
         "run": RUN,
         "duration_s": round(duration, 1),
@@ -1393,7 +1395,7 @@ def _summarise(environment) -> dict:
 
 @events.quitting.add_listener
 def _quitting(environment, **_kwargs) -> None:
-    """Write summary.json and the ledger; fail the run when a group is over its threshold."""
+    """Write summary.json and the ledger; fail the run when a group is over its threshold or too few requests ran."""
     RESULTS.mkdir(parents=True, exist_ok=True)
     summary = _summarise(environment)
     (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2))

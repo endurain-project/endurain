@@ -7,7 +7,8 @@ non-zero when an invariant is violated.
 
 The idempotency records themselves live in the platform state (Redis), not in a table, so the check reads their
 effect: the records the run created under a key must number exactly one per key. The expected counts come from
-``results/<run>/ledger.json``, which the Locust run wrote (with the counters of the stub providers).
+``results/<run>/ledger.json``, which the Locust run wrote (with the counters of the stub providers). A missing ledger,
+or one that records nothing created, is a violation: the counts would then match a run that exercised nothing.
 
 A dead-lettered job is a violation: the stub providers answer thumbnails, geocoding and Strava, so nothing should
 give up. ``--fault`` is for a run that injected a fault on purpose; it reports dead-letters and failed refresh
@@ -26,6 +27,8 @@ import psycopg
 from psycopg import sql
 
 HERE = Path(__file__).resolve().parent
+#: The lists of the ledger that hold what a run created; a run that fills none of them exercised nothing.
+LEDGER_RECORDS = ("gears", "weights", "steps", "uploads", "refreshes", "lifecycles")
 #: The secrets ``run.sh`` makes for the stack, among them the database password.
 SECRETS_FILE = HERE / ".env.secrets"
 
@@ -330,11 +333,25 @@ def wait_for_drain(cur: psycopg.Cursor, report: Report, stall: float) -> None:
 
 
 def check(
-    url: str, run: str, results: Path, stall_timeout: float, *, fault: bool = False, since: datetime | None = None
+    url: str,
+    run: str,
+    results: Path,
+    stall_timeout: float,
+    *,
+    fault: bool = False,
+    since: datetime | None = None,
+    require_ledger: bool = False,
 ) -> Report:
     report = Report()
     ledger_file = results / run / "ledger.json"
     ledger = json.loads(ledger_file.read_text()) if ledger_file.exists() else {}
+    if require_ledger:
+        recorded = sum(len(ledger.get(name, [])) for name in LEDGER_RECORDS)
+        report.add(
+            "the ledger records what the run created",
+            recorded > 0,
+            f"{recorded} records" if ledger_file.exists() else f"no {ledger_file}",
+        )
     with psycopg.connect(url) as conn:
         conn.read_only = True
         with conn.cursor() as cur:
@@ -640,7 +657,9 @@ def main() -> int:
         "--fault", action="store_true", help="a fault was injected: report dead-letters, do not fail on them"
     )
     args = parser.parse_args()
-    report = check(args.url or database_url(), args.run, args.results, args.stall_timeout, fault=args.fault)
+    report = check(
+        args.url or database_url(), args.run, args.results, args.stall_timeout, fault=args.fault, require_ledger=True
+    )
     report.print()
     (args.results / args.run).mkdir(parents=True, exist_ok=True)
     (args.results / args.run / "invariants.json").write_text(json.dumps(report.rows, indent=2))

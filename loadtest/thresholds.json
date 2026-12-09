@@ -1,5 +1,6 @@
 {
   "min_requests": 10,
+  "min_total_requests": 100,
   "default": {
     "p95_ms": 3000,
     "max_error_rate": 0.01
