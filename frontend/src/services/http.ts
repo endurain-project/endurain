@@ -215,6 +215,22 @@ function buildSignal(init: ApiFetchOptions): AbortSignal | undefined {
 }
 
 /**
+ * Returns a random version 4 UUID.
+ *
+ * Built from `crypto.getRandomValues`, which browsers expose in every context, because `crypto.randomUUID` exists
+ * only in secure ones and Endurain may be served over plain http.
+ *
+ * @returns The UUID in its lowercase hyphenated form.
+ */
+function randomUuid(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+/**
  * Returns the options with a fresh `Idempotency-Key` header when the call is idempotent.
  *
  * The header value is an RFC 9651 Structured Field String, so the key is sent in double quotes. Generating it
@@ -228,7 +244,7 @@ function withIdempotencyKey(init: ApiFetchOptions): ApiFetchOptions {
     return init
   }
   const headers = new Headers(init.headers)
-  headers.set('Idempotency-Key', `"${crypto.randomUUID()}"`)
+  headers.set('Idempotency-Key', `"${randomUuid()}"`)
   return { ...init, headers }
 }
 

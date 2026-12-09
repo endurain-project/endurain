@@ -148,6 +148,17 @@ describe('apiFetch', () => {
       expect(sentKey(fetchMock.mock.calls[0]!)).toMatch(/^"[0-9a-f-]{36}"$/)
     })
 
+    it('sends a version 4 UUID key outside a secure context, where crypto.randomUUID is missing', async () => {
+      vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+
+      await apiFetch('/data', { method: 'POST', idempotent: true })
+
+      expect(sentKey(fetchMock.mock.calls[0]!)).toMatch(
+        /^"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"$/,
+      )
+    })
+
     it('sends a different key for every call', async () => {
       fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
 
