@@ -20,12 +20,15 @@ claimed, then served, and its outcome is stored under the key:
 
 The state lives in the platform ``StateProvider``, so every replica sees the same claims and results. The scope is the
 user id: a session and an API key of one user share their keys. The raw key is never stored or logged; the keys of the
-store carry its SHA-256. A crash between the commit of the route and the storing of the result leaves a claim that
-expires after :data:`CLAIM_TTL_SECONDS`, and a retry after that creates the resource again: an accepted limitation.
+store carry its SHA-256. The fingerprint is keyed with the server's ``SECRET_KEY`` and the stored response is encrypted
+with its ``FERNET_KEY``, so a reader of the store learns neither a request's body nor a response's. A crash between
+the commit of the route and the storing of the result leaves a claim that expires after :data:`CLAIM_TTL_SECONDS`,
+and a retry after that creates the resource again: an accepted limitation.
 """
 
 import base64
 import hashlib
+import hmac
 import json
 import uuid
 from dataclasses import dataclass
@@ -38,8 +41,10 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 import core.attempt_state as core_attempt_state
+import core.cryptography as core_cryptography
 import core.dependencies as core_dependencies
 import core.exceptions as core_exceptions
+import core.key_derivation as core_key_derivation
 import core.logger as core_logger
 import core.openapi_contract as core_openapi_contract
 
@@ -166,7 +171,7 @@ def read_key(
 IdempotencyKey = Annotated[str | None, Depends(read_key)]
 
 
-def request_fingerprint(method: str, path: str, query_string: str, body: bytes) -> str:
+def request_fingerprint(method: str, path: str, query_string: str, body: bytes) -> tuple[str, ...]:
     """Summarise what a request asks for, so a key reused for another request is noticed.
 
     The query is sorted by parameter and a JSON body is read and written back in canonical form (sorted keys, no
@@ -180,8 +185,15 @@ def request_fingerprint(method: str, path: str, query_string: str, body: bytes) 
         body: The raw request body.
 
     Returns:
-        A SHA-256 hex digest.
+        One HMAC-SHA256 hex digest per ``SECRET_KEY`` entry, the signing key's first: a record is written with the first
+        and matched against any, so a request repeated across a key rotation is still recognised.
+
+    Raises:
+        RuntimeError: When ``SECRET_KEY`` is not configured.
     """
+    keys = core_key_derivation.derive_keys(core_key_derivation.IDEMPOTENCY)
+    if not keys:
+        raise RuntimeError("SECRET_KEY is not configured; cannot fingerprint an idempotent request")
     try:
         canonical = json.dumps(json.loads(body), sort_keys=True, separators=(",", ":")).encode() if body else b""
     except ValueError:
@@ -192,7 +204,8 @@ def request_fingerprint(method: str, path: str, query_string: str, body: bytes) 
         sorted(parse_qsl(query_string, keep_blank_values=True)),
         hashlib.sha256(canonical).hexdigest(),
     ]
-    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+    message = json.dumps(parts).encode()
+    return tuple(hmac.new(key.encode(), message, hashlib.sha256).hexdigest() for key in keys)
 
 
 def _keys(user_id: uuid.UUID, key: str) -> tuple[str, str]:
@@ -201,7 +214,7 @@ def _keys(user_id: uuid.UUID, key: str) -> tuple[str, str]:
     return core_attempt_state.key(_NAMESPACE, "claim", subject), core_attempt_state.key(_NAMESPACE, "result", subject)
 
 
-def _stored_result(state: StateProvider, result_key: str, fingerprint: str) -> StoredResult | None:
+def _stored_result(state: StateProvider, result_key: str, fingerprints: tuple[str, ...]) -> StoredResult | None:
     """Read the result under a key, refusing it when another request recorded it.
 
     Raises:
@@ -211,19 +224,20 @@ def _stored_result(state: StateProvider, result_key: str, fingerprint: str) -> S
     if raw is None:
         return None
     record = json.loads(raw)
-    if record["fingerprint"] != fingerprint:
+    if record["fingerprint"] not in fingerprints:
         raise core_exceptions.IdempotencyKeyReusedError
-    return StoredResult(record["status"], [tuple(pair) for pair in record["headers"]], base64.b64decode(record["body"]))
+    body = base64.b64decode(core_cryptography.decrypt_token_fernet(record["body"]))
+    return StoredResult(record["status"], [tuple(pair) for pair in record["headers"]], body)
 
 
-def begin(state: StateProvider, user_id: uuid.UUID, key: str, fingerprint: str) -> Claim | StoredResult:
+def begin(state: StateProvider, user_id: uuid.UUID, key: str, fingerprints: tuple[str, ...]) -> Claim | StoredResult:
     """Claim a key for a request, or find what an earlier request recorded under it.
 
     Args:
         state: The platform state provider.
         user_id: The caller; keys are scoped to one user.
         key: The parsed key.
-        fingerprint: The request's fingerprint.
+        fingerprints: The request's fingerprints, as :func:`request_fingerprint` gives them.
 
     Returns:
         The claim when this request is the first and must run, or the stored result of the request it repeats.
@@ -234,18 +248,19 @@ def begin(state: StateProvider, user_id: uuid.UUID, key: str, fingerprint: str) 
         StateBackendUnavailableError: When the state store cannot be reached.
     """
     claim_key, result_key = _keys(user_id, key)
+    fingerprint = fingerprints[0]
     value = f"{uuid.uuid4().hex}|{fingerprint}".encode()
     # A second pass covers a claim that vanished between the two reads: its holder finished (and stored the result
     # first) or it expired.
     for _ in range(2):
-        stored = _stored_result(state, result_key, fingerprint)
+        stored = _stored_result(state, result_key, fingerprints)
         if stored is not None:
             return stored
         if state.set_if_absent(claim_key, value, CLAIM_TTL_SECONDS):
             return Claim(claim_key, result_key, value, fingerprint)
         holder = state.get(claim_key)
         if holder is not None:
-            if holder.decode().partition("|")[2] != fingerprint:
+            if holder.decode().partition("|")[2] not in fingerprints:
                 raise core_exceptions.IdempotencyKeyReusedError
             raise core_exceptions.IdempotencyInFlightError(retry_after_seconds=IN_FLIGHT_RETRY_AFTER_SECONDS)
     raise core_exceptions.IdempotencyInFlightError(retry_after_seconds=IN_FLIGHT_RETRY_AFTER_SECONDS)
@@ -283,7 +298,7 @@ def complete(state: StateProvider, claim: Claim, status_code: int, headers: list
         "fingerprint": claim.fingerprint,
         "status": status_code,
         "headers": [[name.lower(), value] for name, value in headers if name.lower() in STORED_HEADERS],
-        "body": base64.b64encode(body).decode(),
+        "body": core_cryptography.encrypt_token_fernet(base64.b64encode(body).decode()),
     }
     state.set_if_absent(claim.result_key, json.dumps(record).encode(), RESULT_TTL_SECONDS)
     release(state, claim)
@@ -313,9 +328,9 @@ async def idempotent(request: Request, key: IdempotencyKey, state: core_dependen
     principal = getattr(request.state, "principal", None)
     if principal is None:
         raise RuntimeError("An idempotent route must authenticate the caller before it declares Idempotent")
-    fingerprint = request_fingerprint(request.method, request.url.path, request.url.query, await request.body())
+    fingerprints = request_fingerprint(request.method, request.url.path, request.url.query, await request.body())
     try:
-        outcome = await run_in_threadpool(begin, state, principal.user_id, key, fingerprint)
+        outcome = await run_in_threadpool(begin, state, principal.user_id, key, fingerprints)
     except StateBackendUnavailableError as err:
         core_attempt_state.raise_unavailable("idempotency claim", err)
     if isinstance(outcome, StoredResult):

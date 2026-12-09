@@ -16,8 +16,10 @@ from fastapi.testclient import TestClient
 from jasil.providers import StateBackendUnavailableError
 from pydantic import BaseModel
 
+import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
 import core.idempotency as core_idempotency
+import core.key_derivation as core_key_derivation
 from tests._helpers.clock import platform_clock
 
 _USER = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
@@ -141,6 +143,48 @@ class TestFingerprint:
         assert one != other
 
 
+_FIRST_SECRET = "first-secret-key-0123456789-abcdefghij"
+_SECOND_SECRET = "second-secret-key-9876543210-zyxwvutsr"
+
+
+@pytest.fixture
+def secret_key(monkeypatch):
+    """Return a function that makes the server's ``SECRET_KEY`` list the given secrets, as a rotation does."""
+    read_secret = core_key_derivation.core_config.read_secret
+
+    def use(secret: str) -> None:
+        core_key_derivation.derive_keys.cache_clear()
+        monkeypatch.setattr(
+            core_key_derivation.core_config,
+            "read_secret",
+            lambda name, default_value=None: secret if name == "SECRET_KEY" else read_secret(name, default_value),
+        )
+
+    yield use
+    core_key_derivation.derive_keys.cache_clear()
+
+
+class TestTheFingerprintIsKeyed:
+    def test_it_cannot_be_recomputed_without_the_servers_secret(self, secret_key):
+        secret_key(_FIRST_SECRET)
+        first = _fingerprint()
+        secret_key(_SECOND_SECRET)
+
+        assert _fingerprint() != first
+
+    def test_a_result_stored_before_a_secret_key_rotation_is_still_replayed(self, secret_key):
+        state = _state()
+        secret_key(_FIRST_SECRET)
+        claim = core_idempotency.begin(state, _USER, _RAW_KEY, _fingerprint())
+        core_idempotency.complete(state, claim, 201, [], b'{"id":1}')
+        secret_key(f"{_SECOND_SECRET},{_FIRST_SECRET}")
+
+        replay = core_idempotency.begin(state, _USER, _RAW_KEY, _fingerprint())
+
+        assert isinstance(replay, core_idempotency.StoredResult)
+        assert replay.body == b'{"id":1}'
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # The claim and result records
 # ---------------------------------------------------------------------------------------------------------------------
@@ -231,6 +275,17 @@ class TestBegin:
             assert _RAW_KEY not in key
             assert _RAW_KEY.encode() not in (state.get(key) or b"")
         assert keys[0].startswith(f"endurain:idempotency:result:{_USER}:")
+
+    def test_the_stored_response_body_is_encrypted(self):
+        state = _state()
+        claim = core_idempotency.begin(state, _USER, _RAW_KEY, _fingerprint())
+        body = b'{"client_id":"my-client-id"}'
+        core_idempotency.complete(state, claim, 201, [], body)
+
+        stored = state.get(claim.result_key) or b""
+
+        assert b"my-client-id" not in stored
+        assert base64.b64encode(body) not in stored
 
     def test_a_stored_result_is_replayed_for_the_same_request_and_refused_for_another(self):
         state = _state()
@@ -456,13 +511,13 @@ class TestWhatIsStored:
         assert probe.calls == 2
         assert list(_state().iter_keys("endurain:idempotency:")) == []
 
-    def test_a_stored_body_is_base64_of_the_bytes_sent(self, client):
+    def test_a_stored_body_is_the_bytes_sent_base64_encoded_and_encrypted(self, client):
         first = client.post("/things", json=_BODY, headers=_HEADERS)
 
         (result_key,) = _state().iter_keys("endurain:idempotency:result:")
         record = json.loads(_state().get(result_key) or b"")
 
-        assert base64.b64decode(record["body"]) == first.content
+        assert base64.b64decode(core_cryptography.decrypt_token_fernet(record["body"])) == first.content
         assert record["status"] == 201
         assert set(record) == {"fingerprint", "status", "headers", "body"}
 
