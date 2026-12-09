@@ -161,7 +161,7 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     ports:
-      - "18080:80"
+      - "127.0.0.1:18080:80"
 
   # One-shot tools run inside the application image: `docker compose run --rm seed --users 5 ...`
   seed:
