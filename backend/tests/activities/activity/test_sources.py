@@ -504,3 +504,14 @@ class TestTheChannelOfAProviderSource:
         bulk = self._source("garmin", activity_constants.SOURCE_CHANNEL_BULK_IMPORT)
 
         assert activity_source_crud.to_orm(owner.id, bulk).channel == activity_constants.SOURCE_CHANNEL_BULK_IMPORT
+
+
+class TestAttachingASource:
+    def test_another_users_activity_is_not_found_and_takes_no_source(self, db, owner, other):
+        activity = make_activity(db, owner.id)
+        before = _kinds(db, activity.id)
+
+        with pytest.raises(core_exceptions.NotFoundError):
+            activity_crud.attach_source(activity.id, other.id, _BULK_IMPORTED_STRAVA, db)
+
+        assert _kinds(db, activity.id) == before

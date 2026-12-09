@@ -1612,9 +1612,13 @@ def attach_source(
         The activity as it reads now.
 
     Raises:
-        NotFoundError: When the activity is gone.
+        NotFoundError: When the activity is gone or is not the owner's.
     """
-    row = db.get(activity_models.Activity, activity_id)
+    row = db.scalars(
+        select(activity_models.Activity).where(
+            activity_models.Activity.id == activity_id, activity_models.Activity.user_id == user_id
+        )
+    ).one_or_none()
     if row is None:
         raise core_exceptions.NotFoundError(f"Activity with id {activity_id} not found")
     row.sources.append(activity_source_crud.to_orm(user_id, source))
