@@ -173,6 +173,24 @@ def test_an_unknown_encoding_is_refused(tmp_path: Path) -> None:
         _decode_text(tmp_path, '<?xml version="1.0" encoding="x-unknown"?><TrainingCenterDatabase/>')
 
 
+def test_a_document_type_declaration_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(core_exceptions.InvalidInputError, match="Can't open TCX file"):
+        _decode_text(
+            tmp_path,
+            "<?xml version='1.0'?><!DOCTYPE TrainingCenterDatabase><TrainingCenterDatabase><Activities/>"
+            "</TrainingCenterDatabase>",
+        )
+
+
+def test_entity_expansion_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(core_exceptions.InvalidInputError, match="Can't open TCX file"):
+        _decode_text(
+            tmp_path,
+            '<?xml version="1.0"?><!DOCTYPE TrainingCenterDatabase [<!ENTITY a "b">]>'
+            "<TrainingCenterDatabase><Activities>&a;</Activities></TrainingCenterDatabase>",
+        )
+
+
 def test_wrong_root_and_no_activity_are_refused(tmp_path: Path) -> None:
     with pytest.raises(core_exceptions.InvalidInputError):
         _decode_text(tmp_path, '<?xml version="1.0"?><gpx><trk/></gpx>')
