@@ -14,6 +14,7 @@ fetched, no ORM instances returned.
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select
+from sqlalchemy.orm import aliased
 
 import core.sanitization as core_sanitization
 import core.timezone as core_timezone
@@ -31,6 +32,18 @@ def is_top_level() -> ColumnElement[bool]:
         The condition; a multisport activity matches and its legs do not.
     """
     return activity_models.Activity.parent_activity_id.is_(None)
+
+
+def has_no_legs() -> ColumnElement[bool]:
+    """Match the activities no leg names as its multisport activity.
+
+    Correlated on the activity's id, so it reads only that activity's legs through the ``parent_activity_id`` index.
+
+    Returns:
+        The condition; a multisport activity with legs does not match.
+    """
+    leg = aliased(activity_models.Activity)
+    return ~exists(select(leg.id).where(leg.parent_activity_id == activity_models.Activity.id))
 
 
 def is_live_strava_data() -> ColumnElement[bool]:

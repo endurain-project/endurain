@@ -195,7 +195,10 @@ class TestEditPrivacy:
 
     def test_a_restored_parent_whose_privacy_stays_stages_no_audit_row(self, db, owner):
         parent = make_activity(
-            db, owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored, visibility=_Visibility.PRIVATE
+            db,
+            owner.id,
+            activity_type=activity_constants.ActivityType.MULTISPORT.stored,
+            visibility=_Visibility.PRIVATE,
         )
         leg = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
 
@@ -379,3 +382,27 @@ class TestBulkVisibility:
 
         assert (len(first), len(second), third) == (_LEGS + 1, _LEGS + 1, [])
         assert set(first).isdisjoint(second)
+
+
+class TestStandaloneActivities:
+    """Neither a leg nor a multisport activity: the activities a multisport file may adopt as its legs."""
+
+    def test_the_window_lists_only_the_users_activities_that_neither_are_legs_nor_have_legs(self, db, owner):
+        other = make_user(db)
+        standalone = make_activity(db, owner.id)
+        make_multisport(db, owner.id)
+        make_multisport(db, other.id)
+        make_activity(db, other.id)
+        earliest, latest = datetime(2000, 1, 1, tzinfo=UTC), datetime(2100, 1, 1, tzinfo=UTC)
+
+        listed = activity_crud.get_standalone_activities_starting_between(owner.id, earliest, latest, db)
+
+        assert [activity.id for activity in listed] == [standalone.id]
+
+    def test_the_lock_takes_only_the_given_activities_that_neither_are_legs_nor_have_legs(self, db, owner):
+        standalone = make_activity(db, owner.id)
+        parent, legs = make_multisport(db, owner.id)
+
+        locked = activity_crud.lock_standalone_activities(owner.id, [standalone.id, parent.id, legs[0].id], db)
+
+        assert [activity.id for activity in locked] == [standalone.id]

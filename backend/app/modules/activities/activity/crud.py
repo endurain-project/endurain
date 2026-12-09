@@ -1058,15 +1058,12 @@ def get_standalone_activities_starting_between(
     Returns:
         The activities, earliest start first.
     """
-    parents = select(activity_models.Activity.parent_activity_id).where(
-        activity_models.Activity.parent_activity_id.is_not(None)
-    )
     rows = db.scalars(
         select(activity_models.Activity)
         .where(
             activity_models.Activity.user_id == user_id,
             activity_models.Activity.parent_activity_id.is_(None),
-            activity_models.Activity.id.not_in(parents),
+            activity_query.has_no_legs(),
             activity_models.Activity.start_time.between(earliest, latest),
         )
         .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
@@ -1087,16 +1084,13 @@ def lock_standalone_activities(
     Returns:
         The locked activities, earliest start first; one that no longer exists, is a leg or has legs is absent.
     """
-    parents = select(activity_models.Activity.parent_activity_id).where(
-        activity_models.Activity.parent_activity_id.is_not(None)
-    )
     rows = db.scalars(
         select(activity_models.Activity)
         .where(
             activity_models.Activity.user_id == user_id,
             activity_models.Activity.id.in_(activity_ids),
             activity_models.Activity.parent_activity_id.is_(None),
-            activity_models.Activity.id.not_in(parents),
+            activity_query.has_no_legs(),
         )
         .order_by(activity_models.Activity.id)
         .with_for_update()
