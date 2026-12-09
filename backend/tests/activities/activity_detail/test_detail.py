@@ -152,6 +152,12 @@ class TestLegs:
         assert {leg.average_hr for leg in seen.legs.items} == {None}
         assert {leg.average_hr for leg in own.legs.items} == {150}
 
+    def test_a_legs_own_detail_has_no_social_and_its_multisport_activitys_does(self, db, owner):
+        parent, legs = make_multisport(db, owner.id)
+
+        assert detail_service.get_activity_detail(legs[0].id, owner.id, db).activity.social is None
+        assert detail_service.get_activity_detail(parent.id, owner.id, db).activity.social is not None
+
     def test_an_activity_that_is_not_a_multisport_parent_has_an_empty_page(self, db, owner, activity):
         detail = detail_service.get_activity_detail(activity.id, owner.id, db)
 

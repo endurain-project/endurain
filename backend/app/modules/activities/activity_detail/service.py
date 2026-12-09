@@ -40,7 +40,11 @@ def get_activity_detail(
     """
     activity = activity_integration.get_readable_activity(activity_id, requester_user_id, db)
     activity = activity_integration.with_media(activity, requester_user_id, db)
-    activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[activity.id]
+    if activity.parent_activity_id is None:
+        # A leg of a multisport activity takes no likes or comments, so it keeps a null ``social``.
+        activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[
+            activity.id
+        ]
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id
