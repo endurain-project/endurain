@@ -1051,7 +1051,8 @@ def lock_for_recompute(
     if not exists or file_id != expected_file_id:
         return False
     leg_ids = activity_crud.get_leg_ids_by_parent([activity_id], db).get(activity_id, [])
-    for leg_id in leg_ids:
+    # In id order, as every writer locks legs.
+    for leg_id in sorted(leg_ids):
         activity_crud.lock_file_id(leg_id, db)
     return all(
         incoming_precedence > activity_source_crud.best_precedence(held_id, db) for held_id in [activity_id, *leg_ids]

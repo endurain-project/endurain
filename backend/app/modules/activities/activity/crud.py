@@ -46,6 +46,10 @@ import modules.gears.contracts as gears_contracts
 
 logger = core_logger.get_logger(__name__)
 
+# The order every writer locks a user's activities in: the top-level activities before any leg, each in id order, so
+# two writers never each hold a row the other waits for. A writer that locks both in one statement orders by it.
+_LOCK_ORDER = (activity_models.Activity.parent_activity_id.is_not(None), activity_models.Activity.id)
+
 # Frontend sort keys resolved to their model columns. Derived from the single
 # vocabulary in ``constants`` rather than restated, so a key the transport layer
 # accepts always has an ordering here.
@@ -1754,7 +1758,10 @@ def list_merge_candidates(user_id: uuid.UUID, db: Session) -> list[activity_cont
 def lock_merge_candidates(
     user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, activity_contracts.MergeCandidate]:
-    """Lock a user's top-level activities, in id order, and read them as merge candidates.
+    """Lock a user's top-level activities and then all their legs, each in id order, and read them as merge candidates.
+
+    The merge deletes the legs of one activity and writes the privacy of the other's, so it locks every leg of both
+    here, before either write.
 
     Args:
         user_id: The owner.
@@ -1770,7 +1777,9 @@ def lock_merge_candidates(
         .order_by(activity_models.Activity.id)
         .with_for_update(of=activity_models.Activity)
     )
-    return {row.id: _to_merge_candidate(row) for row in db.execute(query).all()}
+    candidates = {row.id: _to_merge_candidate(row) for row in db.execute(query).all()}
+    _legs_of(list(candidates), user_id, db)
+    return candidates
 
 
 def merge_into(
@@ -2338,11 +2347,11 @@ def write_legs_privacy(
 
 
 def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequence[uuid.UUID] | None = None) -> None:
-    """Row-lock a user's activities in id order before a multi-row ``UPDATE``.
+    """Row-lock a user's activities in :data:`_LOCK_ORDER` before a multi-row ``UPDATE``.
 
     A multi-row ``UPDATE`` locks rows in scan order, so two overlapping bulk
     writes can each hold a row the other wants and deadlock. Taking every lock in
-    id order first makes the later ``UPDATE``s wait their turn instead.
+    the order every writer takes them first makes the later ``UPDATE``s wait their turn instead.
 
     Args:
         user_id: Owner user ID.
@@ -2352,7 +2361,7 @@ def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequenc
     stmt = select(activity_models.Activity.id).where(activity_models.Activity.user_id == user_id)
     if activity_ids is not None:
         stmt = stmt.where(activity_models.Activity.id.in_(activity_ids))
-    db.execute(stmt.order_by(activity_models.Activity.id).with_for_update())
+    db.execute(stmt.order_by(*_LOCK_ORDER).with_for_update())
 
 
 def edit_user_activities_visibility_batch(
@@ -2361,7 +2370,7 @@ def edit_user_activities_visibility_batch(
     """Stage a visibility update for up to ``limit`` of a user's listed activities that do not have it yet.
 
     Only rows whose visibility differs are touched, so a repeated edit rewrites nothing and the batches of
-    a run shrink to none. The rows are locked in id order first, like every multi-row write here. A leg is
+    a run shrink to none. The rows are locked first, in :data:`_LOCK_ORDER` like every multi-row write here. A leg is
     not chosen by itself: the legs of each changed multisport activity follow it into the same batch.
 
     Args:
@@ -2460,7 +2469,7 @@ def bulk_set_activities_gear_id(
 def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db: Session) -> list[uuid.UUID]:
     """Stage unassigning a gear from up to ``limit`` of a user's activities that carry it.
 
-    The rows are locked in id order first, like every multi-row write here, so a batch never deadlocks with
+    The rows are locked first, in :data:`_LOCK_ORDER` like every multi-row write here, so a batch never deadlocks with
     another writer.
 
     Args:
@@ -2477,7 +2486,7 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
         db.scalars(
             select(activity_models.Activity.id)
             .where(activity_models.Activity.user_id == user_id, activity_models.Activity.gear_id == gear_id)
-            .order_by(activity_models.Activity.id)
+            .order_by(*_LOCK_ORDER)
             .limit(limit)
             .with_for_update()
         ).all()
@@ -2623,7 +2632,7 @@ def delete_all_strava_activities_for_user(
                 # A multisport activity goes with its legs, whose events this batch would not publish.
                 activity_query.is_leaf(),
             )
-            .order_by(activity_models.Activity.id)
+            .order_by(*_LOCK_ORDER)
             .limit(limit)
             .with_for_update()
         ).all()
@@ -2652,7 +2661,7 @@ def delete_activities_batch_for_user(
     database FK cascade from ``users`` would remove the rows but tell nobody, leaving each activity's
     thumbnail and stored source file behind — deleting them explicitly here yields the IDs needed to
     publish the cleanup events, so account deletion erases the user's stored artifacts too. The rows
-    are locked in id order first, so two overlapping bulk writes wait their turn instead of deadlocking.
+    are locked in :data:`_LOCK_ORDER` first, so two overlapping bulk writes wait their turn instead of deadlocking.
     The locked ids are read before the delete: inside the DELETE, a plan that runs the locking lookup again
     per row skips the rows the statement already deleted and hands out more than ``limit``.
 

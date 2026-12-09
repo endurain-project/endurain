@@ -1,9 +1,9 @@
 """Overlapping Strava-activity deletions of one user, on PostgreSQL.
 
-``delete_all_strava_activities_for_user`` locks the rows it selects in id order, so a second session that selects the
-same rows waits, then finds them gone: each activity is deleted once and recorded once, and two overlapping bulk
-deletes never deadlock. The first test holds the rows in one session and starts the second on a thread; the others race
-whole delete loops on two threads.
+``delete_all_strava_activities_for_user`` locks the rows it selects in the order every writer locks activities, so a
+second session that selects the same rows waits, then finds them gone: each activity is deleted once and recorded once,
+and two overlapping bulk deletes never deadlock. The first test holds the rows in one session and starts the second on
+a thread; the others race whole delete loops on two threads.
 """
 
 import threading
