@@ -1072,12 +1072,13 @@ def _device_lap(
     running = source.running
     avg_speed, max_speed = _lap_speed(lap)
     max_speed = max_speed or sampled.max_speed or None
+    # A device's 0 power or cadence is a sensor that was not there, as at the session level: read from the samples.
     if running:
-        avg_cadence = activities_computation.double_running_cadence(lap.avg_cadence, lap.avg_fractional_cadence)
-        max_cadence = activities_computation.double_running_cadence(lap.max_cadence, lap.max_fractional_cadence)
+        avg_cadence = activities_computation.double_running_cadence(lap.avg_cadence or None, lap.avg_fractional_cadence)
+        max_cadence = activities_computation.double_running_cadence(lap.max_cadence or None, lap.max_fractional_cadence)
         fractions: tuple[float | None, float | None] = (None, None)
     else:
-        avg_cadence, max_cadence = lap.avg_cadence, lap.max_cadence
+        avg_cadence, max_cadence = lap.avg_cadence or None, lap.max_cadence or None
         fractions = (lap.avg_fractional_cadence, lap.max_fractional_cadence)
     return {
         "start_time": start,
@@ -1094,8 +1095,8 @@ def _device_lap(
         "max_heart_rate": _first(lap.max_heart_rate, sampled.max_hr),
         "avg_cadence": _first(avg_cadence, sampled.avg_cad),
         "max_cadence": _first(max_cadence, sampled.max_cad),
-        "avg_power": _first(lap.avg_power, sampled.avg_power),
-        "max_power": _first(lap.max_power, sampled.max_power),
+        "avg_power": _first(lap.avg_power or None, sampled.avg_power),
+        "max_power": _first(lap.max_power or None, sampled.max_power),
         # A flat lap has a genuine 0 m ascent and descent, distinct from missing data.
         "total_ascent": _first(lap.total_ascent, None if elevation is None else round(elevation[0])),
         "total_descent": _first(lap.total_descent, None if elevation is None else round(elevation[1])),
@@ -1103,7 +1104,7 @@ def _device_lap(
         "lap_trigger": lap.lap_trigger,
         "sport": lap.sport,
         "sub_sport": lap.sub_sport,
-        "normalized_power": _first(lap.normalized_power, sampled.normalized_power),
+        "normalized_power": _first(lap.normalized_power or None, sampled.normalized_power),
         "total_work": lap.total_work,
         "avg_vertical_oscillation": lap.avg_vertical_oscillation,
         "avg_stance_time": lap.avg_stance_time,

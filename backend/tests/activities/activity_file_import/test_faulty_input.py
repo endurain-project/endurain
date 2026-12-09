@@ -132,6 +132,28 @@ class TestTheLastSampleOfALap:
 
         assert payload.components["laps"][0]["avg_heart_rate"] == 150
 
+    @pytest.mark.parametrize("sport", ["cycling", "running"])
+    def test_a_device_lap_power_or_cadence_of_zero_is_missing_and_computed_from_the_samples(self, sport):
+        rows = [{"time": _at(s), "power": 200, "cadence": 80} for s in range(61)]
+        laps = (
+            recording.Lap(
+                start_time=_at(0),
+                total_elapsed_time=60,
+                avg_power=0,
+                max_power=0,
+                normalized_power=0,
+                avg_cadence=0,
+                max_cadence=0,
+            ),
+        )
+
+        (payload,) = assemble_recording(make_recording(session(rows, sport=sport, laps=laps)))
+
+        lap = payload.components["laps"][0]
+        cadence = 160 if sport == "running" else 80
+        assert (lap["avg_power"], lap["max_power"], lap["normalized_power"]) == (200, 200, 200)
+        assert (lap["avg_cadence"], lap["max_cadence"]) == (cadence, cadence)
+
 
 class TestImpossibleAltitude:
     @pytest.mark.parametrize("bad", ["-32768", "1e308"])

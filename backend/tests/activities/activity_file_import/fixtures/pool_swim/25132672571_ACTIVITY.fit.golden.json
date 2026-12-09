@@ -96,7 +96,7 @@
           "total_work": null
         },
         {
-          "avg_cadence": 0,
+          "avg_cadence": null,
           "avg_fractional_cadence": null,
           "avg_heart_rate": 97,
           "avg_power": null,
@@ -172,7 +172,7 @@
           "total_work": null
         },
         {
-          "avg_cadence": 0,
+          "avg_cadence": null,
           "avg_fractional_cadence": null,
           "avg_heart_rate": 95,
           "avg_power": null,
@@ -248,7 +248,7 @@
           "total_work": null
         },
         {
-          "avg_cadence": 0,
+          "avg_cadence": null,
           "avg_fractional_cadence": null,
           "avg_heart_rate": 98,
           "avg_power": null,
@@ -324,7 +324,7 @@
           "total_work": null
         },
         {
-          "avg_cadence": 0,
+          "avg_cadence": null,
           "avg_fractional_cadence": null,
           "avg_heart_rate": 100,
           "avg_power": null,
@@ -400,7 +400,7 @@
           "total_work": null
         },
         {
-          "avg_cadence": 0,
+          "avg_cadence": null,
           "avg_fractional_cadence": null,
           "avg_heart_rate": 131,
           "avg_power": null,

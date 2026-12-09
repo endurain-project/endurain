@@ -849,7 +849,7 @@
           "total_work": 12558
         },
         {
-          "avg_cadence": 0,
+          "avg_cadence": null,
           "avg_fractional_cadence": null,
           "avg_heart_rate": 161,
           "avg_power": 0,
