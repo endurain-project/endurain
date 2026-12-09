@@ -3,15 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
+import { useToasts } from '@/composables/useToasts'
 import i18n from '@/i18n'
 import ActivityEditDialog from '@/features/activities/components/ActivityEditDialog.vue'
 import { makeActivity, makeActivitySummary, activityUuid, userUuid } from './fixtures/activity'
 import type { Activity, ActivitySummary } from '@/features/activities/types'
 
-vi.mock('@/services/http', () => ({
+vi.mock('@/services/http', async (importOriginal) => ({
   apiFetch: vi.fn<typeof apiFetch>(),
-  HttpError: class extends Error {},
+  HttpError: (await importOriginal<typeof import('@/services/http')>()).HttpError,
 }))
 
 /** Passthrough stub so the reka-ui portal/focus-trap is skipped and the form renders inline. */
@@ -136,6 +137,51 @@ describe('ActivityEditDialog from a list row', () => {
       .findAll('textarea')
       .map((area) => (area.element as HTMLTextAreaElement).value)
     expect(notes).toContain('Already here')
+  })
+})
+
+describe('ActivityEditDialog saving', () => {
+  const toastMessages = () => useToasts().toasts.value.map((toast) => toast.message)
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    const { toasts, dismiss } = useToasts()
+    toasts.value.forEach((toast) => dismiss(toast.id))
+  })
+
+  it('sends the version the form was filled from, not a newer one that arrived while it was open', async () => {
+    const wrapper = await openDialog(makeActivity({ version: 3 }))
+    await wrapper.setProps({ activity: makeActivity({ version: 4, name: 'Renamed elsewhere' }) })
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(apiFetch).toHaveBeenCalledWith(
+      `/activities/${activityUuid(1)}`,
+      expect.objectContaining({ method: 'PATCH', headers: { 'If-Match': '"3"' } }),
+    )
+  })
+
+  it('closes and says the activity changed when the save is refused as stale', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(new HttpError(412, 'Precondition Failed'))
+    const wrapper = await openDialog()
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
+    expect(toastMessages()).toEqual([i18n.global.t('activities.edit.staleError')])
+  })
+
+  it('stays open and says the save failed on any other error', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(new HttpError(500, 'Server Error'))
+    const wrapper = await openDialog()
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    expect(toastMessages()).toEqual([i18n.global.t('activities.edit.error')])
   })
 })
 

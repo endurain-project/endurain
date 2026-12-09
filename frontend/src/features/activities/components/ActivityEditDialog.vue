@@ -81,14 +81,16 @@ function toFormValues(activity: ActivitySummary | Activity): Required<ActivityEd
 const form = reactive<Required<ActivityEditInput>>(toFormValues(props.activity))
 
 const readFullActivity = useFullActivityReader()
-/** The full activity read for a list row, once it arrives. */
-const fetched = shallowRef<Activity | null>(null)
+/**
+ * The full activity the form was filled from, whose version goes out as `If-Match`, or `null` while
+ * loading. It is not replaced when a newer copy arrives while the dialog is open, so saving a form
+ * built from an older copy is refused as stale instead of overwriting the newer change.
+ */
+const source = shallowRef<Activity | null>(isFullActivity(props.activity) ? props.activity : null)
 const loadFailed = ref(false)
 /** Counts openings and retries so a read that finishes after the dialog moved on is dropped. */
 let loadToken = 0
 
-/** The full activity the form edits and whose version goes out as `If-Match`, or `null` while loading. */
-const source = computed(() => (isFullActivity(props.activity) ? props.activity : fetched.value))
 const isLoading = computed(() => source.value === null)
 
 /**
@@ -98,10 +100,11 @@ const isLoading = computed(() => source.value === null)
  */
 async function loadAndSeed(): Promise<void> {
   const token = ++loadToken
-  fetched.value = null
+  source.value = null
   loadFailed.value = false
   nameTouched.value = false
   if (isFullActivity(props.activity)) {
+    source.value = props.activity
     Object.assign(form, toFormValues(props.activity))
     return
   }
@@ -114,7 +117,7 @@ async function loadAndSeed(): Promise<void> {
       loadFailed.value = true
       return
     }
-    fetched.value = full
+    source.value = full
     Object.assign(form, toFormValues(full))
   } catch {
     if (token === loadToken) {
