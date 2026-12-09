@@ -988,8 +988,8 @@ def regroup_legs(
 def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], db: Session) -> None:
     """Stage activities stored on their own as legs of a restored multisport activity.
 
-    The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; a
-    leg whose privacy fields change gets an audit row, each adopted activity publishes
+    The parent and every leg take the strictest privacy of them all, so nothing becomes more visible than it was; the
+    parent and each leg whose privacy fields change get an audit row, each adopted activity publishes
     ``activity.updated`` and its likes and comments move to the parent. One that is gone or no longer on its own is
     left alone. The caller commits.
 
@@ -1008,7 +1008,10 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
     restored = activity_crud.get_leg_ids_by_parent([parent_id], db).get(parent_id, [])
     legs = [leg for leg_id in restored if (leg := activity_crud.get_activity_by_id(leg_id, db)) is not None]
     privacy = activity_privacy_service.most_private([parent, *legs, *adopted])
-    activity_crud.edit_activity(user_id, parent_id, privacy, db, if_match="*")
+    parent_after = activity_crud.edit_activity(user_id, parent_id, privacy, db, if_match="*")
+    activity_privacy_service.stage_visibility_update(
+        parent_id, user_id, parent, parent_after, sorted(activity_constants.PRIVACY_FIELDS), db
+    )
     adopted_ids = {activity.id for activity in adopted}
     for before, after in activity_privacy_service.adopt_legs(
         user_id, [*restored, *adopted_ids], parent_id, privacy, db

@@ -182,6 +182,28 @@ class TestEditPrivacy:
 
         assert {event.source for event in published[activity_events.ACTIVITY_UPDATED]} == {"job:import_profile"}
 
+    def test_a_restored_parent_whose_privacy_the_regroup_tightens_stages_a_visibility_audit_row(self, db, owner):
+        parent = make_activity(
+            db, owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored, visibility=_Visibility.PUBLIC
+        )
+        leg = make_activity(db, owner.id, visibility=_Visibility.FOLLOWERS)
+
+        activity_service.regroup_restored_legs(parent.id, [leg.id], db)
+
+        rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        assert {row.target_id: row.details["changed_fields"] for row in rows} == {str(parent.id): ["visibility"]}
+
+    def test_a_restored_parent_whose_privacy_stays_stages_no_audit_row(self, db, owner):
+        parent = make_activity(
+            db, owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored, visibility=_Visibility.PRIVATE
+        )
+        leg = make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
+
+        activity_service.regroup_restored_legs(parent.id, [leg.id], db)
+
+        rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        assert str(parent.id) not in {row.target_id for row in rows}
+
     def test_a_restored_group_takes_the_likes_and_comments_of_the_activity_it_adopts(self, db, owner):
         parent = make_activity(db, owner.id, activity_type=activity_constants.ActivityType.MULTISPORT.stored)
         leg = make_activity(db, owner.id)
