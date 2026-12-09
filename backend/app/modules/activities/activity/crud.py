@@ -1170,7 +1170,7 @@ def _privacy_values(edit: activity_schema.ActivityEdit) -> dict[str, object]:
 
 
 def _write_leg(
-    leg: activity_models.Activity, values: dict[str, object], db: Session
+    leg: activity_models.Activity, values: Mapping[str, object], db: Session
 ) -> tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]:
     """Stage column values on a locked leg through the ORM, so its ``version`` moves and ``updated_at`` is stamped.
 
@@ -2301,7 +2301,28 @@ def edit_legs_privacy(
     Returns:
         The ``(before, after)`` of each leg the edit changed, in id order.
     """
-    values = _privacy_values(activity_attributes)
+    return write_legs_privacy(user_id, parent_activity_id, _privacy_values(activity_attributes), db)
+
+
+def write_legs_privacy(
+    user_id: uuid.UUID,
+    parent_activity_id: uuid.UUID,
+    values: Mapping[str, object],
+    db: Session,
+) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
+    """Stage privacy column values on every leg of a multisport activity, in the caller's transaction.
+
+    A leg whose fields already hold the values is not written, so its version stays.
+
+    Args:
+        user_id: Owner user ID.
+        parent_activity_id: The multisport activity whose legs follow it.
+        values: The privacy column values, as :func:`activity_serializers.to_update_values` gives them.
+        db: Database session.
+
+    Returns:
+        The ``(before, after)`` of each leg the values changed, in id order.
+    """
     legs = db.scalars(
         select(activity_models.Activity)
         .where(

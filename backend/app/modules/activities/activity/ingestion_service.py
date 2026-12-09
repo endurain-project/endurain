@@ -1090,7 +1090,8 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
     one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each carried
     field (:func:`_carried_fields`) it has none of from the other, and the strictest privacy of the two: it is hidden
     when either is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`).
-    The merged activity's likes and comments move to the kept one, a person's earliest like staying.
+    The merged activity's likes and comments move to the kept one, a person's earliest like staying. The legs of a
+    kept multisport activity take its privacy, each with an ``activity.updated`` event.
     The caller holds the owner's matching lock and commits.
 
     Args:
@@ -1122,11 +1123,23 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
         activity.is_hidden and not _stored_as_duplicate_of(activity, other)
         for activity, other in ((kept, merged), (merged, kept))
     )
-    before, after, deleted = activity_privacy_service.merge(plan.kept_id, plan.merged_id, user_id, values, db)
+    before, after, deleted, legs = activity_privacy_service.merge(plan.kept_id, plan.merged_id, user_id, values, db)
     changed = sorted(field for field in values if getattr(before, field) != getattr(after, field))
     if changed:
         activity_event_publishers.publish_activity_updated(
             plan.kept_id, user_id, db, changed_fields=changed, source=source
+        )
+    for leg_before, leg_after in legs:
+        activity_event_publishers.publish_activity_updated(
+            leg_after.id,
+            user_id,
+            db,
+            changed_fields=sorted(
+                field
+                for field in activity_constants.PRIVACY_FIELDS
+                if getattr(leg_before, field) != getattr(leg_after, field)
+            ),
+            source=source,
         )
     activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
     return True

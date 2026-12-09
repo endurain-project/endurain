@@ -351,6 +351,33 @@ class TestWhatTheKeptActivityTakes:
             ["hide_map", "visibility"],
         )
 
+    def test_the_legs_of_a_kept_multisport_activity_take_its_merged_privacy_with_an_event_and_audit_row_each(
+        self, db, owner, storage, published
+    ):
+        kept, kept_legs = make_multisport(db, owner.id, start=_START, visibility=_Visibility.PUBLIC)
+        make_multisport(db, owner.id, start=_START, visibility=_Visibility.PRIVATE, hide_map=True)
+        _stored_before(db, kept.id, _START - timedelta(days=1))
+        versions = {leg.id: _activities(db, owner)[leg.id].version for leg in kept_legs}
+
+        _merge(owner, storage)
+
+        rows = _activities(db, owner)
+        assert all(
+            (rows[leg.id].visibility, rows[leg.id].hide_map) == (_Visibility.PRIVATE.stored, True) for leg in kept_legs
+        )
+        assert all(rows[leg.id].version > versions[leg.id] for leg in kept_legs)
+        audited = {
+            audit.target_id: sorted(audit.details["changed_fields"])
+            for audit in audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
+        }
+        assert audited == {str(activity_id): ["hide_map", "visibility"] for activity_id in (kept.id, *versions)}
+        updated = {
+            event.payload["activity_id"]: sorted(event.payload["changed_fields"])
+            for event in published[activity_events.ACTIVITY_UPDATED]
+        }
+        assert {str(leg.id) for leg in kept_legs} <= set(updated)
+        assert all(updated[str(leg.id)] == ["hide_map", "visibility"] for leg in kept_legs)
+
     def test_a_hidden_duplicate_does_not_hide_the_activity_it_merges_into(self, db, owner, storage):
         # v0.21 stored an activity hidden when another of the owner's already started at the same instant.
         garmin = _run(db, owner, _garmin())
