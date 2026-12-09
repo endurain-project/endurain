@@ -386,6 +386,18 @@ class TestAProviderFile:
                 me.user.id, str(good), db, source=ingestion_integration.UploadSource()
             )
 
+    @pytest.mark.usefixtures("process_isolation")
+    def test_a_parser_that_crashes_is_raised_so_the_window_retries(self, me, committed_sessions, tmp_path, monkeypatch):
+        good = tmp_path / "good.gpx"
+        good.write_bytes(activity_gpx())
+        monkeypatch.setattr(file_import_integration, "parse_reporting_warnings", _exit_in_child)
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.ServiceUnavailableError):
+            ingestion_integration.ingest_activity_file(
+                me.user.id, str(good), db, source=ingestion_integration.UploadSource()
+            )
+        assert activities_of(committed_sessions, me.user.id) == []
+
     def test_a_staged_row_released_before_the_attach_is_raised_so_the_window_retries(
         self, me, committed_sessions, tmp_path, monkeypatch
     ):

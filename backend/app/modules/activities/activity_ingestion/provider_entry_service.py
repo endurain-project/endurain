@@ -3,8 +3,9 @@
 Garmin Connect downloads a file per activity and hands it here. A file the pipeline
 refuses (a :class:`~core.exceptions.DomainError`) is logged and reported as ``None``
 so the sync moves on to the next activity. Any other failure, such as a database or
-storage outage, propagates to the provider's window, which records it, finishes the
-window and re-raises it so the refresh job is retried. Bulk imports do not come through
+storage outage or a parse that could not run (a
+:class:`~core.exceptions.ServiceUnavailableError`), propagates to the provider's window,
+which records it, finishes the window and re-raises it so the refresh job is retried. Bulk imports do not come through
 here: they work a staged archive in batches (:mod:`bulk_import_service`) and count their own failures.
 """
 
@@ -51,8 +52,9 @@ def store_activity_file(
         as unparseable or invalid.
 
     Raises:
-        StagedFileReleasedError: When the file's staged row was released before the activity referenced it, which
-            says nothing of the file: staging it again succeeds, so the provider's window retries it.
+        ServiceUnavailableError: When the parse could not run, or the file's staged row was released before the
+            activity referenced it (``StagedFileReleasedError``); neither says anything of the file, so the
+            provider's window retries it.
         Exception: Any failure that is not a refusal of the file (a database or
             storage outage, a bug).
     """
@@ -65,7 +67,7 @@ def store_activity_file(
             storage=storage,
             isolation=isolation,
         )
-    except core_exceptions.StagedFileReleasedError:
+    except core_exceptions.ServiceUnavailableError:
         raise
     except core_exceptions.DomainError as err:
         # The refusal is swallowed, so the session is rolled back here to stay usable.

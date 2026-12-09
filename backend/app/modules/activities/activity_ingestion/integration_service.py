@@ -128,8 +128,8 @@ def ingest_activity_file(
 
     The background entry point: a file the pipeline refuses is logged and
     returned as ``None`` so the provider's sync moves on to the next activity. Any
-    other failure (a database or storage outage, a bug) is raised, for the
-    provider's window to record and retry.
+    other failure (a database or storage outage, a parse that could not run, a bug)
+    is raised, for the provider's window to record and retry.
 
     Must be called from a worker thread with no running event loop (a Starlette
     threadpool, the bulk-import executor, or ``asyncio.to_thread``), because the
