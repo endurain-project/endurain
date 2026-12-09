@@ -99,7 +99,7 @@ function onTabChange(value: string | number): void {
           <ActivityLikesPanel :activity-id="activityId" />
         </TabsContent>
         <TabsContent value="comments" class="flex min-h-0 flex-1 flex-col">
-          <ActivityCommentsPanel :activity-id="activityId" pinned />
+          <ActivityCommentsPanel :key="activityId" :activity-id="activityId" pinned />
         </TabsContent>
       </Tabs>
     </DialogContent>

@@ -105,6 +105,18 @@ afterEach(() => {
 })
 
 describe('ActivityCommentsCard', () => {
+  it('does not carry a draft over to another activity', async () => {
+    vi.mocked(fetchComments).mockResolvedValue(slice({}))
+    const card = mountCard()
+    await flushPromises()
+    await type('Meant for the first activity')
+
+    await card.setProps({ activityId: activityUuid(2) })
+    await flushPromises()
+
+    expect(textarea().value).toBe('')
+  })
+
   it('shows a loading state, then the thread oldest to newest', async () => {
     vi.mocked(fetchComments)
       .mockResolvedValueOnce(

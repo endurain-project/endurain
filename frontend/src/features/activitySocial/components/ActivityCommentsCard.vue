@@ -21,6 +21,6 @@ const { t } = useI18n()
       {{ t('activities.social.comments.title') }}
       <span class="text-hint">{{ commentCount }}</span>
     </h2>
-    <ActivityCommentsPanel :activity-id="activityId" />
+    <ActivityCommentsPanel :key="activityId" :activity-id="activityId" />
   </Card>
 </template>
