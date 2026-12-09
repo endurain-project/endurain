@@ -2,22 +2,28 @@
 
 ``TEST_DATABASE_URL`` names a disposable *maintenance* database (its name must contain ``test``). When it is unset, the
 run starts a throwaway PostgreSQL container and points the variable at it. Beside the maintenance database the harness
-creates, and only ever drops, databases whose names it derives from it:
+creates, and only ever drops, databases whose names it derives from it and the run id, so runs that share a server
+never touch each other's databases:
 
-- ``<name>_template``: migrated once per run with the application's Alembic chain and the substrate upgrade, by
+- ``<name>_<run>_template``: migrated once per run with the application's Alembic chain and the substrate upgrade, by
   whichever process needs it first, under an advisory lock on the maintenance database. It holds the rows the
   migrations seed and nothing else.
-- ``<name>_<worker>``: the database of one pytest-xdist worker (``main`` without xdist), cloned from the template.
-  The application's own engine points at it, because :func:`bootstrap` sets the ``DB_*`` variables before
+- ``<name>_<run>_<worker>``: the database of one pytest-xdist worker (``main`` without xdist), cloned from the
+  template. The application's own engine points at it, because :func:`bootstrap` sets the ``DB_*`` variables before
   ``core.database`` is imported.
-- ``<name>_<worker>_chain``: an empty database per worker for the tests that run the Alembic chain themselves.
+- ``<name>_<run>_<worker>_chain``: an empty database per worker for the tests that run the Alembic chain themselves.
+
+A run drops its databases when it ends. The process that builds a run's template also drops the databases of runs
+that started more than :data:`ABANDONED_AFTER_SECONDS` ago, which a crashed or killed run left behind.
 
 This module is imported by the root ``conftest.py`` before any application module, so it imports nothing from the
 application at module level.
 """
 
 import os
-import uuid
+import re
+import secrets
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
@@ -29,8 +35,12 @@ from sqlalchemy.orm import Session, sessionmaker
 #: Environment variable naming the disposable maintenance database.
 TEST_DATABASE_URL_ENV = "TEST_DATABASE_URL"
 
-#: Identifies one test run, so a template left by an earlier run is rebuilt rather than reused.
-_RUN_ID_ENV = "ENDURAIN_TEST_RUN_ID"
+#: Identifies one test run: its start time in seconds as 8 hex digits, then 6 random hex digits. It is part of every
+#: database name the run derives, and the template's comment, which is written last, marks the template complete.
+RUN_ID_ENV = "ENDURAIN_TEST_RUN_ID"
+
+#: How long after its start a run's databases are taken to be abandoned: far longer than any run takes.
+ABANDONED_AFTER_SECONDS = 6 * 3600
 
 #: Set when no database could be provided; the database fixtures fail with it.
 _UNAVAILABLE_ENV = "ENDURAIN_TEST_DATABASE_UNAVAILABLE"
@@ -87,8 +97,12 @@ def maintenance_url() -> URL:
     return url
 
 
+def _new_run_id() -> str:
+    return f"{int(time.time()):08x}{secrets.token_hex(3)}"
+
+
 def _derived_name(suffix: str) -> str:
-    name = f"{maintenance_url().database}_{suffix}"
+    name = f"{maintenance_url().database}_{os.environ[RUN_ID_ENV]}_{suffix}"
     if len(name) > _MAX_IDENTIFIER_LENGTH:
         raise RuntimeError(f"The test database name '{name}' is longer than PostgreSQL allows.")
     return name
@@ -172,7 +186,7 @@ def bootstrap() -> None:
     no database can be provided, the failure is recorded instead of raised, so a run of tests that need no database
     still works and every test that needs one fails with the reason.
     """
-    os.environ.setdefault(_RUN_ID_ENV, uuid.uuid4().hex)
+    os.environ.setdefault(RUN_ID_ENV, _new_run_id())
     if not os.environ.get(TEST_DATABASE_URL_ENV) and not _is_worker():
         try:
             os.environ[TEST_DATABASE_URL_ENV] = _start_container()
@@ -274,13 +288,28 @@ def _clone(connection: Connection, template: str, name: str) -> None:
 
 def create_worker_database() -> None:
     """Clone this process's database from the template, building the template first when this run has none."""
-    run_id = os.environ[_RUN_ID_ENV]
+    run_id = os.environ[RUN_ID_ENV]
     template = template_database()
     with _maintenance_connection() as connection:
         with _template_lock(connection):
             if _template_run_id(connection, template) != run_id:
+                drop_abandoned_databases()
                 _build_template(connection, template, run_id)
         _clone(connection, template, worker_database())
+
+
+def drop_abandoned_databases() -> None:
+    """Drop the databases of runs that started more than :data:`ABANDONED_AFTER_SECONDS` ago.
+
+    A run's database names carry its start time, so a database a crashed run left behind is found by its name alone.
+    """
+    derived = re.compile(rf"{re.escape(maintenance_url().database or '')}_([0-9a-f]{{8}})[0-9a-f]{{6}}_\w+")
+    cutoff = time.time() - ABANDONED_AFTER_SECONDS
+    with _maintenance_connection() as connection:
+        for name in connection.execute(sa.text("SELECT datname FROM pg_database")).scalars():
+            match = derived.fullmatch(name)
+            if match is not None and int(match.group(1), 16) < cutoff:
+                _drop(connection, name)
 
 
 def reset_worker_database(app_engine: Engine) -> None:

@@ -37,7 +37,7 @@ A test asserts an outcome (rows read back, response status, headers and body, au
 
 - Every run needs PostgreSQL; a test that needs it fails, never skips, when there is none.
 - Without `TEST_DATABASE_URL` the run starts a throwaway `postgres:18` container (Docker must run).
-- With it, it names a disposable maintenance database whose name contains `test`; the run creates `<name>_template` and one `<name>_<worker>` clone per xdist worker beside it, and drops them at the end.
+- With it, it names a disposable maintenance database whose name contains `test`; the run creates `<name>_<run>_template` and one `<name>_<run>_<worker>` clone per xdist worker beside it, and drops them at the end. Runs sharing a server never touch each other's databases, and a run's databases left by a crash are dropped by a later run six hours after it started.
 
 ## Commands
 

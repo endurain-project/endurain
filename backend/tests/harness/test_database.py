@@ -1,5 +1,6 @@
 """The test database harness isolates tests, runs on the application's own engine and schema, and fails loudly."""
 
+import time
 import uuid
 
 import jasil.audit as jasil_audit
@@ -40,6 +41,41 @@ class TestWorkerDatabase:
 
         with pytest.raises(RuntimeError, match="disposable"):
             test_database.maintenance_url()
+
+
+class TestRuns:
+    def test_two_runs_on_one_server_work_in_databases_of_their_own(self, monkeypatch):
+        names = []
+        for run_id in ("675f0a00aaaaaa", "675f0a00bbbbbb"):
+            monkeypatch.setenv(test_database.RUN_ID_ENV, run_id)
+            names.append({test_database.template_database(), test_database.worker_database()})
+
+        assert names[0].isdisjoint(names[1])
+
+    def test_the_databases_of_a_run_that_started_hours_ago_are_dropped_and_a_recent_runs_are_kept(
+        self, _worker_database
+    ):
+        maintenance = test_database.maintenance_url().database
+        now = int(time.time())
+        abandoned = f"{maintenance}_{now - 7 * 3600:08x}aaaaaa_gw0"
+        running = f"{maintenance}_{now - 600:08x}bbbbbb_gw0"
+        engine = sa.create_engine(test_database.maintenance_url(), isolation_level="AUTOCOMMIT")
+        try:
+            with engine.connect() as connection:
+                for name in (abandoned, running):
+                    connection.execute(sa.text(f'CREATE DATABASE "{name}"'))
+
+            test_database.drop_abandoned_databases()
+
+            with engine.connect() as connection:
+                left = set(connection.execute(sa.text("SELECT datname FROM pg_database")).scalars())
+            assert (abandoned in left, running in left) == (False, True)
+            assert {test_database.template_database(), test_database.worker_database()} <= left
+        finally:
+            with engine.connect() as connection:
+                for name in (abandoned, running):
+                    connection.execute(sa.text(f'DROP DATABASE IF EXISTS "{name}"'))
+            engine.dispose()
 
 
 class TestRolledBackSession:
