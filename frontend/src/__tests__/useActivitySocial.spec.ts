@@ -138,6 +138,32 @@ describe('useToggleLikeMutation', () => {
     expect(isInvalidated(queryClient, feedKey)).toBe(true)
   })
 
+  it('leaves the lists alone while another like is pending, so its shown like is not overwritten', async () => {
+    const queryClient = seededClient()
+    const feedKey = queryKeys.activities.userFeed('u', 25)
+    queryClient.setQueryData(feedKey, { pages: [], pageParams: [] })
+    let resolveSecond: (value: typeof REAL_LIKE) => void = () => {}
+    vi.mocked(likeActivity).mockImplementation((activityId) =>
+      activityId === ID
+        ? Promise.resolve(REAL_LIKE)
+        : new Promise((done) => (resolveSecond = done)),
+    )
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
+
+    const first = mutation.mutateAsync({ activityId: ID, likeId: null })
+    const second = mutation.mutateAsync({ activityId: activityUuid(6), likeId: null })
+    await first
+    await flushPromises()
+
+    expect(isInvalidated(queryClient, feedKey)).toBe(false)
+
+    resolveSecond({ ...REAL_LIKE, id: 'likes-2', activityId: activityUuid(6) })
+    await second
+    await flushPromises()
+
+    expect(isInvalidated(queryClient, feedKey)).toBe(true)
+  })
+
   it('removes the like at once and sends the viewer like id', async () => {
     const queryClient = seededClient()
     queryClient.setQueryData(

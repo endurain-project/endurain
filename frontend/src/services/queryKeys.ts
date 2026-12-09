@@ -203,6 +203,8 @@ export const queryKeys = {
     likes: (id: string) => ['activities', 'detail', id, 'likes'] as const,
     /** The comments of one activity, read as an infinite list. */
     comments: (id: string) => ['activities', 'detail', id, 'comments'] as const,
+    /** Mutation key of a like or unlike, so a settling one can tell whether another is still pending. */
+    toggleLike: () => ['activities', 'toggle-like'] as const,
     /** The format of one activity's original file, which only its detail read carries. */
     originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */

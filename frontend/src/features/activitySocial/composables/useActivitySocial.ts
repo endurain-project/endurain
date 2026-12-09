@@ -229,7 +229,9 @@ export interface ToggleLikeInput {
  * update at once (a like carries {@link PENDING_LIKE_ID} until the server answers, then the real
  * id) and roll back on failure. Once settled, the detail, the likers and the lists refetch: only
  * the server knows the recent likers the lists show, and after a failure the cached state may be
- * stale (a `conflict` means the like already exists, a 404 that it is gone). The error is still
+ * stale (a `conflict` means the like already exists, a 404 that it is gone). The lists refetch only
+ * once no other like is pending, as a refetch that lands before that like reaches the server would
+ * overwrite what it shows. The error is still
  * thrown, so check it with {@link isLikeConflict} to stay silent. Raises no toast: the view
  * decides. The caller should disable the control while the mutation is pending, because an unlike
  * needs the real id.
@@ -240,7 +242,7 @@ export function useToggleLikeMutation() {
   const client = useQueryClient()
 
   return useMutation<Like | null, Error, ToggleLikeInput, ActivitySocialSnapshot>({
-    mutationKey: queryKeys.activities.all(),
+    mutationKey: queryKeys.activities.toggleLike(),
     mutationFn: async ({ activityId, likeId }) => {
       if (likeId === null) {
         return likeActivity(activityId)
@@ -271,7 +273,10 @@ export function useToggleLikeMutation() {
       }
     },
     onSettled: (_data, _error, { activityId }) => {
-      void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
+      // This like is still counted as pending while it settles.
+      if (client.isMutating({ mutationKey: queryKeys.activities.toggleLike() }) === 1) {
+        void client.invalidateQueries({ queryKey: queryKeys.activities.lists() })
+      }
       void client.invalidateQueries({ queryKey: queryKeys.activities.likes(activityId) })
       void client.invalidateQueries({
         queryKey: queryKeys.activities.detail(activityId),
