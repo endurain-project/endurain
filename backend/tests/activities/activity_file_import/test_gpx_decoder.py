@@ -289,6 +289,13 @@ def test_a_date_without_a_time_of_day_is_no_time(tmp_path: Path) -> None:
     )
 
 
+def test_an_unknown_encoding_is_refused(tmp_path: Path) -> None:
+    content = b"<?xml version='1.0' encoding='x-unknown'?><gpx creator='t'><trk><trkseg></trkseg></trk></gpx>"
+
+    with pytest.raises(core_exceptions.InvalidInputError, match="Failed to parse GPX file"):
+        _decode_bytes(tmp_path, content)
+
+
 def test_a_document_type_declaration_is_refused(tmp_path: Path) -> None:
     content = b"<?xml version='1.0'?><!DOCTYPE gpx><gpx creator='t'><trk><trkseg></trkseg></trk></gpx>"
 

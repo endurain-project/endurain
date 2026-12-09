@@ -278,6 +278,13 @@ class TestDamagedFiles:
         with pytest.raises(core_exceptions.InvalidInputError, match="Can't parse FIT file"):
             _decode(tmp_path, content)
 
+    def test_a_file_that_ends_inside_a_longer_header_is_refused(self, tmp_path):
+        content = bytearray(fit_files.fit_file(fit_files.message("workout", wkt_name="x")))
+        content[0] = 15  # a 15-byte header, whose CRC the file ends before
+
+        with pytest.raises(core_exceptions.InvalidInputError, match="Can't parse FIT file"):
+            _decode(tmp_path, bytes(content[:15]))
+
     def test_a_wrong_footer_crc_is_tolerated(self, tmp_path):
         start = datetime(2026, 6, 20, 8, 0, 0, tzinfo=UTC)
         session = fit_files.message("session", 3, timestamp=start, start_time=start, total_elapsed_time=1, sport=1)

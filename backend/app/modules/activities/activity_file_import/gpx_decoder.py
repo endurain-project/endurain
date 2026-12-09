@@ -223,7 +223,8 @@ def decode_gpx(path: str) -> activity_file_import_recording.Recording:
                     reader.end(elem)
     except core_exceptions.DomainError:
         raise
-    except (defusedxml.ElementTree.ParseError, defusedxml.DefusedXmlException, ValueError) as err:
+    except (defusedxml.ElementTree.ParseError, defusedxml.DefusedXmlException, ValueError, LookupError) as err:
+        # LookupError: the XML declaration names an encoding Python does not know.
         raise core_exceptions.InvalidInputError("Failed to parse GPX file") from err
     except OSError as err:
         raise core_exceptions.ProcessingError("Failed to read GPX file") from err

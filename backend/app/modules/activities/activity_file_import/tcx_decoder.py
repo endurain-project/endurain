@@ -394,7 +394,8 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
                 if parent is not None:
                     element.clear()
                     parent.remove(element)
-    except (ParseError, DefusedXmlException) as err:
+    except (ParseError, DefusedXmlException, LookupError) as err:
+        # LookupError: the XML declaration names an encoding Python does not know.
         raise core_exceptions.InvalidInputError("Can't open TCX file") from err
     except OSError as err:
         raise core_exceptions.ProcessingError("Can't open TCX file") from err

@@ -11,6 +11,7 @@ frame-level readers the decoder needs sit at the top of the module.
 
 import bisect
 import math
+import struct
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -1113,10 +1114,11 @@ def _frames(source: BinaryIO) -> Iterator[fitdecode.FitChunk]:
     """
     try:
         yield from fitdecode.FitReader(source, processor=_Processor())
-    except (fitdecode.FitError, TypeError, AssertionError) as err:
+    except (fitdecode.FitError, TypeError, AssertionError, struct.error) as err:
         # fitdecode validates the file's structure with ``assert``, so a damaged header or chunk raises AssertionError
-        # rather than FitError; it raises TypeError for a field size its type cannot hold. The uploader's file is the
-        # problem either way, so a retry reaches the same verdict.
+        # rather than FitError; it raises TypeError for a field size its type cannot hold, and struct.error for a file
+        # that ends inside a header it unpacks. The uploader's file is the problem either way, so a retry reaches the
+        # same verdict.
         raise core_exceptions.InvalidInputError("Can't parse FIT file") from err
 
 

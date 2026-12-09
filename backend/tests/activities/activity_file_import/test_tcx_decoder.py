@@ -168,6 +168,11 @@ def test_malformed_is_refused(tmp_path: Path) -> None:
         _decode_case(tmp_path, "malformed")
 
 
+def test_an_unknown_encoding_is_refused(tmp_path: Path) -> None:
+    with pytest.raises(core_exceptions.InvalidInputError, match="Can't open TCX file"):
+        _decode_text(tmp_path, '<?xml version="1.0" encoding="x-unknown"?><TrainingCenterDatabase/>')
+
+
 def test_wrong_root_and_no_activity_are_refused(tmp_path: Path) -> None:
     with pytest.raises(core_exceptions.InvalidInputError):
         _decode_text(tmp_path, '<?xml version="1.0"?><gpx><trk/></gpx>')
