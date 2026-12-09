@@ -101,8 +101,9 @@ export function useSearch() {
     activityTotal,
     recordsPerPage,
   )
-  // Any change to the term, filters or sort changes the result set, so restart at page 1.
-  watch([activityFilters, activitySortBy, activitySortOrder], resetActivityPage)
+  // Any change to the term, filters or sort changes the result set, so restart at page 1. It runs
+  // synchronously, before the query sees the change, so the old page is never requested with it.
+  watch([activityFilters, activitySortBy, activitySortOrder], resetActivityPage, { flush: 'sync' })
 
   // The gear-type filter applies to the gear results, which hold every match.
   const gearTypeFilter = ref<GearType | typeof ALL_GEAR_TYPES>(ALL_GEAR_TYPES)

@@ -117,4 +117,19 @@ describe('useSearch activities', () => {
 
     expect(search.activityPage.value).toBe(1)
   })
+
+  it('sends one request, for the first page, when a filter changes past the first page', async () => {
+    const search = mountSearch()
+    await typeTerm(search, 'race')
+    search.activityPage.value = 3
+    await flushPromises()
+    vi.mocked(fetchUserActivitiesPage).mockClear()
+
+    search.activityCategory.value = 'cycling'
+    await flushPromises()
+
+    expect(vi.mocked(fetchUserActivitiesPage).mock.calls.map(([request]) => request.page)).toEqual([
+      1,
+    ])
+  })
 })
