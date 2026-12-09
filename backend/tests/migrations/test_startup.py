@@ -89,3 +89,40 @@ def test_the_pre_flight_lets_a_fresh_or_known_database_through(upgrade_db, revis
 def test_the_pre_flight_refuses_a_database_at_a_revision_the_script_does_not_know(upgrade_db, revision):
     with pytest.raises(RuntimeError, match=r"revision this release does not know.*upgrades only from v0\.21\.x"):
         _check_source(upgrade_db, revision)
+
+
+class _ServerWithout:
+    """A connection to a PostgreSQL server built without ICU and lz4: both probes answer false."""
+
+    class _Result:
+        def scalar_one(self) -> bool:
+            return False
+
+    def execute(self, *_args, **_kwargs):
+        return self._Result()
+
+
+def test_the_pre_flight_lets_a_server_with_icu_and_lz4_through(upgrade_db):
+    with upgrade_db.connect() as connection:
+        migrations_startup.require_server_features(connection)
+
+
+def test_the_pre_flight_refuses_a_server_built_without_icu_or_lz4():
+    with pytest.raises(RuntimeError, match=r"ICU.*lz4"):
+        migrations_startup.require_server_features(_ServerWithout())
+
+
+def test_the_upgrade_runs_no_revision_on_a_server_the_pre_flight_refuses(
+    committed_sessions, startup_in_app_dir, monkeypatch
+):
+    upgraded: list[str] = []
+    monkeypatch.setattr(migrations_startup.command, "upgrade", lambda _config, revision: upgraded.append(revision))
+
+    def refuse(_connection) -> None:
+        raise RuntimeError("PostgreSQL lacks lz4")
+
+    monkeypatch.setattr(migrations_startup, "require_server_features", refuse)
+
+    with pytest.raises(RuntimeError, match="lz4"):
+        migrations_startup.run_alembic_upgrade()
+    assert upgraded == []

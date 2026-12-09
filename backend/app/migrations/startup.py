@@ -84,6 +84,35 @@ def require_known_revision(connection: Connection, script: ScriptDirectory) -> N
         )
 
 
+def require_server_features(connection: Connection) -> None:
+    """Refuse a PostgreSQL server built without ICU or lz4, before any revision runs.
+
+    The case-insensitive collation is an ICU collation and the activity samples columns use lz4 compression. Both
+    revisions run after one that cannot be undone, so a server that lacks either would leave the database between
+    releases. The check only reads.
+
+    Args:
+        connection: A connection to the database to check.
+
+    Raises:
+        RuntimeError: When the server lacks ICU or lz4.
+    """
+    has_icu = connection.execute(
+        text("SELECT EXISTS (SELECT 1 FROM pg_collation WHERE collprovider = 'i')")
+    ).scalar_one()
+    # The setting lists lz4 among its values only on a server built with it.
+    has_lz4 = connection.execute(
+        text("SELECT 'lz4' = ANY(enumvals) FROM pg_settings WHERE name = 'default_toast_compression'")
+    ).scalar_one()
+    missing = [name for name, present in (("ICU", has_icu), ("lz4", has_lz4)) if not present]
+    if missing:
+        raise RuntimeError(
+            f"This PostgreSQL server was built without {' and '.join(missing)}, which Endurain v0.22 needs: the "
+            "case-insensitive collation uses ICU and the activity samples use lz4 compression. Run a PostgreSQL 18 "
+            "built with both, such as the official packages or the postgres image, then start again."
+        )
+
+
 def run_alembic_upgrade() -> None:
     """Run Alembic upgrade to head.
 
@@ -91,11 +120,13 @@ def run_alembic_upgrade() -> None:
     The caller holds :func:`migration_lock`.
 
     Raises:
-        RuntimeError: When the database is at a revision this release does not know; nothing has been written to it.
+        RuntimeError: When the database is at a revision this release does not know, or the server lacks ICU or lz4;
+            nothing has been written to it.
     """
     alembic_cfg = Config("alembic.ini")
     with engine.connect() as connection:
         require_known_revision(connection, ScriptDirectory.from_config(alembic_cfg))
+        require_server_features(connection)
     # Disable Alembic's own logger configuration to avoid conflicts with FastAPI / our main logger.
     alembic_cfg.attributes["configure_logger"] = False
     command.upgrade(alembic_cfg, "head")
