@@ -293,6 +293,30 @@ describe('useRealtime', () => {
       ).toEqual([['activities', 'detail', 5, 'streams']])
     })
 
+    it.each(['NEW_ACTIVITY_LIKE_NOTIFICATION', 'NEW_ACTIVITY_COMMENT_NOTIFICATION'])(
+      'refetches the activities and their likes and comments, but not their owners, for a %s hint',
+      async (message) => {
+        vi.useFakeTimers()
+        const socket = await openSocket()
+
+        send(socket, message)
+        send(socket, message)
+        await vi.advanceTimersByTimeAsync(1_000)
+
+        const activityCalls = invalidationsOf('activities')
+        expect(activityCalls).toHaveLength(1)
+        expect(
+          keptAlone(activityCalls[0], [
+            ['activities', 'detail', 5],
+            ['activities', 'detail', 5, 'likes'],
+            ['activities', 'detail', 5, 'comments'],
+            ['activities', 'list', {}],
+            ['activities', 'owner', 7],
+          ]),
+        ).toEqual([['activities', 'owner', 7]])
+      },
+    )
+
     it('refetches goal results, once per burst, when a new activity arrives', async () => {
       vi.useFakeTimers()
       const socket = await openSocket()

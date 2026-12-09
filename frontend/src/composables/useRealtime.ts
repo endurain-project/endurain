@@ -98,6 +98,17 @@ const GEARS: Invalidation = {
 const HEALTH: Invalidation = { queryKey: queryKeys.health.all() }
 
 /**
+ * A like or comment on one of the viewer's activities changes its counts on the lists, feeds and
+ * detail, and its likers or comments; the hint does not say which activity, so every activity's
+ * data is refetched except the owners' identities. Coalesced, since interactions arrive in bursts.
+ */
+const ACTIVITY_SOCIAL: Invalidation = {
+  queryKey: queryKeys.activities.all(),
+  excludeKeys: [queryKeys.activities.owners()],
+  coalesceMs: 1_000,
+}
+
+/**
  * Invalidations to run when a realtime event arrives, so server push keeps
  * TanStack Query caches fresh without manual refetching. Keys come from the
  * central {@link queryKeys} factory so an invalidation can never drift from the
@@ -106,8 +117,8 @@ const HEALTH: Invalidation = { queryKey: queryKeys.health.all() }
  */
 const EVENT_QUERY_INVALIDATIONS: Record<string, ReadonlyArray<Invalidation>> = {
   NEW_ACTIVITY_NOTIFICATION: [NOTIFICATIONS, ACTIVITIES, GOAL_RESULTS],
-  NEW_ACTIVITY_LIKE_NOTIFICATION: [NOTIFICATIONS],
-  NEW_ACTIVITY_COMMENT_NOTIFICATION: [NOTIFICATIONS],
+  NEW_ACTIVITY_LIKE_NOTIFICATION: [NOTIFICATIONS, ACTIVITY_SOCIAL],
+  NEW_ACTIVITY_COMMENT_NOTIFICATION: [NOTIFICATIONS, ACTIVITY_SOCIAL],
   NEW_FOLLOWER_REQUEST_NOTIFICATION: [NOTIFICATIONS],
   NEW_FOLLOWER_REQUEST_REMOVED_NOTIFICATION: [NOTIFICATIONS],
   NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION: [NOTIFICATIONS],
