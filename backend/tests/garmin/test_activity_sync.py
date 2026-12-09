@@ -1,7 +1,7 @@
 """The Garmin Connect activity sync on the real database: the window, the downloads and what ingestion stores."""
 
 import tempfile
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import garminconnect
 import pytest
@@ -10,6 +10,7 @@ from sqlalchemy import select
 import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_file_import.integration_service as file_import_integration
 import modules.garmin.activity_service as garmin_activity_service
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.gear_service as garmin_gear_service
@@ -31,6 +32,16 @@ def _activities(sessions, user):
         rows = db.scalars(select(activity_models.Activity).where(activity_models.Activity.user_id == user.id)).all()
         db.expunge_all()
         return sorted(rows, key=lambda row: row.garminconnect_activity_id or 0)
+
+
+_parse = file_import_integration.parse_reporting_warnings
+
+
+def _parse_crashing_on_b(file_extension, path, *args):
+    """Parse a file as ingestion does, except that the parse of ``555_b.gpx`` crashes; module-level, so it pickles."""
+    if path.endswith("555_b.gpx"):
+        raise RuntimeError("parser process crashed")
+    return _parse(file_extension, path, *args)
 
 
 class TestStoringTheWindow:
@@ -185,6 +196,27 @@ class TestAnActivityThatFails:
         stored = _sync(linked, rate_limits)
 
         assert [row.garminconnect_activity_id for row in stored] == [555]
+
+    def test_a_file_whose_parse_crashes_does_not_stop_the_rest_of_the_archive_but_fails_the_sync(
+        self, account, linked, rate_limits, committed_sessions, monkeypatch
+    ):
+        monkeypatch.setattr(file_import_integration, "parse_reporting_warnings", _parse_crashing_on_b)
+        account.add_activity(555)
+        account.archives[555] = garmin_factories.zip_of(
+            {
+                "555_a.gpx": garmin_factories.activity_gpx(start=_START),
+                "555_b.gpx": garmin_factories.activity_gpx(start=_START + timedelta(hours=2)),
+                "555_c.gpx": garmin_factories.activity_gpx(start=_START + timedelta(hours=4)),
+            }
+        )
+
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
+            _sync(linked, rate_limits)
+
+        assert sorted(row.start_time for row in _activities(committed_sessions, linked)) == [
+            _START,
+            _START + timedelta(hours=4),
+        ]
 
     def test_an_answer_of_none_for_the_window_is_no_new_activities(self, account, linked, rate_limits):
         account.activities = None

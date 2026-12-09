@@ -131,6 +131,9 @@ def _download_and_ingest_activity(
 
     Returns:
         The activities stored from the downloaded files.
+
+    Raises:
+        ServiceUnavailableError: When a file could not be ingested now, after the archive's other files were.
     """
     activity_id = activity["activityId"]
     activity_name = activity["activityName"]
@@ -143,28 +146,37 @@ def _download_and_ingest_activity(
     )
 
     stored: list[activity_schema.ActivityRead] = []
+    unavailable: core_exceptions.ServiceUnavailableError | None = None
     with tempfile.TemporaryDirectory(prefix="garmin-activity-") as work_dir:
         extracted_paths = _extract_archive(zip_data, int(activity_id), user_id, work_dir)
         for full_file_path in extracted_paths:
-            with core_database.SessionLocal() as db:
-                parsed_result = activity_ingestion_integration.ingest_activity_file(
-                    user_id=user_id,
-                    file_path=full_file_path,
-                    db=db,
-                    source=activity_ingestion_integration.GarminSource(
-                        activity_id=int(activity_id),
-                        # Resolved here rather than inside ingestion: which local gear
-                        # a Garmin UUID maps to (and whether gear sync is even on) is
-                        # this module's knowledge, not the pipeline's.
-                        gear_id=garmin_gear_service.resolve_synced_gear_id(user_id, activity_gear, db),
-                        provider_gear_id=activity_gear[0]["uuid"] if activity_gear else None,
-                        activity_name=activity_name,
-                        leg_gear=leg_gear,
-                    ),
-                )
+            try:
+                with core_database.SessionLocal() as db:
+                    parsed_result = activity_ingestion_integration.ingest_activity_file(
+                        user_id=user_id,
+                        file_path=full_file_path,
+                        db=db,
+                        source=activity_ingestion_integration.GarminSource(
+                            activity_id=int(activity_id),
+                            # Resolved here rather than inside ingestion: which local gear
+                            # a Garmin UUID maps to (and whether gear sync is even on) is
+                            # this module's knowledge, not the pipeline's.
+                            gear_id=garmin_gear_service.resolve_synced_gear_id(user_id, activity_gear, db),
+                            provider_gear_id=activity_gear[0]["uuid"] if activity_gear else None,
+                            activity_name=activity_name,
+                            leg_gear=leg_gear,
+                        ),
+                    )
+            except core_exceptions.ServiceUnavailableError as err:
+                # A retry skips an activity once any of its files is stored, so the archive's other files are
+                # ingested now and the first failure is raised after them.
+                unavailable = unavailable or err
+                continue
             # Ingestion logs a file it refuses and answers None, so the window moves on; an outage is raised.
             if parsed_result:
                 stored.extend(parsed_result)
+    if unavailable is not None:
+        raise unavailable
     return stored
 
 
