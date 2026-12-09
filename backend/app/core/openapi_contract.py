@@ -23,11 +23,11 @@ operation fact implies (a refusal of its own, a status the dependencies and midd
 """
 
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Sequence
 from typing import Any
 
+from fastapi import routing
 from fastapi.dependencies.models import Dependant
-from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from starlette.routing import BaseRoute
 
@@ -280,8 +280,11 @@ def replays_responses[F: Callable[..., Any]](dependency: F) -> F:
     return dependency
 
 
-def replaying_operations(routes: Iterable[BaseRoute]) -> frozenset[str]:
+def replaying_operations(routes: Sequence[BaseRoute]) -> frozenset[str]:
     """Return the operation ids of the routes that list a dependency marked with :func:`replays_responses`.
+
+    The routes are read through FastAPI's route contexts, as the document itself is, because a router included in
+    the application is not flattened into ``app.routes``.
 
     Args:
         routes: The application's routes.
@@ -295,8 +298,8 @@ def replaying_operations(routes: Iterable[BaseRoute]) -> frozenset[str]:
 
     return frozenset(
         route.operation_id or route.unique_id
-        for route in routes
-        if isinstance(route, APIRoute) and marked(route.dependant)
+        for route in routing.iter_route_contexts(routes)
+        if isinstance(route.original_route, routing.APIRoute) and marked(route.dependant)
     )
 
 
