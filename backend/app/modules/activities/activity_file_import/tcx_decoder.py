@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from xml.etree.ElementTree import Element
 
 from defusedxml import DefusedXmlException
-from defusedxml.ElementTree import ParseError, iterparse
+from defusedxml.ElementTree import ParseError
 
 import core.exceptions as core_exceptions
 import modules.activities.activity_file_import.recording as activity_file_import_recording
@@ -349,7 +349,7 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
     activity: _ActivityReader | None = None
     try:
         with open(path, "rb") as source:
-            for event, element in iterparse(source, events=("start", "end"), forbid_dtd=True):
+            for event, element in activity_file_import_xml_values.iterparse(source):
                 name = activity_file_import_xml_values.local_name(element.tag)
                 if event == "start":
                     if not stack and name != _ROOT:
@@ -394,8 +394,7 @@ def decode_tcx(path: str) -> activity_file_import_recording.Recording:
                 if parent is not None:
                     element.clear()
                     parent.remove(element)
-    except (ParseError, DefusedXmlException, LookupError) as err:
-        # LookupError: the XML declaration names an encoding Python does not know.
+    except (ParseError, DefusedXmlException) as err:
         raise core_exceptions.InvalidInputError("Can't open TCX file") from err
     except OSError as err:
         raise core_exceptions.ProcessingError("Can't open TCX file") from err

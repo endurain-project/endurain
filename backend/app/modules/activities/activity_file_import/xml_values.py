@@ -1,14 +1,19 @@
-"""Read and write the values of an XML activity file (GPX, TCX).
+"""Read and write the values of an XML activity file (GPX, TCX), and stream the file's elements.
 
 On read, a value that is missing or not usable reads as ``None``, so one bad field never becomes a zero or fails the
 file. On write, a value is written so the decoders read it back unchanged.
 """
 
 import re
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from decimal import Decimal
 from math import isfinite
+from typing import BinaryIO
+from xml.etree.ElementTree import Element
 from xml.sax.saxutils import escape
+
+import defusedxml.ElementTree
 
 #: The ranges Garmin's GPX and TCX extension schemas hold: heart rate is 1 to 255 bpm, cadence 0 to 254 and power and
 #: counts an ``unsignedShort``, 0 to 65,535. Cleaning drops a sample channel outside them, so the encoders can write
@@ -20,6 +25,28 @@ MAX_UNSIGNED_SHORT = 65_535
 
 #: Characters XML 1.0 cannot hold, even escaped.
 _NOT_XML = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
+
+
+def iterparse(source: BinaryIO) -> Iterator[tuple[str, Element]]:
+    """Stream the start and end events of an XML file that declares no DTD.
+
+    An encoding the XML declaration names that Python does not know raises ``ParseError``, like any other file that is
+    not readable XML. An error the caller raises while handling an event does not pass through here.
+
+    Args:
+        source: The file, opened for binary reading.
+
+    Yields:
+        Each event, ``"start"`` or ``"end"``, with its element.
+
+    Raises:
+        ParseError: When the file is not well-formed XML or declares an unknown encoding.
+        DefusedXmlException: When the file declares a DTD.
+    """
+    try:
+        yield from defusedxml.ElementTree.iterparse(source, events=("start", "end"), forbid_dtd=True)
+    except LookupError as err:
+        raise defusedxml.ElementTree.ParseError(f"unknown encoding: {err}") from err
 
 
 def local_name(tag: str) -> str:

@@ -10,6 +10,7 @@ import pytest
 import core.exceptions as core_exceptions
 import modules.activities.activity_file_import.recording as activity_file_import_recording
 import modules.activities.activity_file_import.tcx_decoder as tcx_decoder
+import modules.activities.activity_file_import.xml_values as activity_file_import_xml_values
 from tests.activities.activity_file_import import synthetic_files
 
 _FIXTURES = Path(__file__).parent / "fixtures"
@@ -171,6 +172,18 @@ def test_malformed_is_refused(tmp_path: Path) -> None:
 def test_an_unknown_encoding_is_refused(tmp_path: Path) -> None:
     with pytest.raises(core_exceptions.InvalidInputError, match="Can't open TCX file"):
         _decode_text(tmp_path, '<?xml version="1.0" encoding="x-unknown"?><TrainingCenterDatabase/>')
+
+
+def test_a_lookup_error_of_the_reader_is_not_taken_for_an_invalid_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def failing_local_name(tag: str) -> str:
+        raise KeyError(tag)
+
+    monkeypatch.setattr(activity_file_import_xml_values, "local_name", failing_local_name)
+
+    with pytest.raises(KeyError):
+        _decode_text(tmp_path, "<TrainingCenterDatabase/>")
 
 
 def test_a_document_type_declaration_is_refused(tmp_path: Path) -> None:

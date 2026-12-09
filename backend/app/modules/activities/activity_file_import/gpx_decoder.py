@@ -216,15 +216,14 @@ def decode_gpx(path: str) -> activity_file_import_recording.Recording:
     reader = _Reader()
     try:
         with open(path, "rb") as gpx_file:
-            for event, elem in defusedxml.ElementTree.iterparse(gpx_file, events=("start", "end"), forbid_dtd=True):
+            for event, elem in activity_file_import_xml_values.iterparse(gpx_file):
                 if event == "start":
                     reader.start(elem)
                 else:
                     reader.end(elem)
     except core_exceptions.DomainError:
         raise
-    except (defusedxml.ElementTree.ParseError, defusedxml.DefusedXmlException, ValueError, LookupError) as err:
-        # LookupError: the XML declaration names an encoding Python does not know.
+    except (defusedxml.ElementTree.ParseError, defusedxml.DefusedXmlException, ValueError) as err:
         raise core_exceptions.InvalidInputError("Failed to parse GPX file") from err
     except OSError as err:
         raise core_exceptions.ProcessingError("Failed to read GPX file") from err
