@@ -148,6 +148,21 @@ def make_email_change(
     )
 
 
+def confirm_email_change(sessions: sessionmaker[Session], user: users_schema.UserRead, new_email: str) -> None:
+    """Commit a confirmed change of the user's own address, which reserves the previous one for the revert window.
+
+    Args:
+        sessions: The session factory; the change is staged and confirmed in sessions of its own.
+        user: The account whose address changes; its ``email`` is the address reserved.
+        new_email: The address the account moves to.
+    """
+    with sessions() as db:
+        change = make_email_change(db, user, new_email)
+        db.commit()
+    with sessions() as db:
+        sign_up_service.confirm_email_change(change.token, db)
+
+
 @dataclass(frozen=True)
 class MfaFactors:
     """A user's enrolled second factors.

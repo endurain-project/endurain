@@ -18,6 +18,7 @@ import modules.users.users_profile.subscribers as profile_subscribers
 import modules.users.users_profile.transfer_pool as transfer_pool
 from tests._factories.profile import png, profile_archive
 from tests._factories.server_settings import edit_mail_settings
+from tests._factories.tokens import confirm_email_change
 from tests._factories.users import PASSWORD, make_admin, make_user
 
 _API = core_config.ROOT_PATH
@@ -211,6 +212,19 @@ class TestEmailChange:
 
         assert response.status_code == 200
         assert (response.json()["email"], response.json()["pending_email"]) == ("new@example.com", None)
+
+    def test_without_mail_an_address_reserved_for_another_accounts_revert_window_is_a_conflict(
+        self, me, user, committed_sessions
+    ):
+        with committed_sessions() as db:
+            reserving = make_user(db)
+            db.commit()
+        confirm_email_change(committed_sessions, reserving, "moved@example.com")
+
+        response = me.client.post(f"{_PROFILE}/email/change", json={"email": reserving.email, **_STEP_UP})
+
+        assert response.status_code == 409
+        assert me.client.get(_PROFILE).json()["email"] == user.email
 
     def test_a_wrong_password_is_refused(self, me, user):
         response = me.client.post(

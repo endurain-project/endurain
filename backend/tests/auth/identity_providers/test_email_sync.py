@@ -16,6 +16,7 @@ import modules.auth.sign_up_tokens.models as sign_up_models
 import modules.users.users.audit_actions as users_audit_actions
 import modules.users.users.integration_service as users_integration
 from tests._factories.identity_links import make_oidc_provider
+from tests._factories.tokens import confirm_email_change
 from tests._factories.users import make_user
 
 
@@ -67,6 +68,27 @@ def test_a_synced_email_is_applied_audited_and_told_to_the_previous_address(worl
         assert (notice.previous_email, notice.email, notice.used) == ("before@example.com", "new@example.com", True)
         assert db.scalars(select(password_reset_models.PasswordResetToken.used)).one() is True
     assert [event.payload for event in announced] == [{"user_id": str(user.id), "token_id": str(notice.id)}]
+
+
+def test_an_address_reserved_for_another_accounts_revert_window_is_not_synced(world):
+    user, idp_id, announced, sessions = world
+    with sessions() as db:
+        reserving = make_user(db)
+        db.commit()
+    confirm_email_change(sessions, reserving, "moved@example.com")
+
+    with sessions() as db, jasil_testing.capture_audit() as audit:
+        updated = provisioning.update_user_from_idp(
+            users_integration.require_user(user.id, db),
+            _idp(sessions, idp_id),
+            contracts.SyncedClaims(name=None, email=reserving.email, email_verified=True),
+            db,
+        )
+        db.commit()
+
+    assert updated.email == "before@example.com"
+    audit.assert_not_audited(users_audit_actions.USER_EMAIL_CHANGE.id)
+    assert [event.payload["user_id"] for event in announced] == [str(reserving.id)]
 
 
 def test_sync_email_off_keeps_the_email_while_the_name_syncs(world):

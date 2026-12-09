@@ -232,6 +232,17 @@ class TestTheReservedAddress:
         with committed_sessions() as db:
             assert sign_up_integration.get_email_reserver_id(user.email, None, db) is None
 
+    def test_another_accounts_confirmation_of_it_is_a_conflict_and_changes_nothing(self, client, committed_sessions):
+        with committed_sessions() as db:
+            user, other = make_user(db), make_user(db)
+            change = make_email_change(db, user, _FIRST)
+            taking = make_email_change(db, other, user.email)
+            db.commit()
+        assert _confirm(client, change.token).status_code == 204
+
+        assert _confirm(client, taking.token).status_code == 409
+        assert _email_of(committed_sessions, other.id) == other.email
+
     def test_a_change_an_administrator_made_reserves_nothing(self, client, committed_sessions):
         with committed_sessions() as db:
             user = make_user(db)

@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 import modules.users.users.models as users_models
 from tests._factories.identity_links import make_identity_link
+from tests._factories.tokens import confirm_email_change
 from tests._factories.users import make_user
 from tests.auth.identity_providers.conftest import API, VERIFIER, Browser
 from tests.auth.identity_providers.fake_provider import CLIENT_ID
@@ -99,6 +100,23 @@ class TestFirstSignIn:
         user = _only(users_by_email(committed_sessions, "dup@example.com"))
         assert user.username.startswith("taken_")
         assert user.username != "taken"
+
+    def test_an_address_reserved_for_another_accounts_revert_window_creates_no_account(
+        self, browser, make_provider, committed_sessions
+    ):
+        idp_id = make_provider("acme")
+        with committed_sessions() as db:
+            reserving = make_user(db)
+            db.commit()
+        confirm_email_change(committed_sessions, reserving, "moved@example.com")
+        browser.provider.claims = {"email": reserving.email, "email_verified": True}
+
+        _, finished = browser.sign_in("acme")
+
+        assert _error(finished) == "sso_failed"
+        assert users_by_email(committed_sessions, reserving.email) == []
+        assert links_of(committed_sessions, idp_id) == []
+        assert audit(committed_sessions, LINK) == []
 
     def test_an_email_claim_is_never_used_as_the_username(self, browser, make_provider, committed_sessions):
         make_provider("acme")

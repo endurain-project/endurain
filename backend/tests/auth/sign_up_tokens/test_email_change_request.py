@@ -16,7 +16,7 @@ import modules.auth.sign_up_tokens.models as sign_up_models
 import modules.auth.sign_up_tokens.subscriber_registry as sign_up_subscriber_registry
 import modules.users.users.models as users_models
 from tests._factories.mail import configure_mail, events, outbox, token_in
-from tests._factories.tokens import make_email_change
+from tests._factories.tokens import confirm_email_change, make_email_change
 from tests._factories.users import make_user
 
 _PUBLIC = f"{core_config.ROOT_PATH}/public"
@@ -221,6 +221,21 @@ class TestAnOwnersChangeToAHeldAddress:
         with committed_sessions() as db:
             assert sign_up_integration.get_email_reserver_id(owner.email, None, db) == owner.id
             assert sign_up_integration.get_email_reserver_id(owner.email, owner.id, db) is None
+
+    def test_a_resend_for_an_address_reserved_for_a_revert_window_tells_the_reserving_account_and_mails_no_link(
+        self, committed_sessions, mail_on
+    ):
+        owner = _user(committed_sessions)
+        other = _user(committed_sessions)
+        confirm_email_change(committed_sessions, owner, "moved@example.com")
+        _request(committed_sessions, other, owner.email)
+
+        with committed_sessions() as db:
+            sign_up_integration.request_email_change_resend(other.id, platform_runtime.get_state(), db)
+            db.commit()
+
+        assert _subjects("moved@example.com") == [_SUBJECTS["taken"]]
+        assert all(_SUBJECTS["confirm"] not in _subjects(address) for address in (owner.email, other.email))
 
 
 class TestAnAdministratorsChange:

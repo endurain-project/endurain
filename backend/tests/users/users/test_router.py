@@ -18,7 +18,7 @@ import modules.users.users_profile.service as users_profile_service
 from tests._factories.breach import fake_range_api
 from tests._factories.identity_links import make_identity_link, make_identity_provider
 from tests._factories.server_settings import edit_mail_settings, edit_server_settings
-from tests._factories.tokens import make_mfa
+from tests._factories.tokens import confirm_email_change, make_mfa
 from tests._factories.users import PASSWORD, make_admin, make_sign_up, make_user
 from tests._helpers import images
 from tests._helpers.pools import DrainedPool
@@ -367,6 +367,17 @@ class TestCreateUser:
         assert (by_email.status_code, _problem(by_email)) == (409, "conflict")
         assert by_username.status_code == 409
 
+    def test_an_address_reserved_for_another_accounts_revert_window_is_a_conflict(
+        self, me, subject, committed_sessions
+    ):
+        confirm_email_change(committed_sessions, subject, "moved@example.com")
+
+        response = me.client.post(_URL, json=self._body(email=subject.email))
+
+        assert (response.status_code, _problem(response)) == (409, "conflict")
+        with committed_sessions() as db:
+            assert db.scalar(sa.select(sa.func.count()).where(users_models.Users.email == subject.email)) == 0
+
     def test_a_password_below_the_policy_is_refused(self, me):
         response = me.client.post(_URL, json=self._body(password="short"))
 
@@ -542,6 +553,29 @@ class TestEditUser:
 
         assert response.status_code == 409
         assert _stored(committed_sessions, subject.id).email == subject.email
+
+    @pytest.mark.parametrize(
+        ("email_verified", "mail"),
+        [(True, False), (False, False), (False, True)],
+        ids=["applied-verified", "applied-unverified", "requested"],
+    )
+    def test_an_address_reserved_for_another_accounts_revert_window_is_a_conflict_and_nothing_changes(
+        self, me, make, subject, committed_sessions, email_verified, mail
+    ):
+        reserving = make(make_user)
+        confirm_email_change(committed_sessions, reserving, "moved@example.com")
+        if mail:
+            with committed_sessions() as db:
+                edit_mail_settings(
+                    db, host="smtp.example.com", port=587, security="starttls", username=None, from_address=None
+                )
+                db.commit()
+
+        response = self._patch(me, subject, email=reserving.email, email_verified=email_verified, step_up=_STEP_UP)
+
+        assert (response.status_code, _problem(response)) == (409, "conflict")
+        stored = _stored(committed_sessions, subject.id)
+        assert (stored.email, stored.version) == (subject.email, 1)
 
     def test_the_audit_names_the_changed_fields_and_never_their_values(self, me, committed_sessions, subject):
         self._patch(me, subject, city="Faro", height=181)
