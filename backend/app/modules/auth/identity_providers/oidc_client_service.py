@@ -759,7 +759,8 @@ def _merge_claims(userinfo_claims: dict[str, Any], id_token_claims: dict[str, An
     """Merge userinfo claims under verified ID token claims, keeping the email and its verification together.
 
     ``email_verified`` describes the ``email`` beside it (OIDC Core section 5.1), so it is taken from the source
-    whose ``email`` the merge keeps, and left out when that source does not assert it.
+    whose ``email`` the merge keeps. An ID token that sends the address but no assertion takes the userinfo assertion
+    only when userinfo sends the same address. Otherwise the claim is left out.
 
     Args:
         userinfo_claims: Claims from the userinfo endpoint, for the ID token's subject.
@@ -770,6 +771,8 @@ def _merge_claims(userinfo_claims: dict[str, Any], id_token_claims: dict[str, An
     """
     merged = {**userinfo_claims, **id_token_claims}
     email_source = id_token_claims if "email" in id_token_claims else userinfo_claims
+    if "email_verified" not in email_source and userinfo_claims.get("email") == id_token_claims.get("email"):
+        email_source = userinfo_claims
     merged.pop("email_verified", None)
     if "email_verified" in email_source:
         merged["email_verified"] = email_source["email_verified"]

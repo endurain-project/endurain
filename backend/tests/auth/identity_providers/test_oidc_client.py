@@ -279,6 +279,18 @@ class TestUserinfo:
                 id="the ID token address with no assertion of its own stays unverified",
             ),
             pytest.param(
+                {"email": "a@example.com"},
+                {"email": "a@example.com", "email_verified": True},
+                {"email": "a@example.com", "email_verified": True},
+                id="the ID token address takes the userinfo assertion of the same address",
+            ),
+            pytest.param(
+                {"email": "a@example.com", "email_verified": False},
+                {"email": "a@example.com", "email_verified": True},
+                {"email": "a@example.com", "email_verified": False},
+                id="the ID token assertion wins over the userinfo assertion of the same address",
+            ),
+            pytest.param(
                 {"email_verified": True},
                 {"email": "b@example.com"},
                 {"email": "b@example.com"},
