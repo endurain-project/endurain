@@ -109,6 +109,17 @@ class TestMain:
         assert _audit(committed_sessions, "auth.password.set") == []
         assert _audit(committed_sessions, "auth.mfa.reset") == []
 
+    def test_a_retired_environment_variable_is_refused_before_anything_starts(
+        self, run_command, committed_sessions, alice, monkeypatch
+    ):
+        monkeypatch.setenv("UID", "1000")
+
+        with pytest.raises(OSError, match="UID"):
+            run_command(["reset-mfa", "alice"])
+
+        with committed_sessions() as db:
+            assert mfa_integration.is_mfa_enabled_for_user(alice.user.id, db) is True
+
     def test_a_missing_command_is_refused_before_anything_starts(self, run_command):
         with pytest.raises(SystemExit) as exit_info:
             run_command([])

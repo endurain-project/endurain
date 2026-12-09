@@ -350,10 +350,7 @@ def create_app() -> FastAPI:
     # variables and filesystem layout. Logger setup must
     # happen after config validation so log routing
     # reflects the validated settings.
-    core_config.check_deprecated_env_vars()
-    core_config.check_required_env_vars()
-    core_config.warn_unsafe_settings()
-    core_config.check_required_dirs()
+    core_config.check_environment()
     core_logger.setup_main_logger()
 
     is_development = core_config.settings.ENVIRONMENT == "development"

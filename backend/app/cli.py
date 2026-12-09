@@ -147,8 +147,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         The process exit code.
     """
     args = build_parser().parse_args(argv)
-    core_config.check_required_env_vars()
-    core_config.check_required_dirs()
+    core_config.check_environment()
     core_logger.setup_main_logger()
     _start_platform()
     try:

@@ -1320,6 +1320,21 @@ def check_required_dirs() -> None:
             raise OSError(f"Required directory is not a directory: {required_dir}") from err
 
 
+def check_environment() -> None:
+    """Validate the environment a process starts in: the server, the worker and the command line alike.
+
+    Refuses retired and missing environment variables, warns about unsafe settings and ensures the required
+    directories. Logging is set up after it, so log routing reflects the validated settings.
+
+    Raises:
+        EnvironmentError: If a retired variable is set, a required one is missing or a directory is not valid.
+    """
+    check_deprecated_env_vars()
+    check_required_env_vars()
+    warn_unsafe_settings()
+    check_required_dirs()
+
+
 #: Shortest time budget of one durable pass of long work, in seconds.
 PASS_MIN_SECONDS = 30
 
