@@ -2,6 +2,7 @@
 
 import io
 import json
+import threading
 import uuid
 import zipfile
 from datetime import UTC, datetime, timedelta
@@ -12,6 +13,7 @@ import core.exceptions as core_exceptions
 import modules.auth.account_security.integration_service as account_security_integration
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.schema as auth_schema
+import modules.users.users.deletion_job_service as users_deletion_job_service
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
 import modules.users.users_integrations.constants as integrations_constants
@@ -23,6 +25,7 @@ import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.service as profile_service
 from tests._factories.profile import FaultyStorage
 from tests._factories.users import PASSWORD, make_admin, make_user
+from tests._helpers.pools import DrainedPool
 
 _SESSION = uuid.UUID(int=601)
 _TOKENS = {"access_token": "access", "refresh_token": "refresh", "expires_at": 1_900_000_000}
@@ -253,6 +256,22 @@ class TestStageExport:
             profile_service.stage_export(uuid.uuid4(), platform.storage, db)
 
 
+@pytest.fixture
+def held_deletion_pool(monkeypatch, committed_sessions):
+    """Replace the in-process deletion pool with one held busy, so a queued erasure waits until the test has read.
+
+    Once the test is done the erasure runs and is waited for, so it cannot reach the next test's database.
+    """
+    pool = DrainedPool("user-deletion-test", workers=1, max_pending=2)
+    release = threading.Event()
+    pool.submit(release.wait, 30)
+    monkeypatch.setattr(users_deletion_job_service, "_deletion_pool", pool)
+    yield
+    release.set()
+    pool.drain()
+    pool.shutdown(wait=True)
+
+
 class TestDeleteAccount:
     def _delete(self, committed_sessions, platform, user, step_up_store, password=PASSWORD):
         with committed_sessions() as db:
@@ -267,6 +286,7 @@ class TestDeleteAccount:
                 db,
             )
 
+    @pytest.mark.usefixtures("held_deletion_pool")
     def test_the_deletion_is_queued_and_the_account_is_deactivated_and_signed_out(
         self, committed_sessions, platform, owner, step_up_store, sign_in
     ):

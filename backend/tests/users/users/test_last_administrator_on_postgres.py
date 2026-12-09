@@ -6,6 +6,7 @@ result and refuses; without the lock both see two administrators and both succee
 """
 
 import threading
+import time
 from collections.abc import Callable
 
 import pytest
@@ -47,17 +48,38 @@ def _edit(actor, target, changes: dict[str, object]) -> Callable[[], Response]:
     return patch
 
 
-def _race(first: Callable[[], Response], second: Callable[[], Response]) -> list[Response]:
-    barrier = threading.Barrier(2)
+def _waiting_on_a_lock(committed_sessions) -> int:
+    """Count the connections to this test's database that wait on a lock, read afresh in a new transaction."""
+    with committed_sessions() as db:
+        return db.execute(
+            text(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+            )
+        ).scalar_one()
+
+
+def _race(committed_sessions, first: Callable[[], Response], second: Callable[[], Response]) -> list[Response]:
+    """Run two requests that each remove an administrator, both inside the service before either can commit.
+
+    A removal ends the removed administrator's sessions, so a request that only started after the other committed
+    would be refused at sign-in (401) and never reach the count. The test locks the administrator rows first and lets
+    go only once both requests wait on that lock, which they reach after authenticating.
+    """
     responses: list[Response | None] = [None, None]
 
     def run(position: int, task) -> None:
-        barrier.wait()
         responses[position] = task()
 
     threads = [threading.Thread(target=run, args=(position, task)) for position, task in enumerate((first, second))]
-    for thread in threads:
-        thread.start()
+    with committed_sessions() as db:
+        db.execute(text("SELECT id FROM users WHERE access_type = :admin AND active FOR UPDATE"), {"admin": "admin"})
+        for thread in threads:
+            thread.start()
+        deadline = time.monotonic() + 30
+        while _waiting_on_a_lock(committed_sessions) < 2:
+            assert time.monotonic() < deadline, "the two requests never both waited on the administrator rows"
+            time.sleep(0.01)
+        db.rollback()
     for thread in threads:
         thread.join(timeout=60)
     return [response for response in responses if response is not None]
@@ -67,7 +89,7 @@ class TestTwoAdministratorsRemovingEachOther:
     @pytest.mark.parametrize("changes", [{"access_type": "regular"}, {"active": False}], ids=["demote", "deactivate"])
     def test_one_removal_succeeds_and_the_other_is_refused(self, committed_sessions, admins, changes):
         first, second = admins
-        responses = _race(_edit(first, second, changes), _edit(second, first, changes))
+        responses = _race(committed_sessions, _edit(first, second, changes), _edit(second, first, changes))
 
         assert sorted(response.status_code for response in responses)[0] == 200, [r.text for r in responses]
         refused = next(response for response in responses if response.status_code != 200)
