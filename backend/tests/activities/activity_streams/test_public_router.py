@@ -59,6 +59,20 @@ class TestPublic:
         assert client.get(_url(activity.id), params={"max_points": 2}).json()["offsets_ms"] == [0, 1500]
         assert client.get(_url(activity.id), params={"max_points": 1}).status_code == 422
 
+    def test_without_max_points_a_long_activity_is_reduced_and_its_hr_zones_count_every_sample(
+        self, client, make_owned_activity
+    ):
+        offsets = list(range(0, 5000 * 1000, 1000))
+        activity = make_owned_activity(
+            _VISIBILITY.PUBLIC,
+            stage=lambda db, a: make_samples(db, a, offsets, heart_rate=[190.0] * len(offsets)),
+        )
+
+        body = client.get(_url(activity.id)).json()
+
+        assert len(body["offsets_ms"]) == 2000
+        assert body["heart_rate_zones"]["zone_5"]["time_seconds"] == len(offsets) - 1
+
     @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
     def test_an_activity_that_is_not_public_answers_as_a_missing_one_does(
         self, client, make_owned_activity, visibility

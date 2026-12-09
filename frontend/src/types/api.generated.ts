@@ -3278,9 +3278,9 @@ export interface paths {
          * Read Public Activity Streams
          * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
-         *     The shape and `max_points` are those of the authenticated route. A channel the owner hides is `null`. The activity
-         *     is `404` when it is not public, public links are disabled or it does not exist, indistinguishably, since this
-         *     endpoint is unauthenticated.
+         *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
+         *     every sample. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
+         *     disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
          */
         get: operations["read_public_activity_streams"];
         put?: never;
@@ -33375,8 +33375,8 @@ export interface operations {
     read_public_activity_streams: {
         parameters: {
             query?: {
-                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, every sample is returned */
-                max_points?: number | null;
+                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, 2000 */
+                max_points?: number;
             };
             header?: never;
             path: {

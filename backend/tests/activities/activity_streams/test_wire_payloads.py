@@ -105,10 +105,26 @@ class TestOpenApi:
             assert "per sample" in schema["properties"][name]["description"]
         assert "milliseconds" in schema["properties"]["offsets_ms"]["description"]
 
-    def test_max_points_is_an_optional_bounded_integer_on_both_routes(self, app):
-        document = app.openapi()
+    @staticmethod
+    def _max_points(app, path):
+        (parameter,) = [p for p in app.openapi()["paths"][path]["get"]["parameters"] if p["name"] == "max_points"]
+        return parameter
 
-        for path in self._PATHS:
-            (parameter,) = [p for p in document["paths"][path]["get"]["parameters"] if p["name"] == "max_points"]
-            integer = next(option for option in parameter["schema"]["anyOf"] if option.get("type") == "integer")
-            assert (parameter["required"], integer["minimum"], integer["maximum"]) == (False, 2, 10000)
+    def test_max_points_is_an_optional_bounded_integer_that_defaults_to_every_sample(self, app):
+        parameter = self._max_points(app, self._PATHS[0])
+
+        integer = next(option for option in parameter["schema"]["anyOf"] if option.get("type") == "integer")
+        assert (parameter["required"], integer["minimum"], integer["maximum"]) == (False, 2, 10000)
+        assert "default" not in parameter["schema"]
+
+    def test_public_max_points_is_an_optional_bounded_integer_that_defaults_to_2000(self, app):
+        parameter = self._max_points(app, self._PATHS[1])
+
+        schema = parameter["schema"]
+        assert (parameter["required"], schema["type"], schema["minimum"], schema["maximum"], schema["default"]) == (
+            False,
+            "integer",
+            2,
+            10000,
+            2000,
+        )
