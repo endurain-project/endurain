@@ -21,33 +21,18 @@ from sqlalchemy.orm import Session
 from websockets.exceptions import InvalidStatus
 from websockets.sync.client import connect
 
-import module_registry
-import modules.auth.constants as auth_constants
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.mfa.crud as mfa_crud
-import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users.schema as users_schema
+import tests.distributed.web_client as web_client
 from tests._factories.users import PASSWORD, make_user
 
-
-@pytest.fixture(autouse=True)
-def _user_contributors():
-    """Install the hooks that stage the rows every new account starts with, as an API process does."""
-    module_registry.configure_user_contributors()
-    yield
-    users_contributor_registry.clear()
-
-
-_WEB = {"X-Client-Type": auth_constants.ClientType.WEB.value}
+pytestmark = pytest.mark.usefixtures("user_contributors")
 
 
 def _start_replicas(cluster, count: int = 2) -> list:
     """Start API replicas one after the other: the first migrates the empty database."""
     return [cluster.start_api(distributed=True) for _ in range(count)]
-
-
-def _url(api, path: str) -> str:
-    return f"http://127.0.0.1:{api.port}/api/v1{path}"
 
 
 def _make_user(
@@ -66,28 +51,18 @@ def _make_user(
     return user
 
 
-def _login(api, username: str, password: str = PASSWORD) -> httpx2.Response:
-    return httpx2.post(
-        _url(api, "/auth/login"), data={"username": username, "password": password}, headers=_WEB, timeout=30
-    )
-
-
-def _sign_in(api, user: users_schema.UserRead) -> dict[str, str]:
-    """Sign in over HTTP and return the headers of an authenticated web client."""
-    response = _login(api, user.username)
-    assert response.status_code == 200, response.text
-    return {**_WEB, "Authorization": f"Bearer {response.json()['access_token']}"}
-
-
 def _sign_in_with_mfa(api, user: users_schema.UserRead, secret: str) -> dict[str, str]:
     """Sign in an MFA user over HTTP with the code of the next time step, leaving the current step's code unused."""
-    challenge = _login(api, user.username).json()["mfa_challenge"]
+    challenge = web_client.login(api, user.username).json()["mfa_challenge"]
     code = pyotp.TOTP(secret).at(datetime.now(UTC) + timedelta(seconds=30))
     response = httpx2.post(
-        _url(api, "/auth/mfa/verify"), json={"mfa_challenge": challenge, "mfa_code": code}, headers=_WEB, timeout=30
+        web_client.url(api, "/auth/mfa/verify"),
+        json={"mfa_challenge": challenge, "mfa_code": code},
+        headers=web_client.WEB,
+        timeout=30,
     )
     assert response.status_code == 200, response.text
-    return {**_WEB, "Authorization": f"Bearer {response.json()['access_token']}"}
+    return {**web_client.WEB, "Authorization": f"Bearer {response.json()['access_token']}"}
 
 
 def _setup_token(log: str) -> str:
@@ -104,14 +79,14 @@ class TestLoginLockout:
         first, second = _start_replicas(cluster)
         user = _make_user(cluster)
 
-        statuses = [_login(first, user.username, "wrong-password").status_code for _ in range(4)]
-        statuses.append(_login(second, user.username, "wrong-password").status_code)
-        locked = _login(first, user.username)
+        statuses = [web_client.login(first, user.username, "wrong-password").status_code for _ in range(4)]
+        statuses.append(web_client.login(second, user.username, "wrong-password").status_code)
+        locked = web_client.login(first, user.username)
 
         assert statuses == [401] * 5
         assert locked.status_code == 429, locked.text
         assert int(locked.headers["Retry-After"]) > 0
-        assert _login(second, user.username).status_code == 429
+        assert web_client.login(second, user.username).status_code == 429
         assert cluster.error_lines() == []
 
 
@@ -120,7 +95,9 @@ class TestRateLimit:
         first, second = _start_replicas(cluster)
 
         def validate(api) -> httpx2.Response:
-            return httpx2.post(_url(api, "/public/password-reset/validate"), json={"token": "x" * 43}, timeout=30)
+            return httpx2.post(
+                web_client.url(api, "/public/password-reset/validate"), json={"token": "x" * 43}, timeout=30
+            )
 
         within_limit = [validate(first).status_code for _ in range(5)] + [
             validate(second).status_code for _ in range(5)
@@ -140,11 +117,11 @@ class TestMfaSignIn:
         secret = pyotp.random_base32()
         user = _make_user(cluster, totp_secret=secret)
 
-        started = _login(first, user.username)
+        started = web_client.login(first, user.username)
         verified = httpx2.post(
-            _url(second, "/auth/mfa/verify"),
+            web_client.url(second, "/auth/mfa/verify"),
             json={"mfa_challenge": started.json()["mfa_challenge"], "mfa_code": pyotp.TOTP(secret).now()},
-            headers=_WEB,
+            headers=web_client.WEB,
             timeout=30,
         )
 
@@ -161,9 +138,11 @@ class TestMfaSignIn:
         code = totp.now()
 
         def verify(api, code: str) -> httpx2.Response:
-            challenge = _login(api, user.username).json()["mfa_challenge"]
+            challenge = web_client.login(api, user.username).json()["mfa_challenge"]
             return httpx2.post(
-                _url(api, "/auth/mfa/verify"), json={"mfa_challenge": challenge, "mfa_code": code}, headers=_WEB
+                web_client.url(api, "/auth/mfa/verify"),
+                json={"mfa_challenge": challenge, "mfa_code": code},
+                headers=web_client.WEB,
             )
 
         accepted = verify(first, code)
@@ -180,11 +159,13 @@ class TestMfaSignIn:
         first, second = _start_replicas(cluster)
         secret = pyotp.random_base32()
         user = _make_user(cluster, totp_secret=secret)
-        challenge = _login(first, user.username).json()["mfa_challenge"]
+        challenge = web_client.login(first, user.username).json()["mfa_challenge"]
 
         def verify(api, code: str) -> httpx2.Response:
             return httpx2.post(
-                _url(api, "/auth/mfa/verify"), json={"mfa_challenge": challenge, "mfa_code": code}, headers=_WEB
+                web_client.url(api, "/auth/mfa/verify"),
+                json={"mfa_challenge": challenge, "mfa_code": code},
+                headers=web_client.WEB,
             )
 
         wrong = [verify(first, "000000").status_code, verify(first, "000001").status_code]
@@ -201,11 +182,11 @@ class TestStepUp:
     def test_an_mfa_secret_set_up_on_one_replica_is_enabled_on_the_other(self, cluster):
         first, second = _start_replicas(cluster)
         user = _make_user(cluster)
-        headers = _sign_in(first, user)
+        headers = web_client.sign_in(first, user)
 
-        setup = httpx2.post(_url(first, "/profile/mfa/setup"), headers=headers, timeout=30)
+        setup = httpx2.post(web_client.url(first, "/profile/mfa/setup"), headers=headers, timeout=30)
         enabled = httpx2.post(
-            _url(second, "/profile/mfa/enable"),
+            web_client.url(second, "/profile/mfa/enable"),
             json={"step_up": {"current_password": PASSWORD}, "totp_code": pyotp.TOTP(setup.json()["secret"]).now()},
             headers=headers,
             timeout=30,
@@ -227,7 +208,7 @@ class TestStepUp:
                 "step_up": {"current_password": password, "mfa_code": "000000"},
                 "revoke_other_sessions": False,
             }
-            return httpx2.post(_url(api, "/profile/mfa/backup-codes"), json=body, headers=headers, timeout=30)
+            return httpx2.post(web_client.url(api, "/profile/mfa/backup-codes"), json=body, headers=headers, timeout=30)
 
         statuses = [regenerate(first, "wrong-password").status_code for _ in range(4)]
         statuses.append(regenerate(second, "wrong-password").status_code)
@@ -246,7 +227,7 @@ class TestStepUp:
 
         def regenerate(api, mfa_code: str) -> httpx2.Response:
             body = {"step_up": {"current_password": PASSWORD, "mfa_code": mfa_code}, "revoke_other_sessions": False}
-            return httpx2.post(_url(api, "/profile/mfa/backup-codes"), json=body, headers=headers, timeout=30)
+            return httpx2.post(web_client.url(api, "/profile/mfa/backup-codes"), json=body, headers=headers, timeout=30)
 
         accepted = regenerate(first, code)
         replayed = regenerate(second, code)
@@ -261,14 +242,14 @@ class TestPendingPasswordChange:
         first, second = _start_replicas(cluster)
         user = _make_user(cluster, password_change_required=True)
 
-        started = _login(first, user.username)
+        started = web_client.login(first, user.username)
         challenge = started.json()["password_change_challenge"]
 
         def change(api) -> httpx2.Response:
             return httpx2.post(
-                _url(api, "/auth/password-change"),
+                web_client.url(api, "/auth/password-change"),
                 json={"password_change_challenge": challenge, "password": "Replacement-Password-5678!"},
-                headers=_WEB,
+                headers=web_client.WEB,
                 timeout=60,
             )
 
@@ -285,8 +266,8 @@ class TestWebSocketTickets:
     def test_a_ticket_issued_on_one_replica_is_accepted_once_on_the_other(self, cluster):
         first, second = _start_replicas(cluster)
         user = _make_user(cluster)
-        headers = _sign_in(first, user)
-        ticket = httpx2.post(_url(first, "/ws/ticket"), headers=headers, timeout=30).json()["ticket"]
+        headers = web_client.sign_in(first, user)
+        ticket = httpx2.post(web_client.url(first, "/ws/ticket"), headers=headers, timeout=30).json()["ticket"]
 
         with connect(f"ws://127.0.0.1:{second.port}/api/v1/ws?ticket={ticket}", open_timeout=15):
             pass
@@ -303,9 +284,11 @@ class TestOnboardingToken:
         token = _setup_token(cluster.log(first))
         admin = {"name": "Owner", "username": "owner", "email": "owner@example.com", "password": "Owner-Password-1234!"}
 
-        unknown = httpx2.post(_url(second, "/public/onboarding"), json={**admin, "token": "x" * 43}, timeout=60)
-        created = httpx2.post(_url(second, "/public/onboarding"), json={**admin, "token": token}, timeout=60)
-        again = httpx2.post(_url(first, "/public/onboarding"), json={**admin, "token": token}, timeout=60)
+        unknown = httpx2.post(
+            web_client.url(second, "/public/onboarding"), json={**admin, "token": "x" * 43}, timeout=60
+        )
+        created = httpx2.post(web_client.url(second, "/public/onboarding"), json={**admin, "token": token}, timeout=60)
+        again = httpx2.post(web_client.url(first, "/public/onboarding"), json={**admin, "token": token}, timeout=60)
 
         assert unknown.status_code == 400, unknown.text
         assert created.status_code == 201, created.text

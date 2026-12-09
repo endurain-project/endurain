@@ -26,6 +26,8 @@ import os
 
 import pytest
 
+import module_registry
+import modules.users.contributor_registry as users_contributor_registry
 from tests.distributed.cluster import Cluster, ClusterConfig
 
 _REQUIRED = ("TEST_DATABASE_URL", "TEST_REDIS_URL", "TEST_S3_ENDPOINT_URL")
@@ -55,3 +57,11 @@ def cluster(request, tmp_path):
         yield deployment
     finally:
         deployment.close()
+
+
+@pytest.fixture
+def user_contributors():
+    """Install the hooks that stage the rows every new account starts with, as an API process does."""
+    module_registry.configure_user_contributors()
+    yield
+    users_contributor_registry.clear()

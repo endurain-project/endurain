@@ -188,19 +188,22 @@ class Cluster:
         (process,) = self.start_apis(1, distributed=distributed, timeout=timeout)
         return process
 
-    def start_apis(self, count: int, *, distributed: bool, timeout: float = 150) -> list[_Process]:
-        """Start API replicas at the same moment, as a deployment's replicas start, and wait until all are up."""
+    def start_apis(
+        self, count: int, *, distributed: bool, slow_seconds: float | None = None, timeout: float = 150
+    ) -> list[_Process]:
+        """Start API replicas at the same moment, as a deployment's replicas start, and wait until all are up.
+
+        With ``slow_seconds``, each replica holds a health-poop create in flight that long.
+        """
+        env = self.env(distributed=distributed)
+        argv = [sys.executable, "-m", "uvicorn", "main:app", "--port"]
+        if slow_seconds is not None:
+            env["SLOW_SECONDS"] = str(slow_seconds)
+            argv = [sys.executable, str(_SUPPORT_DIR / "slow_api.py")]
         processes = []
         for _ in range(count):
             port = _free_port()
-            processes.append(
-                self._spawn(
-                    f"api{self._apis}",
-                    [sys.executable, "-m", "uvicorn", "main:app", "--port", str(port)],
-                    self.env(distributed=distributed),
-                    port=port,
-                )
-            )
+            processes.append(self._spawn(f"api{self._apis}", [*argv, str(port)], env, port=port))
             self._apis += 1
         for process in processes:
             assert self.wait_for(lambda process=process: _STARTUP_MARKER in process.log_path.read_text(), timeout), (

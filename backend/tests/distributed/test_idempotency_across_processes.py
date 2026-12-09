@@ -1,61 +1,61 @@
 """An ``Idempotency-Key`` is honoured across API replicas: of two simultaneous creates one runs and one is refused.
 
-The replicas share only PostgreSQL and Redis. Each is a separate process that mounts the real health-poop route behind
-the idempotency middleware, so the claim and the stored result travel through Redis, not through memory.
+Two real API replicas share only PostgreSQL and Redis, so the claim and the stored result travel through Redis, not
+through memory. The client signs in over HTTP and sends the same create, with the same key, to both at once; each
+replica holds the create in flight for a few seconds so that the second request arrives while the first still runs.
 """
 
-import json
-import subprocess
-import sys
-import time
+import threading
 
-from tests.distributed.cluster import _APP_DIR, _SUPPORT_DIR
+import httpx2
+import pytest
+from sqlalchemy.orm import Session
+
+import tests.distributed.web_client as web_client
+from tests._factories.users import make_user
+
+pytestmark = pytest.mark.usefixtures("user_contributors")
 
 _KEY = '"distributed-0001"'
+_POOP = {"date_time": "2026-01-01T07:00:00Z"}
 
 
-def _driver(cluster, *args: str) -> subprocess.Popen:
-    return subprocess.Popen(  # noqa: S603 - fixed argv built from this repo's own entry points
-        [sys.executable, str(_SUPPORT_DIR / "idempotent_create.py"), *args],
-        cwd=_APP_DIR,
-        env=cluster.env(distributed=True),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+def _create(api, headers: dict[str, str]) -> httpx2.Response:
+    return httpx2.post(
+        web_client.url(api, "/health/poop"), json=_POOP, headers={**headers, "Idempotency-Key": _KEY}, timeout=60
     )
 
 
-def _result(process: subprocess.Popen) -> tuple[int, str, str]:
-    out, err = process.communicate(timeout=180)
-    line = next((line for line in out.splitlines() if line.startswith("RESULT ")), None)
-    assert line is not None, f"the driver failed:\n{err[-2000:]}"
-    status, rest = line.removeprefix("RESULT ").split(" ", 1)
-    body, retry_after = rest.rsplit(" ", 1)
-    return int(status), body, retry_after
-
-
 def test_two_replicas_racing_on_one_key_create_one_record(cluster):
-    cluster.start_api(distributed=True)
-    seed = _driver(cluster, "seed")
-    out, err = seed.communicate(timeout=120)
-    user_id = next((line.removeprefix("USER ") for line in out.splitlines() if line.startswith("USER ")), None)
-    assert user_id is not None, f"the seed failed:\n{err[-2000:]}"
+    first, second = cluster.start_apis(2, distributed=True, slow_seconds=4)
+    with Session(cluster.engine) as db:
+        user = make_user(db)
+        db.commit()
+    headers = web_client.sign_in(first, user)
 
-    start_at = str(time.time() + 25)
-    racers = [_driver(cluster, "post", user_id, _KEY, start_at) for _ in range(2)]
-    outcomes = [_result(racer) for racer in racers]
+    start = threading.Barrier(2)
+    responses: dict[str, httpx2.Response] = {}
 
-    statuses = sorted(status for status, _body, _retry in outcomes)
-    # The route lingers for seconds, so the second request arrives while the first still holds the claim.
-    assert statuses == [201, 409], outcomes
-    for status, body, retry_after in outcomes:
-        if status == 409:
-            assert json.loads(body)["type"] == "urn:endurain:error:idempotency-key-in-flight"
-            assert int(retry_after) >= 1
+    def race(api) -> None:
+        start.wait()
+        responses[api.label] = _create(api, headers)
+
+    racers = [threading.Thread(target=race, args=(api,)) for api in (first, second)]
+    for racer in racers:
+        racer.start()
+    for racer in racers:
+        racer.join()
+
+    statuses = sorted(response.status_code for response in responses.values())
+    assert statuses == [201, 409], {label: response.text for label, response in responses.items()}
+    refused = next(response for response in responses.values() if response.status_code == 409)
+    assert refused.json()["type"] == "urn:endurain:error:idempotency-key-in-flight"
+    assert int(refused.headers["Retry-After"]) >= 1
     assert cluster.scalar("SELECT count(*) FROM health_poop") == 1
 
-    status, body, _retry = _result(_driver(cluster, "post", user_id, _KEY, "0"))
-    first = next(body for status, body, _retry in outcomes if status == 201)
-    assert (status, body) == (201, first), "a repeat after both finished replays the stored response"
+    created = next(response for response in responses.values() if response.status_code == 201)
+    for api in (first, second):
+        repeat = _create(api, headers)
+        assert (repeat.status_code, repeat.content) == (201, created.content), "a repeat replays the stored response"
     assert cluster.scalar("SELECT count(*) FROM health_poop") == 1
     assert cluster.error_lines() == []
