@@ -142,9 +142,7 @@ def _delete_orphans(
     with core_database.SessionLocal() as db:
         alive = existing_ids(sorted({owner_id for _key, owner_id in batch}), db)
     orphans = [key for key, owner_id in batch if owner_id not in alive]
-    for key in orphans:
-        storage.delete(area, key)
-    return len(orphans)
+    return len(delete_blobs(storage, area, orphans))
 
 
 def sweep_unreferenced_blobs(

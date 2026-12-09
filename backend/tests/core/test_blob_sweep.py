@@ -97,6 +97,19 @@ class TestSweepOrphanedBlobs:
         assert blob_sweep.sweep_orphaned_blobs(storage, _AREA, lookup, _id_of) == 0
         assert looked_up == []
 
+    def test_a_storage_that_refuses_deletes_is_logged_once_and_does_not_stop_the_sweep(
+        self, committed_sessions, storage, clock, caplog
+    ):
+        gone = sorted(str(uuid.uuid4()) for _ in range(3))
+        for key in gone:
+            storage.save(_AREA, key, b"orphan")
+        clock(2 * _HOUR)
+
+        assert blob_sweep.sweep_orphaned_blobs(_Down(storage), _AREA, _users_that_exist, _id_of) == 0
+
+        assert [record.failed for record in _warnings(caplog)] == [3]
+        assert _keys(storage) == set(gone)
+
 
 class TestSweepUnreferencedBlobs:
     def test_deletes_only_old_blobs_no_row_names(self, storage, clock):
