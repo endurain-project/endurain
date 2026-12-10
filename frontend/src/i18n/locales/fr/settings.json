@@ -252,6 +252,21 @@
       "revokeSuccess": "Session révoquée",
       "revokeError": "Impossible de révoquer la session. Veuillez réessayer."
     },
+    "comments": {
+      "title": "Commentaires",
+      "subtitle": "Commentaires laissés par cet utilisateur sur des activités",
+      "empty": "Cet utilisateur n'a aucun commentaire",
+      "error": "Impossible de charger les commentaires",
+      "retry": "Réessayer",
+      "loadMore": "Charger plus",
+      "viewActivity": "Voir l'activité",
+      "delete": "Supprimer le commentaire",
+      "deleteTitle": "Supprimer le commentaire",
+      "deleteBody": "Supprimer ce commentaire ? Cette action est irréversible.",
+      "deleteConfirm": "Supprimer",
+      "deleted": "Commentaire supprimé",
+      "deleteError": "Impossible de supprimer le commentaire"
+    },
     "apiKeys": {
       "title": "Clés API",
       "subtitle": "Clés d'API que cet utilisateur a créées pour des scripts et des outils tiers",
@@ -331,8 +346,6 @@
     "staleError": "Ces paramètres ont été modifiés par quelqu'un d'autre pendant que vous les modifiiez. Vos modifications n'ont pas été enregistrées. Rechargez la page pour voir les valeurs actuelles.",
     "stepUpTitle": "Confirmez votre identité",
     "stepUpDescription": "Ces modifications déterminent qui peut s'inscrire, se connecter ou conserver une session sur ce serveur, combien de temps le journal d'audit est conservé, ou si les liens publics indiquent qui les a partagés. Confirmez qu'il s'agit bien de vous pour continuer.",
-    "envLocked": "Défini par {name}",
-    "envSection": "Certains réglages ici sont définis par des variables d'environnement ({names}). Retirez-les de l'environnement pour modifier ces réglages ici.",
     "unsaved": "Modifications non enregistrées",
     "fixErrors": "Corrigez les erreurs ci-dessus pour enregistrer",
     "discard": "Annuler les modifications",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Conservation des données",
       "readNotifications": "Supprimer les notifications lues après (jours)",
-      "readNotificationsHint": "0 conserve les notifications lues indéfiniment. Les notifications non lues ne sont jamais supprimées."
+      "readNotificationsHint": "0 conserve les notifications lues indéfiniment. Les notifications non lues ne sont jamais supprimées.",
+      "activityFiles": "Fichiers d'origine des activités",
+      "activityFilesHint": "Les fichiers d'origine permettent de recalculer une activité après un changement de calcul et sont inclus dans les exports de profil. Sans eux, ni l'un ni l'autre n'est possible, et renvoyer le même fichier est reconnu comme la même activité et ne le ramène pas. Un fichier dont l'activité attend encore d'être recalculée après une mise à niveau est conservé jusque-là.",
+      "activityFilesOptions": {
+        "forever": "Conserver indéfiniment",
+        "days": "Conserver un nombre de jours",
+        "none": "Ne pas conserver"
+      },
+      "activityFilesDays": "Supprimer les fichiers d'origine après (jours)",
+      "activityFilesDaysHint": "De 1 à 3650, à compter de l'enregistrement du fichier. S'applique lorsque les fichiers d'origine sont conservés un nombre de jours.",
+      "activityFilesWarning": {
+        "days": "Un fichier enregistré depuis plus longtemps est supprimé lors de la prochaine exécution quotidienne, y compris les fichiers déjà enregistrés. La suppression est irréversible.",
+        "none": "Aucun fichier d'origine n'est conservé. Les fichiers déjà enregistrés sont supprimés lors de la prochaine exécution quotidienne, et la suppression est irréversible."
+      }
     },
     "signup": {
       "title": "Inscription",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Effacer les journaux du serveur ?",
         "description": "Cela supprime définitivement le fichier journal et ses sauvegardes archivées. Téléchargez d'abord le journal si vous pouvez en avoir besoin. L'action elle-même est consignée dans le nouveau journal.",
-        "confirm": "Effacer les journaux",
-        "cancel": "Annuler",
-        "close": "Fermer"
+        "confirm": "Effacer les journaux"
       },
       "loadError": "Impossible de charger les journaux.",
       "empty": "Aucun enregistrement de journal trouvé"
@@ -948,6 +972,7 @@
         "activitiesRead": "Lire les activités",
         "activitiesWrite": "Créer, modifier et supprimer des activités",
         "activitiesUpload": "Téléverser des fichiers d'activité",
+        "activityInteractionsWrite": "Aimer des activités et publier ou supprimer des commentaires sur les activités",
         "followersRead": "Voir qui vous suivez et qui vous suit",
         "followersWrite": "Modifier qui vous suivez et qui vous suit",
         "gearsRead": "Lire l'équipement",
@@ -1041,7 +1066,8 @@
       "modeRange": "Plage de dates",
       "days": "Nombre de jours",
       "startDate": "Date de début",
-      "endDate": "Date de fin"
+      "endDate": "Date de fin",
+      "rangeTooLong": "Choisis une période de {count} jour maximum. | Choisis une période de {count} jours maximum."
     },
     "strava": {
       "title": "Strava",

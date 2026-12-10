@@ -1,21 +1,24 @@
-import { computed, type MaybeRefOrGetter, onBeforeUnmount, ref, toValue, watch } from 'vue'
-import { storeToRefs } from 'pinia'
-import { useQuery } from '@tanstack/vue-query'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
-import type { ActivitySummary } from '@/features/activities/types'
+import type {
+  ActivityListFilters,
+  ActivitySortBy,
+  ActivitySortOrder,
+} from '@/features/activities/services/activities'
 import type { GearType } from '@/features/gears/types'
 import type { SearchScope } from '@/features/search/types'
 
-import { queryKeys } from '@/services/queryKeys'
-import { searchActivitiesByName } from '@/features/activities/services/activities'
-import { useAuthStore } from '@/features/auth/stores/auth'
+import { useListPagination } from '@/composables/useListPagination'
+import { useUserActivitiesQuery } from '@/features/activities/composables/useActivities'
+import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
+import { useRecordsPerPage } from '@/features/config/composables/useRecordsPerPage'
 import { useGearSearchQuery } from '@/features/gears/composables/useGears'
 import { useUserSearchQuery } from '@/features/users/composables/usePublicUser'
 import { MIN_USER_SEARCH_LENGTH } from '@/features/users/services/publicUsers'
 import {
   ALL_ACTIVITY_CATEGORIES,
   ALL_GEAR_TYPES,
-  filterActivitiesByCategory,
+  activityTypesInCategory,
   filterGearsByType,
 } from '@/features/search/utils/filters'
 
@@ -23,28 +26,10 @@ import {
 const SEARCH_DEBOUNCE_MS = 400
 
 /**
- * Activity name "contains" search. Enabled only once the (debounced) term is
- * non-empty so an empty box never fires a request; gated on authentication.
- * Mirrors {@link useGearSearchQuery}/{@link useUserSearchQuery} so all three
- * scopes share one shape.
- *
- * @param term - The reactive (debounced, scope-gated) search term.
- * @returns The TanStack Query result for the matching activities.
- */
-function useActivitySearchQuery(term: MaybeRefOrGetter<string>) {
-  const { isAuthenticated } = storeToRefs(useAuthStore())
-  const trimmed = computed(() => toValue(term).trim())
-
-  return useQuery<ActivitySummary[]>({
-    queryKey: computed(() => queryKeys.activities.search(trimmed.value)),
-    queryFn: ({ signal }) => searchActivitiesByName(trimmed.value, signal),
-    enabled: computed(() => isAuthenticated.value && trimmed.value.length > 0),
-  })
-}
-
-/**
  * Orchestrates the global search view: the active scope, the debounced search
- * term, and the three per-scope "contains" queries. Only the active scope's
+ * term, and the three per-scope "contains" queries. The activity search is a
+ * page of the viewer's own activity list, so its category, date range, sort and
+ * paging are applied by the server across every match. Only the active scope's
  * query ever fires — the debounced term is fed to the active scope and an empty
  * string to the others, so the inactive queries stay disabled (one request per
  * search, not three). Switching scope re-runs the current term against the new
@@ -80,22 +65,61 @@ export function useSearch() {
   const gearTerm = computed(() => (scope.value === 'gears' ? debouncedSearch.value : ''))
 
   const userQuery = useUserSearchQuery(userTerm)
-  const activityQuery = useActivitySearchQuery(activityTerm)
   const gearQuery = useGearSearchQuery(gearTerm)
 
-  // Sub-type filters applied client-side to the active scope's results, mirroring
-  // the v1 search page. Cleared whenever the scope changes (see watch below).
+  // Activity filters, sort and page, sent to the server with the term.
   const activityCategory = ref<string>(ALL_ACTIVITY_CATEGORIES)
+  const activityStartDate = ref('')
+  const activityEndDate = ref('')
+  const activitySortBy = ref<ActivitySortBy>('start_time')
+  const activitySortOrder = ref<ActivitySortOrder>('desc')
+  const activityPage = ref(1)
+  const activityFilters = computed<ActivityListFilters>(() => ({
+    types: activityTypesInCategory(activityCategory.value),
+    startDate: activityStartDate.value || null,
+    endDate: activityEndDate.value || null,
+    nameSearch: activityTerm.value.trim() || null,
+  }))
+
+  const { data: currentUser } = useCurrentUser()
+  const { recordsPerPage } = useRecordsPerPage()
+  // No owner while the term is empty keeps the activity query disabled.
+  const activityOwnerId = computed(() =>
+    activityFilters.value.nameSearch ? (currentUser.value?.id ?? null) : null,
+  )
+  const activityQuery = useUserActivitiesQuery(
+    activityOwnerId,
+    activityPage,
+    recordsPerPage,
+    activityFilters,
+    activitySortBy,
+    activitySortOrder,
+  )
+  const activityTotal = computed(() => activityQuery.data.value?.total ?? 0)
+  const { totalPages: activityTotalPages, reset: resetActivityPage } = useListPagination(
+    activityPage,
+    activityTotal,
+    recordsPerPage,
+  )
+  // Any change to the term, filters or sort changes the result set, so restart at page 1. It runs
+  // synchronously, before the query sees the change, so the old page is never requested with it.
+  watch([activityFilters, activitySortBy, activitySortOrder], resetActivityPage, { flush: 'sync' })
+
+  // The gear-type filter applies to the gear results, which hold every match.
   const gearTypeFilter = ref<GearType | typeof ALL_GEAR_TYPES>(ALL_GEAR_TYPES)
+
+  // Each scope's filters are cleared whenever the scope changes.
   watch(scope, () => {
     activityCategory.value = ALL_ACTIVITY_CATEGORIES
+    activityStartDate.value = ''
+    activityEndDate.value = ''
+    activitySortBy.value = 'start_time'
+    activitySortOrder.value = 'desc'
     gearTypeFilter.value = ALL_GEAR_TYPES
   })
 
   const userResults = computed(() => userQuery.data.value ?? [])
-  const activityResults = computed(() =>
-    filterActivitiesByCategory(activityQuery.data.value ?? [], activityCategory.value),
-  )
+  const activityResults = computed(() => activityQuery.data.value?.records ?? [])
   const gearResults = computed(() =>
     filterGearsByType(gearQuery.data.value ?? [], gearTypeFilter.value),
   )
@@ -171,6 +195,13 @@ export function useSearch() {
     searchTerm,
     debouncedSearch,
     activityCategory,
+    activityStartDate,
+    activityEndDate,
+    activitySortBy,
+    activitySortOrder,
+    activityPage,
+    activityTotal,
+    activityTotalPages,
     gearTypeFilter,
     isSearching,
     minUserSearchLength: MIN_USER_SEARCH_LENGTH,

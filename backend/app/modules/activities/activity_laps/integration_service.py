@@ -71,7 +71,12 @@ def ingestion_contributor() -> activities_contributors.ActivityIngestionContribu
     Returns:
         The contributor.
     """
-    return activities_contributors.child_ingestion_contributor(key="laps", payload=_PAYLOAD, store=_store_laps)
+    return activities_contributors.child_ingestion_contributor(
+        key="laps",
+        payload=_PAYLOAD,
+        store=_store_laps,
+        clear=activity_laps_crud.delete_activity_laps,
+    )
 
 
 def profile_contributor() -> activities_contributors.ProfileActivityContributor:
@@ -107,3 +112,16 @@ def list_for_activity(
         The page envelope, empty when the laps are hidden from this viewer.
     """
     return activity_laps_service.list_for_activity(activity, requester_user_id, db)
+
+
+def list_laps(activity_id: uuid.UUID, db: Session) -> list[activity_laps_schema.ActivityLapsRead]:
+    """Return every lap of an activity, for a caller that has already decided the requester owns it.
+
+    Args:
+        activity_id: ID of the activity.
+        db: Database session.
+
+    Returns:
+        The laps in recorded order, empty when the activity has none.
+    """
+    return activity_laps_crud.get_activity_laps(activity_id, db, num_records=None)

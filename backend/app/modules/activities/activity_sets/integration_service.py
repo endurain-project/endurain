@@ -18,7 +18,7 @@ import modules.activities.contributors as activities_contributors
 def _list_sets_for_activities(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_sets_schema.ActivitySetsRead]:
+) -> list[activity_sets_schema.ActivitySetsExport]:
     """Return workout sets for activity IDs already scoped by the caller.
 
     Args:
@@ -71,7 +71,12 @@ def ingestion_contributor() -> activities_contributors.ActivityIngestionContribu
     Returns:
         The contributor.
     """
-    return activities_contributors.child_ingestion_contributor(key="sets", payload=_PAYLOAD, store=_store_sets)
+    return activities_contributors.child_ingestion_contributor(
+        key="sets",
+        payload=_PAYLOAD,
+        store=_store_sets,
+        clear=activity_sets_crud.delete_activity_sets,
+    )
 
 
 def profile_contributor() -> activities_contributors.ProfileActivityContributor:

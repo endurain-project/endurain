@@ -14,15 +14,18 @@ import { cn } from '@/lib/utils'
 import DialogOverlay from './DialogOverlay.vue'
 import DialogClose from './DialogClose.vue'
 
-const props = defineProps<
-  DialogContentProps & {
-    class?: HTMLAttributes['class']
-    /** Hides the built-in close button (e.g. for required-action dialogs). */
-    showClose?: boolean
-    /** Accessible label for the built-in close button. */
-    closeLabel?: string
-  }
->()
+const props = withDefaults(
+  defineProps<
+    DialogContentProps & {
+      class?: HTMLAttributes['class']
+      /** Hides the built-in close button (e.g. for required-action dialogs). */
+      showClose?: boolean
+      /** Accessible label for the built-in close button. */
+      closeLabel?: string
+    }
+  >(),
+  { showClose: true },
+)
 const emits = defineEmits<DialogContentEmits>()
 
 const delegatedProps = computed(() => {
@@ -49,7 +52,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       <slot />
 
       <DialogClose
-        v-if="showClose !== false"
+        v-if="showClose"
         :aria-label="closeLabel"
         class="absolute end-3 top-3 inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus:outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
       >

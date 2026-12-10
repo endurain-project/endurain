@@ -252,6 +252,21 @@
       "revokeSuccess": "Session återkallad",
       "revokeError": "Kunde inte återkalla sessionen. Försök igen."
     },
+    "comments": {
+      "title": "Kommentarer",
+      "subtitle": "Kommentarer som den här användaren har lämnat på aktiviteter",
+      "empty": "Den här användaren har inga kommentarer",
+      "error": "Kommentarerna kunde inte läsas in",
+      "retry": "Försök igen",
+      "loadMore": "Läs in fler",
+      "viewActivity": "Visa aktivitet",
+      "delete": "Ta bort kommentar",
+      "deleteTitle": "Ta bort kommentar",
+      "deleteBody": "Vill du ta bort den här kommentaren? Det går inte att ångra.",
+      "deleteConfirm": "Ta bort",
+      "deleted": "Kommentaren har tagits bort",
+      "deleteError": "Kommentaren kunde inte tas bort"
+    },
     "apiKeys": {
       "title": "API-nycklar",
       "subtitle": "API-nycklar som den här användaren har skapat för skript och tredjepartsverktyg",
@@ -331,8 +346,6 @@
     "staleError": "Någon annan ändrade de här inställningarna medan du redigerade. Dina ändringar sparades inte. Ladda om sidan för att se de aktuella värdena.",
     "stepUpTitle": "Bekräfta din identitet",
     "stepUpDescription": "Dessa ändringar påverkar vem som kan registrera sig, logga in eller behålla en session på den här servern, hur länge granskningsloggen sparas eller om publika länkar visar vem som delade dem. Bekräfta att det är du för att fortsätta.",
-    "envLocked": "Anges av {name}",
-    "envSection": "Vissa inställningar här anges av miljövariabler ({names}). Ta bort dem från miljön för att redigera de inställningarna här.",
     "unsaved": "Osparade ändringar",
     "fixErrors": "Åtgärda felen ovan för att spara",
     "discard": "Förkasta",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Lagring av data",
       "readNotifications": "Ta bort lästa aviseringar efter (dagar)",
-      "readNotificationsHint": "0 sparar lästa aviseringar för alltid. Olästa aviseringar tas aldrig bort."
+      "readNotificationsHint": "0 sparar lästa aviseringar för alltid. Olästa aviseringar tas aldrig bort.",
+      "activityFiles": "Originalfiler för aktiviteter",
+      "activityFilesHint": "Originalfilerna gör det möjligt att räkna om en aktivitet efter en ändring i beräkningarna och ingår i profilexporter. Utan dem är inget av detta möjligt, och om samma fil laddas upp igen känns den igen som samma aktivitet och kommer inte tillbaka. En fil vars aktivitet fortfarande väntar på omräkning efter en uppgradering sparas tills dess.",
+      "activityFilesOptions": {
+        "forever": "Spara för alltid",
+        "days": "Spara i ett antal dagar",
+        "none": "Spara inte"
+      },
+      "activityFilesDays": "Ta bort originalfiler efter (dagar)",
+      "activityFilesDaysHint": "Från 1 till 3650, räknat från när filen sparades. Gäller när originalfiler sparas i ett antal dagar.",
+      "activityFilesWarning": {
+        "days": "En fil som har sparats längre än detta tas bort vid nästa dagliga körning, även de filer som redan har sparats. Borttagningen kan inte ångras.",
+        "none": "Inga originalfiler sparas. De filer som redan har sparats tas bort vid nästa dagliga körning, och borttagningen kan inte ångras."
+      }
     },
     "signup": {
       "title": "Registrering",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Rensa serverloggarna?",
         "description": "Det här tar bort loggfilen och dess roterade säkerhetskopior permanent. Ladda ned loggen först om du kan behöva den. Själva åtgärden registreras i den nya loggen.",
-        "confirm": "Rensa loggar",
-        "cancel": "Avbryt",
-        "close": "Stäng"
+        "confirm": "Rensa loggar"
       },
       "loadError": "Kunde inte ladda loggarna.",
       "empty": "Inga loggposter hittades"
@@ -948,6 +972,7 @@
         "activitiesRead": "Läsa aktiviteter",
         "activitiesWrite": "Skapa, redigera och ta bort aktiviteter",
         "activitiesUpload": "Ladda upp aktivitetsfiler",
+        "activityInteractionsWrite": "Gilla aktiviteter samt skriva eller ta bort kommentarer på aktiviteter",
         "followersRead": "Se vem du följer och vem som följer dig",
         "followersWrite": "Ändra vem du följer och vem som följer dig",
         "gearsRead": "Läsa utrustning",
@@ -1041,7 +1066,8 @@
       "modeRange": "Datumintervall",
       "days": "Antal dagar",
       "startDate": "Startdatum",
-      "endDate": "Slutdatum"
+      "endDate": "Slutdatum",
+      "rangeTooLong": "Välj en period på högst {count} dag. | Välj en period på högst {count} dagar."
     },
     "strava": {
       "title": "Strava",

@@ -252,6 +252,21 @@
       "revokeSuccess": "Session revoked",
       "revokeError": "Couldn't revoke the session. Please try again."
     },
+    "comments": {
+      "title": "Comments",
+      "subtitle": "Comments this user left on activities",
+      "empty": "This user has no comments",
+      "error": "Couldn't load comments",
+      "retry": "Try again",
+      "loadMore": "Load more",
+      "viewActivity": "View activity",
+      "delete": "Delete comment",
+      "deleteTitle": "Delete comment",
+      "deleteBody": "Delete this comment? This can't be undone.",
+      "deleteConfirm": "Delete",
+      "deleted": "Comment deleted",
+      "deleteError": "Couldn't delete the comment"
+    },
     "apiKeys": {
       "title": "API keys",
       "subtitle": "API keys this user created for scripts and third-party tools",
@@ -331,8 +346,6 @@
     "staleError": "These settings were changed by someone else while you were editing. Your changes were not saved. Reload the page to see the current values.",
     "stepUpTitle": "Confirm your identity",
     "stepUpDescription": "These changes affect who can sign up, sign in or keep a session on this server, how long the audit trail is kept, or whether public links show who shared them. Confirm it is you to continue.",
-    "envLocked": "Set by {name}",
-    "envSection": "Some settings here are set by environment variables ({names}). Remove them from the environment to edit those settings here.",
     "unsaved": "Unsaved changes",
     "fixErrors": "Fix the errors above to save",
     "discard": "Discard",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Data retention",
       "readNotifications": "Delete read notifications after (days)",
-      "readNotificationsHint": "0 keeps read notifications forever. Unread notifications are never deleted."
+      "readNotificationsHint": "0 keeps read notifications forever. Unread notifications are never deleted.",
+      "activityFiles": "Original activity files",
+      "activityFilesHint": "Original files let an activity be recomputed after a calculation change and are included in profile exports. Without one, neither is possible, and uploading the same file again is recognised as the same activity and does not bring the file back. A file whose activity is still waiting to be recomputed after an upgrade is kept until then.",
+      "activityFilesOptions": {
+        "forever": "Keep forever",
+        "days": "Keep for a number of days",
+        "none": "Do not keep"
+      },
+      "activityFilesDays": "Delete original files after (days)",
+      "activityFilesDaysHint": "From 1 to 3650, counted from when the file was stored. Used when original files are kept for a number of days.",
+      "activityFilesWarning": {
+        "days": "A file stored for longer than this is deleted at the next daily run, the files already stored included. The deletion cannot be undone.",
+        "none": "No original file is kept. The files already stored are deleted at the next daily run, and the deletion cannot be undone."
+      }
     },
     "signup": {
       "title": "Registration",
@@ -946,6 +972,7 @@
         "activitiesRead": "Read activities",
         "activitiesWrite": "Create, edit and delete activities",
         "activitiesUpload": "Upload activity files",
+        "activityInteractionsWrite": "Like activities and post or delete comments on activities",
         "followersRead": "See who you follow and who follows you",
         "followersWrite": "Change who you follow and who follows you",
         "gearsRead": "Read gear",
@@ -1039,7 +1066,8 @@
       "modeRange": "Date range",
       "days": "Number of days",
       "startDate": "Start date",
-      "endDate": "End date"
+      "endDate": "End date",
+      "rangeTooLong": "Choose a range of up to {count} day. | Choose a range of up to {count} days."
     },
     "strava": {
       "title": "Strava",

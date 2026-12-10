@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Activity as ActivityIcon, Search, Users as UsersIcon, Wrench, X } from '@lucide/vue'
+import {
+  Activity as ActivityIcon,
+  ArrowDown,
+  ArrowUp,
+  Search,
+  Users as UsersIcon,
+  Wrench,
+  X,
+} from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
 
 import type { SearchScope } from '@/features/search/types'
@@ -9,9 +17,11 @@ import type { SearchScope } from '@/features/search/types'
 import ActivityResultItem from '@/features/search/components/ActivityResultItem.vue'
 import GearResultItem from '@/features/search/components/GearResultItem.vue'
 import UserResultItem from '@/features/search/components/UserResultItem.vue'
+import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { ListPanel } from '@/components/ui/list-panel'
 import { Select } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -22,6 +32,7 @@ import {
   ALL_ACTIVITY_CATEGORIES,
   ALL_GEAR_TYPES,
 } from '@/features/search/utils/filters'
+import { ACTIVITY_SORT_OPTIONS } from '@/features/activities/utils/activitySortOptions'
 import { GEAR_TYPE_VALUES, presentGearType } from '@/features/gears/utils/gearType'
 
 const { t } = useI18n()
@@ -31,6 +42,13 @@ const {
   searchTerm,
   debouncedSearch,
   activityCategory,
+  activityStartDate,
+  activityEndDate,
+  activitySortBy,
+  activitySortOrder,
+  activityPage,
+  activityTotal,
+  activityTotalPages,
   gearTypeFilter,
   isSearching,
   minUserSearchLength,
@@ -50,6 +68,11 @@ const SCOPE_OPTIONS: ReadonlyArray<{ value: SearchScope; labelKey: string; icon:
   { value: 'activities', labelKey: 'search.scopes.activities', icon: ActivityIcon },
   { value: 'gears', labelKey: 'search.scopes.gears', icon: Wrench },
 ]
+
+/** Flips the activity sort direction between ascending and descending. */
+function toggleActivitySortOrder(): void {
+  activitySortOrder.value = activitySortOrder.value === 'asc' ? 'desc' : 'asc'
+}
 
 /**
  * String proxy for the Tabs primitive (its model is a plain `string`), keeping
@@ -90,21 +113,29 @@ const scopeModel = computed<string>({
         </TabsList>
       </Tabs>
 
-      <!-- Sub-type filter for the active scope (activities and gear only). -->
-      <Select
-        v-if="scope === 'activities'"
-        v-model="activityCategory"
-        :aria-label="t('search.filters.activityType')"
-      >
-        <option :value="ALL_ACTIVITY_CATEGORIES">{{ t('search.filters.all') }}</option>
-        <option
-          v-for="category in ACTIVITY_CATEGORY_FILTERS"
-          :key="category.value"
-          :value="category.value"
-        >
-          {{ t(`search.activityCategories.${category.value}`) }}
-        </option>
-      </Select>
+      <!-- Filters for the active scope (activities and gear only). -->
+      <template v-if="scope === 'activities'">
+        <Select v-model="activityCategory" :aria-label="t('search.filters.activityType')">
+          <option :value="ALL_ACTIVITY_CATEGORIES">{{ t('search.filters.all') }}</option>
+          <option
+            v-for="category in ACTIVITY_CATEGORY_FILTERS"
+            :key="category.value"
+            :value="category.value"
+          >
+            {{ t(`search.activityCategories.${category.value}`) }}
+          </option>
+        </Select>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-1.5">
+            <Label for="search-from-date">{{ t('activities.list.filters.fromDate') }}</Label>
+            <Input id="search-from-date" v-model="activityStartDate" type="date" class="w-full" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <Label for="search-to-date">{{ t('activities.list.filters.toDate') }}</Label>
+            <Input id="search-to-date" v-model="activityEndDate" type="date" class="w-full" />
+          </div>
+        </div>
+      </template>
       <Select
         v-else-if="scope === 'gears'"
         v-model="gearTypeFilter"
@@ -145,16 +176,57 @@ const scopeModel = computed<string>({
       box is empty the panel shows the idle prompt via its empty slot.
     -->
     <ListPanel
+      v-model:page="activityPage"
       :is-loading="isSearching && isPending"
       :is-error="isSearching && isError"
       :is-empty="!isSearching || isEmpty"
-      :show-header="false"
+      :show-header="scope === 'activities' && isSearching"
       :error-title="t('search.error.title')"
       :error-description="t('search.error.description')"
       :retry-label="t('search.error.retry')"
-      :paginated="false"
+      :paginated="scope === 'activities'"
+      :total-pages="activityTotalPages"
       @retry="refetchActive"
     >
+      <!-- Activity result count and sort; the server sorts and pages every match. -->
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <p class="text-hint">{{ t('activities.list.resultCount', { count: activityTotal }) }}</p>
+          <div class="flex items-center gap-2">
+            <Label for="search-activity-sort" class="sr-only">{{
+              t('activities.list.sort.label')
+            }}</Label>
+            <Select
+              id="search-activity-sort"
+              v-model="activitySortBy"
+              class="w-auto"
+              :aria-label="t('activities.list.sort.label')"
+            >
+              <option
+                v-for="option in ACTIVITY_SORT_OPTIONS"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ t(option.labelKey) }}
+              </option>
+            </Select>
+            <Button
+              variant="outline"
+              size="icon"
+              :aria-label="
+                activitySortOrder === 'desc'
+                  ? t('activities.list.sort.descending')
+                  : t('activities.list.sort.ascending')
+              "
+              @click="toggleActivitySortOrder"
+            >
+              <ArrowDown v-if="activitySortOrder === 'desc'" class="size-4" aria-hidden="true" />
+              <ArrowUp v-else class="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      </template>
+
       <template #loading>
         <div class="divide-y divide-border" aria-busy="true">
           <div v-for="n in 6" :key="n" class="flex items-center gap-3 px-4 py-3">

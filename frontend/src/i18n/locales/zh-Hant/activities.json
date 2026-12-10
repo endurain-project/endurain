@@ -124,7 +124,62 @@
     "reps": "次數",
     "exercise": "動作",
     "stroke": "划法",
-    "weight": "重量"
+    "weight": "重量",
+    "exerciseNeutral": "練習",
+    "exerciseCategories": {
+      "banded_exercises": "彈力帶訓練",
+      "battle_rope": "戰繩",
+      "bench_press": "臥推",
+      "bike": "自行車",
+      "bike_outdoor": "戶外騎乘",
+      "calf_raise": "提踵",
+      "cardio": "有氧",
+      "cardio_sensors": "有氧感測器",
+      "carry": "負重行走",
+      "chop": "劈砍",
+      "core": "核心",
+      "crunch": "捲腹",
+      "curl": "彎舉",
+      "deadlift": "硬舉",
+      "elliptical": "橢圓機",
+      "floor_climb": "爬樓",
+      "flye": "飛鳥",
+      "hip_raise": "提臀",
+      "hip_stability": "髖部穩定",
+      "hip_swing": "髖部擺動",
+      "hyperextension": "山羊挺身",
+      "indoor_bike": "室內騎乘",
+      "indoor_row": "室內划船",
+      "ladder": "繩梯",
+      "lateral_raise": "側平舉",
+      "leg_curl": "腿彎舉",
+      "leg_raise": "抬腿",
+      "lunge": "弓步",
+      "move": "動作",
+      "olympic_lift": "奧林匹克舉重",
+      "plank": "棒式",
+      "plyo": "增強式訓練",
+      "pose": "體式",
+      "pull_up": "引體向上",
+      "push_up": "伏地挺身",
+      "row": "划船",
+      "run": "跑步",
+      "run_indoor": "室內跑步",
+      "sandbag": "沙袋",
+      "shoulder_press": "肩上推舉",
+      "shoulder_stability": "肩部穩定",
+      "shrug": "聳肩",
+      "sit_up": "仰臥起坐",
+      "sled": "雪橇",
+      "sledge_hammer": "大錘",
+      "squat": "深蹲",
+      "stair_stepper": "登階機",
+      "suspension": "懸吊訓練",
+      "tire": "輪胎",
+      "total_body": "全身",
+      "triceps_extension": "三頭肌伸展",
+      "warm_up": "熱身"
+    }
   },
   "gear": {
     "title": "裝備",
@@ -157,7 +212,19 @@
     "cancel": "取消",
     "close": "關閉",
     "deleteSuccess": "活動已刪除",
-    "deleteError": "無法刪除活動"
+    "deleteError": "無法刪除活動",
+    "deleteMultisportBody": "要刪除「{name}」及其所有分段嗎？此操作無法復原。",
+    "downloadOriginal": "下載原始檔案（{format}）",
+    "exportGpx": "匯出為 GPX",
+    "exportTcx": "匯出為 TCX",
+    "downloadError": "無法下載檔案",
+    "refetchFromGarmin": "從 Garmin Connect 取得原始檔案",
+    "refetchStarted": "正在從 Garmin Connect 取得原始檔案…",
+    "refetchSuccess": "已從 Garmin Connect 取得原始檔案",
+    "refetchGrouped": "已取得原始檔案。其各分段現已合併為一個多項運動活動",
+    "refetchError": "無法從 Garmin Connect 取得原始檔案",
+    "originalMissingRefetch": "伺服器上缺少原始檔案。請在此選單中從 Garmin Connect 重新取得",
+    "originalMissingUpload": "伺服器上缺少原始檔案。重新上傳同一檔案即可還原"
   },
   "media": {
     "alt": "活動照片",
@@ -181,6 +248,46 @@
     "goToSlide": "前往第 {index} 張",
     "lightbox": "照片檢視器",
     "close": "關閉照片檢視器"
+  },
+  "social": {
+    "like": "按讚",
+    "likeCount": "{count} 個讚",
+    "commentCount": "{count} 則留言",
+    "likeError": "無法更新您的讚",
+    "unknownUser": "未知使用者",
+    "likes": {
+      "loadError": "無法載入讚",
+      "empty": "尚無讚",
+      "loadMore": "載入更多"
+    },
+    "dialog": {
+      "description": "此活動的讚和留言。",
+      "likesTab": "讚 ({count})",
+      "commentsTab": "留言 ({count})",
+      "close": "關閉"
+    },
+    "comments": {
+      "title": "留言",
+      "loadError": "無法載入留言",
+      "empty": "尚無留言。開始交流吧。",
+      "showOlder": "顯示較早的留言",
+      "label": "新增留言",
+      "placeholder": "寫下您的留言…",
+      "charactersLeft": "還可輸入 {count} 個字元",
+      "post": "發佈留言",
+      "posting": "發佈中…",
+      "posted": "留言已發佈",
+      "postError": "無法發佈您的留言",
+      "limitReached": "您在此活動的留言數量已達上限",
+      "delete": "刪除留言",
+      "deleteTitle": "刪除留言",
+      "deleteBody": "要刪除此留言嗎？此操作無法復原。",
+      "deleteConfirm": "刪除",
+      "cancel": "取消",
+      "close": "關閉",
+      "deleted": "留言已刪除",
+      "deleteError": "無法刪除留言"
+    }
   },
   "edit": {
     "title": "編輯活動",
@@ -211,11 +318,22 @@
     "hideGear": "隱藏裝備",
     "success": "活動已更新",
     "error": "無法更新活動",
-    "staleError": "編輯期間，此活動已在別處被修改。您的變更未儲存。請重新開啟以查看目前版本。"
+    "staleError": "編輯期間，此活動已在別處被修改。您的變更未儲存。請重新開啟以查看目前版本。",
+    "legPrivacyNote": "隱私在多項運動活動上設定，並適用於每個分段。",
+    "multisportPrivacyNote": "隱私適用於此活動的每個分段。"
   },
   "alerts": {
     "hidden": "此活動已隱藏，只有您能看見。",
     "privacy": "部分詳情對其他人隱藏。"
+  },
+  "multisport": {
+    "switcher": "在分段之間切換",
+    "overview": "概覽",
+    "numberedLeg": "{label} {number}",
+    "partOf": "屬於 {name}",
+    "legs": "分段",
+    "leg": "分段",
+    "error": "無法載入分段"
   },
   "error": {
     "title": "無法載入此活動",
@@ -274,6 +392,7 @@
     "snowShoeing": "雪地健行",
     "inlineSkating": "直排輪",
     "hiit": "HIIT",
-    "jumpRope": "跳繩"
+    "jumpRope": "跳繩",
+    "multisport": "多項運動"
   }
 }

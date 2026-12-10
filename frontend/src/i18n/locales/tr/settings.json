@@ -252,6 +252,21 @@
       "revokeSuccess": "Oturum iptal edildi",
       "revokeError": "Oturum iptal edilemedi. Lütfen tekrar deneyin."
     },
+    "comments": {
+      "title": "Yorumlar",
+      "subtitle": "Bu kullanıcının etkinliklere bıraktığı yorumlar",
+      "empty": "Bu kullanıcının yorumu yok",
+      "error": "Yorumlar yüklenemedi",
+      "retry": "Tekrar dene",
+      "loadMore": "Daha fazla yükle",
+      "viewActivity": "Etkinliği görüntüle",
+      "delete": "Yorumu sil",
+      "deleteTitle": "Yorumu sil",
+      "deleteBody": "Bu yorum silinsin mi? Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "deleted": "Yorum silindi",
+      "deleteError": "Yorum silinemedi"
+    },
     "apiKeys": {
       "title": "API anahtarları",
       "subtitle": "Bu kullanıcının betikler ve üçüncü taraf araçlar için oluşturduğu API anahtarları",
@@ -331,8 +346,6 @@
     "staleError": "Siz düzenlerken bu ayarlar başka biri tarafından değiştirildi. Değişiklikleriniz kaydedilmedi. Güncel değerleri görmek için sayfayı yenileyin.",
     "stepUpTitle": "Kimliğinizi doğrulayın",
     "stepUpDescription": "Bu değişiklikler bu sunucuda kimlerin kaydolabileceğini, giriş yapabileceğini veya oturum tutabileceğini, denetim kaydının ne kadar süre saklanacağını ya da herkese açık bağlantıların paylaşanı gösterip göstermeyeceğini etkiler. Devam etmek için sizin olduğunuzu doğrulayın.",
-    "envLocked": "{name} tarafından ayarlanıyor",
-    "envSection": "Buradaki bazı ayarlar ortam değişkenleriyle ({names}) belirleniyor. Bu ayarları burada düzenlemek için değişkenleri ortamdan kaldırın.",
     "unsaved": "Kaydedilmemiş değişiklikler",
     "fixErrors": "Kaydetmek için yukarıdaki hataları düzeltin",
     "discard": "Vazgeç",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Veri saklama",
       "readNotifications": "Okunmuş bildirimleri şu süre sonra sil (gün)",
-      "readNotificationsHint": "0 değeri okunmuş bildirimleri süresiz saklar. Okunmamış bildirimler hiçbir zaman silinmez."
+      "readNotificationsHint": "0 değeri okunmuş bildirimleri süresiz saklar. Okunmamış bildirimler hiçbir zaman silinmez.",
+      "activityFiles": "Etkinliklerin özgün dosyaları",
+      "activityFilesHint": "Özgün dosyalar, hesaplamalardaki bir değişiklikten sonra bir etkinliğin yeniden hesaplanmasını sağlar ve profil dışa aktarımlarına dahil edilir. Bunlar olmadan ikisi de mümkün olmaz; aynı dosyanın yeniden yüklenmesi aynı etkinlik olarak tanınır ve dosyayı geri getirmez. Bir yükseltmeden sonra etkinliği hâlâ yeniden hesaplanmayı bekleyen bir dosya o zamana kadar saklanır.",
+      "activityFilesOptions": {
+        "forever": "Süresiz sakla",
+        "days": "Belirli sayıda gün sakla",
+        "none": "Saklama"
+      },
+      "activityFilesDays": "Özgün dosyaları şu süre sonra sil (gün)",
+      "activityFilesDaysHint": "1 ile 3650 arasında, dosyanın kaydedildiği andan itibaren sayılır. Özgün dosyalar belirli sayıda gün saklandığında geçerlidir.",
+      "activityFilesWarning": {
+        "days": "Bundan daha uzun süredir kayıtlı olan bir dosya, önceden kaydedilmiş dosyalar dahil, bir sonraki günlük çalıştırmada silinir. Silme işlemi geri alınamaz.",
+        "none": "Hiçbir özgün dosya saklanmaz. Önceden kaydedilmiş dosyalar bir sonraki günlük çalıştırmada silinir ve silme işlemi geri alınamaz."
+      }
     },
     "signup": {
       "title": "Kayıt",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Sunucu günlükleri temizlensin mi?",
         "description": "Bu işlem günlük dosyasını ve döndürülmüş yedeklerini kalıcı olarak siler. İhtiyacınız olabilirse önce günlüğü indirin. İşlemin kendisi yeni günlüğe kaydedilir.",
-        "confirm": "Günlükleri temizle",
-        "cancel": "İptal",
-        "close": "Kapat"
+        "confirm": "Günlükleri temizle"
       },
       "loadError": "Günlükler yüklenemedi.",
       "empty": "Günlük kaydı bulunamadı"
@@ -948,6 +972,7 @@
         "activitiesRead": "Aktiviteleri oku",
         "activitiesWrite": "Aktiviteleri oluştur, düzenle ve sil",
         "activitiesUpload": "Aktivite dosyalarını yükle",
+        "activityInteractionsWrite": "Etkinlikleri beğenme ve etkinliklere yorum yazma veya silme",
         "followersRead": "Kimi takip ettiğinizi ve sizi kimin takip ettiğini gör",
         "followersWrite": "Kimi takip ettiğinizi ve sizi kimin takip ettiğini değiştir",
         "gearsRead": "Ekipmanı oku",
@@ -1041,7 +1066,8 @@
       "modeRange": "Tarih aralığı",
       "days": "Gün sayısı",
       "startDate": "Başlangıç tarihi",
-      "endDate": "Bitiş tarihi"
+      "endDate": "Bitiş tarihi",
+      "rangeTooLong": "En fazla {count} günlük bir aralık seçin. | En fazla {count} günlük bir aralık seçin."
     },
     "strava": {
       "title": "Strava",

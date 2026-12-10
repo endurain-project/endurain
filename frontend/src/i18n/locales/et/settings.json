@@ -252,6 +252,21 @@
       "revokeSuccess": "Seanss tühistatud",
       "revokeError": "Seanssi ei õnnestunud tühistada. Palun proovi uuesti."
     },
+    "comments": {
+      "title": "Kommentaarid",
+      "subtitle": "Kommentaarid, mille see kasutaja on tegevustele jätnud",
+      "empty": "Sellel kasutajal pole kommentaare",
+      "error": "Kommentaaride laadimine ebaõnnestus",
+      "retry": "Proovi uuesti",
+      "loadMore": "Laadi rohkem",
+      "viewActivity": "Vaata tegevust",
+      "delete": "Kustuta kommentaar",
+      "deleteTitle": "Kustuta kommentaar",
+      "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta",
+      "deleted": "Kommentaar kustutati",
+      "deleteError": "Kommentaari kustutamine ebaõnnestus"
+    },
     "apiKeys": {
       "title": "API-võtmed",
       "subtitle": "API võtmed, mille see kasutaja on loonud skriptide ja kolmandate osapoolte tööriistade jaoks",
@@ -331,8 +346,6 @@
     "staleError": "Keegi teine muutis neid seadeid, kui sa neid muutsid. Sinu muudatusi ei salvestatud. Praeguste väärtuste nägemiseks laadi leht uuesti.",
     "stepUpTitle": "Kinnita oma identiteet",
     "stepUpDescription": "Need muudatused mõjutavad, kes saab sellesse serverisse registreeruda, sisse logida või seanssi säilitada, kui kaua auditilogi säilitatakse ning kas avalikud lingid näitavad, kes need jagas. Jätkamiseks kinnita, et see oled sina.",
-    "envLocked": "Määratud muutujaga {name}",
-    "envSection": "Mõned siinsed seaded on määratud keskkonnamuutujatega ({names}). Eemalda need keskkonnast, et neid siin muuta.",
     "unsaved": "Salvestamata muudatused",
     "fixErrors": "Salvestamiseks paranda ülaltoodud vead",
     "discard": "Loobu",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Andmete säilitamine",
       "readNotifications": "Kustuta loetud teavitused pärast (päeva)",
-      "readNotificationsHint": "0 säilitab loetud teavitused igaveseks. Lugemata teavitusi ei kustutata kunagi."
+      "readNotificationsHint": "0 säilitab loetud teavitused igaveseks. Lugemata teavitusi ei kustutata kunagi.",
+      "activityFiles": "Tegevuste algfailid",
+      "activityFilesHint": "Algfailid võimaldavad tegevust pärast arvutuste muutmist uuesti arvutada ja need kuuluvad profiili ekspordi hulka. Ilma nendeta pole kumbki võimalik ning sama faili uuesti üleslaadimine tuntakse ära sama tegevusena ega too faili tagasi. Faili, mille tegevus ootab pärast uuendust veel ümberarvutamist, säilitatakse selle ajani.",
+      "activityFilesOptions": {
+        "forever": "Säilita igaveseks",
+        "days": "Säilita kindel arv päevi",
+        "none": "Ära säilita"
+      },
+      "activityFilesDays": "Kustuta algfailid pärast (päeva)",
+      "activityFilesDaysHint": "1 kuni 3650, alates faili salvestamisest. Kehtib siis, kui algfaile säilitatakse kindel arv päevi.",
+      "activityFilesWarning": {
+        "days": "Fail, mis on salvestatud kauem kui see aeg, kustutatakse järgmisel päevasel käivitusel, sealhulgas juba salvestatud failid. Kustutamist ei saa tagasi võtta.",
+        "none": "Ühtegi algfaili ei säilitata. Juba salvestatud failid kustutatakse järgmisel päevasel käivitusel ja kustutamist ei saa tagasi võtta."
+      }
     },
     "signup": {
       "title": "Registreerimine",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Tühjendad serveri logid?",
         "description": "See kustutab logifaili ja selle pööratud varukoopiad jäädavalt. Laadi logi enne alla, kui võid seda vajada. Toiming ise salvestatakse uude logisse.",
-        "confirm": "Tühjenda logid",
-        "cancel": "Tühista",
-        "close": "Sulge"
+        "confirm": "Tühjenda logid"
       },
       "loadError": "Logisid ei õnnestunud laadida.",
       "empty": "Logikirjeid ei leitud"
@@ -948,6 +972,7 @@
         "activitiesRead": "Tegevuste lugemine",
         "activitiesWrite": "Tegevuste loomine, muutmine ja kustutamine",
         "activitiesUpload": "Tegevusfailide üleslaadimine",
+        "activityInteractionsWrite": "Tegevuste meeldivaks märkimine ning tegevuste kommentaaride lisamine või kustutamine",
         "followersRead": "Vaata, keda sa jälgid ja kes sind jälgib",
         "followersWrite": "Muuda, keda sa jälgid ja kes sind jälgib",
         "gearsRead": "Varustuse lugemine",
@@ -1041,7 +1066,8 @@
       "modeRange": "Ajavahemik",
       "days": "Päevade arv",
       "startDate": "Alguskuupäev",
-      "endDate": "Lõppkuupäev"
+      "endDate": "Lõppkuupäev",
+      "rangeTooLong": "Vali vahemik kuni {count} päev. | Vali vahemik kuni {count} päeva."
     },
     "strava": {
       "title": "Strava",

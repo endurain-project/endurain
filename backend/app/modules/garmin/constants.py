@@ -12,7 +12,7 @@ LINK_JOB = "garmin_link"
 #: Seconds a client waits before polling a Garmin Connect link attempt (a login takes a few seconds).
 LINK_POLL_SECONDS = 2
 
-#: Seconds a client waits before polling a Garmin Connect gear or health sync.
+#: Seconds a client waits before polling a Garmin Connect gear, health or activity file sync.
 SYNC_POLL_SECONDS = 5
 
 # A login waits this long for the user's MFA code. The stores' lifetimes must exceed it so a live
@@ -45,10 +45,11 @@ MAX_HEALTH_RANGE_DAYS = 31
 
 
 class SyncKind(StrEnum):
-    """What a queued Garmin Connect sync pulls."""
+    """What a queued Garmin Connect sync pulls: the gear, a range of health data, or one activity's original file."""
 
     GEAR = "gear"
     HEALTH = "health"
+    ACTIVITY_FILE = "activity_file"
 
 
 #: Where a queued sync is; shared by every provider's sync state.

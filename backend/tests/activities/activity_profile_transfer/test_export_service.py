@@ -1,498 +1,311 @@
-"""Tests for the activities' section of the profile data export."""
+"""The activities' section of the profile export, on the real database and the platform's storage."""
 
-import dataclasses
-import uuid
-from collections.abc import Iterable, Sequence
-from unittest.mock import MagicMock, patch
-
+import jasil.providers as platform_providers
 import pytest
-from jasil.backends.storage_local import LocalStorage
-from jasil.providers import StorageBackendUnavailableError
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-import modules.activities.activity_file_storage.constants as activity_file_storage_constants
-import modules.activities.activity_profile_transfer.export_service as export_service
-import modules.users.users_profile.contracts as users_profile_contracts
-from modules.users.users_profile.exceptions import MemoryAllocationError
-
-_A, _B, _C = (uuid.UUID(int=n) for n in (1, 2, 3))
-
-
-class _Row(BaseModel):
-    id: uuid.UUID | None = None
-
-
-class _FakeArchive:
-    """Record what a section writes, with the counting rule of the real archive writer."""
-
-    def __init__(self, counts: dict[str, int]) -> None:
-        self.entries: dict[str, list[dict] | bytes] = {}
-        self._counts = counts
-
-    def _record(self, path: str, rows: list[dict]) -> None:
-        self.entries[path] = rows
-        self._counts[path.split("/")[-1].replace(".json", "")] = len(rows)
-
-    def write_json(self, path: str, records: Sequence[BaseModel]) -> None:
-        self._record(path, [r.model_dump(mode="json") for r in records])
-
-    def write_json_stream(self, path: str, batches: Iterable[Sequence[BaseModel]]) -> None:
-        self._record(path, [r.model_dump(mode="json") for batch in batches for r in batch])
-
-    def write_json_parts(self, path: str, batches: Iterable[Sequence[BaseModel]]) -> int:
-        """Record the batches of a split entry as it is handed them; the real writer decides the parts."""
-        rows = [r.model_dump(mode="json") for batch in batches for r in batch]
-        self.entries[path] = rows
-        return len(rows)
-
-    def write_bytes(self, path: str, data: bytes) -> None:
-        self.entries[path] = data
+import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_media.integration_service as media_integration
+import modules.activities.activity_workout_steps.contracts as steps_contracts
+import modules.activities.activity_workout_steps.crud as steps_crud
+import modules.users.users_profile.constants as users_profile_constants
+import modules.users.users_profile.exceptions as profile_exceptions
+import modules.users.users_profile.utils as profile_utils
+from tests._factories.activities import make_activity, make_activity_children, make_activity_media
+from tests._factories.ingestion import retain_file
+from tests._factories.users import make_user
+from tests.activities.activity_profile_transfer import support
 
 
-def _ctx(batch_size: int = 10, storage=None, db=None, check_memory=None, check_timeout=None):
-    counts: dict[str, int] = {}
-    archive = _FakeArchive(counts)
-    ctx = users_profile_contracts.ProfileExportContext(
-        user_id=uuid.UUID("00000000-0000-4000-8000-000000000001"),
-        db=db or MagicMock(spec=Session),
-        storage=storage or MagicMock(),
-        archive=archive,
-        counts=counts,
-        batch_size=batch_size,
-        check_memory=check_memory or MagicMock(),
-        check_timeout=check_timeout if check_timeout is not None else MagicMock(),
-    )
-    return ctx, archive
+@pytest.fixture
+def storage(_publish_local_platform) -> platform_providers.StorageProvider:
+    return _publish_local_platform.storage
 
 
-def _no_contributors():
-    return (
-        patch.object(export_service.activities_contributor_registry, "profile_activity_contributors", return_value=()),
-        patch.object(export_service.activities_contributor_registry, "profile_global_contributors", return_value=()),
-    )
+class TestWhatTheArchiveHolds:
+    def test_a_user_without_activities_gets_empty_entries_and_every_count_at_zero(self, db: Session, storage) -> None:
+        user = make_user(db)
 
+        exported = support.export_activities(db, user.id, storage)
 
-class TestExportProfile:
-    def test_no_activities_writes_an_empty_array_and_no_files_step(self) -> None:
-        ctx, archive = _ctx()
-        activity_patch, global_patch = _no_contributors()
-        with (
-            patch.object(export_service, "_get_activities_batch", return_value=[]),
-            activity_patch,
-            global_patch,
-        ):
-            files = export_service.export_profile(ctx)
+        assert exported.after_commit is None
+        assert exported.json("data/activities.json") == []
+        assert set(exported.counts) >= support.COUNT_KEYS
+        assert all(exported.counts[key] == 0 for key in support.COUNT_KEYS)
 
-        assert files is None
-        assert archive.entries["data/activities.json"] == []
-        assert ctx.counts["activities"] == 0
+    def test_only_the_users_own_activities_are_exported_across_pages(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        stranger = make_user(db)
+        mine = [make_activity(db, owner.id, name=f"Run {index}") for index in range(3)]
+        make_activity(db, stranger.id, name="Not mine")
 
-    def test_the_section_reports_every_count_it_owns_even_when_empty(self) -> None:
-        import module_registry
-        import modules.activities.contributor_registry as registry
+        exported = support.export_activities(db, owner.id, storage, batch_size=2)
 
-        module_registry.configure_activity_contributors()
-        ctx, _ = _ctx()
-        with patch.object(export_service, "_get_activities_batch", return_value=[]):
-            export_service.export_profile(ctx)
+        listed = exported.json("data/activities.json")
+        assert sorted(row["name"] for row in listed) == ["Run 0", "Run 1", "Run 2"]
+        assert {row["id"] for row in listed} == {str(activity.id) for activity in mine}
+        assert exported.counts["activities"] == 3
 
-        expected = {"activities", "activity_files", "media"}
-        expected |= {c.count_key for c in registry.profile_activity_contributors()}
-        expected |= {c.count_key for c in registry.profile_global_contributors()}
-        assert expected <= set(ctx.counts)
-        assert all(ctx.counts[key] == 0 for key in expected)
+    def test_the_components_of_other_users_activities_are_left_out(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        stranger = make_user(db)
+        make_activity_children(db, make_activity(db, owner.id))
+        make_activity_children(db, make_activity(db, stranger.id))
 
-    def test_activities_are_streamed_in_batches_and_files_are_deferred(self) -> None:
-        ctx, archive = _ctx(batch_size=2)
-        batches = [[_Row(id=_A), _Row(id=_B)], [_Row(id=_C)], []]
-        activity_patch, global_patch = _no_contributors()
-        with (
-            patch.object(export_service, "_get_activities_batch", side_effect=batches),
-            patch.object(export_service, "_write_activity_components") as components,
-            patch.object(export_service, "_write_activity_files") as files,
-            patch.object(export_service, "_write_activity_media") as media,
-            activity_patch,
-            global_patch,
-        ):
-            after_commit = export_service.export_profile(ctx)
+        exported = support.export_activities(db, owner.id, storage)
 
-            assert archive.entries["data/activities.json"] == [{"id": str(_A)}, {"id": str(_B)}, {"id": str(_C)}]
-            assert ctx.counts["activities"] == 3
-            components.assert_called_once_with(ctx, [_A, _B, _C])
-            files.assert_not_called()
-            assert after_commit is not None
-            after_commit()
-            files.assert_called_once_with(ctx, [_A, _B, _C])
-            media.assert_called_once_with(ctx, [_A, _B, _C])
+        assert len(exported.json("data/activity_laps_000.json")) == 1
+        assert len(exported.json("data/activity_sets_000.json")) == 1
+        assert len(exported.json("data/activity_samples_000.json")) == 1
+        assert "data/activity_streams.json" not in exported.names
+        assert len(exported.json("data/activity_workout_steps.json")) == 1
+        assert exported.counts["activity_laps"] == 1
+        assert exported.counts["activity_workout_steps"] == 1
 
-    def test_the_time_limit_is_checked_between_the_files_and_the_media(self) -> None:
-        calls = MagicMock()
-        ctx, _ = _ctx(check_timeout=calls.check_timeout)
-        activity_patch, global_patch = _no_contributors()
-        with (
-            patch.object(export_service, "_get_activities_batch", side_effect=[[_Row(id=_A)], []]),
-            patch.object(export_service, "_write_activity_components"),
-            patch.object(export_service, "_write_activity_files", calls.files),
-            patch.object(export_service, "_write_activity_media", calls.media),
-            activity_patch,
-            global_patch,
-        ):
-            after_commit = export_service.export_profile(ctx)
-            assert after_commit is not None
-            after_commit()
-
-        assert [name for name, *_ in calls.mock_calls] == ["files", "check_timeout", "media"]
-
-    def test_the_first_memory_check_keeps_its_operation_name(self) -> None:
-        check_memory = MagicMock()
-        ctx, _ = _ctx(check_memory=check_memory)
-        activity_patch, global_patch = _no_contributors()
-        with patch.object(export_service, "_get_activities_batch", return_value=[]), activity_patch, global_patch:
-            export_service.export_profile(ctx)
-
-        check_memory.assert_called_once_with("activity collection start")
-
-    def test_a_batch_is_written_before_the_next_one_is_read(self) -> None:
-        order: list[str] = []
-        ctx, archive = _ctx(batch_size=1)
-
-        def fetch(user_id, offset, limit, db):
-            order.append(f"fetch{offset}")
-            return [_Row(id=uuid.UUID(int=offset + 1))] if offset < 2 else []
-
-        original = archive.write_json_stream
-
-        def stream(path, batches):
-            def tracked():
-                for batch in batches:
-                    order.append(f"batch{batch[0].id.int}")
-                    yield batch
-
-            original(path, tracked())
-
-        archive.write_json_stream = stream  # type: ignore[method-assign]
-        activity_patch, global_patch = _no_contributors()
-        with (
-            patch.object(export_service, "_get_activities_batch", side_effect=fetch),
-            patch.object(export_service, "_write_activity_components"),
-            activity_patch,
-            global_patch,
-        ):
-            export_service.export_profile(ctx)
-
-        assert order == ["fetch0", "batch1", "fetch1", "batch2", "fetch2"]
-
-    def test_get_activities_batch_pages_through_the_activity_surface(self) -> None:
-        with patch(
-            "modules.activities.activity_profile_transfer.export_service.activity_integration.list_user_activities_page",
-            return_value=[_Row(id=_A)],
-        ) as listing:
-            result = export_service._get_activities_batch(1, 4, 2, MagicMock(spec=Session))
-
-        assert result[0].id == _A
-        assert listing.call_args.kwargs == {"page_number": 3, "num_records": 2}
-
-    def test_a_failing_batch_fails_the_export_instead_of_dropping_its_activities(self) -> None:
-        ctx, _ = _ctx(batch_size=2)
-        with (
-            patch.object(
-                export_service,
-                "_get_activities_batch",
-                side_effect=[[_Row(id=_A), _Row(id=_B)], ValueError("bad page")],
-            ),
-            patch.object(export_service, "_write_activity_components") as components,
-            pytest.raises(ValueError, match="bad page"),
-        ):
-            export_service.export_profile(ctx)
-
-        components.assert_not_called()
-
-    def test_a_memory_error_from_the_check_propagates(self) -> None:
-        ctx, _ = _ctx(check_memory=MagicMock(side_effect=MemoryAllocationError("oom")))
-        with pytest.raises(MemoryAllocationError):
-            export_service.export_profile(ctx)
-
-    def test_activities_without_an_id_are_exported_but_get_no_components_or_files(self) -> None:
-        ctx, archive = _ctx()
-        activity_patch, global_patch = _no_contributors()
-        with (
-            patch.object(export_service, "_get_activities_batch", side_effect=[[_Row(id=None)], []]),
-            patch.object(export_service, "_write_activity_components") as components,
-            activity_patch,
-            global_patch,
-        ):
-            files = export_service.export_profile(ctx)
-
-        assert files is None
-        assert ctx.counts["activities"] == 1
-        assert archive.entries["data/activities.json"] == [{"id": None}]
-        components.assert_not_called()
-
-    def test_global_components_are_written_and_counted(self) -> None:
-        ctx, archive = _ctx()
-        contributor = MagicMock(
-            key="exercise_titles", archive_path="data/activity_exercise_titles.json", count_key="titles"
-        )
-        contributor.export.return_value = [_Row(id=_A), _Row(id=_B)]
-        with (
-            patch.object(export_service, "_get_activities_batch", side_effect=[[_Row(id=_A)], []]),
-            patch.object(export_service, "_write_activity_components"),
-            patch.object(
-                export_service.activities_contributor_registry, "profile_activity_contributors", return_value=()
-            ),
-            patch.object(
-                export_service.activities_contributor_registry,
-                "profile_global_contributors",
-                return_value=(contributor,),
-            ),
-        ):
-            export_service.export_profile(ctx)
-
-        contributor.export.assert_called_once_with(ctx.db)
-        assert len(archive.entries["data/activity_exercise_titles.json"]) == 2
-        assert ctx.counts["titles"] == 2
-
-    def test_a_failing_global_component_propagates_to_the_orchestrator(self) -> None:
-        ctx, _ = _ctx()
-        contributor = MagicMock(key="x", archive_path="data/x.json", count_key="x")
-        contributor.export.side_effect = RuntimeError("boom")
-        with (
-            patch.object(export_service, "_get_activities_batch", return_value=[]),
-            patch.object(
-                export_service.activities_contributor_registry, "profile_activity_contributors", return_value=()
-            ),
-            patch.object(
-                export_service.activities_contributor_registry,
-                "profile_global_contributors",
-                return_value=(contributor,),
-            ),
-            pytest.raises(RuntimeError, match="boom"),
-        ):
-            export_service.export_profile(ctx)
-
-
-class TestWriteActivityComponents:
-    def test_components_loop_calls_split_and_simple(self) -> None:
-        import module_registry
-
-        module_registry.configure_activity_contributors()
-        ctx, _ = _ctx()
-        with (
-            patch.object(export_service, "_write_component_split") as split,
-            patch.object(export_service, "_write_component_simple") as simple,
-        ):
-            export_service._write_activity_components(ctx, [_A])
-
-        assert split.call_count == 3
-        assert simple.call_count == 2
-
-
-def _rows(n: int) -> list[_Row]:
-    return [_Row(id=uuid.UUID(int=i + 1)) for i in range(n)]
-
-
-def _split(ctx, export, activity_ids):
-    export_service._write_component_split(ctx, "laps", "data/activity_laps.json", export, activity_ids)
-
-
-class TestWriteComponentSplit:
-    def test_the_records_are_read_one_activity_at_a_time(self) -> None:
-        ctx, _ = _ctx(batch_size=250)
-        reader = MagicMock(side_effect=lambda ids, db: _rows(len(ids)))
-        _split(ctx, reader, [_A, _B, _C])
-
-        assert [call.args[0] for call in reader.call_args_list] == [[_A], [_B], [_C]]
-
-    def test_an_activity_is_written_before_the_next_one_is_read(self) -> None:
-        order: list[str] = []
-        ctx, archive = _ctx()
-
-        def read(ids, db):
-            order.append(f"read{ids[0].int}")
-            return [_Row(id=ids[0])]
-
-        original = archive.write_json_parts
-
-        def parts(path, batches):
-            def tracked():
-                for batch in batches:
-                    order.append(f"write{batch[0].id.int}")
-                    yield batch
-
-            return original(path, tracked())
-
-        with patch.object(archive, "write_json_parts", parts):
-            _split(ctx, read, [_A, _B])
-
-        assert order == ["read1", "write1", "read2", "write2"]
-
-    def test_each_activity_is_one_batch_of_the_split_entry_and_the_records_are_counted(self) -> None:
-        ctx, _ = _ctx()
-        handed: list[tuple[str, list[int]]] = []
-        archive = MagicMock()
-        archive.write_json_parts.side_effect = lambda path, batches: (
-            handed.append((path, [len(batch) for batch in batches])) or 6
+    def test_a_workout_step_is_exported_with_its_name(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        steps_crud.create_activity_workout_steps(
+            [steps_contracts.ActivityWorkoutStepsCreate(message_index=0, name="Heavy day with Bob")], activity.id, db
         )
 
-        _split(dataclasses.replace(ctx, archive=archive), lambda ids, db: _rows(3), [_A, _B])
+        exported = support.export_activities(db, owner.id, storage)
 
-        assert handed == [("data/activity_laps.json", [3, 3])]
-        assert ctx.counts["laps"] == 6
+        assert [row["name"] for row in exported.json("data/activity_workout_steps.json")] == ["Heavy day with Bob"]
 
-    def test_a_reader_failure_propagates(self) -> None:
-        ctx, _ = _ctx()
+    def test_a_large_component_is_written_in_numbered_parts_and_a_small_one_stays_whole(
+        self, db: Session, storage
+    ) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            make_activity_children(db, make_activity(db, owner.id))
 
-        def fail(ids, db):
-            raise RuntimeError("fail")
+        exported = support.export_activities(db, owner.id, storage, batch_size=2)
 
-        with pytest.raises(RuntimeError, match="fail"):
-            _split(ctx, fail, [_A, _B, _C])
+        assert [name for name in exported.names if name.startswith("data/activity_laps")] == [
+            "data/activity_laps_000.json"
+        ]
+        assert len(exported.json("data/activity_laps_000.json")) == 3
+        assert exported.counts["activity_laps"] == 3
+        assert len(exported.json("data/activity_workout_steps.json")) == 3
 
-    def test_a_memory_error_propagates_with_the_activity_operation_name(self) -> None:
-        check_memory = MagicMock(side_effect=MemoryAllocationError("oom"))
-        ctx, _ = _ctx(check_memory=check_memory)
-        with pytest.raises(MemoryAllocationError):
-            _split(ctx, lambda ids, db: [], [_A, _B])
+    def test_the_record_that_fills_a_part_closes_it(self, db: Session, storage, monkeypatch) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            make_activity_children(db, make_activity(db, owner.id))
+        monkeypatch.setattr(users_profile_constants, "ARCHIVE_PART_TARGET_BYTES", 1)
 
-        check_memory.assert_called_once_with("laps activity 1")
+        exported = support.export_activities(db, owner.id, storage)
 
+        parts = [name for name in exported.names if name.startswith("data/activity_laps")]
+        assert parts == ["data/activity_laps_000.json", "data/activity_laps_001.json", "data/activity_laps_002.json"]
+        assert all(len(exported.json(part)) == 1 for part in parts)
+        assert exported.counts["activity_laps"] == 3
 
-def _simple(ctx, export, activity_ids, batch_size):
-    export_service._write_component_simple(
-        ctx, "steps", "data/activity_workout_steps.json", export, activity_ids, batch_size
-    )
+    def test_a_large_component_is_read_one_activity_at_a_time(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            make_activity_children(db, make_activity(db, owner.id))
+        operations: list[str] = []
 
+        support.export_activities(db, owner.id, storage, batch_size=10, check_memory=operations.append)
 
-class TestWriteComponentSimple:
-    def test_the_records_of_every_batch_are_written_as_one_file(self) -> None:
-        ctx, archive = _ctx()
-        reader = MagicMock(return_value=_rows(2))
-        _simple(ctx, reader, [_A], 5)
+        assert [operation for operation in operations if operation.startswith("activity_laps ")] == [
+            "activity_laps activity 1",
+            "activity_laps activity 2",
+            "activity_laps activity 3",
+        ]
 
-        reader.assert_called_once()
-        assert len(archive.entries["data/activity_workout_steps.json"]) == 2
-        assert ctx.counts["activity_workout_steps"] == 2
+    def test_a_component_nobody_has_still_gets_an_empty_entry(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        make_activity(db, owner.id)
 
-    def test_a_reader_failure_propagates(self) -> None:
-        ctx, _ = _ctx()
+        exported = support.export_activities(db, owner.id, storage)
 
-        def fail(ids, db):
-            raise RuntimeError("fail")
-
-        with pytest.raises(RuntimeError, match="fail"):
-            _simple(ctx, fail, [_A, _B, _C], 2)
-
-    def test_a_memory_error_propagates(self) -> None:
-        ctx, _ = _ctx(check_memory=MagicMock(side_effect=MemoryAllocationError("oom")))
-        with pytest.raises(MemoryAllocationError):
-            _simple(ctx, lambda ids, db: [], [_A], 5)
-
-    def test_an_empty_result_writes_an_empty_file(self) -> None:
-        ctx, archive = _ctx()
-        _simple(ctx, lambda ids, db: [], [_A], 5)
-
-        assert archive.entries == {"data/activity_workout_steps.json": []}
+        assert exported.json("data/activity_laps.json") == []
+        assert exported.json("data/activity_workout_steps.json") == []
+        assert exported.counts["activity_laps"] == 0
 
 
-class TestActivityFiles:
-    def test_none_stored(self) -> None:
-        ctx, archive = _ctx()
-        ctx.counts["activity_files"] = 0
-        with patch.object(export_service.activity_file_storage_integration, "get_activity_file", return_value=None):
-            export_service._write_activity_files(ctx, [_A])
+class TestFilesAndMedia:
+    def test_the_files_and_media_are_written_after_the_rows_are_committed(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
+        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
 
-        assert ctx.counts["activity_files"] == 0
-        assert archive.entries == {}
+        before = support.export_activities(db, owner.id, storage, run_after_commit=False)
+        assert before.after_commit is not None
+        assert not [name for name in before.names if name.startswith(("activity_files/", "activity_media/"))]
 
-    def test_with_files(self) -> None:
-        ctx, archive = _ctx()
-        ctx.counts["activity_files"] = 0
-        with patch.object(
-            export_service.activity_file_storage_integration,
-            "get_activity_file",
-            return_value=(f"{_A}.gpx", b"<gpx></gpx>"),
-        ):
-            export_service._write_activity_files(ctx, [_A])
+        exported = support.export_activities(db, owner.id, storage)
 
-        assert ctx.counts["activity_files"] == 1
-        assert archive.entries[f"activity_files/{_A}.gpx"] == b"<gpx></gpx>"
+        assert exported.entries[f"activity_files/{activity.id}.gpx"] == support.GPX
+        assert exported.entries[f"activity_media/{activity.id}_photo.png"] == support.png()
+        assert exported.counts["activity_files"] == 1
+        assert exported.counts["media"] == 1
 
-    def test_reads_retained_files_from_the_plain_local_layout(self, tmp_path) -> None:
-        storage = LocalStorage(
-            str(tmp_path),
-            plain_areas=frozenset({activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA}),
+    def test_no_transaction_stays_open_while_the_files_and_media_are_read(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        for _ in range(3):
+            activity = make_activity(db, owner.id)
+            retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
+            media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        open_during_io: list[str] = []
+
+        class Watching(support.UnavailableStorage):
+            def get(self, area: str, key: str) -> bytes | None:
+                if db.in_transaction():
+                    open_during_io.append(key)
+                return super().get(area, key)
+
+        exported = support.export_activities(db, owner.id, Watching(storage), batch_size=2)
+
+        assert exported.counts["activity_files"] == 3
+        assert exported.counts["media"] == 3
+        assert open_during_io == []
+
+    def test_an_activity_without_a_file_or_media_adds_nothing(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        make_activity(db, owner.id)
+
+        exported = support.export_activities(db, owner.id, storage)
+
+        assert exported.counts["activity_files"] == 0
+        assert exported.counts["media"] == 0
+        assert not [name for name in exported.names if name.startswith(("activity_files/", "activity_media/"))]
+
+    def test_only_the_users_own_files_and_media_are_exported(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        stranger = make_user(db)
+        theirs = make_activity(db, stranger.id)
+        retain_file(stranger.id, theirs.id, support.GPX, storage, extension=".gpx")
+        media_integration.store_media_blob(theirs.id, "photo", ".png", support.png(), storage)
+        make_activity(db, owner.id)
+
+        exported = support.export_activities(db, owner.id, storage)
+
+        assert not [name for name in exported.names if name.startswith(("activity_files/", "activity_media/"))]
+
+    def test_activities_sharing_one_file_row_each_get_an_entry(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        first = make_activity(db, owner.id)
+        second = make_activity(db, owner.id)
+        shared = retain_file(owner.id, first.id, support.GPX, storage, extension=".gpx")
+        activity_integration.set_file_id(second.id, shared, db)
+
+        exported = support.export_activities(db, owner.id, storage)
+
+        assert exported.entries[f"activity_files/{first.id}.gpx"] == support.GPX
+        assert exported.entries[f"activity_files/{second.id}.gpx"] == support.GPX
+        assert exported.counts["activity_files"] == 2
+
+    def test_a_storage_outage_while_reading_a_file_fails_the_export_so_it_is_retried(
+        self, db: Session, storage
+    ) -> None:
+        owner = make_user(db)
+        broken = make_activity(db, owner.id)
+        broken_file = retain_file(owner.id, broken.id, b"broken", storage, extension=".gpx")
+        flaky = support.UnavailableStorage(storage, unreadable=(str(broken_file),))
+
+        with pytest.raises(platform_providers.StorageBackendUnavailableError):
+            support.export_activities(db, owner.id, flaky)
+
+    def test_an_unexpected_storage_error_fails_the_export(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        make_activity(db, owner.id)
+
+        with pytest.raises(RuntimeError, match="bug"):
+            support.export_activities(db, owner.id, support.UnavailableStorage(storage, broken=RuntimeError("bug")))
+
+    def test_a_media_listing_that_fails_skips_only_that_activitys_media(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
+        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+
+        exported = support.export_activities(db, owner.id, support.UnavailableStorage(storage, unlistable=True))
+
+        assert exported.counts["media"] == 0
+        assert exported.counts["activity_files"] == 1
+
+    def test_a_media_blob_that_cannot_be_read_is_skipped_and_the_others_are_exported(
+        self, db: Session, storage
+    ) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        media_integration.store_media_blob(activity.id, "bad", ".png", support.png(10), storage)
+        media_integration.store_media_blob(activity.id, "good", ".png", support.png(20), storage)
+
+        exported = support.export_activities(
+            db, owner.id, support.UnavailableStorage(storage, unreadable=(f"{activity.id}_bad",))
         )
-        storage.save(activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA, f"processed/{_A}.gpx", b"<gpx/>")
-        ctx, archive = _ctx(storage=storage)
-        ctx.counts["activity_files"] = 0
-        export_service._write_activity_files(ctx, [_A])
 
-        assert ctx.counts["activity_files"] == 1
-        assert archive.entries[f"activity_files/{_A}.gpx"] == b"<gpx/>"
+        assert [name for name in exported.names if name.startswith("activity_media/")] == [
+            f"activity_media/{activity.id}_good.png"
+        ]
+        assert exported.counts["media"] == 1
 
-    def test_a_read_error_skips_only_that_activity(self) -> None:
-        ctx, archive = _ctx()
-        ctx.counts["activity_files"] = 0
-        with patch.object(
-            export_service.activity_file_storage_integration,
-            "get_activity_file",
-            side_effect=[OSError("read failed"), (f"{_B}.gpx", b"<gpx></gpx>")],
-        ):
-            export_service._write_activity_files(ctx, [_A, _B])
+    def test_a_full_archive_fails_the_export_instead_of_ending_partial(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
 
-        assert ctx.counts["activity_files"] == 1
-        assert list(archive.entries) == [f"activity_files/{_B}.gpx"]
+        class FullDisk(profile_utils.ZipArchiveWriter):
+            def write_bytes(self, path: str, data: bytes) -> None:
+                raise OSError("no space left")
+
+        with pytest.raises(OSError, match="no space left"):
+            support.export_activities(db, owner.id, storage, writer_type=FullDisk)
+
+    def test_a_full_archive_fails_the_export_when_it_writes_media(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+
+        class FullDisk(profile_utils.ZipArchiveWriter):
+            def write_bytes(self, path: str, data: bytes) -> None:
+                raise OSError("no space left")
+
+        with pytest.raises(OSError, match="no space left"):
+            support.export_activities(db, owner.id, storage, writer_type=FullDisk)
+
+    def test_the_time_limit_is_enforced_between_the_files_and_the_media(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        activity = make_activity(db, owner.id)
+        retain_file(owner.id, activity.id, support.GPX, storage, extension=".gpx")
+        media_integration.store_media_blob(activity.id, "photo", ".png", support.png(), storage)
+        make_activity_media(db, activity, f"{activity.id}_photo.png")
+
+        def out_of_time() -> None:
+            raise profile_exceptions.ExportTimeoutError("out of time")
+
+        with pytest.raises(profile_exceptions.ExportTimeoutError):
+            support.export_activities(db, owner.id, storage, check_timeout=out_of_time)
 
 
-class TestActivityMedia:
-    def test_no_blobs(self) -> None:
-        storage = MagicMock()
-        storage.list_keys.return_value = []
-        ctx, archive = _ctx(storage=storage)
-        ctx.counts["media"] = 0
-        export_service._write_activity_media(ctx, [_A])
+class TestLimits:
+    def test_a_memory_limit_hit_while_reading_stops_the_export(self, db: Session, storage) -> None:
+        owner = make_user(db)
+        make_activity(db, owner.id)
 
-        assert ctx.counts["media"] == 0
-        assert archive.entries == {}
+        def too_much(_operation: str) -> None:
+            raise profile_exceptions.MemoryAllocationError("memory limit exceeded")
 
-    def test_with_files(self) -> None:
-        storage = MagicMock()
-        storage.list_keys.return_value = [f"{_A}_image.jpg"]
-        storage.get.return_value = b"image-bytes"
-        ctx, archive = _ctx(storage=storage)
-        ctx.counts["media"] = 0
-        export_service._write_activity_media(ctx, [_A])
+        with pytest.raises(profile_exceptions.MemoryAllocationError):
+            support.export_activities(db, owner.id, storage, check_memory=too_much)
 
-        assert ctx.counts["media"] == 1
-        assert archive.entries[f"activity_media/{_A}_image.jpg"] == b"image-bytes"
+    def test_a_memory_limit_hit_with_no_activities_stops_the_export_before_anything_is_written(
+        self, db: Session, storage
+    ) -> None:
+        owner = make_user(db)
+        operations: list[str] = []
 
-    def test_a_missing_blob_is_skipped(self) -> None:
-        storage = MagicMock()
-        storage.list_keys.return_value = [f"{_A}_image.jpg"]
-        storage.get.return_value = None
-        ctx, _ = _ctx(storage=storage)
-        ctx.counts["media"] = 0
-        export_service._write_activity_media(ctx, [_A])
+        def too_much(operation: str) -> None:
+            operations.append(operation)
+            raise profile_exceptions.MemoryAllocationError("memory limit exceeded")
 
-        assert ctx.counts["media"] == 0
+        with pytest.raises(profile_exceptions.MemoryAllocationError):
+            support.export_activities(db, owner.id, storage, check_memory=too_much)
 
-    def test_a_failing_blob_does_not_abort_the_rest(self) -> None:
-        storage = MagicMock()
-        storage.list_keys.return_value = [f"{_A}_bad.jpg", f"{_A}_good.jpg"]
-        storage.get.side_effect = [StorageBackendUnavailableError("backend down"), b"good-bytes"]
-        ctx, archive = _ctx(storage=storage)
-        ctx.counts["media"] = 0
-        export_service._write_activity_media(ctx, [_A])
-
-        assert ctx.counts["media"] == 1
-        assert archive.entries[f"activity_media/{_A}_good.jpg"] == b"good-bytes"
-
-    def test_a_listing_failure_skips_that_activity_only(self) -> None:
-        storage = MagicMock()
-        storage.list_keys.side_effect = StorageBackendUnavailableError("permission denied")
-        ctx, _ = _ctx(storage=storage)
-        ctx.counts["media"] = 0
-        export_service._write_activity_media(ctx, [_A])
-
-        assert ctx.counts["media"] == 0
+        assert len(operations) == 1

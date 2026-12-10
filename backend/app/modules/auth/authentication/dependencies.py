@@ -16,6 +16,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.auth.access_tokens.integration_service as access_tokens_integration
+import modules.auth.authentication.pending_password_change_store as pending_password_change_store
 import modules.auth.authentication.principal_service as principal_service
 import modules.auth.authentication.schema as auth_schema
 import modules.auth.computation as auth_computation
@@ -30,6 +31,11 @@ REFRESH_TOKEN_COOKIE_NAME = auth_computation.host_cookie_name(
 )
 #: The ``__Host-`` prefix requires ``Path=/``; the cookie is set without a ``Domain`` attribute.
 REFRESH_TOKEN_COOKIE_PATH = "/"
+
+PendingPasswordChangeStoreDep = Annotated[
+    pending_password_change_store.PendingPasswordChangeStore,
+    Depends(pending_password_change_store.get_pending_password_change_store),
+]
 
 
 def get_client_type(
@@ -145,8 +151,8 @@ def reject_nul_in_login_form(
     The username and the password are at most ``LOGIN_FIELD_MAX_LENGTH`` characters, so no oversized password
     reaches the hash.
 
-    PostgreSQL text cannot hold NUL. The NUL middleware reads urlencoded and JSON bodies but leaves multipart
-    ones streaming, and FastAPI parses this form from multipart too, so the fields are checked here.
+    PostgreSQL text cannot hold NUL. The unstorable-text middleware reads urlencoded and JSON bodies but leaves
+    multipart ones streaming, and FastAPI parses this form from multipart too, so the fields are checked here.
 
     A mobile client must send ``code_challenge`` and ``code_challenge_method`` (``S256``) and a web client must
     send neither, so a sign-in is valid or refused before the password is looked at.

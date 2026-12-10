@@ -1,110 +1,93 @@
+"""The public streams route, through the production application: it follows the parent activity's visibility."""
+
 import uuid
-from unittest.mock import patch
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
+import pytest
 
-import core.exceptions as core_exceptions
+import core.config as core_config
+import modules.activities.activity.constants as activity_constants
+from tests._factories.activities import make_samples
 
-ACTIVITY_ID = uuid.UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-STREAM_ID = uuid.UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
-
-
-def _build_app(mock_db):
-    import core.database as core_db
-    import core.exceptions as core_exceptions
-    import modules.activities.activity_streams.public_router as router
-
-    app = FastAPI()
-    app.include_router(router.router, prefix="/public/activities/{activity_id}")
-    # Same domain-error boundary the real app registers, so these tests assert
-    # the status codes clients actually receive.
-    core_exceptions.register_exception_handlers(app)
-    app.dependency_overrides[core_db.get_db] = lambda: mock_db
-    return app
+_VISIBILITY = activity_constants.ActivityVisibility
 
 
-class TestReadPublicActivityStreams:
-    @patch("modules.activities.activity_streams.public_router.activity_streams_service.list_public_activity_streams")
-    def test_all_success(self, mock_get, mock_db):
-        from modules.activities.activity_streams.schema import ActivityStreamsPage, ActivityStreamsRead
+def _url(activity_id: uuid.UUID | str) -> str:
+    return f"{core_config.ROOT_PATH}/public/activities/{activity_id}/streams"
 
-        client = TestClient(_build_app(mock_db))
-        stream = ActivityStreamsRead(id=STREAM_ID, activity_id=ACTIVITY_ID, stream_type=1, stream_waypoints=[{"x": 1}])
-        mock_get.return_value = ActivityStreamsPage.build([stream], 1, 1, 200)
 
-        response = client.get(f"/public/activities/{ACTIVITY_ID}/streams")
+def _stage(db, activity):
+    make_samples(
+        db,
+        activity,
+        [0, 1000, 2000],
+        heart_rate=[100.0, 190.0, 190.0],
+        power=[250.5, 260.0, 270.0],
+        latitude=[38.0, 38.1, 38.2],
+        longitude=[-9.0, -9.1, -9.2],
+    )
+
+
+@pytest.mark.usefixtures("public_links")
+class TestPublic:
+    def test_a_public_activity_needs_no_credentials_and_follows_its_flags(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage, hide_hr=True, hide_map=True)
+
+        response = client.get(_url(activity.id))
+
         assert response.status_code == 200
-        assert response.json()["total"] == 1
-
-    @patch("modules.activities.activity_streams.public_router.activity_streams_service.list_public_activity_streams")
-    def test_all_not_found(self, mock_get, mock_db):
-        from modules.activities.activity_streams.schema import ActivityStreamsPage
-
-        client = TestClient(_build_app(mock_db))
-        # Not-found is an empty page, never None: the refusal and the empty
-        # collection answer alike so the endpoint cannot be used to probe which
-        # activities exist.
-        mock_get.return_value = ActivityStreamsPage.build([], 0, 1, 200)
-
-        response = client.get(f"/public/activities/{ACTIVITY_ID}/streams")
-        assert response.status_code == 200
-        assert response.json() == {"items": [], "total": 0, "page": 1, "num_records": 200, "next": None}
-
-    @patch("modules.activities.activity_streams.public_router.activity_streams_service.get_public_activity_stream")
-    def test_by_type_success(self, mock_get, mock_db):
-        from modules.activities.activity_streams.schema import ActivityStreamsRead
-
-        client = TestClient(_build_app(mock_db))
-        mock_get.return_value = ActivityStreamsRead(
-            id=STREAM_ID, activity_id=ACTIVITY_ID, stream_type=1, stream_waypoints=[{"x": 1}]
+        body = response.json()
+        assert body["offsets_ms"] == [0, 1000, 2000]
+        assert body["power"] == [250.5, 260.0, 270.0]
+        assert (body["heart_rate"], body["heart_rate_zones"], body["latitude"], body["longitude"]) == (
+            None,
+            None,
+            None,
+            None,
         )
 
-        response = client.get(f"/public/activities/{ACTIVITY_ID}/streams/heart_rate")
-        assert response.status_code == 200
+    def test_the_hr_zones_survive_a_hidden_start_time(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage, hide_start_time=True)
 
-    @patch("modules.activities.activity_streams.public_router.activity_streams_service.get_public_activity_stream")
-    def test_by_type_not_found(self, mock_get, mock_db):
-        client = TestClient(_build_app(mock_db))
-        mock_get.side_effect = core_exceptions.NotFoundError("Activity stream not found")
+        body = client.get(_url(activity.id)).json()
 
-        response = client.get(f"/public/activities/{ACTIVITY_ID}/streams/heart_rate")
-        # Missing, not public, and public-links-disabled are one answer: this
-        # endpoint is unauthenticated, so distinguishing them would let anyone
-        # enumerate activity ids.
-        assert response.status_code == 404
-        assert response.json()["detail"] == "Activity stream not found"
+        assert body["offsets_ms"] == [0, 1000, 2000]
+        assert body["heart_rate_zones"]["zone_5"]["time_seconds"] == 1
+
+    def test_max_points_averages_the_samples_and_is_validated(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
+
+        assert client.get(_url(activity.id), params={"max_points": 2}).json()["offsets_ms"] == [0, 1500]
+        assert client.get(_url(activity.id), params={"max_points": 1}).status_code == 422
+
+    def test_without_max_points_a_long_activity_is_reduced_and_its_hr_zones_count_every_sample(
+        self, client, make_owned_activity
+    ):
+        offsets = list(range(0, 5000 * 1000, 1000))
+        activity = make_owned_activity(
+            _VISIBILITY.PUBLIC,
+            stage=lambda db, a: make_samples(db, a, offsets, heart_rate=[190.0] * len(offsets)),
+        )
+
+        body = client.get(_url(activity.id)).json()
+
+        assert len(body["offsets_ms"]) == 2000
+        assert body["heart_rate_zones"]["zone_5"]["time_seconds"] == len(offsets) - 1
+
+    @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
+    def test_an_activity_that_is_not_public_answers_as_a_missing_one_does(
+        self, client, make_owned_activity, visibility
+    ):
+        activity = make_owned_activity(visibility, stage=_stage)
+
+        refused = client.get(_url(activity.id))
+        missing = client.get(_url(uuid.uuid4()))
+
+        assert refused.status_code == missing.status_code == 404
+        assert refused.json()["type"] == "urn:endurain:error:not-found"
+        assert refused.json()["detail"] == missing.json()["detail"]
 
 
-class TestStreamTypePath:
-    """The single-stream route accepts every type the list route can return."""
+def test_with_public_links_off_a_public_activity_serves_no_streams(client, make_owned_activity):
+    activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
 
-    @patch("modules.activities.activity_streams.public_router.activity_streams_service.get_public_activity_stream")
-    def test_every_stored_type_is_accepted(self, mock_get, mock_db):
-        from modules.activities.activity_streams import constants
-        from modules.activities.activity_streams.schema import ActivityStreamsRead
-
-        client = TestClient(_build_app(mock_db))
-        stored = list(constants.ActivityStreamType)
-        for stream_type in stored:
-            mock_get.return_value = ActivityStreamsRead(
-                id=STREAM_ID, activity_id=ACTIVITY_ID, stream_type=stream_type.stored, stream_waypoints=[]
-            )
-
-            response = client.get(f"/public/activities/{ACTIVITY_ID}/streams/{stream_type.value}")
-
-            assert response.status_code == 200, stream_type
-
-    def test_an_unknown_type_and_the_stored_integer_are_rejected(self, mock_db):
-        client = TestClient(_build_app(mock_db))
-
-        assert client.get(f"/public/activities/{ACTIVITY_ID}/streams/0").status_code == 422
-        assert client.get(f"/public/activities/{ACTIVITY_ID}/streams/1").status_code == 422
-
-
-class TestMalformedActivityId:
-    def test_a_malformed_activity_id_is_422(self, mock_db):
-        client = TestClient(_build_app(mock_db))
-
-        assert client.get("/public/activities/1/streams").status_code == 422
-        assert client.get("/public/activities/1/streams/heart_rate").status_code == 422
+    assert client.get(_url(activity.id)).status_code == 404

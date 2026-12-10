@@ -21,7 +21,7 @@ Every `202` carries the job in its body and two headers:
 
 The only `202` whose job you cannot read is [your own account deletion](#delete-your-account).
 
-| Operation | Start | `kind` | Idempotency-Key |
+| Operation | Start | `kind` | [Idempotency-Key](idempotency.md) |
 | --------- | ----- | ------ | --------------- |
 | Upload an activity file | `POST /activities/upload` | `activity_upload` | Yes |
 | Import a ZIP archive of activity files | `POST /activities/bulk-import` | `activity_bulk_import` | Yes |
@@ -30,6 +30,7 @@ The only `202` whose job you cannot read is [your own account deletion](#delete-
 | Sync Garmin Connect or Strava activities for a date range | `POST /garmin/activities`, `POST /strava/activities` | `activity_refresh` | No |
 | Link Garmin Connect | `POST /garmin/link` | `garmin_link` | No |
 | Sync Garmin Connect gear or health | `POST /garmin/gear`, `POST /garmin/health` | `garmin_sync_gear`, `garmin_sync_health` | No |
+| Fetch an activity's original file from Garmin Connect again | `POST /garmin/activities/{activity_id}/refetch-file` | `garmin_sync_activity_file` | No |
 | Link Strava | `POST /strava/link` | `strava_link` | No |
 | Sync Strava gear | `POST /strava/gear` | `strava_gear` | No |
 | Unlink Strava | `POST /strava/unlink` | `strava_unlink` | No |
@@ -40,7 +41,7 @@ The only `202` whose job you cannot read is [your own account deletion](#delete-
 | Delete a user (administrators) | `POST /users/{user_id}/delete` | `user_deletion` | No |
 | Delete your account | `POST /profile/delete-account` | `user_deletion`, not readable, see [below](#delete-your-account) | No |
 
-The activity upload and the archive bulk import take an `Idempotency-Key`. Every other start route refuses a second request while one of the same kind is still running (see [`409`](#conflicts-409)), which is what protects a retry.
+The activity upload and the archive bulk import take an [`Idempotency-Key`](idempotency.md), a quoted string such as `"8e03978e-40d5-43e8-bc93"`. A repeat of the same request with the same key returns the first request's job, and the same key with another file is `422` with `urn:endurain:error:idempotency-key-reused`. Every other start route refuses a second request while one of the same kind is still running (see [`409`](#conflicts-409)), which is what protects a retry.
 
 ## Reading a job
 
@@ -95,12 +96,14 @@ Reading an upload job needs the `activities:upload` scope. Starting a bulk impor
 
 `POST /activities/upload`, a multipart form with the file in `file`. It needs the `activities:upload` scope and accepts a bearer token or an [API key](api-keys.md). The file is stored and queued, then the route answers `202` with the job. Cheap refusals come back at once as errors instead of a job: an unsupported extension or a file whose content is not that type is `415`, a file over the limit is `413`, and a file that is empty or fails the other content checks is `400`.
 
+A FIT file the device recorded as one multisport activity (a triathlon) gives one `multisport` activity with its legs, not one activity per session. The job's `activity_ids` names the multisport activity only, the legs are listed under it by `parent_activity_id`, and the file is kept once, with the multisport activity. A file already imported leg by leg, before multisport activities existed, answers with those legs. See [Multisport activities](data-conventions.md#multisport-activities).
+
 A user may have at most 10 uploads open at once, counting those pending, processing or deferred. The 11th is `409` with `urn:endurain:error:conflict` and a `detail` that names the limit. It is refused before the file is stored, and no job is created. Poll your open uploads until one finishes, then upload again. A replay with an `Idempotency-Key` that already has a job answers with that job even at the limit.
 
-Send an `Idempotency-Key` header (up to 255 characters) to make a retry safe. A client that never saw the `202` has no job id to poll, and a replay without a key would import the file twice.
+Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255 characters, to make a retry safe. A client that never saw the `202` has no job id to poll, and a replay without a key would import the file twice.
 
 - **A replay with the same key and the same file** answers `202` with the original job, in whatever state it has now, and does not import again.
-- **The same key with a different file** is `409`.
+- **The same key with a different file** is `422` with `urn:endurain:error:idempotency-key-reused`.
 - **A key is scoped to the user** and to uploads. The same key may also be used on a bulk import.
 - **A key is released** only when the job succeeded, recorded activities and every one of them has since been deleted. The same file can then be uploaded again under that key. A job that failed, is still running or created no activities keeps its key.
 
@@ -113,7 +116,7 @@ Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `file
 - `409` when you already have a bulk import running. One runs per user. The problem document carries `job_id`, the running import, and the response carries `Content-Location` naming it, so a client that lost the `202` picks the import up again from there.
 - `400` for an unknown `source`, a name that is not `.zip`, an archive with no importable files, or an empty folder.
 
-`POST /activities/bulk-import` also takes an `Idempotency-Key` header (up to 255 characters), with the same rules as the [upload](#upload-an-activity-file): a repeat with the same key, the same archive and the same `source` answers `202` with the original import, in whatever state it has now (including while it is the import that is running), and does not start another. The same key with a different archive or `source` is `409`. A key is released only when its job record is removed. The folder import takes no key, because it has no request body to compare.
+`POST /activities/bulk-import` also takes an `Idempotency-Key` header, with the same rules as the [upload](#upload-an-activity-file): a repeat with the same key, the same archive and the same `source` answers `202` with the original import, in whatever state it has now (including while it is the import that is running), and does not start another. The same key with a different archive or `source` is `422` with `urn:endurain:error:idempotency-key-reused`. A key is released only when its job record is removed. The folder import takes no key, because it has no request body to compare.
 
 ### Provider refresh and range sync
 
@@ -125,9 +128,11 @@ Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `file
 
 **Garmin Connect gear and health sync.** `POST /garmin/gear` and `POST /garmin/health` (with `start_date` and `end_date`, at most 31 days) answer `202` with a `garmin_sync_gear` or `garmin_sync_health` job. A second request of the same kind while one is queued or running is `409`.
 
+**Fetching an activity's original file from Garmin Connect again.** `POST /garmin/activities/{activity_id}/refetch-file` (`activities:write`) answers `202` with a `garmin_sync_activity_file` job, for an activity of yours synced from Garmin Connect whose original file is missing: one whose `original_file_format` is `null`, or one whose `GET /activities/{activity_id}/file` answers `404` with `urn:endurain:error:original-file-missing`. The job downloads the original from Garmin Connect. Bytes the server recorded are written back as they were; any other file the activity takes, and it is recomputed from it, keeping your edits and its `version`. Activities synced before v0.22 as the separate legs of one Garmin Connect multisport activity are grouped under a new multisport activity that keeps the file, each keeping its `id` and getting its `parent_activity_id`; read the activity again to find it. An activity that still has its file is left as it is, and the job succeeds. The job `failed` when Garmin Connect is not linked, rejects the token, rate limits the account, or serves no file that records the activity. The route is `404` for an activity of another user, and `409` for a multisport leg (its file is the multisport activity's: fetch the multisport activity's), for an activity not synced from Garmin Connect, when the server keeps no original files (`activity_file_retention` `none`), and while another of these jobs of yours is queued or running.
+
 **Strava link, gear sync and unlink.** `POST /strava/link` (the `state`, `code` and `scope` from the Strava callback), `POST /strava/gear` and `POST /strava/unlink` (with the caller's [step-up](account-security.md#step-up-request-body)) answer `202` with a `strava_link`, `strava_gear` or `strava_unlink` job. A second request of the same kind while one is queued or running is `409`. A link whose granted scopes are too few is refused at once with `400` and `urn:endurain:error:provider-scope-insufficient`. Unlinking revokes the authorization with Strava and deletes the activities and gear imported from it. When the user withdraws Endurain's access on Strava instead, Endurain clears the tokens at the next sync and `GET /profile` carries two read-only fields until the user connects again or the data is deleted: `strava_revoked_at`, when Strava access ended, and `strava_data_deletion_at`, 7 days later, when the Strava-synced activities and gear are deleted. Both are `null` otherwise, and neither can be set by a client.
 
-A provider that answers with a rate limit makes the job `failed` (gear and health syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/gear`, `/garmin/health`, `/strava/activities` and `/strava/gear`) are limited to 6 requests per minute.
+A provider that answers with a rate limit makes the job `failed` (gear, health and activity file syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/activities/{activity_id}/refetch-file`, `/garmin/gear`, `/garmin/health`, `/strava/activities` and `/strava/gear`) are limited to 6 requests per minute.
 
 ## Profile export and import
 
@@ -171,7 +176,6 @@ A start route answers `409` with `urn:endurain:error:conflict` while the same ki
 
 The same `409` code, with no job, also answers:
 
-- an upload or a bulk import whose `Idempotency-Key` was used for a different request;
 - an upload while the user already has 10 uploads open (pending, processing or deferred);
 - `POST /garmin/mfa` when no login waits for a code.
 
@@ -185,7 +189,7 @@ Every upload route declares its body limit in the OpenAPI document as `x-max-bod
 
 | Route | Accepts | Largest file |
 | ----- | ------- | ------------ |
-| `POST /activities/upload` | `.gpx`, `.fit`, `.tcx`, or any of them gzipped (`.gz`) | 200 MiB |
+| `POST /activities/upload` | `.gpx`, `.fit`, `.tcx`, or any of them gzipped and named for it (`.gpx.gz`, `.fit.gz`, `.tcx.gz`; a `.gz` whose name gives no such format is `415`) | 200 MiB |
 | `POST /activities/bulk-import` | A `.zip` of activity files (the same extensions, and `.fit.gz` entries). `source=strava` reads a Strava export | 500 MiB |
 | `POST /profile/import` | A `.zip` made by `POST /profile/export` | 500 MiB |
 

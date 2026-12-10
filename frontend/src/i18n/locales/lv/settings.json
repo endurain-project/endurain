@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesija atsaukta",
       "revokeError": "Neizdevās atsaukt sesiju. Lūdzu, mēģiniet vēlreiz."
     },
+    "comments": {
+      "title": "Komentāri",
+      "subtitle": "Komentāri, ko šis lietotājs atstājis aktivitātēm",
+      "empty": "Šim lietotājam nav komentāru",
+      "error": "Neizdevās ielādēt komentārus",
+      "retry": "Mēģināt vēlreiz",
+      "loadMore": "Ielādēt vairāk",
+      "viewActivity": "Skatīt aktivitāti",
+      "delete": "Dzēst komentāru",
+      "deleteTitle": "Dzēst komentāru",
+      "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
+      "deleteConfirm": "Dzēst",
+      "deleted": "Komentārs izdzēsts",
+      "deleteError": "Neizdevās izdzēst komentāru"
+    },
     "apiKeys": {
       "title": "API atslēgas",
       "subtitle": "API atslēgas, ko šis lietotājs izveidojis skriptiem un trešo pušu rīkiem",
@@ -331,8 +346,6 @@
     "staleError": "Šos iestatījumus rediģēšanas laikā mainīja kāds cits. Jūsu izmaiņas netika saglabātas. Pārlādējiet lapu, lai redzētu pašreizējās vērtības.",
     "stepUpTitle": "Apstipriniet savu identitāti",
     "stepUpDescription": "Šīs izmaiņas ietekmē to, kas var reģistrēties, pieteikties vai uzturēt sesiju šajā serverī, cik ilgi tiek glabāts audita žurnāls un vai publiskās saites parāda, kas tās kopīgoja. Apstipriniet, ka tas esat Jūs, lai turpinātu.",
-    "envLocked": "Iestatīts ar {name}",
-    "envSection": "Dažus šeit redzamos iestatījumus nosaka vides mainīgie ({names}). Noņemiet tos no vides, lai šos iestatījumus varētu labot šeit.",
     "unsaved": "Nesaglabātas izmaiņas",
     "fixErrors": "Lai saglabātu, labojiet iepriekš norādītās kļūdas",
     "discard": "Atmest",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Datu glabāšana",
       "readNotifications": "Dzēst izlasītos paziņojumus pēc (dienas)",
-      "readNotificationsHint": "0 glabā izlasītos paziņojumus uz visiem laikiem. Neizlasītie paziņojumi netiek dzēsti nekad."
+      "readNotificationsHint": "0 glabā izlasītos paziņojumus uz visiem laikiem. Neizlasītie paziņojumi netiek dzēsti nekad.",
+      "activityFiles": "Aktivitāšu oriģinālie faili",
+      "activityFilesHint": "Oriģinālie faili ļauj pēc aprēķinu izmaiņām aktivitāti pārrēķināt, un tie tiek iekļauti profila eksportā. Bez tiem nav iespējams ne viens, ne otrs, un tā paša faila augšupielāde vēlreiz tiek atpazīta kā tā pati aktivitāte un failu neatgriež. Failu, kura aktivitāte pēc jaunināšanas vēl gaida pārrēķinu, glabā līdz tam.",
+      "activityFilesOptions": {
+        "forever": "Glabāt uz visiem laikiem",
+        "days": "Glabāt noteiktu dienu skaitu",
+        "none": "Neglabāt"
+      },
+      "activityFilesDays": "Dzēst oriģinālos failus pēc (dienas)",
+      "activityFilesDaysHint": "No 1 līdz 3650, skaitot no faila saglabāšanas brīža. Attiecas uz gadījumu, kad oriģinālie faili tiek glabāti noteiktu dienu skaitu.",
+      "activityFilesWarning": {
+        "days": "Fails, kas saglabāts ilgāk par šo laiku, tiek izdzēsts nākamajā ikdienas izpildē, ieskaitot jau saglabātos failus. Dzēšanu nevar atsaukt.",
+        "none": "Neviens oriģinālais fails netiek glabāts. Jau saglabātie faili tiek izdzēsti nākamajā ikdienas izpildē, un dzēšanu nevar atsaukt."
+      }
     },
     "signup": {
       "title": "Reģistrācija",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Notīrīt servera žurnālus?",
         "description": "Tas neatgriezeniski izdzēš žurnāla failu un tā rotētās rezerves kopijas. Ja tas var būt nepieciešams, vispirms lejupielādējiet žurnālu. Pati darbība tiek ierakstīta jaunajā žurnālā.",
-        "confirm": "Notīrīt žurnālus",
-        "cancel": "Atcelt",
-        "close": "Aizvērt"
+        "confirm": "Notīrīt žurnālus"
       },
       "loadError": "Neizdevās ielādēt žurnālus.",
       "empty": "Žurnāla ieraksti nav atrasti"
@@ -948,6 +972,7 @@
         "activitiesRead": "Lasīt aktivitātes",
         "activitiesWrite": "Izveidot, rediģēt un dzēst aktivitātes",
         "activitiesUpload": "Augšupielādēt aktivitāšu failus",
+        "activityInteractionsWrite": "Aktivitāšu atzīmēšana ar “Patīk” un komentāru pievienošana vai dzēšana aktivitātēm",
         "followersRead": "Skatīt, kam sekojat un kas seko jums",
         "followersWrite": "Mainīt, kam sekojat un kas seko jums",
         "gearsRead": "Lasīt aprīkojumu",
@@ -1041,7 +1066,8 @@
       "modeRange": "Datumu diapazons",
       "days": "Dienu skaits",
       "startDate": "Sākuma datums",
-      "endDate": "Beigu datums"
+      "endDate": "Beigu datums",
+      "rangeTooLong": "Izvēlieties periodu līdz {count} dienām. | Izvēlieties periodu līdz {count} dienai. | Izvēlieties periodu līdz {count} dienām."
     },
     "strava": {
       "title": "Strava",

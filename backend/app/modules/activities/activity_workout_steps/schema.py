@@ -19,7 +19,7 @@ class ActivityWorkoutStepsBase(BaseModel):
 
     Attributes:
         message_index: Workout step message index.
-        duration_type: Workout step duration type.
+        duration_type: Workout step duration type, or None when the file names none.
         duration_value: Workout step duration value.
         target_type: Workout step target type.
         target_value: Workout step target value.
@@ -36,7 +36,7 @@ class ActivityWorkoutStepsBase(BaseModel):
     """
 
     message_index: StrictInt
-    duration_type: StrictStr
+    duration_type: StrictStr | None = None
     duration_value: StrictFloat | None = Field(
         default=None,
         description="Duration of the step, in the unit its duration_type names (seconds, meters and so on)",
@@ -60,16 +60,34 @@ class ActivityWorkoutStepsBase(BaseModel):
     )
 
 
-class ActivityWorkoutStepsRead(ActivityWorkoutStepsBase):
-    """A stored workout step, as the API returns it.
+class ActivityWorkoutStepsExport(ActivityWorkoutStepsBase):
+    """A stored workout step as the owner's profile export carries it.
 
     Attributes:
         id: Primary key.
         activity_id: FK to activities table.
+        name: Workout step name, plain text from the file.
     """
 
     id: uuid.UUID
     activity_id: uuid.UUID
+    name: StrictStr | None = None
+
+
+class ActivityWorkoutStepsRead(ActivityWorkoutStepsExport):
+    """A stored workout step, as the API returns it: the stored fields and the labels of its exercise codes.
+
+    The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
+
+    Attributes:
+        exercise_category_key: Canonical key of ``exercise_category`` (``bench_press``), or None when the step has
+            no category or the profile has no such category.
+        exercise_name_key: Canonical key of ``exercise_name`` within its category (``barbell_bench_press``), or
+            None when the step has no exercise or the profile has no such exercise.
+    """
+
+    exercise_category_key: StrictStr | None = None
+    exercise_name_key: StrictStr | None = None
 
 
 #: One page of an activity's planned workout steps. A structured workout's step

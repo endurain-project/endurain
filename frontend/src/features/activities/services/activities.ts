@@ -5,7 +5,7 @@ import { isProblem } from '@/services/problems'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
 import { fetchAllPages } from '@/services/pagination'
-import { mapEmbeddedUsers } from '@/features/users/services/publicUsers'
+import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
@@ -22,15 +22,15 @@ import type {
   ActivityDto,
   ActivityEditDto,
   ActivityEditInput,
-  ActivityExerciseTitle,
-  ActivityExerciseTitleDto,
+  ActivityExportFormat,
   ActivityFeedSlice,
   ActivityLap,
   ActivityLapDto,
   ActivitySetDto,
   ActivityStats,
-  ActivityStream,
-  ActivityStreamDto,
+  ActivitySamplesDto,
+  ActivityStreams,
+  ActivitySocial,
   ActivitySummary,
   ActivitySummaryDto,
   ActivityType,
@@ -47,6 +47,9 @@ export interface ActivityFetchContext {
   /** Optional abort signal (e.g. TanStack Query cancellation). */
   signal?: AbortSignal
 }
+
+/** How many equal-time buckets the server averages a longer activity's samples into. */
+const STREAM_MAX_POINTS = 2000
 
 /** Builds the authenticated or public path for an activity sub-resource. */
 function resourcePath(authenticated: boolean, authedPath: string, publicPath: string): string {
@@ -66,6 +69,27 @@ interface ChildPage<T> {
 }
 
 /**
+ * Maps the social summary an activity read may carry.
+ *
+ * @param dto - The social summary wire payload, or absent when the response carries none.
+ * @returns The social summary model, or `null` when the response carries none.
+ */
+export function mapActivitySocial(
+  dto: Schemas['ActivitySocialSummary'] | null | undefined,
+): ActivitySocial | null {
+  if (!dto) {
+    return null
+  }
+  return {
+    likeCount: dto.like_count,
+    commentCount: dto.comment_count,
+    viewerLikeId: dto.viewer_like_id ?? null,
+    isLikeListVisible: dto.is_like_list_visible,
+    recentLikers: (dto.recent_likers ?? []).map(mapPublicUser),
+  }
+}
+
+/**
  * Maps an activity list item to the clean camelCase summary model, collapsing the nullable wire
  * fields into stable defaults.
  *
@@ -82,6 +106,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     visibility: dto.visibility ?? 'public',
     isHidden: dto.is_hidden,
     gearId: dto.gear_id ?? null,
+    parentActivityId: dto.parent_activity_id ?? null,
     version: rowVersion(dto.version),
 
     // The UTC instant plus the recording timezone. Views localize for display
@@ -116,6 +141,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
 
     mapThumbnailUrl: dto.map_thumbnail_url ?? null,
     media: (dto.media ?? []).map(mapActivityMedia),
+    social: mapActivitySocial(dto.social),
 
     privacy: {
       hideStartTime: dto.hide_start_time ?? false,
@@ -146,40 +172,46 @@ export function mapActivity(dto: ActivityDto): Activity {
 }
 
 /**
- * Flattens the HR stream's `zone_percentages.hr` breakdown into ordered zone
- * buckets (zones 1–5). Returns `null` when the stream carries no breakdown.
+ * Flattens the `heart_rate_zones` breakdown into ordered zone buckets (zones 1–5). Returns `null`
+ * when the activity has no breakdown.
  *
- * @param zonePercentages - The stream's `zone_percentages` field.
+ * @param zones - The samples' `heart_rate_zones` field.
  * @returns Ordered zone buckets, or `null`.
  */
-function mapHrZones(zonePercentages: ActivityStreamDto['zone_percentages']): HrZoneBucket[] | null {
-  if (!zonePercentages) {
+function mapHrZones(zones: ActivitySamplesDto['heart_rate_zones']): HrZoneBucket[] | null {
+  if (!zones) {
     return null
   }
-  const { hr } = zonePercentages
-  return [hr.zone_1, hr.zone_2, hr.zone_3, hr.zone_4, hr.zone_5].map((entry, index) => ({
-    zone: index + 1,
-    percent: entry.percent,
-    hrRange: entry.hr,
-    timeSeconds: entry.time_seconds,
-  }))
+  return [zones.zone_1, zones.zone_2, zones.zone_3, zones.zone_4, zones.zone_5].map(
+    (entry, index) => ({
+      zone: index + 1,
+      percent: entry.percent,
+      hrRange: entry.hr,
+      timeSeconds: entry.time_seconds,
+    }),
+  )
 }
 
 /**
- * Maps a stream DTO to the domain model. The wire `stream_waypoints` are typed
- * per stream type; every shape fits the domain `StreamWaypoint`, whose keys are read
- * defensively downstream. The HR stream's zone percentages are decoded into
- * {@link HrZoneBucket}s.
+ * Maps the samples DTO to the domain model, renaming the channels and decoding the heart-rate
+ * zones into {@link HrZoneBucket}s.
  *
- * @param dto - The stream wire payload.
- * @returns The stream domain model.
+ * @param dto - The samples wire payload.
+ * @returns The streams domain model.
  */
-export function mapActivityStream(dto: ActivityStreamDto): ActivityStream {
+export function mapActivityStreams(dto: ActivitySamplesDto): ActivityStreams {
   return {
-    id: dto.id,
-    streamType: dto.stream_type,
-    waypoints: dto.stream_waypoints,
-    hrZones: mapHrZones(dto.zone_percentages),
+    offsetsMs: dto.offsets_ms,
+    latitude: dto.latitude,
+    longitude: dto.longitude,
+    elevation: dto.elevation,
+    heartRate: dto.heart_rate,
+    power: dto.power,
+    cadence: dto.cadence,
+    speed: dto.speed,
+    pace: dto.pace,
+    temperature: dto.temperature,
+    hrZones: mapHrZones(dto.heart_rate_zones),
   }
 }
 
@@ -237,7 +269,7 @@ function completeRows<Dto, T>(page: ChildPage<Dto>, map: (dto: Dto) => T): T[] |
 }
 
 /**
- * Fetches an activity together with its laps, sets and workout steps in one request (auth or
+ * Fetches an activity together with its laps, sets, workout steps and legs in one request (auth or
  * public endpoint), so the page needs neither the activity before the collections nor a request
  * for each. Returns `null` when the activity is missing or not publicly shareable.
  *
@@ -264,7 +296,9 @@ export async function fetchActivityDetail(
       laps: completeRows(dto.laps, mapActivityLap),
       sets: completeRows(dto.sets, mapActivitySet),
       workoutSteps: completeRows(dto.workout_steps, mapActivityWorkoutStep),
+      legs: completeRows(dto.legs, mapActivitySummary),
       owner: dto.owner ? mapActivityOwner(dto.owner) : null,
+      originalFileFormat: dto.original_file_format ?? null,
     }
   } catch (error) {
     if (isProblem(error, 'not-found', 'validation-failed')) {
@@ -275,25 +309,80 @@ export async function fetchActivityDetail(
 }
 
 /**
- * Searches the viewer's own activities whose name contains the given term.
+ * Downloads the original file of one of the caller's activities. The timeout is disabled because
+ * a large file can take a while to arrive.
  *
- * @param name - The search term.
+ * @param id - Activity identifier.
  * @param signal - Optional abort signal for cancellation.
- * @returns The matching activities, mapped to the clean model.
- * @throws {HttpError} When the request fails.
+ * @returns The file as a {@link Blob}.
+ * @throws {HttpError} When the activity has no original file or is not the caller's.
  */
-export async function searchActivitiesByName(
-  name: string,
-  signal?: AbortSignal,
-): Promise<ActivitySummary[]> {
-  const params = new URLSearchParams({ name_contains: name })
-  const page_ = await apiFetch<Schemas['Page_ActivitySummaryRead_']>(
-    `/activities?${params.toString()}`,
-    {
-      signal,
-    },
+export function downloadActivityFile(id: string, signal?: AbortSignal): Promise<Blob> {
+  return apiFetch<Blob>(`/activities/${id}/file`, { responseType: 'blob', timeoutMs: 0, signal })
+}
+
+/** How often the job fetching an activity's original file from Garmin Connect again is read. */
+const GARMIN_REFETCH_POLL_MS = 1_500
+
+/** How long that job is followed before giving up on it. */
+const GARMIN_REFETCH_TIMEOUT_MS = 120_000
+
+/**
+ * Fetches the original file of one of the caller's Garmin Connect activities again, for one whose
+ * file is missing, and follows the queued job until it finishes. Legs of a Garmin Connect
+ * multisport activity stored on their own are grouped under a new multisport activity that keeps
+ * the file.
+ *
+ * @param id - Activity identifier.
+ * @returns The activity read again; its `parentActivityId` names the multisport activity it was
+ *   grouped under, if any. `null` when it is gone.
+ * @throws {HttpError} When the request is refused: 409 for a leg, an activity not from Garmin
+ *   Connect, a server that keeps no files, or while another refetch runs.
+ * @throws {Error} When the job fails on the server or does not finish in time.
+ */
+export async function refetchActivityFileFromGarmin(id: string): Promise<Activity | null> {
+  const queued = await apiFetch<Schemas['GarminSyncStatus']>(
+    `/garmin/activities/${id}/refetch-file`,
+    { method: 'POST' },
   )
-  return (page_.items ?? []).map(mapActivitySummary)
+  let job: JobOf<'garmin_sync_activity_file'>
+  try {
+    job = await followJob<'garmin_sync_activity_file'>(queued.id, {
+      intervalMs: GARMIN_REFETCH_POLL_MS,
+      timeoutMs: GARMIN_REFETCH_TIMEOUT_MS,
+    })
+  } catch (error) {
+    throw error instanceof JobTimeoutError
+      ? new Error('Fetching the original file from Garmin Connect did not finish in time')
+      : error
+  }
+  if (job.status === 'failed') {
+    throw new Error('Fetching the original file from Garmin Connect failed')
+  }
+  return fetchActivity(id)
+}
+
+/**
+ * Downloads one of the caller's activities written as a GPX or TCX file. The timeout is disabled
+ * because the server writes a long activity a sample at a time.
+ *
+ * @param id - Activity identifier.
+ * @param format - The file format.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The file as a {@link Blob}.
+ * @throws {HttpError} When the activity is not the caller's, or has no position for a GPX file.
+ */
+export function exportActivityFile(
+  id: string,
+  format: ActivityExportFormat,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const params = new URLSearchParams({ format })
+  return apiFetch<Blob>(`/activities/${id}/export?${params.toString()}`, {
+    responseType: 'blob',
+    timeoutMs: 0,
+    signal,
+  })
 }
 
 /** A timeframe accepted by the activity stats endpoints. */
@@ -348,8 +437,7 @@ export const OLDEST_WEEK_BUCKET = 51
 
 /**
  * Fetches a user's activities for a single week, newest first. Week `0` is the
- * current week and each increment steps one week into the past (mirrors v1's
- * public-profile week browser). Weeks begin on the viewer's first day of the
+ * current week and each increment steps one week into the past. Weeks begin on the viewer's first day of the
  * week, using the viewer's local calendar; {@link OLDEST_WEEK_BUCKET} reaches
  * back without limit. Authenticated-only; the backend applies the viewer's
  * visibility rules.
@@ -399,8 +487,8 @@ export type ActivitySortOrder = 'asc' | 'desc'
 
 /** Server-side filters for the user activities list. */
 export interface ActivityListFilters {
-  /** Activity type, or `null` for all types. */
-  type: ActivityType | null
+  /** Activity types an activity may be of; empty for all types. */
+  types: ActivityType[]
   /** Inclusive start date (`YYYY-MM-DD`), or `null`. */
   startDate: string | null
   /** Inclusive end date (`YYYY-MM-DD`), or `null`. */
@@ -433,8 +521,8 @@ export interface ActivityListParams {
  * @param filters - The active filters.
  */
 function appendActivityFilters(params: URLSearchParams, filters: ActivityListFilters): void {
-  if (filters.type !== null) {
-    params.set('type', filters.type)
+  for (const type of filters.types) {
+    params.append('type', type)
   }
   if (filters.startDate) {
     params.set('start_date', filters.startDate)
@@ -539,23 +627,36 @@ export async function refreshActivities(signal?: AbortSignal): Promise<ActivityI
 }
 
 /**
- * Fetches all metric streams for an activity (auth or public endpoint).
+ * Fetches an activity's samples (auth or public endpoint) in one request. The server averages a
+ * longer activity into {@link STREAM_MAX_POINTS} equal-time buckets.
  *
  * @param id - Activity identifier.
  * @param context - Auth + cancellation context.
- * @returns The activity's streams.
+ * @returns The activity's streams, or `null` when it is missing or not readable.
+ * @throws {HttpError} When the request fails for any other reason.
  */
 export async function fetchActivityStreams(
   id: string,
   context: ActivityFetchContext,
-): Promise<ActivityStream[]> {
+): Promise<ActivityStreams | null> {
+  const query = `?max_points=${STREAM_MAX_POINTS}`
   const path = resourcePath(
     context.authenticated,
-    `/activities/${id}/streams`,
-    `/public/activities/${id}/streams`,
+    `/activities/${id}/streams${query}`,
+    `/public/activities/${id}/streams${query}`,
   )
-  const dtos = await fetchAllChildRows<ActivityStreamDto>(path, context)
-  return dtos.map(mapActivityStream)
+  try {
+    const dto = await apiFetch<ActivitySamplesDto>(path, {
+      auth: context.authenticated,
+      signal: context.signal,
+    })
+    return mapActivityStreams(dto)
+  } catch (error) {
+    if (isProblem(error, 'not-found')) {
+      return null
+    }
+    throw error
+  }
 }
 
 /**
@@ -579,6 +680,27 @@ export async function fetchActivityLaps(
 }
 
 /**
+ * Fetches the legs of a multisport activity, earliest start first (auth or public endpoint). An
+ * activity with no legs, or one the viewer cannot read, has none.
+ *
+ * @param id - Activity identifier.
+ * @param context - Auth + cancellation context.
+ * @returns The activity's legs as list rows.
+ */
+export async function fetchActivityLegs(
+  id: string,
+  context: ActivityFetchContext,
+): Promise<ActivitySummary[]> {
+  const path = resourcePath(
+    context.authenticated,
+    `/activities/${id}/legs`,
+    `/public/activities/${id}/legs`,
+  )
+  const dtos = await fetchAllChildRows<ActivitySummaryDto>(path, context)
+  return dtos.map(mapActivitySummary)
+}
+
+/**
  * Maps a workout-step DTO to the domain model.
  *
  * @param dto - The workout-step wire payload.
@@ -586,13 +708,16 @@ export async function fetchActivityLaps(
  */
 export function mapActivityWorkoutStep(dto: ActivityWorkoutStepDto): ActivityWorkoutStep {
   return {
-    durationType: dto.duration_type,
+    durationType: dto.duration_type ?? null,
     durationValue: dto.duration_value ?? null,
     exerciseCategory: dto.exercise_category ?? null,
+    exerciseCategoryKey: dto.exercise_category_key ?? null,
     exerciseName: dto.exercise_name ?? null,
+    exerciseNameKey: dto.exercise_name_key ?? null,
     exerciseWeight: dto.exercise_weight ?? null,
     intensity: dto.intensity ?? null,
     messageIndex: dto.message_index,
+    name: dto.name ?? null,
     secondaryTargetValue: dto.secondary_target_value ?? null,
     targetType: dto.target_type ?? null,
     targetValue: dto.target_value ?? null,
@@ -609,25 +734,13 @@ export function mapActivitySet(dto: ActivitySetDto): ActivityWorkoutSet {
   return {
     id: dto.id,
     category: dto.category ?? null,
+    categoryKey: dto.category_key ?? null,
     categorySubtype: dto.category_subtype ?? null,
+    categorySubtypeKey: dto.category_subtype_key ?? null,
     duration: dto.duration,
     repetitions: dto.repetitions ?? null,
     setType: dto.set_type,
     weight: dto.weight ?? null,
-  }
-}
-
-/**
- * Maps an exercise-title DTO to the domain model.
- *
- * @param dto - The exercise-title wire payload.
- * @returns The exercise-title domain model.
- */
-export function mapActivityExerciseTitle(dto: ActivityExerciseTitleDto): ActivityExerciseTitle {
-  return {
-    exerciseCategory: dto.exercise_category,
-    exerciseName: dto.exercise_name,
-    wktStepName: dto.wkt_step_name,
   }
 }
 
@@ -669,26 +782,6 @@ export async function fetchActivitySets(
   )
   const dtos = await fetchAllChildRows<ActivitySetDto>(path, context)
   return dtos.map(mapActivitySet)
-}
-
-/**
- * Fetches the exercise-name catalogue used to resolve workout step/set exercise
- * names (auth or public endpoint). The public endpoint returns `null` when the
- * activity is not publicly shareable.
- *
- * @param context - Auth + cancellation context.
- * @returns The exercise-title catalogue.
- */
-export async function fetchActivityExerciseTitles(
-  context: ActivityFetchContext,
-): Promise<ActivityExerciseTitle[]> {
-  const path = resourcePath(
-    context.authenticated,
-    `/activities/exercise-titles`,
-    `/public/activities/exercise-titles`,
-  )
-  const dtos = await fetchAllChildRows<ActivityExerciseTitleDto>(path, context)
-  return dtos.map(mapActivityExerciseTitle)
 }
 
 /**
@@ -767,7 +860,7 @@ export async function updateUserActivitiesVisibility(
  * Applies a full edit to an activity via `PATCH /activities/{id}`. Empty
  * description / private notes are sent as `null` to clear them; the remaining
  * fields are sent so the partial update (backend `exclude_unset`) applies every
- * editable value, mirroring v1.
+ * editable value.
  *
  * @param id - Activity identifier.
  * @param input - The edited field values from the form.
@@ -780,6 +873,7 @@ export async function editActivity(
   input: ActivityEditInput,
   version: number,
 ): Promise<Activity> {
+  // An `undefined` field is left out of the JSON body, so the server never sees it.
   const body: ActivityEditDto = {
     name: input.name,
     activity_type: input.activityType,

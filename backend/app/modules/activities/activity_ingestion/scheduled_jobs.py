@@ -59,7 +59,7 @@ def resume_orphaned_local_jobs() -> None:
     """
     platform = platform_runtime.get_active_platform()
     activity_ingestion_service.resume_orphaned_local_jobs(
-        platform.storage, activity_ingestion_bulk_import_service.run_bulk_import_job
+        platform.storage, platform.isolation, activity_ingestion_bulk_import_service.run_bulk_import_job
     )
 
 

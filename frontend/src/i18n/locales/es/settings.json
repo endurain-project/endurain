@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesión revocada",
       "revokeError": "No se pudo revocar la sesión. Inténtalo de nuevo."
     },
+    "comments": {
+      "title": "Comentarios",
+      "subtitle": "Comentarios que este usuario ha dejado en actividades",
+      "empty": "Este usuario no tiene comentarios",
+      "error": "No se pudieron cargar los comentarios",
+      "retry": "Reintentar",
+      "loadMore": "Cargar más",
+      "viewActivity": "Ver actividad",
+      "delete": "Eliminar comentario",
+      "deleteTitle": "Eliminar comentario",
+      "deleteBody": "¿Eliminar este comentario? Esta acción no se puede deshacer.",
+      "deleteConfirm": "Eliminar",
+      "deleted": "Comentario eliminado",
+      "deleteError": "No se pudo eliminar el comentario"
+    },
     "apiKeys": {
       "title": "Claves API",
       "subtitle": "Claves de API que este usuario creó para scripts y herramientas de terceros",
@@ -331,8 +346,6 @@
     "staleError": "Otra persona cambió estos ajustes mientras los editabas. Tus cambios no se guardaron. Recarga la página para ver los valores actuales.",
     "stepUpTitle": "Confirma tu identidad",
     "stepUpDescription": "Estos cambios afectan a quién puede registrarse, iniciar sesión o mantener una sesión en este servidor, a cuánto tiempo se conserva el registro de auditoría o a si los enlaces públicos muestran quién los compartió. Confirma que eres tú para continuar.",
-    "envLocked": "Definido por {name}",
-    "envSection": "Algunos ajustes de aquí los definen variables de entorno ({names}). Elimínalas del entorno para editar esos ajustes aquí.",
     "unsaved": "Cambios sin guardar",
     "fixErrors": "Corrige los errores de arriba para guardar",
     "discard": "Descartar",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Retención de datos",
       "readNotifications": "Eliminar notificaciones leídas tras (días)",
-      "readNotificationsHint": "0 conserva las notificaciones leídas para siempre. Las notificaciones sin leer nunca se eliminan."
+      "readNotificationsHint": "0 conserva las notificaciones leídas para siempre. Las notificaciones sin leer nunca se eliminan.",
+      "activityFiles": "Archivos originales de actividades",
+      "activityFilesHint": "Los archivos originales permiten recalcular una actividad tras un cambio en los cálculos y se incluyen en las exportaciones del perfil. Sin ellos no es posible ninguna de las dos cosas, y volver a subir el mismo archivo se reconoce como la misma actividad y no lo recupera. Un archivo cuya actividad aún espera ser recalculada tras una actualización se conserva hasta entonces.",
+      "activityFilesOptions": {
+        "forever": "Conservar para siempre",
+        "days": "Conservar durante un número de días",
+        "none": "No conservar"
+      },
+      "activityFilesDays": "Eliminar archivos originales tras (días)",
+      "activityFilesDaysHint": "De 1 a 3650, contados desde que se guardó el archivo. Se aplica cuando los archivos originales se conservan durante un número de días.",
+      "activityFilesWarning": {
+        "days": "Un archivo guardado desde hace más tiempo se elimina en la próxima ejecución diaria, incluidos los archivos ya guardados. La eliminación no se puede deshacer.",
+        "none": "No se conserva ningún archivo original. Los archivos ya guardados se eliminan en la próxima ejecución diaria, y la eliminación no se puede deshacer."
+      }
     },
     "signup": {
       "title": "Registro",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "¿Vaciar los registros del servidor?",
         "description": "Esto elimina de forma permanente el archivo de registro y sus copias rotadas. Descarga el registro antes si puedes necesitarlo. La propia acción queda registrada en el nuevo registro.",
-        "confirm": "Vaciar registros",
-        "cancel": "Cancelar",
-        "close": "Cerrar"
+        "confirm": "Vaciar registros"
       },
       "loadError": "No se pudieron cargar los registros.",
       "empty": "No se encontraron entradas de registro"
@@ -948,6 +972,7 @@
         "activitiesRead": "Leer actividades",
         "activitiesWrite": "Crear, editar y eliminar actividades",
         "activitiesUpload": "Subir archivos de actividades",
+        "activityInteractionsWrite": "Dar me gusta a actividades y publicar o eliminar comentarios en actividades",
         "followersRead": "Ver a quién sigues y quién te sigue",
         "followersWrite": "Cambiar a quién sigues y quién te sigue",
         "gearsRead": "Leer equipamiento",
@@ -1041,7 +1066,8 @@
       "modeRange": "Rango de fechas",
       "days": "Número de días",
       "startDate": "Fecha de inicio",
-      "endDate": "Fecha de fin"
+      "endDate": "Fecha de fin",
+      "rangeTooLong": "Elige un intervalo de hasta {count} día. | Elige un intervalo de hasta {count} días."
     },
     "strava": {
       "title": "Strava",

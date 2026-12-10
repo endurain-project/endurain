@@ -124,7 +124,62 @@
     "reps": "Repetări",
     "exercise": "Exercițiu",
     "stroke": "Procedeu",
-    "weight": "Greutate"
+    "weight": "Greutate",
+    "exerciseNeutral": "Exercițiu",
+    "exerciseCategories": {
+      "banded_exercises": "Exerciții cu bandă elastică",
+      "battle_rope": "Frânghie de luptă",
+      "bench_press": "Împins la bancă",
+      "bike": "Bicicletă",
+      "bike_outdoor": "Bicicletă în aer liber",
+      "calf_raise": "Ridicări pe vârfuri",
+      "cardio": "Cardio",
+      "cardio_sensors": "Senzori cardio",
+      "carry": "Transport de greutăți",
+      "chop": "Tăiere",
+      "core": "Core",
+      "crunch": "Abdomene",
+      "curl": "Flexii",
+      "deadlift": "Îndreptări",
+      "elliptical": "Eliptic",
+      "floor_climb": "Urcare de etaje",
+      "flye": "Fluturări",
+      "hip_raise": "Ridicări de șold",
+      "hip_stability": "Stabilitatea șoldului",
+      "hip_swing": "Balans al șoldului",
+      "hyperextension": "Hiperextensii",
+      "indoor_bike": "Bicicletă de interior",
+      "indoor_row": "Vâslit în interior",
+      "ladder": "Scară",
+      "lateral_raise": "Ridicări laterale",
+      "leg_curl": "Flexii pentru picioare",
+      "leg_raise": "Ridicări de picioare",
+      "lunge": "Fandări",
+      "move": "Mișcare",
+      "olympic_lift": "Ridicare olimpică",
+      "plank": "Plank",
+      "plyo": "Pliometrie",
+      "pose": "Poziție",
+      "pull_up": "Tracțiuni",
+      "push_up": "Flotări",
+      "row": "Vâslit",
+      "run": "Alergare",
+      "run_indoor": "Alergare în interior",
+      "sandbag": "Sac cu nisip",
+      "shoulder_press": "Împins deasupra capului",
+      "shoulder_stability": "Stabilitatea umerilor",
+      "shrug": "Ridicări de umeri",
+      "sit_up": "Sit-up",
+      "sled": "Sanie",
+      "sledge_hammer": "Ciocan",
+      "squat": "Genuflexiuni",
+      "stair_stepper": "Stepper",
+      "suspension": "Suspensie",
+      "tire": "Cauciuc",
+      "total_body": "Tot corpul",
+      "triceps_extension": "Extensii triceps",
+      "warm_up": "Încălzire"
+    }
   },
   "gear": {
     "title": "Echipament",
@@ -157,7 +212,19 @@
     "cancel": "Anulează",
     "close": "Închide",
     "deleteSuccess": "Activitate ștearsă",
-    "deleteError": "Nu am putut șterge activitatea"
+    "deleteError": "Nu am putut șterge activitatea",
+    "deleteMultisportBody": "Ștergi \"{name}\" și toate etapele sale? Această acțiune nu poate fi anulată.",
+    "downloadOriginal": "Descarcă fișierul original ({format})",
+    "exportGpx": "Exportă ca GPX",
+    "exportTcx": "Exportă ca TCX",
+    "downloadError": "Fișierul nu a putut fi descărcat",
+    "refetchFromGarmin": "Obține fișierul original din Garmin Connect",
+    "refetchStarted": "Se obține fișierul original din Garmin Connect…",
+    "refetchSuccess": "Fișierul original a fost obținut din Garmin Connect",
+    "refetchGrouped": "Fișierul original a fost obținut. Etapele sale sunt acum o singură activitate multisport",
+    "refetchError": "Fișierul original nu a putut fi obținut din Garmin Connect",
+    "originalMissingRefetch": "Fișierul original lipsește de pe server. Obține-l din nou din Garmin Connect din acest meniu",
+    "originalMissingUpload": "Fișierul original lipsește de pe server. Încarcă din nou același fișier pentru a-l restaura"
   },
   "media": {
     "alt": "Fotografie a activității",
@@ -181,6 +248,46 @@
     "goToSlide": "Mergi la imaginea {index}",
     "lightbox": "Vizualizator de fotografii",
     "close": "Închide vizualizatorul de fotografii"
+  },
+  "social": {
+    "like": "Apreciază",
+    "likeCount": "{count} apreciere | {count} aprecieri | {count} de aprecieri",
+    "commentCount": "{count} comentariu | {count} comentarii | {count} de comentarii",
+    "likeError": "Aprecierea ta nu a putut fi actualizată",
+    "unknownUser": "Utilizator necunoscut",
+    "likes": {
+      "loadError": "Aprecierile nu au putut fi încărcate",
+      "empty": "Încă nu există aprecieri",
+      "loadMore": "Încarcă mai multe"
+    },
+    "dialog": {
+      "description": "Aprecieri și comentarii pentru această activitate.",
+      "likesTab": "Aprecieri ({count})",
+      "commentsTab": "Comentarii ({count})",
+      "close": "Închide"
+    },
+    "comments": {
+      "title": "Comentarii",
+      "loadError": "Comentariile nu au putut fi încărcate",
+      "empty": "Încă nu există comentarii. Începe conversația.",
+      "showOlder": "Afișează comentariile mai vechi",
+      "label": "Adaugă un comentariu",
+      "placeholder": "Scrie un comentariu…",
+      "charactersLeft": "a rămas {count} caracter | au rămas {count} caractere | au rămas {count} de caractere",
+      "post": "Publică comentariul",
+      "posting": "Se publică…",
+      "posted": "Comentariu publicat",
+      "postError": "Comentariul nu a putut fi publicat",
+      "limitReached": "Ai atins limita de comentarii pentru această activitate",
+      "delete": "Șterge comentariul",
+      "deleteTitle": "Ștergere comentariu",
+      "deleteBody": "Ștergi acest comentariu? Acțiunea nu poate fi anulată.",
+      "deleteConfirm": "Șterge",
+      "cancel": "Anulează",
+      "close": "Închide",
+      "deleted": "Comentariu șters",
+      "deleteError": "Comentariul nu a putut fi șters"
+    }
   },
   "edit": {
     "title": "Editează activitatea",
@@ -211,11 +318,22 @@
     "hideGear": "Ascunde echipamentul",
     "success": "Activitate actualizată",
     "error": "Nu am putut actualiza activitatea",
-    "staleError": "Această activitate a fost modificată în altă parte în timp ce o editai. Modificările tale nu au fost salvate. Redeschide-o pentru a vedea versiunea curentă."
+    "staleError": "Această activitate a fost modificată în altă parte în timp ce o editai. Modificările tale nu au fost salvate. Redeschide-o pentru a vedea versiunea curentă.",
+    "legPrivacyNote": "Confidențialitatea se setează pe activitatea multisport și se aplică fiecărei etape.",
+    "multisportPrivacyNote": "Confidențialitatea se aplică fiecărei etape a acestei activități."
   },
   "alerts": {
     "hidden": "Această activitate este ascunsă. Doar tu o poți vedea.",
     "privacy": "Unele detalii sunt ascunse de celelalte persoane."
+  },
+  "multisport": {
+    "switcher": "Comută între etape",
+    "overview": "Prezentare generală",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Parte din {name}",
+    "legs": "Etape",
+    "leg": "Etapă",
+    "error": "Etapele nu au putut fi încărcate"
   },
   "error": {
     "title": "Nu am putut încărca această activitate",
@@ -274,6 +392,7 @@
     "snowShoeing": "Mers cu rachete de zăpadă",
     "inlineSkating": "Role",
     "hiit": "HIIT",
-    "jumpRope": "Săritura cu frânghie"
+    "jumpRope": "Săritura cu frânghie",
+    "multisport": "Multisport"
   }
 }

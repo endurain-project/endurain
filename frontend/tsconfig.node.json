@@ -13,6 +13,8 @@
     // Bundler mode provides a smoother developer experience.
     "module": "preserve",
     "moduleResolution": "bundler",
+    // Lets vitest.config.ts import vite.config.ts with its extension, as Node's native config loading requires.
+    "allowImportingTsExtensions": true,
 
     // Include Node.js types and avoid accidentally including other `@types/*` packages.
     "types": ["node"],

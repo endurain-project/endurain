@@ -90,3 +90,37 @@ describe('i18n plural forms', () => {
     expect(mismatches).toEqual([])
   })
 })
+
+/**
+ * Lists the distinct `{placeholder}` names a message uses, sorted. A plural message is compared as a whole
+ * because locales with more forms than English repeat the placeholder per form.
+ *
+ * @param message - Locale message.
+ * @returns Sorted placeholder names.
+ */
+function placeholders(message: string): string[] {
+  const names = [...message.matchAll(/\{([^{}]+)\}/g)].map((match) => match[1]!.trim())
+  return [...new Set(names)].sort()
+}
+
+describe('i18n key parity', () => {
+  const english = flatMessages('en')
+
+  it.each(otherLocales)('locale "%s" has exactly the English keys and placeholders', (locale) => {
+    const messages = flatMessages(locale)
+    const missing = [...english.keys()].filter((key) => !messages.has(key))
+    const extra = [...messages.keys()].filter((key) => !english.has(key))
+    const placeholderMismatches = [...english]
+      .filter(([key]) => messages.has(key))
+      .filter(
+        ([key, message]) =>
+          placeholders(message).join(',') !== placeholders(messages.get(key)!).join(','),
+      )
+      .map(([key]) => key)
+    expect({ missing, extra, placeholderMismatches }).toEqual({
+      missing: [],
+      extra: [],
+      placeholderMismatches: [],
+    })
+  })
+})

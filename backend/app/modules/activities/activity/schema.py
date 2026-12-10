@@ -5,11 +5,9 @@ CRUD read projections (the ``*Ref`` DTOs) — live in ``contracts.py`` so this m
 stays exactly what the API serializes.
 """
 
-from __future__ import annotations
-
 import uuid
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
 from pydantic import (
     AfterValidator,
@@ -73,7 +71,7 @@ ActivityName = core_types.DisplayName
 
 
 class ActivityFields(BaseModel):
-    """The fields every shape of an activity has, less the two heavy ones and the three that differ by shape.
+    """The fields every shape of an activity has, less the heavy one and the three that differ by shape.
 
     :class:`ActivitySummaryBase` adds ``user_id``, ``start_time`` and ``end_time`` as optional, for the read
     shapes; the ingestion contract (:class:`~modules.activities.activity.contracts.ActivityCore`) adds them as
@@ -238,10 +236,10 @@ class ActivityFields(BaseModel):
 
 
 class ActivitySummaryBase(ActivityFields):
-    """The fields that describe an activity, less the two heavy ones the lists leave out.
+    """The fields that describe an activity, less the heavy one the lists leave out.
 
     The list responses (:class:`ActivitySummaryRead`) carry exactly these. :class:`ActivityBase`
-    adds ``private_notes`` and ``import_info`` for the full read and the write shapes.
+    adds ``private_notes`` for the full read and the write shapes.
 
     Attributes:
         user_id: ID of the owning user.
@@ -268,23 +266,21 @@ class ActivitySummaryBase(ActivityFields):
 
 
 class ActivityHeavyFields(BaseModel):
-    """The two large fields no list screen shows.
+    """The large field no list screen shows.
 
     Attributes:
         private_notes: Private notes visible only to owner.
-        import_info: Import metadata (imported, import_source, import_ISO_time).
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
 
     private_notes: str | None = Field(default=None, max_length=2500)
-    import_info: dict[str, Any] | None = None
 
 
 class ActivityBase(ActivitySummaryBase, ActivityHeavyFields):
     """Every field that describes an activity, shared by the read and write shapes.
 
-    :class:`ActivitySummaryBase` plus ``private_notes`` and ``import_info``; see it for the
+    :class:`ActivitySummaryBase` plus ``private_notes``; see it for the
     attribute documentation and for why the ingestion contract extends this rather than the read model.
     """
 
@@ -310,6 +306,32 @@ class ActivityMediaEmbedded(BaseModel):
     url: str = Field(min_length=1)
 
 
+class ActivitySocialSummary(BaseModel):
+    """The likes and comments of an activity, as embedded in a signed-in viewer's activity read.
+
+    The activity social package reads the rows; the root package declares the shape it embeds without importing it.
+
+    Attributes:
+        like_count: Number of likes the activity received.
+        comment_count: Number of comments on the activity.
+        viewer_like_id: ID of the viewer's own like, if any.
+        is_like_list_visible: Whether the viewer may list who liked: the owner and accepted followers.
+        recent_likers: Up to three of the latest likers, newest like first; empty unless the viewer may list who
+            liked, and without a liker whose account is inactive or awaiting approval.
+    """
+
+    like_count: int = Field(ge=0, description="Number of likes the activity received")
+    comment_count: int = Field(ge=0, description="Number of comments on the activity")
+    viewer_like_id: uuid.UUID | None = Field(default=None, description="ID of the viewer's own like, if any")
+    is_like_list_visible: bool = Field(
+        default=False, description="Whether the viewer may list who liked: the owner and accepted followers"
+    )
+    recent_likers: list[users_schema.UserPublicRead] = Field(
+        default_factory=list,
+        description="Up to three of the latest likers, newest like first; empty unless the viewer may list who liked",
+    )
+
+
 class _ActivityServerFields(BaseModel):
     """The fields the **server** owns: read out of a stored row, never accepted from an ingestion producer.
 
@@ -317,6 +339,8 @@ class _ActivityServerFields(BaseModel):
 
     Attributes:
         id: Unique activity identifier, assigned on insert.
+        parent_activity_id: The multisport activity this one is a leg of; null on every other activity, including
+            the multisport activity itself.
         map_thumbnail_path: Storage key of the generated map thumbnail, written
             by the thumbnail subsystem reacting to ``activity.created``. Server-side
             only: it is excluded from serialization, so a client never receives it.
@@ -325,9 +349,12 @@ class _ActivityServerFields(BaseModel):
         updated_at: When the activity last changed, including a change the server derives (thumbnail, media).
         media: The activity's photos with signed URLs, set by the service layer on list
             responses for the viewer's own activities and empty otherwise.
+        social: The activity's likes and comment counts and the viewer's own like, set by the service layer on the
+            feed, the list of a user's activities, the signed-in activity read and detail and an edit; null elsewhere.
     """
 
     id: uuid.UUID
+    parent_activity_id: uuid.UUID | None = None
     map_thumbnail_path: str | None = Field(default=None, max_length=500, exclude=True)
     map_thumbnail_url: str | None = None
     version: int | None = Field(default=None, ge=1)
@@ -336,20 +363,59 @@ class _ActivityServerFields(BaseModel):
         default_factory=list,
         description="The activity's photos, set on list responses for the viewer's own activities",
     )
+    social: ActivitySocialSummary | None = Field(
+        default=None,
+        description="Likes and comment counts and the viewer's own like; set on the feed, a user's activity "
+        "list, the activity read and detail and an edit for a signed-in viewer, null elsewhere",
+    )
 
 
 class ActivitySummaryRead(ActivitySummaryBase, _ActivityServerFields):
-    """A stored activity as the list responses return it: without ``private_notes`` and ``import_info``.
+    """A stored activity as the list responses return it: without ``private_notes`` and ``sources``.
 
     Both are on ``GET /activities/{activity_id}`` (:class:`ActivityRead`).
     """
+
+
+class ActivitySourceRead(BaseModel):
+    """Where an activity's data came from, and how it arrived.
+
+    Attributes:
+        kind: What the source is: an imported ``file``, a ``garmin`` or ``strava`` activity, or ``unknown`` when
+            nothing says where the recording came from.
+        external_id: The provider's activity id, for a ``garmin`` or ``strava`` source.
+        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or
+            ``garmin_sync``; null when it is not known.
+        received_at: When the source reached the activity.
+    """
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+    kind: activity_constants.SourceKind = Field(
+        description="What the source is: an imported file, a Garmin or Strava activity, or unknown"
+    )
+    external_id: str | None = Field(
+        default=None, description="The provider's activity id, for a Garmin or Strava source"
+    )
+    channel: activity_constants.SourceChannel | None = Field(
+        default=None, description="How the source reached the activity; null when it is not known"
+    )
+    received_at: datetime = Field(description="When the source reached the activity, a timezone-aware UTC instant")
 
 
 class ActivityRead(ActivityBase, _ActivityServerFields):
     """Schema representing a stored fitness activity — what the API returns.
 
     :class:`ActivityBase` plus the server-owned fields.
+
+    Attributes:
+        sources: Where the activity's data came from, oldest first; the owner's only, empty for anyone else.
     """
+
+    sources: list[ActivitySourceRead] = Field(
+        default_factory=list,
+        description="Where the activity's data came from, oldest first; the owner's only, empty for anyone else",
+    )
 
 
 class ActivitySportStats(BaseModel):
@@ -530,3 +596,23 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     hide_laps: StrictBool | None = None
     hide_workout_sets_steps: StrictBool | None = None
     hide_gear: StrictBool | None = None
+
+    @field_validator("activity_type")
+    @classmethod
+    def _refuse_multisport(
+        cls, value: activity_constants.ActivityType | None
+    ) -> activity_constants.ActivityType | None:
+        """Refuse the multisport type, which the server gives an activity that has legs and no client sets.
+
+        Args:
+            value: The requested type, or None.
+
+        Returns:
+            The type, unchanged.
+
+        Raises:
+            ValueError: When the type is multisport.
+        """
+        if value is activity_constants.ActivityType.MULTISPORT:
+            raise ValueError("The multisport type is set by the server, never by a client")
+        return value

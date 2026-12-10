@@ -124,7 +124,62 @@
     "reps": "Tekrar",
     "exercise": "Egzersiz",
     "stroke": "Kulaç",
-    "weight": "Ağırlık"
+    "weight": "Ağırlık",
+    "exerciseNeutral": "Egzersiz",
+    "exerciseCategories": {
+      "banded_exercises": "Lastik bant egzersizleri",
+      "battle_rope": "Savaş ipi",
+      "bench_press": "Bench press",
+      "bike": "Bisiklet",
+      "bike_outdoor": "Açık hava bisikleti",
+      "calf_raise": "Baldır kaldırma",
+      "cardio": "Kardiyo",
+      "cardio_sensors": "Kardiyo sensörleri",
+      "carry": "Yük taşıma",
+      "chop": "Baltalama",
+      "core": "Merkez kas grubu",
+      "crunch": "Mekik",
+      "curl": "Curl",
+      "deadlift": "Deadlift",
+      "elliptical": "Eliptik",
+      "floor_climb": "Kat çıkma",
+      "flye": "Fly",
+      "hip_raise": "Kalça kaldırma",
+      "hip_stability": "Kalça stabilitesi",
+      "hip_swing": "Kalça sallama",
+      "hyperextension": "Hiperekstansiyon",
+      "indoor_bike": "Kapalı alan bisikleti",
+      "indoor_row": "Kapalı alan kürek",
+      "ladder": "Merdiven",
+      "lateral_raise": "Yana kaldırma",
+      "leg_curl": "Bacak curl",
+      "leg_raise": "Bacak kaldırma",
+      "lunge": "Lunge",
+      "move": "Hareket",
+      "olympic_lift": "Olimpik kaldırış",
+      "plank": "Plank",
+      "plyo": "Pliometrik",
+      "pose": "Duruş",
+      "pull_up": "Barfiks",
+      "push_up": "Şınav",
+      "row": "Kürek çekme",
+      "run": "Koşu",
+      "run_indoor": "Kapalı alan koşusu",
+      "sandbag": "Kum torbası",
+      "shoulder_press": "Omuz press",
+      "shoulder_stability": "Omuz stabilitesi",
+      "shrug": "Omuz silkme",
+      "sit_up": "Mekik (sit-up)",
+      "sled": "Kızak",
+      "sledge_hammer": "Balyoz",
+      "squat": "Squat",
+      "stair_stepper": "Merdiven çıkma aleti",
+      "suspension": "Askı egzersizi",
+      "tire": "Lastik",
+      "total_body": "Tüm vücut",
+      "triceps_extension": "Triceps ekstansiyonu",
+      "warm_up": "Isınma"
+    }
   },
   "gear": {
     "title": "Ekipman",
@@ -157,7 +212,19 @@
     "cancel": "İptal",
     "close": "Kapat",
     "deleteSuccess": "Etkinlik silindi",
-    "deleteError": "Etkinlik silinemedi"
+    "deleteError": "Etkinlik silinemedi",
+    "deleteMultisportBody": "\"{name}\" ve tüm etapları silinsin mi? Bu işlem geri alınamaz.",
+    "downloadOriginal": "Orijinal dosyayı indir ({format})",
+    "exportGpx": "GPX olarak dışa aktar",
+    "exportTcx": "TCX olarak dışa aktar",
+    "downloadError": "Dosya indirilemedi",
+    "refetchFromGarmin": "Orijinal dosyayı Garmin Connect'ten al",
+    "refetchStarted": "Orijinal dosya Garmin Connect'ten alınıyor…",
+    "refetchSuccess": "Orijinal dosya Garmin Connect'ten alındı",
+    "refetchGrouped": "Orijinal dosya alındı. Etapları artık tek bir çoklu spor aktivitesi",
+    "refetchError": "Orijinal dosya Garmin Connect'ten alınamadı",
+    "originalMissingRefetch": "Orijinal dosya sunucuda yok. Bu menüden Garmin Connect'ten yeniden alın",
+    "originalMissingUpload": "Orijinal dosya sunucuda yok. Geri yüklemek için aynı dosyayı yeniden yükleyin"
   },
   "media": {
     "alt": "Etkinlik fotoğrafı",
@@ -181,6 +248,46 @@
     "goToSlide": "{index}. slayta git",
     "lightbox": "Fotoğraf görüntüleyici",
     "close": "Fotoğraf görüntüleyiciyi kapat"
+  },
+  "social": {
+    "like": "Beğen",
+    "likeCount": "{count} beğeni | {count} beğeni",
+    "commentCount": "{count} yorum | {count} yorum",
+    "likeError": "Beğeniniz güncellenemedi",
+    "unknownUser": "Bilinmeyen kullanıcı",
+    "likes": {
+      "loadError": "Beğeniler yüklenemedi",
+      "empty": "Henüz beğeni yok",
+      "loadMore": "Daha fazla yükle"
+    },
+    "dialog": {
+      "description": "Bu etkinliğin beğenileri ve yorumları.",
+      "likesTab": "Beğeniler ({count})",
+      "commentsTab": "Yorumlar ({count})",
+      "close": "Kapat"
+    },
+    "comments": {
+      "title": "Yorumlar",
+      "loadError": "Yorumlar yüklenemedi",
+      "empty": "Henüz yorum yok. Sohbeti başlatın.",
+      "showOlder": "Daha eski yorumları göster",
+      "label": "Yorum ekle",
+      "placeholder": "Bir yorum yazın…",
+      "charactersLeft": "{count} karakter kaldı | {count} karakter kaldı",
+      "post": "Yorumu gönder",
+      "posting": "Gönderiliyor…",
+      "posted": "Yorum gönderildi",
+      "postError": "Yorum gönderilemedi",
+      "limitReached": "Bu etkinlik için yorum sınırına ulaştınız",
+      "delete": "Yorumu sil",
+      "deleteTitle": "Yorumu sil",
+      "deleteBody": "Bu yorum silinsin mi? Bu işlem geri alınamaz.",
+      "deleteConfirm": "Sil",
+      "cancel": "İptal",
+      "close": "Kapat",
+      "deleted": "Yorum silindi",
+      "deleteError": "Yorum silinemedi"
+    }
   },
   "edit": {
     "title": "Etkinliği düzenle",
@@ -211,11 +318,22 @@
     "hideGear": "Ekipmanı gizle",
     "success": "Etkinlik güncellendi",
     "error": "Etkinlik güncellenemedi",
-    "staleError": "Bu etkinlik siz düzenlerken başka bir yerde değiştirildi. Değişiklikleriniz kaydedilmedi. Güncel sürümü görmek için etkinliği yeniden açın."
+    "staleError": "Bu etkinlik siz düzenlerken başka bir yerde değiştirildi. Değişiklikleriniz kaydedilmedi. Güncel sürümü görmek için etkinliği yeniden açın.",
+    "legPrivacyNote": "Gizlilik çok sporlu etkinlikte ayarlanır ve her etap için geçerlidir.",
+    "multisportPrivacyNote": "Gizlilik bu etkinliğin her etabı için geçerlidir."
   },
   "alerts": {
     "hidden": "Bu etkinlik gizli. Yalnızca siz görebilirsiniz.",
     "privacy": "Bazı ayrıntılar diğer kişilerden gizlenmiş."
+  },
+  "multisport": {
+    "switcher": "Etaplar arasında geçiş yap",
+    "overview": "Genel bakış",
+    "numberedLeg": "{label} {number}",
+    "partOf": "{name} etkinliğinin parçası",
+    "legs": "Etaplar",
+    "leg": "Etap",
+    "error": "Etaplar yüklenemedi"
   },
   "error": {
     "title": "Bu etkinlik yüklenemedi",
@@ -274,6 +392,7 @@
     "snowShoeing": "Kar ayakkabısı yürüyüşü",
     "inlineSkating": "Tekerlekli paten",
     "hiit": "HIIT",
-    "jumpRope": "Atlama ipi"
+    "jumpRope": "Atlama ipi",
+    "multisport": "Çoklu spor"
   }
 }

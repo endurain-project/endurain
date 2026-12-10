@@ -167,8 +167,7 @@ jasil_orm.configure_sessionmaker(SessionLocal)
 
 
 class TimestampMixin:
-    """
-    Mixin that adds created_at and updated_at columns.
+    """Mixin that adds created_at and updated_at columns.
 
     Mix into any ORM model that should track record
     creation and modification timestamps. Both columns
@@ -275,11 +274,40 @@ def lock_user_scope(namespace: int, user_id: uuid.UUID, db: Session) -> None:
         user_id: The user the lock is keyed by.
         db: Database session.
     """
+    _lock_scope(namespace, str(user_id), db)
+
+
+def lock_user_pair_scope(namespace: int, user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
+    """Take a transaction-scoped advisory lock keyed by two users in either order, released on commit or rollback.
+
+    Serialises the writers that check a rule between two users and then write, so a check cannot pass while a
+    change between the same two users commits beside it. The pair is unordered: ``(a, b)`` and ``(b, a)`` are one
+    lock, and ``(a, a)`` is a lock of its own. It blocks only requests for the same pair and namespace. Only
+    PostgreSQL has advisory locks; on another engine (the SQLite unit tests) the call does nothing.
+
+    Args:
+        namespace: The lock namespace, so unrelated locks on the same users do not collide.
+        user_a_id: One user of the pair.
+        user_b_id: The other user of the pair.
+        db: Database session.
+    """
+    first, second = sorted((str(user_a_id), str(user_b_id)))
+    _lock_scope(namespace, f"{first}:{second}", db)
+
+
+def _lock_scope(namespace: int, key: str, db: Session) -> None:
+    """Take a transaction-scoped advisory lock on a key within a namespace, on PostgreSQL only.
+
+    Args:
+        namespace: The lock namespace.
+        key: The text the lock is keyed by, hashed into the second lock key.
+        db: Database session.
+    """
     if db.get_bind().dialect.name != "postgresql":
         return
     db.execute(
-        text("SELECT pg_advisory_xact_lock(:namespace, hashtext(:user_id))"),
-        {"namespace": namespace, "user_id": str(user_id)},
+        text("SELECT pg_advisory_xact_lock(:namespace, hashtext(:key))"),
+        {"namespace": namespace, "key": key},
     )
 
 
@@ -338,8 +366,7 @@ def delete_in_batches(stage_batch: Callable[[int], int], db: Session) -> int:
 
 
 def get_db() -> Generator[Session]:
-    """
-    Yields a new SQLAlchemy database session.
+    """Yields a new SQLAlchemy database session.
 
     Rolls back on any unhandled exception so that partial
     writes are never silently committed to the database,

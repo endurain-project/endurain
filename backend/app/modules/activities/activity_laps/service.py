@@ -21,6 +21,10 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.schema as activity_laps_schema
 
+#: Speed and pace answer to both flags because pace is the inverse of speed: the one left visible would give the
+#: hidden one away.
+_SPEED_AND_PACE = ("enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace")
+
 #: The lap fields each parent ``hide_*`` flag withholds from a non-owner, matching what the flag
 #: clears on the activity itself. A lap repeats the activity's data, so serving it whole would
 #: undo the flags the activity's own fields obey.
@@ -36,8 +40,8 @@ _FIELDS_BY_HIDE_FLAG: dict[str, tuple[str, ...]] = {
         "max_fractional_cadence",
         "total_cycles",
     ),
-    "hide_speed": ("enhanced_avg_speed", "enhanced_max_speed"),
-    "hide_pace": ("enhanced_avg_pace", "enhanced_max_pace"),
+    "hide_speed": _SPEED_AND_PACE,
+    "hide_pace": _SPEED_AND_PACE,
     "hide_elevation": ("total_ascent", "total_descent", "enhanced_min_altitude", "enhanced_max_altitude"),
 }
 
@@ -72,10 +76,11 @@ def list_activity_laps(
         num_records: Page size.
 
     Returns:
-        The page envelope. An empty page when the activity is not visible to the
-        caller, its laps are hidden, or it has none — deliberately
-        indistinguishable, so the endpoint cannot be used to probe which
-        activities exist.
+        The page envelope, empty when the activity hides its laps from the caller or has none.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not visible to the caller, indistinguishable on
+            purpose so the endpoint cannot be used to probe which activities exist.
     """
     return _COLLECTION.list_for_requester(
         activity_id,
@@ -102,8 +107,11 @@ def list_public_activity_laps(
         num_records: Page size.
 
     Returns:
-        The page envelope, empty when the activity is not found, hidden, or not
-        publicly visible.
+        The page envelope, empty when the activity hides its laps or has none.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not publicly shareable, indistinguishable on
+            purpose since the route is unauthenticated.
     """
     return _COLLECTION.list_public(activity_id, db, page_number=page_number, num_records=num_records)
 

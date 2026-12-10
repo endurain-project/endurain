@@ -252,6 +252,21 @@
       "revokeSuccess": "Sessió revocada",
       "revokeError": "No s'ha pogut revocar la sessió. Torna-ho a intentar."
     },
+    "comments": {
+      "title": "Comentaris",
+      "subtitle": "Comentaris que aquest usuari ha deixat a les activitats",
+      "empty": "Aquest usuari no té cap comentari",
+      "error": "No s'han pogut carregar els comentaris",
+      "retry": "Torna-ho a provar",
+      "loadMore": "Carrega'n més",
+      "viewActivity": "Veure l'activitat",
+      "delete": "Elimina el comentari",
+      "deleteTitle": "Elimina el comentari",
+      "deleteBody": "Vols eliminar aquest comentari? Aquesta acció no es pot desfer.",
+      "deleteConfirm": "Elimina",
+      "deleted": "Comentari eliminat",
+      "deleteError": "No s'ha pogut eliminar el comentari"
+    },
     "apiKeys": {
       "title": "Claus API",
       "subtitle": "Claus d'API que aquest usuari ha creat per a scripts i eines de tercers",
@@ -331,8 +346,6 @@
     "staleError": "Algú altre ha canviat aquesta configuració mentre l'editaves. Els teus canvis no s'han desat. Recarrega la pàgina per veure els valors actuals.",
     "stepUpTitle": "Confirma la teva identitat",
     "stepUpDescription": "Aquests canvis afecten qui es pot registrar, iniciar sessió o mantenir una sessió en aquest servidor, quant de temps es conserva el registre d'auditoria, o si els enllaços públics mostren qui els ha compartit. Confirma que ets tu per continuar.",
-    "envLocked": "Definit per {name}",
-    "envSection": "Alguns paràmetres d'aquí els defineixen variables d'entorn ({names}). Elimina-les de l'entorn per editar aquests paràmetres aquí.",
     "unsaved": "Canvis sense desar",
     "fixErrors": "Corregeix els errors de dalt per desar",
     "discard": "Descarta",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Conservació de dades",
       "readNotifications": "Elimina les notificacions llegides després de (dies)",
-      "readNotificationsHint": "0 conserva les notificacions llegides per sempre. Les notificacions no llegides mai s'eliminen."
+      "readNotificationsHint": "0 conserva les notificacions llegides per sempre. Les notificacions no llegides mai s'eliminen.",
+      "activityFiles": "Fitxers originals de les activitats",
+      "activityFilesHint": "Els fitxers originals permeten tornar a calcular una activitat després d'un canvi de càlcul i s'inclouen a les exportacions del perfil. Sense ells cap de les dues coses és possible, i tornar a pujar el mateix fitxer es reconeix com la mateixa activitat i no el recupera. Un fitxer l'activitat del qual encara espera ser recalculada després d'una actualització es conserva fins aleshores.",
+      "activityFilesOptions": {
+        "forever": "Conserva per sempre",
+        "days": "Conserva durant un nombre de dies",
+        "none": "No conservis"
+      },
+      "activityFilesDays": "Elimina els fitxers originals després de (dies)",
+      "activityFilesDaysHint": "De 1 a 3650, comptats des que es va desar el fitxer. S'usa quan els fitxers originals es conserven durant un nombre de dies.",
+      "activityFilesWarning": {
+        "days": "Un fitxer desat des de fa més d'aquest temps s'elimina en la propera execució diària, inclosos els fitxers ja desats. L'eliminació no es pot desfer.",
+        "none": "No es conserva cap fitxer original. Els fitxers ja desats s'eliminen en la propera execució diària, i l'eliminació no es pot desfer."
+      }
     },
     "signup": {
       "title": "Registre",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Netejar els registres del servidor?",
         "description": "Això elimina de manera permanent el fitxer de registre i les seves còpies rotades. Baixa'l primer si el pots necessitar. L'acció queda registrada al nou registre.",
-        "confirm": "Neteja els registres",
-        "cancel": "Cancel·la",
-        "close": "Tanca"
+        "confirm": "Neteja els registres"
       },
       "loadError": "No s'han pogut carregar els registres.",
       "empty": "No s'ha trobat cap registre"
@@ -948,6 +972,7 @@
         "activitiesRead": "Llegir activitats",
         "activitiesWrite": "Crear, editar i eliminar activitats",
         "activitiesUpload": "Pujar fitxers d'activitats",
+        "activityInteractionsWrite": "Marcar activitats amb m'agrada i publicar o eliminar comentaris a les activitats",
         "followersRead": "Veure a qui segueixes i qui et segueix",
         "followersWrite": "Canviar a qui segueixes i qui et segueix",
         "gearsRead": "Llegir equipament",
@@ -1041,7 +1066,8 @@
       "modeRange": "Interval de dates",
       "days": "Nombre de dies",
       "startDate": "Data d'inici",
-      "endDate": "Data de fi"
+      "endDate": "Data de fi",
+      "rangeTooLong": "Tria un interval de fins a {count} dia. | Tria un interval de fins a {count} dies."
     },
     "strava": {
       "title": "Strava",

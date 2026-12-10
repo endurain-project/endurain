@@ -124,7 +124,62 @@
     "reps": "Wiederholungen",
     "exercise": "Übung",
     "stroke": "Zug",
-    "weight": "Gewicht"
+    "weight": "Gewicht",
+    "exerciseNeutral": "Übung",
+    "exerciseCategories": {
+      "banded_exercises": "Übungen mit Widerstandsband",
+      "battle_rope": "Battle Rope",
+      "bench_press": "Bankdrücken",
+      "bike": "Rad",
+      "bike_outdoor": "Radfahren im Freien",
+      "calf_raise": "Wadenheben",
+      "cardio": "Cardio",
+      "cardio_sensors": "Cardio-Sensoren",
+      "carry": "Tragen",
+      "chop": "Chop",
+      "core": "Rumpf",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Kreuzheben",
+      "elliptical": "Crosstrainer",
+      "floor_climb": "Stockwerke steigen",
+      "flye": "Fliegende",
+      "hip_raise": "Hüftheben",
+      "hip_stability": "Hüftstabilität",
+      "hip_swing": "Hüftschwung",
+      "hyperextension": "Hyperextension",
+      "indoor_bike": "Indoor-Radfahren",
+      "indoor_row": "Indoor-Rudern",
+      "ladder": "Leiter",
+      "lateral_raise": "Seitheben",
+      "leg_curl": "Beinbeugen",
+      "leg_raise": "Beinheben",
+      "lunge": "Ausfallschritt",
+      "move": "Bewegung",
+      "olympic_lift": "Olympisches Heben",
+      "plank": "Plank",
+      "plyo": "Plyometrie",
+      "pose": "Pose",
+      "pull_up": "Klimmzug",
+      "push_up": "Liegestütz",
+      "row": "Rudern",
+      "run": "Laufen",
+      "run_indoor": "Indoor-Laufen",
+      "sandbag": "Sandsack",
+      "shoulder_press": "Schulterdrücken",
+      "shoulder_stability": "Schulterstabilität",
+      "shrug": "Schulterzucken",
+      "sit_up": "Sit-up",
+      "sled": "Schlitten",
+      "sledge_hammer": "Vorschlaghammer",
+      "squat": "Kniebeuge",
+      "stair_stepper": "Stepper",
+      "suspension": "Schlingentraining",
+      "tire": "Reifen",
+      "total_body": "Ganzkörper",
+      "triceps_extension": "Trizepsstrecken",
+      "warm_up": "Aufwärmen"
+    }
   },
   "gear": {
     "title": "Ausrüstung",
@@ -157,7 +212,19 @@
     "cancel": "Abbrechen",
     "close": "Schließen",
     "deleteSuccess": "Aktivität gelöscht",
-    "deleteError": "Aktivität konnte nicht gelöscht werden"
+    "deleteError": "Aktivität konnte nicht gelöscht werden",
+    "deleteMultisportBody": "\"{name}\" und alle Abschnitte löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "downloadOriginal": "Originaldatei herunterladen ({format})",
+    "exportGpx": "Als GPX exportieren",
+    "exportTcx": "Als TCX exportieren",
+    "downloadError": "Datei konnte nicht heruntergeladen werden",
+    "refetchFromGarmin": "Originaldatei von Garmin Connect abrufen",
+    "refetchStarted": "Originaldatei wird von Garmin Connect abgerufen…",
+    "refetchSuccess": "Originaldatei von Garmin Connect abgerufen",
+    "refetchGrouped": "Originaldatei abgerufen. Ihre Etappen sind jetzt eine Multisport-Aktivität",
+    "refetchError": "Originaldatei konnte nicht von Garmin Connect abgerufen werden",
+    "originalMissingRefetch": "Die Originaldatei fehlt auf dem Server. Rufe sie in diesem Menü erneut von Garmin Connect ab",
+    "originalMissingUpload": "Die Originaldatei fehlt auf dem Server. Lade dieselbe Datei erneut hoch, um sie wiederherzustellen"
   },
   "media": {
     "alt": "Aktivitätsfoto",
@@ -181,6 +248,46 @@
     "goToSlide": "Zu Folie {index} gehen",
     "lightbox": "Fotoanzeige",
     "close": "Fotoanzeige schließen"
+  },
+  "social": {
+    "like": "Gefällt mir",
+    "likeCount": "{count} Like | {count} Likes",
+    "commentCount": "{count} Kommentar | {count} Kommentare",
+    "likeError": "Dein Like konnte nicht aktualisiert werden",
+    "unknownUser": "Unbekannter Benutzer",
+    "likes": {
+      "loadError": "Likes konnten nicht geladen werden",
+      "empty": "Noch keine Likes",
+      "loadMore": "Mehr laden"
+    },
+    "dialog": {
+      "description": "Likes und Kommentare zu dieser Aktivität.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Kommentare ({count})",
+      "close": "Schließen"
+    },
+    "comments": {
+      "title": "Kommentare",
+      "loadError": "Kommentare konnten nicht geladen werden",
+      "empty": "Noch keine Kommentare. Starte die Unterhaltung.",
+      "showOlder": "Ältere Kommentare anzeigen",
+      "label": "Kommentar hinzufügen",
+      "placeholder": "Kommentar schreiben…",
+      "charactersLeft": "{count} Zeichen übrig | {count} Zeichen übrig",
+      "post": "Kommentar senden",
+      "posting": "Wird gesendet…",
+      "posted": "Kommentar gesendet",
+      "postError": "Kommentar konnte nicht gesendet werden",
+      "limitReached": "Du hast das Kommentarlimit für diese Aktivität erreicht",
+      "delete": "Kommentar löschen",
+      "deleteTitle": "Kommentar löschen",
+      "deleteBody": "Diesen Kommentar löschen? Dies kann nicht rückgängig gemacht werden.",
+      "deleteConfirm": "Löschen",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "deleted": "Kommentar gelöscht",
+      "deleteError": "Kommentar konnte nicht gelöscht werden"
+    }
   },
   "edit": {
     "title": "Aktivität bearbeiten",
@@ -211,11 +318,22 @@
     "hideGear": "Ausrüstung verbergen",
     "success": "Aktivität aktualisiert",
     "error": "Aktivität konnte nicht aktualisiert werden",
-    "staleError": "Diese Aktivität wurde während der Bearbeitung an anderer Stelle geändert. Deine Änderungen wurden nicht gespeichert. Öffne sie erneut, um die aktuelle Version zu sehen."
+    "staleError": "Diese Aktivität wurde während der Bearbeitung an anderer Stelle geändert. Deine Änderungen wurden nicht gespeichert. Öffne sie erneut, um die aktuelle Version zu sehen.",
+    "legPrivacyNote": "Die Privatsphäre wird an der Multisport-Aktivität festgelegt und gilt für jeden Abschnitt.",
+    "multisportPrivacyNote": "Die Privatsphäre gilt für jeden Abschnitt dieser Aktivität."
   },
   "alerts": {
     "hidden": "Diese Aktivität ist versteckt. Nur du kannst sie sehen.",
     "privacy": "Einige Details sind vor anderen Personen verborgen."
+  },
+  "multisport": {
+    "switcher": "Zwischen Abschnitten wechseln",
+    "overview": "Übersicht",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Teil von {name}",
+    "legs": "Abschnitte",
+    "leg": "Abschnitt",
+    "error": "Die Abschnitte konnten nicht geladen werden"
   },
   "error": {
     "title": "Diese Aktivität konnte nicht geladen werden",
@@ -274,6 +392,7 @@
     "snowShoeing": "Schneeschuhwandern",
     "inlineSkating": "Inlineskaten",
     "hiit": "HIIT",
-    "jumpRope": "Springseil"
+    "jumpRope": "Springseil",
+    "multisport": "Multisport"
   }
 }

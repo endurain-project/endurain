@@ -4,7 +4,7 @@ Administrators configure the instance in **Settings → Server settings**. The p
 
 If someone else changed the settings while you were editing, your save is refused with a message to reload, so you never overwrite their change by accident.
 
-Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host and HTTPS switch, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host and HTTPS switch, and the tile server URL, because the server calls those addresses with the stored API keys. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
+Saving a change to a setting that decides who can sign up or sign in, whether two-step verification is required, how long a session or token lives, whether public links show who shared them, or where the server sends its own requests (the reverse geocoding service, host and HTTPS switch, and the tile server URL) asks for your own password and MFA code (or a fresh identity-provider sign-in if your account has no password), so a stolen session cannot weaken them. These are the sign-up and sign-in switches (including **Allow local username and password login**, single sign-on and its auto-redirect), the two-step verification requirement, the password rules and breach check, the session and token lifetimes, the API key lifetime, showing the owner's info on public links, the reverse geocoding service, host and HTTPS switch, and the tile server URL, because the server calls those addresses with the stored API keys. Changing how long the original activity files are kept needs it too, because a shorter retention deletes files for good. Changing any other setting, such as units, the geocoding rate limit, an API key or notification retention, needs no confirmation.
 
 ## Sections
 
@@ -73,6 +73,22 @@ Every API key expires. A new key lasts the API key maximum lifetime unless its o
 ### Data retention
 
 How many days **read** notifications are kept before they are deleted, from 0 to 3650. 0 keeps them forever. Unread notifications are never deleted.
+
+**Original activity files** says how long the file each activity was imported from is kept. There are three choices:
+
+- **Keep forever** is the default. Every original file is kept until its activity is deleted.
+- **Keep for a number of days** deletes a file once it has been stored for that many days, from 1 to 3650. The days count from when Endurain stored the file, not from the activity's date, so an old activity you import today keeps its file for the full period. A file from before v0.22 counts from when the upgrade's background pass gave it a record. A file restored from a profile import counts from the import. Activities that were imported from identical file contents share one stored file, so they share its age: it is counted from when that stored file was first recorded,, and importing the same file again does not restart the count.
+- **Do not keep** stores no original file after an import. The import still reads the file, so the activity is complete.
+
+Choosing a shorter retention is not only for new imports. At the next daily run Endurain also deletes the files that are already stored and past the limit, and **Do not keep** deletes every file that is stored, with one exception: a file from before v0.22 that the upgrade's background pass has not yet given a record is not deleted by either choice, and stays until the release that removes the old file layout. The deletion cannot be undone, which is why the change asks for your own password and MFA code. The setting shows a warning while it is not **Keep forever**.
+
+An activity whose file is gone:
+
+- **Is not recomputed after a calculation change.** A later Endurain version that fixes how a value is computed recomputes activities from their original files. An activity without its file keeps the values it has.
+- **Has no original file in the profile export.** The export carries the original files that are still kept.
+- **Is still recognised when you upload the file again.** Endurain keeps the file's fingerprint with the activity, so the same file is the same activity and is not imported twice. The upload does not bring the file back. A different recording of the same effort that is a better source, for example a `.fit` of an activity you only had as a `.gpx`, recomputes the activity and keeps the new file.
+
+Files of activities that still wait to be recomputed after the upgrade to v0.22 are never deleted before that finishes, so choosing a short retention right after upgrading does not stop the recompute. They are deleted at the next daily run after it.
 
 ### Public sharing
 

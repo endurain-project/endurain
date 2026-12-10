@@ -304,7 +304,7 @@ const activityRange = computed<{ startDate: string | null; endDate: string | nul
 })
 
 const activityFilters = computed<ActivityListFilters>(() => ({
-  type: selectedType.value,
+  types: selectedType.value ? [selectedType.value] : [],
   startDate: activityRange.value.startDate,
   endDate: activityRange.value.endDate,
   nameSearch: null,
@@ -511,7 +511,7 @@ function refetchList(): void {
               <Select
                 id="summary-activity-sort"
                 v-model="sortBy"
-                class="h-9 w-auto"
+                class="w-auto"
                 :aria-label="t('activities.list.sort.label')"
               >
                 <option
@@ -562,7 +562,12 @@ function refetchList(): void {
 
         <ul class="divide-y divide-border">
           <li v-for="activity in activities" :key="activity.id">
-            <ActivityListItem :activity="activity" :units="units" :columns="visibleColumns" />
+            <ActivityListItem
+              :activity="activity"
+              :current-user-id="userId"
+              :units="units"
+              :columns="visibleColumns"
+            />
           </li>
         </ul>
       </ListPanel>

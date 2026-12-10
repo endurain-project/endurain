@@ -3,7 +3,7 @@
 Laps, sets and workout steps are the same read three times over: resolve the parent through
 the shared :mod:`~modules.activities.activity.child_access_service` gate, apply the child's
 hide flag, page the rows, count them, mask them for a non-owner, and wrap the two in the page
-envelope — with "refused" and "there are none" deliberately answering the same way, so the
+envelope — with an unreadable parent answering the same ``NotFoundError`` as a missing one, so the
 endpoint cannot be used to probe which activities exist.
 
 A divergence between copies would be in the part that decides what a non-owner
@@ -20,6 +20,7 @@ from typing import Protocol
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.activities.activity.child_access_service as activity_child_access_service
 import modules.activities.activity.schema as activity_schema
@@ -144,19 +145,15 @@ class ChildCollection[ItemT: BaseModel, PageT]:
             num_records: Page size.
 
         Returns:
-            The page envelope, empty when the caller may not read this child.
+            The page envelope, empty when the activity hides this child from the caller.
+
+        Raises:
+            NotFoundError: When the activity does not exist or is not visible to the caller, indistinguishable on
+                purpose so the endpoint cannot be used to probe which activities exist.
         """
         activity = activity_child_access_service.resolve_readable_parent(activity_id, requester_user_id, db)
         if activity is None:
-            logger.debug(
-                "Refused an activity child read; answering with an empty page",
-                extra=core_logger.context(
-                    activity_id=activity_id,
-                    requester_user_id=requester_user_id,
-                    child=self.name,
-                ),
-            )
-            return self._empty(page_number, num_records)
+            raise core_exceptions.NotFoundError("Activity not found")
         return self.list_for_activity(activity, requester_user_id, db, page_number=page_number, num_records=num_records)
 
     def list_for_activity(
@@ -209,14 +206,13 @@ class ChildCollection[ItemT: BaseModel, PageT]:
             num_records: Page size.
 
         Returns:
-            The page envelope, empty when the activity is not publicly shareable
-            or this child is hidden.
+            The page envelope, empty when the activity hides this child.
+
+        Raises:
+            NotFoundError: When the activity does not exist or is not publicly shareable, indistinguishable on
+                purpose since the route is unauthenticated.
         """
         activity = activity_child_access_service.resolve_public_parent(activity_id, db)
         if activity is None:
-            logger.debug(
-                "Refused a public activity child read; answering with an empty page",
-                extra=core_logger.context(activity_id=activity_id, child=self.name),
-            )
-            return self._empty(page_number, num_records)
+            raise core_exceptions.NotFoundError("Activity not found")
         return self.list_for_activity(activity, None, db, page_number=page_number, num_records=num_records)

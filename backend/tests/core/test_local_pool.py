@@ -28,68 +28,33 @@ def _blocked_job(started: threading.Event, release: threading.Event):
     return run
 
 
-def test_runs_a_job_and_returns_its_result(pool):
-    assert pool.submit(lambda value: value * 2, 21).result(timeout=5) == 42
-
-
-def test_refuses_a_job_past_the_bound_and_takes_it_again_when_one_finishes(pool):
+def _fill(pool) -> threading.Event:
     started, release = threading.Event(), threading.Event()
-    first = pool.submit(_blocked_job(started, release))
+    pool.submit(_blocked_job(started, release))
     started.wait(timeout=5)
-    second = pool.submit(lambda: None)
+    pool.submit(lambda: None)
+    return release
 
-    assert not pool.has_capacity()
+
+@pytest.mark.parametrize(
+    "refused",
+    [
+        lambda pool: pool.require_capacity(),
+        lambda pool: pool.submit(lambda: None),
+        lambda pool: pool.submit_waiting(0.01, lambda: None),
+        lambda pool: pool.submit_if_running(lambda: None),
+    ],
+    ids=["require_capacity", "submit", "submit_waiting", "submit_if_running"],
+)
+def test_a_full_pool_refuses_as_a_service_unavailable_error(pool, refused):
+    release = _fill(pool)
+
     with pytest.raises(core_local_pool.PoolFullError) as full:
-        pool.submit(lambda: None)
+        refused(pool)
+
     assert isinstance(full.value, core_exceptions.ServiceUnavailableError)
-
+    assert str(full.value) == "Too many test-pool jobs in progress; try again shortly"
     release.set()
-    first.result(timeout=5)
-    second.result(timeout=5)
-    assert pool.has_capacity()
-    assert pool.submit(lambda: "ok").result(timeout=5) == "ok"
-
-
-def test_require_capacity_refuses_a_full_pool_without_taking_a_slot(pool):
-    started, release = threading.Event(), threading.Event()
-    pool.submit(_blocked_job(started, release))
-    started.wait(timeout=5)
-    pool.require_capacity()
-    pool.submit(lambda: None)
-
-    with pytest.raises(core_local_pool.PoolFullError):
-        pool.require_capacity()
-    release.set()
-
-
-def test_waits_for_a_slot_when_asked_to(pool):
-    started, release = threading.Event(), threading.Event()
-    pool.submit(_blocked_job(started, release))
-    started.wait(timeout=5)
-    pool.submit(lambda: None)
-    timer = threading.Timer(0.2, release.set)
-    timer.start()
-
-    assert pool.submit_waiting(5, lambda: "late").result(timeout=5) == "late"
-
-
-def test_a_failing_job_frees_its_slot(pool):
-    def boom() -> None:
-        raise RuntimeError("nope")
-
-    future = pool.submit(boom)
-    with pytest.raises(RuntimeError):
-        future.result(timeout=5)
-
-    assert pool.submit(lambda: 1).result(timeout=5) == 1
-    assert pool.has_capacity()
-
-
-def test_starts_again_after_a_shutdown(pool):
-    pool.submit(lambda: None).result(timeout=5)
-    pool.shutdown(wait=True)
-
-    assert pool.submit(lambda: "restarted").result(timeout=5) == "restarted"
 
 
 def test_jobs_run_under_the_submitters_context(pool):

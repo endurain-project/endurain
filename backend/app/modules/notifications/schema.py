@@ -69,7 +69,7 @@ class NotificationCreate(NotificationBase):
 class NotificationOptions(BaseModel):
     """Base of the options a notification type stores.
 
-    Unknown keys are ignored on read, so a row written by an older release still loads.
+    Unknown keys are ignored on read, so a stored key the options no longer name does not fail the load.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -80,7 +80,7 @@ class NoNotificationOptions(NotificationOptions):
 
 
 class ActivityNotificationOptions(NotificationOptions):
-    """Options of a new or duplicate activity notification.
+    """Options of a new-activity notification.
 
     Attributes:
         activity_id: The stored activity.
@@ -101,6 +101,22 @@ class UserReferenceNotificationOptions(NotificationOptions):
     user_id: uuid.UUID = Field(..., description="ID of the user the notification names")
     user_name: StrictStr = Field(..., description="Name of that user when the notification was created")
     user_username: StrictStr = Field(..., description="Username of that user when the notification was created")
+
+
+class ActivityInteractionNotificationOptions(NotificationOptions):
+    """Options of a notification that someone liked or commented on an activity.
+
+    Attributes:
+        user_id: The user who liked or commented.
+        user_name: That user's name when the notification was created.
+        user_username: That user's username when the notification was created.
+        activity_id: The activity the interaction is on.
+    """
+
+    user_id: uuid.UUID = Field(..., description="ID of the user who liked or commented")
+    user_name: StrictStr = Field(..., description="Name of that user when the notification was created")
+    user_username: StrictStr = Field(..., description="Username of that user when the notification was created")
+    activity_id: uuid.UUID = Field(..., description="ID of the activity the interaction is on")
 
 
 class StravaTokenExpiredNotificationOptions(NotificationOptions):
@@ -202,9 +218,9 @@ _Type = notifications_constants.NotificationType
 
 
 class ActivityNotificationRead(_NotificationReadBase):
-    """A new-activity or duplicate-activity notification."""
+    """A new-activity notification."""
 
-    type: Literal[_Type.NEW_ACTIVITY, _Type.DUPLICATE_ACTIVITY] = Field(..., description="Type of the notification")
+    type: Literal[_Type.NEW_ACTIVITY] = Field(..., description="Type of the notification")
     options: ActivityNotificationOptions
 
 
@@ -218,6 +234,13 @@ class UserReferenceNotificationRead(_NotificationReadBase):
         _Type.ADMIN_USER_PROMOTED,
     ] = Field(..., description="Type of the notification")
     options: UserReferenceNotificationOptions
+
+
+class ActivityInteractionNotificationRead(_NotificationReadBase):
+    """A like or comment notification, which names the user and the activity."""
+
+    type: Literal[_Type.ACTIVITY_LIKE, _Type.ACTIVITY_COMMENT] = Field(..., description="Type of the notification")
+    options: ActivityInteractionNotificationOptions
 
 
 class AccountNoticeNotificationRead(_NotificationReadBase):
@@ -261,6 +284,7 @@ class NewDeviceSignInNotificationRead(_NotificationReadBase):
 NotificationRead = Annotated[
     ActivityNotificationRead
     | UserReferenceNotificationRead
+    | ActivityInteractionNotificationRead
     | AccountNoticeNotificationRead
     | StravaTokenExpiredNotificationRead
     | IdpLinkedNotificationRead

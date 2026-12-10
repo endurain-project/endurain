@@ -1,38 +1,44 @@
-"""A bounded in-process thread pool for work that has no durable worker to run it.
+"""The bounded in-process thread pool background work runs on when no durable worker does.
 
-Without durable jobs, background work runs on threads of the API process. An unbounded queue
-lets a burst of work, or a few long jobs, hold every thread while the queue behind them grows
-without limit. This pool counts the jobs it holds, running and queued, and refuses a job past that
-bound so the caller can answer or drop it instead of queueing it indefinitely.
+The pool is :class:`jasil.local_pool.BoundedPool`, with what Endurain adds to it. A job runs without the submitter's
+HTTP request, so the request id still reaches its logs and audit rows, while the audit trail names the system as the
+actor, as it does for a job on a durable worker. A full pool raises :class:`PoolFullError`, a
+:class:`~core.exceptions.ServiceUnavailableError`, so a route answers 503 and a caller that defers work through an
+outage defers it here too.
 """
 
-import contextvars
-import functools
-import threading
-from collections.abc import Callable
-from concurrent.futures import Future, ThreadPoolExecutor
+import contextlib
+from collections.abc import Callable, Generator
+from concurrent.futures import Future
+
+import jasil.local_pool as jasil_local_pool
 
 import core.exceptions as core_exceptions
-import core.logger as core_logger
 import core.request_context as core_request_context
-
-logger = core_logger.get_logger(__name__)
 
 
 class PoolFullError(core_exceptions.ServiceUnavailableError):
     """Raised when a pool already holds its limit of jobs."""
 
 
-class BoundedPool:
+@contextlib.contextmanager
+def _refused_as_unavailable() -> Generator[None]:
+    """Raise the pool's refusal as a :class:`PoolFullError`.
+
+    Raises:
+        PoolFullError: When the pool refused the job because it holds its limit.
+    """
+    try:
+        yield
+    except jasil_local_pool.PoolFullError as err:
+        raise PoolFullError(str(err)) from err
+
+
+class BoundedPool(jasil_local_pool.BoundedPool):
     """Thread pool that holds at most ``max_pending`` jobs, running and queued together.
 
-    Jobs run under a copy of the submitter's ``contextvars`` context without its HTTP request, so the request id
-    still reaches their logs and audit rows, while the audit trail names the system as the actor, as it does for a
-    job on a durable worker.
-    The threads start on the first job, and :meth:`shutdown` lets a later job start them again.
-
-    Attributes:
-        name: Names the pool's threads and its log lines.
+    Jobs run under a copy of the submitter's ``contextvars`` context without its HTTP request. The threads start on
+    the first job, and :meth:`shutdown` lets a later job start them again.
     """
 
     def __init__(self, name: str, *, workers: int, max_pending: int) -> None:
@@ -43,23 +49,12 @@ class BoundedPool:
             workers: Jobs that run at the same time.
             max_pending: Jobs held at once, running and queued; at least ``workers``.
         """
-        self.name = name
-        self._workers = workers
-        self._max_pending = max_pending
-        self._pending = 0
-        self._executor: ThreadPoolExecutor | None = None
-        self._changed = threading.Condition()
-
-    def has_capacity(self) -> bool:
-        """Report whether a job would be accepted now.
-
-        Advisory: another thread may take the slot before the caller submits.
-
-        Returns:
-            True when fewer than ``max_pending`` jobs are held.
-        """
-        with self._changed:
-            return self._pending < self._max_pending
+        super().__init__(
+            name,
+            workers=workers,
+            max_pending=max_pending,
+            prepare_context=core_request_context.forget_current_request,
+        )
 
     def require_capacity(self) -> None:
         """Refuse up front when the pool holds its limit, so a caller can answer before it commits to a job.
@@ -69,8 +64,8 @@ class BoundedPool:
         Raises:
             PoolFullError: When the pool holds ``max_pending`` jobs.
         """
-        if not self.has_capacity():
-            raise PoolFullError(f"Too many {self.name} jobs in progress; try again shortly")
+        with _refused_as_unavailable():
+            super().require_capacity()
 
     def submit[**P, R](self, run: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs) -> Future[R]:
         """Run a job on the pool, or refuse it at once when the pool holds its limit.
@@ -86,7 +81,8 @@ class BoundedPool:
         Raises:
             PoolFullError: When the pool holds ``max_pending`` jobs.
         """
-        return self.submit_waiting(0, run, *args, **kwargs)
+        with _refused_as_unavailable():
+            return super().submit(run, *args, **kwargs)
 
     def submit_waiting[**P, R](
         self, wait_seconds: float, run: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs
@@ -105,56 +101,25 @@ class BoundedPool:
         Raises:
             PoolFullError: When the pool still holds ``max_pending`` jobs after the wait.
         """
-        with self._changed:
-            if not self._changed.wait_for(lambda: self._pending < self._max_pending, timeout=wait_seconds):
-                raise PoolFullError(f"Too many {self.name} jobs in progress; try again shortly")
-            self._pending += 1
-            executor = self._executor
-            if executor is None:
-                executor = self._executor = ThreadPoolExecutor(max_workers=self._workers, thread_name_prefix=self.name)
-        context = contextvars.copy_context()
-        context.run(core_request_context.forget_current_request)
+        with _refused_as_unavailable():
+            return super().submit_waiting(wait_seconds, run, *args, **kwargs)
 
-        def job() -> R:
-            return context.run(run, *args, **kwargs)
+    def submit_if_running[**P, R](self, run: Callable[P, R], /, *args: P.args, **kwargs: P.kwargs) -> Future[R] | None:
+        """Run a job on the pool's running threads, without starting them again after :meth:`shutdown`.
 
-        try:
-            future = executor.submit(job)
-        except BaseException:
-            self._release()
-            raise
-        future.add_done_callback(functools.partial(self._finished, getattr(run, "__name__", repr(run))))
-        return future
-
-    def shutdown(self, *, wait: bool = False) -> None:
-        """Stop accepting jobs and release the threads.
+        For a job that queues its own continuation: once the pool is shut down the chain ends, instead of starting
+        threads the interpreter would wait for at exit.
 
         Args:
-            wait: Whether to wait for jobs still running; queued jobs are dropped either way.
+            run: The job body.
+            *args: Arguments for the job body.
+            **kwargs: Keyword arguments for the job body.
+
+        Returns:
+            The job's future, or ``None`` when the pool has no running threads and the job was not taken.
+
+        Raises:
+            PoolFullError: When the pool is running and holds ``max_pending`` jobs.
         """
-        with self._changed:
-            executor, self._executor = self._executor, None
-        if executor is not None:
-            executor.shutdown(wait=wait, cancel_futures=True)
-
-    def _release(self) -> None:
-        """Give a slot back and wake a submitter waiting for one."""
-        with self._changed:
-            self._pending -= 1
-            self._changed.notify()
-
-    def _finished[T](self, job: str, future: Future[T]) -> None:
-        """Give the job's slot back and log an exception that escaped it.
-
-        Args:
-            job: The job body's name, for the log line.
-            future: The finished job.
-        """
-        self._release()
-        if future.cancelled():
-            return
-        error = future.exception()
-        if error is not None:
-            logger.error(
-                "A <pool> job failed: <job>", exc_info=error, extra=core_logger.context(pool=self.name, job=job)
-            )
+        with _refused_as_unavailable():
+            return super().submit_if_running(run, *args, **kwargs)

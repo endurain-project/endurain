@@ -20,6 +20,15 @@
   },
   "staleError": "Ezt máshol módosították, miközben nézted, ezért semmi sem lett mentve. A jelenlegi verzió betöltődött. Nézd át, és próbáld újra.",
   "sessionRestoreError": "Nem sikerült ellenőrizni, hogy be vagy-e jelentkezve. A szerver vagy a kapcsolatod lehet, hogy nem érhető el.",
+  "upgrade": {
+    "title": "Az Endurain frissül",
+    "message": "A szerver frissíti az adataidat ehhez a verzióhoz. Amíg ez tart, az Endurain nem érhető el, utána ez az oldal magától újratöltődik.",
+    "steps": {
+      "activityReprocess": "Újraszámolásra váró tevékenységek: {remaining}",
+      "activityMerge": "Ismétlődő tevékenységek szempontjából még ellenőrizendő felhasználók: {remaining}"
+    },
+    "stepOther": "Hátralévő ebben a lépésben: {remaining}"
+  },
   "fieldError": {
     "required": "Ez a mező kötelező",
     "tooShort": "Ez az érték túl rövid",

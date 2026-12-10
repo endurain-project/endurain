@@ -9,7 +9,7 @@ from pydantic import ConfigDict, model_validator
 
 import modules.garmin.constants as garmin_constants
 
-# Published once per accepted gear or health sync when durable jobs are enabled; a durable
+# Published once per accepted gear, health or activity file sync when durable jobs are enabled; a durable
 # subscriber runs it on a worker. Durable-delivery only: without durable jobs the sync runs on
 # the module's in-process pool, so no best-effort bus subscriber exists for it.
 GARMIN_SYNC_REQUESTED = "garmin.sync_requested"
@@ -24,6 +24,7 @@ class SyncRequestedPayload(VersionedPayload):
         kind: What to pull.
         start_date: First day of the range; set only for a health sync.
         end_date: Last day of the range; set only for a health sync.
+        activity_id: The activity whose original file to fetch again; set only for an activity file sync.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -35,17 +36,20 @@ class SyncRequestedPayload(VersionedPayload):
     kind: garmin_constants.SyncKind
     start_date: date | None = None
     end_date: date | None = None
+    activity_id: uuid.UUID | None = None
 
     @model_validator(mode="after")
-    def _health_needs_a_range(self) -> "SyncRequestedPayload":
-        """Require the date range a health sync reads.
+    def _kind_needs_its_target(self) -> SyncRequestedPayload:
+        """Require the date range a health sync reads and the activity an activity file sync fetches.
 
         Returns:
             The validated payload.
 
         Raises:
-            ValueError: When a health sync carries no start or end date.
+            ValueError: When a health sync carries no start or end date, or an activity file sync no activity.
         """
         if self.kind == garmin_constants.SyncKind.HEALTH and (self.start_date is None or self.end_date is None):
             raise ValueError("A health sync needs start_date and end_date")
+        if self.kind == garmin_constants.SyncKind.ACTIVITY_FILE and self.activity_id is None:
+            raise ValueError("An activity file sync needs activity_id")
         return self

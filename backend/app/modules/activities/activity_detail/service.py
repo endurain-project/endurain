@@ -13,8 +13,10 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_detail.schema as activity_detail_schema
+import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
@@ -31,19 +33,28 @@ def get_activity_detail(
         db: Database session.
 
     Returns:
-        The activity and the first page of each child collection.
+        The activity, the first page of each child collection, and for its owner the format of its original file.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
     """
     activity = activity_integration.get_readable_activity(activity_id, requester_user_id, db)
     activity = activity_integration.with_media(activity, requester_user_id, db)
+    if activity.parent_activity_id is None:
+        # A leg of a multisport activity takes no likes or comments, so it keeps a null ``social``.
+        activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[
+            activity.id
+        ]
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id
         else None
     )
-    return _with_children(activity, owner, requester_user_id, db)
+    detail = _with_children(activity, owner, requester_user_id, db)
+    if activity.user_id == requester_user_id:
+        original = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
+        detail.original_file_format = None if original is None else original.extension.removeprefix(".")
+    return detail
 
 
 def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_detail_schema.ActivityDetailRead:
@@ -103,4 +114,5 @@ def _with_children(
         laps=activity_laps_integration.list_for_activity(activity, requester_user_id, db),
         sets=activity_sets_integration.list_for_activity(activity, requester_user_id, db),
         workout_steps=activity_workout_steps_integration.list_for_activity(activity, requester_user_id, db),
+        legs=activity_integration.list_legs_for_activity(activity, requester_user_id, db),
     )

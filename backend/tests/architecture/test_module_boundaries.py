@@ -101,7 +101,6 @@ _BULK_ACTIVITY_READS = {
     "get_activities_laps": "activity_laps",
     "get_activities_media": "activity_media",
     "get_activities_sets": "activity_sets",
-    "get_activities_streams": "activity_streams",
     "get_activities_workout_steps": "activity_workout_steps",
 }
 
@@ -368,49 +367,10 @@ def _layer_imports(*, only_roles: frozenset[str] | None = None) -> list[tuple[pa
     return found
 
 
-#: Services and integration surfaces that still import FastAPI, as ``{"<dotted module>": reason}``.
-_SERVICE_FASTAPI_EXCEPTIONS: dict[str, str] = {
-    "modules.server_settings.login_photo_service": (
-        "Receives the UploadFile and hands it to core.file_uploads; it should take the stored bytes instead."
-    ),
-    "modules.strava.gear_service": (
-        "Receives the UploadFile and hands it to core.file_uploads; it should take the stored bytes instead."
-    ),
-    "modules.users.users.photo_service": (
-        "Receives the UploadFile and hands it to core.file_uploads; it should take the stored bytes instead."
-    ),
-    "modules.users.users_profile.photo_service": (
-        "Receives the UploadFile and hands it to users.users.integration_service; it should take the "
-        "stored bytes instead."
-    ),
-    "modules.users.users.integration_service": (
-        "Publishes upload_user_photo, which receives the UploadFile and hands it to users.users.photo_service; not "
-        "yet take the stored bytes."
-    ),
-    "modules.auth.authentication.integration_service": (
-        "Takes the Request for the sign-in's client address and user agent; auth does not yet take plain values."
-    ),
+#: Services that may import FastAPI, as ``{"<dotted module>": reason}``.
+_SERVICE_FASTAPI_ALLOWED: dict[str, str] = {
     "modules.websocket.service": (
         "The service is the WebSocket connection manager, so the socket and its close codes are its subject."
-    ),
-}
-
-
-#: Routers that import another package's ``integration_service``, as ``{"<dotted module>": reason}``.
-_ROUTER_PEER_INTEGRATION_EXCEPTIONS: dict[str, str] = {
-    "modules.auth.account_security.public_router": (
-        "The auth module's packages are one sign-in flow served by public routers, which call the sibling packages' "
-        "surfaces directly (access tokens, authentication, credentials); folding the flow into per-package services "
-        "is part of converting auth."
-    ),
-    "modules.auth.authentication.public_router": (
-        "The auth module's packages are one sign-in flow served by public routers, which call the sibling packages' "
-        "surfaces directly (access tokens, credentials); folding the flow into per-package services is part of "
-        "converting auth."
-    ),
-    "modules.auth.authentication.sso_public_router": (
-        "The single sign-on callback reads the access-token surface to finish the sign-in; folding that into the "
-        "authentication service is part of converting auth."
     ),
 }
 
@@ -436,6 +396,18 @@ def _excepted(importer: str, imported: str) -> bool:
 #: surface write **stages** and its caller commits; what is listed here is
 #: deliberately a self-contained unit of work, with the reason it has to be.
 _SURFACE_UNITS_OF_WORK: dict[str, str] = {
+    "activity_file_storage.integration_service.stage_file": (
+        "Commits the file's row in its own short transaction before the blob is written, so no session is open "
+        "across the storage call and the blob never exists without a row naming it."
+    ),
+    "activity_file_storage.integration_service.release_unattached": (
+        "Commits the row's move to deleting before the blob is removed, and the row's removal after, so no session "
+        "is open across the storage call; it opens its own sessions because the caller's work is already committed."
+    ),
+    "activity_file_storage.integration_service.erase_user_files": (
+        "Removes each batch of blobs with no session open and commits the batch's rows after, so account erasure "
+        "never holds a connection across a storage call."
+    ),
     "credentials.integration_service.reject_breached_password": (
         "Ends the caller's open read transaction before the network call to the breach range service, so no "
         "connection is held across it; the rollback would discard a staged write, so callers invoke it before "
@@ -474,12 +446,32 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
     ),
     "activity.integration_service.store_parsed_activity": (
         "Stages the activity, its components and activity.created, and the caller commits. It rolls back "
-        "only on failure: a lost race on the dedup key leaves the session unusable until it is rolled "
+        "only on failure: a lost race on the source leaves the session unusable until it is rolled "
         "back, and it has to look up the winner before returning it."
+    ),
+    "activity.integration_service.ingest_parsed_activity": (
+        "Stages the activity or the source of an effort the owner has, and the caller commits. It rolls back "
+        "only on failure: a lost race on the source leaves the session unusable until it is rolled "
+        "back, and it has to look up the winner before returning it."
+    ),
+    "activity.integration_service.ingest_parsed_group": (
+        "Stages a multisport activity, its legs, their components and the events, and the caller commits once. It "
+        "rolls back only on failure: a lost race on the parent's source leaves the session unusable until it is "
+        "rolled back, and it has to look up the winner before returning it."
+    ),
+    "activity_file_storage.integration_service.delete_deleting_file": (
+        "Removes the row after the blob it names, in its own session, so no session is open across the storage "
+        "call; it opens its own because the caller's recompute, which marked the row deleting, is already "
+        "committed."
     ),
     "activity_ingestion.integration_service.ingest_activity_file": (
         "The background ingestion entry for provider syncs: it commits each activity and rolls back "
         "a refused file so the caller can keep using the session; any other failure is raised."
+    ),
+    "activity_ingestion.integration_service.restore_activity_file": (
+        "The background entry a provider's job hands a file fetched again to: it stages the file and commits the "
+        "activity that takes it, or the regrouped legs, in its own sessions, so none is open across the parse or a "
+        "storage call."
     ),
     "activity_ingestion.integration_service.request_range_sync": (
         "Creates the refresh job row and publishes its work event in one commit, so the job and the "
@@ -488,11 +480,6 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
     "activity_media.integration_service.attach_media_bytes": (
         "A race on the unique media hash leaves the session unusable until it is rolled back, so the "
         "write has to own the rollback before it looks up the winner."
-    ),
-    "server_settings.integration_service.import_deprecated_env_settings": (
-        "The API's boot import of deprecated environment variables: it opens its own session at startup, "
-        "locks the settings rows, writes only what differs and commits once, so replicas booting together "
-        "serialise on the lock; there is no caller transaction to join."
     ),
 }
 
@@ -1003,10 +990,9 @@ class TestLayerRules:
             ):
                 continue
             offenders.add(importer)
-        unlisted = sorted(offenders - set(_ROUTER_PEER_INTEGRATION_EXCEPTIONS))
-        assert not unlisted, "A router calls its service, not a peer's integration_service:\n  " + "\n  ".join(unlisted)
-        stale = sorted(set(_ROUTER_PEER_INTEGRATION_EXCEPTIONS) - offenders)
-        assert not stale, "Remove from _ROUTER_PEER_INTEGRATION_EXCEPTIONS:\n  " + "\n  ".join(stale)
+        assert not offenders, "A router calls its service, not a peer's integration_service:\n  " + "\n  ".join(
+            sorted(offenders)
+        )
 
     def test_persistence_raises_domain_errors_not_http_ones(self):
         """Persistence describes what went wrong, not which status to send.
@@ -1044,13 +1030,13 @@ class TestLayerRules:
                 dotted = _module_dotted(path)
                 if not any(target == "fastapi" or target.startswith("fastapi.") for target in _imported_modules(path)):
                     continue
-                if dotted in _SERVICE_FASTAPI_EXCEPTIONS:
+                if dotted in _SERVICE_FASTAPI_ALLOWED:
                     used.add(dotted)
                 else:
                     offenders.append(dotted)
         assert not offenders, "A service takes plain values, not FastAPI objects:\n  " + "\n  ".join(sorted(offenders))
-        stale = sorted(set(_SERVICE_FASTAPI_EXCEPTIONS) - used)
-        assert not stale, "Remove from _SERVICE_FASTAPI_EXCEPTIONS:\n  " + "\n  ".join(stale)
+        stale = sorted(set(_SERVICE_FASTAPI_ALLOWED) - used)
+        assert not stale, "Remove from _SERVICE_FASTAPI_ALLOWED:\n  " + "\n  ".join(stale)
 
     def test_persistence_asks_no_other_package(self):
         """A query that must ask another bounded context first is a service decision.

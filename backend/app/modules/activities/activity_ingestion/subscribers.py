@@ -24,6 +24,7 @@ from jasil.events import Event
 from jasil.jobs import ContinueJob
 from jasil.jobs.registry import JobHandlerRegistry
 
+import core.job_queues as core_job_queues
 import core.logger as core_logger
 import modules.activities.activity_ingestion.bulk_import_service as activity_ingestion_bulk_import_service
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
@@ -46,8 +47,8 @@ def process_uploaded_file_for_event(event: Event) -> None:
         event: The ``activity.file_uploaded`` event (payload ``{"job_id": UUID text}``).
     """
     payload = platform_event_versioning.parse_payload(activity_ingestion_events.UploadedFilePayload, event)
-    storage = platform_runtime.get_active_platform().storage
-    activity_ingestion_service.run_upload_job(payload.job_id, storage)
+    platform = platform_runtime.get_active_platform()
+    activity_ingestion_service.run_upload_job(payload.job_id, platform.storage, platform.isolation)
     logger.debug("Upload job finished", extra=core_logger.context(job_id=payload.job_id))
 
 
@@ -80,8 +81,8 @@ def process_bulk_import_for_event(event: Event) -> None:
             ``{"job_id": UUID text}``).
     """
     payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportContinuePayload, event)
-    storage = platform_runtime.get_active_platform().storage
-    if activity_ingestion_bulk_import_service.run_bulk_import_job(payload.job_id, storage):
+    platform = platform_runtime.get_active_platform()
+    if activity_ingestion_bulk_import_service.run_bulk_import_job(payload.job_id, platform.storage, platform.isolation):
         raise ContinueJob(reason="bulk import batch finished with files left")
     logger.debug("Bulk import finished", extra=core_logger.context(job_id=payload.job_id))
 
@@ -184,4 +185,5 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         BULK_IMPORT_SUBSCRIBER_ID,
         process_bulk_import_for_event,
         on_dead_letter=on_bulk_import_dead_letter,
+        queue=core_job_queues.BACKGROUND,
     )

@@ -124,7 +124,62 @@
     "reps": "Opakování",
     "exercise": "Cvik",
     "stroke": "Záběr",
-    "weight": "Hmotnost"
+    "weight": "Hmotnost",
+    "exerciseNeutral": "Cvičení",
+    "exerciseCategories": {
+      "banded_exercises": "Cviky s odporovou gumou",
+      "battle_rope": "Bojová lana",
+      "bench_press": "Bench press",
+      "bike": "Kolo",
+      "bike_outdoor": "Kolo venku",
+      "calf_raise": "Výpony na lýtka",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardio senzory",
+      "carry": "Nošení zátěže",
+      "chop": "Sek",
+      "core": "Střed těla",
+      "crunch": "Zkracovačky",
+      "curl": "Curl",
+      "deadlift": "Mrtvý tah",
+      "elliptical": "Eliptický trenažér",
+      "floor_climb": "Výstup po patrech",
+      "flye": "Rozpažování",
+      "hip_raise": "Zvedání boků",
+      "hip_stability": "Stabilita boků",
+      "hip_swing": "Houpání boků",
+      "hyperextension": "Hyperextenze",
+      "indoor_bike": "Kolo v interiéru",
+      "indoor_row": "Veslování v interiéru",
+      "ladder": "Žebřík",
+      "lateral_raise": "Upažování",
+      "leg_curl": "Zakopávání",
+      "leg_raise": "Zvedání nohou",
+      "lunge": "Výpady",
+      "move": "Pohyb",
+      "olympic_lift": "Olympijský vzpěr",
+      "plank": "Plank",
+      "plyo": "Plyometrie",
+      "pose": "Póza",
+      "pull_up": "Shyby",
+      "push_up": "Kliky",
+      "row": "Přítahy",
+      "run": "Běh",
+      "run_indoor": "Běh v interiéru",
+      "sandbag": "Pytel s pískem",
+      "shoulder_press": "Tlak na ramena",
+      "shoulder_stability": "Stabilita ramen",
+      "shrug": "Krčení ramen",
+      "sit_up": "Sedy-lehy",
+      "sled": "Saně",
+      "sledge_hammer": "Perlík",
+      "squat": "Dřep",
+      "stair_stepper": "Stepper",
+      "suspension": "Závěsné cvičení",
+      "tire": "Pneumatika",
+      "total_body": "Celé tělo",
+      "triceps_extension": "Extenze tricepsu",
+      "warm_up": "Rozcvičení"
+    }
   },
   "gear": {
     "title": "Vybavení",
@@ -157,7 +212,19 @@
     "cancel": "Zrušit",
     "close": "Zavřít",
     "deleteSuccess": "Aktivita smazána",
-    "deleteError": "Nepodařilo se smazat aktivitu"
+    "deleteError": "Nepodařilo se smazat aktivitu",
+    "deleteMultisportBody": "Smazat \"{name}\" i všechny její úseky? Tuto akci nelze vrátit zpět.",
+    "downloadOriginal": "Stáhnout původní soubor ({format})",
+    "exportGpx": "Exportovat jako GPX",
+    "exportTcx": "Exportovat jako TCX",
+    "downloadError": "Soubor se nepodařilo stáhnout",
+    "refetchFromGarmin": "Načíst původní soubor z Garmin Connect",
+    "refetchStarted": "Načítání původního souboru z Garmin Connect…",
+    "refetchSuccess": "Původní soubor byl načten z Garmin Connect",
+    "refetchGrouped": "Původní soubor byl načten. Jeho úseky jsou nyní jedna multisportovní aktivita",
+    "refetchError": "Původní soubor se nepodařilo načíst z Garmin Connect",
+    "originalMissingRefetch": "Původní soubor na serveru chybí. Načtěte ho znovu z Garmin Connect v této nabídce",
+    "originalMissingUpload": "Původní soubor na serveru chybí. Obnovíte ho opětovným nahráním stejného souboru"
   },
   "media": {
     "alt": "Fotografie aktivity",
@@ -181,6 +248,46 @@
     "goToSlide": "Přejít na snímek {index}",
     "lightbox": "Prohlížeč fotografií",
     "close": "Zavřít prohlížeč fotografií"
+  },
+  "social": {
+    "like": "Líbí se mi",
+    "likeCount": "{count} lajk | {count} lajky | {count} lajků",
+    "commentCount": "{count} komentář | {count} komentáře | {count} komentářů",
+    "likeError": "Nepodařilo se aktualizovat váš lajk",
+    "unknownUser": "Neznámý uživatel",
+    "likes": {
+      "loadError": "Lajky se nepodařilo načíst",
+      "empty": "Zatím žádné lajky",
+      "loadMore": "Načíst další"
+    },
+    "dialog": {
+      "description": "Lajky a komentáře k této aktivitě.",
+      "likesTab": "Lajky ({count})",
+      "commentsTab": "Komentáře ({count})",
+      "close": "Zavřít"
+    },
+    "comments": {
+      "title": "Komentáře",
+      "loadError": "Komentáře se nepodařilo načíst",
+      "empty": "Zatím žádné komentáře. Začněte konverzaci.",
+      "showOlder": "Zobrazit starší komentáře",
+      "label": "Přidat komentář",
+      "placeholder": "Napište komentář…",
+      "charactersLeft": "zbývá {count} znak | zbývají {count} znaky | zbývá {count} znaků",
+      "post": "Odeslat komentář",
+      "posting": "Odesílání…",
+      "posted": "Komentář byl odeslán",
+      "postError": "Komentář se nepodařilo odeslat",
+      "limitReached": "Dosáhli jste limitu komentářů u této aktivity",
+      "delete": "Smazat komentář",
+      "deleteTitle": "Smazat komentář",
+      "deleteBody": "Smazat tento komentář? Tuto akci nelze vrátit zpět.",
+      "deleteConfirm": "Smazat",
+      "cancel": "Zrušit",
+      "close": "Zavřít",
+      "deleted": "Komentář byl smazán",
+      "deleteError": "Komentář se nepodařilo smazat"
+    }
   },
   "edit": {
     "title": "Upravit aktivitu",
@@ -211,11 +318,22 @@
     "hideGear": "Skrýt vybavení",
     "success": "Aktivita aktualizována",
     "error": "Nepodařilo se aktualizovat aktivitu",
-    "staleError": "Tato aktivita byla při úpravách změněna jinde. Vaše změny nebyly uloženy. Otevřete ji znovu a zobrazte aktuální verzi."
+    "staleError": "Tato aktivita byla při úpravách změněna jinde. Vaše změny nebyly uloženy. Otevřete ji znovu a zobrazte aktuální verzi.",
+    "legPrivacyNote": "Soukromí se nastavuje u multisportovní aktivity a platí pro každý úsek.",
+    "multisportPrivacyNote": "Soukromí platí pro každý úsek této aktivity."
   },
   "alerts": {
     "hidden": "Tato aktivita je skrytá. Vidíte ji pouze vy.",
     "privacy": "Některé podrobnosti jsou skryty před ostatními."
+  },
+  "multisport": {
+    "switcher": "Přepínání mezi úseky",
+    "overview": "Přehled",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Součást aktivity {name}",
+    "legs": "Úseky",
+    "leg": "Úsek",
+    "error": "Úseky se nepodařilo načíst"
   },
   "error": {
     "title": "Nepodařilo se načíst tuto aktivitu",
@@ -274,6 +392,7 @@
     "snowShoeing": "Sněžnice",
     "inlineSkating": "In-line bruslení",
     "hiit": "HIIT",
-    "jumpRope": "Skákání přes hák"
+    "jumpRope": "Skákání přes hák",
+    "multisport": "Multisport"
   }
 }

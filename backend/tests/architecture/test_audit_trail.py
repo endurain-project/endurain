@@ -10,9 +10,9 @@ import importlib
 import pathlib
 
 import jasil.audit as jasil_audit
-from tests._helpers.routes import MODULES_ROOT, WRITE_METHODS, route_decorators, router_functions
 
 import module_registry as runtime_module_registry
+from tests._helpers.routes import MODULES_ROOT, WRITE_METHODS, route_decorators, router_functions
 
 _APP = pathlib.Path("app")
 _MODULES_ROOT = _APP / "modules"
@@ -30,6 +30,7 @@ _ACTION_MODULES = tuple(_dotted(path) for path in sorted(_MODULES_ROOT.rglob("au
 _PERSONAL = "the user's own personal record, not security-relevant"
 _ROUTINE = "routine sync or refresh, traced by its events"
 _NO_ACCESS = "grants or removes no access: a follow request or its decline"
+_CONTENT = "user-generated content on an activity the caller may read; grants or removes no access"
 _MFA_SETUP = "only stores a pending MFA secret; enabling MFA is audited"
 
 #: Router files in which every write is a personal record.
@@ -53,6 +54,10 @@ _UNAUDITED_ROUTERS: dict[str, str] = {
 _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("activities/activity/router.py", "edit_activities"): ("activities.visibility.bulk_update",),
     ("activities/activity/router.py", "edit_activity"): ("activities.visibility.update",),
+    ("activities/activity_social/admin_comments_router.py", "delete_activity_comment_user"): (
+        "activities.comment.admin_remove",
+    ),
+    ("activities/activity_social/router.py", "delete_activity_comment"): ("activities.comment.moderate",),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_archive"): ("activities.import.request",),
     ("activities/activity_ingestion/router.py", "create_bulk_import_from_folder"): ("activities.import.request",),
     ("auth/account_security/admin_api_keys_router.py", "revoke_api_key_user"): (
@@ -232,6 +237,9 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     ("activities/activity/router.py", "delete_activity"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "create_activity_with_uploaded_file"): _PERSONAL,
     ("activities/activity_ingestion/router.py", "refresh_activities"): _ROUTINE,
+    ("activities/activity_social/router.py", "create_activity_like"): _CONTENT,
+    ("activities/activity_social/router.py", "post_activity_comment"): _CONTENT,
+    ("activities/activity_social/router.py", "delete_activity_like"): _CONTENT,
     ("auth/account_security/mfa_router.py", "setup_mfa"): _MFA_SETUP,
     (
         "auth/sign_up_tokens/public_router.py",
@@ -248,6 +256,7 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
         "garminconnect_mfa_code",
     ): "hands an MFA code to a pending Garmin link; the link itself is audited by garminconnect_link",
     ("garmin/router.py", "garminconnect_retrieve_activities_days"): _ROUTINE,
+    ("garmin/router.py", "garminconnect_refetch_activity_file"): _ROUTINE,
     ("garmin/router.py", "garminconnect_retrieve_gear"): _ROUTINE,
     ("garmin/router.py", "garminconnect_retrieve_health_days"): _ROUTINE,
     (
@@ -399,3 +408,55 @@ class TestWriteRouteCoverage:
 
         assert not unknown, f"Not declared in any audit_actions.py: {unknown}"
         assert not empty, f"An audited route names at least one action: {empty}"
+
+
+def _module_aliases(tree: ast.Module) -> dict[str, str]:
+    """Map each ``import a.b as alias`` of a module to the dotted module it names."""
+    return {
+        alias.asname: alias.name
+        for node in tree.body
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if alias.asname
+    }
+
+
+def _audit_calls_without_details() -> list[tuple[str, int, str, str]]:
+    """Return every ``jasil_audit.stage`` / ``record_detached`` call that passes no ``details``, by the action it names.
+
+    Each entry is the file, line, the module the action is imported from and the action's name. A call whose action
+    is not a ``<module alias>.<ACTION>`` attribute (one passed in as a parameter) is left out.
+    """
+    calls = []
+    for path in sorted(_APP.rglob("*.py")):
+        tree = ast.parse(path.read_text())
+        aliases = _module_aliases(tree)
+        for node in ast.walk(tree):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in {"stage", "record_detached"}
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "jasil_audit"
+                and "details" not in {keyword.arg for keyword in node.keywords}
+            ):
+                continue
+            action = node.args[1 if node.func.attr == "stage" else 0] if node.args else None
+            if isinstance(action, ast.Attribute) and isinstance(action.value, ast.Name) and action.value.id in aliases:
+                calls.append((path.as_posix(), node.lineno, aliases[action.value.id], action.attr))
+    return calls
+
+
+class TestAuditDetails:
+    def test_a_write_of_an_action_whose_details_have_required_fields_passes_them(self):
+        """jasil drops a row whose details do not validate, so a refusal or change would go unrecorded."""
+        missing = []
+        for path, line, module, name in _audit_calls_without_details():
+            model = getattr(importlib.import_module(module), name).details_model
+            required = sorted(
+                field for field, info in (model.model_fields if model else {}).items() if info.is_required()
+            )
+            if required:
+                missing.append(f"{path}:{line} {name} needs details {required}")
+
+        assert not missing, "Pass details=... to:\n  " + "\n  ".join(missing)

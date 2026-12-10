@@ -20,6 +20,15 @@
   },
   "staleError": "您查看時此內容已在其他地方被變更，因此未儲存任何內容。已載入目前版本。請檢視後再試一次。",
   "sessionRestoreError": "無法確認你是否已登入。伺服器或你的網路連線可能無法使用。",
+  "upgrade": {
+    "title": "Endurain 正在升級",
+    "message": "伺服器正在為此版本更新你的資料。完成前無法使用 Endurain，完成後此頁面會自動重新載入。",
+    "steps": {
+      "activityReprocess": "待重新計算的活動：{remaining}",
+      "activityMerge": "待檢查重複活動的使用者：{remaining}"
+    },
+    "stepOther": "此步驟剩餘：{remaining}"
+  },
   "fieldError": {
     "required": "此欄位為必填",
     "tooShort": "此值太短",

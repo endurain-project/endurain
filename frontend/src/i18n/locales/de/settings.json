@@ -252,6 +252,21 @@
       "revokeSuccess": "Sitzung widerrufen",
       "revokeError": "Sitzung konnte nicht widerrufen werden. Bitte versuche es erneut."
     },
+    "comments": {
+      "title": "Kommentare",
+      "subtitle": "Kommentare, die dieser Benutzer zu Aktivitäten geschrieben hat",
+      "empty": "Dieser Benutzer hat keine Kommentare",
+      "error": "Die Kommentare konnten nicht geladen werden",
+      "retry": "Erneut versuchen",
+      "loadMore": "Mehr laden",
+      "viewActivity": "Aktivität ansehen",
+      "delete": "Kommentar löschen",
+      "deleteTitle": "Kommentar löschen",
+      "deleteBody": "Diesen Kommentar löschen? Das lässt sich nicht rückgängig machen.",
+      "deleteConfirm": "Löschen",
+      "deleted": "Kommentar gelöscht",
+      "deleteError": "Der Kommentar konnte nicht gelöscht werden"
+    },
     "apiKeys": {
       "title": "API-Schlüssel",
       "subtitle": "API-Schlüssel, die dieser Benutzer für Skripte und Tools von Drittanbietern erstellt hat",
@@ -331,8 +346,6 @@
     "staleError": "Diese Einstellungen wurden von jemand anderem geändert, während du sie bearbeitet hast. Deine Änderungen wurden nicht gespeichert. Lade die Seite neu, um die aktuellen Werte zu sehen.",
     "stepUpTitle": "Bestätige deine Identität",
     "stepUpDescription": "Diese Änderungen betreffen, wer sich auf diesem Server registrieren, anmelden oder eine Sitzung behalten kann, wie lange das Audit-Protokoll aufbewahrt wird oder ob öffentliche Links anzeigen, wer sie geteilt hat. Bestätige, dass du es bist, um fortzufahren.",
-    "envLocked": "Festgelegt durch {name}",
-    "envSection": "Einige Einstellungen hier werden durch Umgebungsvariablen ({names}) festgelegt. Entferne sie aus der Umgebung, um diese Einstellungen hier zu bearbeiten.",
     "unsaved": "Nicht gespeicherte Änderungen",
     "fixErrors": "Behebe die Fehler oben, um zu speichern",
     "discard": "Verwerfen",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Datenaufbewahrung",
       "readNotifications": "Gelesene Benachrichtigungen löschen nach (Tage)",
-      "readNotificationsHint": "Bei 0 bleiben gelesene Benachrichtigungen für immer erhalten. Ungelesene Benachrichtigungen werden nie gelöscht."
+      "readNotificationsHint": "Bei 0 bleiben gelesene Benachrichtigungen für immer erhalten. Ungelesene Benachrichtigungen werden nie gelöscht.",
+      "activityFiles": "Original-Aktivitätsdateien",
+      "activityFilesHint": "Mit den Originaldateien lässt sich eine Aktivität nach einer Änderung der Berechnung neu berechnen, und sie sind in Profilexporten enthalten. Ohne sie ist beides nicht möglich, und ein erneutes Hochladen derselben Datei wird als dieselbe Aktivität erkannt und bringt die Datei nicht zurück. Eine Datei, deren Aktivität nach einem Upgrade noch auf die Neuberechnung wartet, bleibt bis dahin erhalten.",
+      "activityFilesOptions": {
+        "forever": "Für immer behalten",
+        "days": "Eine Anzahl Tage behalten",
+        "none": "Nicht behalten"
+      },
+      "activityFilesDays": "Originaldateien löschen nach (Tage)",
+      "activityFilesDaysHint": "Von 1 bis 3650, gezählt ab dem Speichern der Datei. Gilt, wenn Originaldateien eine Anzahl Tage behalten werden.",
+      "activityFilesWarning": {
+        "days": "Eine Datei, die länger als diese Zeit gespeichert ist, wird beim nächsten täglichen Lauf gelöscht, auch die bereits gespeicherten. Das Löschen lässt sich nicht rückgängig machen.",
+        "none": "Es wird keine Originaldatei behalten. Die bereits gespeicherten Dateien werden beim nächsten täglichen Lauf gelöscht, und das Löschen lässt sich nicht rückgängig machen."
+      }
     },
     "signup": {
       "title": "Registrierung",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Serverprotokolle leeren?",
         "description": "Dadurch werden die Protokolldatei und ihre rotierten Sicherungen dauerhaft gelöscht. Lade das Protokoll vorher herunter, falls du es noch brauchst. Die Aktion selbst wird im neuen Protokoll festgehalten.",
-        "confirm": "Protokolle leeren",
-        "cancel": "Abbrechen",
-        "close": "Schließen"
+        "confirm": "Protokolle leeren"
       },
       "loadError": "Die Protokolle konnten nicht geladen werden.",
       "empty": "Keine Protokolleinträge gefunden"
@@ -948,6 +972,7 @@
         "activitiesRead": "Aktivitäten lesen",
         "activitiesWrite": "Aktivitäten erstellen, bearbeiten und löschen",
         "activitiesUpload": "Aktivitätsdateien hochladen",
+        "activityInteractionsWrite": "Aktivitäten liken sowie Kommentare zu Aktivitäten schreiben oder löschen",
         "followersRead": "Sehen, wem du folgst und wer dir folgt",
         "followersWrite": "Ändern, wem du folgst und wer dir folgt",
         "gearsRead": "Ausrüstung lesen",
@@ -1041,7 +1066,8 @@
       "modeRange": "Datumsbereich",
       "days": "Anzahl der Tage",
       "startDate": "Startdatum",
-      "endDate": "Enddatum"
+      "endDate": "Enddatum",
+      "rangeTooLong": "Wähle einen Zeitraum von höchstens {count} Tag. | Wähle einen Zeitraum von höchstens {count} Tagen."
     },
     "strava": {
       "title": "Strava",

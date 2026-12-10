@@ -1,4 +1,4 @@
-"""The ingestion pipeline: validate -> parse -> enrich -> store -> retain.
+"""The ingestion pipeline: validate -> parse -> enrich -> retain -> store.
 
 One path, shared by every source. The entry points in :mod:`upload_entry_service`,
 :mod:`provider_entry_service` and :mod:`bulk_import_service` differ only in how they
@@ -7,10 +7,10 @@ on disk and persisted activities lives here.
 
 The pipeline is format-agnostic. It asks
 :mod:`~modules.activities.activity_file_import.parser_registry` for the parser
-registered to the extension and iterates whatever activities come back — a
-multi-session ``.fit`` is not special-cased, because the registry hands back the
-same :class:`~modules.activities.activity.contracts.ParsedFile` shape for every
-format. It is **provider-agnostic** too: everything a specific origin knows
+registered to the extension and stores whatever comes back: the registry hands
+back the same :class:`~modules.activities.activity.contracts.ParsedFile` shape for
+every format, its activities and, for a multisport file, the parent they are the
+legs of. It is **provider-agnostic** too: everything a specific origin knows
 (Strava export metadata, its sidecar photos, which duplicate listings to skip)
 is answered by the :mod:`sources` object it was handed, never by branching on the
 provider here. Keeping this module (rather than ``activity/``) responsible for
@@ -20,10 +20,13 @@ import-linter contracts.
 """
 
 import contextlib
+import dataclasses
 import gzip
 import os
 import uuid
+from collections.abc import Sized
 from pathlib import Path
+from typing import Any
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -32,6 +35,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
@@ -39,28 +43,45 @@ import modules.activities.activity_file_import.integration_service as activity_f
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.enrichment_service as activity_ingestion_enrichment_service
-import modules.activities.contributor_registry as activities_contributor_registry
+import modules.activities.activity_ingestion.recompute_service as activity_ingestion_recompute_service
+import modules.server_settings.integration_service as server_settings_integration
 import modules.server_settings.schema as server_settings_schema
 import modules.users.users.integration_service as users_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 
 logger = core_logger.get_logger(__name__)
 
+#: The CPU time one file's parse may spend. A file at the sample cap parses in about 35 s on a desktop CPU; this leaves
+#: room for a slower host (a small arm64 board) while bounding what one hostile file can hold.
+_PARSE_CPU_SECONDS = 300
+
+#: How long the pipeline waits for a parse: twice its CPU time, so a host busy with other work does not hold a parse
+#: past the wait before it has spent its CPU time. A parse that is still waiting then is retried, not refused.
+_PARSE_TIMEOUT_SECONDS = 2.0 * _PARSE_CPU_SECONDS
+
+#: How much data one file's parse may allocate. A file at the sample cap peaks at about 715 MB.
+_PARSE_MEMORY_LIMIT_BYTES = 1536 * 1024 * 1024
+
 
 def parse_file(
     token_user_id: uuid.UUID,
     file_extension: str,
     filename: str,
+    isolation: platform_providers.IsolationProvider,
     activity_name: str | None = None,
     default_timezone: str | None = None,
     units: server_settings_schema.Units = server_settings_schema.Units.METRIC,
 ) -> activity_contracts.ParsedFile | None:
     """Parse one activity file into its activities.
 
+    The parser runs isolated (in a child process on ``process://``), so a file that would parse for too long or
+    allocate too much is refused instead of holding a worker, and a parser crash cannot take the process down.
+
     Args:
         token_user_id: ID of the user the parsed activities will belong to.
         file_extension: The file's extension, e.g. ``".fit"``.
         filename: Absolute path to the file to parse.
+        isolation: The isolation provider the parser runs on.
         activity_name: Optional override for the parsed activity's name.
         default_timezone: The owner's IANA timezone, used only when the file
             yields no timezone of its own.
@@ -72,88 +93,187 @@ def parse_file(
 
     Raises:
         UnsupportedFormatError: When no parser is registered for the extension.
-        InvalidInputError: When the file's content cannot be parsed.
+        InvalidInputError: When the file's content cannot be parsed, or its parse spends more than
+            :data:`_PARSE_CPU_SECONDS` of CPU time or needs more than :data:`_PARSE_MEMORY_LIMIT_BYTES`.
         ProcessingError: When the file cannot be read.
+        ServiceUnavailableError: When the parser's process crashed, could not start, sent a result that cannot be
+            read, or was still running after :data:`_PARSE_TIMEOUT_SECONDS`.
     """
+    context = core_logger.context(file=Path(filename).name, user_id=token_user_id)
     try:
         if filename.lower() == "bulk_import/__init__.py":
             return None
 
-        logger.debug(
-            "Parsing activity file", extra=core_logger.context(file=Path(filename).name, user_id=token_user_id)
-        )
-        # Dispatch to the parser registered for this extension. The parsers
-        # are pure (no db / privacy / gear / provider coupling); the
-        # pipeline re-attaches that domain context afterwards — including
-        # the owner's timezone, which the parsers cannot look up themselves.
-        parser = activity_file_import_integration.get_parser(file_extension)
-        if parser is None:
-            supported = ", ".join(activity_file_import_integration.supported_extensions())
-            raise core_exceptions.UnsupportedFormatError(
-                f"File extension not supported. Supported file extensions are {supported}"
-            )
+        logger.debug("Parsing activity file", extra=context)
         # The parsers are pure and cannot read settings, so the server timezone
         # fallback for a file with no zone of its own is applied here.
         lap_distance_km = activity_file_import_integration.auto_lap_distance_km(
             units is server_settings_schema.Units.IMPERIAL
         )
-        return parser(
-            filename, token_user_id, activity_name, default_timezone or core_config.settings.TZ, lap_distance_km
+        report = isolation.run(
+            activity_file_import_integration.parse_reporting_warnings,
+            file_extension,
+            filename,
+            token_user_id,
+            activity_name,
+            default_timezone or core_config.settings.TZ,
+            lap_distance_km,
+            cpu_limit=_PARSE_CPU_SECONDS,
+            timeout=_PARSE_TIMEOUT_SECONDS,
+            memory_limit=_PARSE_MEMORY_LIMIT_BYTES,
         )
     except core_exceptions.DomainError:
         raise
+    except platform_providers.IsolationCpuLimitError as err:
+        # The CPU a parse spends is the file's: a retry would spend the same again, so the file is refused.
+        logger.warning("An activity file took too long to parse", exc_info=err, extra=context)
+        raise core_exceptions.InvalidInputError("The activity file took too long to read") from err
+    except platform_providers.IsolationMemoryError as err:
+        logger.warning("An activity file needed too much memory to parse", exc_info=err, extra=context)
+        raise core_exceptions.InvalidInputError("The activity file needs more memory than a file may use") from err
     except (EOFError, gzip.BadGzipFile, ValueError, KeyError, TypeError) as err:
         # The file's content broke the parser: every retry reaches the same verdict, so the upload ends as
         # an invalid file. The traceback is kept at WARNING in case the parser itself is at fault.
-        logger.warning(
-            "Could not parse an activity file",
-            exc_info=err,
-            extra=core_logger.context(file=Path(filename).name, user_id=token_user_id),
-        )
+        logger.warning("Could not parse an activity file", exc_info=err, extra=context)
         raise core_exceptions.InvalidInputError("The activity file could not be read") from err
     except (OSError, RuntimeError) as err:
-        # Server-side and possibly transient; the job runner logs it with this context's traceback.
+        # Server-side and possibly transient (a parser process that crashed, could not start, sent a result that cannot
+        # be read or waited past the timeout on a busy host included), so it says nothing of the file and a later
+        # attempt may get past it; the job runner logs it with this context's traceback.
+        logger.debug("Failed to read an activity file", exc_info=err, extra=context)
+        raise core_exceptions.ServiceUnavailableError("The activity file could not be parsed now") from err
+    if report.warning_count:
+        # The parser read past a defect in the file (fitdecode warns on a field its type cannot hold, for one); the
+        # activities are still imported, so the file is named here for whoever wonders what its device wrote.
+        logger.warning(
+            "An activity file breaks its format",
+            extra=core_logger.context(
+                file=Path(filename).name,
+                user_id=token_user_id,
+                warnings=report.warnings,
+                warning_count=report.warning_count,
+            ),
+        )
+    parsed = report.parsed
+    for parsed_activity in parsed.activities:
+        # What the parser produced, before anything is persisted: the first thing to check when an imported activity
+        # is missing a chart or its laps.
+        components = parsed_activity.components
         logger.debug(
-            "Failed to read an activity file",
-            exc_info=err,
-            extra=core_logger.context(file=Path(filename).name, user_id=token_user_id),
+            "Parsed an activity from a file",
+            extra=core_logger.context(
+                file=Path(filename).name,
+                component_counts={
+                    "samples": len(getattr(components.get("samples"), "offsets_ms", ())),
+                    **{
+                        name: len(value) if isinstance(value := components.get(name), Sized) else 0
+                        for name in ("laps", "sets", "workout_steps")
+                    },
+                },
+            ),
         )
-        raise core_exceptions.ProcessingError() from err
+    return parsed
 
 
-def _retain_source_file(
-    file_path: str,
-    file_extension: str,
-    activity_ids: list[uuid.UUID],
-    storage: platform_providers.StorageProvider,
-) -> None:
-    """Persist the source file against each activity parsed from it, then consume it.
+class _RetainedFile:
+    """The source file of one ingestion, staged as a retained file row when the first activity is about to be stored.
 
-    Written through the platform ``StorageProvider`` — the same abstraction
-    thumbnails use — so file-based ingestion works unchanged on local disk or
-    object storage instead of being pinned to this node's disk. Each activity owns
-    its own copy keyed by id, so its lifecycle (profile export, deletion) is
-    independent, including the several activities parsed from a single
-    multi-activity ``.fit``.
+    Staging waits for the first activity that will be stored, so a file that yields nothing, or whose activities a
+    bulk source skips, leaves no row. One row serves every activity of a multi-activity file. When the server keeps
+    no original files, nothing is staged and the activity references no file.
 
-    Args:
-        file_path: The parsed file on disk. Removed afterwards.
-        file_extension: The file's extension, used for the stored object's name.
-        activity_ids: IDs of the activities parsed from the file.
-        storage: The blob-storage provider the file is retained in.
+    Attributes:
+        file_id: The staged row's id, ``None`` until :meth:`stage` ran.
+        created: Whether this ingestion created the row.
+        attached: Whether an activity of this ingestion references the row.
     """
-    if activity_ids:
-        with open(file_path, "rb") as source_file:
-            file_bytes = source_file.read()
-        activity_file_storage_integration.store_activity_file_for_ids(
-            activity_ids,
-            file_extension,
-            file_bytes,
-            storage,
-        )
 
-    with contextlib.suppress(OSError):
-        os.remove(file_path)
+    def __init__(
+        self,
+        user_id: uuid.UUID,
+        file_path: str,
+        file_extension: str,
+        sha256: str,
+        storage: platform_providers.StorageProvider,
+        *,
+        keep: bool,
+    ) -> None:
+        """Describe the file to stage.
+
+        Args:
+            user_id: The owner.
+            file_path: The parsed file on disk.
+            file_extension: The file's extension, e.g. ``".fit"``.
+            sha256: Hex SHA-256 of the file.
+            storage: The blob-storage provider.
+            keep: Whether the server keeps original files; when it does not, :meth:`stage` stages nothing.
+        """
+        self._keep = keep
+        self._user_id = user_id
+        self._file_path = file_path
+        self._file_extension = file_extension
+        self._sha256 = sha256
+        self._storage = storage
+        self.file_id: uuid.UUID | None = None
+        self.created = False
+        self.attached = False
+
+    def stage(self, db: Session) -> uuid.UUID | None:
+        """Return the file row's id, staging the row and storing the blob on the first call.
+
+        Args:
+            db: The ingestion's session; its open transaction ends first, so no session is open across the blob write.
+
+        Returns:
+            The file row's id, or ``None`` when the server keeps no original files.
+        """
+        if not self._keep:
+            return None
+        if self.file_id is None:
+            db.commit()
+            with open(self._file_path, "rb") as source_file:
+                file_bytes = source_file.read()
+            staged = activity_file_storage_integration.stage_file(
+                self._user_id, self._sha256, self._file_extension, file_bytes, self._storage
+            )
+            self.file_id = staged.ref.file_id
+            self.created = staged.created
+            logger.debug(
+                "Staged the source file of an ingestion",
+                extra=core_logger.context(file_id=self.file_id, user_id=self._user_id, created=self.created),
+            )
+        return self.file_id
+
+    def attach_if_referenced(self, db: Session) -> None:
+        """Mark the row attached when an activity staged in this transaction references it.
+
+        A duplicate import stages no activity, so it leaves the row as it found it.
+
+        Args:
+            db: The ingestion's session, in the transaction that stored the activity.
+        """
+        if self.file_id is not None and activity_integration.filter_referenced_file_ids([self.file_id], db):
+            activity_file_storage_integration.mark_attached(self.file_id, db)
+            self.attached = True
+
+    def release_if_unused(self, db: Session) -> None:
+        """Remove the row this ingestion created when no activity ended up referencing it.
+
+        Args:
+            db: The ingestion's session; its open transaction ends first.
+        """
+        if self.file_id is not None and self.created and not self.attached:
+            db.commit()
+            activity_file_storage_integration.release_unattached(self.file_id, self._storage)
+            logger.debug(
+                "Released the source file of an ingestion that stored no activity",
+                extra=core_logger.context(file_id=self.file_id, user_id=self._user_id),
+            )
+
+    def consume(self) -> None:
+        """Remove the file from disk, now that it is stored or not wanted."""
+        with contextlib.suppress(OSError):
+            os.remove(self._file_path)
 
 
 def store_activities_from_file(
@@ -165,7 +285,7 @@ def store_activities_from_file(
     *,
     source: activity_ingestion_contracts.IngestionSource,
     storage: platform_providers.StorageProvider,
-    garmin_connect_activity_id: str | None = None,
+    isolation: platform_providers.IsolationProvider,
 ) -> list[activity_schema.ActivityRead] | None:
     """Parse a validated, on-disk activity file and persist its activities.
 
@@ -189,12 +309,13 @@ def store_activities_from_file(
         db: SQLAlchemy database session.
         source: Where the file came from, and any source-specific metadata.
         storage: The blob-storage provider the source file is retained in.
-        garmin_connect_activity_id: Garmin Connect activity id parsed from the
-            filename, for a Garmin sync.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
-        List of created activity schemas, or ``None`` if the file yielded no
-        parseable activity.
+        The top-level activities stored from the file: a multisport file's parent
+        rather than its legs, except a file whose legs were stored on their own
+        before groups existed, which returns those legs. ``None`` if the file
+        yielded no parseable activity.
 
     Raises:
         NotFoundError: When the user (or their privacy settings) cannot be found.
@@ -207,6 +328,7 @@ def store_activities_from_file(
     user_privacy_settings = users_privacy_settings_integration.get_privacy_settings(user.id, db)
     if user_privacy_settings is None:
         raise core_exceptions.NotFoundError("User privacy settings not found")
+    keeps_files = server_settings_integration.get_activity_file_retention(db).keeps_files
 
     garmin_source = source if isinstance(source, activity_ingestion_contracts.GarminSource) else None
     bulk_source = source if isinstance(source, activity_ingestion_contracts.BulkImportSource) else None
@@ -218,14 +340,14 @@ def store_activities_from_file(
     # to the pool instead of idling in it.
     db.commit()
 
-    # CPU-bound + sync I/O parsing (gpxpy, geopy, timezonefinder). This runs
-    # directly: every entry point reaches here on a worker thread (a sync route
-    # on Starlette's threadpool, the bulk-import ThreadPoolExecutor, or a provider
-    # sync job), never on the main event loop.
+    # CPU-bound and sync I/O parsing runs directly: every entry point reaches
+    # here on a worker thread (a sync route on Starlette's threadpool, the
+    # ingestion worker pool, or a durable job), never on the event loop.
     parsed_file = parse_file(
         token_user_id,
         file_extension,
         file_path,
+        isolation,
         activity_name,
         # Only consulted when the file yields no timezone of its own. Without it
         # a GPS-less activity (treadmill, turbo, pool) inherits the *server's*
@@ -242,30 +364,6 @@ def store_activities_from_file(
     # staged input — returning here would leak the temp file into the import
     # directory and have the next run pick it up again.
 
-    file_component_work = []
-    for key, data in parsed_file.components.items():
-        if data is None:
-            continue
-        contributor = activities_contributor_registry.get_file_ingestion_contributor(key)
-        if contributor is None:
-            logger.debug(
-                "No file ingestion contributor is registered for a parsed component",
-                extra=core_logger.context(component=key),
-            )
-            raise core_exceptions.ProcessingError()
-        file_component_work.append((contributor, data))
-
-    for contributor, data in file_component_work:
-        contributor.persist(data, db)
-    if file_component_work:
-        # File-scoped reference data is committed on its own, ahead of the
-        # per-activity unit of work.
-        db.commit()
-        logger.debug(
-            "Committed file-scoped reference data",
-            extra=core_logger.context(components=len(file_component_work)),
-        )
-
     # Supplemental metadata from a bulk import's manifest, when there is one.
     activity_metadata = bulk_source.metadata_for(file_base_name) if bulk_source else {}
 
@@ -273,57 +371,228 @@ def store_activities_from_file(
     # provider activity id, so their stable identity for idempotency is the
     # SHA-256 of the (already-decompressed) file. Garmin syncs key off the
     # provider id instead, so skip the hash there.
+    file_sha256 = core_file_uploads.sha256_file(file_path)
     import_source = activity_contracts.ImportSource(
-        kind=source.kind,
-        content_hash=None if garmin_source else core_file_uploads.sha256_file(file_path),
+        channel=source.channel,
+        content_hash=None if garmin_source else file_sha256,
+        precedence=activity_constants.file_source_precedence(file_extension),
+        linked_sources=_linked_sources(activity_metadata),
     )
-    garmin_activity_id = int(garmin_connect_activity_id) if garmin_connect_activity_id else None
+    retained = _RetainedFile(token_user_id, file_path, file_extension, file_sha256, storage, keep=keeps_files)
+    garmin_activity_id = garmin_source.activity_id if garmin_source else None
 
-    created_activities: list[activity_schema.ActivityRead] = []
-    for parsed in parsed_file.activities:
-        # Re-attach owner privacy defaults, gear, and Garmin ids before the
-        # bulk-import metadata can override the gear.
+    def enrich(
+        parsed: activity_contracts.ParsedActivity,
+        gear: activity_ingestion_contracts.LegGear,
+    ) -> None:
+        """Re-attach owner privacy defaults, gear, and Garmin ids to one parsed activity, in place.
+
+        Done before the bulk-import metadata can override the gear.
+
+        Args:
+            parsed: The parsed activity, a multisport parent or leg included.
+            gear: The gear the source resolved for it.
+        """
         activity_ingestion_enrichment_service.enrich_parsed_activity(
             parsed.activity,
             user_id=token_user_id,
             user_privacy_settings=user_privacy_settings,
             db=db,
             from_garmin=garmin_source is not None,
-            # Read through the narrowed source rather than a separate boolean:
-            # only ``GarminSource`` carries gear, and a plain ``from_garmin``
-            # flag left that unprovable (and one refactor away from an
-            # AttributeError on the other two source types).
-            provider_gear_id=garmin_source.gear_id if garmin_source else None,
-            garminconnect_gear_id=garmin_source.provider_gear_id if garmin_source else None,
+            provider_gear_id=gear.gear_id,
+            garminconnect_gear_id=gear.provider_gear_id,
             garmin_connect_activity_id=garmin_activity_id,
         )
 
-        if bulk_source is not None:
-            if not bulk_source.should_import(
-                parsed.activity,
-                activity_metadata,
-                activities_in_file=len(parsed_file.activities),
-            ):
-                continue
-            bulk_source.apply_metadata(parsed.activity, activity_metadata)
+    # What the athlete sees of the file: a multisport file's parent, not its legs.
+    created_activities: list[activity_schema.ActivityRead] = []
+    if parsed_file.parent is not None:
+        parent = parsed_file.parent
+        no_gear = activity_ingestion_contracts.LegGear()
+        enrich(parent, no_gear)
+        leg_gear = _leg_gear(garmin_source, len(parsed_file.activities))
+        for leg, gear in zip(parsed_file.activities, leg_gear, strict=True):
+            enrich(leg, gear)
+        # A Strava export ships one copy of the file per leg, each listed at its leg's start. Asking about the parent
+        # imports the group from the one copy listed at the parent's start and skips the other copies.
+        if bulk_source is None or bulk_source.should_import(
+            parent.activity, activity_metadata, activities_in_file=len(parsed_file.activities)
+        ):
+            if bulk_source is not None:
+                bulk_source.apply_metadata(parent.activity, activity_metadata)
+            parent.source = dataclasses.replace(import_source, retained_file_id=retained.stage(db))
+            for leg in parsed_file.activities:
+                leg.source = import_source
+            result = activity_integration.ingest_parsed_group(parent, parsed_file.activities, db, allow_recompute=True)
+            if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
+                result = _recompute_or_attach(result, parent, parsed_file, db)
+            # A stored activity the group took as a leg is recomputed from its leg when the leg is the better record.
+            leg_results = [
+                _recompute_or_attach(better.result, better.parsed, parsed_file, db) for better in result.better_legs
+            ]
+            created_activities = result.activities
+            retained.attach_if_referenced(db)
+            # One commit per group: the parent, its legs, the file's attachment and their events land together.
+            db.commit()
+            for replaced in (result, *leg_results):
+                _release_replaced_file(replaced, storage)
+    else:
+        # Read through the narrowed source rather than a separate boolean: only ``GarminSource`` carries gear.
+        activity_gear = (
+            activity_ingestion_contracts.LegGear(garmin_source.gear_id, garmin_source.provider_gear_id)
+            if garmin_source
+            else activity_ingestion_contracts.LegGear()
+        )
+        for parsed in parsed_file.activities:
+            enrich(parsed, activity_gear)
 
-        parsed.source = import_source
-        created_activities.append(activity_integration.store_parsed_activity(parsed, db))
-        # One commit per activity: the row, its components and the event land
-        # together, and a later file failing does not undo this one.
-        db.commit()
+            if bulk_source is not None:
+                if not bulk_source.should_import(
+                    parsed.activity,
+                    activity_metadata,
+                    activities_in_file=len(parsed_file.activities),
+                ):
+                    continue
+                bulk_source.apply_metadata(parsed.activity, activity_metadata)
 
-    _retain_source_file(
-        file_path,
-        file_extension,
-        [activity.id for activity in created_activities if activity.id is not None],
-        storage,
-    )
+            parsed.source = dataclasses.replace(import_source, retained_file_id=retained.stage(db))
+            result = activity_integration.ingest_parsed_activity(parsed, db, allow_recompute=True)
+            if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
+                result = _recompute_or_attach(result, parsed, parsed_file, db)
+            created_activities.append(result.activity)
+            retained.attach_if_referenced(db)
+            # One commit per activity: the row, its components, the file's attachment and the event
+            # land together, and a later file failing does not undo this one.
+            db.commit()
+            _release_replaced_file(result, storage)
+
+    retained.release_if_unused(db)
+    retained.consume()
 
     if bulk_source is not None:
         _finish_bulk_import_file(bulk_source, created_activities, file_base_name, db)
 
+    logger.debug(
+        "Stored the activities of a file",
+        extra=core_logger.context(user_id=token_user_id, count=len(created_activities)),
+    )
     return created_activities
+
+
+def _linked_sources(activity_metadata: dict[str, Any]) -> tuple[activity_contracts.NewSource, ...]:
+    """Name the identities a bulk import's metadata says the recording also has.
+
+    Args:
+        activity_metadata: Metadata from the source's ``metadata_for``.
+
+    Returns:
+        The Strava activity the export lists the file under, as a Strava source of the bulk import's channel; empty
+        when the metadata names none.
+    """
+    strava_activity_id = activity_metadata.get("strava_activity_id")
+    if strava_activity_id is None:
+        return ()
+    return (
+        activity_contracts.NewSource(
+            kind=activity_constants.SOURCE_KIND_STRAVA,
+            external_id=strava_activity_id,
+            file_sha256=None,
+            session_start=None,
+            precedence=activity_constants.SOURCE_PRECEDENCE_API,
+            channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
+        ),
+    )
+
+
+def _recompute_or_attach(
+    result: activity_contracts.IngestResult,
+    parsed: activity_contracts.ParsedActivity,
+    parsed_file: activity_contracts.ParsedFile,
+    db: Session,
+) -> activity_contracts.IngestResult:
+    """Recompute the activity a better source matched from the source, or attach the source when that cannot be.
+
+    Runs in the transaction, under the lock, that matched. The recompute is refused when the activity changed since or
+    its structure differs from the file's; the source is then attached, and the activity keeps its data.
+
+    Args:
+        result: The ``BETTER_SOURCE`` outcome naming the activity and the source.
+        parsed: The recording: the session, for a multisport file its parent, or the leg a stored activity became.
+        parsed_file: The file.
+        db: The ingestion's session; the caller commits.
+
+    Returns:
+        ``BETTER_SOURCE`` with the replaced file row when recomputed, ``ATTACHED`` when the source was attached.
+    """
+    activity = result.activity
+    source = result.source
+    if source is None or activity.user_id is None or activity.id is None:
+        raise core_exceptions.ProcessingError("Error recomputing an activity")
+    new_file_id = parsed.source.retained_file_id if parsed.source is not None else None
+    if activity_ingestion_recompute_service.stage_recompute(
+        activity.id, parsed, parsed_file, source, result.replaced_file_id, new_file_id, db
+    ):
+        recomputed = activity_integration.get_activity(activity.id, db)
+        return dataclasses.replace(result, activities=[recomputed if recomputed is not None else activity])
+    attached = activity_integration.attach_source(activity.id, activity.user_id, source, db)
+    return activity_contracts.IngestResult([attached], activity_contracts.IngestOutcome.ATTACHED, source=source)
+
+
+def _release_replaced_file(
+    result: activity_contracts.IngestResult, storage: platform_providers.StorageProvider
+) -> None:
+    """Remove the file a recompute replaced, now that the recompute is committed.
+
+    The file has a row, which the recompute marked ``deleting`` unless another activity references it, or none: a
+    file stored before rows existed is removed by the activity's id. An unreachable storage is logged, not raised.
+
+    Args:
+        result: The outcome of the ingestion.
+        storage: The blob-storage provider.
+    """
+    if result.outcome is not activity_contracts.IngestOutcome.BETTER_SOURCE:
+        return
+    try:
+        if result.replaced_file_id is not None:
+            activity_file_storage_integration.delete_deleting_file(result.replaced_file_id, storage)
+        else:
+            activity_file_storage_integration.delete_legacy_activity_file(result.activity.id, storage)
+    except platform_providers.StorageBackendUnavailableError as err:
+        # The recording is stored: a replaced row stays ``deleting`` for the sweep; a legacy file has no row.
+        logger.warning(
+            "Could not delete the file a better source replaced",
+            exc_info=err,
+            extra=core_logger.context(activity_id=result.activity.id, file_id=result.replaced_file_id),
+        )
+
+
+def _leg_gear(
+    garmin_source: activity_ingestion_contracts.GarminSource | None, leg_count: int
+) -> tuple[activity_ingestion_contracts.LegGear, ...]:
+    """Pair each leg of a multisport file with the gear the Garmin sync resolved for it.
+
+    Args:
+        garmin_source: The Garmin source of the file, when it came from the sync.
+        leg_count: How many legs the file holds.
+
+    Returns:
+        One entry per leg, in leg order; entries without gear for a file that is not from the sync, or when the
+        sync's count differs from the legs' (none at all included, as Garmin then named no legs).
+    """
+    no_gear = (activity_ingestion_contracts.LegGear(),) * leg_count
+    if garmin_source is None:
+        return no_gear
+    if len(garmin_source.leg_gear) != leg_count:
+        logger.warning(
+            "Garmin leg gear does not match the legs of the file, so no leg takes Garmin gear",
+            extra=core_logger.context(
+                activity_id=garmin_source.activity_id,
+                leg_gear_count=len(garmin_source.leg_gear),
+                leg_count=leg_count,
+            ),
+        )
+        return no_gear
+    return garmin_source.leg_gear
 
 
 def _finish_bulk_import_file(
@@ -363,6 +632,7 @@ def validate_prepare_and_store_file(
     *,
     source: activity_ingestion_contracts.IngestionSource,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> list[activity_schema.ActivityRead] | None:
     """Validate, decompress, and store one on-disk activity file — **raising** on failure.
 
@@ -381,6 +651,7 @@ def validate_prepare_and_store_file(
         db: SQLAlchemy database session.
         source: Where the file came from, and any source-specific metadata.
         storage: The blob-storage provider the source file is retained in.
+        isolation: The isolation provider the file is parsed on.
 
     Returns:
         List of created activity schema objects.
@@ -405,13 +676,9 @@ def validate_prepare_and_store_file(
     )
 
     # The Strava bulk-import metadata is keyed by the original
-    # (pre-decompression) base filename, and the Garmin activity id is parsed
-    # from it — capture both before any ``.gz`` handling rewrites the path.
+    # (pre-decompression) base filename — capture it before any ``.gz``
+    # handling rewrites the path.
     _, file_base_name = os.path.split(file_path)
-
-    garmin_connect_activity_id = None
-    if isinstance(source, activity_ingestion_contracts.GarminSource):
-        garmin_connect_activity_id = os.path.basename(file_path).split("_")[0]
 
     original_path = file_path
     decompressed_path: str | None = None
@@ -435,7 +702,7 @@ def validate_prepare_and_store_file(
             db,
             source=source,
             storage=storage,
-            garmin_connect_activity_id=garmin_connect_activity_id,
+            isolation=isolation,
         )
         if decompressed_path is not None:
             # The archive is consumed only once its contents are imported, so a

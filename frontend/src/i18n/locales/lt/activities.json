@@ -124,7 +124,62 @@
     "reps": "Pakartojimai",
     "exercise": "Pratimas",
     "stroke": "Mostas",
-    "weight": "Svoris"
+    "weight": "Svoris",
+    "exerciseNeutral": "Pratimas",
+    "exerciseCategories": {
+      "banded_exercises": "Pratimai su guma",
+      "battle_rope": "Kovos lynas",
+      "bench_press": "Spaudimas gulint",
+      "bike": "Dviratis",
+      "bike_outdoor": "Dviratis lauke",
+      "calf_raise": "Blauzdų kėlimas",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardio jutikliai",
+      "carry": "Nešimas",
+      "chop": "Kirtis",
+      "core": "Liemuo",
+      "crunch": "Pilvo preso lenkimai",
+      "curl": "Lenkimas",
+      "deadlift": "Mirties trauka",
+      "elliptical": "Elipsinis treniruoklis",
+      "floor_climb": "Aukštų lipimas",
+      "flye": "Išskėtimas",
+      "hip_raise": "Dubens kėlimas",
+      "hip_stability": "Klubų stabilumas",
+      "hip_swing": "Klubų sūpavimas",
+      "hyperextension": "Hiperekstenzija",
+      "indoor_bike": "Dviratis patalpoje",
+      "indoor_row": "Irklavimas patalpoje",
+      "ladder": "Kopėčios",
+      "lateral_raise": "Kėlimas į šonus",
+      "leg_curl": "Kojų lenkimas",
+      "leg_raise": "Kojų kėlimas",
+      "lunge": "Išpuoliai",
+      "move": "Judesys",
+      "olympic_lift": "Olimpinis kėlimas",
+      "plank": "Lenta",
+      "plyo": "Pliometrija",
+      "pose": "Poza",
+      "pull_up": "Prisitraukimai",
+      "push_up": "Atsispaudimai",
+      "row": "Irklavimas",
+      "run": "Bėgimas",
+      "run_indoor": "Bėgimas patalpoje",
+      "sandbag": "Smėlio maišas",
+      "shoulder_press": "Spaudimas virš galvos",
+      "shoulder_stability": "Pečių stabilumas",
+      "shrug": "Pečių gūžčiojimas",
+      "sit_up": "Atsilenkimai",
+      "sled": "Rogės",
+      "sledge_hammer": "Kūjis",
+      "squat": "Pritūpimai",
+      "stair_stepper": "Laiptų treniruoklis",
+      "suspension": "Pakabinamos kilpos",
+      "tire": "Padanga",
+      "total_body": "Visas kūnas",
+      "triceps_extension": "Tricepso tiesimas",
+      "warm_up": "Apšilimas"
+    }
   },
   "gear": {
     "title": "Įranga",
@@ -157,7 +212,19 @@
     "cancel": "Atšaukti",
     "close": "Uždaryti",
     "deleteSuccess": "Veikla ištrinta",
-    "deleteError": "Nepavyko ištrinti veiklos"
+    "deleteError": "Nepavyko ištrinti veiklos",
+    "deleteMultisportBody": "Ištrinti \"{name}\" ir visus jos etapus? Šio veiksmo anuliuoti negalima.",
+    "downloadOriginal": "Atsisiųsti originalų failą ({format})",
+    "exportGpx": "Eksportuoti kaip GPX",
+    "exportTcx": "Eksportuoti kaip TCX",
+    "downloadError": "Nepavyko atsisiųsti failo",
+    "refetchFromGarmin": "Gauti originalų failą iš Garmin Connect",
+    "refetchStarted": "Gaunamas originalus failas iš Garmin Connect…",
+    "refetchSuccess": "Originalus failas gautas iš Garmin Connect",
+    "refetchGrouped": "Originalus failas gautas. Jo etapai dabar yra viena daugiasportė veikla",
+    "refetchError": "Nepavyko gauti originalaus failo iš Garmin Connect",
+    "originalMissingRefetch": "Originalaus failo serveryje nėra. Gaukite jį iš Garmin Connect dar kartą šiame meniu",
+    "originalMissingUpload": "Originalaus failo serveryje nėra. Norėdami jį atkurti, dar kartą įkelkite tą patį failą"
   },
   "media": {
     "alt": "Veiklos nuotrauka",
@@ -181,6 +248,46 @@
     "goToSlide": "Eiti į skaidrę {index}",
     "lightbox": "Nuotraukų peržiūra",
     "close": "Uždaryti nuotraukų peržiūrą"
+  },
+  "social": {
+    "like": "Patinka",
+    "likeCount": "{count} patiktukas | {count} patiktukai | {count} patiktukų",
+    "commentCount": "{count} komentaras | {count} komentarai | {count} komentarų",
+    "likeError": "Nepavyko atnaujinti jūsų patiktuko",
+    "unknownUser": "Nežinomas naudotojas",
+    "likes": {
+      "loadError": "Nepavyko įkelti patiktukų",
+      "empty": "Patiktukų dar nėra",
+      "loadMore": "Įkelti daugiau"
+    },
+    "dialog": {
+      "description": "Šios veiklos patiktukai ir komentarai.",
+      "likesTab": "Patiktukai ({count})",
+      "commentsTab": "Komentarai ({count})",
+      "close": "Uždaryti"
+    },
+    "comments": {
+      "title": "Komentarai",
+      "loadError": "Nepavyko įkelti komentarų",
+      "empty": "Komentarų dar nėra. Pradėkite pokalbį.",
+      "showOlder": "Rodyti senesnius komentarus",
+      "label": "Pridėti komentarą",
+      "placeholder": "Parašykite komentarą…",
+      "charactersLeft": "liko {count} simbolis | liko {count} simboliai | liko {count} simbolių",
+      "post": "Paskelbti komentarą",
+      "posting": "Skelbiama…",
+      "posted": "Komentaras paskelbtas",
+      "postError": "Nepavyko paskelbti komentaro",
+      "limitReached": "Pasiekėte šios veiklos komentarų limitą",
+      "delete": "Ištrinti komentarą",
+      "deleteTitle": "Ištrinti komentarą",
+      "deleteBody": "Ištrinti šį komentarą? Šio veiksmo atšaukti negalima.",
+      "deleteConfirm": "Ištrinti",
+      "cancel": "Atšaukti",
+      "close": "Uždaryti",
+      "deleted": "Komentaras ištrintas",
+      "deleteError": "Nepavyko ištrinti komentaro"
+    }
   },
   "edit": {
     "title": "Redaguoti veiklą",
@@ -211,11 +318,22 @@
     "hideGear": "Slėpti įrangą",
     "success": "Veikla atnaujinta",
     "error": "Nepavyko atnaujinti veiklos",
-    "staleError": "Ši veikla buvo pakeista kitur, kol ją redagavote. Jūsų pakeitimai neišsaugoti. Atidarykite ją iš naujo, kad pamatytumėte dabartinę versiją."
+    "staleError": "Ši veikla buvo pakeista kitur, kol ją redagavote. Jūsų pakeitimai neišsaugoti. Atidarykite ją iš naujo, kad pamatytumėte dabartinę versiją.",
+    "legPrivacyNote": "Privatumas nustatomas kelių sporto šakų veiklai ir galioja kiekvienam etapui.",
+    "multisportPrivacyNote": "Privatumas galioja kiekvienam šios veiklos etapui."
   },
   "alerts": {
     "hidden": "Ši veikla paslėpta. Tik jūs galite ją matyti.",
     "privacy": "Kai kurios detalės paslėptos nuo kitų žmonių."
+  },
+  "multisport": {
+    "switcher": "Perjungti tarp etapų",
+    "overview": "Apžvalga",
+    "numberedLeg": "{label} {number}",
+    "partOf": "{name} dalis",
+    "legs": "Etapai",
+    "leg": "Etapas",
+    "error": "Nepavyko įkelti etapų"
   },
   "error": {
     "title": "Nepavyko įkelti šios veiklos",
@@ -274,6 +392,7 @@
     "snowShoeing": "Ėjimas su sniegbačiais",
     "inlineSkating": "Riedučių sportas",
     "hiit": "HIIT",
-    "jumpRope": "Šokimas su virve"
+    "jumpRope": "Šokimas su virve",
+    "multisport": "Kelių sporto šakų"
   }
 }

@@ -1,14 +1,15 @@
 """Migration tracking database models."""
 
-from sqlalchemy import String
+import uuid
+
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.database import Base
 
 
 class Migration(Base):
-    """
-    Tracks data migration execution state.
+    """Tracks data migration execution state.
 
     Attributes:
         id: Primary key.
@@ -37,4 +38,23 @@ class Migration(Base):
         nullable=False,
         default=False,
         comment="Whether the migration was executed",
+    )
+
+
+class LostStravaCopy(Base):
+    """An activity that lost a Strava id it shared, recorded by revision ``9e3b7a2c5d18`` to be made private.
+
+    Its data came from Strava, which only its owner sees, and it has no source that says so. The data migration row 17
+    makes each private and empties the table; nothing writes it after that revision.
+
+    Attributes:
+        activity_id: The activity.
+    """
+
+    __tablename__ = "migration_lost_strava_copies"
+
+    activity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Activity that lost its shared Strava id, to be made private",
     )

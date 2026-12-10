@@ -252,6 +252,21 @@
       "revokeSuccess": "会话已撤销",
       "revokeError": "无法撤销会话，请重试。"
     },
+    "comments": {
+      "title": "评论",
+      "subtitle": "该用户在活动下发表的评论",
+      "empty": "该用户没有评论",
+      "error": "无法加载评论",
+      "retry": "重试",
+      "loadMore": "加载更多",
+      "viewActivity": "查看活动",
+      "delete": "删除评论",
+      "deleteTitle": "删除评论",
+      "deleteBody": "删除这条评论？此操作无法撤销。",
+      "deleteConfirm": "删除",
+      "deleted": "评论已删除",
+      "deleteError": "无法删除评论"
+    },
     "apiKeys": {
       "title": "API 密钥",
       "subtitle": "此用户为脚本和第三方工具创建的 API 密钥",
@@ -331,8 +346,6 @@
     "staleError": "您编辑期间，这些设置已被其他人更改，您的更改未保存。请刷新页面查看当前值。",
     "stepUpTitle": "确认您的身份",
     "stepUpDescription": "这些更改会影响谁可以在此服务器上注册、登录或保持会话、审计记录保留多长时间，以及公开链接是否显示分享者。请确认是您本人操作以继续。",
-    "envLocked": "由 {name} 设置",
-    "envSection": "此处的部分设置由环境变量（{names}）决定。请从环境中移除这些变量，以便在此处编辑相应设置。",
     "unsaved": "未保存的更改",
     "fixErrors": "请修正上方的错误后再保存",
     "discard": "放弃",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "数据保留",
       "readNotifications": "已读通知保留天数",
-      "readNotificationsHint": "0 表示永久保留已读通知。未读通知永远不会被删除。"
+      "readNotificationsHint": "0 表示永久保留已读通知。未读通知永远不会被删除。",
+      "activityFiles": "活动原始文件",
+      "activityFilesHint": "原始文件可在计算方式变更后重新计算活动，并包含在个人资料导出中。没有原始文件，这两项都无法进行；再次上传同一文件会被识别为同一活动，且不会恢复该文件。升级后其活动仍等待重新计算的文件会保留到重新计算完成。",
+      "activityFilesOptions": {
+        "forever": "永久保留",
+        "days": "保留指定天数",
+        "none": "不保留"
+      },
+      "activityFilesDays": "原始文件保留天数",
+      "activityFilesDaysHint": "1 到 3650，从文件保存时开始计算。仅在原始文件保留指定天数时适用。",
+      "activityFilesWarning": {
+        "days": "保存时间超过此天数的文件（包括已保存的文件）将在下一次每日运行时删除。删除后无法撤销。",
+        "none": "不保留任何原始文件。已保存的文件将在下一次每日运行时删除，删除后无法撤销。"
+      }
     },
     "signup": {
       "title": "注册",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "清除服务器日志？",
         "description": "这将永久删除日志文件及其轮转备份。如果可能需要，请先下载日志。此操作本身会记录在新日志中。",
-        "confirm": "清除日志",
-        "cancel": "取消",
-        "close": "关闭"
+        "confirm": "清除日志"
       },
       "loadError": "无法加载日志。",
       "empty": "未找到日志记录"
@@ -948,6 +972,7 @@
         "activitiesRead": "读取活动",
         "activitiesWrite": "创建、编辑和删除活动",
         "activitiesUpload": "上传活动文件",
+        "activityInteractionsWrite": "为活动点赞，以及发布或删除活动评论",
         "followersRead": "查看你关注的人和关注你的人",
         "followersWrite": "更改你关注的人和关注你的人",
         "gearsRead": "读取装备",
@@ -1041,7 +1066,8 @@
       "modeRange": "日期范围",
       "days": "天数",
       "startDate": "开始日期",
-      "endDate": "结束日期"
+      "endDate": "结束日期",
+      "rangeTooLong": "请选择不超过 {count} 天的范围。"
     },
     "strava": {
       "title": "Strava",

@@ -21,6 +21,7 @@ from collections.abc import Callable, Collection, Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import batched
 
+import jasil.orm as jasil_orm
 import jasil.providers as platform_providers
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -98,10 +99,10 @@ def require_same_request(stored_fingerprint: str | None, fingerprint: str | None
         fingerprint: The fingerprint of the request being checked.
 
     Raises:
-        ConflictError: When the two differ.
+        IdempotencyKeyReusedError: When the two differ (422).
     """
     if stored_fingerprint != fingerprint:
-        raise core_exceptions.ConflictError("This Idempotency-Key was already used for a different request")
+        raise core_exceptions.IdempotencyKeyReusedError
 
 
 def accept_upload(
@@ -109,6 +110,7 @@ def accept_upload(
     filename: str | None,
     save_upload: activity_ingestion_upload_entry_service.UploadSaver,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
     *,
     idempotency_key: str | None = None,
@@ -141,6 +143,7 @@ def accept_upload(
         filename: The client-supplied filename.
         save_upload: Validates the request's upload and streams it to disk.
         storage: The blob-storage provider the upload is staged in.
+        isolation: The isolation provider the upload is parsed on.
         db: Database session.
         idempotency_key: Client-supplied key identifying this request.
 
@@ -151,8 +154,8 @@ def accept_upload(
     Raises:
         InvalidInputError: When the filename is missing.
         UnsupportedFormatError: When the extension is not a supported format.
-        ConflictError: When the key was already used for different content, or the user already has
-            the maximum number of uploads open.
+        IdempotencyKeyReusedError: When the key was already used for different content.
+        ConflictError: When the user already has the maximum number of uploads open.
         DomainError: When the shared upload validators reject the payload.
         PoolFullError: On the local profile, when the in-process pool is full.
     """
@@ -168,6 +171,9 @@ def accept_upload(
     release_staged = False
     if idempotency_key:
         try:
+            # Counted before the key lookup: each statement sees what was committed before it began, so an
+            # original the count includes is one the lookup finds too, and its repeat is replayed, not refused.
+            open_uploads = activity_ingestion_crud.count_open_uploads(token_user_id, db)
             prior = activity_ingestion_crud.get_job_for_idempotency(
                 idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
             )
@@ -184,7 +190,7 @@ def accept_upload(
                     )
                     prior = None
             if prior is None:
-                _ensure_upload_room(token_user_id, db)
+                _refuse_past_upload_cap(open_uploads)
         except Exception:
             # The upload is on local disk and nothing else will remove it.
             activity_ingestion_upload_entry_service.discard_received_upload(received)
@@ -207,35 +213,46 @@ def accept_upload(
 
     try:
         # The count above was a cheap early refusal; this one decides. The lock is held until the commit
-        # below, so concurrent uploads of one user count and insert one at a time.
+        # below, so concurrent uploads of one user count and insert one at a time. A request with the same key
+        # that held the lock first has committed by now, so its job is looked up before the cap can refuse the
+        # repeat.
         activity_ingestion_crud.lock_user_uploads(token_user_id, db)
-        _ensure_upload_room(token_user_id, db)
-        activity_ingestion_crud.create_ingestion_job(
-            job_id,
-            token_user_id,
-            activity_ingestion_constants.IngestionJobKind.UPLOAD,
-            db,
-            # ``filename`` is non-None here: ``receive_upload`` rejects a missing one.
-            filename=str(filename),
-            staged_key=staged_key,
-            idempotency_key=idempotency_key,
-            request_fingerprint=received.fingerprint,
+        raced = (
+            activity_ingestion_crud.get_job_for_idempotency(
+                idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
+            )
+            if idempotency_key
+            else None
         )
-        # Durable profile: staged in the transactional outbox on this session
-        # and committed with the job row, then relayed into a retryable
-        # processing_jobs row. A staging failure propagates, so the caller gets
-        # a 500 rather than a 202 for an upload that was never queued.
-        activity_ingestion_dispatch_service.commit_or_publish(
-            db,
-            publish=lambda commit: activity_ingestion_event_publishers.publish_file_uploaded(
-                job_id, token_user_id, db, commit=commit
-            ),
-        )
+        if raced is None:
+            _ensure_upload_room(token_user_id, db)
+            activity_ingestion_crud.create_ingestion_job(
+                job_id,
+                token_user_id,
+                activity_ingestion_constants.IngestionJobKind.UPLOAD,
+                db,
+                # ``filename`` is non-None here: ``receive_upload`` rejects a missing one.
+                filename=str(filename),
+                staged_key=staged_key,
+                idempotency_key=idempotency_key,
+                request_fingerprint=received.fingerprint,
+            )
+            # Durable profile: staged in the transactional outbox on this session
+            # and committed with the job row, then relayed into a retryable
+            # processing_jobs row. A staging failure propagates, so the caller gets
+            # a 500 rather than a 202 for an upload that was never queued.
+            activity_ingestion_dispatch_service.commit_or_publish(
+                db,
+                publish=lambda commit: activity_ingestion_event_publishers.publish_file_uploaded(
+                    job_id, token_user_id, db, commit=commit
+                ),
+            )
     except IntegrityError:
         # Two requests carrying the same key raced past the check above. The
-        # constraint is what actually decides; the loser reports the winner's job.
-        activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
+        # constraint is what actually decides; the loser reports the winner's job. The rollback comes
+        # first: it releases the user's upload lock, which must not wait on a storage call.
         db.rollback()
+        activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
         prior = (
             activity_ingestion_crud.get_job_for_idempotency(
                 idempotency_key, token_user_id, activity_ingestion_constants.IngestionJobKind.UPLOAD, db
@@ -249,15 +266,23 @@ def accept_upload(
         require_same_request(fingerprint, received.fingerprint)
         return replayed
     except Exception:
-        # The row is gone (or never committed), so nothing will consume the
-        # staged bytes.
+        # The row is gone (or never committed), so nothing will consume the staged bytes. The rollback
+        # comes first: it releases the user's upload lock, which must not wait on a storage call.
+        db.rollback()
         activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
         raise
+    if raced is not None:
+        # The rollback releases the user's upload lock before the storage call.
+        db.rollback()
+        activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
+        replayed, fingerprint = raced
+        require_same_request(fingerprint, received.fingerprint)
+        return replayed
 
     # No durable worker drains the queue on the local profile, so the parse runs
     # on the background pool and leaves the request threadpool alone. In-flight
     # work is lost on restart, which is the reliability gap durable jobs close.
-    run_in_background_or_fail(run_upload_job, job_id, storage)
+    run_in_background_or_fail(run_upload_job, job_id, storage, isolation)
 
     logger.info(
         "Activity upload accepted for background import",
@@ -278,8 +303,20 @@ def _ensure_upload_room(user_id: uuid.UUID, db: Session) -> None:
     Raises:
         ConflictError: When the user's pending, processing and deferred uploads are at the cap.
     """
+    _refuse_past_upload_cap(activity_ingestion_crud.count_open_uploads(user_id, db))
+
+
+def _refuse_past_upload_cap(open_uploads: int) -> None:
+    """Refuse an upload when the user's open uploads are at the cap.
+
+    Args:
+        open_uploads: The user's pending, processing and deferred uploads.
+
+    Raises:
+        ConflictError: When ``open_uploads`` is at the cap.
+    """
     limit = activity_ingestion_constants.MAX_OPEN_UPLOADS_PER_USER
-    if activity_ingestion_crud.count_open_uploads(user_id, db) >= limit:
+    if open_uploads >= limit:
         raise core_exceptions.ConflictError(
             f"You already have {limit} uploads in progress. Wait for one to finish, then upload again"
         )
@@ -612,7 +649,9 @@ def redispatch_deferred_refreshes(
     return released
 
 
-def run_upload_job(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
+def run_upload_job(
+    job_id: uuid.UUID, storage: platform_providers.StorageProvider, isolation: platform_providers.IsolationProvider
+) -> None:
     """Import a staged upload, recording the outcome on the job row.
 
     The job body for both executors. Opens its own session because neither the
@@ -629,6 +668,7 @@ def run_upload_job(job_id: uuid.UUID, storage: platform_providers.StorageProvide
     Args:
         job_id: The ``activity_upload_jobs`` row to process.
         storage: The blob-storage provider the upload was staged in.
+        isolation: The isolation provider the upload is parsed on.
 
     Raises:
         Exception: Whatever the import raised, so the caller can retry.
@@ -656,7 +696,9 @@ def run_upload_job(job_id: uuid.UUID, storage: platform_providers.StorageProvide
 
     with core_database.SessionLocal() as db:
         try:
-            created = activity_ingestion_upload_entry_service.process_staged_upload(user_id, staged_key, storage, db)
+            created = activity_ingestion_upload_entry_service.process_staged_upload(
+                user_id, staged_key, storage, isolation, db
+            )
         except (
             core_exceptions.UnsupportedFormatError,
             core_exceptions.InvalidInputError,
@@ -731,33 +773,43 @@ def release_ingestion_job(job_id: uuid.UUID) -> None:
             activity_ingestion_crud.release_job(job_id, db)
             db.commit()
     except SQLAlchemyError as err:
-        logger.error(
-            "Could not release an ingestion job for retry",
-            exc_info=err,
-            extra=core_logger.context(job_id=job_id),
-        )
+        # An unavailable database passes, and the lease brings the job back; any other database error is a fault.
+        if jasil_orm.is_database_unavailable(err):
+            logger.warning(
+                "Could not release an ingestion job for retry",
+                extra=core_logger.context(job_id=job_id, error=type(err).__name__),
+            )
+        else:
+            logger.error(
+                "Could not release an ingestion job for retry", exc_info=err, extra=core_logger.context(job_id=job_id)
+            )
 
 
 def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime) -> None:
     """Record that a claimed refresh waits for a provider's rate limit to clear.
 
+    ``retry_at`` comes from this process's clock, so only the wait it leaves is taken from it; the database counts
+    the wait from its own clock, which decides when the refresh is due.
+
     Args:
         job_id: The job identifier.
-        retry_at: When the refresh may run again.
+        retry_at: When the refresh may run again, by this process's clock.
     """
+    wait = max(retry_at - datetime.now(UTC), timedelta(0))
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_deferred(job_id, retry_at, db)
+        activity_ingestion_crud.mark_deferred(job_id, wait, db)
         db.commit()
-    logger.warning(
+    logger.info(
         "Provider refresh deferred until the rate limit clears",
-        extra=core_logger.context(job_id=job_id, retry_at=retry_at),
+        extra=core_logger.context(job_id=job_id, wait_seconds=round(wait.total_seconds())),
     )
 
 
-def run_in_background_or_fail(
-    run: Callable[[uuid.UUID, platform_providers.StorageProvider], object],
+def run_in_background_or_fail[*Ts](
+    run: Callable[[uuid.UUID, platform_providers.StorageProvider, *Ts], object],
     job_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
+    *providers: *Ts,
     wait_seconds: float = 0,
 ) -> None:
     """Run a committed job on the in-process pool, closing it when the pool turns it away.
@@ -766,6 +818,7 @@ def run_in_background_or_fail(
         run: The job body.
         job_id: The committed job.
         storage: The blob-storage provider handed to the job.
+        *providers: The other providers the job body takes after ``storage``.
         wait_seconds: How long to wait for a pool slot; ``0`` refuses at once. Waiting is for scheduled work,
             which holds no database session and no request.
 
@@ -775,9 +828,11 @@ def run_in_background_or_fail(
     """
     try:
         if wait_seconds:
-            activity_ingestion_dispatch_service.run_in_background_waiting(wait_seconds, run, job_id, storage)
+            activity_ingestion_dispatch_service.run_in_background_waiting(
+                wait_seconds, run, job_id, storage, *providers
+            )
         else:
-            activity_ingestion_dispatch_service.run_in_background(run, job_id, storage)
+            activity_ingestion_dispatch_service.run_in_background(run, job_id, storage, *providers)
     except core_local_pool.PoolFullError:
         fail_ingestion_job(job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage)
         raise
@@ -823,12 +878,15 @@ def fail_ingestion_job(
             failed = activity_ingestion_crud.mark_failed(job_id, error_code, db)
             db.commit()
     except SQLAlchemyError as err:
-        # Never mask the original failure with a bookkeeping one.
-        logger.error(
-            "Could not mark an upload job failed",
-            exc_info=err,
-            extra=core_logger.context(job_id=job_id),
-        )
+        # Never mask the original failure with a bookkeeping one. An unavailable database passes, and the lease
+        # brings the job back; any other database error is a fault.
+        if jasil_orm.is_database_unavailable(err):
+            logger.warning(
+                "Could not mark an upload job failed",
+                extra=core_logger.context(job_id=job_id, error=type(err).__name__),
+            )
+        else:
+            logger.error("Could not mark an upload job failed", exc_info=err, extra=core_logger.context(job_id=job_id))
         return
 
     if failed is not None:
@@ -1011,7 +1069,10 @@ def fail_orphaned_local_refreshes() -> int:
 
 def resume_orphaned_local_jobs(
     storage: platform_providers.StorageProvider,
-    run_bulk_import: Callable[[uuid.UUID, platform_providers.StorageProvider], object],
+    isolation: platform_providers.IsolationProvider,
+    run_bulk_import: Callable[
+        [uuid.UUID, platform_providers.StorageProvider, platform_providers.IsolationProvider], object
+    ],
 ) -> int:
     """Run again the uploads and bulk imports a restart cost the in-process pool.
 
@@ -1025,6 +1086,7 @@ def resume_orphaned_local_jobs(
 
     Args:
         storage: The blob-storage provider the uploads were staged in.
+        isolation: The isolation provider the resumed jobs parse their files on.
         run_bulk_import: The bulk-import job body, passed in because its module imports this one.
 
     Returns:
@@ -1047,7 +1109,7 @@ def resume_orphaned_local_jobs(
             continue
         run = run_upload_job if kind is activity_ingestion_constants.IngestionJobKind.UPLOAD else run_bulk_import
         try:
-            run_in_background_or_fail(run, job_id, storage)
+            run_in_background_or_fail(run, job_id, storage, isolation)
         except core_local_pool.PoolFullError:
             turned_away += 1
             continue

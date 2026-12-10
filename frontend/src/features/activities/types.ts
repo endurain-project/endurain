@@ -1,3 +1,4 @@
+import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
 
 /**
@@ -8,16 +9,18 @@ import type { Schemas } from '@/types'
  */
 export type ActivityDto = Schemas['ActivityRead']
 export type ActivitySummaryDto = Schemas['ActivitySummaryRead']
-export type ActivityStreamDto = Schemas['ActivityStreamResponse']
+export type ActivitySamplesDto = Schemas['ActivitySamplesRead']
 export type ActivityLapDto = Schemas['ActivityLapsRead']
 export type ActivityEditDto = Schemas['ActivityEdit']
 export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
-export type ActivityExerciseTitleDto = Schemas['ActivityExerciseTitlesRead']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
+
+/** A format the server writes an activity as for download. */
+export type ActivityExportFormat = Schemas['ExportFormat']
 
 /** Who may see an activity. */
 export type ActivityVisibility = Schemas['ActivityVisibility']
@@ -36,56 +39,9 @@ export type ActivitySportStats = Schemas['ActivitySportStats']
 /** A sport key present in {@link ActivityStats}. */
 export type ActivitySportKey = keyof ActivityStats
 
-/** The kind of data a stream holds, as the backend names it. */
-export type ActivityStreamType = Schemas['ActivityStreamType']
-
-/**
- * The backend stream type of each chart metric. A single activity exposes one
- * stream per available metric; the detail view fans these out into charts.
- */
-export const STREAM_TYPE = {
-  hr: 'heart_rate',
-  power: 'power',
-  cadence: 'cadence',
-  elevation: 'elevation',
-  velocity: 'speed',
-  pace: 'pace',
-  /**
-   * The `map` stream is the lat/lon (GPS) stream — not a chart metric. It is
-   * consumed by the map (see `extractTrackPoints`), so it is intentionally
-   * absent here.
-   */
-  temperature: 'temperature',
-} as const satisfies Record<string, ActivityStreamType>
-
 /** A metric kind that can be rendered as a stream chart. */
-export type StreamMetric = keyof typeof STREAM_TYPE
-
-/**
- * A single sampled point along a stream. The backend types waypoints per stream
- * type; this is the union of the value keys the detail view consumes. Every field
- * is optional because the present keys depend on the stream type.
- */
-export interface StreamWaypoint {
-  /** Heart rate in bpm. */
-  hr?: number | null
-  /** Power in watts. */
-  power?: number | null
-  /** Cadence (raw; running cadence is doubled for SPM at presentation time). */
-  cad?: number | null
-  /** Elevation in metres. */
-  ele?: number | null
-  /** Velocity in metres per second. */
-  vel?: number | null
-  /** Pace in seconds per metre. */
-  pace?: number | null
-  /** Temperature in degrees Celsius. */
-  temp?: number | null
-  /** Latitude in decimal degrees (present on the GPS/map stream). */
-  lat?: number | null
-  /** Longitude in decimal degrees (present on the GPS/map stream). */
-  lon?: number | null
-}
+export type StreamMetric =
+  'hr' | 'power' | 'cadence' | 'elevation' | 'velocity' | 'pace' | 'temperature'
 
 /** A single heart-rate zone bucket (zones 1–5). */
 export interface HrZoneBucket {
@@ -99,12 +55,35 @@ export interface HrZoneBucket {
   timeSeconds: number
 }
 
-/** One metric stream for an activity (e.g. the full heart-rate series). */
-export interface ActivityStream {
-  id: string
-  streamType: ActivityStreamType
-  waypoints: StreamWaypoint[]
-  /** Decoded heart-rate zone buckets, present only on the HR stream. */
+/** One sampled channel: a value per sample, `null` where a sample has none. */
+export type StreamChannel = (number | null)[]
+
+/**
+ * An activity's samples on one timeline. Every channel is aligned with `offsetsMs`; a channel is
+ * `null` when the activity has none or the server hides it from the viewer.
+ */
+export interface ActivityStreams {
+  /** Each sample's time in milliseconds from the activity start. */
+  offsetsMs: number[]
+  /** Latitude in decimal degrees. */
+  latitude: StreamChannel | null
+  /** Longitude in decimal degrees. */
+  longitude: StreamChannel | null
+  /** Elevation in metres. */
+  elevation: StreamChannel | null
+  /** Heart rate in bpm. */
+  heartRate: StreamChannel | null
+  /** Power in watts. */
+  power: StreamChannel | null
+  /** Cadence (rpm; steps per minute for running). */
+  cadence: StreamChannel | null
+  /** Speed in metres per second. */
+  speed: StreamChannel | null
+  /** Pace in seconds per metre. */
+  pace: StreamChannel | null
+  /** Temperature in degrees Celsius. */
+  temperature: StreamChannel | null
+  /** Heart-rate zone buckets, or `null` when none are available. */
   hrZones: HrZoneBucket[] | null
 }
 
@@ -138,20 +117,26 @@ export interface ActivityLap {
  * `repeat_until_steps_cmplt` steps are expanded before display.
  */
 export interface ActivityWorkoutStep {
-  /** Duration kind: `time`, `reps`, `repeat_until_steps_cmplt`, etc. */
-  durationType: string
+  /** Duration kind: `time`, `reps`, `repeat_until_steps_cmplt`, etc.; null when the file named none. */
+  durationType: string | null
   /** Duration value: seconds for `time`, repetition count for `reps`. */
   durationValue: number | null
-  /** FIT exercise category code (pairs with {@link exerciseName} for lookup). */
+  /** FIT exercise category code (pairs with {@link exerciseName}). */
   exerciseCategory: number | null
+  /** Canonical FIT profile key of the category (e.g. `bench_press`); `null` when unknown. */
+  exerciseCategoryKey: string | null
   /** FIT exercise name code. */
   exerciseName: number | null
+  /** Canonical FIT profile key of the exercise (e.g. `barbell_bench_press`); `null` when unknown. */
+  exerciseNameKey: string | null
   /** Prescribed weight (raw units). */
   exerciseWeight: number | null
   /** Step intensity label (e.g. `active`, `rest`, `warmup`). */
   intensity: string | null
   /** Backend message index (ordering / repeat target). */
   messageIndex: number
+  /** The step's own custom name from the file; plain user text, never HTML. */
+  name: string | null
   /** Secondary target value (e.g. the swim stroke when `targetType` is `swim_stroke`). */
   secondaryTargetValue: string | null
   /** Target kind (e.g. `swim_stroke`). */
@@ -163,10 +148,14 @@ export interface ActivityWorkoutStep {
 /** One performed set of a strength/structured workout. */
 export interface ActivityWorkoutSet {
   id: string
-  /** FIT exercise category code (pairs with {@link categorySubtype} for lookup). */
+  /** FIT exercise category code (pairs with {@link categorySubtype}). */
   category: number | null
+  /** Canonical FIT profile key of the category; `null` when unknown. */
+  categoryKey: string | null
   /** FIT exercise name code. */
   categorySubtype: number | null
+  /** Canonical FIT profile key of the exercise; `null` when unknown. */
+  categorySubtypeKey: string | null
   /** Set duration in seconds. */
   duration: number
   /** Repetition count. */
@@ -175,16 +164,6 @@ export interface ActivityWorkoutSet {
   setType: string
   /** Weight lifted (raw units). */
   weight: number | null
-}
-
-/**
- * An entry in the exercise-name catalogue. Maps a FIT category/name code pair
- * to a human-readable workout-step name.
- */
-export interface ActivityExerciseTitle {
-  exerciseCategory: number
-  exerciseName: number
-  wktStepName: string
 }
 
 /**
@@ -207,6 +186,23 @@ export interface ActivityPrivacy {
 }
 
 /**
+ * The social summary of an activity.
+ *
+ * @property likeCount - How many likes the activity received.
+ * @property commentCount - How many comments are on the activity.
+ * @property viewerLikeId - The id of the viewer's own like, or `null` when they have not liked it.
+ * @property isLikeListVisible - Whether the viewer may list who liked (the owner and accepted followers).
+ * @property recentLikers - Up to three of the latest likers, newest like first; empty unless the viewer may list who liked.
+ */
+export interface ActivitySocial {
+  likeCount: number
+  commentCount: number
+  viewerLikeId: string | null
+  isLikeListVisible: boolean
+  recentLikers: PublicUser[]
+}
+
+/**
  * Clean camelCase activity as the list responses return it (the list, the feed, a user's week and
  * the search): everything except the owner-only private notes. Decoupled from the wire DTO via
  * {@link mapActivitySummary} so views never touch snake_case and a schema change is caught at the
@@ -221,6 +217,11 @@ export interface ActivitySummary {
   visibility: ActivityVisibility
   isHidden: boolean
   gearId: string | null
+  /**
+   * The multisport activity this activity is a leg of, or `null` for every other activity (a
+   * multisport activity included).
+   */
+  parentActivityId: string | null
 
   /**
    * Row version behind the `ETag`. Sent back as `If-Match` on save so an edit
@@ -289,6 +290,12 @@ export interface ActivitySummary {
    */
   media: ActivityMedia[]
 
+  /**
+   * The likes and comment counts and the viewer's own like. Set on the feeds, another user's
+   * activity list and the signed-in detail; `null` on every other response.
+   */
+  social: ActivitySocial | null
+
   privacy: ActivityPrivacy
 }
 
@@ -325,26 +332,29 @@ export interface ActivityOwner {
   avatarUrl: string | null
 }
 
-/** The editable fields of an activity, as bound by the edit form. */
+/**
+ * The fields an edit sends. The type and the privacy fields are left out (`undefined`) where the
+ * server refuses them: the type of a multisport activity, the privacy of a leg.
+ */
 export interface ActivityEditInput {
   name: string
-  activityType: ActivityType
+  activityType?: ActivityType
   description: string
   privateNotes: string
-  visibility: ActivityVisibility
-  isHidden: boolean
-  hideStartTime: boolean
-  hideLocation: boolean
-  hideMap: boolean
-  hideHr: boolean
-  hidePower: boolean
-  hideCadence: boolean
-  hideElevation: boolean
-  hideSpeed: boolean
-  hidePace: boolean
-  hideLaps: boolean
-  hideWorkoutSetsSteps: boolean
-  hideGear: boolean
+  visibility?: ActivityVisibility
+  isHidden?: boolean
+  hideStartTime?: boolean
+  hideLocation?: boolean
+  hideMap?: boolean
+  hideHr?: boolean
+  hidePower?: boolean
+  hideCadence?: boolean
+  hideElevation?: boolean
+  hideSpeed?: boolean
+  hidePace?: boolean
+  hideLaps?: boolean
+  hideWorkoutSetsSteps?: boolean
+  hideGear?: boolean
 }
 
 /**
@@ -355,13 +365,33 @@ export interface ActivityEditInput {
  * @property sets - Every performed workout set, or `null` when the response held only the first page.
  * @property workoutSteps - Every planned workout step, or `null` when the response held only the
  *   first page.
+ * @property legs - Every leg of a multisport activity, or `null` when the response held only the
+ *   first page.
+ * @property originalFileFormat - The format of the activity's original file (`fit`, `gpx` or `tcx`),
+ *   for its owner; `null` when it has none, and for anyone else.
  */
 export interface ActivityDetail {
   activity: Activity
   laps: ActivityLap[] | null
   sets: ActivityWorkoutSet[] | null
   workoutSteps: ActivityWorkoutStep[] | null
+  legs: ActivitySummary[] | null
   owner: ActivityOwner | null
+  originalFileFormat: string | null
+}
+
+/**
+ * The files the owner can download from the activity's page.
+ *
+ * @property originalFormat - The format of the original file, or `null` when there is none.
+ * @property canExportGpx - Whether the activity has a position, which a GPX file needs.
+ * @property canRefetchFromGarmin - Whether a missing original file can be fetched from Garmin
+ *   Connect again: the activity was synced from it, is not a leg, and the owner is linked.
+ */
+export interface ActivityDownloads {
+  originalFormat: string | null
+  canExportGpx: boolean
+  canRefetchFromGarmin: boolean
 }
 
 /**

@@ -124,7 +124,62 @@
     "reps": "Répétitions",
     "exercise": "Exercice",
     "stroke": "Nage",
-    "weight": "Poids"
+    "weight": "Poids",
+    "exerciseNeutral": "Exercice",
+    "exerciseCategories": {
+      "banded_exercises": "Exercices avec bande élastique",
+      "battle_rope": "Corde ondulatoire",
+      "bench_press": "Développé couché",
+      "bike": "Vélo",
+      "bike_outdoor": "Vélo en extérieur",
+      "calf_raise": "Élévation des mollets",
+      "cardio": "Cardio",
+      "cardio_sensors": "Capteurs cardio",
+      "carry": "Port de charge",
+      "chop": "Coupe",
+      "core": "Gainage",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Soulevé de terre",
+      "elliptical": "Elliptique",
+      "floor_climb": "Montée d'étages",
+      "flye": "Écartés",
+      "hip_raise": "Élévation du bassin",
+      "hip_stability": "Stabilité de la hanche",
+      "hip_swing": "Balancement de hanche",
+      "hyperextension": "Hyperextension",
+      "indoor_bike": "Vélo d'appartement",
+      "indoor_row": "Rameur en salle",
+      "ladder": "Échelle",
+      "lateral_raise": "Élévation latérale",
+      "leg_curl": "Curl des jambes",
+      "leg_raise": "Relevé de jambes",
+      "lunge": "Fentes",
+      "move": "Mouvement",
+      "olympic_lift": "Haltérophilie",
+      "plank": "Planche",
+      "plyo": "Pliométrie",
+      "pose": "Posture",
+      "pull_up": "Tractions",
+      "push_up": "Pompes",
+      "row": "Rameur",
+      "run": "Course",
+      "run_indoor": "Course en salle",
+      "sandbag": "Sac de sable",
+      "shoulder_press": "Développé épaules",
+      "shoulder_stability": "Stabilité des épaules",
+      "shrug": "Haussement d'épaules",
+      "sit_up": "Relevé de buste",
+      "sled": "Traîneau",
+      "sledge_hammer": "Masse",
+      "squat": "Squat",
+      "stair_stepper": "Stepper",
+      "suspension": "Suspension",
+      "tire": "Pneu",
+      "total_body": "Corps entier",
+      "triceps_extension": "Extension des triceps",
+      "warm_up": "Échauffement"
+    }
   },
   "gear": {
     "title": "Équipement",
@@ -157,7 +212,19 @@
     "cancel": "Annuler",
     "close": "Fermer",
     "deleteSuccess": "Activité supprimée",
-    "deleteError": "Impossible de supprimer l'activité"
+    "deleteError": "Impossible de supprimer l'activité",
+    "deleteMultisportBody": "Supprimer \"{name}\" et toutes ses étapes ? Cette action est irréversible.",
+    "downloadOriginal": "Télécharger le fichier original ({format})",
+    "exportGpx": "Exporter en GPX",
+    "exportTcx": "Exporter en TCX",
+    "downloadError": "Impossible de télécharger le fichier",
+    "refetchFromGarmin": "Récupérer le fichier original depuis Garmin Connect",
+    "refetchStarted": "Récupération du fichier original depuis Garmin Connect…",
+    "refetchSuccess": "Fichier original récupéré depuis Garmin Connect",
+    "refetchGrouped": "Fichier original récupéré. Ses étapes forment désormais une activité multisport",
+    "refetchError": "Impossible de récupérer le fichier original depuis Garmin Connect",
+    "originalMissingRefetch": "Le fichier original est absent du serveur. Récupérez-le à nouveau depuis Garmin Connect dans ce menu",
+    "originalMissingUpload": "Le fichier original est absent du serveur. Importez à nouveau le même fichier pour le restaurer"
   },
   "media": {
     "alt": "Photo de l'activité",
@@ -181,6 +248,46 @@
     "goToSlide": "Aller à la diapositive {index}",
     "lightbox": "Visionneuse de photos",
     "close": "Fermer la visionneuse"
+  },
+  "social": {
+    "like": "J'aime",
+    "likeCount": "{count} j'aime | {count} j'aime",
+    "commentCount": "{count} commentaire | {count} commentaires",
+    "likeError": "Impossible de mettre à jour votre j'aime",
+    "unknownUser": "Utilisateur inconnu",
+    "likes": {
+      "loadError": "Impossible de charger les j'aime",
+      "empty": "Aucun j'aime pour l'instant",
+      "loadMore": "Charger plus"
+    },
+    "dialog": {
+      "description": "J'aime et commentaires de cette activité.",
+      "likesTab": "J'aime ({count})",
+      "commentsTab": "Commentaires ({count})",
+      "close": "Fermer"
+    },
+    "comments": {
+      "title": "Commentaires",
+      "loadError": "Impossible de charger les commentaires",
+      "empty": "Aucun commentaire pour le moment. Lancez la conversation.",
+      "showOlder": "Afficher les commentaires plus anciens",
+      "label": "Ajouter un commentaire",
+      "placeholder": "Écrivez un commentaire…",
+      "charactersLeft": "{count} caractère restant | {count} caractères restants",
+      "post": "Publier le commentaire",
+      "posting": "Publication…",
+      "posted": "Commentaire publié",
+      "postError": "Impossible de publier le commentaire",
+      "limitReached": "Vous avez atteint la limite de commentaires pour cette activité",
+      "delete": "Supprimer le commentaire",
+      "deleteTitle": "Supprimer le commentaire",
+      "deleteBody": "Supprimer ce commentaire ? Cette action est irréversible.",
+      "deleteConfirm": "Supprimer",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "deleted": "Commentaire supprimé",
+      "deleteError": "Impossible de supprimer le commentaire"
+    }
   },
   "edit": {
     "title": "Modifier l'activité",
@@ -211,11 +318,22 @@
     "hideGear": "Masquer l'équipement",
     "success": "Activité mise à jour",
     "error": "Impossible de mettre à jour l'activité",
-    "staleError": "Cette activité a été modifiée ailleurs pendant que vous la modifiiez. Vos modifications n'ont pas été enregistrées. Rouvrez-la pour voir la version actuelle."
+    "staleError": "Cette activité a été modifiée ailleurs pendant que vous la modifiiez. Vos modifications n'ont pas été enregistrées. Rouvrez-la pour voir la version actuelle.",
+    "legPrivacyNote": "La confidentialité est définie sur l'activité multisport et s'applique à chaque étape.",
+    "multisportPrivacyNote": "La confidentialité s'applique à chaque étape de cette activité."
   },
   "alerts": {
     "hidden": "Cette activité est masquée. Seul vous pouvez la voir.",
     "privacy": "Certains détails sont masqués aux autres personnes."
+  },
+  "multisport": {
+    "switcher": "Passer d'une étape à l'autre",
+    "overview": "Aperçu",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Fait partie de {name}",
+    "legs": "Étapes",
+    "leg": "Étape",
+    "error": "Impossible de charger les étapes"
   },
   "error": {
     "title": "Impossible de charger cette activité",
@@ -274,6 +392,7 @@
     "snowShoeing": "Raquettes",
     "inlineSkating": "Roller",
     "hiit": "HIIT",
-    "jumpRope": "Saut à la corde"
+    "jumpRope": "Saut à la corde",
+    "multisport": "Multisport"
   }
 }

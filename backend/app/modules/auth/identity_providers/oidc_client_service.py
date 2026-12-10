@@ -609,8 +609,9 @@ class OidcClientService:
         signing keys (issuer, audience, expiry and nonce); its claims are the identity and the userinfo endpoint
         only supplements profile fields. Without it (providers that issue no ID token) the userinfo endpoint claims
         are used, and an ID token is verified and merged only when one is present and verifiable. Whenever an
-        ID token and userinfo claims are merged, their ``sub`` must match and the ID token claims take precedence.
-        A ``sid`` comes only from the verified ID token: the userinfo endpoint's is dropped.
+        ID token and userinfo claims are merged, their ``sub`` must match and the ID token claims take precedence,
+        except that ``email_verified`` always comes from the source of the ``email`` it describes. A ``sid`` comes
+        only from the verified ID token: the userinfo endpoint's is dropped.
 
         Args:
             token_response: The OAuth2 token response containing the access token and, for OIDC, the ID token.
@@ -719,7 +720,7 @@ class OidcClientService:
                     if userinfo_claims.get("sub") != id_token_claims.get("sub"):
                         logger.warning("Userinfo subject does not match the ID token subject")
                         raise core_exceptions.UnauthenticatedError("Userinfo subject does not match the ID token")
-                    merged_claims = {**userinfo_claims, **id_token_claims}
+                    merged_claims = _merge_claims(userinfo_claims, id_token_claims)
                     logger.debug("Merged userinfo endpoint data with verified ID token claims")
                     return merged_claims
                 else:
@@ -752,3 +753,27 @@ class OidcClientService:
         raise core_exceptions.ProcessingError(
             "Unable to retrieve user information from identity provider. Please contact administrator."
         )
+
+
+def _merge_claims(userinfo_claims: dict[str, Any], id_token_claims: dict[str, Any]) -> dict[str, Any]:
+    """Merge userinfo claims under verified ID token claims, keeping the email and its verification together.
+
+    ``email_verified`` describes the ``email`` beside it (OIDC Core section 5.1), so it is taken from the source
+    whose ``email`` the merge keeps. An ID token that sends the address but no assertion takes the userinfo assertion
+    only when userinfo sends the same address. Otherwise the claim is left out.
+
+    Args:
+        userinfo_claims: Claims from the userinfo endpoint, for the ID token's subject.
+        id_token_claims: Claims of the verified ID token.
+
+    Returns:
+        The merged claims.
+    """
+    merged = {**userinfo_claims, **id_token_claims}
+    email_source = id_token_claims if "email" in id_token_claims else userinfo_claims
+    if "email_verified" not in email_source and userinfo_claims.get("email") == id_token_claims.get("email"):
+        email_source = userinfo_claims
+    merged.pop("email_verified", None)
+    if "email_verified" in email_source:
+        merged["email_verified"] = email_source["email_verified"]
+    return merged

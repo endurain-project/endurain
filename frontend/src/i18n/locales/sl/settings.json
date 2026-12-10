@@ -252,6 +252,21 @@
       "revokeSuccess": "Seja preklicana",
       "revokeError": "Seje ni bilo mogoče preklicati. Prosim, poskusi znova."
     },
+    "comments": {
+      "title": "Komentarji",
+      "subtitle": "Komentarji, ki jih je ta uporabnik pustil pri dejavnostih",
+      "empty": "Ta uporabnik nima komentarjev",
+      "error": "Komentarjev ni bilo mogoče naložiti",
+      "retry": "Poskusi znova",
+      "loadMore": "Naloži več",
+      "viewActivity": "Poglej dejavnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Izbriši komentar",
+      "deleteBody": "Želite izbrisati ta komentar? Tega ni mogoče razveljaviti.",
+      "deleteConfirm": "Izbriši",
+      "deleted": "Komentar izbrisan",
+      "deleteError": "Komentarja ni bilo mogoče izbrisati"
+    },
     "apiKeys": {
       "title": "API ključi",
       "subtitle": "API ključi, ki jih je ta uporabnik ustvaril za skripte in orodja tretjih oseb",
@@ -331,8 +346,6 @@
     "staleError": "Te nastavitve je med urejanjem spremenil nekdo drug. Tvoje spremembe niso bile shranjene. Znova naloži stran, da vidiš trenutne vrednosti.",
     "stepUpTitle": "Potrdi svojo identiteto",
     "stepUpDescription": "Te spremembe vplivajo na to, kdo se lahko registrira, prijavi ali obdrži sejo na tem strežniku, kako dolgo se hrani revizijska sled ali javne povezave pokažejo, kdo jih je delil. Za nadaljevanje potrdi, da si to ti.",
-    "envLocked": "Nastavljeno s spremenljivko {name}",
-    "envSection": "Nekatere nastavitve tukaj določajo okoljske spremenljivke ({names}). Odstranite jih iz okolja, da boste te nastavitve lahko urejali tukaj.",
     "unsaved": "Neshranjene spremembe",
     "fixErrors": "Za shranjevanje popravi zgornje napake",
     "discard": "Zavrzi",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Hramba podatkov",
       "readNotifications": "Izbriši prebrana obvestila po (dneh)",
-      "readNotificationsHint": "0 prebrana obvestila hrani za vedno. Neprebrana obvestila se nikoli ne izbrišejo."
+      "readNotificationsHint": "0 prebrana obvestila hrani za vedno. Neprebrana obvestila se nikoli ne izbrišejo.",
+      "activityFiles": "Izvirne datoteke aktivnosti",
+      "activityFilesHint": "Izvirne datoteke omogočajo ponoven izračun aktivnosti po spremembi izračunov in so vključene v izvoze profila. Brez njih ni mogoče ne eno ne drugo, ponoven prenos iste datoteke pa se prepozna kot ista aktivnost in datoteke ne vrne. Datoteka, katere aktivnost po nadgradnji še čaka na ponoven izračun, se do takrat hrani.",
+      "activityFilesOptions": {
+        "forever": "Hrani za vedno",
+        "days": "Hrani določeno število dni",
+        "none": "Ne hrani"
+      },
+      "activityFilesDays": "Izbriši izvirne datoteke po (dneh)",
+      "activityFilesDaysHint": "Od 1 do 3650, šteto od shranitve datoteke. Velja, kadar se izvirne datoteke hranijo določeno število dni.",
+      "activityFilesWarning": {
+        "days": "Datoteka, shranjena dlje od tega, se izbriše ob naslednjem dnevnem zagonu, vključno z že shranjenimi datotekami. Brisanja ni mogoče razveljaviti.",
+        "none": "Nobena izvirna datoteka se ne hrani. Že shranjene datoteke se izbrišejo ob naslednjem dnevnem zagonu, brisanja pa ni mogoče razveljaviti."
+      }
     },
     "signup": {
       "title": "Registracija",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Počistiti dnevnike strežnika?",
         "description": "S tem se trajno izbrišeta datoteka dnevnika in njene rotirane varnostne kopije. Če ju utegneš potrebovati, dnevnik najprej prenesi. Samo dejanje se zabeleži v novi dnevnik.",
-        "confirm": "Počisti dnevnike",
-        "cancel": "Prekliči",
-        "close": "Zapri"
+        "confirm": "Počisti dnevnike"
       },
       "loadError": "Dnevnikov ni bilo mogoče naložiti.",
       "empty": "Ni najdenih zapisov dnevnika"
@@ -948,6 +972,7 @@
         "activitiesRead": "Branje aktivnosti",
         "activitiesWrite": "Ustvarjanje, urejanje in brisanje aktivnosti",
         "activitiesUpload": "Nalaganje datotek aktivnosti",
+        "activityInteractionsWrite": "Všečkanje aktivnosti ter objavljanje ali brisanje komentarjev pri aktivnostih",
         "followersRead": "Ogled, komu sledite in kdo sledi vam",
         "followersWrite": "Spreminjanje, komu sledite in kdo sledi vam",
         "gearsRead": "Branje opreme",
@@ -1041,7 +1066,8 @@
       "modeRange": "Obseg datumov",
       "days": "Število dni",
       "startDate": "Datum začetka",
-      "endDate": "Datum konca"
+      "endDate": "Datum konca",
+      "rangeTooLong": "Izberi obdobje največ {count} dneva. | Izberi obdobje največ {count} dni. | Izberi obdobje največ {count} dni. | Izberi obdobje največ {count} dni."
     },
     "strava": {
       "title": "Strava",

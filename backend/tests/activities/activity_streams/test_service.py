@@ -1,432 +1,374 @@
-"""Tests for the activity streams service layer.
-
-Streams mask per stream *type* rather than by a single parent flag, so unlike the
-sibling child resources this service resolves the parent activity and filters,
-then cuts the masked result into the shared page envelope.
-"""
+"""Who reads an activity's streams and what each viewer gets of them, on the real database."""
 
 import uuid
-from unittest.mock import MagicMock, patch
+from datetime import date
 
 import pytest
 
 import core.exceptions as core_exceptions
-import modules.activities.activity_streams.schema as activity_streams_schema
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_streams.constants as stream_constants
+import modules.activities.activity_streams.service as streams_service
+from tests._factories.activities import make_activity, make_samples, make_stream
+from tests._factories.followers import make_follow
+from tests._factories.server_settings import edit_server_settings
+from tests._factories.users import make_user
 
-ACTIVITY_ID = uuid.UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-OWNER_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
-OTHER_ID = uuid.UUID("00000000-0000-4000-8000-000000000002")
-STRANGER_ID = uuid.UUID("00000000-0000-4000-8000-000000000099")
-STREAM_ID = uuid.UUID("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+_VISIBILITY = activity_constants.ActivityVisibility
+_TYPE = stream_constants.ActivityStreamType
+_OFFSETS = [0, 1000, 2000, 3000, 4000, 5000]
+_HR = [100.0, 130.0, 150.0, 170.0, 190.0, 190.0]
 
-
-def _stream(stream_type: int):
-    return activity_streams_schema.ActivityStreamsRead(
-        id=uuid.UUID(int=stream_type),
-        activity_id=ACTIVITY_ID,
-        stream_type=stream_type,
-        stream_waypoints=[],
-    )
-
-
-class TestListActivityStreams:
-    @patch("modules.activities.activity_streams.service._max_heart_rate_of", return_value=None)
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_owner_gets_every_stream_unfiltered(self, mock_gate, mock_crud, _max_hr):
-        from modules.activities.activity_streams import service
-
-        streams = [_stream(1), _stream(2)]
-        mock_gate.resolve_readable_parent.return_value = MagicMock(user_id=OWNER_ID)
-        mock_crud.get_activity_streams.return_value = streams
-
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-
-        assert (page.items, page.total) == (streams, 2)
-
-    @patch("modules.activities.activity_streams.service._max_heart_rate_of", return_value=None)
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_the_total_counts_only_what_the_page_could_hold(self, mock_gate, mock_crud, _max_hr):
-        """The window is cut in Python, after the mask, so the total matches it."""
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_readable_parent.return_value = MagicMock(user_id=OWNER_ID)
-        mock_crud.get_activity_streams.return_value = [_stream(1), _stream(2), _stream(3)]
-
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock(), page_number=2, num_records=2)
-
-        assert ([s.stream_type for s in page.items], page.total, page.next) == ([3], 3, None)
-
-    @patch("modules.activities.activity_streams.service._filter_visible_streams")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_non_owner_gets_the_masked_set(self, mock_gate, mock_crud, mock_filter):
-        from modules.activities.activity_streams import service
-
-        activity = MagicMock(user_id=OTHER_ID)
-        mock_gate.resolve_readable_parent.return_value = activity
-        mock_crud.get_activity_streams.return_value = [_stream(1)]
-        mock_filter.return_value = []
-
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-
-        assert (page.items, page.total) == ([], 0)
-        mock_filter.assert_called_once_with([mock_crud.get_activity_streams.return_value[0]], activity)
-
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_invisible_activity_never_touches_persistence(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_readable_parent.return_value = None
-
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-
-        assert (page.items, page.total) == ([], 0)
-        mock_crud.get_activity_streams.assert_not_called()
+#: Each stored channel, its values, and the parent flag that withholds it (``None``: no flag covers it).
+_CHANNELS: dict[str, tuple[list[float], str | None]] = {
+    "latitude": ([38.0, 38.5, 39.0, 39.5, 40.0, 40.5], "hide_map"),
+    "longitude": ([-9.0, -9.5, -10.0, -10.5, -11.0, -11.5], "hide_map"),
+    "elevation": ([40.0, 41.0, 42.0, 43.0, 44.0, 45.0], "hide_elevation"),
+    "heart_rate": (_HR, "hide_hr"),
+    "power": ([250.0, 251.0, 252.0, 253.0, 254.0, 255.0], "hide_power"),
+    "cadence": ([85.0, 86.0, 87.0, 88.0, 89.0, 90.0], "hide_cadence"),
+    "speed": ([4.0, 2.0, 0.0, 5.0, 8.0, 4.0], "hide_speed"),
+    "temperature": ([21.5, 21.5, 21.5, 21.5, 21.5, 21.5], None),
+}
+_PACE = [0.25, 0.5, None, 0.2, 0.125, 0.25]
+_ZONE_1 = {"percent": 20.0, "hr": "< 120", "time_seconds": 1}
 
 
-class TestGetActivityStream:
-    @patch("modules.activities.activity_streams.service._is_stream_hidden")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_hidden_stream_is_none_for_a_non_owner(self, mock_gate, mock_crud, mock_hidden):
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_readable_parent.return_value = MagicMock(user_id=OTHER_ID)
-        mock_crud.get_activity_stream_by_type.return_value = _stream(1)
-        mock_hidden.return_value = True
-
-        with pytest.raises(core_exceptions.NotFoundError):
-            service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock())
-
-    @patch("modules.activities.activity_streams.service._max_heart_rate_of", return_value=None)
-    @patch("modules.activities.activity_streams.service._is_stream_hidden")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_owner_sees_a_hidden_stream(self, mock_gate, mock_crud, mock_hidden, _max_hr):
-        from modules.activities.activity_streams import service
-
-        stream = _stream(1)
-        mock_gate.resolve_readable_parent.return_value = MagicMock(user_id=OWNER_ID)
-        mock_crud.get_activity_stream_by_type.return_value = stream
-        mock_hidden.return_value = True
-
-        assert service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock()) is stream
-
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_missing_stream_is_none(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_readable_parent.return_value = MagicMock(user_id=OWNER_ID)
-        mock_crud.get_activity_stream_by_type.return_value = None
-
-        with pytest.raises(core_exceptions.NotFoundError):
-            service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock())
+@pytest.fixture
+def owner(db):
+    return make_user(db, max_heart_rate=200)
 
 
-class TestPublicStreams:
-    @patch("modules.activities.activity_streams.service._filter_visible_streams")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_public_list_is_always_masked(self, mock_gate, mock_crud, mock_filter):
-        """An anonymous caller is never the owner, so the mask always applies."""
-        from modules.activities.activity_streams import service
-
-        activity = MagicMock()
-        mock_gate.resolve_public_parent.return_value = activity
-        mock_crud.get_activity_streams.return_value = [_stream(1)]
-        mock_filter.return_value = []
-
-        page = service.list_public_activity_streams(ACTIVITY_ID, MagicMock())
-
-        assert (page.items, page.total) == ([], 0)
-        mock_filter.assert_called_once()
-
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_non_public_activity_never_touches_persistence(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_public_parent.return_value = None
-
-        page = service.list_public_activity_streams(ACTIVITY_ID, MagicMock())
-
-        assert (page.items, page.total) == ([], 0)
-        with pytest.raises(core_exceptions.NotFoundError):
-            service.get_public_activity_stream(ACTIVITY_ID, 1, MagicMock())
-        mock_crud.get_activity_streams.assert_not_called()
-        mock_crud.get_activity_stream_by_type.assert_not_called()
-
-    @patch("modules.activities.activity_streams.service._is_stream_hidden")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_public_hidden_stream_is_none(self, mock_gate, mock_crud, mock_hidden):
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_public_parent.return_value = MagicMock()
-        mock_crud.get_activity_stream_by_type.return_value = _stream(1)
-        mock_hidden.return_value = True
-
-        with pytest.raises(core_exceptions.NotFoundError):
-            service.get_public_activity_stream(ACTIVITY_ID, 1, MagicMock())
+@pytest.fixture
+def follower(db, owner):
+    user = make_user(db)
+    make_follow(db, user.id, owner.id, accepted=True)
+    return user
 
 
-_EVERY_FLAG = (
-    "hide_start_time",
-    "hide_location",
-    "hide_map",
-    "hide_hr",
-    "hide_power",
-    "hide_cadence",
-    "hide_elevation",
-    "hide_speed",
-    "hide_pace",
-    "hide_laps",
-    "hide_workout_sets_steps",
-    "hide_gear",
-)
+def _shared(db, owner, visibility=_VISIBILITY.FOLLOWERS, **flags):
+    activity = make_activity(db, owner.id, visibility=visibility, total_timer_time=100.0, **flags)
+    make_samples(db, activity, _OFFSETS, **{name: values for name, (values, _) in _CHANNELS.items()})
+    return activity
 
 
-class TestStreamMask:
-    """The per-type mask: each stream type is gated by its own parent flag."""
-
-    def test_a_stream_is_hidden_by_its_own_flag_only(self):
-        from modules.activities.activity_streams import constants, service
-
-        activity = MagicMock(hide_hr=True, hide_map=False)
-
-        assert service._is_stream_hidden(activity, constants.STREAM_TYPE_HR) is True
-        assert service._is_stream_hidden(activity, constants.STREAM_TYPE_MAP) is False
-
-    def test_a_stream_type_without_a_rule_is_hidden(self):
-        """A type the mask does not know is withheld, so a new stream type cannot ship visible by omission."""
-        from modules.activities.activity_streams import service
-
-        assert service._is_stream_hidden(MagicMock(), 999) is True
-
-    def test_every_stored_stream_type_has_a_rule(self):
-        from modules.activities.activity_streams import constants, service
-
-        stored = {value for name, value in vars(constants).items() if name.startswith("STREAM_TYPE_")}
-
-        assert set(service._STREAM_HIDE_MAP) == stored
-
-    def test_no_flag_hides_the_temperature(self):
-        """There is no ``hide_temperature``: ambient temperature is none of the data a flag covers."""
-        from modules.activities.activity_streams import constants, service
-
-        activity = MagicMock(**dict.fromkeys(_EVERY_FLAG, True))
-
-        assert service._is_stream_hidden(activity, constants.STREAM_TYPE_TEMPERATURE) is False
-
-    def test_filter_keeps_only_the_visible_streams(self):
-        from modules.activities.activity_streams import constants, service
-
-        activity = MagicMock(hide_hr=True, hide_map=False)
-        streams = [_stream(constants.STREAM_TYPE_HR), _stream(constants.STREAM_TYPE_MAP)]
-
-        visible = service._filter_visible_streams(streams, activity)
-
-        assert [s.stream_type for s in visible] == [constants.STREAM_TYPE_MAP]
+def _channels(streams) -> dict[str, list[float | None] | None]:
+    """The channels of a response, by name."""
+    return streams.model_dump(exclude={"offsets_ms", "heart_rate_zones"})
 
 
-def _timed_stream(stream_type: int = 2) -> activity_streams_schema.ActivityStreamsRead:
-    return activity_streams_schema.ActivityStreamsRead(
-        id=uuid.UUID(int=stream_type),
-        activity_id=ACTIVITY_ID,
-        stream_type=stream_type,
-        stream_waypoints=[
-            {"time": "2024-01-15T08:00:00Z", "power": 200},
-            {"time": "2024-01-15T08:00:01Z", "power": 210},
+def _withheld(streams) -> set[str]:
+    return {name for name, values in _channels(streams).items() if values is None}
+
+
+class TestAuthenticated:
+    def test_the_owner_reads_every_channel_whatever_the_flags_say(self, db, owner):
+        flags = {flag: True for _, flag in _CHANNELS.values() if flag} | {"hide_pace": True, "hide_start_time": True}
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE, **flags)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.offsets_ms == _OFFSETS
+        assert _channels(streams) == {name: values for name, (values, _) in _CHANNELS.items()} | {"pace": _PACE}
+        assert streams.heart_rate_zones is not None
+
+    def test_pace_is_derived_from_speed_and_none_where_the_speed_is_not_above_zero(self, db, owner):
+        activity = _shared(db, owner)
+
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).pace == _PACE
+
+    @pytest.mark.parametrize(
+        ("flag", "withheld"),
+        [
+            ("hide_map", {"latitude", "longitude"}),
+            ("hide_elevation", {"elevation"}),
+            ("hide_hr", {"heart_rate"}),
+            ("hide_power", {"power"}),
+            ("hide_cadence", {"cadence"}),
+            ("hide_speed", {"speed", "pace"}),
+            ("hide_pace", {"speed", "pace"}),
         ],
     )
+    def test_a_flag_nulls_its_channels_for_a_follower_and_leaves_the_others(self, db, owner, follower, flag, withheld):
+        activity = _shared(db, owner, **{flag: True})
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
+
+        assert _withheld(streams) == withheld
+        assert streams.offsets_ms == _OFFSETS
+
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_hiding_the_speed_or_the_pace_hides_both_because_each_gives_the_other_away(self, db, owner, follower, flag):
+        activity = _shared(db, owner, **{flag: True})
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
+
+        assert (streams.speed, streams.pace) == (None, None)
+
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_the_owner_reads_both_whichever_of_the_speed_and_the_pace_is_hidden(self, db, owner, flag):
+        activity = _shared(db, owner, **{flag: True})
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert (streams.speed, streams.pace) == (_CHANNELS["speed"][0], _PACE)
+
+    def test_a_follower_reads_every_channel_when_no_flag_is_set(self, db, owner, follower):
+        activity = _shared(db, owner)
+
+        assert _withheld(streams_service.get_activity_streams(activity.id, follower.id, db)) == set()
+
+    def test_temperature_has_no_flag_of_its_own(self, db, owner, follower):
+        flags = {flag: True for _, flag in _CHANNELS.values() if flag} | {"hide_pace": True}
+        activity = _shared(db, owner, **flags)
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
+
+        assert {name for name, values in _channels(streams).items() if values is not None} == {"temperature"}
+
+    def test_every_served_channel_has_a_rule_and_an_unlisted_one_is_withheld(self):
+        class Unflagged:
+            hide_map = hide_elevation = hide_hr = hide_power = hide_cadence = hide_speed = hide_pace = False
+
+        assert set(streams_service._SERVED_CHANNELS) == set(streams_service._CHANNEL_HIDE_FLAGS)
+        assert streams_service._is_channel_hidden(Unflagged(), "unlisted")
+        assert not streams_service._is_channel_hidden(Unflagged(), "temperature")
+
+    def test_hide_start_time_strips_nothing_because_the_offsets_count_from_the_start(self, db, owner, follower):
+        activity = _shared(db, owner, hide_start_time=True)
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
+
+        assert streams.offsets_ms == _OFFSETS
+        assert streams.heart_rate == _HR
+
+    def test_a_stranger_and_a_missing_activity_are_not_found_with_the_same_message(self, db, owner):
+        activity = _shared(db, owner)
+        stranger = make_user(db)
+
+        with pytest.raises(core_exceptions.NotFoundError) as refused:
+            streams_service.get_activity_streams(activity.id, stranger.id, db)
+        with pytest.raises(core_exceptions.NotFoundError) as missing:
+            streams_service.get_activity_streams(uuid.uuid4(), stranger.id, db)
+
+        assert str(refused.value) == str(missing.value)
+
+    def test_an_activity_without_samples_or_streams_has_an_empty_timeline_and_no_channels(self, db, owner):
+        activity = make_activity(db, owner.id)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.offsets_ms == []
+        assert set(streams.model_dump(exclude={"offsets_ms"}).values()) == {None}
 
 
-def _hidden_start(user_id: uuid.UUID = STRANGER_ID) -> MagicMock:
-    return MagicMock(user_id=user_id, hide_start_time=True, hide_power=False)
+class TestDownsampling:
+    def test_max_points_averages_the_samples_into_that_many_buckets(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db, max_points=2)
+
+        # Span 0..5000 in two buckets of 2500 ms: samples 0-2 and 3-5.
+        assert streams.offsets_ms == [1000, 4000]
+        assert streams.heart_rate == [pytest.approx(126.6667, abs=1e-3), pytest.approx(183.3333, abs=1e-3)]
+        assert streams.speed == [pytest.approx(2.0), pytest.approx(5.6667, abs=1e-3)]
+
+    def test_the_pace_of_a_bucket_comes_from_its_mean_speed(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db, max_points=2)
+
+        assert streams.pace == [pytest.approx(0.5), pytest.approx(1 / 5.6667, abs=1e-3)]
+
+    def test_a_bound_of_at_least_the_sample_count_returns_every_sample(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        assert streams_service.get_activity_streams(activity.id, owner.id, db, max_points=6).offsets_ms == _OFFSETS
+
+    def test_the_zones_count_every_sample_whatever_the_bound(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        whole = streams_service.get_activity_streams(activity.id, owner.id, db)
+        reduced = streams_service.get_activity_streams(activity.id, owner.id, db, max_points=2)
+
+        assert reduced.heart_rate_zones == whole.heart_rate_zones
+        assert reduced.heart_rate_zones is not None
+        assert reduced.heart_rate_zones["zone_1"] == _ZONE_1
+
+    def test_a_hidden_channel_stays_null_when_downsampled(self, db, owner, follower):
+        activity = _shared(db, owner, hide_map=True)
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db, max_points=2)
+
+        assert (streams.latitude, streams.longitude) == (None, None)
+        assert streams.heart_rate is not None
 
 
-class TestSampleTimes:
-    """Every sample carries an absolute instant, so ``hide_start_time`` withholds them too."""
+class TestHeartRateZones:
+    def test_the_owner_gets_the_zone_breakdown_from_their_max_heart_rate(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
 
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_a_non_owner_list_drops_the_times_and_keeps_the_values(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
 
-        mock_gate.resolve_readable_parent.return_value = _hidden_start()
-        mock_crud.get_activity_streams.return_value = [_timed_stream()]
+        assert streams.heart_rate_zones is not None
+        assert streams.heart_rate_zones["zone_1"] == _ZONE_1
 
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
+    def test_the_max_heart_rate_follows_the_birthdate_when_none_is_stored(self, db):
+        user = make_user(db, max_heart_rate=None, birthdate=date(1990, 1, 1))
+        activity = _shared(db, user, _VISIBILITY.PRIVATE)
 
-        assert page.items[0].stream_waypoints == [{"power": 200}, {"power": 210}]
+        streams = streams_service.get_activity_streams(activity.id, user.id, db)
 
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_a_non_owner_single_read_drops_the_times(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
+        assert streams.heart_rate_zones is not None
+        assert streams.heart_rate_zones["zone_5"]["hr"].startswith(">= ")
 
-        mock_gate.resolve_readable_parent.return_value = _hidden_start()
-        mock_crud.get_activity_stream_by_type.return_value = _timed_stream()
+    def test_an_owner_without_a_max_heart_rate_or_birthdate_gets_no_zones(self, db):
+        user = make_user(db, max_heart_rate=None, birthdate=None)
+        activity = _shared(db, user, _VISIBILITY.PRIVATE)
 
-        stream = service.get_activity_stream(ACTIVITY_ID, 2, OWNER_ID, MagicMock())
+        assert streams_service.get_activity_streams(activity.id, user.id, db).heart_rate_zones is None
 
-        assert stream.stream_waypoints == [{"power": 200}, {"power": 210}]
+    def test_an_activity_without_a_heart_rate_has_no_zones(self, db, owner):
+        activity = make_activity(db, owner.id)
+        make_samples(db, activity, _OFFSETS, power=[1.0] * 6)
 
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_public_reads_drop_the_times(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones is None
 
-        mock_gate.resolve_public_parent.return_value = _hidden_start()
-        mock_crud.get_activity_streams.return_value = [_timed_stream()]
-        mock_crud.get_activity_stream_by_type.return_value = _timed_stream()
+    def test_a_follower_gets_the_zones_of_the_owners_max_heart_rate_when_the_start_time_is_hidden(
+        self, db, owner, follower
+    ):
+        activity = _shared(db, owner, hide_start_time=True)
 
-        page = service.list_public_activity_streams(ACTIVITY_ID, MagicMock())
-        stream = service.get_public_activity_stream(ACTIVITY_ID, 2, MagicMock())
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
 
-        assert page.items[0].stream_waypoints == [{"power": 200}, {"power": 210}]
-        assert stream.stream_waypoints == [{"power": 200}, {"power": 210}]
+        assert streams.heart_rate_zones is not None
+        assert streams.heart_rate_zones["zone_1"] == _ZONE_1
 
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_the_owner_keeps_the_times(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
+    def test_hiding_the_heart_rate_hides_its_zones_from_a_follower_and_not_from_the_owner(self, db, owner, follower):
+        activity = _shared(db, owner, hide_hr=True)
 
-        mock_gate.resolve_readable_parent.return_value = _hidden_start(user_id=OWNER_ID)
-        mock_crud.get_activity_streams.return_value = [_timed_stream()]
-        mock_crud.get_activity_stream_by_type.return_value = _timed_stream()
+        assert streams_service.get_activity_streams(activity.id, follower.id, db).heart_rate_zones is None
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones is not None
 
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-        stream = service.get_activity_stream(ACTIVITY_ID, 2, OWNER_ID, MagicMock())
 
-        assert page.items[0].stream_waypoints == _timed_stream().stream_waypoints
-        assert stream.stream_waypoints == _timed_stream().stream_waypoints
+class TestStoredBeforeTheSamples:
+    """An activity stored before v0.22 has only old waypoint streams until the reprocess converts it."""
 
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_a_non_owner_keeps_the_times_when_the_start_is_shown(self, mock_gate, mock_crud):
-        from modules.activities.activity_streams import service
-
-        mock_gate.resolve_readable_parent.return_value = MagicMock(
-            user_id=STRANGER_ID, hide_start_time=False, hide_power=False
+    @staticmethod
+    def _old_streams(db, activity):
+        for stream_type, key, values in (
+            (_TYPE.HEART_RATE, "hr", _HR),
+            (_TYPE.SPEED, "vel", [4.0, 2.0, 0.0, 5.0, 8.0, 4.0]),
+            (_TYPE.PACE, "pace", [0.25, 0.5, 0.2, 0.125, 0.25]),
+        ):
+            make_stream(
+                db,
+                activity,
+                stream_type.stored,
+                [{"time": f"2025-03-10T08:00:0{i}", key: value} for i, value in enumerate(values)],
+            )
+        make_stream(
+            db,
+            activity,
+            _TYPE.MAP.stored,
+            [{"time": f"2025-03-10T08:00:0{i}", "lat": 38.0 + i, "lon": -9.0 - i} for i in range(6)],
         )
-        mock_crud.get_activity_streams.return_value = [_timed_stream()]
 
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
+    def test_the_old_streams_are_served_as_samples(self, db, owner):
+        activity = make_activity(db, owner.id)
+        self._old_streams(db, activity)
 
-        assert page.items[0].stream_waypoints == _timed_stream().stream_waypoints
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.offsets_ms == _OFFSETS
+        assert streams.heart_rate == _HR
+        assert streams.speed == [4.0, 2.0, 0.0, 5.0, 8.0, 4.0]
+        assert streams.pace == _PACE
+        assert streams.latitude == [38.0, 39.0, 40.0, 41.0, 42.0, 43.0]
+        assert streams.heart_rate_zones is not None
+
+    def test_the_masking_applies_to_the_converted_streams(self, db, owner, follower):
+        activity = make_activity(db, owner.id, visibility=_VISIBILITY.FOLLOWERS, hide_map=True, hide_hr=True)
+        self._old_streams(db, activity)
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
+
+        assert (streams.latitude, streams.longitude, streams.heart_rate) == (None, None, None)
+        assert streams.speed is not None
+        assert streams.heart_rate_zones is None
+
+    def test_the_samples_win_over_the_old_streams(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+        make_stream(db, activity, _TYPE.POWER.stored, [{"time": "2025-03-10T08:00:00", "power": 999}])
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams.power == _CHANNELS["power"][0]
+
+    def test_nothing_is_persisted_by_serving_them(self, db, owner):
+        import modules.activities.activity_streams.crud as streams_crud
+
+        activity = make_activity(db, owner.id)
+        self._old_streams(db, activity)
+
+        streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert streams_crud.get_activity_samples(activity.id, db) is None
 
 
-def _hr_stream(waypoints=None) -> activity_streams_schema.ActivityStreamsRead:
-    return activity_streams_schema.ActivityStreamsRead(
-        id=STREAM_ID,
-        activity_id=ACTIVITY_ID,
-        stream_type=1,
-        stream_waypoints=waypoints if waypoints is not None else [{"hr": 100}, {"hr": 150}, {"hr": 180}],
-    )
+class TestPublic:
+    @pytest.fixture(autouse=True)
+    def _links_on(self, db):
+        edit_server_settings(db, public_shareable_links=True)
 
+    def test_a_public_activity_serves_the_channels_its_flags_leave_visible(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_map=True, hide_start_time=True)
 
-class TestZonesAreComputedWhenServed:
-    """Zones follow the owner's current thresholds; nothing is stored, so nothing goes stale."""
+        streams = streams_service.get_public_activity_streams(activity.id, db)
 
-    @pytest.fixture
-    def parent(self):
-        return MagicMock(user_id=OWNER_ID, total_timer_time=3.0)
+        assert streams.offsets_ms == _OFFSETS
+        assert _withheld(streams) == {"latitude", "longitude"}
 
-    @patch("modules.activities.activity_streams.service.users_integration.get_user")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_an_hr_stream_carries_its_breakdown(self, mock_gate, mock_crud, mock_get_user, parent):
-        from modules.activities.activity_streams import service
+    def test_a_public_reader_gets_the_zones_when_the_start_time_is_hidden(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_start_time=True)
 
-        mock_get_user.return_value = MagicMock(max_heart_rate=200, birthdate=None, timezone="UTC")
-        mock_gate.resolve_readable_parent.return_value = parent
-        mock_crud.get_activity_stream_by_type.return_value = _hr_stream()
+        streams = streams_service.get_public_activity_streams(activity.id, db)
 
-        stream = service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock())
+        assert streams.heart_rate_zones is not None
+        assert streams.heart_rate_zones["zone_1"] == _ZONE_1
 
-        hr = stream.zone_percentages.hr
-        # 100 < 120 (zone 1), 150 in [140,160) (zone 3), 180 >= 180 (zone 5)
-        assert [hr[f"zone_{n}"]["percent"] for n in range(1, 6)] == [33.33, 0.0, 33.33, 0.0, 33.33]
+    def test_a_legacy_activity_with_a_hidden_start_time_serves_its_converted_streams_and_no_start(self, db, owner):
+        activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, hide_start_time=True)
+        TestStoredBeforeTheSamples._old_streams(db, activity)
 
-    @patch("modules.activities.activity_streams.service.users_integration.get_user")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_a_changed_max_heart_rate_is_reflected_on_the_next_read(self, mock_gate, mock_crud, mock_get_user, parent):
-        """The regression the stored design had: a profile edit left old activities on the old zones."""
-        from modules.activities.activity_streams import service
+        streams = streams_service.get_public_activity_streams(activity.id, db)
 
-        mock_gate.resolve_readable_parent.return_value = parent
-        mock_crud.get_activity_stream_by_type.return_value = _hr_stream()
+        assert streams.offsets_ms == _OFFSETS
+        assert streams.heart_rate == _HR
+        assert "start_time" not in streams.model_dump()
 
-        mock_get_user.return_value = MagicMock(max_heart_rate=200, birthdate=None, timezone="UTC")
-        before = service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock()).zone_percentages
-        mock_get_user.return_value = MagicMock(max_heart_rate=150, birthdate=None, timezone="UTC")
-        after = service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock()).zone_percentages
+    def test_a_public_reader_is_never_the_owner_whoever_the_activity_belongs_to(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_hr=True)
 
-        assert before != after
+        streams = streams_service.get_public_activity_streams(activity.id, db, max_points=3)
 
-    @patch("modules.activities.activity_streams.service.users_integration.get_user")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_no_known_max_heart_rate_means_no_zones(self, mock_gate, mock_crud, mock_get_user, parent):
-        from modules.activities.activity_streams import service
+        assert (streams.heart_rate, streams.heart_rate_zones) == (None, None)
+        assert len(streams.offsets_ms) == 3
 
-        mock_get_user.return_value = MagicMock(max_heart_rate=None, birthdate=None, timezone="UTC")
-        mock_gate.resolve_readable_parent.return_value = parent
-        mock_crud.get_activity_stream_by_type.return_value = _hr_stream()
+    @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
+    def test_an_activity_that_is_not_public_is_not_found(self, db, owner, visibility):
+        activity = _shared(db, owner, visibility)
 
-        assert service.get_activity_stream(ACTIVITY_ID, 1, OWNER_ID, MagicMock()).zone_percentages is None
+        with pytest.raises(core_exceptions.NotFoundError):
+            streams_service.get_public_activity_streams(activity.id, db)
 
-    @patch("modules.activities.activity_streams.service.users_integration.get_user")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_the_owner_is_looked_up_once_and_only_for_hr(self, mock_gate, mock_crud, mock_get_user, parent):
-        from modules.activities.activity_streams import service
+    def test_an_unknown_activity_is_not_found(self, db):
+        with pytest.raises(core_exceptions.NotFoundError):
+            streams_service.get_public_activity_streams(uuid.uuid4(), db)
 
-        mock_get_user.return_value = MagicMock(max_heart_rate=200, birthdate=None, timezone="UTC")
-        mock_gate.resolve_readable_parent.return_value = parent
-        mock_crud.get_activity_streams.return_value = [_hr_stream(), _stream(2), _stream(3)]
+    def test_turning_public_links_off_serves_nothing(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PUBLIC)
+        edit_server_settings(db, public_shareable_links=False)
 
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-
-        mock_get_user.assert_called_once()
-        assert [s.zone_percentages is not None for s in page.items] == [True, False, False]
-
-        mock_get_user.reset_mock()
-        mock_crud.get_activity_streams.return_value = [_stream(2), _stream(3)]
-        service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-        mock_get_user.assert_not_called()
-
-    @patch("modules.activities.activity_streams.service.users_integration.get_user")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_a_stream_hidden_from_the_viewer_is_never_computed(self, mock_gate, mock_crud, mock_get_user, parent):
-        from modules.activities.activity_streams import service
-
-        parent.user_id = STRANGER_ID
-        parent.hide_hr = True
-        mock_gate.resolve_readable_parent.return_value = parent
-        mock_crud.get_activity_streams.return_value = [_hr_stream()]
-
-        page = service.list_activity_streams(ACTIVITY_ID, OWNER_ID, MagicMock())
-
-        assert page.items == []
-        mock_get_user.assert_not_called()
-
-    @patch("modules.activities.activity_streams.service.users_integration.get_user")
-    @patch("modules.activities.activity_streams.service.activity_streams_crud")
-    @patch("modules.activities.activity_streams.service.activity_integration")
-    def test_a_public_viewer_gets_the_owners_zones(self, mock_gate, mock_crud, mock_get_user, parent):
-        from modules.activities.activity_streams import service
-
-        parent.hide_hr = False
-        mock_get_user.return_value = MagicMock(max_heart_rate=200, birthdate=None, timezone="UTC")
-        mock_gate.resolve_public_parent.return_value = parent
-        mock_crud.get_activity_stream_by_type.return_value = _hr_stream()
-
-        assert service.get_public_activity_stream(ACTIVITY_ID, 1, MagicMock()).zone_percentages is not None
+        with pytest.raises(core_exceptions.NotFoundError):
+            streams_service.get_public_activity_streams(activity.id, db)

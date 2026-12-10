@@ -25,9 +25,13 @@
       "title": "Jauna aktivitāte",
       "body": "Jūsu kontam tika pievienota jauna aktivitāte."
     },
-    "duplicateActivity": {
-      "title": "Iespējama dublēta aktivitāte",
-      "body": "Aktivitāte ar tādu pašu sākuma laiku, iespējams, jau eksistē."
+    "activityLike": {
+      "title": "Jauns “Patīk”",
+      "body": "{name} ({'@'}{username}) atzīmēja jūsu aktivitāti ar “Patīk”."
+    },
+    "activityComment": {
+      "title": "Jauns komentārs",
+      "body": "{name} ({'@'}{username}) komentēja jūsu aktivitāti."
     },
     "newFollowerRequest": {
       "title": "Jauns sekošanas pieprasījums",

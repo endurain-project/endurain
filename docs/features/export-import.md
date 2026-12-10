@@ -11,8 +11,9 @@ Export asks you to confirm your identity first: enter your password (or sign in 
 - your profile, privacy settings, goals, default gear and integration settings
 - gear and gear components
 - activities with their laps, sets, streams, workout steps and other detail
-- the original activity files and activity media
+- the original activity files that are still kept (an administrator can remove them after a number of days or not keep them, see [Data retention](server-settings.md#data-retention)) and activity media
 - weight, sleep, steps, water, fasting and bowel movement records, and health targets
+- the comments you wrote and the likes you gave, on any activity, including other people's. They are never other users' comments or likes, and an import skips them (see below)
 - your profile photo
 
 The archive does **not** include your password, MFA configuration, or other security settings. It also does not include your account's access level or status, so importing cannot be used to change them.
@@ -28,6 +29,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An arch
 - creates new gear and activities, and relinks activities to the imported gear.
 - adds health records. Weight, sleep, steps and water replace your record for the same date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
+- skips your comments and likes: they point at other people's activities and users, so they stay in the archive as a record only and an import never recreates them.
 - finishes with a count of what was imported. An archive with nothing importable is rejected with an error.
 
 Because an import cannot be undone, back up your database first if you are unsure. See [Updates and backups](../getting-started/operations.md).

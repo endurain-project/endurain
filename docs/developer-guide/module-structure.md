@@ -179,7 +179,7 @@ Its tracking CRUD stages changes, while the migration service owns the commit.
 `migration_service.py` exposes the operations a versioned data migration still
 needs, and nothing else. It stops a migration reaching arbitrary CRUD, parser, render
 or signing internals, and gives the migration one place to find the commit, which CRUD
-never performs. Import-linter forbids domain and core code from consuming it.
+never performs. The module-boundary tests forbid another module from consuming it.
 
 It is a boundary, **not a snapshot**: most entries alias live code, so changing a
 parser or a CRUD function changes what a historical migration does. A data migration
@@ -388,7 +388,10 @@ stating so every module is built to the same target:
   else the concrete peer `integration_service` is the contract.
 - **Still shared:** the metadata (`core.database.Base`) and the central Alembic
   history. A module will need its own migration branch before it can be
-  distributed on its own.
+  distributed on its own. That history starts at one baseline revision,
+  `versions/v0_21_0/0_baseline.py` (id `e95a7c1d4b36`), which creates the v0.21 schema from the
+  `0_baseline.sql` beside it; the startup pre-flight refuses a database at a revision the history
+  does not contain, so a new revision chains onto the head and never onto the baseline's past.
 
 ## Choosing a coupling mechanism
 
@@ -440,6 +443,7 @@ it rather than the platform importing it. Worked examples in the tree:
 | Activity ingestion needed child records | Each child returns typed contributor objects from `integration_service`; `app/module_registry.py` installs them in `activities.contributor_registry`. |
 | Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the health hooks, the followers reader and the sections in import order: gears, gear components, activities, then the health packages. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
 | Returning an activity needed its thumbnail's URL | `activity.service` asks `contributor_registry.resolve_thumbnail_url` for each activity it hands a client; `activity_thumbnail` registers the resolver at composition time. The stored key never leaves the server. |
+| Making activities the legs of a multisport activity, or merging one into another, needed their likes, comments and notifications to follow them | `activity.privacy_service.adopt_legs` and `merge` call `contributor_registry.stage_absorbed` in the caller's transaction; composition installs the `activity_social` and `notifications` stagers, and the registry refuses a regroup or merge without them rather than strand the rows on legs or delete them with the merged activity. |
 | Gear totals needed the distance and time activities recorded, and activities needs gear ownership checks | `gears` sits below activities. It states the questions in `gears/contributors.py` and keeps the answers in `gears/contributor_registry.py`; `module_registry.configure_gear_contributors` installs the activities readers in both entrypoints. |
 
 The shape is always the same: the lower layer owns the *seam* (a registry, a base
@@ -502,6 +506,31 @@ process and across replicas alike. Tests do not enforce them yet, so review does
   storage by prefix in batches; it never loads a whole table or area into memory.
 - **Every outbound call has a timeout**, and a request path never waits on a lock or the pool
   longer than its client would.
+
+## Data migrations
+
+A change to stored data that a schema revision cannot make in SQL (it calls a module, writes an audit row or reads
+files) is a data migration in `app/migrations`. The Alembic revision inserts its row in the `migrations` table as
+pending, and the migration marks it executed when it has finished; a row is never set pending again. It reaches a
+module only through that module's `migration_service.py`.
+
+- **Startup migration**: short work that must be done before the API serves. List its function in
+  `migrations/utils.py` (`_SYNC_MIGRATIONS`); startup runs it under the migration lock, so it holds every replica's
+  start for as long as it takes. Keep it to seconds.
+- **Background walk**, the default for anything longer: a `migrations.walk.Walk` that startup and an hourly job
+  request while it is due, walked in bounded passes on a durable job or a pool of its own, resumable after a crash
+  (`activity_reprocess.py` and `activity_merge.py` are the examples). Its `remaining` says how much work it has left,
+  in its own unit. The API stays open while it runs.
+- **A walk that closes the API**: list it in `migrations/upgrade_service.py` (`WALKS_CLOSING_THE_API`, in the order
+  the walks run) only when its half-done state would mislead a user, such as activities not yet recomputed beside
+  recomputed ones. While its row is pending every API route but `/about`, `/health` and `/public/upgrade` answers
+  `503` `upgrade-in-progress` (`migrations/upgrade_middleware.py`), `GET /public/upgrade` reports the walk's `name`
+  as `step` and its `remaining`, and the frontend shows an upgrade screen until it ends. Work the walk takes up after
+  its row is executed (an activity restored later) runs with the API open. The screen shows a generic "left in this
+  step" for a step it does not know; give the step its own message under `app.upgrade.steps` in every locale, keyed
+  in `UpgradeInProgressOverlay.vue`. Closing the API is a change clients see, so state it in `docs/integrate/`.
+  Its revision inserts the row as executed when the database holds nothing for the walk (`NOT EXISTS` over what it
+  walks), so a new install starts with the API open instead of waiting on a worker for an empty walk.
 
 ## Enforcement
 
@@ -583,12 +612,13 @@ when it goes stale, not an exemption in the rule.
    list, so registering "in the API but not the worker" is not possible.
 6. Add startup backfills as `StartupTask`s on the same `RuntimeModule` entry.
 7. For an activity child parsed or archived as JSON, add the applicable
-   `ingestion_contributor`, `profile_contributor`, or
-   `profile_global_contributor` factory to `integration_service.py`, then register
+   `ingestion_contributor` or `profile_contributor`
+   factory to `integration_service.py`, then register
    that factory in `app/module_registry.py`. Do not register at import time.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one
-   `data/<key>.json` of plain rows, a `ProfileArchiveSection` when it writes its own entries or files.
+   `data/<key>.json` of plain rows (leave `restore` unset for an export-only section, whose rows point at other
+   users' data, so an import never reads its entry), a `ProfileArchiveSection` when it writes its own entries or files.
    `users_profile` is forbidden from importing the module (`users-profile-owns-no-sections`).
 9. Add a new top-level bounded context to `MODULES` in
    `backend/tests/_helpers/module_roles.py`; the architecture and logging tests
@@ -667,7 +697,7 @@ one pattern. Recorded here so a review does not reopen them.
   key (`FollowRelationshipRead`: follower and followee) has no `id` and needs none. A shape that is written
   before it has an id (parsed, archived or restored data) is `<Thing>Create` in
   `contracts.py`, and both derive from a shared `<Thing>Base` in `schema.py`
-  (`activity_sets`, `activity_workout_steps`, `activity_exercise_titles`). An
+  (`activity_sets`, `activity_workout_steps`). An
   optional `id` on a read model is the symptom of one class doing both jobs.
 - **Status vocabularies.** A closed set a column stores (`FollowStatus`,
   `IngestionJobStatus`) is a `StrEnum` in `constants.py`, imported by `models`,
@@ -744,15 +774,31 @@ one pattern. Recorded here so a review does not reopen them.
   an argument.
 - **Contributor helper names and `contracts.py`.** The plain child collections (laps,
   sets, workout steps) share `child_*_contributor`, so each has `_store_*`,
-  `_list_*_for_activities` and `_parse_profile_record`. Streams, media and exercise
-  titles persist or restore something that is not a row-per-activity list, so their
+  `_list_*_for_activities` and `_parse_profile_record`. Streams and media
+  persist or restore something that is not a row-per-activity list, so their
   private helpers are named for that (`_persist_ingestion_component`,
   `_restore_profile_records`). A package has a `contracts.py` only when it defines an
   input shape its `schema.py` does not (`activity_sets`, `activity_streams`,
-  `activity_media`, `activity_workout_steps`, `activity_exercise_titles`, `activity_ingestion`);
+  `activity_media`, `activity_workout_steps`, `activity_ingestion`);
   laps hand their contributor plain dicts, so they have none.
-- **`activity_file_storage` has no `service.py`.** It is a leaf over
-  `StorageProvider` with no decision to arrange, so a service would only forward.
+- **`activity_file_storage` owns the `activity_files` table.** One row per retained original file (owner, SHA-256,
+  storage key, size, `pending`/`attached`/`deleting`), one live row per user and SHA-256, so every activity imported
+  from the same bytes shares it. Its `service` arranges the lifecycle: `stage_file` commits the row and then writes
+  the blob with no session open, the ingestion transaction attaches the row (`mark_attached`) with the activity,
+  and the `activity.deleted` subscriber removes a file no activity references any more. The package stays above the
+  activity core: the core holds only the opaque `activities.file_id` (a foreign key declared by string, never read as
+  a file) and never imports the package, so the pipeline, which sits above both, stages and attaches. A file stored
+  before rows existed has no `file_id` and is still addressed by activity id (`processed/{activity id}`) until the
+  reprocess data migration adopts it into a row that keeps that key; the subscriber, the reader and the `processed/`
+  listing sweep keep that path until the release after the migration has run. The sweep keeps a `processed/` blob
+  that a row names or whose activity has no file row, whichever activity the key carries, because activities of the
+  same bytes share the row of the first one adopted.
+- **The `activity` core owns `activity_sources`.** One row per source an activity came from (a Strava or Garmin
+  activity id kept as text, a file's SHA-256, or `unknown` for an activity nothing identifies, and how it arrived), unique per user, in `activity/models.py` with `source_crud.py` beside the
+  activity's own crud. The core owns it rather than a peer because the core's access rule (live Strava data is
+  owner-only) and its read schema need the rows, and a peer is not importable from the core. A file source copies the
+  hash and never references `activity_files`, so the core stays free of the file-storage package. Providers ask
+  whether a provider activity is stored through `activity_ingestion.integration_service`, never the table.
 - **Registration seams.** `RuntimeModule` in `app/module_registry.py` is the per-module manifest for bus,
   realtime and durable subscribers, nets, recurring jobs, startup tasks, audit actions and the shutdown of the
   module's in-process pools. Routers (`api.py`) and models (`model_registry.py`) remain separate composition
@@ -782,31 +828,32 @@ code it describes changes.
 
 ### Runtime rules not yet met
 
-- **Storage lifecycle.** The hourly thumbnail reconciliation and the daily orphan sweep each walk the whole
-  thumbnail area: its keys are flat `{id}.webp`, so no prefix narrows the walk.
-- **Creates carry no `Idempotency-Key`.** None of the 19 `POST` routes that answer `201` accepts an
-  `Idempotency-Key`; only the activity file upload and the bulk archive import (both `202`) do. Most creates
-  refuse a repeated create through a unique constraint, but a retried poop record, gear component or completed
-  fasting session after a lost response is a duplicate. The upload keeps its key on the ingestion job row, with no
-  expiry, and its fingerprint and replay are specific to an uploaded file. A general key needs a stored-result
-  design (a claim and response held through the platform `StateProvider` with a TTL, replay and conflict rules),
-  and no client sends one yet, so it waits for one. A create sends `Location` (`core.location.set_location`) when
-  its resource has a GET-by-id route (`test_a_create_sends_location_and_etag`).
-- **Broad exception handling.** The 94 `except Exception` and `BaseException` handlers outside the migrations
-  sit in `core` and `main.py` (25), `activities` (21, mostly ingestion), `users` (17, mostly the profile export
-  and import), `auth` (17, mostly the identity providers), the provider services of `strava` (10) and `garmin`
+- **Storage lifecycle.** The daily thumbnail sweep lists the whole thumbnail area twice, to delete orphaned
+  blobs and then to clear references to missing blobs: its keys are flat `{id}.webp`, so no prefix narrows the
+  walk.
+- **Broad exception handling.** The 87 `except Exception` and `BaseException` handlers outside the migrations
+  sit in `core` and `main.py` (25), `activities` (18, mostly ingestion), `users` (13, mostly the profile
+  import), `auth` (17, mostly the identity providers), the provider services of `strava` (10) and `garmin`
   (2) and `gears` (2); `followers`, `health`, `jobs`, `notifications`, `server_settings`, `sync` and `websocket` have none. The
   migrations hold 18 more. Many are deliberate boundaries (a job records a failure and re-raises, a
   provider call degrades to a warning), but each should name the errors it expects. Narrowing them in bulk
   risks hiding a real failure as an expected one, so they are narrowed as the code around them is touched.
-  The ones that swallow the error (no `raise` in the handler) are counted per file in
-  `tests/architecture/test_broad_except.py`, which fails on a new one and on a count that is not lowered when
-  a handler is narrowed; ruff's `BLE001` is not used because it accepts a handler that logs with `exc_info`.
+  The 14 that swallow the error (no `raise` in the handler) are counted per file in
+  `tests/architecture/test_broad_except.py`, each a boundary that must outlive any failure and commented as
+  such; the test fails on a new one and on a count that is not lowered when a handler is narrowed. Ruff's
+  `BLE001` is not used because it accepts a handler that logs with `exc_info`.
 
 ### Accepted limitations
 
 These constraints remain visible until a coordinated design change resolves them:
 
+- **A crash between a create's commit and its stored answer can repeat the create.** `core/idempotency.py` stores
+  the answer of a create sent with an `Idempotency-Key` in the platform `StateProvider` after the route has
+  committed. If the process stops between the two, the key holds a claim and no answer; a retry after the claim
+  expires (`CLAIM_TTL_SECONDS`, 120 seconds) runs the request again. Closing it needs the key stored in the same
+  transaction as the row, which the platform state store cannot join. A response over `MAX_STORED_BODY` is sent and
+  not stored, so a retry of it runs again; `test_the_largest_stored_response_fits_the_cap` bounds every opted-in
+  response from its schema, which is why a sleep record holds at most `MAX_SLEEP_STAGES` stages.
 - **Top-level cycles.** Five pairs import each other, and seven modules form one strongly connected set:
   `activities`, `auth`, `followers`, `gears`, `server_settings`, `users` and `websocket` (`followers`, `gears` and
   `websocket` join through longer loops: they import `auth.dependencies` or users surfaces, and `activities` or

@@ -252,6 +252,21 @@
       "revokeSuccess": "Sesija je opozvana",
       "revokeError": "Nije moguće opozvati sesiju. Pokušajte ponovno."
     },
+    "comments": {
+      "title": "Komentari",
+      "subtitle": "Komentari koje je ovaj korisnik ostavio na aktivnostima",
+      "empty": "Ovaj korisnik nema komentara",
+      "error": "Komentare nije moguće učitati",
+      "retry": "Pokušaj ponovno",
+      "loadMore": "Učitaj više",
+      "viewActivity": "Prikaži aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Izbriši komentar",
+      "deleteBody": "Izbrisati ovaj komentar? Ova radnja se ne može poništiti.",
+      "deleteConfirm": "Izbriši",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentar nije moguće izbrisati"
+    },
     "apiKeys": {
       "title": "API ključevi",
       "subtitle": "API ključevi koje je ovaj korisnik izradio za skripte i alate trećih strana",
@@ -331,8 +346,6 @@
     "staleError": "Netko je promijenio ove postavke dok ste ih uređivali. Vaše promjene nisu spremljene. Ponovno učitajte stranicu da vidite trenutne vrijednosti.",
     "stepUpTitle": "Potvrdite svoj identitet",
     "stepUpDescription": "Ove promjene utječu na to tko se može registrirati, prijaviti ili zadržati sesiju na ovom poslužitelju, koliko se dugo čuva revizijski zapis i prikazuju li javne poveznice tko ih je podijelio. Potvrdite da ste to vi za nastavak.",
-    "envLocked": "Postavljeno varijablom {name}",
-    "envSection": "Neke postavke ovdje određuju varijable okoline ({names}). Uklonite ih iz okoline kako biste te postavke mogli uređivati ovdje.",
     "unsaved": "Nespremljene promjene",
     "fixErrors": "Ispravite gornje pogreške da biste spremili",
     "discard": "Odbaci",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Zadržavanje podataka",
       "readNotifications": "Izbriši pročitane obavijesti nakon (dana)",
-      "readNotificationsHint": "0 zauvijek zadržava pročitane obavijesti. Nepročitane obavijesti nikada se ne brišu."
+      "readNotificationsHint": "0 zauvijek zadržava pročitane obavijesti. Nepročitane obavijesti nikada se ne brišu.",
+      "activityFiles": "Izvorne datoteke aktivnosti",
+      "activityFilesHint": "Izvorne datoteke omogućuju ponovni izračun aktivnosti nakon promjene izračuna i uključene su u izvoze profila. Bez njih nije moguće ni jedno ni drugo, a ponovno slanje iste datoteke prepoznaje se kao ista aktivnost i ne vraća datoteku. Datoteka čija aktivnost nakon nadogradnje još čeka ponovni izračun čuva se do tada.",
+      "activityFilesOptions": {
+        "forever": "Čuvaj zauvijek",
+        "days": "Čuvaj određeni broj dana",
+        "none": "Ne čuvaj"
+      },
+      "activityFilesDays": "Izbriši izvorne datoteke nakon (dana)",
+      "activityFilesDaysHint": "Od 1 do 3650, računajući od trenutka spremanja datoteke. Vrijedi kada se izvorne datoteke čuvaju određeni broj dana.",
+      "activityFilesWarning": {
+        "days": "Datoteka spremljena dulje od toga briše se pri sljedećem dnevnom izvođenju, uključujući već spremljene datoteke. Brisanje se ne može poništiti.",
+        "none": "Nijedna izvorna datoteka se ne čuva. Već spremljene datoteke brišu se pri sljedećem dnevnom izvođenju, a brisanje se ne može poništiti."
+      }
     },
     "signup": {
       "title": "Registracija",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Očistiti zapisnike poslužitelja?",
         "description": "Ovo trajno briše datoteku zapisnika i njezine rotirane sigurnosne kopije. Prvo preuzmite zapisnik ako bi vam mogao zatrebati. Sama radnja bilježi se u novom zapisniku.",
-        "confirm": "Očisti zapisnike",
-        "cancel": "Odustani",
-        "close": "Zatvori"
+        "confirm": "Očisti zapisnike"
       },
       "loadError": "Zapisnike nije bilo moguće učitati.",
       "empty": "Nema pronađenih zapisa"
@@ -948,6 +972,7 @@
         "activitiesRead": "Čitanje aktivnosti",
         "activitiesWrite": "Stvaranje, uređivanje i brisanje aktivnosti",
         "activitiesUpload": "Prijenos datoteka aktivnosti",
+        "activityInteractionsWrite": "Označavanje aktivnosti sa „sviđa mi se” te objavljivanje ili brisanje komentara na aktivnostima",
         "followersRead": "Pregled koga pratite i tko prati vas",
         "followersWrite": "Promjena koga pratite i tko prati vas",
         "gearsRead": "Čitanje opreme",
@@ -1041,7 +1066,8 @@
       "modeRange": "Raspon datuma",
       "days": "Broj dana",
       "startDate": "Datum početka",
-      "endDate": "Datum završetka"
+      "endDate": "Datum završetka",
+      "rangeTooLong": "Odaberite raspon od najviše {count} dan. | Odaberite raspon od najviše {count} dana. | Odaberite raspon od najviše {count} dana."
     },
     "strava": {
       "title": "Strava",

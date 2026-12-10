@@ -252,6 +252,21 @@
       "revokeSuccess": "Istunto peruutettu",
       "revokeError": "Istuntoa ei voitu peruuttaa. Yritä uudelleen."
     },
+    "comments": {
+      "title": "Kommentit",
+      "subtitle": "Tämän käyttäjän aktiviteetteihin jättämät kommentit",
+      "empty": "Tällä käyttäjällä ei ole kommentteja",
+      "error": "Kommenttien lataus epäonnistui",
+      "retry": "Yritä uudelleen",
+      "loadMore": "Lataa lisää",
+      "viewActivity": "Näytä aktiviteetti",
+      "delete": "Poista kommentti",
+      "deleteTitle": "Poista kommentti",
+      "deleteBody": "Poistetaanko tämä kommentti? Toimintoa ei voi perua.",
+      "deleteConfirm": "Poista",
+      "deleted": "Kommentti poistettu",
+      "deleteError": "Kommentin poistaminen epäonnistui"
+    },
     "apiKeys": {
       "title": "API-avaimet",
       "subtitle": "API-avaimet, jotka tämä käyttäjä on luonut skripteille ja kolmansien osapuolten työkaluille",
@@ -331,8 +346,6 @@
     "staleError": "Joku muu muutti näitä asetuksia muokkaamisesi aikana. Muutoksiasi ei tallennettu. Lataa sivu uudelleen nähdäksesi nykyiset arvot.",
     "stepUpTitle": "Vahvista henkilöllisyytesi",
     "stepUpDescription": "Nämä muutokset vaikuttavat siihen, kuka voi rekisteröityä, kirjautua sisään tai pitää istunnon tällä palvelimella, kuinka kauan auditointilokia säilytetään ja näkyvätkö jakajat julkisissa linkeissä. Vahvista, että se olet sinä, jatkaaksesi.",
-    "envLocked": "Määritetty muuttujalla {name}",
-    "envSection": "Jotkin tämän osion asetukset on määritetty ympäristömuuttujilla ({names}). Poista ne ympäristöstä, jos haluat muokata niitä täällä.",
     "unsaved": "Tallentamattomia muutoksia",
     "fixErrors": "Korjaa yllä olevat virheet tallentaaksesi",
     "discard": "Hylkää",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Tietojen säilytys",
       "readNotifications": "Poista luetut ilmoitukset, kun on kulunut (päivää)",
-      "readNotificationsHint": "0 säilyttää luetut ilmoitukset ikuisesti. Lukemattomia ilmoituksia ei koskaan poisteta."
+      "readNotificationsHint": "0 säilyttää luetut ilmoitukset ikuisesti. Lukemattomia ilmoituksia ei koskaan poisteta.",
+      "activityFiles": "Aktiviteettien alkuperäiset tiedostot",
+      "activityFilesHint": "Alkuperäisten tiedostojen avulla aktiviteetti voidaan laskea uudelleen laskentamuutoksen jälkeen, ja ne sisältyvät profiilin vientiin. Ilman niitä kumpikaan ei ole mahdollista, ja saman tiedoston lataaminen uudelleen tunnistetaan samaksi aktiviteetiksi eikä tuo tiedostoa takaisin. Tiedosto, jonka aktiviteetti odottaa vielä uudelleenlaskentaa päivityksen jälkeen, säilytetään siihen asti.",
+      "activityFilesOptions": {
+        "forever": "Säilytä ikuisesti",
+        "days": "Säilytä tietty määrä päiviä",
+        "none": "Älä säilytä"
+      },
+      "activityFilesDays": "Poista alkuperäiset tiedostot, kun on kulunut (päivää)",
+      "activityFilesDaysHint": "1–3650, laskettuna tiedoston tallennuksesta. Käytössä, kun alkuperäisiä tiedostoja säilytetään tietty määrä päiviä.",
+      "activityFilesWarning": {
+        "days": "Tätä pidempään tallennettuna ollut tiedosto poistetaan seuraavalla päivittäisellä ajolla, myös jo tallennetut tiedostot. Poistoa ei voi perua.",
+        "none": "Alkuperäisiä tiedostoja ei säilytetä. Jo tallennetut tiedostot poistetaan seuraavalla päivittäisellä ajolla, eikä poistoa voi perua."
+      }
     },
     "signup": {
       "title": "Rekisteröityminen",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Tyhjennetäänkö palvelimen lokit?",
         "description": "Tämä poistaa lokitiedoston ja sen kierrätetyt varmuuskopiot pysyvästi. Lataa loki ensin, jos saatat tarvita sitä. Itse toimenpide kirjataan uuteen lokiin.",
-        "confirm": "Tyhjennä lokit",
-        "cancel": "Peruuta",
-        "close": "Sulje"
+        "confirm": "Tyhjennä lokit"
       },
       "loadError": "Lokeja ei voitu ladata.",
       "empty": "Lokimerkintöjä ei löytynyt"
@@ -948,6 +972,7 @@
         "activitiesRead": "Lue aktiviteetteja",
         "activitiesWrite": "Luo, muokkaa ja poista aktiviteetteja",
         "activitiesUpload": "Lähetä aktiviteettitiedostoja",
+        "activityInteractionsWrite": "Aktiviteeteista tykkääminen sekä aktiviteettien kommenttien lisääminen ja poistaminen",
         "followersRead": "Näe, ketä seuraat ja ketkä seuraavat sinua",
         "followersWrite": "Muuta, ketä seuraat ja ketkä seuraavat sinua",
         "gearsRead": "Lue varusteita",
@@ -1041,7 +1066,8 @@
       "modeRange": "Aikaväli",
       "days": "Päivien määrä",
       "startDate": "Alkamispäivä",
-      "endDate": "Päättymispäivä"
+      "endDate": "Päättymispäivä",
+      "rangeTooLong": "Valitse enintään {count} päivän jakso. | Valitse enintään {count} päivän jakso."
     },
     "strava": {
       "title": "Strava",

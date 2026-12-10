@@ -124,7 +124,62 @@
     "reps": "Ripetizioni",
     "exercise": "Esercizio",
     "stroke": "Stile",
-    "weight": "Peso"
+    "weight": "Peso",
+    "exerciseNeutral": "Esercizio",
+    "exerciseCategories": {
+      "banded_exercises": "Esercizi con elastico",
+      "battle_rope": "Corda da battaglia",
+      "bench_press": "Panca piana",
+      "bike": "Bici",
+      "bike_outdoor": "Bici all'aperto",
+      "calf_raise": "Sollevamento dei polpacci",
+      "cardio": "Cardio",
+      "cardio_sensors": "Sensori cardio",
+      "carry": "Trasporto di carichi",
+      "chop": "Taglio",
+      "core": "Core",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Stacco da terra",
+      "elliptical": "Ellittica",
+      "floor_climb": "Salita di piani",
+      "flye": "Aperture",
+      "hip_raise": "Sollevamento del bacino",
+      "hip_stability": "Stabilità dell'anca",
+      "hip_swing": "Oscillazione dell'anca",
+      "hyperextension": "Iperestensione",
+      "indoor_bike": "Bici indoor",
+      "indoor_row": "Vogatore indoor",
+      "ladder": "Scala",
+      "lateral_raise": "Alzate laterali",
+      "leg_curl": "Leg curl",
+      "leg_raise": "Sollevamento delle gambe",
+      "lunge": "Affondi",
+      "move": "Movimento",
+      "olympic_lift": "Sollevamento olimpico",
+      "plank": "Plank",
+      "plyo": "Pliometria",
+      "pose": "Posa",
+      "pull_up": "Trazioni",
+      "push_up": "Flessioni",
+      "row": "Rematore",
+      "run": "Corsa",
+      "run_indoor": "Corsa indoor",
+      "sandbag": "Sacco di sabbia",
+      "shoulder_press": "Lento avanti",
+      "shoulder_stability": "Stabilità della spalla",
+      "shrug": "Scrollate",
+      "sit_up": "Sit-up",
+      "sled": "Slitta",
+      "sledge_hammer": "Mazza",
+      "squat": "Squat",
+      "stair_stepper": "Stepper",
+      "suspension": "Sospensione",
+      "tire": "Pneumatico",
+      "total_body": "Corpo intero",
+      "triceps_extension": "Estensione dei tricipiti",
+      "warm_up": "Riscaldamento"
+    }
   },
   "gear": {
     "title": "Attrezzatura",
@@ -157,7 +212,19 @@
     "cancel": "Annulla",
     "close": "Chiudi",
     "deleteSuccess": "Attività eliminata",
-    "deleteError": "Impossibile eliminare l'attività"
+    "deleteError": "Impossibile eliminare l'attività",
+    "deleteMultisportBody": "Eliminare \"{name}\" e tutte le sue tappe? Questa azione non può essere annullata.",
+    "downloadOriginal": "Scarica il file originale ({format})",
+    "exportGpx": "Esporta come GPX",
+    "exportTcx": "Esporta come TCX",
+    "downloadError": "Impossibile scaricare il file",
+    "refetchFromGarmin": "Recupera il file originale da Garmin Connect",
+    "refetchStarted": "Recupero del file originale da Garmin Connect…",
+    "refetchSuccess": "File originale recuperato da Garmin Connect",
+    "refetchGrouped": "File originale recuperato. Le sue frazioni ora sono un'unica attività multisport",
+    "refetchError": "Impossibile recuperare il file originale da Garmin Connect",
+    "originalMissingRefetch": "Il file originale non è presente sul server. Recuperalo di nuovo da Garmin Connect da questo menu",
+    "originalMissingUpload": "Il file originale non è presente sul server. Carica di nuovo lo stesso file per ripristinarlo"
   },
   "media": {
     "alt": "Foto dell'attività",
@@ -181,6 +248,46 @@
     "goToSlide": "Vai alla diapositiva {index}",
     "lightbox": "Visualizzatore foto",
     "close": "Chiudi visualizzatore foto"
+  },
+  "social": {
+    "like": "Mi piace",
+    "likeCount": "{count} mi piace | {count} mi piace",
+    "commentCount": "{count} commento | {count} commenti",
+    "likeError": "Impossibile aggiornare il tuo mi piace",
+    "unknownUser": "Utente sconosciuto",
+    "likes": {
+      "loadError": "Impossibile caricare i mi piace",
+      "empty": "Ancora nessun mi piace",
+      "loadMore": "Carica altro"
+    },
+    "dialog": {
+      "description": "Mi piace e commenti di questa attività.",
+      "likesTab": "Mi piace ({count})",
+      "commentsTab": "Commenti ({count})",
+      "close": "Chiudi"
+    },
+    "comments": {
+      "title": "Commenti",
+      "loadError": "Impossibile caricare i commenti",
+      "empty": "Ancora nessun commento. Inizia la conversazione.",
+      "showOlder": "Mostra commenti meno recenti",
+      "label": "Aggiungi un commento",
+      "placeholder": "Scrivi un commento…",
+      "charactersLeft": "{count} carattere rimasto | {count} caratteri rimasti",
+      "post": "Pubblica commento",
+      "posting": "Pubblicazione…",
+      "posted": "Commento pubblicato",
+      "postError": "Impossibile pubblicare il commento",
+      "limitReached": "Hai raggiunto il limite di commenti per questa attività",
+      "delete": "Elimina commento",
+      "deleteTitle": "Elimina commento",
+      "deleteBody": "Eliminare questo commento? L'azione non può essere annullata.",
+      "deleteConfirm": "Elimina",
+      "cancel": "Annulla",
+      "close": "Chiudi",
+      "deleted": "Commento eliminato",
+      "deleteError": "Impossibile eliminare il commento"
+    }
   },
   "edit": {
     "title": "Modifica attività",
@@ -211,11 +318,22 @@
     "hideGear": "Nascondi attrezzatura",
     "success": "Attività aggiornata",
     "error": "Impossibile aggiornare l'attività",
-    "staleError": "Questa attività è stata modificata altrove mentre la stavi modificando. Le tue modifiche non sono state salvate. Riaprila per vedere la versione attuale."
+    "staleError": "Questa attività è stata modificata altrove mentre la stavi modificando. Le tue modifiche non sono state salvate. Riaprila per vedere la versione attuale.",
+    "legPrivacyNote": "La privacy si imposta sull'attività multisport e vale per ogni tappa.",
+    "multisportPrivacyNote": "La privacy vale per ogni tappa di questa attività."
   },
   "alerts": {
     "hidden": "Questa attività è nascosta. Solo tu puoi vederla.",
     "privacy": "Alcuni dettagli sono nascosti agli altri."
+  },
+  "multisport": {
+    "switcher": "Passa da una tappa all'altra",
+    "overview": "Panoramica",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Parte di {name}",
+    "legs": "Tappe",
+    "leg": "Tappa",
+    "error": "Impossibile caricare le tappe"
   },
   "error": {
     "title": "Impossibile caricare questa attività",
@@ -274,6 +392,7 @@
     "snowShoeing": "Ciaspolata",
     "inlineSkating": "Pattinaggio in linea",
     "hiit": "HIIT",
-    "jumpRope": "Salto con la corda"
+    "jumpRope": "Salto con la corda",
+    "multisport": "Multisport"
   }
 }

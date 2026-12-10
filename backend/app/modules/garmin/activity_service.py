@@ -12,8 +12,10 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.garmin.constants as garmin_constants
 import modules.garmin.gear_service as garmin_gear_service
@@ -21,6 +23,94 @@ import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
 
 logger = core_logger.get_logger(__name__)
+
+
+def _child_activity_ids(detail: dict[str, Any]) -> list[int]:
+    """Read the ids of a multisport activity's legs from its Garmin detail, in leg order.
+
+    Args:
+        detail: What ``get_activity`` answered for the multisport activity.
+
+    Returns:
+        The legs' Garmin activity ids; empty when the detail names none.
+    """
+    child_ids = detail.get("childIds") or detail.get("metadataDTO", {}).get("childIds")
+    return [int(child_id) for child_id in child_ids or []]
+
+
+def _leg_gear(
+    garminconnect_client: garminconnect.Garmin, activity_id: int, user_id: uuid.UUID
+) -> tuple[activity_ingestion_integration.LegGear, ...]:
+    """Read the gear of each leg of a multisport activity and resolve it to local gear.
+
+    The Garmin round trips run with no database session open; each leg's gear is resolved in its own short one.
+
+    Args:
+        garminconnect_client: A client authenticated as the user.
+        activity_id: The multisport activity's Garmin id.
+        user_id: The user the activity belongs to.
+
+    Returns:
+        The gear of each leg, in leg order.
+    """
+    child_gear = [
+        garmin_gear_service.gear_list(garminconnect_client.get_activity_gear(child_id))
+        for child_id in _child_activity_ids(garminconnect_client.get_activity(str(activity_id)))
+    ]
+    leg_gear = []
+    for gear in child_gear:
+        with core_database.SessionLocal() as db:
+            gear_id = garmin_gear_service.resolve_synced_gear_id(user_id, gear, db)
+        leg_gear.append(
+            activity_ingestion_integration.LegGear(gear_id=gear_id, provider_gear_id=gear[0]["uuid"] if gear else None)
+        )
+    return tuple(leg_gear)
+
+
+def _extract_archive(zip_data: bytes, activity_id: int, user_id: uuid.UUID, work_dir: str) -> list[str]:
+    """Validate the archive Garmin Connect serves for an activity and extract its activity files.
+
+    Persisted through the unified pipeline so signature, size and filename safety are enforced even on bytes that did
+    not arrive via multipart upload; the extraction is zip-slip safe with per-entry caps, and each entry is validated
+    again as an activity file, an invalid one dropped.
+
+    Args:
+        zip_data: The archive's bytes.
+        activity_id: The Garmin Connect activity id.
+        user_id: The user the activity belongs to.
+        work_dir: A private temporary directory the caller removes.
+
+    Returns:
+        The paths of the extracted activity files; none when the archive failed validation, which is logged.
+    """
+    try:
+        archive_path = file_uploads.save_validated_bytes_sync(
+            zip_data,
+            kind=file_uploads.UploadKind.ZIP,
+            upload_dir=work_dir,
+            filename=f"{activity_id}.zip",
+        )
+    except core_exceptions.DomainError as err:
+        logger.warning(
+            "Garmin ZIP for activity failed validation",
+            exc_info=err,
+            extra=core_logger.context(user_id=user_id, activity_id=activity_id, error_type=type(err).__name__),
+        )
+        return []
+    try:
+        extracted_paths = file_uploads.extract_validated_zip_sync(
+            archive_path,
+            dest_dir=os.path.join(work_dir, "extracted"),
+            per_entry_kind=file_uploads.UploadKind.ACTIVITY,
+        )
+    except core_exceptions.DomainError as err:
+        logger.warning(
+            "Garmin ZIP extraction failed for activity",
+            exc_info=err,
+            extra=core_logger.context(user_id=user_id, activity_id=activity_id, error_type=type(err).__name__),
+        )
+        return []
+    return [str(path) for path in extracted_paths]
 
 
 def _download_and_ingest_activity(
@@ -41,69 +131,52 @@ def _download_and_ingest_activity(
 
     Returns:
         The activities stored from the downloaded files.
+
+    Raises:
+        ServiceUnavailableError: When a file could not be ingested now, after the archive's other files were.
     """
     activity_id = activity["activityId"]
     activity_name = activity["activityName"]
 
     activity_gear = garmin_gear_service.gear_list(garminconnect_client.get_activity_gear(activity_id))
+    leg_gear = _leg_gear(garminconnect_client, int(activity_id), user_id) if activity.get("isParent") else ()
     zip_data = garminconnect_client.download_activity(
         activity_id,
         dl_fmt=garminconnect_client.ActivityDownloadFormat.ORIGINAL,
     )
 
     stored: list[activity_schema.ActivityRead] = []
+    unavailable: core_exceptions.ServiceUnavailableError | None = None
     with tempfile.TemporaryDirectory(prefix="garmin-activity-") as work_dir:
-        # Persisted through the unified pipeline so signature, size and filename
-        # safety are enforced even on bytes that did not arrive via multipart upload.
-        try:
-            archive_path = file_uploads.save_validated_bytes_sync(
-                zip_data,
-                kind=file_uploads.UploadKind.ZIP,
-                upload_dir=work_dir,
-                filename=f"{int(activity_id)}.zip",
-            )
-        except core_exceptions.DomainError as err:
-            logger.warning(
-                "Garmin ZIP for activity failed validation",
-                exc_info=err,
-                extra=core_logger.context(user_id=user_id, activity_id=activity_id, error_type=type(err).__name__),
-            )
-            return stored
-
-        # Zip-slip-safe extraction with per-entry caps; each extracted entry is
-        # re-validated as an activity file and invalid entries are dropped.
-        try:
-            extracted_paths = file_uploads.extract_validated_zip_sync(
-                archive_path,
-                dest_dir=os.path.join(work_dir, "extracted"),
-                per_entry_kind=file_uploads.UploadKind.ACTIVITY,
-            )
-        except core_exceptions.DomainError as err:
-            logger.warning(
-                "Garmin ZIP extraction failed for activity",
-                exc_info=err,
-                extra=core_logger.context(user_id=user_id, activity_id=activity_id, error_type=type(err).__name__),
-            )
-            return stored
-
+        extracted_paths = _extract_archive(zip_data, int(activity_id), user_id, work_dir)
         for full_file_path in extracted_paths:
-            with core_database.SessionLocal() as db:
-                parsed_result = activity_ingestion_integration.ingest_activity_file(
-                    user_id=user_id,
-                    file_path=str(full_file_path),
-                    db=db,
-                    source=activity_ingestion_integration.GarminSource(
-                        # Resolved here rather than inside ingestion: which local gear
-                        # a Garmin UUID maps to (and whether gear sync is even on) is
-                        # this module's knowledge, not the pipeline's.
-                        gear_id=garmin_gear_service.resolve_synced_gear_id(user_id, activity_gear, db),
-                        provider_gear_id=activity_gear[0]["uuid"] if activity_gear else None,
-                        activity_name=activity_name,
-                    ),
-                )
+            try:
+                with core_database.SessionLocal() as db:
+                    parsed_result = activity_ingestion_integration.ingest_activity_file(
+                        user_id=user_id,
+                        file_path=full_file_path,
+                        db=db,
+                        source=activity_ingestion_integration.GarminSource(
+                            activity_id=int(activity_id),
+                            # Resolved here rather than inside ingestion: which local gear
+                            # a Garmin UUID maps to (and whether gear sync is even on) is
+                            # this module's knowledge, not the pipeline's.
+                            gear_id=garmin_gear_service.resolve_synced_gear_id(user_id, activity_gear, db),
+                            provider_gear_id=activity_gear[0]["uuid"] if activity_gear else None,
+                            activity_name=activity_name,
+                            leg_gear=leg_gear,
+                        ),
+                    )
+            except core_exceptions.ServiceUnavailableError as err:
+                # A retry skips an activity once any of its files is stored, so the archive's other files are
+                # ingested now and the first failure is raised after them.
+                unavailable = unavailable or err
+                continue
             # Ingestion logs a file it refuses and answers None, so the window moves on; an outage is raised.
             if parsed_result:
                 stored.extend(parsed_result)
+    if unavailable is not None:
+        raise unavailable
     return stored
 
 
@@ -132,7 +205,9 @@ def _process_listed_activity(
     activity_id = activity["activityId"]
 
     with core_database.SessionLocal() as db:
-        already_stored = activity_integration.get_activity_by_garminconnect_id(activity_id, user_id, db)
+        already_stored = activity_ingestion_integration.is_provider_activity_stored(
+            user_id, activity_constants.SOURCE_KIND_GARMIN, str(int(activity_id)), db
+        )
     if already_stored:
         logger.debug(
             "Activity already stored in the database",
@@ -246,3 +321,68 @@ def get_user_garminconnect_activities_by_dates(
             extra=core_logger.context(user_id=user_id, count=len(processed) if processed else 0),
         )
         return processed
+
+
+def refetch_activity_file(
+    user_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+) -> bool:
+    """Download an activity's original file from Garmin Connect again and hand it to ingestion to restore.
+
+    The download runs with no database session open; ingestion keeps the file only when it records the activity and
+    the activity's file is missing (see ``restore_activity_file``).
+
+    Args:
+        user_id: The owner.
+        activity_id: The activity, synced from Garmin Connect.
+        rate_limits: The shared Garmin Connect rate-limit state.
+
+    Returns:
+        ``True`` when the activity has its file again or still had it; ``False`` when Garmin Connect is not linked,
+        rejected the token, or served no file that records the activity, or the activity is gone.
+
+    Raises:
+        TooManyRequestsError: When Garmin Connect rate limits the account.
+    """
+    with core_database.SessionLocal() as db:
+        activity = activity_integration.get_activity(activity_id, db)
+    if activity is None or activity.user_id != user_id or activity.garminconnect_activity_id is None:
+        logger.info(
+            "No Garmin Connect activity to fetch the file of", extra=core_logger.context(activity_id=activity_id)
+        )
+        return False
+    garmin_activity_id = activity.garminconnect_activity_id
+    with garmin_service.linked_session(user_id, rate_limits) as session:
+        if session is None:
+            return False
+        try:
+            zip_data = session.client.download_activity(
+                str(garmin_activity_id), dl_fmt=session.client.ActivityDownloadFormat.ORIGINAL
+            )
+        except garminconnect.GarminConnectAuthenticationError as err:
+            garmin_service.handle_rejected_token(user_id, session, err)
+            return False
+        except garminconnect.GarminConnectTooManyRequestsError as err:
+            raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
+    restored = False
+    with tempfile.TemporaryDirectory(prefix="garmin-activity-file-") as work_dir:
+        for path in _extract_archive(zip_data, garmin_activity_id, user_id, work_dir):
+            outcome = activity_ingestion_integration.restore_activity_file(
+                activity_id, path, channel=activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
+            )
+            logger.debug(
+                "Handed a file fetched from Garmin Connect again to ingestion",
+                extra=core_logger.context(activity_id=activity_id, outcome=outcome),
+            )
+            if outcome in (
+                activity_ingestion_constants.RestoreOutcome.RESTORED,
+                activity_ingestion_constants.RestoreOutcome.PRESENT,
+            ):
+                restored = True
+                break
+    logger.info(
+        "Fetched an activity's original file from Garmin Connect again",
+        extra=core_logger.context(user_id=user_id, activity_id=activity_id, restored=restored),
+    )
+    return restored

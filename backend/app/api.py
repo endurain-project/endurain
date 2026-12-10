@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Security
 
 import core.config as core_config
 import core.router as core_router
+import migrations.public_router as migrations_public_router
 
 # Alphabetized router imports
 import modules.activities.activity.public_router as activity_public_router
@@ -12,6 +13,7 @@ import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity.user_router as activity_user_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
 import modules.activities.activity_detail.router as activity_detail_router
+import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as activity_ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_laps.router as activity_laps_router
@@ -19,6 +21,8 @@ import modules.activities.activity_media.public_router as activity_media_public_
 import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
 import modules.activities.activity_sets.router as activity_sets_router
+import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
+import modules.activities.activity_social.router as activity_social_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
 import modules.auth.account_security.admin_api_keys_router as auth_admin_api_keys_router
@@ -64,12 +68,6 @@ import modules.users.users_goals.router as user_goals_router
 import modules.users.users_profile.overview_router as profile_overview_router
 import modules.users.users_profile.router as profile_router
 import modules.websocket.router as websocket_router
-from modules.activities.activity_exercise_titles import (
-    public_router as activity_exercise_titles_public_router,
-)
-from modules.activities.activity_exercise_titles import (
-    router as activity_exercise_titles_router,
-)
 from modules.activities.activity_streams import (
     public_router as activity_streams_public_router,
 )
@@ -93,11 +91,12 @@ OPENAPI_SERVERS = [{"url": "/", "description": "This server. Every path starts w
 #: What each tag groups, as the OpenAPI document and the API reference show it.
 OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
-    {"name": "activity_detail", "description": "An activity with the first page of its laps, sets and steps."},
-    {"name": "activity_exercise_titles", "description": "Exercise titles of strength activities."},
+    {"name": "activity_detail", "description": "An activity with the first page of its laps, sets, steps and legs."},
+    {"name": "activity_export", "description": "An activity's original file, or the activity written as GPX or TCX."},
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
+    {"name": "activity_social", "description": "Likes and comments on an activity."},
     {"name": "activity_streams", "description": "Per-sample data of an activity: heart rate, power, cadence, pace."},
     {"name": "activity_summaries", "description": "Totals of activities over a period."},
     {"name": "activity_workout_steps", "description": "Planned workout steps of an activity."},
@@ -125,12 +124,12 @@ OPENAPI_TAGS = [
     {"name": "public_activities", "description": "Activities shared publicly, readable without signing in."},
     {"name": "public_activities_laps", "description": "Laps of a publicly shared activity."},
     {"name": "public_activity_detail", "description": "A publicly shared activity with its children."},
-    {"name": "public_activity_exercise_titles", "description": "Exercise titles of a publicly shared activity."},
     {"name": "public_activity_sets", "description": "Sets of a publicly shared activity."},
     {"name": "public_activity_streams", "description": "Streams of a publicly shared activity."},
     {"name": "public_activity_workout_steps", "description": "Workout steps of a publicly shared activity."},
     {"name": "public_onboarding", "description": "First-run setup of a new server."},
     {"name": "public_server_settings", "description": "Server settings visible without signing in."},
+    {"name": "public_upgrade", "description": "How far the upgrade of the stored data to this release is."},
     {"name": "server_settings", "description": "Administration of server settings and logs."},
     {"name": "sessions", "description": "Administration of user sessions."},
     {"name": "sign_up_tokens", "description": "Sign-up by email verification."},
@@ -178,18 +177,12 @@ router.include_router(
 )
 # Literal ``/activities/<name>`` sub-resources, mounted for the same reason as the
 # ingestion routers above: they must be matched before the core router's dynamic
-# ``/activities/{activity_id}``, which would otherwise swallow "summaries" and
-# "exercise-titles" as activity ids and answer 422.
+# ``/activities/{activity_id}``, which would otherwise swallow "summaries" as an
+# activity id and answer 422.
 router.include_router(
     activity_summary_router.router,
     prefix=core_config.ROOT_PATH + "/activities/summaries",
     tags=["activity_summaries"],
-    dependencies=[Depends(auth_dependencies.authenticate)],
-)
-router.include_router(
-    activity_exercise_titles_router.router,
-    prefix=core_config.ROOT_PATH + "/activities/exercise-titles",
-    tags=["activity_exercise_titles"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(
@@ -207,6 +200,14 @@ router.include_router(
     ],
 )
 router.include_router(
+    activity_export_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_export"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
     activity_laps_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_laps"],
@@ -218,6 +219,14 @@ router.include_router(
     activity_media_router.router,
     prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
     tags=["activity_media"],
+    dependencies=[
+        Depends(auth_dependencies.authenticate),
+    ],
+)
+router.include_router(
+    activity_social_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/{activity_id}",
+    tags=["activity_social"],
     dependencies=[
         Depends(auth_dependencies.authenticate),
     ],
@@ -467,6 +476,12 @@ router.include_router(
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(
+    activity_social_admin_comments_router.router,
+    prefix=core_config.ROOT_PATH + "/users",
+    tags=["activity_social"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
     auth_admin_api_keys_router.router,
     prefix=core_config.ROOT_PATH + "/users",
     tags=["api-keys"],
@@ -500,11 +515,6 @@ router.include_router(
     activity_detail_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/activities/{activity_id}",
     tags=["public_activity_detail"],
-)
-router.include_router(
-    activity_exercise_titles_public_router.router,
-    prefix=core_config.ROOT_PATH + "/public/activities/exercise-titles",
-    tags=["public_activity_exercise_titles"],
 )
 router.include_router(
     activity_laps_public_router.router,
@@ -545,6 +555,11 @@ router.include_router(
     server_settings_public_router.router,
     prefix=core_config.ROOT_PATH + "/public/server-settings",
     tags=["public_server_settings"],
+)
+router.include_router(
+    migrations_public_router.router,
+    prefix=core_config.ROOT_PATH + "/public/upgrade",
+    tags=["public_upgrade"],
 )
 router.include_router(
     core_router.router,

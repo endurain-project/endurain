@@ -124,7 +124,62 @@
     "reps": "Ponavljanja",
     "exercise": "Vežba",
     "stroke": "Zaveslaj",
-    "weight": "Težina"
+    "weight": "Težina",
+    "exerciseNeutral": "Vežba",
+    "exerciseCategories": {
+      "banded_exercises": "Vežbe sa elastičnom trakom",
+      "battle_rope": "Borbeno uže",
+      "bench_press": "Potisak sa klupe",
+      "bike": "Bicikl",
+      "bike_outdoor": "Bicikl napolju",
+      "calf_raise": "Podizanje na prste",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardio senzori",
+      "carry": "Nošenje tereta",
+      "chop": "Sečenje",
+      "core": "Trup",
+      "crunch": "Trbušnjaci",
+      "curl": "Pregib",
+      "deadlift": "Mrtvo dizanje",
+      "elliptical": "Eliptični trenažer",
+      "floor_climb": "Penjanje po spratovima",
+      "flye": "Razvlačenje",
+      "hip_raise": "Podizanje kukova",
+      "hip_stability": "Stabilnost kukova",
+      "hip_swing": "Zamah kukovima",
+      "hyperextension": "Hiperekstenzija",
+      "indoor_bike": "Bicikl u sali",
+      "indoor_row": "Veslanje u sali",
+      "ladder": "Merdevine",
+      "lateral_raise": "Bočno podizanje",
+      "leg_curl": "Pregib nogu",
+      "leg_raise": "Podizanje nogu",
+      "lunge": "Iskoraci",
+      "move": "Kretanje",
+      "olympic_lift": "Olimpijsko dizanje",
+      "plank": "Plank",
+      "plyo": "Pliometrija",
+      "pose": "Poza",
+      "pull_up": "Zgibovi",
+      "push_up": "Sklekovi",
+      "row": "Veslanje",
+      "run": "Trčanje",
+      "run_indoor": "Trčanje u sali",
+      "sandbag": "Džak peska",
+      "shoulder_press": "Potisak iznad glave",
+      "shoulder_stability": "Stabilnost ramena",
+      "shrug": "Slijeganje ramenima",
+      "sit_up": "Trbušnjaci iz ležanja",
+      "sled": "Sanke",
+      "sledge_hammer": "Malj",
+      "squat": "Čučanj",
+      "stair_stepper": "Stepper",
+      "suspension": "Vežbe na trakama (suspenzija)",
+      "tire": "Guma",
+      "total_body": "Celo telo",
+      "triceps_extension": "Ekstenzija tricepsa",
+      "warm_up": "Zagrevanje"
+    }
   },
   "gear": {
     "title": "Oprema",
@@ -157,7 +212,19 @@
     "cancel": "Otkaži",
     "close": "Zatvori",
     "deleteSuccess": "Aktivnost je obrisana",
-    "deleteError": "Nije moguće obrisati aktivnost"
+    "deleteError": "Nije moguće obrisati aktivnost",
+    "deleteMultisportBody": "Obrisati \"{name}\" i sve njene deonice? Ova radnja se ne može poništiti.",
+    "downloadOriginal": "Preuzmi originalnu datoteku ({format})",
+    "exportGpx": "Izvezi kao GPX",
+    "exportTcx": "Izvezi kao TCX",
+    "downloadError": "Datoteku nije moguće preuzeti",
+    "refetchFromGarmin": "Преузми оригиналну датотеку са Garmin Connect-а",
+    "refetchStarted": "Преузимање оригиналне датотеке са Garmin Connect-а…",
+    "refetchSuccess": "Оригинална датотека је преузета са Garmin Connect-а",
+    "refetchGrouped": "Оригинална датотека је преузета. Њене деонице су сада једна вишеспортска активност",
+    "refetchError": "Није могуће преузети оригиналну датотеку са Garmin Connect-а",
+    "originalMissingRefetch": "Оригинална датотека недостаје на серверу. Поново је преузмите са Garmin Connect-а у овом менију",
+    "originalMissingUpload": "Оригинална датотека недостаје на серверу. Поново отпремите исту датотеку да бисте је вратили"
   },
   "media": {
     "alt": "Fotografija aktivnosti",
@@ -181,6 +248,46 @@
     "goToSlide": "Idi na slajd {index}",
     "lightbox": "Pregledač fotografija",
     "close": "Zatvori pregledač fotografija"
+  },
+  "social": {
+    "like": "Sviđa mi se",
+    "likeCount": "{count} sviđanje | {count} sviđanja | {count} sviđanja",
+    "commentCount": "{count} komentar | {count} komentara | {count} komentara",
+    "likeError": "Vaše sviđanje nije moglo biti ažurirano",
+    "unknownUser": "Nepoznati korisnik",
+    "likes": {
+      "loadError": "Sviđanja nisu mogla biti učitana",
+      "empty": "Još nema sviđanja",
+      "loadMore": "Učitaj još"
+    },
+    "dialog": {
+      "description": "Sviđanja i komentari za ovu aktivnost.",
+      "likesTab": "Sviđanja ({count})",
+      "commentsTab": "Komentari ({count})",
+      "close": "Zatvori"
+    },
+    "comments": {
+      "title": "Komentari",
+      "loadError": "Komentare nije moguće učitati",
+      "empty": "Još nema komentara. Započnite razgovor.",
+      "showOlder": "Prikaži starije komentare",
+      "label": "Dodaj komentar",
+      "placeholder": "Napišite komentar…",
+      "charactersLeft": "preostaje {count} znak | preostaju {count} znaka | preostaje {count} znakova",
+      "post": "Objavi komentar",
+      "posting": "Objavljivanje…",
+      "posted": "Komentar je objavljen",
+      "postError": "Komentar nije moguće objaviti",
+      "limitReached": "Dostigli ste ograničenje komentara za ovu aktivnost",
+      "delete": "Izbriši komentar",
+      "deleteTitle": "Brisanje komentara",
+      "deleteBody": "Izbrisati ovaj komentar? Ova radnja se ne može poništiti.",
+      "deleteConfirm": "Obriši",
+      "cancel": "Otkaži",
+      "close": "Zatvori",
+      "deleted": "Komentar je izbrisan",
+      "deleteError": "Komentar nije moguće izbrisati"
+    }
   },
   "edit": {
     "title": "Izmeni aktivnost",
@@ -211,11 +318,22 @@
     "hideGear": "Sakrij opremu",
     "success": "Aktivnost je ažurirana",
     "error": "Nije moguće ažurirati aktivnost",
-    "staleError": "Ova aktivnost je izmenjena na drugom mestu dok ste je uređivali. Vaše izmene nisu sačuvane. Ponovo je otvorite da biste videli trenutnu verziju."
+    "staleError": "Ova aktivnost je izmenjena na drugom mestu dok ste je uređivali. Vaše izmene nisu sačuvane. Ponovo je otvorite da biste videli trenutnu verziju.",
+    "legPrivacyNote": "Privatnost se podešava na multisport aktivnosti i važi za svaku deonicu.",
+    "multisportPrivacyNote": "Privatnost važi za svaku deonicu ove aktivnosti."
   },
   "alerts": {
     "hidden": "Ova aktivnost je skrivena. Samo vi je možete videti.",
     "privacy": "Neki detalji su skriveni od drugih ljudi."
+  },
+  "multisport": {
+    "switcher": "Prebacivanje između deonica",
+    "overview": "Pregled",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Deo aktivnosti {name}",
+    "legs": "Deonice",
+    "leg": "Deonica",
+    "error": "Deonice nije moguće učitati"
   },
   "error": {
     "title": "Nije moguće učitati ovu aktivnost",
@@ -274,6 +392,7 @@
     "snowShoeing": "Hodanje na krpljama",
     "inlineSkating": "Rolanje",
     "hiit": "HIIT",
-    "jumpRope": "Preskakanje vijače"
+    "jumpRope": "Preskakanje vijače",
+    "multisport": "Multisport"
   }
 }

@@ -36,6 +36,9 @@ CAPABILITY_URLS: Final = "capability-urls"
 #: Keys the username fingerprint written to security logs, so a log reader cannot confirm a guessed username.
 USERNAME_LOG: Final = "username-log"
 
+#: Keys the request fingerprint the idempotency store keeps, so a reader of the store cannot test guessed bodies.
+IDEMPOTENCY: Final = "idempotency"
+
 
 @functools.cache
 def derive_keys(purpose: str) -> tuple[str, ...]:

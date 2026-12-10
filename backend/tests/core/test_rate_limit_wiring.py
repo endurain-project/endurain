@@ -24,33 +24,33 @@ import time
 import uuid
 from collections.abc import Iterator
 from types import SimpleNamespace
-from unittest.mock import patch
 
+import limits.storage.memory as limits_memory
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
-from jasil.backends.state_memory import MemoryState
 from joserfc import jwt
-from joserfc.jwk import OctKey
 from limits import parse as parse_limit
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import delete
 
 import core.config as core_config
-import core.database as core_database
-import core.dependencies as core_dependencies
 import core.exceptions as core_exceptions
-import core.logger as core_logger
+import core.jwt_keys as core_jwt_keys
 import core.rate_limit as core_rate_limit
+import migrations.public_router as migrations_public_router
 import modules.activities.activity.public_router as activity_public_router
 import modules.activities.activity.router as activity_router
 import modules.activities.activity.summary_router as activity_summary_router
 import modules.activities.activity_detail.public_router as activity_detail_public_router
-import modules.activities.activity_exercise_titles.public_router as activity_exercise_titles_public_router
+import modules.activities.activity_export.router as activity_export_router
 import modules.activities.activity_ingestion.router as ingestion_router
 import modules.activities.activity_laps.public_router as activity_laps_public_router
 import modules.activities.activity_media.public_router as activity_media_public_router
 import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
+import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
+import modules.activities.activity_social.router as activity_social_router
 import modules.activities.activity_streams.public_router as activity_streams_public_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
@@ -64,11 +64,11 @@ import modules.auth.account_security.public_router as password_change_router
 import modules.auth.account_security.sessions_router as auth_sessions_profile_router
 import modules.auth.authentication.public_router as auth_router
 import modules.auth.authentication.sso_public_router as sso_public_router
-import modules.auth.dependencies as auth_dependencies
 import modules.auth.identity_providers.public_router as idp_public_router
 import modules.auth.identity_providers.router as identity_providers_router
 import modules.auth.onboarding.public_router as onboarding_public_router
 import modules.auth.password_reset_tokens.public_router as password_reset_router
+import modules.auth.sessions.models as sessions_models
 import modules.auth.sessions.router as auth_sessions_router
 import modules.auth.sign_up_tokens.public_router as sign_up_tokens_router
 import modules.followers.blocks_router as followers_blocks_router
@@ -90,15 +90,14 @@ import modules.notifications.router as notifications_router
 import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
-import modules.strava.constants as strava_constants
 import modules.strava.router as strava_router
-import modules.strava.sync_state_store as strava_sync_state_store
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
 import modules.users.users_goals.router as users_goals_router
 import modules.users.users_profile.router as users_profile_router
 import modules.websocket.router as websocket_router
+from tests._factories.users import make_user
 
 
 def _registered_limits(func) -> list[str]:
@@ -286,6 +285,11 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(garmin_router.garminconnect_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-gear"),
     pytest.param(
+        garmin_router.garminconnect_refetch_activity_file,
+        core_rate_limit.PROVIDER_SYNC,
+        id="garmin-refetch-activity-file",
+    ),
+    pytest.param(
         garmin_router.garminconnect_retrieve_health_days, core_rate_limit.PROVIDER_SYNC, id="garmin-retrieve-health"
     ),
     pytest.param(garmin_router.garminconnect_link, core_rate_limit.SENSITIVE, id="garmin-link"),
@@ -293,6 +297,15 @@ _TIERED_ENDPOINTS = [
     pytest.param(garmin_router.garminconnect_unlink, core_rate_limit.WRITE, id="garmin-unlink"),
     pytest.param(activity_media_router.create_activity_media, core_rate_limit.UPLOAD, id="media-upload"),
     pytest.param(activity_media_router.delete_activity_media, core_rate_limit.WRITE, id="media-delete"),
+    pytest.param(activity_social_router.create_activity_like, core_rate_limit.WRITE, id="like-add"),
+    pytest.param(activity_social_router.delete_activity_like, core_rate_limit.WRITE, id="like-remove"),
+    pytest.param(activity_social_router.post_activity_comment, core_rate_limit.WRITE, id="comment-post"),
+    pytest.param(activity_social_router.delete_activity_comment, core_rate_limit.WRITE, id="comment-delete"),
+    pytest.param(
+        activity_social_admin_comments_router.delete_activity_comment_user,
+        core_rate_limit.WRITE,
+        id="comment-admin-delete",
+    ),
     pytest.param(activity_router.edit_activity, core_rate_limit.WRITE, id="activity-edit"),
     pytest.param(activity_router.edit_activities, core_rate_limit.WRITE, id="activity-bulk-edit"),
     pytest.param(activity_router.delete_activity, core_rate_limit.WRITE, id="activity-delete"),
@@ -338,20 +351,18 @@ _TIERED_ENDPOINTS = [
         activity_summary_router.read_activity_summary, core_rate_limit.EXPENSIVE_READ, id="activity-summary-read"
     ),
     pytest.param(
-        activity_streams_router.list_activity_streams, core_rate_limit.EXPENSIVE_READ, id="activity-streams-list"
+        activity_streams_router.read_activity_streams, core_rate_limit.EXPENSIVE_READ, id="activity-streams-read"
     ),
     pytest.param(
-        activity_streams_router.read_activity_stream, core_rate_limit.EXPENSIVE_READ, id="activity-stream-read"
+        activity_export_router.download_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-download"
     ),
     pytest.param(
-        activity_streams_public_router.list_public_activity_streams,
+        activity_export_router.export_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-export"
+    ),
+    pytest.param(
+        activity_streams_public_router.read_public_activity_streams,
         core_rate_limit.EXPENSIVE_PUBLIC_READ,
-        id="public-activity-streams-list",
-    ),
-    pytest.param(
-        activity_streams_public_router.read_public_activity_stream,
-        core_rate_limit.EXPENSIVE_PUBLIC_READ,
-        id="public-activity-stream-read",
+        id="public-activity-streams-read",
     ),
     pytest.param(
         health_dashboard_router.read_health_daily_stats, core_rate_limit.EXPENSIVE_READ, id="health-dashboard"
@@ -359,6 +370,7 @@ _TIERED_ENDPOINTS = [
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
+    pytest.param(activity_public_router.list_public_activity_legs, core_rate_limit.PUBLIC_READ, id="public-legs"),
     pytest.param(
         activity_detail_public_router.read_public_activity_detail,
         core_rate_limit.PUBLIC_READ,
@@ -369,11 +381,6 @@ _TIERED_ENDPOINTS = [
         activity_workout_steps_public_router.list_public_activity_workout_steps,
         core_rate_limit.PUBLIC_READ,
         id="public-workout-steps",
-    ),
-    pytest.param(
-        activity_exercise_titles_public_router.list_public_activity_exercise_titles,
-        core_rate_limit.PUBLIC_READ,
-        id="public-exercise-titles",
     ),
     pytest.param(
         activity_media_public_router.read_activity_media_file, core_rate_limit.PUBLIC_READ, id="public-media-blob"
@@ -393,6 +400,7 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(server_settings_public_router.read_login_photo, core_rate_limit.PUBLIC_READ, id="public-login-photo"),
     pytest.param(idp_public_router.read_identity_provider_icon, core_rate_limit.PUBLIC_READ, id="public-idp-icon"),
+    pytest.param(migrations_public_router.read_upgrade_status, core_rate_limit.PUBLIC_READ, id="public-upgrade"),
 ]
 
 
@@ -449,8 +457,15 @@ def test_every_decorated_endpoint_is_in_the_manifest():
 
 
 @pytest.fixture
-def enabled_limiter() -> Iterator[None]:
-    """Re-enable the limiter (and clear its buckets) for one test."""
+def enabled_limiter(monkeypatch) -> Iterator[None]:
+    """Re-enable the limiter (and clear its buckets) for one test, inside one rate-limit window.
+
+    A test sends a tier's worth of requests and expects the next to be refused, which holds only while they share one
+    window. The in-memory counters open a window at their first hit and expire it by the wall clock, so a loaded run
+    whose burst outlasts the window would reset the count; the counters' clock is held at the test's start instead.
+    """
+    started = time.time()
+    monkeypatch.setattr(limits_memory, "time", SimpleNamespace(time=lambda: started))
     core_rate_limit.limiter.enabled = True
     core_rate_limit.limiter.reset()
     try:
@@ -522,46 +537,32 @@ def test_the_refusal_is_a_problem_document_with_retry_after(enabled_limiter):
     assert "Retry-After" in refused.headers
 
 
-def test_buckets_are_per_caller_not_global(enabled_limiter, monkeypatch):
+def _access_token(subject: str) -> str:
+    """Sign an access token for a subject with the application's own access key."""
+    key = core_jwt_keys.SIGNING_KEYS[0]
+    header = {"alg": core_jwt_keys.ALGORITHM, "typ": core_jwt_keys.ACCESS_JWT_TYP, "kid": core_jwt_keys.key_id(key)}
+    return jwt.encode(header, {"sub": subject, "exp": int(time.time()) + 300}, core_jwt_keys.import_key(key))
+
+
+def test_buckets_are_per_caller_not_global(enabled_limiter):
     """One user exhausting a tier must not lock everyone else out.
 
-    The limiter only buckets by token when the signature verifies, so the callers
-    carry real tokens signed with a key the limiter is pointed at.
+    The limiter only buckets by token when the signature verifies, so the callers carry real access tokens.
     """
-    key = OctKey.import_key("rate-limit-test-secret-key-min-32-chars")
-    monkeypatch.setattr(core_rate_limit, "_jwt_verification_key", lambda: key)
-    noisy, quiet = (
-        jwt.encode({"alg": "HS256", "typ": "at+jwt"}, {"sub": sub, "exp": int(time.time()) + 300}, key)
-        for sub in ("noisy", "quiet")
-    )
+    noisy, quiet = _access_token("noisy"), _access_token("quiet")
     client = TestClient(_app_with(core_rate_limit.PROVIDER_SYNC, "probe_per_caller"))
 
     assert _burst(client, noisy, 7)[-1] == 429
     assert _burst(client, quiet, 1) == [200]
 
 
-@pytest.fixture(scope="module")
-def real_app() -> FastAPI:
-    """Build the real application, skipping the startup pre-flight checks."""
-    with (
-        patch.object(core_config, "check_deprecated_env_vars"),
-        patch.object(core_config, "check_required_env_vars"),
-        patch.object(core_config, "warn_unsafe_settings"),
-        patch.object(core_config, "check_required_dirs"),
-        patch.object(core_logger, "setup_main_logger"),
-    ):
-        import main as main_module
-
-        return main_module.create_app()
-
-
 def _statuses(client: TestClient, path: str, count: int) -> list[int]:
     return [client.get(path).status_code for _ in range(count)]
 
 
-def test_the_default_limit_applies_to_an_undecorated_route(enabled_limiter, real_app):
+def test_the_default_limit_applies_to_an_undecorated_route(enabled_limiter, app):
     """The default tier reaches routes that carry no decorator, through the application's included routers."""
-    client = TestClient(real_app)
+    client = TestClient(app)
 
     statuses = _statuses(client, f"{core_config.ROOT_PATH}/about", 121)
 
@@ -569,9 +570,9 @@ def test_the_default_limit_applies_to_an_undecorated_route(enabled_limiter, real
     assert statuses[120] == 429
 
 
-def test_a_head_request_counts_against_the_default_limit(enabled_limiter, real_app):
+def test_a_head_request_counts_against_the_default_limit(enabled_limiter, app):
     """A HEAD request is served as the GET of its route, so it spends the same default limit as that GET."""
-    client = TestClient(real_app)
+    client = TestClient(app)
 
     statuses = [client.head(f"{core_config.ROOT_PATH}/about").status_code for _ in range(121)]
 
@@ -579,12 +580,12 @@ def test_a_head_request_counts_against_the_default_limit(enabled_limiter, real_a
     assert statuses[120] == 429
 
 
-def test_a_decorated_route_counts_only_its_own_limit(enabled_limiter, real_app):
+def test_a_decorated_route_counts_only_its_own_limit(enabled_limiter, app):
     """A route with its own tier is checked by its decorator alone, so the default does not count it again.
 
     The tier here equals the default, so a request counted by both would share one bucket and refuse at the 61st.
     """
-    client = TestClient(real_app)
+    client = TestClient(app)
 
     statuses = _statuses(client, f"{core_config.ROOT_PATH}/public/server-settings/tile-maps-templates", 121)
 
@@ -592,9 +593,9 @@ def test_a_decorated_route_counts_only_its_own_limit(enabled_limiter, real_app):
     assert statuses[120] == 429
 
 
-def test_frontend_files_do_not_count_against_the_default_limit(enabled_limiter, real_app):
+def test_frontend_files_do_not_count_against_the_default_limit(enabled_limiter, app):
     """The SPA fallback serves every frontend file, so a page load must never meet the default cap."""
-    client = TestClient(real_app)
+    client = TestClient(app)
 
     statuses = _statuses(client, "/assets/app.js", 121)
 
@@ -602,9 +603,9 @@ def test_frontend_files_do_not_count_against_the_default_limit(enabled_limiter, 
     assert set(statuses) <= {200, 404}
 
 
-def test_unknown_api_paths_still_count_against_the_default_limit(enabled_limiter, real_app):
+def test_unknown_api_paths_still_count_against_the_default_limit(enabled_limiter, app):
     """An unknown API path reaches the same fallback, so it stays limited to keep probing bounded."""
-    client = TestClient(real_app)
+    client = TestClient(app)
 
     statuses = _statuses(client, f"{core_config.ROOT_PATH}/no-such-route", 121)
 
@@ -612,53 +613,27 @@ def test_unknown_api_paths_still_count_against_the_default_limit(enabled_limiter
     assert statuses[120] == 429
 
 
-def test_unknown_well_known_paths_still_count_against_the_default_limit(enabled_limiter, real_app):
+def test_unknown_well_known_paths_still_count_against_the_default_limit(enabled_limiter, app):
     """``.well-known`` has no frontend file either, so it is limited like an unknown API path."""
-    client = TestClient(real_app)
+    client = TestClient(app)
 
     statuses = _statuses(client, "/.well-known/no-such-file", 121)
 
     assert statuses[120] == 429
 
 
-@pytest.fixture
-def running_job(real_app, mock_db) -> Iterator[str]:
-    """Sign every request of the real application in as the owner of one running job, and yield the job's path.
-
-    The job is a Strava gear sync kept in an in-memory state store, and the database session is a mock, so polling
-    it runs the real route and service end to end without reaching a database.
-    """
-    state = MemoryState()
-    user_id = uuid.uuid4()
-    job = strava_sync_state_store.StravaSyncStateStore(state).begin(
-        user_id, strava_constants.SyncKind.GEAR, conflict="A Strava gear sync is already in progress"
-    )
-    overrides = {
-        auth_dependencies.get_principal: lambda: SimpleNamespace(user_id=user_id, scopes=frozenset({"gears:write"})),
-        core_dependencies.get_platform_state: lambda: state,
-        core_database.get_db: lambda: mock_db,
-    }
-    real_app.dependency_overrides.update(overrides)
-    try:
-        yield f"{core_config.ROOT_PATH}/jobs/{job.id}"
-    finally:
-        for dependency in overrides:
-            real_app.dependency_overrides.pop(dependency)
-
-
-def test_job_polling_has_its_own_tier(enabled_limiter, real_app, running_job):
+def test_job_polling_has_its_own_tier(enabled_limiter, me):
     """Polling a job every second or two outruns the default, so ``GET /jobs/{id}`` takes the JOB_POLL tier.
 
-    The tier is counted once the caller is authenticated, so the owner of a running job polls it: every poll is
-    served until the tier's cap is passed, and the next one is refused.
+    The tier is counted once the caller is authenticated; what the route answers after that does not matter, only
+    that it is not a 429 until the tier's cap is passed.
     """
     cap = parse_limit(core_rate_limit.JOB_POLL).amount
     assert cap > 121
-    client = TestClient(real_app)
 
-    statuses = _statuses(client, running_job, cap + 1)
+    statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", cap + 1)
 
-    assert statuses[:cap] == [200] * cap
+    assert 429 not in statuses[:cap]
     assert statuses[cap] == 429
 
 
@@ -668,9 +643,18 @@ def _refused_polls(client: TestClient, count: int) -> list[int]:
     return [client.get(path, headers={"Authorization": "Bearer not-a-token"}).status_code for _ in range(count)]
 
 
-def test_refused_requests_to_a_decorated_route_count_against_the_default_limit(enabled_limiter, real_app):
+@pytest.fixture
+def me(sign_in, committed_sessions):
+    """A signed-in user of the application."""
+    with committed_sessions() as db:
+        user = make_user(db)
+        db.commit()
+    return sign_in(user)
+
+
+def test_refused_requests_to_a_decorated_route_count_against_the_default_limit(enabled_limiter, app):
     """A flood the authentication layer refuses is capped like one against an undecorated route."""
-    client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(app)
 
     statuses = _refused_polls(client, 121)
 
@@ -678,9 +662,9 @@ def test_refused_requests_to_a_decorated_route_count_against_the_default_limit(e
     assert statuses[120] == 429
 
 
-def test_the_refusal_answer_carries_the_back_off_headers(enabled_limiter, real_app):
+def test_the_refusal_answer_carries_the_back_off_headers(enabled_limiter, app):
     """The 429 for a spent refusal budget tells the client how long to wait, as every other 429 does."""
-    client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(app)
     _refused_polls(client, 120)
 
     refused = client.get(f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", headers={"Authorization": "Bearer nope"})
@@ -692,42 +676,43 @@ def test_the_refusal_answer_carries_the_back_off_headers(enabled_limiter, real_a
     assert refused.headers["X-RateLimit-Remaining"] == "0"
 
 
-def test_a_spent_refusal_budget_refuses_later_requests_to_decorated_routes(enabled_limiter, real_app, running_job):
+def test_a_spent_refusal_budget_refuses_later_requests_to_decorated_routes(
+    enabled_limiter, me, sign_in, committed_sessions
+):
     """Once the budget is spent the client is answered 429 on the route until the window resets.
 
-    The request after the flood is one the route would serve, so only the spent budget can refuse it.
+    The client is the user its token names, so the refusals come from a session that has ended and the later request
+    from a second sign-in of the same user.
     """
-    client = TestClient(real_app, raise_server_exceptions=False)
-    owner = real_app.dependency_overrides.pop(auth_dependencies.get_principal)
-    try:
-        _refused_polls(client, 120)
-    finally:
-        real_app.dependency_overrides[auth_dependencies.get_principal] = owner
+    with committed_sessions() as db:
+        db.execute(delete(sessions_models.UsersSessions).where(sessions_models.UsersSessions.id == me.session_id))
+        db.commit()
+    assert _statuses(me.client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", 120) == [401] * 120
 
-    assert client.get(running_job).status_code == 429
+    again = sign_in(me.user)
+
+    assert again.client.get(f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}").status_code == 429
 
 
-def test_valid_requests_are_not_counted_against_the_default_limit(enabled_limiter, real_app, running_job):
+def test_valid_requests_are_not_counted_against_the_default_limit(enabled_limiter, me):
     """Requests the route accepts keep to the route's own limit, so more than the default's worth are served."""
-    client = TestClient(real_app)
+    statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", 130)
 
-    statuses = _statuses(client, running_job, 130)
-
-    assert statuses == [200] * 130
+    assert 429 not in statuses
 
 
-def test_refused_requests_are_counted_once(enabled_limiter, real_app):
+def test_refused_requests_are_counted_once(enabled_limiter, app):
     """A refused request spends one unit of the refusal budget, not two."""
-    client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(app)
 
     statuses = _refused_polls(client, 120)
 
     assert 429 not in statuses
 
 
-def test_the_refusal_budget_is_kept_per_route_not_per_url(enabled_limiter, real_app):
+def test_the_refusal_budget_is_kept_per_route_not_per_url(enabled_limiter, app):
     """A flood that varies the path parameters of a route still spends one budget."""
-    client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(app)
     headers = {"Authorization": "Bearer not-a-token"}
 
     statuses = [
@@ -738,9 +723,9 @@ def test_the_refusal_budget_is_kept_per_route_not_per_url(enabled_limiter, real_
     assert statuses[120] == 429
 
 
-def test_the_refusal_answer_reads_the_window_off_the_event_loop(enabled_limiter, real_app, monkeypatch):
+def test_the_refusal_answer_reads_the_window_off_the_event_loop(enabled_limiter, app, monkeypatch):
     """The 429 for a spent refusal budget asks the shared store for the reset time, which must not stall the loop."""
-    client = TestClient(real_app, raise_server_exceptions=False)
+    client = TestClient(app)
     _refused_polls(client, 120)
     on_loop: list[bool] = []
     original = core_rate_limit.limiter.limiter.get_window_stats

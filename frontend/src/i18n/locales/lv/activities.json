@@ -124,7 +124,62 @@
     "reps": "Atkārtojumi",
     "exercise": "Vingrinājums",
     "stroke": "Vēziens",
-    "weight": "Svars"
+    "weight": "Svars",
+    "exerciseNeutral": "Vingrinājums",
+    "exerciseCategories": {
+      "banded_exercises": "Vingrinājumi ar gumiju",
+      "battle_rope": "Kaujas virve",
+      "bench_press": "Spiešana guļus",
+      "bike": "Velosipēds",
+      "bike_outdoor": "Velosipēds ārā",
+      "calf_raise": "Ikru celšana",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardio sensori",
+      "carry": "Nešana",
+      "chop": "Cirtiens",
+      "core": "Korpuss",
+      "crunch": "Spiešana (crunch)",
+      "curl": "Liekšana",
+      "deadlift": "Vilkme",
+      "elliptical": "Eliptiskais trenažieris",
+      "floor_climb": "Stāvu kāpšana",
+      "flye": "Izpletumi",
+      "hip_raise": "Gurnu celšana",
+      "hip_stability": "Gurnu stabilitāte",
+      "hip_swing": "Gurnu šūpošana",
+      "hyperextension": "Hiperekstensija",
+      "indoor_bike": "Velosipēds telpās",
+      "indoor_row": "Airēšana telpās",
+      "ladder": "Kāpnes",
+      "lateral_raise": "Sānu celšana",
+      "leg_curl": "Kāju liekšana",
+      "leg_raise": "Kāju celšana",
+      "lunge": "Izklupieni",
+      "move": "Kustība",
+      "olympic_lift": "Olimpiskā celšana",
+      "plank": "Planka",
+      "plyo": "Pliometrija",
+      "pose": "Poza",
+      "pull_up": "Pievilkšanās",
+      "push_up": "Atspiešanās",
+      "row": "Airēšana",
+      "run": "Skriešana",
+      "run_indoor": "Skriešana telpās",
+      "sandbag": "Smilšu maiss",
+      "shoulder_press": "Spiešana virs galvas",
+      "shoulder_stability": "Plecu stabilitāte",
+      "shrug": "Plecu raustīšana",
+      "sit_up": "Piecelšanās no guļus",
+      "sled": "Ragavas",
+      "sledge_hammer": "Veseris",
+      "squat": "Pietupiens",
+      "stair_stepper": "Kāpņu trenažieris",
+      "suspension": "Piekare",
+      "tire": "Riepa",
+      "total_body": "Viss ķermenis",
+      "triceps_extension": "Tricepsa izstiepšana",
+      "warm_up": "Iesildīšanās"
+    }
   },
   "gear": {
     "title": "Inventārs",
@@ -157,7 +212,19 @@
     "cancel": "Atcelt",
     "close": "Aizvērt",
     "deleteSuccess": "Aktivitāte dzēsta",
-    "deleteError": "Neizdevās dzēst aktivitāti"
+    "deleteError": "Neizdevās dzēst aktivitāti",
+    "deleteMultisportBody": "Vai dzēst \"{name}\" un visus tās posmus? Šo darbību nevar atsaukt.",
+    "downloadOriginal": "Lejupielādēt oriģinālo failu ({format})",
+    "exportGpx": "Eksportēt kā GPX",
+    "exportTcx": "Eksportēt kā TCX",
+    "downloadError": "Neizdevās lejupielādēt failu",
+    "refetchFromGarmin": "Iegūt oriģinālo failu no Garmin Connect",
+    "refetchStarted": "Iegūst oriģinālo failu no Garmin Connect…",
+    "refetchSuccess": "Oriģinālais fails iegūts no Garmin Connect",
+    "refetchGrouped": "Oriģinālais fails iegūts. Tā posmi tagad ir viena multisporta aktivitāte",
+    "refetchError": "Neizdevās iegūt oriģinālo failu no Garmin Connect",
+    "originalMissingRefetch": "Oriģinālā faila serverī nav. Iegūstiet to vēlreiz no Garmin Connect šajā izvēlnē",
+    "originalMissingUpload": "Oriģinālā faila serverī nav. Lai to atjaunotu, augšupielādējiet to pašu failu vēlreiz"
   },
   "media": {
     "alt": "Aktivitātes fotoattēls",
@@ -181,6 +248,46 @@
     "goToSlide": "Doties uz slaidu {index}",
     "lightbox": "Fotoattēlu skatītājs",
     "close": "Aizvērt fotoattēlu skatītāju"
+  },
+  "social": {
+    "like": "Patīk",
+    "likeCount": "{count} patīk | {count} patīk | {count} patīk",
+    "commentCount": "{count} komentāru | {count} komentārs | {count} komentāri",
+    "likeError": "Neizdevās atjaunināt jūsu atzīmi “Patīk”",
+    "unknownUser": "Nezināms lietotājs",
+    "likes": {
+      "loadError": "Neizdevās ielādēt atzīmes “Patīk”",
+      "empty": "Pagaidām nav atzīmju “Patīk”",
+      "loadMore": "Ielādēt vairāk"
+    },
+    "dialog": {
+      "description": "Šīs aktivitātes atzīmes “Patīk” un komentāri.",
+      "likesTab": "Patīk ({count})",
+      "commentsTab": "Komentāri ({count})",
+      "close": "Aizvērt"
+    },
+    "comments": {
+      "title": "Komentāri",
+      "loadError": "Neizdevās ielādēt komentārus",
+      "empty": "Vēl nav komentāru. Sāciet sarunu.",
+      "showOlder": "Rādīt vecākus komentārus",
+      "label": "Pievienot komentāru",
+      "placeholder": "Uzrakstiet komentāru…",
+      "charactersLeft": "atlikušas {count} rakstzīmes | atlikusi {count} rakstzīme | atlikušas {count} rakstzīmes",
+      "post": "Publicēt komentāru",
+      "posting": "Publicē…",
+      "posted": "Komentārs publicēts",
+      "postError": "Neizdevās publicēt komentāru",
+      "limitReached": "Esat sasniedzis komentāru ierobežojumu šai aktivitātei",
+      "delete": "Dzēst komentāru",
+      "deleteTitle": "Dzēst komentāru",
+      "deleteBody": "Vai dzēst šo komentāru? Šo darbību nevar atsaukt.",
+      "deleteConfirm": "Dzēst",
+      "cancel": "Atcelt",
+      "close": "Aizvērt",
+      "deleted": "Komentārs izdzēsts",
+      "deleteError": "Neizdevās izdzēst komentāru"
+    }
   },
   "edit": {
     "title": "Rediģēt aktivitāti",
@@ -211,11 +318,22 @@
     "hideGear": "Slēpt inventāru",
     "success": "Aktivitāte atjaunināta",
     "error": "Neizdevās atjaunināt aktivitāti",
-    "staleError": "Šī aktivitāte tika mainīta citur, kamēr Jūs to rediģējāt. Jūsu izmaiņas netika saglabātas. Atveriet to vēlreiz, lai redzētu pašreizējo versiju."
+    "staleError": "Šī aktivitāte tika mainīta citur, kamēr Jūs to rediģējāt. Jūsu izmaiņas netika saglabātas. Atveriet to vēlreiz, lai redzētu pašreizējo versiju.",
+    "legPrivacyNote": "Privātums tiek iestatīts vairāku sporta veidu aktivitātei un attiecas uz katru posmu.",
+    "multisportPrivacyNote": "Privātums attiecas uz katru šīs aktivitātes posmu."
   },
   "alerts": {
     "hidden": "Šī aktivitāte ir slēpta. Tikai jūs to varat redzēt.",
     "privacy": "Daži dati ir slēpti no citiem cilvēkiem."
+  },
+  "multisport": {
+    "switcher": "Pārslēgties starp posmiem",
+    "overview": "Pārskats",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Aktivitātes {name} daļa",
+    "legs": "Posmi",
+    "leg": "Posms",
+    "error": "Neizdevās ielādēt posmus"
   },
   "error": {
     "title": "Neizdevās ielādēt šo aktivitāti",
@@ -274,6 +392,7 @@
     "snowShoeing": "Pastaiga ar sniega kurpēm",
     "inlineSkating": "Skrituļslidošana",
     "hiit": "HIIT",
-    "jumpRope": "Ložu trauciens"
+    "jumpRope": "Ložu trauciens",
+    "multisport": "Multisports"
   }
 }

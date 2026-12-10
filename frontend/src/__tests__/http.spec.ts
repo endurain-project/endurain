@@ -4,6 +4,7 @@ import { clearAuthTokens, getAccessToken, setAuthTokens } from '@/services/authT
 import { apiFetch, HttpError } from '@/services/http'
 import { onMfaEnrolmentRequired } from '@/services/mfaEnrolment'
 import { onSessionExpired } from '@/services/sessionExpiry'
+import { onUpgradeInProgress } from '@/services/upgradeInProgress'
 
 vi.mock('@/services/runtime', () => ({
   getApiBaseUrl: () => '',
@@ -58,6 +59,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   onSessionExpired(null)
   onMfaEnrolmentRequired(null)
+  onUpgradeInProgress(null)
 })
 
 describe('apiFetch', () => {
@@ -125,6 +127,86 @@ describe('apiFetch', () => {
     expect(data).toEqual({ ok: true })
     expect(refreshCount).toBe(1)
     expect(setAuthTokens).toHaveBeenCalledWith('access-new')
+  })
+
+  describe('idempotent calls', () => {
+    /**
+     * Reads the `Idempotency-Key` header a fetch call was made with.
+     *
+     * @param call - The `[url, init]` arguments of the call.
+     * @returns The header value, or `null` when none was sent.
+     */
+    function sentKey(call: [string, RequestInit]): string | null {
+      return new Headers(call[1].headers).get('Idempotency-Key')
+    }
+
+    it('sends one key, quoted as an RFC 9651 string, when the call is idempotent', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+
+      await apiFetch('/data', { method: 'POST', body: '{}', idempotent: true })
+
+      expect(sentKey(fetchMock.mock.calls[0]!)).toMatch(/^"[0-9a-f-]{36}"$/)
+    })
+
+    it('sends a version 4 UUID key outside a secure context, where crypto.randomUUID is missing', async () => {
+      vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+
+      await apiFetch('/data', { method: 'POST', idempotent: true })
+
+      expect(sentKey(fetchMock.mock.calls[0]!)).toMatch(
+        /^"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"$/,
+      )
+    })
+
+    it('sends a different key for every call', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+
+      await apiFetch('/data', { method: 'POST', idempotent: true })
+      await apiFetch('/data', { method: 'POST', idempotent: true })
+
+      expect(sentKey(fetchMock.mock.calls[0]!)).not.toBe(sentKey(fetchMock.mock.calls[1]!))
+    })
+
+    it('reuses the key when the 401 refresh replays the call', async () => {
+      let dataAttempts = 0
+      fetchMock.mockImplementation((url: string) => {
+        if (url === '/auth/refresh') {
+          return Promise.resolve(jsonResponse(refreshTokenResponse))
+        }
+        dataAttempts += 1
+        return Promise.resolve(
+          dataAttempts === 1
+            ? jsonResponse({ type: INVALID_TOKEN }, 401)
+            : jsonResponse({ ok: true }),
+        )
+      })
+
+      await apiFetch('/data', { method: 'POST', idempotent: true })
+
+      const dataCalls = fetchMock.mock.calls.filter(([url]) => url === '/data')
+      expect(dataCalls).toHaveLength(2)
+      expect(sentKey(dataCalls[0]!)).not.toBeNull()
+      expect(sentKey(dataCalls[1]!)).toBe(sentKey(dataCalls[0]!))
+    })
+
+    it('keeps the headers the caller set', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+
+      await apiFetch('/data', { method: 'POST', idempotent: true, headers: { 'X-Test': '1' } })
+
+      expect(new Headers(fetchMock.mock.calls[0]![1].headers).get('X-Test')).toBe('1')
+    })
+
+    it('sends no key when the call is not idempotent', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ok: true })))
+
+      await apiFetch('/data', { method: 'POST' })
+      await apiFetch('/data', { method: 'POST', idempotent: false })
+
+      expect(sentKey(fetchMock.mock.calls[0]!)).toBeNull()
+      expect(sentKey(fetchMock.mock.calls[1]!)).toBeNull()
+    })
   })
 
   it('coalesces concurrent 401 refreshes into a single refresh call', async () => {
@@ -482,5 +564,35 @@ describe('apiFetch when the server requires MFA enrolment', () => {
     fetchMock.mockResolvedValue(jsonResponse({ type: ENROLMENT_REQUIRED, detail: 'Set up' }, 403))
 
     await expect(apiFetch('/data')).rejects.toBeInstanceOf(HttpError)
+  })
+})
+
+describe('apiFetch while the server upgrades its stored data', () => {
+  const UPGRADE_IN_PROGRESS = 'urn:endurain:error:upgrade-in-progress'
+
+  it('signals once and still rejects with the problem type', async () => {
+    const onUpgrade = vi.fn<() => void>()
+    onUpgradeInProgress(onUpgrade)
+    fetchMock.mockResolvedValue(
+      jsonResponse({ type: UPGRADE_IN_PROGRESS, detail: 'Upgrading' }, 503),
+    )
+
+    await expect(apiFetch('/data')).rejects.toMatchObject({
+      status: 503,
+      type: UPGRADE_IN_PROGRESS,
+    })
+    expect(onUpgrade).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not signal for any other 503', async () => {
+    const onUpgrade = vi.fn<() => void>()
+    onUpgradeInProgress(onUpgrade)
+    fetchMock.mockResolvedValue(
+      jsonResponse({ type: 'urn:endurain:error:service-unavailable', detail: 'down' }, 503),
+    )
+
+    await expect(apiFetch('/data')).rejects.toMatchObject({ status: 503 })
+    expect(onUpgrade).not.toHaveBeenCalled()
   })
 })

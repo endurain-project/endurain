@@ -16,7 +16,9 @@ import { registerRenderProviders } from './providers'
 import { onSessionEndedElsewhere } from './lib/sessionChannel'
 import { onMfaEnrolmentRequired } from './services/mfaEnrolment'
 import { onSessionExpired } from './services/sessionExpiry'
+import { onUpgradeInProgress } from './services/upgradeInProgress'
 import { useAuthStore } from './features/auth/stores/auth'
+import { markUpgradeInProgress } from './features/upgrade/composables/useUpgradeInProgress'
 
 // Apply the theme synchronously, before any async work, to avoid a flash of
 // the wrong color scheme on first paint.
@@ -27,6 +29,8 @@ initTheme()
  * loaded, avoiding a flash of untranslated content.
  */
 async function bootstrap(): Promise<void> {
+  // Registered first, so the first request the upgrading server refuses (the configuration) shows the upgrade screen.
+  onUpgradeInProgress(markUpgradeInProgress)
   const initialLocale = getInitialLocale()
   await Promise.all([loadAppConfig(), loadLocaleMessages(initialLocale)])
   setI18nLocale(initialLocale)

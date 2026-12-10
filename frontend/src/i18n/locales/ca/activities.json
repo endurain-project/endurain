@@ -124,7 +124,62 @@
     "reps": "Repeticions",
     "exercise": "Exercici",
     "stroke": "Braçada",
-    "weight": "Pes"
+    "weight": "Pes",
+    "exerciseNeutral": "Exercici",
+    "exerciseCategories": {
+      "banded_exercises": "Exercicis amb banda elàstica",
+      "battle_rope": "Corda de batalla",
+      "bench_press": "Press de banca",
+      "bike": "Bicicleta",
+      "bike_outdoor": "Bicicleta a l'aire lliure",
+      "calf_raise": "Elevació de bessons",
+      "cardio": "Cardio",
+      "cardio_sensors": "Sensors cardio",
+      "carry": "Transport de càrrega",
+      "chop": "Tall",
+      "core": "Core",
+      "crunch": "Abdominals",
+      "curl": "Curl",
+      "deadlift": "Pes mort",
+      "elliptical": "El·líptica",
+      "floor_climb": "Pujada de pisos",
+      "flye": "Obertures",
+      "hip_raise": "Elevació de maluc",
+      "hip_stability": "Estabilitat de maluc",
+      "hip_swing": "Balanceig de maluc",
+      "hyperextension": "Hiperextensió",
+      "indoor_bike": "Bicicleta interior",
+      "indoor_row": "Rem interior",
+      "ladder": "Escala",
+      "lateral_raise": "Elevació lateral",
+      "leg_curl": "Curl de cames",
+      "leg_raise": "Elevació de cames",
+      "lunge": "Gambades",
+      "move": "Moviment",
+      "olympic_lift": "Aixecament olímpic",
+      "plank": "Planxa",
+      "plyo": "Pliometria",
+      "pose": "Postura",
+      "pull_up": "Dominades",
+      "push_up": "Flexions",
+      "row": "Rem",
+      "run": "Córrer",
+      "run_indoor": "Córrer en interior",
+      "sandbag": "Sac de sorra",
+      "shoulder_press": "Press d'espatlles",
+      "shoulder_stability": "Estabilitat d'espatlles",
+      "shrug": "Encongiments",
+      "sit_up": "Incorporacions",
+      "sled": "Trineu",
+      "sledge_hammer": "Maça",
+      "squat": "Esquat",
+      "stair_stepper": "Màquina d'escales",
+      "suspension": "Suspensió",
+      "tire": "Pneumàtic",
+      "total_body": "Cos sencer",
+      "triceps_extension": "Extensió de tríceps",
+      "warm_up": "Escalfament"
+    }
   },
   "gear": {
     "title": "Equipament",
@@ -157,7 +212,19 @@
     "cancel": "Cancel·la",
     "close": "Tanca",
     "deleteSuccess": "Activitat eliminada",
-    "deleteError": "No s'ha pogut eliminar l'activitat"
+    "deleteError": "No s'ha pogut eliminar l'activitat",
+    "deleteMultisportBody": "Vols eliminar \"{name}\" i tots els seus trams? Aquesta acció no es pot desfer.",
+    "downloadOriginal": "Baixa el fitxer original ({format})",
+    "exportGpx": "Exporta com a GPX",
+    "exportTcx": "Exporta com a TCX",
+    "downloadError": "No s'ha pogut baixar el fitxer",
+    "refetchFromGarmin": "Obtén el fitxer original de Garmin Connect",
+    "refetchStarted": "S'està obtenint el fitxer original de Garmin Connect…",
+    "refetchSuccess": "S'ha obtingut el fitxer original de Garmin Connect",
+    "refetchGrouped": "S'ha obtingut el fitxer original. Les seves etapes ara són una activitat multiesport",
+    "refetchError": "No s'ha pogut obtenir el fitxer original de Garmin Connect",
+    "originalMissingRefetch": "El fitxer original no és al servidor. Torna'l a obtenir de Garmin Connect des d'aquest menú",
+    "originalMissingUpload": "El fitxer original no és al servidor. Torna a pujar el mateix fitxer per restaurar-lo"
   },
   "media": {
     "alt": "Foto de l'activitat",
@@ -181,6 +248,46 @@
     "goToSlide": "Ves a la diapositiva {index}",
     "lightbox": "Visualitzador de fotos",
     "close": "Tanca el visualitzador de fotos"
+  },
+  "social": {
+    "like": "M'agrada",
+    "likeCount": "{count} m'agrada | {count} m'agrada",
+    "commentCount": "{count} comentari | {count} comentaris",
+    "likeError": "No s'ha pogut actualitzar el teu m'agrada",
+    "unknownUser": "Usuari desconegut",
+    "likes": {
+      "loadError": "No s'han pogut carregar els m'agrada",
+      "empty": "Encara no hi ha cap m'agrada",
+      "loadMore": "Carrega'n més"
+    },
+    "dialog": {
+      "description": "M'agrada i comentaris d'aquesta activitat.",
+      "likesTab": "M'agrada ({count})",
+      "commentsTab": "Comentaris ({count})",
+      "close": "Tanca"
+    },
+    "comments": {
+      "title": "Comentaris",
+      "loadError": "No s'han pogut carregar els comentaris",
+      "empty": "Encara no hi ha comentaris. Comença la conversa.",
+      "showOlder": "Mostra els comentaris més antics",
+      "label": "Afegeix un comentari",
+      "placeholder": "Escriu un comentari…",
+      "charactersLeft": "{count} caràcter restant | {count} caràcters restants",
+      "post": "Publica el comentari",
+      "posting": "Publicant…",
+      "posted": "Comentari publicat",
+      "postError": "No s'ha pogut publicar el comentari",
+      "limitReached": "Has arribat al límit de comentaris d'aquesta activitat",
+      "delete": "Suprimeix el comentari",
+      "deleteTitle": "Suprimeix el comentari",
+      "deleteBody": "Vols suprimir aquest comentari? Aquesta acció no es pot desfer.",
+      "deleteConfirm": "Elimina",
+      "cancel": "Cancel·la",
+      "close": "Tanca",
+      "deleted": "Comentari suprimit",
+      "deleteError": "No s'ha pogut suprimir el comentari"
+    }
   },
   "edit": {
     "title": "Edita l'activitat",
@@ -211,11 +318,22 @@
     "hideGear": "Amaga l'equipament",
     "success": "Activitat actualitzada",
     "error": "No s'ha pogut actualitzar l'activitat",
-    "staleError": "Aquesta activitat s'ha modificat des d'un altre lloc mentre l'editaves. Els teus canvis no s'han desat. Torna-la a obrir per veure'n la versió actual."
+    "staleError": "Aquesta activitat s'ha modificat des d'un altre lloc mentre l'editaves. Els teus canvis no s'han desat. Torna-la a obrir per veure'n la versió actual.",
+    "legPrivacyNote": "La privadesa s'estableix a l'activitat multiesport i s'aplica a tots els trams.",
+    "multisportPrivacyNote": "La privadesa s'aplica a tots els trams d'aquesta activitat."
   },
   "alerts": {
     "hidden": "Aquesta activitat està oculta. Només tu la pots veure.",
     "privacy": "Alguns detalls estan ocults a les altres persones."
+  },
+  "multisport": {
+    "switcher": "Canvia entre trams",
+    "overview": "Resum",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Part de {name}",
+    "legs": "Trams",
+    "leg": "Tram",
+    "error": "No s'han pogut carregar els trams"
   },
   "error": {
     "title": "No s'ha pogut carregar aquesta activitat",
@@ -274,6 +392,7 @@
     "snowShoeing": "Raquetes de neu",
     "inlineSkating": "Patinatge en línia",
     "hiit": "HIIT",
-    "jumpRope": "Saltar corda"
+    "jumpRope": "Saltar corda",
+    "multisport": "Multiesport"
   }
 }

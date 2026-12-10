@@ -1,11 +1,12 @@
 import {
   Activity,
   Bell,
-  CopyCheck,
   KeyRound,
   LockKeyhole,
   LogIn,
+  MessageCircle,
   ShieldAlert,
+  ThumbsUp,
   UserCheck,
   Trash2,
   Unplug,
@@ -103,14 +104,6 @@ export function presentNotification(
         to: { name: 'activity', params: { id: notification.options.activity_id } },
       }
     }
-    case 'duplicate_activity': {
-      return {
-        icon: CopyCheck,
-        titleKey: `${base}.duplicateActivity.title`,
-        bodyKey: `${base}.duplicateActivity.body`,
-        to: { name: 'activity', params: { id: notification.options.activity_id } },
-      }
-    }
     case 'new_follower_request': {
       const currentUserId = context.currentUserId
       return {
@@ -139,6 +132,34 @@ export function presentNotification(
           username: notification.options.user_username,
         },
         to: { name: 'user', params: { id: notification.options.user_id } },
+      }
+    }
+    case 'activity_like': {
+      return {
+        icon: ThumbsUp,
+        titleKey: `${base}.activityLike.title`,
+        bodyKey: `${base}.activityLike.body`,
+        bodyParams: {
+          name: notification.options.user_name,
+          username: notification.options.user_username,
+        },
+        to: { name: 'activity', params: { id: notification.options.activity_id } },
+      }
+    }
+    case 'activity_comment': {
+      return {
+        icon: MessageCircle,
+        titleKey: `${base}.activityComment.title`,
+        bodyKey: `${base}.activityComment.body`,
+        bodyParams: {
+          name: notification.options.user_name,
+          username: notification.options.user_username,
+        },
+        to: {
+          name: 'activity',
+          params: { id: notification.options.activity_id },
+          hash: '#comments',
+        },
       }
     }
     case 'garmin_token_expired': {

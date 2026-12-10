@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from alembic.script import ScriptDirectory
+
 from tests._helpers import alembic_chain
 
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"
@@ -33,13 +34,71 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_revision_95() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["e95a7c1d4b36"]
+def test_the_head_is_the_v0_22_activity_likes_and_comments_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["4dd2f2f9eaa0"]
 
 
-def test_the_v0_21_chain_starts_from_the_v0_20_head() -> None:
+def test_the_history_is_the_baseline_and_the_twenty_three_v0_22_revisions() -> None:
     script = alembic_chain.script_directory()
-    assert script.get_revision("c5cfe02a11c2").down_revision == alembic_chain.V0_20_HEAD
+    assert [revision.revision for revision in script.walk_revisions()] == [
+        "4dd2f2f9eaa0",
+        "c3d8f1a6b2e9",
+        "e6b3f9a1c4d7",
+        "a47c3e9b1f62",
+        "8b4f2c6e1d93",
+        "d1e7a39f5c80",
+        "5a3c8e1f7d24",
+        "7e2b4d9a1c56",
+        "4c9e1a7d3b68",
+        "2b7e5f0c9d31",
+        "6a1d9c4e7b25",
+        "4f8c2b6d1a93",
+        "9e3b7a2c5d18",
+        "7d4a9c1e6b52",
+        "5b8e2d4f6a13",
+        "3c1f5a7d9e24",
+        "069908f3eab8",
+        "daa50e9181bb",
+        "86ddd2645a0c",
+        "3c9e5a7d1f20",
+        "8d2f61b0c7a4",
+        "50ac9225ce4f",
+        "b6cf67a93d94",
+        alembic_chain.V0_21_HEAD,
+    ]
+
+
+def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("b6cf67a93d94").down_revision == alembic_chain.V0_21_HEAD
+    assert script.get_revision("50ac9225ce4f").down_revision == "b6cf67a93d94"
+    assert script.get_revision("8d2f61b0c7a4").down_revision == "50ac9225ce4f"
+    assert script.get_revision("3c9e5a7d1f20").down_revision == "8d2f61b0c7a4"
+    assert script.get_revision("86ddd2645a0c").down_revision == "3c9e5a7d1f20"
+    assert script.get_revision("daa50e9181bb").down_revision == "86ddd2645a0c"
+    assert script.get_revision("069908f3eab8").down_revision == "daa50e9181bb"
+    assert script.get_revision("3c1f5a7d9e24").down_revision == "069908f3eab8"
+    assert script.get_revision("5b8e2d4f6a13").down_revision == "3c1f5a7d9e24"
+    assert script.get_revision("7d4a9c1e6b52").down_revision == "5b8e2d4f6a13"
+    assert script.get_revision("9e3b7a2c5d18").down_revision == "7d4a9c1e6b52"
+    assert script.get_revision("4f8c2b6d1a93").down_revision == "9e3b7a2c5d18"
+    assert script.get_revision("6a1d9c4e7b25").down_revision == "4f8c2b6d1a93"
+    assert script.get_revision("2b7e5f0c9d31").down_revision == "6a1d9c4e7b25"
+    assert script.get_revision("4c9e1a7d3b68").down_revision == "2b7e5f0c9d31"
+    assert script.get_revision("7e2b4d9a1c56").down_revision == "4c9e1a7d3b68"
+    assert script.get_revision("5a3c8e1f7d24").down_revision == "7e2b4d9a1c56"
+    assert script.get_revision("d1e7a39f5c80").down_revision == "5a3c8e1f7d24"
+    assert script.get_revision("8b4f2c6e1d93").down_revision == "d1e7a39f5c80"
+    assert script.get_revision("a47c3e9b1f62").down_revision == "8b4f2c6e1d93"
+    assert script.get_revision("e6b3f9a1c4d7").down_revision == "a47c3e9b1f62"
+    assert script.get_revision("c3d8f1a6b2e9").down_revision == "e6b3f9a1c4d7"
+    assert script.get_revision("4dd2f2f9eaa0").down_revision == "c3d8f1a6b2e9"
+
+
+def test_the_baseline_is_the_only_revision_without_a_parent() -> None:
+    script = alembic_chain.script_directory()
+    roots = [revision.revision for revision in script.walk_revisions() if revision.down_revision is None]
+    assert roots == [alembic_chain.V0_21_HEAD]
 
 
 def test_every_down_revision_resolves(script_directory: ScriptDirectory) -> None:
@@ -56,20 +115,21 @@ def test_registered_data_migration_ids_are_unique() -> None:
     """Each ``INSERT INTO migrations`` must claim an unused id.
 
     The id is the primary key the data-migration runner keys off, so a duplicate
-    fails the Alembic upgrade with an integrity error at startup.
+    fails the Alembic upgrade with an integrity error at startup. The baseline
+    inserts its rows from a SQL script beside the revision, so both are read.
     """
     import re
 
-    pattern = re.compile(r"INSERT INTO migrations[^;]*?VALUES\s*\((\d+),", re.IGNORECASE | re.DOTALL)
+    pattern = re.compile(r"INSERT INTO (?:public\.)?migrations[^;]*?VALUES\s*\((\d+),", re.IGNORECASE | re.DOTALL)
     seen: dict[str, Path] = {}
-    for path in (_APP_DIR / "alembic" / "versions").rglob("*.py"):
+    versions = _APP_DIR / "alembic" / "versions"
+    for path in [*versions.rglob("*.py"), *versions.rglob("*.sql")]:
         for migration_id in pattern.findall(path.read_text()):
             assert migration_id not in seen, (
                 f"Data migration id {migration_id} is registered twice: {seen[migration_id].name} and {path.name}"
             )
             seen[migration_id] = path
-    assert "11" in seen, "Migration 11 must be registered by an Alembic revision"
-    assert "12" in seen, "Migration 12 must be registered by an Alembic revision"
+    assert "7" in seen, "The baseline must register the v0.19.0 data migration"
 
 
 def _opens_an_autocommit_block(path: Path) -> bool:

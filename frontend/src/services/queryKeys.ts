@@ -41,6 +41,8 @@ export const queryKeys = {
     identityProviders: () => ['public-identity-providers'] as const,
     /** Whether the installation still needs its first administrator. */
     onboarding: () => ['public-onboarding'] as const,
+    /** How far the server's upgrade of its stored data is. */
+    upgrade: () => ['public-upgrade'] as const,
   },
 
   /**
@@ -167,11 +169,6 @@ export const queryKeys = {
     list: (filters: Record<string, unknown> = {}) => ['activities', 'list', filters] as const,
     details: () => ['activities', 'detail'] as const,
     /**
-     * @param name - The activity-name search term.
-     * @returns A query key for a name "contains" search.
-     */
-    search: (name: string) => ['activities', 'search', name] as const,
-    /**
      * @param id - Activity identifier.
      * @returns A detail query key for a single activity.
      */
@@ -191,14 +188,25 @@ export const queryKeys = {
      * @returns A query key for an activity's laps.
      */
     laps: (id: string) => ['activities', 'detail', id, 'laps'] as const,
+    /**
+     * @param id - Multisport activity identifier.
+     * @returns A query key for a multisport activity's legs.
+     */
+    legs: (id: string) => ['activities', 'detail', id, 'legs'] as const,
     /** Planned workout steps for one activity. */
     workoutSteps: (id: string) => ['activities', 'detail', id, 'workout-steps'] as const,
     /** Performed workout sets for one activity. */
     sets: (id: string) => ['activities', 'detail', id, 'sets'] as const,
-    /** The exercise-name catalogue (shared across activities). */
-    exerciseTitles: () => ['activities', 'exercise-titles'] as const,
     /** Media (photos) attached to one activity. */
     media: (id: string) => ['activities', 'detail', id, 'media'] as const,
+    /** The likers of one activity, read as an infinite list. */
+    likes: (id: string) => ['activities', 'detail', id, 'likes'] as const,
+    /** The comments of one activity, read as an infinite list. */
+    comments: (id: string) => ['activities', 'detail', id, 'comments'] as const,
+    /** Mutation key of a like or unlike, so a settling one can tell whether another is still pending. */
+    toggleLike: () => ['activities', 'toggle-like'] as const,
+    /** The format of one activity's original file, which only its detail read carries. */
+    originalFile: (id: string) => ['activities', 'detail', id, 'original-file'] as const,
     /** Every activity owner's identity; prefix of {@link owner}. */
     owners: () => ['activities', 'owner'] as const,
     /** The activity's owner user (public or authenticated), keyed by user id. */
@@ -359,6 +367,11 @@ export const queryKeys = {
      * @returns A query key for a user's linked identity providers.
      */
     identityProviders: (userId: string) => ['users', 'identity-providers', userId] as const,
+    /**
+     * @param userId - The comments' author.
+     * @returns A query key for the activity comments a user wrote, read as an infinite list.
+     */
+    activityComments: (userId: string) => ['users', 'activity-comments', userId] as const,
   },
 
   /**
@@ -517,11 +530,10 @@ export const queryKeys = {
 
 /**
  * Activity cache entries that a change to activity rows (an edit, a delete, a new activity)
- * cannot change: each activity's own detail with its sub-resources, the owners' identities,
- * and the static exercise-title catalogue. Left out of an `activities` invalidation so it does not refetch them.
+ * cannot change: each activity's own detail with its sub-resources and the owners' identities.
+ * Left out of an `activities` invalidation so it does not refetch them.
  */
 export const ACTIVITY_ROW_INDEPENDENT_KEYS = [
   queryKeys.activities.details(),
   queryKeys.activities.owners(),
-  queryKeys.activities.exerciseTitles(),
 ] as const

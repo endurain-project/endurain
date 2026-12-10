@@ -23,8 +23,6 @@ from sqlalchemy.orm import Session
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.integration_service as activity_integration
-import modules.activities.activity_streams.constants as activity_streams_constants
-import modules.activities.activity_streams.integration_service as activity_streams_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -32,10 +30,11 @@ logger = core_logger.get_logger(__name__)
 #: looks it up again.
 LOOKUP_RETRY_DELAY = timedelta(days=1)
 
-#: The longest a lookup waits for its turn under the geocoding rate limit, which every
-#: process sharing the platform state shares. A longer wait sends nothing: the durable
-#: handler defers until the provider's retry time and the backfill ends its pass, so a
-#: worker is not held queueing behind the limit.
+#: The longest a lookup without a reservation key waits for its turn under the geocoding
+#: rate limit, which every process sharing the platform state shares. A longer wait sends
+#: nothing and the backfill ends its pass, so a worker is not held queueing behind the
+#: limit. A lookup with a reservation key (the durable handler's) waits for no turn: it
+#: books the next one and the job is deferred to it.
 LOOKUP_MAX_WAIT_SECONDS = 5.0
 
 
@@ -43,6 +42,8 @@ def reverse_geocode(
     geocoding: GeocodingProvider,
     latitude: float | None,
     longitude: float | None,
+    *,
+    reservation_key: str | None = None,
 ) -> GeocodingOutcome:
     """Reverse-geocode a ``(lat, lon)`` pair through the platform provider.
 
@@ -50,6 +51,10 @@ def reverse_geocode(
         geocoding: The platform geocoding provider.
         latitude: Latitude in decimal degrees, or None.
         longitude: Longitude in decimal degrees, or None.
+        reservation_key: Names a caller that can be deferred. The lookup then waits for no
+            turn: when none is free it books the next one under this key, returns it as
+            ``retry_at``, and runs at it when called again with the same key. Without a
+            key the lookup waits up to :data:`LOOKUP_MAX_WAIT_SECONDS` for its turn.
 
     Returns:
         The provider's outcome: the resolved place (any field may be ``None``);
@@ -60,41 +65,39 @@ def reverse_geocode(
     """
     if latitude is None or longitude is None:
         return GeocodingOutcome()
-    return geocoding.lookup(latitude, longitude, max_wait_seconds=LOOKUP_MAX_WAIT_SECONDS)
+    max_wait_seconds = 0 if reservation_key is not None else LOOKUP_MAX_WAIT_SECONDS
+    return geocoding.lookup(latitude, longitude, max_wait_seconds=max_wait_seconds, reservation_key=reservation_key)
 
 
 def geocode_and_store_activity_location(
-    activity_id: uuid.UUID, geocoding: GeocodingProvider, db: Session
+    activity_id: uuid.UUID, geocoding: GeocodingProvider, db: Session, *, reservation_key: str | None = None
 ) -> datetime | None:
-    """Resolve and persist a created activity's location from its GPS stream.
+    """Resolve and persist a created activity's location from its start point.
 
-    Loads the activity's first GPS waypoint, reverse-geocodes it, and writes
-    ``city``/``town``/``country`` back to the row. No-ops for non-GPS activities
-    (no map stream), when nothing resolves, or when the lookup was held back.
+    Reads the activity's start point (a multisport activity carries its first leg's that has one),
+    reverse-geocodes it, and writes ``city``/``town``/``country`` back to the row. No-ops for activities
+    without a start point, when nothing resolves, or when the lookup was held back.
 
     Args:
         activity_id: The activity to geocode.
         geocoding: The platform geocoding provider.
         db: Database session.
+        reservation_key: Passed to :func:`reverse_geocode`; set by a caller that defers a
+            held-back lookup and comes back for it.
 
     Returns:
         When to look the location up again if the rate limit or an upstream
         failure held the lookup back, else None (stored, nothing resolved, or no
-        GPS stream).
+        start point).
     """
-    stream = activity_streams_integration.get_stream_for_derivation(
-        activity_id,
-        activity_streams_constants.STREAM_TYPE_MAP,
-        db,
-    )
-    if stream is None or not stream.stream_waypoints:
+    start_point = activity_integration.get_activity_start_point(activity_id, db)
+    if start_point is None:
         return None
 
-    first_waypoint = stream.stream_waypoints[0]
     # End the read transaction before the network call so no connection is held
     # while the geocoder answers.
     db.commit()
-    outcome = reverse_geocode(geocoding, first_waypoint.get("lat"), first_waypoint.get("lon"))
+    outcome = reverse_geocode(geocoding, *start_point, reservation_key=reservation_key)
     location = outcome.place
     if location is None:
         return outcome.retry_at
@@ -118,15 +121,14 @@ def backfill_missing_activity_locations(
     *,
     max_lookups: int = core_pagination.DEFAULT_EXTERNAL_IO_BATCH_SIZE,
 ) -> int:
-    """Resolve locations for GPS activities that still have none.
+    """Resolve locations for activities with a start point that still have none.
 
     Reconciliation net for the ``activity.created`` geocoding subscriber. It pages
-    through the activities with an all-NULL location that are due a lookup and
-    fetches each page's GPS waypoints in one batch. Only an activity with a GPS
-    stream costs a (rate-limited) geocoding request, so ``max_lookups`` bounds a
-    pass's external I/O.
+    through the activities with a start point and an all-NULL location that are due a
+    lookup; each costs a (rate-limited) geocoding request, so ``max_lookups`` bounds a
+    pass's external I/O. An activity without a start point is not a candidate.
 
-    An activity with no GPS stream, or whose lookup resolves nothing, is deferred
+    An activity whose lookup resolves nothing is deferred
     by :data:`LOOKUP_RETRY_DELAY` rather than retried every pass, so it neither
     occupies the budget nor is given up on. Geocoding that is not configured
     answers "nothing here" too, so the delay is bounded rather than permanent:
@@ -159,22 +161,15 @@ def backfill_missing_activity_locations(
             break
         after_id = candidates[-1].id
 
-        waypoints_by_activity = activity_streams_integration.get_gps_waypoints_for_activities(
-            [ref.id for ref in candidates], db
-        )
-        unresolved = [ref.id for ref in candidates if not waypoints_by_activity.get(ref.id)]
+        unresolved: list[uuid.UUID] = []
         # The lookups below are network calls; do not hold the read transaction.
         db.commit()
         for ref in candidates:
-            waypoints = waypoints_by_activity.get(ref.id)
-            if not waypoints:
-                continue
             if lookups >= max_lookups:
                 # Not looked up, so not deferred: still due on the next pass.
                 break
             lookups += 1
-            first_waypoint = waypoints[0]
-            outcome = reverse_geocode(geocoding, first_waypoint.get("lat"), first_waypoint.get("lon"))
+            outcome = reverse_geocode(geocoding, ref.latitude, ref.longitude)
             if outcome.retry_at is not None:
                 # No final answer, so not deferred: still due on the next pass.
                 held_back = True

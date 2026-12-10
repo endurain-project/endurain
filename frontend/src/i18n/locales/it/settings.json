@@ -252,6 +252,21 @@
       "revokeSuccess": "Sessione revocata",
       "revokeError": "Impossibile revocare la sessione. Riprova."
     },
+    "comments": {
+      "title": "Commenti",
+      "subtitle": "Commenti lasciati da questo utente sulle attività",
+      "empty": "Questo utente non ha commenti",
+      "error": "Impossibile caricare i commenti",
+      "retry": "Riprova",
+      "loadMore": "Carica altri",
+      "viewActivity": "Vedi attività",
+      "delete": "Elimina commento",
+      "deleteTitle": "Elimina commento",
+      "deleteBody": "Eliminare questo commento? L'azione non può essere annullata.",
+      "deleteConfirm": "Elimina",
+      "deleted": "Commento eliminato",
+      "deleteError": "Impossibile eliminare il commento"
+    },
     "apiKeys": {
       "title": "Chiavi API",
       "subtitle": "Chiavi API create da questo utente per script e strumenti di terze parti",
@@ -331,8 +346,6 @@
     "staleError": "Queste impostazioni sono state modificate da qualcun altro mentre le modificavi. Le tue modifiche non sono state salvate. Ricarica la pagina per vedere i valori attuali.",
     "stepUpTitle": "Conferma la tua identità",
     "stepUpDescription": "Queste modifiche influiscono su chi può registrarsi, accedere o mantenere una sessione su questo server, per quanto tempo viene conservato il registro di controllo e se i link pubblici mostrano chi li ha condivisi. Conferma che sei tu per continuare.",
-    "envLocked": "Impostato da {name}",
-    "envSection": "Alcune impostazioni qui sono definite da variabili d'ambiente ({names}). Rimuovile dall'ambiente per modificarle qui.",
     "unsaved": "Modifiche non salvate",
     "fixErrors": "Correggi gli errori sopra per salvare",
     "discard": "Annulla modifiche",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Conservazione dei dati",
       "readNotifications": "Elimina le notifiche lette dopo (giorni)",
-      "readNotificationsHint": "0 conserva le notifiche lette per sempre. Le notifiche non lette non vengono mai eliminate."
+      "readNotificationsHint": "0 conserva le notifiche lette per sempre. Le notifiche non lette non vengono mai eliminate.",
+      "activityFiles": "File originali delle attività",
+      "activityFilesHint": "I file originali permettono di ricalcolare un'attività dopo una modifica dei calcoli e sono inclusi nelle esportazioni del profilo. Senza di essi nessuna delle due cose è possibile, e ricaricare lo stesso file viene riconosciuto come la stessa attività e non lo riporta indietro. Un file la cui attività attende ancora di essere ricalcolata dopo un aggiornamento viene conservato fino ad allora.",
+      "activityFilesOptions": {
+        "forever": "Conserva per sempre",
+        "days": "Conserva per un numero di giorni",
+        "none": "Non conservare"
+      },
+      "activityFilesDays": "Elimina i file originali dopo (giorni)",
+      "activityFilesDaysHint": "Da 1 a 3650, a partire dal salvataggio del file. Vale quando i file originali vengono conservati per un numero di giorni.",
+      "activityFilesWarning": {
+        "days": "Un file salvato da più tempo viene eliminato alla prossima esecuzione giornaliera, compresi i file già salvati. L'eliminazione non può essere annullata.",
+        "none": "Nessun file originale viene conservato. I file già salvati vengono eliminati alla prossima esecuzione giornaliera e l'eliminazione non può essere annullata."
+      }
     },
     "signup": {
       "title": "Registrazione",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Svuotare i log del server?",
         "description": "Questo elimina definitivamente il file di log e i suoi backup ruotati. Scarica prima il log se potrebbe servirti. L'azione stessa viene registrata nel nuovo log.",
-        "confirm": "Svuota log",
-        "cancel": "Annulla",
-        "close": "Chiudi"
+        "confirm": "Svuota log"
       },
       "loadError": "Impossibile caricare i log.",
       "empty": "Nessun record di log trovato"
@@ -948,6 +972,7 @@
         "activitiesRead": "Leggere le attività",
         "activitiesWrite": "Creare, modificare ed eliminare attività",
         "activitiesUpload": "Caricare file di attività",
+        "activityInteractionsWrite": "Mettere mi piace alle attività e pubblicare o eliminare commenti sulle attività",
         "followersRead": "Vedere chi segui e chi ti segue",
         "followersWrite": "Cambiare chi segui e chi ti segue",
         "gearsRead": "Leggere l'attrezzatura",
@@ -1041,7 +1066,8 @@
       "modeRange": "Intervallo di date",
       "days": "Numero di giorni",
       "startDate": "Data di inizio",
-      "endDate": "Data di fine"
+      "endDate": "Data di fine",
+      "rangeTooLong": "Scegli un intervallo di massimo {count} giorno. | Scegli un intervallo di massimo {count} giorni."
     },
     "strava": {
       "title": "Strava",

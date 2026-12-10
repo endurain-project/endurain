@@ -252,6 +252,21 @@
       "revokeSuccess": "Økt tilbakekalt",
       "revokeError": "Kunne ikke tilbakekalle økten. Vennligst prøv igjen."
     },
+    "comments": {
+      "title": "Kommentarer",
+      "subtitle": "Kommentarer denne brukeren har lagt igjen på aktiviteter",
+      "empty": "Denne brukeren har ingen kommentarer",
+      "error": "Kunne ikke laste kommentarene",
+      "retry": "Prøv igjen",
+      "loadMore": "Last inn flere",
+      "viewActivity": "Se aktivitet",
+      "delete": "Slett kommentar",
+      "deleteTitle": "Slett kommentar",
+      "deleteBody": "Vil du slette denne kommentaren? Dette kan ikke angres.",
+      "deleteConfirm": "Slett",
+      "deleted": "Kommentaren er slettet",
+      "deleteError": "Kunne ikke slette kommentaren"
+    },
     "apiKeys": {
       "title": "API-nøkler",
       "subtitle": "API-nøkler denne brukeren har opprettet for skript og tredjepartsverktøy",
@@ -331,8 +346,6 @@
     "staleError": "Disse innstillingene ble endret av noen andre mens du redigerte. Endringene dine ble ikke lagret. Last inn siden på nytt for å se gjeldende verdier.",
     "stepUpTitle": "Bekreft identiteten din",
     "stepUpDescription": "Disse endringene påvirker hvem som kan registrere seg, logge inn eller beholde en økt på denne serveren, hvor lenge revisjonsloggen oppbevares, eller om offentlige lenker viser hvem som delte dem. Bekreft at det er deg for å fortsette.",
-    "envLocked": "Angitt av {name}",
-    "envSection": "Noen innstillinger her angis av miljøvariabler ({names}). Fjern dem fra miljøet for å redigere dem her.",
     "unsaved": "Ulagrede endringer",
     "fixErrors": "Rett opp feilene ovenfor for å lagre",
     "discard": "Forkast",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Datalagring",
       "readNotifications": "Slett leste varsler etter (dager)",
-      "readNotificationsHint": "0 beholder leste varsler for alltid. Uleste varsler slettes aldri."
+      "readNotificationsHint": "0 beholder leste varsler for alltid. Uleste varsler slettes aldri.",
+      "activityFiles": "Originale aktivitetsfiler",
+      "activityFilesHint": "Originalfilene gjør det mulig å beregne en aktivitet på nytt etter en endring i beregningene, og de er med i profileksporter. Uten dem er ingen av delene mulig, og å laste opp den samme filen på nytt gjenkjennes som den samme aktiviteten og bringer ikke filen tilbake. En fil der aktiviteten fortsatt venter på ny beregning etter en oppgradering, beholdes til da.",
+      "activityFilesOptions": {
+        "forever": "Behold for alltid",
+        "days": "Behold i et antall dager",
+        "none": "Ikke behold"
+      },
+      "activityFilesDays": "Slett originalfiler etter (dager)",
+      "activityFilesDaysHint": "Fra 1 til 3650, regnet fra filen ble lagret. Gjelder når originalfiler beholdes i et antall dager.",
+      "activityFilesWarning": {
+        "days": "En fil som har vært lagret lenger enn dette, slettes ved neste daglige kjøring, også filene som allerede er lagret. Slettingen kan ikke angres.",
+        "none": "Ingen originalfiler beholdes. Filene som allerede er lagret, slettes ved neste daglige kjøring, og slettingen kan ikke angres."
+      }
     },
     "signup": {
       "title": "Registrering",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Tømme serverloggene?",
         "description": "Dette sletter loggfilen og de roterte sikkerhetskopiene permanent. Last ned loggen først hvis du kan trenge den. Selve handlingen registreres i den nye loggen.",
-        "confirm": "Tøm logger",
-        "cancel": "Avbryt",
-        "close": "Lukk"
+        "confirm": "Tøm logger"
       },
       "loadError": "Kunne ikke laste loggene.",
       "empty": "Ingen loggoppføringer funnet"
@@ -948,6 +972,7 @@
         "activitiesRead": "Lese aktiviteter",
         "activitiesWrite": "Opprette, redigere og slette aktiviteter",
         "activitiesUpload": "Laste opp aktivitetsfiler",
+        "activityInteractionsWrite": "Like aktiviteter samt skrive eller slette kommentarer på aktiviteter",
         "followersRead": "Se hvem du følger og hvem som følger deg",
         "followersWrite": "Endre hvem du følger og hvem som følger deg",
         "gearsRead": "Lese utstyr",
@@ -1041,7 +1066,8 @@
       "modeRange": "Datoområde",
       "days": "Antall dager",
       "startDate": "Startdato",
-      "endDate": "Sluttdato"
+      "endDate": "Sluttdato",
+      "rangeTooLong": "Velg en periode på opptil {count} dag. | Velg en periode på opptil {count} dager."
     },
     "strava": {
       "title": "Strava",

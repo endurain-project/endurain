@@ -25,9 +25,13 @@
       "title": "Nová aktivita",
       "body": "Do vašeho účtu byla přidána nová aktivita."
     },
-    "duplicateActivity": {
-      "title": "Možná duplicitní aktivita",
-      "body": "Aktivita se stejným časem startu již možná existuje."
+    "activityLike": {
+      "title": "Nový lajk",
+      "body": "{name} ({'@'}{username}) lajkoval(a) vaši aktivitu."
+    },
+    "activityComment": {
+      "title": "Nový komentář",
+      "body": "{name} ({'@'}{username}) okomentoval(a) vaši aktivitu."
     },
     "newFollowerRequest": {
       "title": "Nová žádost o sledování",

@@ -252,6 +252,21 @@
       "revokeSuccess": "Relace zrušena",
       "revokeError": "Nepodařilo se zrušit relaci. Zkuste to prosím znovu."
     },
+    "comments": {
+      "title": "Komentáře",
+      "subtitle": "Komentáře, které tento uživatel zanechal u aktivit",
+      "empty": "Tento uživatel nemá žádné komentáře",
+      "error": "Komentáře se nepodařilo načíst",
+      "retry": "Zkusit znovu",
+      "loadMore": "Načíst další",
+      "viewActivity": "Zobrazit aktivitu",
+      "delete": "Smazat komentář",
+      "deleteTitle": "Smazat komentář",
+      "deleteBody": "Smazat tento komentář? Tuto akci nelze vrátit zpět.",
+      "deleteConfirm": "Smazat",
+      "deleted": "Komentář byl smazán",
+      "deleteError": "Komentář se nepodařilo smazat"
+    },
     "apiKeys": {
       "title": "API klíče",
       "subtitle": "Klíče API, které tento uživatel vytvořil pro skripty a nástroje třetích stran",
@@ -331,8 +346,6 @@
     "staleError": "Tato nastavení během úprav změnil někdo jiný. Vaše změny nebyly uloženy. Načtěte stránku znovu, abyste viděli aktuální hodnoty.",
     "stepUpTitle": "Potvrďte svou totožnost",
     "stepUpDescription": "Tyto změny ovlivňují, kdo se může na tomto serveru registrovat, přihlašovat nebo udržet relaci, jak dlouho se uchovává auditní záznam a zda veřejné odkazy zobrazují, kdo je sdílel. Pro pokračování potvrďte, že jste to vy.",
-    "envLocked": "Nastaveno proměnnou {name}",
-    "envSection": "Některá nastavení zde jsou určena proměnnými prostředí ({names}). Odeberte je z prostředí, abyste tato nastavení mohli upravit zde.",
     "unsaved": "Neuložené změny",
     "fixErrors": "Pro uložení opravte výše uvedené chyby",
     "discard": "Zahodit",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Uchovávání dat",
       "readNotifications": "Smazat přečtená oznámení po (dnech)",
-      "readNotificationsHint": "0 uchovává přečtená oznámení navždy. Nepřečtená oznámení se nikdy nemažou."
+      "readNotificationsHint": "0 uchovává přečtená oznámení navždy. Nepřečtená oznámení se nikdy nemažou.",
+      "activityFiles": "Původní soubory aktivit",
+      "activityFilesHint": "Původní soubory umožňují aktivitu znovu přepočítat po změně výpočtů a jsou součástí exportu profilu. Bez nich není možné ani jedno, a opětovné nahrání stejného souboru se rozpozná jako stejná aktivita a soubor nevrátí. Soubor, jehož aktivita po aktualizaci ještě čeká na přepočet, se do té doby uchovává.",
+      "activityFilesOptions": {
+        "forever": "Uchovávat navždy",
+        "days": "Uchovávat určitý počet dnů",
+        "none": "Neuchovávat"
+      },
+      "activityFilesDays": "Smazat původní soubory po (dnech)",
+      "activityFilesDaysHint": "Od 1 do 3650, počítáno od uložení souboru. Platí, když se původní soubory uchovávají určitý počet dnů.",
+      "activityFilesWarning": {
+        "days": "Soubor uložený déle než tato doba se smaže při dalším denním běhu, včetně souborů již uložených. Smazání nelze vrátit zpět.",
+        "none": "Žádný původní soubor se neuchovává. Již uložené soubory se smažou při dalším denním běhu a smazání nelze vrátit zpět."
+      }
     },
     "signup": {
       "title": "Registrace",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Vymazat logy serveru?",
         "description": "Tím se trvale smaže soubor logu a jeho rotované zálohy. Pokud je můžete potřebovat, nejprve log stáhněte. Samotná akce se zaznamená do nového logu.",
-        "confirm": "Vymazat logy",
-        "cancel": "Zrušit",
-        "close": "Zavřít"
+        "confirm": "Vymazat logy"
       },
       "loadError": "Logy se nepodařilo načíst.",
       "empty": "Nenalezeny žádné záznamy logu"
@@ -948,6 +972,7 @@
         "activitiesRead": "Číst aktivity",
         "activitiesWrite": "Vytvářet, upravovat a mazat aktivity",
         "activitiesUpload": "Nahrávat soubory aktivit",
+        "activityInteractionsWrite": "Lajkovat aktivity a přidávat nebo mazat komentáře u aktivit",
         "followersRead": "Zobrazit, koho sledujete a kdo sleduje vás",
         "followersWrite": "Měnit, koho sledujete a kdo sleduje vás",
         "gearsRead": "Číst vybavení",
@@ -1041,7 +1066,8 @@
       "modeRange": "Rozsah dat",
       "days": "Počet dní",
       "startDate": "Počáteční datum",
-      "endDate": "Koncové datum"
+      "endDate": "Koncové datum",
+      "rangeTooLong": "Vyberte rozsah nejvýše {count} den. | Vyberte rozsah nejvýše {count} dny. | Vyberte rozsah nejvýše {count} dní."
     },
     "strava": {
       "title": "Strava",

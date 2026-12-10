@@ -19,12 +19,16 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
+import migrations.activity_merge as migrations_activity_merge
+import migrations.activity_reprocess as migrations_activity_reprocess
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
-import modules.activities.activity_exercise_titles.integration_service as activity_exercise_titles_integration
+import modules.activities.activity_export.audit_actions as activity_export_audit_actions
+import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
+import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_file_storage.scheduled_jobs as activity_file_storage_scheduled_jobs
 import modules.activities.activity_file_storage.subscriber_registry as activity_file_storage_subscriber_registry
 import modules.activities.activity_geocoding.scheduled_jobs as activity_geocoding_scheduled_jobs
@@ -41,6 +45,8 @@ import modules.activities.activity_media.scheduled_jobs as activity_media_schedu
 import modules.activities.activity_media.subscriber_registry as activity_media_subscriber_registry
 import modules.activities.activity_profile_transfer.integration_service as activity_profile_transfer_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_social.audit_actions as activity_social_audit_actions
+import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.integration_service as activity_thumbnail_integration
@@ -48,6 +54,7 @@ import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnai
 import modules.activities.activity_thumbnail.subscriber_registry as activity_thumbnail_subscriber_registry
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.activities.contributor_registry as activities_contributor_registry
+import modules.activities.contributors as activities_contributors
 import modules.auth.account_security.audit_actions as account_security_audit_actions
 import modules.auth.account_security.subscriber_registry as account_security_subscriber_registry
 import modules.auth.api_keys.scheduled_jobs as api_keys_scheduled_jobs
@@ -77,6 +84,8 @@ import modules.auth.sign_up_tokens.audit_actions as sign_up_tokens_audit_actions
 import modules.auth.sign_up_tokens.scheduled_jobs as sign_up_tokens_scheduled_jobs
 import modules.auth.sign_up_tokens.subscriber_registry as sign_up_tokens_subscriber_registry
 import modules.followers.audit_actions as followers_audit_actions
+import modules.followers.contributor_registry as followers_contributor_registry
+import modules.followers.contributors as followers_contributors
 import modules.followers.integration_service as followers_integration
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.integration_service as garmin_integration
@@ -191,7 +200,6 @@ class _DeferredSubscriptions:
             event_type: The event channel.
             handler: The subscriber to run.
         """
-
         # A callable need not have a name; the event bus names one the same way.
         handler_name = getattr(handler, "__name__", repr(handler))
 
@@ -300,6 +308,7 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
     ),
+    RuntimeModule(name="activity_export", audit_actions=activity_export_audit_actions.ACTIONS),
     RuntimeModule(
         name="activity_file_storage",
         register_bus=activity_file_storage_subscriber_registry.register_bus_subscribers,
@@ -540,6 +549,35 @@ MODULES: tuple[RuntimeModule, ...] = (
         ),
     ),
     RuntimeModule(name="followers", audit_actions=followers_audit_actions.ACTIONS),
+    RuntimeModule(name="activity_social", audit_actions=activity_social_audit_actions.ACTIONS),
+    RuntimeModule(
+        name="migrations",
+        register_durable=migrations_activity_reprocess.register_durable_handlers,
+        nets=migrations_activity_reprocess.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_reprocess.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_reprocess",
+                "Requesting the activity reprocess",
+                migrations_activity_reprocess.request_reprocess,
+            ),
+        ),
+        shutdown=migrations_activity_reprocess.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_merge",
+        register_durable=migrations_activity_merge.register_durable_handlers,
+        nets=migrations_activity_merge.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_merge.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_merge",
+                "Requesting the merge of the activities of one effort stored before v0.22",
+                migrations_activity_merge.request_merge,
+            ),
+        ),
+        shutdown=migrations_activity_merge.shutdown_pool,
+    ),
     RuntimeModule(
         name="websocket",
         register_bus=websocket_subscriber_registry.register_bus_subscribers,
@@ -556,27 +594,31 @@ def configure_activity_contributors() -> None:
     for ingestion_contributor in (
         activity_laps_integration.ingestion_contributor(),
         activity_sets_integration.ingestion_contributor(),
-        activity_streams_integration.ingestion_contributor(),
+        activity_streams_integration.samples_ingestion_contributor(),
         activity_workout_steps_integration.ingestion_contributor(),
     ):
         activities_contributor_registry.register_activity_ingestion(ingestion_contributor)
-    activities_contributor_registry.register_file_ingestion(
-        activity_exercise_titles_integration.ingestion_contributor()
-    )
     for profile_contributor in (
         activity_laps_integration.profile_contributor(),
         activity_sets_integration.profile_contributor(),
         activity_streams_integration.profile_contributor(),
+        activity_streams_integration.legacy_profile_contributor(),
         activity_workout_steps_integration.profile_contributor(),
         activity_media_integration.profile_contributor(),
+        activity_integration.sources_profile_contributor(),
     ):
         activities_contributor_registry.register_profile_activity(profile_contributor)
-    activities_contributor_registry.register_profile_global(
-        activity_exercise_titles_integration.profile_global_contributor()
-    )
     activities_contributor_registry.mark_profile_installed()
     activities_contributor_registry.register_thumbnail_url_resolver(activity_thumbnail_integration.thumbnail_url)
     activities_contributor_registry.register_media_resolver(activity_media_integration.media_for_activities)
+    activities_contributor_registry.register_social_resolver(activity_social_integration.social_for_activities)
+    activities_contributor_registry.register_absorbed_stagers(
+        activities_contributors.AbsorbedStagers(
+            interactions=activity_social_integration.move_to,
+            interaction_notifications=notifications_integration.repoint_interaction_notifications,
+        )
+    )
+    activities_contributor_registry.register_exercise_catalogue(activity_file_import_integration.exercise_catalogue())
 
 
 def configure_gear_contributors() -> None:
@@ -594,6 +636,16 @@ def configure_gear_contributors() -> None:
     )
 
 
+def configure_followers_contributors() -> None:
+    """Install the clean-ups a new block asks the activity-social and notification packages to run."""
+    followers_contributor_registry.register(
+        followers_contributors.BlockCleaners(
+            interactions=activity_social_integration.delete_interactions_between,
+            interaction_notifications=notifications_integration.delete_interaction_notifications_between,
+        )
+    )
+
+
 def configure_application() -> None:
     """Install everything the API and the standalone worker both need before they run work.
 
@@ -605,6 +657,7 @@ def configure_application() -> None:
     """
     configure_activity_contributors()
     configure_gear_contributors()
+    configure_followers_contributors()
     configure_user_contributors()
     strava_integration.register_activity_provider()
     garmin_integration.register_activity_provider()
@@ -631,6 +684,7 @@ def configure_user_contributors() -> None:
         users_contributors.UserErasers(
             delete_activities=activity_integration.delete_activities_batch_for_user,
             delete_notifications=notifications_integration.delete_notifications_naming_user,
+            delete_activity_files=activity_file_storage_integration.erase_user_files,
             delete_staged_files=users_profile_integration.delete_staged_transfers,
             delete_bulk_import_errors=activity_ingestion_integration.delete_bulk_import_errors,
         )
@@ -660,6 +714,8 @@ def configure_user_contributors() -> None:
         )
     )
     users_contributor_registry.register_profile_section(activity_profile_transfer_integration.profile_section())
+    users_contributor_registry.register_profile_section(activity_social_integration.profile_comments_section())
+    users_contributor_registry.register_profile_section(activity_social_integration.profile_likes_section())
     users_contributor_registry.register_profile_section(health_weight_integration.profile_section())
     users_contributor_registry.register_profile_section(health_targets_integration.profile_section())
     users_contributor_registry.register_profile_section(health_sleep_integration.profile_section())
@@ -771,6 +827,17 @@ def runtime_sources() -> jasil_settings.RuntimeSources:
         The runtime sources, shared by the API and the standalone worker.
     """
     return jasil_settings.RuntimeSources(mail=_cached(_load_mail_settings), geocoding=_cached(_load_geocoding_settings))
+
+
+def isolation_preload() -> tuple[str, ...]:
+    """Return the modules the fork server isolated calls start from imports once.
+
+    The activity file parsers, so a parse's child starts with them loaded instead of importing them per file.
+
+    Returns:
+        The importable module names.
+    """
+    return (activity_file_import_integration.__name__,)
 
 
 def storage_plain_areas() -> frozenset[str]:

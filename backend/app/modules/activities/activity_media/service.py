@@ -13,7 +13,7 @@ the token-gated route, not pinned to one node's disk.
 
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import PurePosixPath
 
 import jasil.providers as platform_providers
@@ -35,7 +35,7 @@ import modules.activities.activity_media.signing as activity_media_signing
 logger = core_logger.get_logger(__name__)
 
 # A stored key is ``{activity_id}_{suffix}`` with the canonical lowercase UUID layout; ``suffix`` is a flat file
-# name. An integer-layout key belongs to the data migration that renames it and never matches.
+# name. Any other key never matches.
 _FLAT_SUFFIX_PATTERN = re.compile(r"[^/\\]+")
 _MEDIA_KEY_PATTERN = re.compile(
     r"(?P<activity_id>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_(?P<suffix>[^/\\]+)"
@@ -500,14 +500,15 @@ def delete_activity_media(
         db: Database session.
 
     Raises:
-        NotFoundError: When the media does not exist, does not belong to
-            ``activity_id``, or its activity is not the user's.
+        NotFoundError: When ``activity_id`` is not the user's, or the media does
+            not exist or does not belong to it. Ownership is checked first, so
+            another user gets the same answer whether or not the media exists.
     """
+    _require_owned_activity(activity_id, requester_user_id, db)
+
     media = activity_media_crud.get_activity_media_by_id(media_id, db)
     if media is None or media.activity_id != activity_id:
         raise core_exceptions.NotFoundError("Activity media not found")
-
-    _require_owned_activity(media.activity_id, requester_user_id, db)
 
     activity_media_crud.delete_activity_media(media_id, db)
     activity_integration.touch_activity(activity_id, db)
@@ -644,6 +645,89 @@ def rekey_media_path(old_key: str, archived_activity_id: uuid.UUID, new_activity
     if suffix == old_key or _FLAT_SUFFIX_PATTERN.fullmatch(suffix) is None:
         return None
     return media_key(new_activity_id, suffix)
+
+
+def plan_media_moves(
+    from_activity_id: uuid.UUID, to_activity_id: uuid.UUID, db: Session
+) -> list[activity_media_contracts.MediaMove] | None:
+    """Plan the move of an activity's media to another activity it is merged into.
+
+    A record whose content the other activity already holds does not move: it goes with its activity.
+
+    Args:
+        from_activity_id: The activity the media leaves.
+        to_activity_id: The activity it moves to.
+        db: Database session.
+
+    Returns:
+        The records that move, each with the key under the other activity, in record order; ``None`` when a record's
+        key is not a flat ``{activity_id}_{suffix}`` key, which cannot be moved.
+    """
+    held = {
+        record.content_hash
+        for record in activity_media_crud.get_every_media_for_activity(to_activity_id, db)
+        if record.content_hash
+    }
+    moves: list[activity_media_contracts.MediaMove] = []
+    for record in activity_media_crud.get_every_media_for_activity(from_activity_id, db):
+        if record.content_hash is not None and record.content_hash in held:
+            continue
+        new_path = rekey_media_path(record.media_path, from_activity_id, to_activity_id)
+        if new_path is None:
+            return None
+        moves.append(activity_media_contracts.MediaMove(record.id, record.media_path, new_path))
+    return moves
+
+
+def copy_media_blobs(
+    moves: Sequence[activity_media_contracts.MediaMove], storage: platform_providers.StorageProvider
+) -> None:
+    """Copy the blobs of media records that move to the keys under their new activity.
+
+    Called with no database session open. A copy whose move is not committed is swept as an unreferenced blob
+    (:func:`sweep_orphaned_media`). A blob that is already missing is not copied.
+
+    Args:
+        moves: The records that move.
+        storage: The blob-storage provider.
+    """
+    area = activity_media_constants.MEDIA_STORAGE_AREA
+    missing = 0
+    for move in moves:
+        data = storage.get(area, move.old_path)
+        if data is None:
+            # The record names no blob wherever it is, so it moves as it is.
+            missing += 1
+            logger.debug("Media blob is missing behind its key", extra=core_logger.context(storage_key=move.old_path))
+            continue
+        storage.save(area, move.new_path, data)
+    if missing:
+        logger.warning("Media blobs are missing behind their keys", extra=core_logger.context(missing=missing))
+
+
+def move_media(
+    from_activity_id: uuid.UUID,
+    to_activity_id: uuid.UUID,
+    moves: Sequence[activity_media_contracts.MediaMove],
+    db: Session,
+) -> bool:
+    """Stage planned media records onto the activity they move to, while the plan still holds.
+
+    The caller has locked the activity the media leaves, so no record is added to it before it is deleted.
+
+    Args:
+        from_activity_id: The activity the media leaves.
+        to_activity_id: The activity it moves to.
+        moves: The records, as :func:`plan_media_moves` planned them and :func:`copy_media_blobs` copied them.
+        db: Database session; the caller commits.
+
+    Returns:
+        True when the records moved; False when the media of either activity changed since the plan.
+    """
+    if plan_media_moves(from_activity_id, to_activity_id, db) != list(moves):
+        return False
+    activity_media_crud.move_media(to_activity_id, moves, db)
+    return True
 
 
 def _activity_id_of_media_key(key: str) -> uuid.UUID | None:

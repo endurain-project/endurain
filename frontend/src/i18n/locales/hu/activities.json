@@ -124,7 +124,62 @@
     "reps": "Ismétlés",
     "exercise": "Gyakorlat",
     "stroke": "Tempó",
-    "weight": "Súly"
+    "weight": "Súly",
+    "exerciseNeutral": "Gyakorlat",
+    "exerciseCategories": {
+      "banded_exercises": "Gumiszalagos gyakorlatok",
+      "battle_rope": "Csatakötél",
+      "bench_press": "Fekvenyomás",
+      "bike": "Kerékpár",
+      "bike_outdoor": "Kerékpár szabadtéren",
+      "calf_raise": "Vádemelés",
+      "cardio": "Kardió",
+      "cardio_sensors": "Kardió szenzorok",
+      "carry": "Cipelés",
+      "chop": "Vágás",
+      "core": "Törzs",
+      "crunch": "Hasprés",
+      "curl": "Hajlítás",
+      "deadlift": "Felhúzás",
+      "elliptical": "Elliptikus gép",
+      "floor_climb": "Emeletmászás",
+      "flye": "Széttárás",
+      "hip_raise": "Csípőemelés",
+      "hip_stability": "Csípőstabilitás",
+      "hip_swing": "Csípőlendítés",
+      "hyperextension": "Hiperextenzió",
+      "indoor_bike": "Szobakerékpár",
+      "indoor_row": "Beltéri evezés",
+      "ladder": "Létra",
+      "lateral_raise": "Oldalemelés",
+      "leg_curl": "Lábhajlítás",
+      "leg_raise": "Lábemelés",
+      "lunge": "Kitörés",
+      "move": "Mozgás",
+      "olympic_lift": "Olimpiai emelés",
+      "plank": "Plank",
+      "plyo": "Pliometria",
+      "pose": "Póz",
+      "pull_up": "Húzódzkodás",
+      "push_up": "Fekvőtámasz",
+      "row": "Evezés",
+      "run": "Futás",
+      "run_indoor": "Beltéri futás",
+      "sandbag": "Homokzsák",
+      "shoulder_press": "Vállnyomás",
+      "shoulder_stability": "Vállstabilitás",
+      "shrug": "Vállvonogatás",
+      "sit_up": "Felülés (sit-up)",
+      "sled": "Szán",
+      "sledge_hammer": "Pöröly",
+      "squat": "Guggolás",
+      "stair_stepper": "Lépcsőzőgép",
+      "suspension": "Függesztett gyakorlat",
+      "tire": "Gumiabroncs",
+      "total_body": "Egész test",
+      "triceps_extension": "Tricepsznyújtás",
+      "warm_up": "Bemelegítés"
+    }
   },
   "gear": {
     "title": "Felszerelés",
@@ -157,7 +212,19 @@
     "cancel": "Mégse",
     "close": "Bezárás",
     "deleteSuccess": "Tevékenység törölve",
-    "deleteError": "Nem sikerült törölni a tevékenységet"
+    "deleteError": "Nem sikerült törölni a tevékenységet",
+    "deleteMultisportBody": "Törli a(z) \"{name}\" tevékenységet és minden szakaszát? Ez a művelet nem vonható vissza.",
+    "downloadOriginal": "Eredeti fájl letöltése ({format})",
+    "exportGpx": "Exportálás GPX-ként",
+    "exportTcx": "Exportálás TCX-ként",
+    "downloadError": "Nem sikerült letölteni a fájlt",
+    "refetchFromGarmin": "Eredeti fájl lekérése a Garmin Connectből",
+    "refetchStarted": "Az eredeti fájl lekérése a Garmin Connectből…",
+    "refetchSuccess": "Az eredeti fájl lekérve a Garmin Connectből",
+    "refetchGrouped": "Az eredeti fájl lekérve. A szakaszai most egy multisport tevékenységet alkotnak",
+    "refetchError": "Nem sikerült lekérni az eredeti fájlt a Garmin Connectből",
+    "originalMissingRefetch": "Az eredeti fájl hiányzik a szerverről. Kérd le újra a Garmin Connectből ebben a menüben",
+    "originalMissingUpload": "Az eredeti fájl hiányzik a szerverről. A visszaállításhoz töltsd fel újra ugyanazt a fájlt"
   },
   "media": {
     "alt": "Tevékenység fényképe",
@@ -181,6 +248,46 @@
     "goToSlide": "Ugrás a(z) {index}. diára",
     "lightbox": "Fényképnézegető",
     "close": "Fényképnézegető bezárása"
+  },
+  "social": {
+    "like": "Kedvelés",
+    "likeCount": "{count} kedvelés | {count} kedvelés",
+    "commentCount": "{count} hozzászólás | {count} hozzászólás",
+    "likeError": "A kedvelésedet nem sikerült frissíteni",
+    "unknownUser": "Ismeretlen felhasználó",
+    "likes": {
+      "loadError": "A kedvelések betöltése nem sikerült",
+      "empty": "Még nincs kedvelés",
+      "loadMore": "Továbbiak betöltése"
+    },
+    "dialog": {
+      "description": "A tevékenység kedvelései és hozzászólásai.",
+      "likesTab": "Kedvelések ({count})",
+      "commentsTab": "Hozzászólások ({count})",
+      "close": "Bezárás"
+    },
+    "comments": {
+      "title": "Hozzászólások",
+      "loadError": "A hozzászólások betöltése nem sikerült",
+      "empty": "Még nincs hozzászólás. Kezdd el a beszélgetést.",
+      "showOlder": "Régebbi hozzászólások megjelenítése",
+      "label": "Hozzászólás hozzáadása",
+      "placeholder": "Írj egy hozzászólást…",
+      "charactersLeft": "{count} karakter maradt | {count} karakter maradt",
+      "post": "Hozzászólás közzététele",
+      "posting": "Közzététel…",
+      "posted": "Hozzászólás közzétéve",
+      "postError": "A hozzászólás közzététele nem sikerült",
+      "limitReached": "Elérted a hozzászólások korlátját ennél a tevékenységnél",
+      "delete": "Hozzászólás törlése",
+      "deleteTitle": "Hozzászólás törlése",
+      "deleteBody": "Törlöd ezt a hozzászólást? Ez a művelet nem vonható vissza.",
+      "deleteConfirm": "Törlés",
+      "cancel": "Mégse",
+      "close": "Bezárás",
+      "deleted": "Hozzászólás törölve",
+      "deleteError": "A hozzászólás törlése nem sikerült"
+    }
   },
   "edit": {
     "title": "Tevékenység szerkesztése",
@@ -211,11 +318,22 @@
     "hideGear": "Felszerelés elrejtése",
     "success": "Tevékenység frissítve",
     "error": "Nem sikerült frissíteni a tevékenységet",
-    "staleError": "Ezt a tevékenységet máshol módosították, miközben szerkesztetted. A módosításaid nem lettek mentve. Nyisd meg újra a jelenlegi verzió megtekintéséhez."
+    "staleError": "Ezt a tevékenységet máshol módosították, miközben szerkesztetted. A módosításaid nem lettek mentve. Nyisd meg újra a jelenlegi verzió megtekintéséhez.",
+    "legPrivacyNote": "Az adatvédelmet a többsportos tevékenységen kell beállítani, és minden szakaszra vonatkozik.",
+    "multisportPrivacyNote": "Az adatvédelem a tevékenység minden szakaszára vonatkozik."
   },
   "alerts": {
     "hidden": "Ez a tevékenység rejtett. Csak te láthatod.",
     "privacy": "Néhány részlet rejtve van mások elől."
+  },
+  "multisport": {
+    "switcher": "Váltás a szakaszok között",
+    "overview": "Áttekintés",
+    "numberedLeg": "{label} {number}",
+    "partOf": "A(z) {name} része",
+    "legs": "Szakaszok",
+    "leg": "Szakasz",
+    "error": "A szakaszokat nem sikerült betölteni"
   },
   "error": {
     "title": "Nem sikerült betölteni ezt a tevékenységet",
@@ -274,6 +392,7 @@
     "snowShoeing": "Hótalpazás",
     "inlineSkating": "Görkorcsolyázás",
     "hiit": "HIIT",
-    "jumpRope": "Ugrókötél"
+    "jumpRope": "Ugrókötél",
+    "multisport": "Multisport"
   }
 }

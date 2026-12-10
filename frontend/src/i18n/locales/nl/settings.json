@@ -252,6 +252,21 @@
       "revokeSuccess": "Sessie ingetrokken",
       "revokeError": "Sessie kon niet worden ingetrokken. Probeer het opnieuw."
     },
+    "comments": {
+      "title": "Reacties",
+      "subtitle": "Reacties die deze gebruiker bij activiteiten heeft achtergelaten",
+      "empty": "Deze gebruiker heeft geen reacties",
+      "error": "De reacties konden niet worden geladen",
+      "retry": "Opnieuw proberen",
+      "loadMore": "Meer laden",
+      "viewActivity": "Activiteit bekijken",
+      "delete": "Reactie verwijderen",
+      "deleteTitle": "Reactie verwijderen",
+      "deleteBody": "Deze reactie verwijderen? Dit kan niet ongedaan worden gemaakt.",
+      "deleteConfirm": "Verwijderen",
+      "deleted": "Reactie verwijderd",
+      "deleteError": "De reactie kon niet worden verwijderd"
+    },
     "apiKeys": {
       "title": "API-sleutels",
       "subtitle": "API-sleutels die deze gebruiker heeft gemaakt voor scripts en tools van derden",
@@ -331,8 +346,6 @@
     "staleError": "Deze instellingen zijn door iemand anders gewijzigd terwijl je ze bewerkte. Je wijzigingen zijn niet opgeslagen. Laad de pagina opnieuw om de huidige waarden te zien.",
     "stepUpTitle": "Bevestig je identiteit",
     "stepUpDescription": "Deze wijzigingen bepalen wie zich kan registreren, inloggen of een sessie kan behouden op deze server, hoe lang het auditspoor wordt bewaard en of openbare links tonen wie ze heeft gedeeld. Bevestig dat jij het bent om door te gaan.",
-    "envLocked": "Ingesteld door {name}",
-    "envSection": "Sommige instellingen hier worden ingesteld door omgevingsvariabelen ({names}). Verwijder ze uit de omgeving om die instellingen hier te bewerken.",
     "unsaved": "Niet-opgeslagen wijzigingen",
     "fixErrors": "Los de fouten hierboven op om op te slaan",
     "discard": "Verwerpen",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Gegevensbewaring",
       "readNotifications": "Gelezen meldingen verwijderen na (dagen)",
-      "readNotificationsHint": "Bij 0 blijven gelezen meldingen voor altijd bewaard. Ongelezen meldingen worden nooit verwijderd."
+      "readNotificationsHint": "Bij 0 blijven gelezen meldingen voor altijd bewaard. Ongelezen meldingen worden nooit verwijderd.",
+      "activityFiles": "Originele activiteitsbestanden",
+      "activityFilesHint": "Met de originele bestanden kan een activiteit opnieuw worden berekend na een wijziging in de berekeningen, en ze zitten in profielexports. Zonder deze is geen van beide mogelijk, en hetzelfde bestand opnieuw uploaden wordt herkend als dezelfde activiteit en brengt het bestand niet terug. Een bestand waarvan de activiteit na een upgrade nog op herberekening wacht, blijft tot die tijd bewaard.",
+      "activityFilesOptions": {
+        "forever": "Voor altijd bewaren",
+        "days": "Een aantal dagen bewaren",
+        "none": "Niet bewaren"
+      },
+      "activityFilesDays": "Originele bestanden verwijderen na (dagen)",
+      "activityFilesDaysHint": "Van 1 tot 3650, geteld vanaf het opslaan van het bestand. Geldt wanneer originele bestanden een aantal dagen worden bewaard.",
+      "activityFilesWarning": {
+        "days": "Een bestand dat langer dan dit is opgeslagen, wordt bij de volgende dagelijkse run verwijderd, ook de al opgeslagen bestanden. Het verwijderen kan niet ongedaan worden gemaakt.",
+        "none": "Er wordt geen origineel bestand bewaard. De al opgeslagen bestanden worden bij de volgende dagelijkse run verwijderd en het verwijderen kan niet ongedaan worden gemaakt."
+      }
     },
     "signup": {
       "title": "Registratie",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "De serverlogboeken wissen?",
         "description": "Dit verwijdert het logbestand en de geroteerde back-ups definitief. Download het logboek eerst als je het mogelijk nodig hebt. De actie zelf wordt vastgelegd in het nieuwe logboek.",
-        "confirm": "Logboeken wissen",
-        "cancel": "Annuleren",
-        "close": "Sluiten"
+        "confirm": "Logboeken wissen"
       },
       "loadError": "De logboeken konden niet worden geladen.",
       "empty": "Geen logrecords gevonden"
@@ -948,6 +972,7 @@
         "activitiesRead": "Activiteiten lezen",
         "activitiesWrite": "Activiteiten maken, bewerken en verwijderen",
         "activitiesUpload": "Activiteitsbestanden uploaden",
+        "activityInteractionsWrite": "Activiteiten leuk vinden en reacties op activiteiten plaatsen of verwijderen",
         "followersRead": "Zien wie je volgt en wie jou volgt",
         "followersWrite": "Wijzigen wie je volgt en wie jou volgt",
         "gearsRead": "Uitrusting lezen",
@@ -1041,7 +1066,8 @@
       "modeRange": "Datumbereik",
       "days": "Aantal dagen",
       "startDate": "Begindatum",
-      "endDate": "Einddatum"
+      "endDate": "Einddatum",
+      "rangeTooLong": "Kies een periode van maximaal {count} dag. | Kies een periode van maximaal {count} dagen."
     },
     "strava": {
       "title": "Strava",

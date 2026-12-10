@@ -14,9 +14,9 @@ import { ErrorState } from '@/components/ui/error-state'
 import { FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { inputFieldClass } from '@/components/ui/input'
 import { LoadingState } from '@/components/ui/loading-state'
 import { MarkdownEditor } from '@/components/ui/markdown-editor'
+import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useToasts } from '@/composables/useToasts'
@@ -27,6 +27,7 @@ import {
 } from '@/features/activities/composables/useActivityDetail'
 import {
   ACTIVITY_TYPE_LABEL_KEYS,
+  activityTypeIsMultisport,
   isActivityType,
   presentActivityType,
   sortActivityTypesByLabel,
@@ -54,7 +55,7 @@ function isFullActivity(activity: ActivitySummary | Activity): activity is Activ
 }
 
 /** Projects an activity onto the editable form values; a summary has no private notes. */
-function toFormValues(activity: ActivitySummary | Activity): ActivityEditInput {
+function toFormValues(activity: ActivitySummary | Activity): Required<ActivityEditInput> {
   return {
     name: activity.name,
     activityType: activity.activityType,
@@ -77,17 +78,19 @@ function toFormValues(activity: ActivitySummary | Activity): ActivityEditInput {
   }
 }
 
-const form = reactive<ActivityEditInput>(toFormValues(props.activity))
+const form = reactive<Required<ActivityEditInput>>(toFormValues(props.activity))
 
 const readFullActivity = useFullActivityReader()
-/** The full activity read for a list row, once it arrives. */
-const fetched = shallowRef<Activity | null>(null)
+/**
+ * The full activity the form was filled from, whose version goes out as `If-Match`, or `null` while
+ * loading. It is not replaced when a newer copy arrives while the dialog is open, so saving a form
+ * built from an older copy is refused as stale instead of overwriting the newer change.
+ */
+const source = shallowRef<Activity | null>(isFullActivity(props.activity) ? props.activity : null)
 const loadFailed = ref(false)
 /** Counts openings and retries so a read that finishes after the dialog moved on is dropped. */
 let loadToken = 0
 
-/** The full activity the form edits and whose version goes out as `If-Match`, or `null` while loading. */
-const source = computed(() => (isFullActivity(props.activity) ? props.activity : fetched.value))
 const isLoading = computed(() => source.value === null)
 
 /**
@@ -97,10 +100,11 @@ const isLoading = computed(() => source.value === null)
  */
 async function loadAndSeed(): Promise<void> {
   const token = ++loadToken
-  fetched.value = null
+  source.value = null
   loadFailed.value = false
   nameTouched.value = false
   if (isFullActivity(props.activity)) {
+    source.value = props.activity
     Object.assign(form, toFormValues(props.activity))
     return
   }
@@ -113,7 +117,7 @@ async function loadAndSeed(): Promise<void> {
       loadFailed.value = true
       return
     }
-    fetched.value = full
+    source.value = full
     Object.assign(form, toFormValues(full))
   } catch {
     if (token === loadToken) {
@@ -130,10 +134,20 @@ watch(open, (isOpen) => {
   }
 })
 
-/** Activity-type options, sorted by label, for the type selector. */
+/** A leg takes its privacy from its multisport activity, so the form does not edit it. */
+const isLeg = computed(() => props.activity.parentActivityId !== null)
+/** A multisport activity's type is its legs', so the form does not edit it. */
+const isMultisport = computed(() => activityTypeIsMultisport(props.activity.activityType))
+
+/**
+ * Activity-type options, sorted by label, for the type selector. Multisport is the server's to set:
+ * it is offered only for the multisport activity itself, as the one (disabled) option.
+ */
 const activityTypeOptions = computed(() =>
   sortActivityTypesByLabel(
-    Object.keys(ACTIVITY_TYPE_LABEL_KEYS).filter(isActivityType),
+    Object.keys(ACTIVITY_TYPE_LABEL_KEYS)
+      .filter(isActivityType)
+      .filter((value) => activityTypeIsMultisport(value) === isMultisport.value),
     t,
     locale.value,
   ).map((value) => ({ value, labelKey: presentActivityType(value).labelKey })),
@@ -145,7 +159,7 @@ const visibilityOptions: { value: ActivityVisibility; labelKey: string }[] = [
   { value: 'private', labelKey: 'activities.visibility.private' },
 ]
 
-/** The per-metric "hide from others" toggles, mirroring v1's edit modal. */
+/** The per-metric "hide from others" toggles. */
 const privacyFields = [
   { key: 'hideStartTime', labelKey: 'activities.edit.hideStartTime' },
   { key: 'hideLocation', labelKey: 'activities.edit.hideLocation' },
@@ -160,6 +174,27 @@ const privacyFields = [
   { key: 'hideWorkoutSetsSteps', labelKey: 'activities.edit.hideWorkoutSetsSteps' },
   { key: 'hideGear', labelKey: 'activities.edit.hideGear' },
 ] as const
+
+/** The form fields the server owns for a leg: its privacy. */
+const PRIVACY_FORM_KEYS = [
+  'visibility',
+  'isHidden',
+  ...privacyFields.map((field) => field.key),
+] as const
+
+/** The fields to send: the form, minus what the server refuses for a leg or a multisport activity. */
+function editInput(): ActivityEditInput {
+  const input: ActivityEditInput = { ...form }
+  if (isLeg.value) {
+    for (const key of PRIVACY_FORM_KEYS) {
+      delete input[key]
+    }
+  }
+  if (isMultisport.value) {
+    delete input.activityType
+  }
+  return input
+}
 
 const validateName = required<string>(t('activities.edit.nameRequired'))
 const nameTouched = ref(false)
@@ -178,7 +213,7 @@ async function submit(): Promise<void> {
   try {
     await editMutation.mutateAsync({
       id: current.id,
-      input: { ...form },
+      input: editInput(),
       version: current.version,
     })
     open.value = false
@@ -235,16 +270,16 @@ async function submit(): Promise<void> {
 
       <FormField :label="t('activities.edit.type')">
         <template #default="{ fieldId }">
-          <select
+          <Select
             :id="fieldId"
             v-model="form.activityType"
-            :class="[inputFieldClass, 'w-full']"
-            :disabled="isSaving"
+            class="w-full"
+            :disabled="isSaving || isMultisport"
           >
             <option v-for="opt in activityTypeOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.labelKey) }}
             </option>
-          </select>
+          </Select>
         </template>
       </FormField>
 
@@ -274,31 +309,35 @@ async function submit(): Promise<void> {
 
       <FormField :label="t('activities.edit.visibility')">
         <template #default="{ fieldId }">
-          <select
+          <Select
             :id="fieldId"
             v-model="form.visibility"
-            :class="[inputFieldClass, 'w-full']"
-            :disabled="isSaving"
+            class="w-full"
+            :disabled="isSaving || isLeg"
           >
             <option v-for="opt in visibilityOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.labelKey) }}
             </option>
-          </select>
+          </Select>
         </template>
       </FormField>
 
-      <Switch v-model="form.isHidden" :disabled="isSaving">{{
+      <Switch v-model="form.isHidden" :disabled="isSaving || isLeg">{{
         t('activities.edit.isHidden')
       }}</Switch>
 
       <div class="flex flex-col gap-2 border-t border-border pt-4">
         <p class="text-caption">{{ t('activities.edit.privacyTitle') }}</p>
+        <p v-if="isLeg" class="text-hint">{{ t('activities.edit.legPrivacyNote') }}</p>
+        <p v-else-if="isMultisport" class="text-hint">
+          {{ t('activities.edit.multisportPrivacyNote') }}
+        </p>
         <div class="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
           <Switch
             v-for="field in privacyFields"
             :key="field.key"
             v-model="form[field.key]"
-            :disabled="isSaving"
+            :disabled="isSaving || isLeg"
           >
             {{ t(field.labelKey) }}
           </Switch>

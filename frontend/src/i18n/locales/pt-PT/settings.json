@@ -252,6 +252,21 @@
       "revokeSuccess": "Sessão revogada",
       "revokeError": "Não foi possível revogar a sessão. Tenta novamente."
     },
+    "comments": {
+      "title": "Comentários",
+      "subtitle": "Comentários que este utilizador deixou em atividades",
+      "empty": "Este utilizador não tem comentários",
+      "error": "Não foi possível carregar os comentários",
+      "retry": "Tentar novamente",
+      "loadMore": "Carregar mais",
+      "viewActivity": "Ver atividade",
+      "delete": "Eliminar comentário",
+      "deleteTitle": "Eliminar comentário",
+      "deleteBody": "Eliminar este comentário? Esta ação não pode ser anulada.",
+      "deleteConfirm": "Eliminar",
+      "deleted": "Comentário eliminado",
+      "deleteError": "Não foi possível eliminar o comentário"
+    },
     "apiKeys": {
       "title": "Chaves de API",
       "subtitle": "Chaves de API que este utilizador criou para scripts e ferramentas de terceiros",
@@ -331,8 +346,6 @@
     "staleError": "Estas definições foram alteradas por outra pessoa enquanto as editavas. As tuas alterações não foram guardadas. Recarrega a página para ver os valores atuais.",
     "stepUpTitle": "Confirma a tua identidade",
     "stepUpDescription": "Estas alterações afetam quem se pode registar, iniciar sessão ou manter uma sessão neste servidor, durante quanto tempo o registo de auditoria é mantido, ou se as ligações públicas mostram quem as partilhou. Confirma que és tu para continuar.",
-    "envLocked": "Definido por {name}",
-    "envSection": "Algumas definições aqui são definidas por variáveis de ambiente ({names}). Remova-as do ambiente para editar essas definições aqui.",
     "unsaved": "Alterações não guardadas",
     "fixErrors": "Corrige os erros acima para guardar",
     "discard": "Descartar",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Retenção de dados",
       "readNotifications": "Eliminar notificações lidas após (dias)",
-      "readNotificationsHint": "0 mantém as notificações lidas para sempre. As notificações não lidas nunca são eliminadas."
+      "readNotificationsHint": "0 mantém as notificações lidas para sempre. As notificações não lidas nunca são eliminadas.",
+      "activityFiles": "Ficheiros originais das atividades",
+      "activityFilesHint": "Os ficheiros originais permitem recalcular uma atividade após uma alteração nos cálculos e são incluídos nas exportações do perfil. Sem eles, nenhuma das duas coisas é possível, e voltar a carregar o mesmo ficheiro é reconhecido como a mesma atividade e não o recupera. Um ficheiro cuja atividade ainda aguarda recálculo após uma atualização é mantido até lá.",
+      "activityFilesOptions": {
+        "forever": "Manter para sempre",
+        "days": "Manter durante um número de dias",
+        "none": "Não manter"
+      },
+      "activityFilesDays": "Eliminar ficheiros originais após (dias)",
+      "activityFilesDaysHint": "De 1 a 3650, contados desde que o ficheiro foi guardado. Aplica-se quando os ficheiros originais são mantidos durante um número de dias.",
+      "activityFilesWarning": {
+        "days": "Um ficheiro guardado há mais tempo é eliminado na próxima execução diária, incluindo os ficheiros já guardados. A eliminação não pode ser anulada.",
+        "none": "Nenhum ficheiro original é mantido. Os ficheiros já guardados são eliminados na próxima execução diária e a eliminação não pode ser anulada."
+      }
     },
     "signup": {
       "title": "Registo",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Limpar os registos do servidor?",
         "description": "Isto elimina de forma permanente o ficheiro de registo e as suas cópias rodadas. Transfere o registo primeiro se pensas precisar dele. A própria ação fica registada no novo registo.",
-        "confirm": "Limpar registos",
-        "cancel": "Cancelar",
-        "close": "Fechar"
+        "confirm": "Limpar registos"
       },
       "loadError": "Não foi possível carregar os registos.",
       "empty": "Nenhum registo encontrado"
@@ -948,6 +972,7 @@
         "activitiesRead": "Ler atividades",
         "activitiesWrite": "Criar, editar e eliminar atividades",
         "activitiesUpload": "Carregar ficheiros de atividades",
+        "activityInteractionsWrite": "Gostar de atividades e publicar ou eliminar comentários nas atividades",
         "followersRead": "Ver quem segue e quem o segue",
         "followersWrite": "Alterar quem segue e quem o segue",
         "gearsRead": "Ler equipamento",
@@ -1041,7 +1066,8 @@
       "modeRange": "Intervalo de datas",
       "days": "Número de dias",
       "startDate": "Data de início",
-      "endDate": "Data de fim"
+      "endDate": "Data de fim",
+      "rangeTooLong": "Escolhe um intervalo de até {count} dia. | Escolhe um intervalo de até {count} dias."
     },
     "strava": {
       "title": "Strava",

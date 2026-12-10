@@ -17,6 +17,7 @@ drops them, and how to build the source that answers those three questions.
 
 import csv
 import os
+import re
 import tempfile
 import uuid
 from collections.abc import Callable
@@ -80,6 +81,7 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
     strava_activities_file_name = os.path.basename(manifest_path)
     try:
         strava_activities_dict: StravaActivitiesManifest = {}
+        ignored_ids = 0
         for row in core_text_imports.read_bounded_csv(manifest_path):
             # Check to see if file has headers that will be used during parsing of the file.
             missing_headers = _STRAVA_ACTIVITIES_HEADERS - row.keys()
@@ -100,6 +102,13 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
                 return None
             _, strava_act_file_name = os.path.split(row["Filename"])  # strips path, returns filename with extension.
             strava_activities_dict[strava_act_file_name] = row
+            if (row["Activity ID"] or "").strip() and _strava_activity_id(strava_act_file_name, row) is None:
+                ignored_ids += 1
+        if ignored_ids:
+            logger.warning(
+                "Strava bulk import: invalid Strava activity ids ignored",
+                extra=core_logger.context(console=True, file_name=strava_activities_file_name, ignored=ignored_ids),
+            )
         logger.info(
             "Strava bulk import: activities.csv parsed",
             extra=core_logger.context(console=True, row_count=len(strava_activities_dict)),
@@ -155,7 +164,6 @@ def create_gear_dictionary_for_bulk_import(user_id: uuid.UUID, db: Session) -> d
 def build_metadata_dict(
     file_base_name: str,
     strava_activities: StravaActivitiesManifest | None,
-    import_initiated_time: str,
     users_existing_gear_nickname_to_id: dict[str, list[uuid.UUID]] | None = None,
 ) -> dict[str, Any]:
     """Creates a dictionary with metadata information pulled from a Strava activities file.
@@ -165,27 +173,23 @@ def build_metadata_dict(
     Args:
         file_base_name: The base filename being processed, also the key into ``strava_activities``.
         strava_activities: The parsed ``activities.csv`` rows keyed by filename, then by column header.
-        import_initiated_time: ISO timestamp of when the bulk import was initiated.
         users_existing_gear_nickname_to_id: The user's gear ids by nickname, to resolve the gear the CSV names.
 
     Returns:
-        The metadata found for the activity, always including its ``import_dict``.
+        The metadata found for the activity: its name, description, gear and Strava activity id.
     """
     strava_activity_metadata: dict[str, Any] = {}
     row = strava_activities.get(file_base_name) if isinstance(strava_activities, dict) else None
     if not row:
-        # In a Strava import but with no data on the file: just the basic import record.
         strava_activity_metadata["metadata_found_in_csv"] = False
-        strava_activity_metadata["import_dict"] = build_import_dictionary(file_base_name, import_initiated_time)
         logger.debug(
             "Bulk file import: no data in activities.csv for activity",
             extra=core_logger.context(console=True, file_name=file_base_name),
         )
         return strava_activity_metadata
 
-    # Importing the Strava activity id into ``strava_activity_id`` would make Endurain think the activity is
-    # linked to Strava by the active linking mechanism, so it only goes in the import record. Media is
-    # attached after the activity exists.
+    # The Strava activity id becomes a Strava source beside the file's: a file source keeps the activity from being
+    # live Strava data. Media is attached after the activity exists.
     strava_activity_metadata["name"] = row["Activity Name"]
     strava_activity_metadata["description"] = row["Activity Description"]
     strava_activity_metadata["activity type"] = row["Activity Type"]
@@ -202,7 +206,9 @@ def build_metadata_dict(
             extra=core_logger.context(console=True, file_name=file_base_name, gear=activity_gear),
         )
 
-    strava_activity_metadata["import_dict"] = build_import_dictionary(file_base_name, import_initiated_time, row)
+    strava_activity_id = _strava_activity_id(file_base_name, row)
+    if strava_activity_id is not None:
+        strava_activity_metadata["strava_activity_id"] = strava_activity_id
     strava_activity_metadata["metadata_found_in_csv"] = True
     logger.debug(
         "Bulk file import: activities.csv metadata extracted",
@@ -211,37 +217,29 @@ def build_metadata_dict(
     return strava_activity_metadata
 
 
-def build_import_dictionary(
-    file_base_name: str,
-    import_initiated_time: str,
-    strava_row: dict[str, str] | None = None,
-) -> dict[str, Any]:
-    """Creates the "import_info" dictionary that is added to all activities that are imported from files.
-
-    Functions both for Strava imports and generic bulk imports, depending on whether ``strava_row`` is given.
+def _strava_activity_id(file_base_name: str, strava_row: dict[str, str]) -> str | None:
+    """Reads the Strava activity id an ``activities.csv`` row lists a file under.
 
     Args:
         file_base_name: The base filename being processed, named in the log of an invalid Strava activity id.
-        import_initiated_time: ISO timestamp of when the bulk import was initiated.
-        strava_row: The file's ``activities.csv`` row in a Strava export import, or ``None`` for a generic import.
+        strava_row: The file's ``activities.csv`` row.
 
     Returns:
-        The import record stored on the activity as its ``import_info``.
+        The id as text, or ``None`` when the row has none or it is not a whole number of up to 19 digits.
     """
-    if strava_row is None:
-        return activity_ingestion_integration.build_import_record(import_initiated_time)
-
-    import_dict = activity_ingestion_integration.build_import_record(import_initiated_time, "Strava bulk import")
-    activity_id_value = strava_row.get("Activity ID", "")
-    if activity_id_value:
-        try:
-            import_dict["strava_activity_id"] = int(activity_id_value)
-        except (TypeError, ValueError):
-            logger.warning(
-                "Bulk file import: ignoring invalid Strava activity id",
-                extra=core_logger.context(console=True, file_name=file_base_name),
-            )
-    return import_dict
+    activity_id_value = (strava_row.get("Activity ID") or "").strip()
+    if not activity_id_value:
+        return None
+    if not (
+        activity_id_value.isascii()
+        and activity_id_value.isdigit()
+        and re.fullmatch(activity_contracts.PROVIDER_ACTIVITY_ID_PATTERN, str(int(activity_id_value)))
+    ):
+        logger.debug(
+            "Bulk file import: ignoring invalid Strava activity id", extra=core_logger.context(file_name=file_base_name)
+        )
+        return None
+    return str(int(activity_id_value))
 
 
 def does_activity_start_time_match_the_data_in_strava_activities_csv(
@@ -403,18 +401,11 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
                 is the key into the ``activities.csv`` data.
 
         Returns:
-            The metadata dict, empty when the import carries no start timestamp.
+            The metadata dict, empty when the export has no manifest.
         """
-        if not self.import_initiated_time:
-            return {}
         if not self.strava_activities:
             return super().metadata_for(file_base_name)
-        return build_metadata_dict(
-            file_base_name,
-            self.strava_activities,
-            self.import_initiated_time,
-            self.gear_nickname_to_id,
-        )
+        return build_metadata_dict(file_base_name, self.strava_activities, self.gear_nickname_to_id)
 
     def should_import(
         self,
@@ -524,14 +515,12 @@ def _is_export_member(member_name: str) -> bool:
 
 def _build_source(
     user_id: uuid.UUID,
-    import_initiated_time: str,
     read_member: activity_ingestion_integration.ArchiveMemberReader,
 ) -> StravaBulkImportSource:
     """Build the source for one batch from the export's manifest and the user's gear.
 
     Args:
         user_id: The importing user.
-        import_initiated_time: ISO timestamp of when the import began.
         read_member: Reads a member of the archive by name.
 
     Returns:
@@ -555,7 +544,6 @@ def _build_source(
         gear = create_gear_dictionary_for_bulk_import(user_id, db)
 
     return StravaBulkImportSource(
-        import_initiated_time=import_initiated_time,
         user_id=user_id,
         strava_activities=strava_activities,
         gear_nickname_to_id=gear,

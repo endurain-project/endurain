@@ -1,50 +1,49 @@
 [project]
 name = "endurain"
-version = "0.21.2"
+version = "0.22.0-beta1"
 description = "Endurain API for the Endurain app"
 authors = [{name = "João Vitória Silva", email = "joao@endurain.com"}]
 # readme intentionally omitted — internal app, not published to PyPI
-requires-python = ">=3.13,<4.0"
+requires-python = ">=3.15,<4.0"
 dependencies = [
-    "fastapi>=0.162.2",
-    "uvicorn>=0.54.0",
+    "fastapi>=0.165.0",
+    "uvicorn>=0.55.0",
     "python-dotenv>=1.2.4",
-    "sqlalchemy>=2.1.8",
+    "sqlalchemy>=2.1.9",
     "apscheduler>=3.11.3",
     "requests>=2.34.2",
     "stravalib>=2.6.0",
-    "python-multipart>=0.0.33",
-    "gpxpy>=1.6.2",
-    "tcxreader>=0.4.11",
+    "python-multipart>=0.0.34",
     "alembic>=1.20.1",
     "joserfc>=1.8.0",
     "fitdecode>=0.11.0",
-    "numpy>=2.5.4",
+    "numpy>=2.5.5",
     "geopy>=2.5.0",
-    "pydantic-core>=2.50.4",
-    "pydantic-settings>=2.16.2",
-    "garminconnect>=0.3.20",
+    "pydantic-core>=2.50.5",
+    "pydantic-settings>=2.16.3",
+    "garminconnect>=0.3.21",
     "websockets>=17.4",
     "timezonefinder>=9.2.0",
-    "psycopg[binary,pool]>=3.3.8",
+    "psycopg[binary,pool]>=3.3.9",
     "user-agents>=2.2.0",
-    "pydantic[email]>=2.14.3",
-    "pyotp>=2.10.0",
+    "pydantic[email]>=2.14.4",
+    "pyotp>=2.12.4",
     "qrcode[pil]>=8.2",
     "pillow>=13.0.0",
     "psutil>=7.2.2",
     "python-magic>=0.4.27",
-    "pwdlib[argon2]>=0.3.1",
-    "authlib>=1.9.5",
-    "httpx2>=2.16.0",
+    "defusedxml>=0.7.1",
+    "pwdlib[argon2]>=0.4.2",
+    "authlib>=1.9.11",
+    "httpx2>=2.17.0",
     "itsdangerous>=2.2.0",
     "slowapi>=0.1.10",
     "safeuploads[fastapi]>=4.0.1",
-    "nh3>=0.3.7",
+    "nh3>=0.3.8",
     "staticmap>=0.5.7",
     # Pinned below the next minor: JASIL is pre-1.0 and documents breaking
     # changes on minor versions.
-    "jasil[audit,fastapi,geocoding,jobs,migrations]>=0.22.1,<0.23.0",
+    "jasil[audit,fastapi,geocoding,jobs,migrations]>=0.27.1,<0.28.0",
 ]
 
 [project.optional-dependencies]
@@ -52,35 +51,36 @@ dependencies = [
 # shared state / event bus and S3-compatible object storage. The default image
 # (`uv export --no-dev`) ships neither, so `local` deployments stay lean.
 distributed = [
-    "boto3>=1.43.126",
-    "redis>=8.1.0",
-    "jasil[redis,s3]>=0.22.1,<0.23.0",
+    "boto3>=1.44.18",
+    "redis>=8.2.0",
+    "jasil[redis,s3]>=0.27.1,<0.28.0",
 ]
 
 [dependency-groups]
 typecheck = [
     "mypy>=2.4.1",
-    "ty>=0.0.99",
+    "ty>=1.0.0",
     "types-requests",
     "types-psutil",
     "types-qrcode",
     "types-Authlib",
+    "types-defusedxml",
 ]
 lint = [
-    "ruff>=0.17.4",
+    "ruff>=0.17.6",
 ]
 test = [
-    "httpx2>=2.16.0",
-    "faker>=40.46.0",
-    "hypothesis>=6.170.15",
-    "import-linter>=2.16",
+    "httpx2>=2.17.0",
+    "hypothesis>=6.170.27",
+    "import-linter>=2.17",
     "pytest>=9.2.0",
-    "pytest-asyncio>=1.4.1.post1",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
-    "boto3>=1.43.126",
-    "redis>=8.1.0",
+    "boto3>=1.44.18",
+    "redis>=8.2.0",
     "pytest-xdist>=3.8.0",
-    "filelock>=4.2.9",
+    "testcontainers[postgres]>=4.15.0",
+    "filelock>=4.3.2",
 ]
 dev = [
     "hatch>=1.18.2",
@@ -89,7 +89,7 @@ dev = [
     {include-group = "typecheck"},
 ]
 docs = [
-    "mkdocs-material>=9.8.1",
+    "mkdocs-material>=9.8.2",
     "mkdocstrings[python]>=1.0.8",
     "mkdocs-redirects>=1.2.3",
     "mkdocs-swagger-ui-tag>=0.8.1",
@@ -128,7 +128,7 @@ lint = "ruff check . --fix"
 format = "ruff format ."
 lint-check = "ruff check ."
 format-check = "ruff format --check ."
-test = "pytest"
+test = "pytest -n auto --cov --cov-report=term-missing"
 typecheck = "mypy"
 typecheck-ty = "ty check"
 validate = ["lint", "format", "test", "typecheck"]
@@ -142,9 +142,8 @@ python_classes = ["Test*"]
 python_functions = ["test_*"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "--tb=short --strict-markers --cov --cov-report=term-missing"
+addopts = "--tb=short --strict-markers"
 markers = [
-    "postgres: needs a disposable PostgreSQL database (TEST_DATABASE_URL); skipped when it is unset",
     "distributed: runs real API and worker processes against disposable PostgreSQL, Redis and S3 (TEST_DATABASE_URL, TEST_REDIS_URL, TEST_S3_ENDPOINT_URL); skipped unless all are set",
 ]
 filterwarnings = [
@@ -153,10 +152,13 @@ filterwarnings = [
 
 [tool.coverage.run]
 source = ["app"]
-omit = ["*/tests/*", "*/__pycache__/*", "*/alembic/*", "*/migrations/*"]
+branch = true
+omit = ["*/tests/*", "*/__pycache__/*"]
 
 [tool.coverage.report]
-fail_under = 80
+# Measured 98.25% branch coverage (2026-11-21). Raise it as the total rises; never lower it.
+fail_under = 97.7
+precision = 2
 exclude_lines = [
     "pragma: no cover",
     "def __repr__",
@@ -167,7 +169,7 @@ exclude_lines = [
 ]
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.15"
 incremental = false
 check_untyped_defs = true
 disallow_untyped_defs = true
@@ -181,18 +183,15 @@ module = [
     "apscheduler.*",
     "staticmap",
     "fitdecode",
-    "garminconnect",
     "geopy.*",
-    "tcxreader.*",
     "user_agents",
-    "safeuploads.*",
     "boto3",
     "botocore.*",
 ]
 ignore_missing_imports = true
 
 [tool.ty.environment]
-python-version = "3.13"
+python-version = "3.15"
 root = ["app"]
 
 [tool.ty.src]
@@ -204,17 +203,14 @@ allowed-unresolved-imports = [
     "apscheduler.**",
     "staticmap",
     "fitdecode",
-    "garminconnect",
     "geopy.**",
-    "tcxreader.**",
     "user_agents",
-    "safeuploads.**",
     "boto3",
     "botocore.**",
 ]
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py315"
 line-length = 120
 src = ["app", "tests"]
 
@@ -246,19 +242,10 @@ convention = "google"
 classmethod-decorators = ["sqlalchemy.orm.declared_attr"]
 
 [tool.ruff.lint.per-file-ignores]
-# Docstring rules apply to every module; only application composition, runtime data, and tests are exempt.
-"app/api.py" = ["D"]
-"app/model_registry.py" = ["D"]
-"app/module_registry.py" = ["D"]
-"app/worker.py" = ["D"]
-"app/core/**/*.py" = ["D"]
-"app/data/**/*.py" = ["D"]  # runtime data directories, not code
-"app/logs/**/*.py" = ["D"]
-"app/migrations/**/*.py" = ["D"]
+# Docstring rules apply to every application module; only tests, scripts and Alembic revision files are exempt.
 "scripts/**/*.py" = ["D"]
 "tests/**/*.py" = ["D", "S101", "S105", "S106", "S108"]  # allow assert, password-like test data, and hardcoded /tmp-style paths in test mocks/fixtures
 "app/alembic/**/*.py" = ["D", "E402", "I001"]  # alembic migrations have specific import order; docstrings not required
-"app/alembic/versions/v0_3_0_migration.py" = ["S105", "S106"]  # legitimate password hashes in seed migration
 "app/modules/auth/identity_providers/public_router.py" = ["S105", "S106"]  # false positive on token_type
 "app/modules/auth/authentication/schema.py" = ["S105", "S106"]  # false positive on token_type Literal defaults
 "app/modules/auth/authentication/service.py" = ["S105", "S106"]  # false positive on token_type string comparisons
@@ -266,7 +253,7 @@ classmethod-decorators = ["sqlalchemy.orm.declared_attr"]
 "app/modules/auth/authentication/dependencies.py" = ["S105", "S106"]  # false positive on cookie name constants
 "app/modules/auth/account_security/events.py" = ["S105"]  # false positive on the password-change event values
 "app/modules/auth/known_devices/events.py" = ["S105"]  # false positive on the password sign-in method value
-"app/main.py" = ["D", "S105"]  # false positive on env var value
+"app/modules/strava/client_service.py" = ["S105"]  # false positive on the SILENCE_TOKEN_WARNINGS switch value
 "app/modules/**/audit_actions.py" = ["S105"]  # false positive on enum members naming a credential kind ("password")
 
 [tool.ruff.format]

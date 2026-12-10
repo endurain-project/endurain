@@ -1,0 +1,84 @@
+{
+  "activities": [
+    {
+      "activity": {
+        "activity_type": "workout",
+        "average_cad": null,
+        "average_hr": 142,
+        "average_power": null,
+        "average_speed": null,
+        "calories": null,
+        "city": null,
+        "country": null,
+        "created_at": null,
+        "description": null,
+        "distance": 0,
+        "elevation_gain": null,
+        "elevation_loss": null,
+        "end_time": "2026-06-20T08:00:59Z",
+        "garminconnect_activity_id": null,
+        "garminconnect_gear_id": null,
+        "gear_id": null,
+        "hide_cadence": null,
+        "hide_elevation": null,
+        "hide_gear": null,
+        "hide_hr": null,
+        "hide_laps": null,
+        "hide_location": null,
+        "hide_map": null,
+        "hide_pace": null,
+        "hide_power": null,
+        "hide_speed": null,
+        "hide_start_time": null,
+        "hide_workout_sets_steps": null,
+        "is_hidden": false,
+        "max_cad": null,
+        "max_hr": 144,
+        "max_power": null,
+        "max_speed": null,
+        "name": "Workout",
+        "normalized_power": null,
+        "pace": null,
+        "private_notes": null,
+        "start_latitude": null,
+        "start_longitude": null,
+        "start_time": "2026-06-20T08:00:00Z",
+        "strava_activity_id": null,
+        "strava_gear_id": null,
+        "timezone": "Europe/Lisbon",
+        "total_cycles": null,
+        "total_elapsed_time": 59.0,
+        "total_timer_time": 59.0,
+        "town": null,
+        "tracker_manufacturer": null,
+        "tracker_model": null,
+        "visibility": null,
+        "workout_feeling": null,
+        "workout_rpe": null
+      },
+      "laps": [],
+      "samples": {
+        "channels": {
+          "heart_rate": {
+            "count": 60,
+            "max": 144,
+            "mean": 142.0,
+            "min": 140
+          }
+        },
+        "count": 60,
+        "first": {
+          "heart_rate": 140,
+          "offset_ms": 0
+        },
+        "last": {
+          "heart_rate": 144,
+          "offset_ms": 59000
+        },
+        "sha256": "0139cb70cfb809dcd19836323fdd5068ba56aefded82e2c58bcb303e31e48f5e"
+      },
+      "sets": null,
+      "workout_steps": null
+    }
+  ]
+}

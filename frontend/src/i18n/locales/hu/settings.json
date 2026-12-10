@@ -252,6 +252,21 @@
       "revokeSuccess": "Munkamenet visszavonva",
       "revokeError": "Nem sikerült visszavonni a munkamenetet. Kérjük, próbáld újra."
     },
+    "comments": {
+      "title": "Hozzászólások",
+      "subtitle": "Hozzászólások, amelyeket ez a felhasználó tevékenységekhez írt",
+      "empty": "Ennek a felhasználónak nincsenek hozzászólásai",
+      "error": "A hozzászólások betöltése sikertelen",
+      "retry": "Újra",
+      "loadMore": "Továbbiak betöltése",
+      "viewActivity": "Tevékenység megtekintése",
+      "delete": "Hozzászólás törlése",
+      "deleteTitle": "Hozzászólás törlése",
+      "deleteBody": "Törlöd ezt a hozzászólást? Ez nem vonható vissza.",
+      "deleteConfirm": "Törlés",
+      "deleted": "Hozzászólás törölve",
+      "deleteError": "A hozzászólás törlése sikertelen"
+    },
     "apiKeys": {
       "title": "API-kulcsok",
       "subtitle": "API-kulcsok, amelyeket ez a felhasználó szkriptekhez és külső eszközökhöz hozott létre",
@@ -331,8 +346,6 @@
     "staleError": "Más módosította ezeket a beállításokat, miközben szerkesztetted őket. A módosításaid nem lettek mentve. Töltsd újra az oldalt az aktuális értékek megtekintéséhez.",
     "stepUpTitle": "Erősítsd meg a személyazonosságodat",
     "stepUpDescription": "Ezek a módosítások befolyásolják, hogy ki regisztrálhat, jelentkezhet be vagy tarthat fenn munkamenetet ezen a szerveren, mennyi ideig őrizzük meg az auditnaplót, illetve hogy a nyilvános hivatkozások megmutatják-e, ki osztotta meg őket. A folytatáshoz erősítsd meg, hogy te vagy az.",
-    "envLocked": "{name} állítja be",
-    "envSection": "Az itteni beállítások egy részét környezeti változók ({names}) határozzák meg. Töröld őket a környezetből, hogy itt szerkeszthesd ezeket a beállításokat.",
     "unsaved": "Nem mentett módosítások",
     "fixErrors": "A mentéshez javítsd a fenti hibákat",
     "discard": "Elvetés",
@@ -409,7 +422,20 @@
     "retention": {
       "title": "Adatmegőrzés",
       "readNotifications": "Olvasott értesítések törlése ennyi nap után",
-      "readNotificationsHint": "A 0 az olvasott értesítéseket örökre megőrzi. Az olvasatlan értesítések soha nem törlődnek."
+      "readNotificationsHint": "A 0 az olvasott értesítéseket örökre megőrzi. Az olvasatlan értesítések soha nem törlődnek.",
+      "activityFiles": "A tevékenységek eredeti fájljai",
+      "activityFilesHint": "Az eredeti fájlok lehetővé teszik egy tevékenység újraszámítását a számítások módosítása után, és szerepelnek a profilexportban. Nélkülük egyik sem lehetséges, és ugyanannak a fájlnak az újbóli feltöltését ugyanazon tevékenységként ismeri fel a rendszer, és nem hozza vissza a fájlt. Az a fájl, amelynek tevékenysége egy frissítés után még újraszámításra vár, addig megmarad.",
+      "activityFilesOptions": {
+        "forever": "Megőrzés örökre",
+        "days": "Megőrzés meghatározott számú napig",
+        "none": "Ne őrizze meg"
+      },
+      "activityFilesDays": "Eredeti fájlok törlése ennyi nap után",
+      "activityFilesDaysHint": "1 és 3650 között, a fájl mentésétől számítva. Akkor érvényes, ha az eredeti fájlokat meghatározott számú napig őrzi meg a rendszer.",
+      "activityFilesWarning": {
+        "days": "Az ennél régebben mentett fájl a következő napi futáskor törlődik, a már mentett fájlokkal együtt. A törlés nem vonható vissza.",
+        "none": "Egyetlen eredeti fájlt sem őriz meg a rendszer. A már mentett fájlok a következő napi futáskor törlődnek, és a törlés nem vonható vissza."
+      }
     },
     "signup": {
       "title": "Regisztráció",
@@ -504,9 +530,7 @@
       "clearConfirm": {
         "title": "Törlöd a szerver naplóit?",
         "description": "Ez véglegesen törli a naplófájlt és a rotált biztonsági másolatait. Töltsd le előbb a naplót, ha szükséged lehet rá. Maga a művelet az új naplóba kerül.",
-        "confirm": "Naplók törlése",
-        "cancel": "Mégse",
-        "close": "Bezárás"
+        "confirm": "Naplók törlése"
       },
       "loadError": "Nem sikerült betölteni a naplókat.",
       "empty": "Nem találhatók naplóbejegyzések"
@@ -948,6 +972,7 @@
         "activitiesRead": "Tevékenységek olvasása",
         "activitiesWrite": "Tevékenységek létrehozása, szerkesztése és törlése",
         "activitiesUpload": "Tevékenységfájlok feltöltése",
+        "activityInteractionsWrite": "Tevékenységek kedvelése, valamint hozzászólások írása és törlése a tevékenységekhez",
         "followersRead": "Annak megtekintése, kit követsz és ki követ téged",
         "followersWrite": "Annak módosítása, kit követsz és ki követ téged",
         "gearsRead": "Felszerelés olvasása",
@@ -1041,7 +1066,8 @@
       "modeRange": "Dátumtartomány",
       "days": "Napok száma",
       "startDate": "Kezdő dátum",
-      "endDate": "Záró dátum"
+      "endDate": "Záró dátum",
+      "rangeTooLong": "Legfeljebb {count} napos időszakot válassz. | Legfeljebb {count} napos időszakot válassz."
     },
     "strava": {
       "title": "Strava",

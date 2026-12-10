@@ -124,7 +124,62 @@
     "reps": "Reps",
     "exercise": "Exercise",
     "stroke": "Stroke",
-    "weight": "Weight"
+    "weight": "Weight",
+    "exerciseNeutral": "Exercise",
+    "exerciseCategories": {
+      "banded_exercises": "Banded exercises",
+      "battle_rope": "Battle rope",
+      "bench_press": "Bench press",
+      "bike": "Bike",
+      "bike_outdoor": "Outdoor bike",
+      "calf_raise": "Calf raise",
+      "cardio": "Cardio",
+      "cardio_sensors": "Cardio sensors",
+      "carry": "Carry",
+      "chop": "Chop",
+      "core": "Core",
+      "crunch": "Crunch",
+      "curl": "Curl",
+      "deadlift": "Deadlift",
+      "elliptical": "Elliptical",
+      "floor_climb": "Floor climb",
+      "flye": "Flye",
+      "hip_raise": "Hip raise",
+      "hip_stability": "Hip stability",
+      "hip_swing": "Hip swing",
+      "hyperextension": "Hyperextension",
+      "indoor_bike": "Indoor bike",
+      "indoor_row": "Indoor row",
+      "ladder": "Ladder",
+      "lateral_raise": "Lateral raise",
+      "leg_curl": "Leg curl",
+      "leg_raise": "Leg raise",
+      "lunge": "Lunge",
+      "move": "Move",
+      "olympic_lift": "Olympic lift",
+      "plank": "Plank",
+      "plyo": "Plyometrics",
+      "pose": "Pose",
+      "pull_up": "Pull-up",
+      "push_up": "Push-up",
+      "row": "Row",
+      "run": "Run",
+      "run_indoor": "Indoor run",
+      "sandbag": "Sandbag",
+      "shoulder_press": "Shoulder press",
+      "shoulder_stability": "Shoulder stability",
+      "shrug": "Shrug",
+      "sit_up": "Sit-up",
+      "sled": "Sled",
+      "sledge_hammer": "Sledgehammer",
+      "squat": "Squat",
+      "stair_stepper": "Stair stepper",
+      "suspension": "Suspension",
+      "tire": "Tire",
+      "total_body": "Total body",
+      "triceps_extension": "Triceps extension",
+      "warm_up": "Warm-up"
+    }
   },
   "gear": {
     "title": "Gear",
@@ -157,7 +212,19 @@
     "cancel": "Cancel",
     "close": "Close",
     "deleteSuccess": "Activity deleted",
-    "deleteError": "Couldn't delete the activity"
+    "deleteError": "Couldn't delete the activity",
+    "deleteMultisportBody": "Delete \"{name}\" and all of its legs? This action can't be undone.",
+    "downloadOriginal": "Download original file ({format})",
+    "exportGpx": "Export as GPX",
+    "exportTcx": "Export as TCX",
+    "downloadError": "Couldn't download the file",
+    "refetchFromGarmin": "Fetch original file from Garmin Connect",
+    "refetchStarted": "Fetching the original file from Garmin Connect…",
+    "refetchSuccess": "Original file fetched from Garmin Connect",
+    "refetchGrouped": "Original file fetched. Its legs are now one multisport activity",
+    "refetchError": "Couldn't fetch the original file from Garmin Connect",
+    "originalMissingRefetch": "The original file is missing from the server. Fetch it again from Garmin Connect in this menu",
+    "originalMissingUpload": "The original file is missing from the server. Upload the same file again to restore it"
   },
   "media": {
     "alt": "Activity photo",
@@ -181,6 +248,46 @@
     "goToSlide": "Go to slide {index}",
     "lightbox": "Photo viewer",
     "close": "Close photo viewer"
+  },
+  "social": {
+    "like": "Like",
+    "likeCount": "{count} like | {count} likes",
+    "commentCount": "{count} comment | {count} comments",
+    "likeError": "Couldn't update your like",
+    "unknownUser": "Unknown user",
+    "likes": {
+      "loadError": "Couldn't load the likes",
+      "empty": "No likes yet",
+      "loadMore": "Load more"
+    },
+    "dialog": {
+      "description": "Likes and comments on this activity.",
+      "likesTab": "Likes ({count})",
+      "commentsTab": "Comments ({count})",
+      "close": "Close"
+    },
+    "comments": {
+      "title": "Comments",
+      "loadError": "Couldn't load the comments",
+      "empty": "No comments yet. Start the conversation.",
+      "showOlder": "Show older comments",
+      "label": "Add a comment",
+      "placeholder": "Write a comment…",
+      "charactersLeft": "{count} character left | {count} characters left",
+      "post": "Post comment",
+      "posting": "Posting…",
+      "posted": "Comment posted",
+      "postError": "Couldn't post your comment",
+      "limitReached": "You've reached the comment limit for this activity",
+      "delete": "Delete comment",
+      "deleteTitle": "Delete comment",
+      "deleteBody": "Delete this comment? This can't be undone.",
+      "deleteConfirm": "Delete",
+      "cancel": "Cancel",
+      "close": "Close",
+      "deleted": "Comment deleted",
+      "deleteError": "Couldn't delete the comment"
+    }
   },
   "edit": {
     "title": "Edit activity",
@@ -211,11 +318,22 @@
     "hideGear": "Hide gear",
     "success": "Activity updated",
     "error": "Couldn't update the activity",
-    "staleError": "This activity was changed elsewhere while you were editing. Your changes were not saved. Reopen it to see the current version."
+    "staleError": "This activity was changed elsewhere while you were editing. Your changes were not saved. Reopen it to see the current version.",
+    "legPrivacyNote": "Privacy is set on the multisport activity and applies to every leg.",
+    "multisportPrivacyNote": "Privacy applies to every leg of this activity."
   },
   "alerts": {
     "hidden": "This activity is hidden. Only you can see it.",
     "privacy": "Some details are hidden from other people."
+  },
+  "multisport": {
+    "switcher": "Switch between legs",
+    "overview": "Overview",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Part of {name}",
+    "legs": "Legs",
+    "leg": "Leg",
+    "error": "Couldn't load the legs"
   },
   "error": {
     "title": "Couldn't load this activity",
@@ -274,6 +392,7 @@
     "snowShoeing": "Snowshoeing",
     "inlineSkating": "Inline skating",
     "hiit": "HIIT",
-    "jumpRope": "Jump rope"
+    "jumpRope": "Jump rope",
+    "multisport": "Multisport"
   }
 }

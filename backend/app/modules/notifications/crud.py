@@ -1,11 +1,12 @@
 """CRUD operations for notifications."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import delete, desc, func, literal, select, tuple_, update
+from sqlalchemy import and_, delete, desc, exists, func, literal, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 import core.database as core_database
 import core.exceptions as core_exceptions
@@ -19,6 +20,9 @@ logger = core_logger.get_logger(__name__)
 
 #: The unique constraint on ``(source_event_id, user_id, type)``.
 _UNIQUE_EVENT_CONSTRAINT = "uq_notifications_source_event_user_type"
+
+#: Advisory-lock namespace of a user's like and comment notifications, kept apart from every other advisory lock.
+_INTERACTION_LOCK_NAMESPACE = 7305
 
 
 def get_user_notification_by_id(
@@ -342,6 +346,124 @@ def delete_user_reference_notifications(
     )
     db.flush()
     return matched
+
+
+def lock_interaction_notifications(owner_id: uuid.UUID, db: Session) -> None:
+    """Serialise the writers of a user's like and comment notifications, until the transaction ends.
+
+    Coalescing checks for an unread notification and then inserts, so concurrent events would each find none and
+    all insert; the writer takes this lock first. It blocks only writers for the same user.
+
+    Args:
+        owner_id: The user who owns the notifications.
+        db: Database session.
+    """
+    core_database.lock_user_scope(_INTERACTION_LOCK_NAMESPACE, owner_id, db)
+
+
+def has_unread_interaction_notification(
+    owner_id: uuid.UUID,
+    notification_type: notifications_constants.NotificationType,
+    actor_id: uuid.UUID,
+    activity_id: uuid.UUID,
+    db: Session,
+) -> bool:
+    """Tell whether a user has an unread like or comment notification from an actor about an activity.
+
+    Args:
+        owner_id: The user who owns the notification.
+        notification_type: The notification type to look for.
+        actor_id: The user named in the notification options.
+        activity_id: The activity named in the notification options.
+        db: Database session.
+
+    Returns:
+        True when such an unread notification exists.
+    """
+    return bool(
+        db.scalar(
+            select(
+                exists().where(
+                    notifications_models.Notification.user_id == owner_id,
+                    notifications_models.Notification.type == notification_type.stored,
+                    notifications_models.Notification.read.is_(False),
+                    notifications_models.Notification.options["user_id"].as_string() == str(actor_id),
+                    notifications_models.Notification.options["activity_id"].as_string() == str(activity_id),
+                )
+            )
+        )
+    )
+
+
+def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
+    """Stage deleting the likes and comment notifications each of two users received from the other.
+
+    Args:
+        user_a_id: One user.
+        user_b_id: The other user.
+        db: Database session.
+    """
+    owner = notifications_models.Notification.user_id
+    actor = notifications_models.Notification.options["user_id"].as_string()
+    db.execute(
+        delete(notifications_models.Notification).where(
+            notifications_models.Notification.type.in_(
+                [
+                    notifications_constants.NotificationType.ACTIVITY_LIKE.stored,
+                    notifications_constants.NotificationType.ACTIVITY_COMMENT.stored,
+                ]
+            ),
+            or_(
+                and_(owner == user_a_id, actor == str(user_b_id)),
+                and_(owner == user_b_id, actor == str(user_a_id)),
+            ),
+        )
+    )
+    db.flush()
+
+
+def repoint_interaction_notifications(absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+    """Stage making the like and comment notifications of absorbed activities name the activity that absorbed them.
+
+    A like notification stands for a like, and a person keeps one like on the survivor, so of one actor's like
+    notifications to an owner about the survivor the earliest (``created_at``, then ``id``) stays and the rest are
+    deleted. Comment notifications all stay, as every comment does.
+
+    Args:
+        absorbed_ids: The activities that became legs of the survivor or are merged into it.
+        into_id: The surviving activity.
+        db: Database session.
+    """
+    interaction_types = [
+        notifications_constants.NotificationType.ACTIVITY_LIKE.stored,
+        notifications_constants.NotificationType.ACTIVITY_COMMENT.stored,
+    ]
+    named = notifications_models.Notification.options["activity_id"].as_string()
+    for notification in db.scalars(
+        select(notifications_models.Notification).where(
+            notifications_models.Notification.type.in_(interaction_types),
+            named.in_([str(activity_id) for activity_id in absorbed_ids]),
+        )
+    ):
+        notification.options = {**(notification.options or {}), "activity_id": str(into_id)}
+    db.flush()
+    earlier = aliased(notifications_models.Notification)
+    actor = notifications_models.Notification.options["user_id"].as_string()
+    db.execute(
+        delete(notifications_models.Notification).where(
+            notifications_models.Notification.type == notifications_constants.NotificationType.ACTIVITY_LIKE.stored,
+            named == str(into_id),
+            exists().where(
+                earlier.user_id == notifications_models.Notification.user_id,
+                earlier.type == notifications_models.Notification.type,
+                earlier.options["user_id"].as_string() == actor,
+                earlier.options["activity_id"].as_string() == str(into_id),
+                tuple_(earlier.created_at, earlier.id)
+                < tuple_(notifications_models.Notification.created_at, notifications_models.Notification.id),
+            ),
+        )
+    )
+    db.flush()
 
 
 def delete_notifications_naming_user(referenced_user_id: uuid.UUID, db: Session) -> int:

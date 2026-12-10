@@ -11,6 +11,8 @@ from jasil.events import Event
 from jasil.jobs import ContinueJob
 from jasil.jobs.registry import JobHandlerRegistry
 
+import core.config as core_config
+import core.job_queues as core_job_queues
 import core.logger as core_logger
 import modules.users.users.deletion_job_service as users_deletion_job_service
 import modules.users.users.deletion_state_store as users_deletion_state_store
@@ -39,10 +41,10 @@ def process_deletion_requested_for_event(event: Event) -> None:
         platform.mail,
         first_pass=event.attempt == 1 and event.continuation_count == 0,
         will_retry=not event.is_last_attempt,
-        time_budget=users_deletion_job_service.durable_pass_seconds(),
+        time_budget=core_config.durable_pass_seconds(),
     )
     if activities_left:
-        raise ContinueJob(reason="account deletion pass finished with activities left")
+        raise ContinueJob(reason="account deletion pass finished with activities or retained files left")
     logger.debug("Account deletion job finished", extra=core_logger.context(user_id=payload.user_id))
 
 
@@ -70,4 +72,5 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         DELETION_REQUESTED_SUBSCRIBER_ID,
         process_deletion_requested_for_event,
         on_dead_letter=on_deletion_requested_dead_letter,
+        queue=core_job_queues.BACKGROUND,
     )
