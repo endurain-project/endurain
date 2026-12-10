@@ -6,40 +6,40 @@ authors = [{name = "João Vitória Silva", email = "joao@endurain.com"}]
 # readme intentionally omitted — internal app, not published to PyPI
 requires-python = ">=3.15,<4.0"
 dependencies = [
-    "fastapi>=0.163.1",
-    "uvicorn>=0.54.0",
+    "fastapi>=0.165.0",
+    "uvicorn>=0.55.0",
     "python-dotenv>=1.2.4",
-    "sqlalchemy>=2.1.8",
+    "sqlalchemy>=2.1.9",
     "apscheduler>=3.11.3",
     "requests>=2.34.2",
     "stravalib>=2.6.0",
-    "python-multipart>=0.0.33",
+    "python-multipart>=0.0.34",
     "alembic>=1.20.1",
     "joserfc>=1.8.0",
     "fitdecode>=0.11.0",
-    "numpy>=2.5.4",
+    "numpy>=2.5.5",
     "geopy>=2.5.0",
-    "pydantic-core>=2.50.4",
-    "pydantic-settings>=2.16.2",
-    "garminconnect>=0.3.20",
+    "pydantic-core>=2.50.5",
+    "pydantic-settings>=2.16.3",
+    "garminconnect>=0.3.21",
     "websockets>=17.4",
     "timezonefinder>=9.2.0",
-    "psycopg[binary,pool]>=3.3.8",
+    "psycopg[binary,pool]>=3.3.9",
     "user-agents>=2.2.0",
-    "pydantic[email]>=2.14.3",
-    "pyotp>=2.10.0",
+    "pydantic[email]>=2.14.4",
+    "pyotp>=2.12.4",
     "qrcode[pil]>=8.2",
     "pillow>=13.0.0",
     "psutil>=7.2.2",
     "python-magic>=0.4.27",
     "defusedxml>=0.7.1",
-    "pwdlib[argon2]>=0.3.1",
-    "authlib>=1.9.5",
-    "httpx2>=2.16.0",
+    "pwdlib[argon2]>=0.4.2",
+    "authlib>=1.9.11",
+    "httpx2>=2.17.0",
     "itsdangerous>=2.2.0",
     "slowapi>=0.1.10",
     "safeuploads[fastapi]>=4.0.1",
-    "nh3>=0.3.7",
+    "nh3>=0.3.8",
     "staticmap>=0.5.7",
     # Pinned below the next minor: JASIL is pre-1.0 and documents breaking
     # changes on minor versions.
@@ -51,15 +51,15 @@ dependencies = [
 # shared state / event bus and S3-compatible object storage. The default image
 # (`uv export --no-dev`) ships neither, so `local` deployments stay lean.
 distributed = [
-    "boto3>=1.43.126",
-    "redis>=8.1.0",
+    "boto3>=1.44.18",
+    "redis>=8.2.0",
     "jasil[redis,s3]>=0.27.1,<0.28.0",
 ]
 
 [dependency-groups]
 typecheck = [
     "mypy>=2.4.1",
-    "ty>=0.0.99",
+    "ty>=1.0.0",
     "types-requests",
     "types-psutil",
     "types-qrcode",
@@ -67,20 +67,20 @@ typecheck = [
     "types-defusedxml",
 ]
 lint = [
-    "ruff>=0.17.4",
+    "ruff>=0.17.6",
 ]
 test = [
-    "httpx2>=2.16.0",
-    "hypothesis>=6.170.15",
-    "import-linter>=2.16",
+    "httpx2>=2.17.0",
+    "hypothesis>=6.170.27",
+    "import-linter>=2.17",
     "pytest>=9.2.0",
-    "pytest-asyncio>=1.4.1.post1",
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
-    "boto3>=1.43.126",
-    "redis>=8.1.0",
+    "boto3>=1.44.18",
+    "redis>=8.2.0",
     "pytest-xdist>=3.8.0",
     "testcontainers[postgres]>=4.15.0",
-    "filelock>=4.2.9",
+    "filelock>=4.3.2",
 ]
 dev = [
     "hatch>=1.18.2",
@@ -89,7 +89,7 @@ dev = [
     {include-group = "typecheck"},
 ]
 docs = [
-    "mkdocs-material>=9.8.1",
+    "mkdocs-material>=9.8.2",
     "mkdocstrings[python]>=1.0.8",
     "mkdocs-redirects>=1.2.3",
     "mkdocs-swagger-ui-tag>=0.8.1",

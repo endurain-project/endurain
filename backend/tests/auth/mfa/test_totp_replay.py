@@ -12,7 +12,7 @@ import modules.auth.mfa.totp_replay_store as totp_replay_store
 from tests._factories.state import DownState
 from tests._helpers.auth import MOCK_USER_ID, OTHER_USER_ID
 
-_SECRET = "JBSWY3DPEHPK3PXP"
+_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"
 _NOW = datetime(2026, 1, 1, 12, 0, 15, tzinfo=UTC)
 
 
