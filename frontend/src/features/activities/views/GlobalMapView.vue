@@ -56,11 +56,16 @@ const canvas = useTemplateRef<InstanceType<typeof GlobalMapCanvas>>('canvas')
 // moving through time keeps the viewport.
 watch([size, journeysOnly], () => canvas.value?.recenter(), { flush: 'post' })
 
+// Each line is drawn in the sport it was recorded in, the legs of a multisport activity in theirs, and the dot a track
+// becomes when too small to read in the activity's own.
 const mapTracks = computed<MapOverviewTrack[]>(() =>
   visibleTracks.value.map((track) => ({
     id: track.activityId,
-    points: track.points,
     color: trackColors[activityBadgeCategory(track.activityType)],
+    lines: track.lines.map((line) => ({
+      points: line.points,
+      color: trackColors[activityBadgeCategory(line.activityType)],
+    })),
   })),
 )
 

@@ -72,15 +72,15 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 
 | Field | Meaning |
 | ----- | ------- |
-| `activity_id` | The activity the track belongs to. |
+| `activity_id` | The activity. |
 | `activity_type` | The activity's type, as in [Supported types](supported-types.md). |
 | `started_at`, `ended_at` | When the activity started and ended, UTC instants. |
 | `start_date`, `end_date` | The local dates it started and ended on, in the activity's own timezone. |
-| `track` | The GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals. |
+| `tracks` | The activity's tracks, at least one, each with the `activity_type` of the activity it belongs to and the `track`: the GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals. An activity has its own track, and a multisport activity the tracks of its legs. |
 
 - **Only your own activities.** The route needs `activities:read`, and no other user's track is ever listed.
 - **Simplified to within 10 metres.** The track keeps only the points it needs to stay within 10 metres of the recorded route, so it suits an overview, not a measurement. Read the activity's streams for every recorded position.
 - **Some activities have no track.** An activity without GPS and a virtual activity (its positions describe a platform's synthetic route) are left out. An activity you hide from others is listed, since the tracks are yours alone.
-- **A multisport activity is drawn by its legs.** It holds no samples of its own, so it has no item; each of its legs has one, with the leg's own type.
-- **A slice counts activities, not tracks.** `num_records` (1 to 200, default 25) is how many of your activities a slice covers, and one without a track has no item, so a slice can hold fewer tracks than that, even none, and still carry a `next_cursor`. Keep following it.
+- **A multisport activity is one item, drawn by its legs.** It holds no samples of its own: its `activity_type` is `multisport`, and its `tracks` are those of its legs that have one, in start order, each with the leg's own type. A leg is never an item of its own.
+- **A slice counts activities, not tracks.** `num_records` (1 to 200, default 25) is how many of your activities a slice covers, a multisport activity with its legs counting as one, and one without a track has no item, so a slice can hold fewer items than that, even none, and still carry a `next_cursor`. Keep following it.
 - **Existing activities fill in after an upgrade.** An activity stored before v0.22 gets its track when the upgrade's reprocess reaches it, and the tracks of other activities stored before this route existed are computed in the background, so they can appear over the first minutes after an upgrade.

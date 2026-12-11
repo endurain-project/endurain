@@ -2826,10 +2826,10 @@ def get_track_refs_after(
 ) -> list[activity_contracts.ActivityTrackRef]:
     """Return one keyset slice of the user's activities that may carry a track on the global map, newest first.
 
-    Leaves out the virtual activities, whose positions describe a platform's synthetic route rather than where the
-    athlete was. The owner reads their own map, so the activities they hide from everyone else are listed. The legs of
-    a multisport activity are listed beside it, since they hold its samples. Whether an activity has a GPS track at
-    all is for the streams module to answer.
+    Lists the activities a reader lists: a multisport activity, with its legs, which hold its samples, and no leg on
+    its own. Leaves out the virtual activities and legs, whose positions describe a platform's synthetic route rather
+    than where the athlete was. The owner reads their own map, so the activities they hide from everyone else are
+    listed. Whether an activity has a GPS track at all is for the streams module to answer.
 
     Ordered by ``(start_time DESC, id DESC)``: the id breaks the tie between activities that start at the same
     instant, which would otherwise straddle a slice boundary and be skipped or repeated.
@@ -2841,17 +2841,20 @@ def get_track_refs_after(
         db: Database session.
 
     Returns:
-        The references, newest first, with their start and end instants and local dates.
+        The references, newest first, with their start and end instants, local dates and legs.
     """
     activity = activity_models.Activity
     stmt = select(activity.id, activity.activity_type, activity.start_time, activity.end_time, activity.timezone).where(
         activity.user_id == user_id,
+        activity_query.is_top_level(),
         activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
     )
     if after is not None:
         last_start_time, last_id = after
         stmt = stmt.where(tuple_(activity.start_time, activity.id) < tuple_(literal(last_start_time), literal(last_id)))
     stmt = stmt.order_by(activity.start_time.desc(), activity.id.desc()).limit(limit)
+    rows = db.execute(stmt).all()
+    legs = _track_legs_by_parent(user_id, [row.id for row in rows], db)
     return [
         activity_contracts.ActivityTrackRef(
             id=row.id,
@@ -2860,6 +2863,40 @@ def get_track_refs_after(
             end_time=core_timezone.to_utc_aware(row.end_time),
             start_date=_local_date(row.start_time, row.timezone),
             end_date=_local_date(row.end_time, row.timezone),
+            legs=legs.get(row.id, ()),
         )
-        for row in db.execute(stmt)
+        for row in rows
     ]
+
+
+def _track_legs_by_parent(
+    user_id: uuid.UUID, parent_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, tuple[activity_contracts.ActivityTrackLeg, ...]]:
+    """Return the legs that may carry a track of the multisport activities among some of a user's activities.
+
+    Args:
+        user_id: The owning user id.
+        parent_ids: The activities to look the legs of up.
+        db: Database session.
+
+    Returns:
+        The legs by multisport activity, earliest start first, virtual legs left out; an activity without legs is
+        absent.
+    """
+    if not parent_ids:
+        return {}
+    activity = activity_models.Activity
+    stmt = (
+        select(activity.parent_activity_id, activity.id, activity.activity_type)
+        .where(
+            activity.user_id == user_id,
+            activity.parent_activity_id.in_(parent_ids),
+            activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
+        )
+        .order_by(activity.start_time, activity.id)
+    )
+    legs: dict[uuid.UUID, list[activity_contracts.ActivityTrackLeg]] = {}
+    for parent_id, leg_id, activity_type in db.execute(stmt).all():
+        if parent_id is not None:
+            legs.setdefault(parent_id, []).append(activity_contracts.ActivityTrackLeg(leg_id, activity_type))
+    return {parent_id: tuple(found) for parent_id, found in legs.items()}

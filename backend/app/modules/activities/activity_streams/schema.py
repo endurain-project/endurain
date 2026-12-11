@@ -190,17 +190,31 @@ class ActivitySamplesArchive(BaseModel):
         return activity_streams_contracts.ParsedSamples(**self.model_dump(exclude={"activity_id"}))
 
 
-class TrackOverviewRead(BaseModel):
-    """The simplified track of one of the caller's activities, as the global map draws it.
+class ActivityTrackOverview(BaseModel):
+    """The simplified track of one activity, which the global map draws in the activity's sport.
 
     Attributes:
-        activity_id: The activity the track belongs to.
+        activity_type: The type of the activity the track belongs to.
+        track: The track simplified to within 10 metres, as an encoded polyline (Google format, five decimals).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_type: activity_schema.StoredActivityType
+    track: str
+
+
+class TrackOverviewRead(BaseModel):
+    """One of the caller's activities as the global map draws it: its simplified tracks and when it happened.
+
+    Attributes:
+        activity_id: The activity.
         activity_type: The activity's type.
         started_at: When the activity started, in UTC.
         ended_at: When the activity ended, in UTC.
         start_date: The local date the activity started on, in its own timezone.
         end_date: The local date the activity ended on, in its own timezone.
-        track: The track simplified to within 10 metres, as an encoded polyline (Google format, five decimals).
+        tracks: The activity's own track, or the track of each leg of a multisport activity, in start order.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -211,7 +225,7 @@ class TrackOverviewRead(BaseModel):
     ended_at: AwareDatetime
     start_date: date
     end_date: date
-    track: str
+    tracks: list[ActivityTrackOverview]
 
 
 TrackOverviewPage = core_pagination.CursorPage[TrackOverviewRead]

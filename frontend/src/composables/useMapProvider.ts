@@ -46,13 +46,21 @@ export interface MapInstance {
   destroy(): void
 }
 
-/** One track of an overview map, drawn among many others. */
-export interface MapOverviewTrack {
-  /** Stable identifier, reported back when the track is clicked. */
-  id: string
-  /** Ordered coordinates forming the route polyline. */
+/** One line of an overview track, in its own colour. */
+export interface MapOverviewLine {
+  /** Ordered coordinates of the line. */
   points: GeoPoint[]
   /** Line colour. */
+  color: string
+}
+
+/** One track of an overview map, drawn among many others. */
+export interface MapOverviewTrack {
+  /** Stable identifier, reported back when any of its lines is clicked. */
+  id: string
+  /** Its lines, drawn and picked as one track: most tracks have one, a multisport activity one per leg. */
+  lines: MapOverviewLine[]
+  /** Colour of the dot the track is drawn as while too small to read. */
   color: string
 }
 

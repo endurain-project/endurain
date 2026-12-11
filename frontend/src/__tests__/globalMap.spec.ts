@@ -46,13 +46,35 @@ function track(from: GeoPoint, to: GeoPoint, start: string, end: string): Activi
     endTime: end,
     startDate: start.slice(0, 10),
     endDate: end.slice(0, 10),
-    points: [from, { lat: (from.lat + to.lat) / 2, lng: from.lng + 5 * KM }, to],
+    lines: [
+      {
+        activityType: 'hike',
+        points: [from, { lat: (from.lat + to.lat) / 2, lng: from.lng + 5 * KM }, to],
+      },
+    ],
   }
 }
 
 /** A point `km` north of home. */
 function north(km: number): GeoPoint {
   return { lat: HOME.lat + km * KM, lng: HOME.lng }
+}
+
+/** A triathlon from `from` to `to`: a swim, a ride and a run, back to back, each a line of its own sport. */
+function triathlon(from: GeoPoint, to: GeoPoint, start: string, end: string): ActivityTrack {
+  const at = (share: number): GeoPoint => ({
+    lat: from.lat + (to.lat - from.lat) * share,
+    lng: from.lng + (to.lng - from.lng) * share,
+  })
+  return {
+    ...track(from, to, start, end),
+    activityType: 'multisport',
+    lines: [
+      { activityType: 'open_water_swimming', points: [at(0), at(0.1)] },
+      { activityType: 'ride', points: [at(0.1), at(0.8)] },
+      { activityType: 'run', points: [at(0.8), at(1)] },
+    ],
+  }
 }
 
 describe('decodePolyline', () => {
@@ -77,7 +99,7 @@ describe('fetchActivityTracks', () => {
     ended_at: '2026-07-01T08:00:00Z',
     start_date: '2026-07-01',
     end_date: '2026-07-01',
-    track: '_p~iF~ps|U_ulLnnqC',
+    tracks: [{ activity_type: 'run', track: '_p~iF~ps|U_ulLnnqC' }],
   }
 
   /** The 429 the default rate limit answers with, naming the seconds to wait. */
@@ -116,10 +138,40 @@ describe('fetchActivityTracks', () => {
       '/activities/tracks?num_records=200&cursor=second',
     ])
     expect(tracks[0]).toEqual(mapActivityTrack(dto))
-    expect(tracks[0]?.points).toEqual([
-      { lat: 38.5, lng: -120.2 },
-      { lat: 40.7, lng: -120.95 },
+    expect(tracks[0]?.lines).toEqual([
+      {
+        activityType: 'run',
+        points: [
+          { lat: 38.5, lng: -120.2 },
+          { lat: 40.7, lng: -120.95 },
+        ],
+      },
     ])
+  })
+
+  it("decodes each track of a multisport activity into a line in its leg's sport", () => {
+    const multisport: ActivityTrackDto = {
+      ...dto,
+      activity_type: 'multisport',
+      tracks: [
+        { activity_type: 'open_water_swimming', track: '_p~iF~ps|U' },
+        { activity_type: 'ride', track: '_p~iF~ps|U_ulLnnqC' },
+      ],
+    }
+
+    expect(mapActivityTrack(multisport)).toMatchObject({
+      activityType: 'multisport',
+      lines: [
+        { activityType: 'open_water_swimming', points: [{ lat: 38.5, lng: -120.2 }] },
+        {
+          activityType: 'ride',
+          points: [
+            { lat: 38.5, lng: -120.2 },
+            { lat: 40.7, lng: -120.95 },
+          ],
+        },
+      ],
+    })
   })
 
   it('asks for a throttled slice again once its wait is over, keeping the tracks read', async () => {
@@ -297,6 +349,22 @@ describe('useGlobalMap', () => {
     expect(map.journeyCount.value).toBe(1)
   })
 
+  it('counts a multisport activity once, each leg in its sport and itself as multisport, as the summary does', () => {
+    const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
+
+    const map = useGlobalMap(ref([race]), ref('monday'))
+
+    expect(map.activityCount.value).toBe(1)
+    expect(map.categoryCounts.value).toEqual({
+      running: 1,
+      cycling: 1,
+      swimming: 1,
+      hiking: 0,
+      multisport: 1,
+      other: 0,
+    })
+  })
+
   it('lists a journey once however many of its tracks were hit, most recent outing first', () => {
     const trek = [
       track(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T16:00:00Z'),
@@ -404,6 +472,29 @@ describe('useGlobalMap', () => {
     await nextTick()
     expect(map.journeyCount.value).toBe(0)
     expect(map.journeyOutings.value).toEqual([])
+  })
+
+  it('leaves out the legs of a sport turned off, and a multisport activity whole when multisport is', async () => {
+    const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
+    const map = useGlobalMap(ref([race]), ref('monday'))
+    map.selectedIds.value = [race.activityId]
+
+    map.hiddenCategories.value = new Set(['cycling'])
+    await nextTick()
+
+    expect(
+      map.visibleTracks.value.map((shown) => shown.lines.map((line) => line.activityType)),
+    ).toEqual([['open_water_swimming', 'run']])
+    expect(map.activityCount.value).toBe(1)
+    expect(map.categoryCounts.value).toMatchObject({ cycling: 1, multisport: 1 })
+    expect(map.selectedIds.value).toEqual([race.activityId])
+
+    map.hiddenCategories.value = new Set(['multisport'])
+    await nextTick()
+
+    expect(map.visibleTracks.value).toEqual([])
+    expect(map.activityCount.value).toBe(0)
+    expect(map.selectedIds.value).toEqual([])
   })
 
   it('shows every activity again once the viewer has no journey left', async () => {
@@ -558,6 +649,15 @@ describe('findJourneys', () => {
 
     expect(findJourneys(tracks)).toEqual([])
   })
+
+  it('takes a multisport activity as one stage, from the start of its first leg to the end of its last', () => {
+    const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
+    const onward = track(north(20), north(40), '2026-07-19T07:00:00Z', '2026-07-19T11:00:00Z')
+
+    expect(findJourneys([race, onward]).map((journey) => journey.activityIds)).toEqual([
+      [race.activityId, onward.activityId],
+    ])
+  })
 })
 
 describe('clusterPoints', () => {
@@ -636,17 +736,30 @@ describe('mountLeafletOverview', () => {
     target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
   }
 
+  /** A track of one line. */
+  function single(id: string, points: GeoPoint[]): MapOverviewTrack {
+    return { id, color: 'red', lines: [{ color: 'red', points }] }
+  }
+
+  /** A track of two lines in their own colours, the second starting where the first ends. */
+  function race(id: string, from: GeoPoint, via: GeoPoint, to: GeoPoint): MapOverviewTrack {
+    return {
+      id,
+      color: 'teal',
+      lines: [
+        { color: 'blue', points: [from, via] },
+        { color: 'green', points: [via, to] },
+      ],
+    }
+  }
+
   it('lists the tracks drawn across its centre when Enter is pressed on it', () => {
     const { target, onSelect } = mountOverview([
-      { id: 'across', color: 'red', points: [HOME, { lat: 45.2, lng: 6.2 }] },
-      {
-        id: 'aside',
-        color: 'red',
-        points: [
-          { lat: 45, lng: 6.2 },
-          { lat: 45.05, lng: 6.15 },
-        ],
-      },
+      single('across', [HOME, { lat: 45.2, lng: 6.2 }]),
+      single('aside', [
+        { lat: 45, lng: 6.2 },
+        { lat: 45.05, lng: 6.15 },
+      ]),
     ])
 
     expect(target.tabIndex).toBe(0)
@@ -658,19 +771,38 @@ describe('mountLeafletOverview', () => {
 
   it('lists a track drawn as a dot at its centre when Enter is pressed on it', () => {
     const { target, onSelect } = mountOverview([
-      { id: 'dot', color: 'red', points: [HOME, { lat: 45.0001, lng: 6.0001 }] },
+      single('dot', [HOME, { lat: 45.0001, lng: 6.0001 }]),
     ])
 
     press(target, 'Enter')
     expect(onSelect).toHaveBeenCalledExactlyOnceWith(['dot'])
   })
 
+  it('lists a track of several lines once, when Enter is pressed where two of them meet', () => {
+    const { target, onSelect } = mountOverview([
+      race('race', HOME, { lat: 45.1, lng: 6.1 }, { lat: 45.2, lng: 6.2 }),
+      single('aside', [
+        { lat: 45, lng: 6.2 },
+        { lat: 45.05, lng: 6.15 },
+      ]),
+    ])
+
+    press(target, 'Enter')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(['race'])
+  })
+
+  it('draws a small track of several lines as one dot, so a bubble counts tracks, not lines', () => {
+    const tinyRace = (id: string): MapOverviewTrack =>
+      race(id, HOME, { lat: 45.00005, lng: 6.00005 }, { lat: 45.0001, lng: 6.0001 })
+
+    const { target } = mountOverview([tinyRace('a'), tinyRace('b')])
+
+    const bubbles = target.querySelectorAll('.leaflet-marker-icon')
+    expect([...bubbles].map((bubble) => bubble.textContent)).toEqual(['2'])
+  })
+
   it('draws every track as its line, with no dot or bubble, when dots are off', () => {
-    const tiny = (id: string): MapOverviewTrack => ({
-      id,
-      color: 'red',
-      points: [HOME, { lat: 45.0001, lng: 6.0001 }],
-    })
+    const tiny = (id: string): MapOverviewTrack => single(id, [HOME, { lat: 45.0001, lng: 6.0001 }])
     // Two tracks too small to read, close together: a bubble when dots are on.
     expect(
       mountOverview([tiny('a'), tiny('b')]).target.querySelectorAll('.leaflet-marker-icon'),

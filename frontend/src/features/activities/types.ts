@@ -412,15 +412,26 @@ export interface ActivityFeedSlice {
 }
 
 /**
- * One of the viewer's own tracks, simplified for the global map.
+ * One line of a track on the global map, drawn in the sport of the activity it was recorded on.
  *
- * @property activityId - The activity the track belongs to.
- * @property activityType - The activity's type, which colours the track.
+ * @property activityType - The type of the activity the line was recorded on: the track's own, or a leg's.
+ * @property points - The simplified route.
+ */
+export interface TrackLine {
+  activityType: ActivityType
+  points: GeoPoint[]
+}
+
+/**
+ * One of the viewer's own activities as the global map draws it, its track simplified.
+ *
+ * @property activityId - The activity.
+ * @property activityType - The activity's type.
  * @property startTime - When the activity started (ISO 8601 instant).
  * @property endTime - When the activity ended (ISO 8601 instant).
  * @property startDate - The local date it started on (`YYYY-MM-DD`).
  * @property endDate - The local date it ended on (`YYYY-MM-DD`).
- * @property points - The simplified route.
+ * @property lines - Its own line, or one per leg of a multisport activity, in start order.
  */
 export interface ActivityTrack {
   activityId: string
@@ -429,7 +440,7 @@ export interface ActivityTrack {
   endTime: string
   startDate: string
   endDate: string
-  points: GeoPoint[]
+  lines: TrackLine[]
 }
 
 /**

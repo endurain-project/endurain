@@ -589,10 +589,10 @@ export async function fetchUserActivityTypes(signal?: AbortSignal): Promise<Acti
 }
 
 /**
- * Maps one simplified track to the global map's model, decoding its route.
+ * Maps one activity of the global map to its model, decoding each of its tracks into a line.
  *
- * @param dto - The track as the API returns it.
- * @returns The track with its decoded points.
+ * @param dto - The activity and its tracks as the API returns them.
+ * @returns The activity with a decoded line per track, each in the sport it was recorded in.
  */
 export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
   return {
@@ -602,7 +602,10 @@ export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
     endTime: dto.ended_at,
     startDate: dto.start_date,
     endDate: dto.end_date,
-    points: decodePolyline(dto.track),
+    lines: dto.tracks.map((line) => ({
+      activityType: line.activity_type,
+      points: decodePolyline(line.track),
+    })),
   }
 }
 

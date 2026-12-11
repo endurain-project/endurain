@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 import core.exceptions as core_exceptions
 import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -240,10 +241,11 @@ def list_track_overviews(
     """Return one keyset slice of the caller's own simplified tracks, newest first, for the global map.
 
     The owner reads their own activities, so no visibility mask applies and the ones they hide are drawn. Virtual
-    activities have no track on the map, and neither has an activity without GPS samples: the legs of a multisport
-    activity carry its track, and an activity stored before v0.22 has one once the reprocess converts it. A slice
-    covers ``num_records`` activities, and one without a track has no item, so a slice can hold fewer tracks than that,
-    even none, and still name a next one.
+    activities have no track on the map, and neither has an activity without GPS samples: a multisport activity is
+    drawn by the tracks of its legs, each in its own sport, and an activity stored before v0.22 has one once the
+    reprocess converts it. A slice covers ``num_records`` activities, a multisport activity with its legs counting as
+    one, and one without a track has no item, so a slice can hold fewer items than that, even none, and still name a
+    next one.
 
     Args:
         user_id: The caller, whose activities are read.
@@ -265,7 +267,9 @@ def list_track_overviews(
     refs = refs[:num_records]
     tracks = {
         overview.activity_id: overview.track
-        for overview in activity_streams_crud.get_track_overviews([ref.id for ref in refs], db)
+        for overview in activity_streams_crud.get_track_overviews(
+            [activity_id for ref in refs for activity_id, _ in _drawn_activities(ref)], db
+        )
     }
     items = [
         activity_streams_schema.TrackOverviewRead(
@@ -275,10 +279,43 @@ def list_track_overviews(
             ended_at=ref.end_time,
             start_date=ref.start_date,
             end_date=ref.end_date,
-            track=track,
+            tracks=drawn,
         )
         for ref in refs
-        if (track := tracks.get(ref.id)) is not None
+        if (drawn := _drawn_tracks(ref, tracks))
     ]
     next_cursor = core_pagination.encode_cursor(refs[-1].start_time, refs[-1].id) if has_more else None
     return activity_streams_schema.TrackOverviewPage(items=items, num_records=num_records, next_cursor=next_cursor)
+
+
+def _drawn_tracks(
+    ref: activity_contracts.ActivityTrackRef, tracks: dict[uuid.UUID, str]
+) -> list[activity_streams_schema.ActivityTrackOverview]:
+    """Return the tracks the global map draws for an activity: its own, then each leg's, each in its own sport.
+
+    Args:
+        ref: The activity, with its legs.
+        tracks: The track overviews of the slice, by activity id.
+
+    Returns:
+        The tracks in start order; empty when neither the activity nor any of its legs has one.
+    """
+    return [
+        activity_streams_schema.ActivityTrackOverview(
+            activity_type=activity_constants.ActivityType.from_stored(activity_type), track=track
+        )
+        for activity_id, activity_type in _drawn_activities(ref)
+        if (track := tracks.get(activity_id)) is not None
+    ]
+
+
+def _drawn_activities(ref: activity_contracts.ActivityTrackRef) -> list[tuple[uuid.UUID, int]]:
+    """Return the activities whose tracks draw a listed activity: itself, then each of its legs in start order.
+
+    Args:
+        ref: The activity, with its legs.
+
+    Returns:
+        The id and type code of each.
+    """
+    return [(ref.id, ref.activity_type), *((leg.id, leg.activity_type) for leg in ref.legs)]
