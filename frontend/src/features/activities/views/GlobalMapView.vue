@@ -75,14 +75,14 @@ const periodLabel = computed(() => {
     return t('activities.globalMap.allTime')
   }
   if (size.value === 'year') {
-    return yearLabel(current.start, locale.value)
+    return yearLabel(current.startDate, locale.value)
   }
   if (size.value === 'month') {
-    return monthLabel(current.start, locale.value)
+    return monthLabel(current.startDate, locale.value)
   }
   return t('activities.globalMap.weekRange', {
-    start: formatMediumDate(current.start, locale.value),
-    end: formatMediumDate(current.end, locale.value),
+    start: formatMediumDate(current.startDate, locale.value),
+    end: formatMediumDate(current.endDate, locale.value),
   })
 })
 </script>
