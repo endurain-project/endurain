@@ -16,8 +16,8 @@ _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
 #: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
 #: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
-#: Strava id, and the heatmap track backfill executed, with no samples to walk.
-_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
+#: Strava id, and the heatmap track backfill and the track overview backfill executed, with no samples to walk.
+_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True, 19: True}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 

@@ -1,7 +1,8 @@
 """Track overviews for the global map, on the real database.
 
-The overview is computed when an activity's samples are stored and backfilled for the rows stored before it; the list
-keeps only the caller's own drawable tracks. Both are SQL filtering questions.
+The overview is computed when an activity's samples are stored, and by a data migration for the rows stored before it
+(``tests/migrations/test_track_overviews.py``); the list keeps only the caller's own drawable tracks. Both are SQL
+filtering questions.
 """
 
 import uuid
@@ -16,6 +17,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.integration_service as activity_streams_integration
+import modules.activities.activity_streams.migration_service as activity_streams_migration
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.service as activity_streams_service
 from tests._factories.activities import make_activity_at, make_multisport, make_samples, make_stream
@@ -190,13 +192,13 @@ class TestListTrackOverviews:
         assert _walk(db, owner.id, num_records=1) == [[newest], [], [oldest]]
 
     def test_a_track_filled_in_during_a_walk_is_not_listed_twice(self, db, owner):
-        """The backfill can fill a track between two slices; the cursor names a position, so nothing shifts."""
+        """The data migration can fill a track between two slices; the cursor names a position, so nothing shifts."""
         (pending,) = _tracked(db, owner.id, "2026-07-03")
         db.execute(update(_SAMPLES).where(_SAMPLES.activity_id == pending).values(track_overview=None))
         middle, oldest = _tracked(db, owner.id, "2026-07-02", "2026-07-01")
 
         first = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=2)
-        activity_streams_service.fill_missing_track_overviews(db)
+        activity_streams_migration.fill_track_overviews_after(None, 10)
         second = activity_streams_service.list_track_overviews(owner.id, db, cursor=first.next_cursor, num_records=2)
 
         # Filled behind the cursor, the track shows on the next load of the map.
@@ -209,35 +211,18 @@ class TestListTrackOverviews:
         assert (page.items, page.next_cursor) == ([], None)
 
 
-class TestFillMissingTrackOverviews:
-    """The backfill commits each batch, so what it fills is read back through a session of its own."""
-
-    def test_fills_the_samples_stored_before_the_overview_one_batch_at_a_time(self, committed_sessions, monkeypatch):
-        with committed_sessions() as db:
-            user_id = make_user(db).id
-            tracked = _activity(db, user_id, "2026-07-01")
-            _track(db, tracked)
-            indoor = _activity(db, user_id, "2026-07-02")
-            _heart_rate_only(db, indoor)
-            db.execute(update(_SAMPLES).values(track_overview=None))
-            db.commit()
-        monkeypatch.setattr(activity_streams_service, "TRACK_OVERVIEW_BACKFILL_BATCH_SIZE", 1)
-
-        with committed_sessions() as db:
-            activity_streams_service.fill_missing_track_overviews(db)
-
-        with committed_sessions() as db:
-            assert (_overview(db, tracked.id), _overview(db, indoor.id)) == (_ENCODED_TRACK, "")
+class TestSetTrackOverviews:
+    """The data migration reads a batch of samples, then writes their overviews in a session of its own."""
 
     def test_samples_stored_again_after_their_batch_was_read_keep_their_new_overview(self, committed_sessions):
-        """A reprocess can store an activity's samples again between the backfill's read and its write."""
+        """A reprocess can store an activity's samples again between the migration's read and its write."""
         with committed_sessions() as db:
             activity = _activity(db, make_user(db).id, "2026-07-01")
             _track(db, activity)
             db.execute(update(_SAMPLES).values(track_overview=None))
             db.commit()
         with committed_sessions() as db:
-            batch = activity_streams_crud.get_samples_without_overview(db, limit=10)
+            batch = activity_streams_crud.get_samples_without_overview_after(None, 10, db)
         with committed_sessions() as db:
             activity_streams_crud.delete_activity_samples(activity.id, db)
             _track(db, activity, latitude=[46.0, 46.01], longitude=[7.0, 7.01])
