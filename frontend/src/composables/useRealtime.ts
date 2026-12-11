@@ -183,7 +183,12 @@ const pendingInvalidations = new Map<Invalidation, ReturnType<typeof setTimeout>
 function invalidate(invalidation: Invalidation): void {
   const run = () => {
     if (invalidation.excludeKeys) {
-      void invalidateExcept(queryClient, invalidation.queryKey, invalidation.excludeKeys)
+      void invalidateExcept(
+        queryClient,
+        invalidation.queryKey,
+        invalidation.excludeKeys,
+        invalidation.refetchType,
+      )
     } else {
       void queryClient.invalidateQueries({
         queryKey: invalidation.queryKey,
