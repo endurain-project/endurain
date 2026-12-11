@@ -159,17 +159,26 @@ class TestListTrackOverviews:
         assert [item.activity_id for item in page.items] == [hidden.id]
 
     def test_a_multisport_activity_is_drawn_by_its_legs_each_with_its_own_type(self, db, owner):
-        _, (swim, _, ride, _, run) = make_multisport(db, owner.id, start=_at("2026-07-01"), timezone="Europe/Paris")
+        parent, (swim, _, ride, _, run) = make_multisport(
+            db, owner.id, start=_at("2026-07-01"), timezone="Europe/Paris"
+        )
         for leg in (swim, ride, run):
             _track(db, leg)
 
         page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)
 
-        assert [(item.activity_id, item.activity_type) for item in page.items] == [
-            (run.id, _TYPE.RUN),
-            (ride.id, _TYPE.RIDE),
-            (swim.id, _TYPE.OPEN_WATER_SWIMMING),
-        ]
+        assert [
+            (item.activity_id, item.activity_type, [track.activity_type for track in item.tracks])
+            for item in page.items
+        ] == [(parent.id, _TYPE.MULTISPORT, [_TYPE.OPEN_WATER_SWIMMING, _TYPE.RIDE, _TYPE.RUN])]
+
+    def test_a_multisport_activity_and_its_legs_take_one_place_in_a_slice(self, db, owner):
+        (older,) = _tracked(db, owner.id, "2026-06-30")
+        parent, legs = make_multisport(db, owner.id, start=_at("2026-07-01"), timezone="Europe/Paris")
+        for leg in legs:
+            _track(db, leg)
+
+        assert _walk(db, owner.id, num_records=1) == [[parent.id], [older]]
 
     def test_walks_every_track_once_newest_first(self, db, owner):
         oldest, middle, newest = _tracked(db, owner.id, "2026-07-01", "2026-07-02", "2026-07-03")

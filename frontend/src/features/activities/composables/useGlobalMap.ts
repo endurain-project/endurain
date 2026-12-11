@@ -1,11 +1,14 @@
 import { computed, ref, watch, type Ref } from 'vue'
 
 import type { ActivityBadgeType } from '@/components/ui/activity-type-badge'
-import type { ActivityTrack, Journey, Outing } from '@/features/activities/types'
+import type { ActivityTrack, ActivityType, Journey, Outing } from '@/features/activities/types'
 import type { Period, PeriodSize } from '@/features/activities/utils/mapPeriods'
 import type { Schemas } from '@/types'
 
-import { activityBadgeCategory } from '@/features/activities/utils/activityType'
+import {
+  activityBadgeCategory,
+  activityTypeIsMultisport,
+} from '@/features/activities/utils/activityType'
 import { findJourneys } from '@/features/activities/utils/journeys'
 import {
   nearestNonEmpty,
@@ -29,6 +32,20 @@ interface FiledTrack {
 }
 
 /**
+ * The sport categories an activity counts in, as the summary counts them: its own, and for a multisport activity the
+ * sport of each of its legs as well.
+ *
+ * @param track - The activity.
+ * @returns One category per count it adds.
+ */
+function categoriesOf(track: ActivityTrack): ActivityBadgeType[] {
+  const own = activityBadgeCategory(track.activityType)
+  return activityTypeIsMultisport(track.activityType)
+    ? [own, ...track.lines.map((line) => activityBadgeCategory(line.activityType))]
+    : [own]
+}
+
+/**
  * The global map's derived state: the journeys among the viewer's tracks, the period shown on the timeline, the
  * tracks it draws and what happened in it, and the outings the viewer selected.
  *
@@ -38,9 +55,11 @@ interface FiledTrack {
  * latest period. A selection belongs to the period it was made in, so a change of period clears it.
  *
  * The viewer can turn sports off, and show only the activities of journeys while they have any. The periods, their
- * counts and the tracks drawn take only the activities shown, and the selection keeps only those. The number of
- * activities in the period takes every sport turned on, journey or not, and the number of journeys those with such an
- * activity. Each sport keeps its own count, of journeys' activities alone while only journeys are shown.
+ * counts and the tracks drawn take only the activities shown, and the selection keeps only those. A sport turned off
+ * also takes the legs of that sport off a multisport activity, which leaves the map whole once multisport is off. The
+ * number of activities in the period takes every sport turned on, journey or not, and the number of journeys those with
+ * such an activity. Each sport keeps its own count, of journeys' activities alone while only journeys are shown, a
+ * multisport activity counting as multisport and each of its legs in its own sport, as the summary counts them.
  *
  * @param tracks - Every track of the viewer.
  * @param firstDayOfWeek - The viewer's first weekday, for weekly periods.
@@ -77,15 +96,31 @@ export function useGlobalMap(
   })
   /** The sports turned off. */
   const hiddenCategories = ref<ReadonlySet<ActivityBadgeType>>(new Set())
-  /** Whether a track's sport is turned on. */
-  const sportShown = (track: ActivityTrack): boolean =>
-    !hiddenCategories.value.has(activityBadgeCategory(track.activityType))
+  /** Whether the sport of an activity type is turned on. */
+  const typeShown = (type: ActivityType): boolean =>
+    !hiddenCategories.value.has(activityBadgeCategory(type))
+  /**
+   * A track as the sports turned on leave it: with the lines of those sports alone, and `null` when its own sport is
+   * off or no line is left, so a multisport activity loses the legs of a sport turned off.
+   */
+  const withSportsShown = (track: ActivityTrack): ActivityTrack | null => {
+    if (!typeShown(track.activityType)) {
+      return null
+    }
+    const lines = track.lines.filter((line) => typeShown(line.activityType))
+    if (lines.length === 0) {
+      return null
+    }
+    return lines.length === track.lines.length ? track : { ...track, lines }
+  }
+  /** Whether a track is drawn under the sports turned on. */
+  const sportShown = (track: ActivityTrack): boolean => withSportsShown(track) !== null
   /** Whether a track is shown under the journeys filter. */
   const journeyShown = (track: ActivityTrack): boolean =>
     !journeysOnly.value || journeyOf.value.has(track.activityId)
   /** The tracks the map draws and counts: those of the sports turned on, of journeys alone while asked. */
   const shownTracks = computed<readonly ActivityTrack[]>(() =>
-    tracks.value.filter((track) => sportShown(track) && journeyShown(track)),
+    tracks.value.flatMap((track) => (journeyShown(track) ? (withSportsShown(track) ?? []) : [])),
   )
 
   const filed = computed<FiledTrack[]>(() =>
@@ -170,7 +205,9 @@ export function useGlobalMap(
       other: 0,
     }
     for (const track of periodTracks.value.filter(journeyShown)) {
-      result[activityBadgeCategory(track.activityType)] += 1
+      for (const category of categoriesOf(track)) {
+        result[category] += 1
+      }
     }
     return result
   })

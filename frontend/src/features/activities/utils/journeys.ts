@@ -67,11 +67,10 @@ function frequentPlaceTest(tracks: readonly ActivityTrack[]): (point: GeoPoint) 
     }
   }
   for (const track of tracks) {
-    const first = track.points[0]
-    const last = track.points[track.points.length - 1]
-    if (first && last) {
-      add({ point: first, week: weekStart(track.startDate, 'monday') })
-      add({ point: last, week: weekStart(track.endDate, 'monday') })
+    const ends = pointsAtEnds(track)
+    if (ends) {
+      add({ point: ends.first, week: weekStart(track.startDate, 'monday') })
+      add({ point: ends.last, week: weekStart(track.endDate, 'monday') })
     }
   }
 
@@ -92,11 +91,28 @@ function frequentPlaceTest(tracks: readonly ActivityTrack[]): (point: GeoPoint) 
   }
 }
 
+/**
+ * The first and last point of a track, across its lines.
+ *
+ * @param track - The track.
+ * @returns The start of its first line with a point and the end of its last, with how many points its lines hold;
+ *   `null` when they hold none.
+ */
+function pointsAtEnds(
+  track: ActivityTrack,
+): { first: GeoPoint; last: GeoPoint; count: number } | null {
+  const drawn = track.lines.filter((line) => line.points.length > 0)
+  const first = drawn[0]?.points[0]
+  const lastLine = drawn[drawn.length - 1]
+  const last = lastLine?.points[lastLine.points.length - 1]
+  const count = drawn.reduce((total, line) => total + line.points.length, 0)
+  return first && last ? { first, last, count } : null
+}
+
 /** The first and last point of a track with at least two points. */
 function endsOf(track: ActivityTrack): { start: GeoPoint; end: GeoPoint } | null {
-  const start = track.points[0]
-  const end = track.points[track.points.length - 1]
-  return start && end && track.points.length >= 2 ? { start, end } : null
+  const ends = pointsAtEnds(track)
+  return ends && ends.count >= 2 ? { start: ends.first, end: ends.last } : null
 }
 
 /**

@@ -6,6 +6,7 @@ import { defineComponent, ref } from 'vue'
 import type { ActivityTrack } from '@/features/activities/types'
 
 import i18n from '@/i18n'
+import { activityTrackColors } from '@/components/ui/activity-type-badge'
 import GlobalMapPanel from '@/features/activities/components/GlobalMapPanel.vue'
 import GlobalMapView from '@/features/activities/views/GlobalMapView.vue'
 import { activityUuid } from './fixtures/activity'
@@ -33,9 +34,14 @@ const TRACK: ActivityTrack = {
   endTime: '2026-07-01T08:00:00Z',
   startDate: '2026-07-01',
   endDate: '2026-07-01',
-  points: [
-    { lat: 45, lng: 6 },
-    { lat: 45.1, lng: 6.1 },
+  lines: [
+    {
+      activityType: 'run',
+      points: [
+        { lat: 45, lng: 6 },
+        { lat: 45.1, lng: 6.1 },
+      ],
+    },
   ],
 }
 
@@ -87,6 +93,39 @@ describe('GlobalMapView', () => {
 
     expect(wrapper.text()).toContain(i18n.global.t('activities.globalMap.empty.title'))
     expect(wrapper.findComponent({ name: 'GlobalMapCanvas' }).exists()).toBe(false)
+  })
+
+  it("draws each leg of a multisport activity in its sport's colour, and its dot in the multisport one", () => {
+    const colors = activityTrackColors()
+    const swim = [
+      { lat: 45, lng: 6 },
+      { lat: 45.01, lng: 6 },
+    ]
+    const ride = [
+      { lat: 45.01, lng: 6 },
+      { lat: 45.1, lng: 6.1 },
+    ]
+    const race: ActivityTrack = {
+      ...TRACK,
+      activityType: 'multisport',
+      lines: [
+        { activityType: 'open_water_swimming', points: swim },
+        { activityType: 'ride', points: ride },
+      ],
+    }
+
+    const wrapper = mountView({ data: [race] })
+
+    expect(wrapper.findComponent({ name: 'GlobalMapCanvas' }).props('tracks')).toEqual([
+      {
+        id: race.activityId,
+        color: colors.multisport,
+        lines: [
+          { points: swim, color: colors.swimming },
+          { points: ride, color: colors.cycling },
+        ],
+      },
+    ])
   })
 
   it('keeps the map shown when reading the tracks again fails, and offers a retry', async () => {

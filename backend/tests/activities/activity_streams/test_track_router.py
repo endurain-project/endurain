@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 import core.config as core_config
-from tests._factories.activities import make_activity_at, make_samples
+from tests._factories.activities import make_activity_at, make_multisport, make_samples
 from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/activities/tracks"
@@ -53,8 +53,26 @@ class TestListActivityTracks:
                 "ended_at": "2026-07-01T10:00:00Z",
                 "start_date": "2026-07-01",
                 "end_date": "2026-07-01",
-                "track": "_atqG_{rc@o}@o}@",
+                "tracks": [{"activity_type": "run", "track": "_atqG_{rc@o}@o}@"}],
             }
+        ]
+
+    def test_a_multisport_activity_is_one_item_with_the_track_of_each_leg_in_its_sport(
+        self, sign_in, owner, committed_sessions
+    ):
+        with committed_sessions() as db:
+            parent, (swim, _, ride, _, run) = make_multisport(db, owner.id, start=datetime(2026, 7, 1, 9, tzinfo=UTC))
+            for leg in (swim, ride, run):
+                make_samples(db, leg, [0, 1000], latitude=[45.0, 45.01], longitude=[6.0, 6.01])
+            db.commit()
+
+        items = sign_in(owner).client.get(_URL).json()["items"]
+
+        assert [(item["activity_id"], item["activity_type"]) for item in items] == [(str(parent.id), "multisport")]
+        assert items[0]["tracks"] == [
+            {"activity_type": "open_water_swimming", "track": "_atqG_{rc@o}@o}@"},
+            {"activity_type": "ride", "track": "_atqG_{rc@o}@o}@"},
+            {"activity_type": "run", "track": "_atqG_{rc@o}@o}@"},
         ]
 
     def test_the_next_cursor_leads_to_the_following_slice(self, sign_in, owner, committed_sessions):

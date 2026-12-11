@@ -1,7 +1,8 @@
 /**
- * The Leaflet provider's overview map: many tracks on one canvas. Unless dots are turned off, a track too small to read
- * at the current zoom is drawn as a dot instead of a line, and nearby dots merge into a bubble counting their tracks,
- * so a lone activity far from the others stays visible when the map is zoomed out.
+ * The Leaflet provider's overview map: many tracks on one canvas. A track may have several lines in their own colours,
+ * one per leg of a multisport activity, and is drawn, picked and counted as one. Unless dots are turned off, a track
+ * too small to read at the current zoom is drawn as a dot instead of its lines, and nearby dots merge into a bubble
+ * counting their tracks, so a lone activity far from the others stays visible when the map is zoomed out.
  *
  * The pure {@link idsNear} and {@link clusterPoints} helpers are exported so hit-testing and grouping can be
  * unit-tested without a real map.
@@ -146,13 +147,31 @@ export function clusterPoints(
  * One track the map knows, with what is derived from it once.
  *
  * @property track - The track as last given.
- * @property bounds - Its bounding box.
- * @property line - Its polyline, built the first time it is drawn.
+ * @property bounds - The bounding box of all its lines.
+ * @property lines - A polyline per line, built the first time the track is drawn.
  */
 interface Entry {
   track: MapOverviewTrack
   bounds: LatLngBounds
-  line: Polyline | null
+  lines: Polyline[] | null
+}
+
+/**
+ * Whether two tracks draw the same lines, the same points in the same colours, and the same dot.
+ *
+ * @param a - One track.
+ * @param b - The other.
+ * @returns `true` when the drawing of one serves the other.
+ */
+function drawsTheSame(a: MapOverviewTrack, b: MapOverviewTrack): boolean {
+  return (
+    a.color === b.color &&
+    a.lines.length === b.lines.length &&
+    a.lines.every(
+      (line, index) =>
+        line.points === b.lines[index]?.points && line.color === b.lines[index]?.color,
+    )
+  )
 }
 
 /**
@@ -204,38 +223,49 @@ export function mountLeafletOverview(
     }
   }
 
-  /** The entry of a track, reused while its points and colour stay the same; `null` when it has no point. */
+  /** The entry of a track, reused while it draws the same; `null` when its lines have no point. */
   const entryFor = (track: MapOverviewTrack): Entry | null => {
     const known = entries.get(track.id)
-    if (known && known.track.points === track.points && known.track.color === track.color) {
+    if (known && drawsTheSame(known.track, track)) {
       return known
     }
-    if (known?.line && drawn.has(known)) {
-      map.removeLayer(known.line)
+    if (known?.lines && drawn.has(known)) {
+      for (const line of known.lines) {
+        map.removeLayer(line)
+      }
       drawn.delete(known)
     }
-    if (track.points.length === 0) {
+    const points = track.lines.flatMap((line) => line.points)
+    if (points.length === 0) {
       entries.delete(track.id)
       return null
     }
-    const entry: Entry = { track, bounds: latLngBounds(track.points), line: null }
+    const entry: Entry = { track, bounds: latLngBounds(points), lines: null }
     entries.set(track.id, entry)
     return entry
   }
 
-  /** The polyline of a track, built on first use. */
-  const lineOf = (entry: Entry): Polyline => {
-    if (!entry.line) {
-      const line = polyline(entry.track.points, {
-        renderer,
-        color: entry.track.color,
-        ...lineStyleOf(entry),
-      })
-      line.on('mouseover', () => line.setStyle({ weight: HIGHLIGHT_WEIGHT, opacity: 1 }))
-      line.on('mouseout', () => line.setStyle(lineStyleOf(entry)))
-      entry.line = line
+  /** The polylines of a track, one per line, built on first use; hovering any of them emphasises them all. */
+  const linesOf = (entry: Entry): Polyline[] => {
+    if (!entry.lines) {
+      const lines = entry.track.lines.map((line) =>
+        polyline(line.points, { renderer, color: line.color, ...lineStyleOf(entry) }),
+      )
+      for (const line of lines) {
+        line.on('mouseover', () => {
+          for (const each of lines) {
+            each.setStyle({ weight: HIGHLIGHT_WEIGHT, opacity: 1 })
+          }
+        })
+        line.on('mouseout', () => {
+          for (const each of lines) {
+            each.setStyle(lineStyleOf(entry))
+          }
+        })
+      }
+      entry.lines = lines
     }
-    return entry.line
+    return entry.lines
   }
 
   /** Fits the viewport to the current tracks, or shows the world when there are none. */
@@ -267,10 +297,11 @@ export function mountLeafletOverview(
   /** Applies the current highlight to the lines and dots whose style it changes. */
   const restyle = (): void => {
     for (const entry of drawn) {
-      const line = lineOf(entry)
       const style = lineStyleOf(entry)
-      if (line.options.weight !== style.weight || line.options.opacity !== style.opacity) {
-        line.setStyle(style)
+      for (const line of linesOf(entry)) {
+        if (line.options.weight !== style.weight || line.options.opacity !== style.opacity) {
+          line.setStyle(style)
+        }
       }
     }
     for (const [entry, dot] of dots) {
@@ -279,7 +310,9 @@ export function mountLeafletOverview(
     for (const id of current.highlighted) {
       const entry = entries.get(id)
       if (entry && drawn.has(entry)) {
-        lineOf(entry).bringToFront()
+        for (const line of linesOf(entry)) {
+          line.bringToFront()
+        }
       }
     }
   }
@@ -304,12 +337,16 @@ export function mountLeafletOverview(
     }
     for (const entry of drawn) {
       if (!lines.has(entry)) {
-        map.removeLayer(lineOf(entry))
+        for (const line of linesOf(entry)) {
+          map.removeLayer(line)
+        }
       }
     }
     for (const entry of lines) {
       if (!drawn.has(entry)) {
-        lineOf(entry).addTo(map)
+        for (const line of linesOf(entry)) {
+          line.addTo(map)
+        }
       }
     }
     drawn = lines
@@ -376,16 +413,20 @@ export function mountLeafletOverview(
       map.unproject(at.subtract([SELECT_TOLERANCE_PX, SELECT_TOLERANCE_PX]), zoom),
       map.unproject(at.add([SELECT_TOLERANCE_PX, SELECT_TOLERANCE_PX]), zoom),
     )
-    // Only the tracks whose box the point reaches are measured, so a pick costs the points of the nearby tracks.
+    // Only the tracks whose box the point reaches are measured, so a pick costs the points of the nearby tracks. Each
+    // line is measured on its own, so no segment joins the end of one leg to the start of the next.
     const near = [...drawn, ...dots.keys()]
       .filter((entry) => entry.bounds.intersects(reach))
-      .map((entry) => ({
-        id: entry.track.id,
-        points: drawn.has(entry)
-          ? entry.track.points.map((position) => map.project(position, zoom))
-          : [map.project(entry.bounds.getCenter(), zoom)],
-      }))
-    return idsNear(at, near, SELECT_TOLERANCE_PX)
+      .flatMap((entry) =>
+        drawn.has(entry)
+          ? entry.track.lines.map((line) => ({
+              id: entry.track.id,
+              points: line.points.map((position) => map.project(position, zoom)),
+            }))
+          : [{ id: entry.track.id, points: [map.project(entry.bounds.getCenter(), zoom)] }],
+      )
+    // A track whose lines pass the point more than once is listed once.
+    return [...new Set(idsNear(at, near, SELECT_TOLERANCE_PX))]
   }
 
   map.on('click', (event) => current.onSelect(idsAt(event.latlng)))
