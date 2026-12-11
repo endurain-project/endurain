@@ -8,7 +8,7 @@ import type { Outing } from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
 
 import GlobalMapSelection from '@/features/activities/components/GlobalMapSelection.vue'
-import { activitySwatchClasses } from '@/components/ui/activity-type-badge'
+import { ACTIVITY_BADGE_TYPES, activitySwatchClasses } from '@/components/ui/activity-type-badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatNumber } from '@/utils/formatNumber'
 
@@ -49,16 +49,6 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-/** The categories of the key; sports tied on count keep this order. */
-const CATEGORIES: readonly ActivityBadgeType[] = [
-  'running',
-  'cycling',
-  'swimming',
-  'hiking',
-  'multisport',
-  'other',
-]
-
 /** The tab shown, as the value of the tabs. */
 const tab = computed({
   get: () => (journeysOnly.value ? 'journeys' : 'activities'),
@@ -67,9 +57,12 @@ const tab = computed({
   },
 })
 
-/** The sports with an activity in the period, most activities first, each turned on or off. */
+/**
+ * The sports with an activity in the period, most activities first, sports tied on count in the categories' order,
+ * each turned on or off.
+ */
 const legend = computed(() =>
-  CATEGORIES.flatMap((category) => {
+  ACTIVITY_BADGE_TYPES.flatMap((category) => {
     const count = props.categoryCounts[category]
     return count > 0
       ? [

@@ -6,6 +6,7 @@ import type { PeriodSize } from '@/features/activities/utils/mapPeriods'
 import type { Schemas } from '@/types'
 import type { PeriodRange } from '@/utils/datetime'
 
+import { activityBadgeRecord } from '@/components/ui/activity-type-badge'
 import {
   activityBadgeCategory,
   activityTypeIsMultisport,
@@ -189,14 +190,7 @@ export function useGlobalMap(
   )
   const journeyCount = computed(() => periodJourneys.value.size)
   const categoryCounts = computed(() => {
-    const result: Record<ActivityBadgeType, number> = {
-      running: 0,
-      cycling: 0,
-      swimming: 0,
-      hiking: 0,
-      multisport: 0,
-      other: 0,
-    }
+    const result = activityBadgeRecord(() => 0)
     for (const track of periodTracks.value.filter(journeyShown)) {
       for (const category of categoriesOf(track)) {
         result[category] += 1
