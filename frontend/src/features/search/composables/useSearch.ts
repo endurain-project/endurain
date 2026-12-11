@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import type {
   ActivityListFilters,
@@ -8,6 +8,7 @@ import type {
 import type { GearType } from '@/features/gears/types'
 import type { SearchScope } from '@/features/search/types'
 
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useListPagination } from '@/composables/useListPagination'
 import { useUserActivitiesQuery } from '@/features/activities/composables/useActivities'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
@@ -40,23 +41,8 @@ const SEARCH_DEBOUNCE_MS = 400
 export function useSearch() {
   const scope = ref<SearchScope>('users')
   const searchTerm = ref('')
-  const debouncedSearch = ref('')
-
   // Debounce the search box so typing doesn't fire a request per keystroke.
-  let searchTimer: ReturnType<typeof setTimeout> | undefined
-  watch(searchTerm, (value) => {
-    if (searchTimer) {
-      clearTimeout(searchTimer)
-    }
-    searchTimer = setTimeout(() => {
-      debouncedSearch.value = value
-    }, SEARCH_DEBOUNCE_MS)
-  })
-  onBeforeUnmount(() => {
-    if (searchTimer) {
-      clearTimeout(searchTimer)
-    }
-  })
+  const debouncedSearch = useDebouncedRef(searchTerm, '', SEARCH_DEBOUNCE_MS)
 
   // Feed the debounced term only to the active scope; the others get an empty
   // string, which keeps their queries disabled (term length 0).
@@ -170,9 +156,6 @@ export function useSearch() {
 
   /** Clears the search field and immediately exits search mode. */
   function clearSearch(): void {
-    if (searchTimer) {
-      clearTimeout(searchTimer)
-    }
     searchTerm.value = ''
     debouncedSearch.value = ''
   }
