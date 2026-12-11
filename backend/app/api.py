@@ -23,6 +23,7 @@ import modules.activities.activity_sets.public_router as activity_sets_public_ro
 import modules.activities.activity_sets.router as activity_sets_router
 import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
 import modules.activities.activity_social.router as activity_social_router
+import modules.activities.activity_streams.heatmap_router as activity_streams_heatmap_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
 import modules.auth.account_security.admin_api_keys_router as auth_admin_api_keys_router
@@ -93,6 +94,7 @@ OPENAPI_TAGS = [
     {"name": "activities", "description": "Activities: list, read, edit, delete, import and upload."},
     {"name": "activity_detail", "description": "An activity with the first page of its laps, sets, steps and legs."},
     {"name": "activity_export", "description": "An activity's original file, or the activity written as GPX or TCX."},
+    {"name": "activity_heatmap", "description": "The caller's own activity routes as a density grid for a map."},
     {"name": "activity_laps", "description": "Laps of an activity."},
     {"name": "activity_media", "description": "Photos and other media attached to an activity."},
     {"name": "activity_sets", "description": "Performed workout sets of an activity."},
@@ -177,12 +179,18 @@ router.include_router(
 )
 # Literal ``/activities/<name>`` sub-resources, mounted for the same reason as the
 # ingestion routers above: they must be matched before the core router's dynamic
-# ``/activities/{activity_id}``, which would otherwise swallow "summaries" as an
-# activity id and answer 422.
+# ``/activities/{activity_id}``, which would otherwise swallow "summaries" or
+# "heatmap" as an activity id and answer 422.
 router.include_router(
     activity_summary_router.router,
     prefix=core_config.ROOT_PATH + "/activities/summaries",
     tags=["activity_summaries"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    activity_streams_heatmap_router.router,
+    prefix=core_config.ROOT_PATH + "/activities/heatmap",
+    tags=["activity_heatmap"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

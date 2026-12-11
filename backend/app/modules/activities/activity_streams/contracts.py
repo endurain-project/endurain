@@ -112,3 +112,21 @@ class HeatmapCellCount:
     cell_y: int
     count: int
 
+
+@dataclass(frozen=True)
+class HeatmapViewport:
+    """The map viewport a heatmap read covers.
+
+    Attributes:
+        zoom: The map zoom.
+        west: Western edge, in degrees of longitude.
+        south: Southern edge, in degrees of latitude.
+        east: Eastern edge, in degrees of longitude.
+        north: Northern edge, in degrees of latitude.
+    """
+
+    zoom: int
+    west: float
+    south: float
+    east: float
+    north: float

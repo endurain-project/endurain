@@ -162,7 +162,8 @@ ACTIVITY_NAME_TO_ID = {name.lower(): activity_type_id for activity_type_id, name
 #: Activity types recorded on a virtual platform (Zwift and the like). Any GPS
 #: position such a file carries describes the platform's synthetic route rather
 #: than where the athlete actually was, so it must not be used to resolve their
-#: timezone. Named for the question the parsers ask, so both share one answer.
+#: timezone, and such an activity adds nothing to its owner's heatmap. Named for
+#: the question the parsers ask, so every consumer shares one answer.
 VIRTUAL_ACTIVITY_TYPES = frozenset({3, 7})
 
 #: The sport each activity type belongs to. The activities module owns the

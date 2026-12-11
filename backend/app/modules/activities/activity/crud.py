@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     update as sa_update,
 )
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
 import core.database as core_database
@@ -1016,6 +1016,48 @@ def get_activity_by_id(activity_id: uuid.UUID, db: Session) -> activity_schema.A
     if not activity:
         return None
     return activity_serializers.to_read_schema(activity)
+
+
+def list_heatmap_activity_ids(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    activity_types: Sequence[activity_constants.ActivityType] | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> list[uuid.UUID]:
+    """List the ids of a user's own activities that count towards their heatmap.
+
+    Legs are listed with their multisport activity, as the legs hold the samples. A hidden activity (hidden by its
+    owner, or a duplicate stored before v0.22) and a virtual one, whose positions are those of a virtual world, are left
+    out. A type filter
+    keeps an activity of one of the types and the legs of a multisport activity of one of them. The date range is
+    evaluated in each activity's own timezone.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        activity_types: Optional activity types filter.
+        start_date: Optional inclusive start date filter.
+        end_date: Optional inclusive end date filter.
+
+    Returns:
+        The activity ids, in no particular order.
+    """
+    activity = activity_models.Activity
+    stmt = select(activity.id).where(
+        activity.user_id == user_id,
+        activity.is_hidden.is_(False),
+        activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
+        *activity_query.local_date_range_conditions(start_date, end_date, end_exclusive=False),
+    )
+    if activity_types:
+        stored = [activity_type.stored for activity_type in activity_types]
+        parent = aliased(activity_models.Activity)
+        stmt = stmt.outerjoin(parent, parent.id == activity.parent_activity_id).where(
+            or_(activity.activity_type.in_(stored), parent.activity_type.in_(stored))
+        )
+    return list(db.scalars(stmt))
 
 
 def get_leg_ids_by_parent(

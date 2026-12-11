@@ -12,7 +12,13 @@ import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.gears.contracts as gears_contracts
-from tests._factories.activities import make_activity, make_activity_at, make_activity_media, make_parsed_activity
+from tests._factories.activities import (
+    make_activity,
+    make_activity_at,
+    make_activity_media,
+    make_multisport,
+    make_parsed_activity,
+)
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
 
@@ -236,3 +242,48 @@ class TestDerivedArtifactWritesStageOnly:
 
         assert [a.id for a in changed] == [mine.id]
         assert [d.record_id for d in deleted] == [gone.id]
+
+
+class TestHeatmapActivityIds:
+    def _ids(self, db, user_id, **filters):
+        values = {"activity_types": None, "start_date": None, "end_date": None, **filters}
+        return set(activity_integration.list_heatmap_activity_ids(user_id, db, **values))
+
+    def test_only_the_owners_activities_are_listed(self, db, owner, other):
+        own = make_activity(db, owner.id)
+        make_activity(db, other.id, visibility=activity_constants.ActivityVisibility.PUBLIC)
+
+        assert self._ids(db, owner.id) == {own.id}
+
+    def test_hidden_and_virtual_activities_are_left_out(self, db, owner):
+        kept = make_activity(db, owner.id)
+        make_activity(db, owner.id, is_hidden=True)
+        make_activity(db, owner.id, activity_type=activity_constants.ActivityType.VIRTUAL_RIDE.stored)
+        make_activity(db, owner.id, activity_type=activity_constants.ActivityType.VIRTUAL_RUN.stored)
+
+        assert self._ids(db, owner.id) == {kept.id}
+
+    def test_asking_only_for_a_virtual_type_lists_nothing(self, db, owner):
+        make_activity(db, owner.id, activity_type=activity_constants.ActivityType.VIRTUAL_RIDE.stored)
+
+        assert self._ids(db, owner.id, activity_types=[activity_constants.ActivityType.VIRTUAL_RIDE]) == set()
+
+    def test_legs_are_listed_with_their_multisport_activity(self, db, owner):
+        parent, legs = make_multisport(db, owner.id)
+
+        assert self._ids(db, owner.id) == {parent.id, *(leg.id for leg in legs)}
+
+    def test_a_type_filter_keeps_a_leg_of_that_type_and_every_leg_of_a_multisport_activity_of_it(self, db, owner):
+        parent, legs = make_multisport(db, owner.id)
+        ride = activity_constants.ActivityType.RIDE
+        ride_legs = {leg.id for leg in legs if leg.activity_type == ride}
+        parent_type = activity_constants.ActivityType(parent.activity_type)
+
+        assert self._ids(db, owner.id, activity_types=[ride]) == ride_legs
+        assert self._ids(db, owner.id, activity_types=[parent_type]) == {parent.id, *(leg.id for leg in legs)}
+
+    def test_the_date_range_is_inclusive(self, db, owner):
+        inside = make_activity(db, owner.id, start_time=_DAY, end_time=_DAY + timedelta(hours=1))
+        make_activity(db, owner.id, start_time=_DAY + timedelta(days=2), end_time=_DAY + timedelta(days=2, hours=1))
+
+        assert self._ids(db, owner.id, start_date=_DAY.date(), end_date=_DAY.date()) == {inside.id}

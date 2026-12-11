@@ -1,0 +1,55 @@
+"""Authenticated heatmap endpoint: the caller's own activity routes as a density grid.
+
+Mounted under ``/activities/heatmap``, before the core activities router, so ``heatmap`` is not read as an activity id.
+"""
+
+from fastapi import APIRouter, Request, Security
+
+import core.date_range as core_date_range
+import core.dependencies as core_dependencies
+import core.rate_limit as core_rate_limit
+import modules.activities.activity.dependencies as activity_dependencies
+import modules.activities.activity_streams.dependencies as activity_streams_dependencies
+import modules.activities.activity_streams.schema as activity_streams_schema
+import modules.activities.activity_streams.service as activity_streams_service
+import modules.auth.dependencies as auth_dependencies
+
+router = APIRouter()
+
+
+@router.get(
+    "",
+    response_model=activity_streams_schema.HeatmapRead,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+def read_activity_heatmap(
+    request: Request,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    viewport: activity_streams_dependencies.HeatmapViewport,
+    date_range: core_date_range.DateRangeQuery,
+    activity_types: activity_dependencies.ActivityTypesFilter = None,
+) -> activity_streams_schema.HeatmapRead:
+    """Aggregate the authenticated user's own activity routes into a density grid for one map viewport.
+
+    The viewport is a Web Mercator map view: `zoom` and its edges in degrees. It is divided into square cells of
+    `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. Each
+    cell with a route through it carries its centre and `count`, the number of the caller's activities with a point in
+    it; an activity that passes a cell several times counts once. `bounds` is the box holding every matching route,
+    whatever the viewport, and is `null` when no matching activity has one.
+
+    Only the caller's own activities count, legs of multisport activities included. Hidden activities and virtual ones
+    (virtual run, virtual ride) never count. A `type` keeps an activity of that type and every leg of a multisport
+    activity of that type; `start_date` and `end_date` are evaluated in each activity's own timezone. A viewport cannot
+    cross the antimeridian (`east` must be greater than `west`) and is `422` when it is wider or taller than 8192 pixels
+    at its zoom.
+    """
+    return activity_streams_service.get_heatmap(
+        token_user_id,
+        viewport,
+        db,
+        activity_types=activity_types,
+        start_date=date_range.start_date,
+        end_date=date_range.end_date,
+    )

@@ -71,6 +71,7 @@ A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded 
 - **Search:** find activities by name, and filter by activity category.
 - **Lists:** a user's page, and a gear's page, list their activities. Lists can be sorted by start time, name, type, location, distance, duration, pace, elevation, calories or average heart rate.
 - **Summary:** totals for a week, month, year or your whole history, optionally for one activity type. Weeks start on your first day of the week.
+- **Heatmap:** a map of where you have been, from the routes of your own activities: the more of your activities pass a place, the brighter it is. Filter it by activity type and dates; a multisport activity's legs count under their own sport and under the multisport type. Hidden and virtual activities (Zwift and the like) are left out. Only you can see your heatmap.
 
 ## Changing an activity
 

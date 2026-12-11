@@ -13,15 +13,19 @@ chart-sized series of a long activity. The heart-rate zones are always computed 
 """
 
 import uuid
+from collections.abc import Sequence
+from datetime import date
 
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
@@ -226,3 +230,67 @@ def get_public_activity_streams(
     if activity is None:
         raise core_exceptions.NotFoundError("Activity not found")
     return _serve(activity, is_owner=False, max_points=max_points, db=db)
+
+
+def get_heatmap(
+    user_id: uuid.UUID,
+    viewport: activity_streams_contracts.HeatmapViewport,
+    db: Session,
+    *,
+    activity_types: Sequence[activity_constants.ActivityType] | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> activity_streams_schema.HeatmapRead:
+    """Aggregate a user's own activity routes into the heatmap cells of one map viewport.
+
+    A cell counts the distinct activities with a point in it. The cells are aligned with the map's pixel grid at the
+    viewport's zoom, and the coarse tracks are read when a cell is large enough for them.
+
+    Args:
+        user_id: The authenticated caller, whose activities are read.
+        viewport: The map viewport.
+        db: Database session.
+        activity_types: Optional activity types filter.
+        start_date: Optional inclusive start date filter.
+        end_date: Optional inclusive end date filter.
+
+    Returns:
+        The cells of the viewport and the extent of every matching route.
+    """
+    activity_ids = activity_integration.list_heatmap_activity_ids(
+        user_id, db, activity_types=activity_types, start_date=start_date, end_date=end_date
+    )
+    divisor = activity_streams_heatmap.cell_divisor(viewport.zoom)
+    west_x, south_y = activity_streams_heatmap.project(viewport.south, viewport.west)
+    east_x, north_y = activity_streams_heatmap.project(viewport.north, viewport.east)
+    # The box grows to whole cells, so a cell the viewport cuts counts every point in it, wherever the edge falls.
+    min_x, min_y = west_x // divisor * divisor, north_y // divisor * divisor
+    max_x, max_y = (east_x // divisor + 1) * divisor - 1, (south_y // divisor + 1) * divisor - 1
+    counts = activity_streams_crud.aggregate_heatmap_cells(
+        activity_ids,
+        min_x=min_x,
+        max_x=max_x,
+        min_y=min_y,
+        max_y=max_y,
+        divisor=divisor,
+        coarse=divisor >= activity_streams_constants.HEATMAP_COARSE_MIN_CELL_BASE_PX,
+        db=db,
+    )
+    cells = []
+    for count in counts:
+        latitude, longitude = activity_streams_heatmap.cell_centre(count.cell_x, count.cell_y, divisor)
+        cells.append(activity_streams_schema.HeatmapCell(latitude=latitude, longitude=longitude, count=count.count))
+    extent = activity_streams_crud.get_heatmap_extent(activity_ids, db)
+    bounds = None
+    if extent is not None:
+        extent_min_x, extent_max_x, extent_min_y, extent_max_y = extent
+        north, west = activity_streams_heatmap.unproject(extent_min_x, extent_min_y)
+        south, east = activity_streams_heatmap.unproject(extent_max_x + 1, extent_max_y + 1)
+        bounds = activity_streams_schema.HeatmapBounds(south=south, west=west, north=north, east=east)
+    return activity_streams_schema.HeatmapRead(
+        zoom=viewport.zoom,
+        cell_size_px=activity_streams_constants.HEATMAP_CELL_SIZE_PX,
+        max_count=max((cell.count for cell in cells), default=0),
+        bounds=bounds,
+        cells=cells,
+    )
