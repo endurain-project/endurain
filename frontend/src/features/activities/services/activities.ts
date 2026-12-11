@@ -609,11 +609,14 @@ export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
 /**
  * Fetches every simplified track of the signed-in viewer's own activities, for the global map, by
  * following `next_cursor` to the last slice. A slice counts activities, so one can hold no track and
- * still lead to the next.
+ * still lead to the next. A slice the rate limit refuses with the seconds to wait is asked for again
+ * once they are over, keeping the tracks already read, so a large account loads more slowly rather
+ * than not at all.
  *
- * @param signal - Optional abort signal for cancellation.
+ * @param signal - Optional abort signal for cancellation, which also ends a wait.
  * @returns Every track, newest first.
- * @throws {HttpError} When a request fails.
+ * @throws {HttpError} When a request fails other than by a refusal that names its wait.
+ * @throws The signal's reason when it aborts.
  */
 export async function fetchActivityTracks(signal?: AbortSignal): Promise<ActivityTrack[]> {
   const params = new URLSearchParams({ num_records: String(MAX_PAGE_SIZE) })
@@ -623,14 +626,56 @@ export async function fetchActivityTracks(signal?: AbortSignal): Promise<Activit
     if (cursor) {
       params.set('cursor', cursor)
     }
-    const slice: ActivityTrackPageDto = await apiFetch<ActivityTrackPageDto>(
-      `/activities/tracks?${params.toString()}`,
-      { signal },
-    )
+    const slice = await fetchTrackSlice(`/activities/tracks?${params.toString()}`, signal)
     tracks.push(...slice.items.map(mapActivityTrack))
     cursor = slice.next_cursor ?? null
   } while (cursor)
   return tracks
+}
+
+/**
+ * Reads one slice of the viewer's tracks, asking for it again once the wait is over when the rate limit refuses it
+ * with the seconds to wait.
+ *
+ * @param path - The slice's path, query included.
+ * @param signal - Optional abort signal for cancellation, which also ends a wait.
+ * @returns The slice.
+ * @throws {HttpError} When the request fails other than by a refusal that names its wait.
+ * @throws The signal's reason when it aborts.
+ */
+async function fetchTrackSlice(path: string, signal?: AbortSignal): Promise<ActivityTrackPageDto> {
+  for (;;) {
+    try {
+      return await apiFetch<ActivityTrackPageDto>(path, { signal })
+    } catch (error) {
+      if (!isProblem(error, 'too-many-requests') || error.retryAfterSeconds === null) {
+        throw error
+      }
+      await abortableDelay(error.retryAfterSeconds * 1000, signal)
+    }
+  }
+}
+
+/**
+ * Waits for a time, ending early when the signal aborts.
+ *
+ * @param ms - The time to wait, in milliseconds.
+ * @param signal - Optional abort signal that ends the wait.
+ * @returns A promise that resolves once the time is over.
+ * @throws The signal's reason when it aborts during the wait.
+ */
+function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 /**

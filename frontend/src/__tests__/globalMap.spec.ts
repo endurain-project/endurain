@@ -5,7 +5,7 @@ import { point } from 'leaflet'
 import type { GeoPoint, MapOverviewTrack } from '@/composables/useMapProvider'
 import type { ActivityTrack, ActivityTrackDto } from '@/features/activities/types'
 
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
 import { useGlobalMap } from '@/features/activities/composables/useGlobalMap'
 import { fetchActivityTracks, mapActivityTrack } from '@/features/activities/services/activities'
 import { findJourneys } from '@/features/activities/utils/journeys'
@@ -20,7 +20,10 @@ import { decodePolyline } from '@/features/activities/utils/polyline'
 import { clusterPoints, idsNear, mountLeafletOverview } from '@/providers/leafletOverviewMap'
 import { activityUuid } from './fixtures/activity'
 
-vi.mock('@/services/http', () => ({ apiFetch: vi.fn<typeof apiFetch>() }))
+vi.mock('@/services/http', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/services/http')>()),
+  apiFetch: vi.fn<typeof apiFetch>(),
+}))
 
 afterEach(() => {
   vi.mocked(apiFetch).mockReset()
@@ -67,16 +70,34 @@ describe('decodePolyline', () => {
 })
 
 describe('fetchActivityTracks', () => {
+  const dto: ActivityTrackDto = {
+    activity_id: activityUuid(1),
+    activity_type: 'run',
+    started_at: '2026-07-01T07:00:00Z',
+    ended_at: '2026-07-01T08:00:00Z',
+    start_date: '2026-07-01',
+    end_date: '2026-07-01',
+    track: '_p~iF~ps|U_ulLnnqC',
+  }
+
+  /** The 429 the default rate limit answers with, naming the seconds to wait. */
+  function throttled(retryAfterSeconds: number): HttpError {
+    return new HttpError(
+      429,
+      'Too Many Requests',
+      null,
+      'urn:endurain:error:too-many-requests',
+      null,
+      [],
+      retryAfterSeconds,
+    )
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('follows the cursor past an empty slice and decodes each track', async () => {
-    const dto: ActivityTrackDto = {
-      activity_id: activityUuid(1),
-      activity_type: 'run',
-      started_at: '2026-07-01T07:00:00Z',
-      ended_at: '2026-07-01T08:00:00Z',
-      start_date: '2026-07-01',
-      end_date: '2026-07-01',
-      track: '_p~iF~ps|U_ulLnnqC',
-    }
     vi.mocked(apiFetch)
       .mockResolvedValueOnce({ items: [dto], num_records: 200, next_cursor: 'first' })
       .mockResolvedValueOnce({ items: [], num_records: 200, next_cursor: 'second' })
@@ -99,6 +120,44 @@ describe('fetchActivityTracks', () => {
       { lat: 38.5, lng: -120.2 },
       { lat: 40.7, lng: -120.95 },
     ])
+  })
+
+  it('asks for a throttled slice again once its wait is over, keeping the tracks read', async () => {
+    vi.useFakeTimers()
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({ items: [dto], num_records: 200, next_cursor: 'first' })
+      .mockRejectedValueOnce(throttled(30))
+      .mockResolvedValueOnce({
+        items: [{ ...dto, activity_id: activityUuid(2) }],
+        num_records: 200,
+        next_cursor: null,
+      })
+
+    const loading = fetchActivityTracks()
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(apiFetch).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1)
+    const tracks = await loading
+
+    expect(tracks.map((t) => t.activityId)).toEqual([activityUuid(1), activityUuid(2)])
+    expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
+      '/activities/tracks?num_records=200',
+      '/activities/tracks?num_records=200&cursor=first',
+      '/activities/tracks?num_records=200&cursor=first',
+    ])
+  })
+
+  it('stops waiting for a throttled slice as soon as the load is aborted', async () => {
+    vi.useFakeTimers()
+    vi.mocked(apiFetch).mockRejectedValueOnce(throttled(30))
+    const controller = new AbortController()
+
+    const loading = fetchActivityTracks(controller.signal)
+    await vi.advanceTimersByTimeAsync(0)
+    controller.abort()
+
+    await expect(loading).rejects.toMatchObject({ name: 'AbortError' })
+    expect(apiFetch).toHaveBeenCalledOnce()
   })
 })
 
