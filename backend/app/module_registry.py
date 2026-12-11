@@ -19,6 +19,7 @@ import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
 import core.scheduler as core_scheduler
+import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
 import modules.activities.activity.audit_actions as activity_audit_actions
@@ -577,6 +578,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_merge.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_heatmap_tracks",
+        register_durable=migrations_activity_heatmap_tracks.register_durable_handlers,
+        nets=migrations_activity_heatmap_tracks.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_heatmap_tracks.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_heatmap_tracks",
+                "Requesting the build of the heatmap tracks of the samples stored before v0.23",
+                migrations_activity_heatmap_tracks.request_heatmap_tracks,
+            ),
+        ),
+        shutdown=migrations_activity_heatmap_tracks.shutdown_pool,
     ),
     RuntimeModule(
         name="websocket",

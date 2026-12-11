@@ -36,3 +36,19 @@ class ActivityMergeRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while the heatmap track backfill is not executed, to queue one pass of it
+# for a worker.
+ACTIVITY_HEATMAP_TRACKS_REQUESTED = "migrations.activity_heatmap_tracks_requested"
+
+
+class ActivityHeatmapTracksRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_heatmap_tracks_requested`` event.
+
+    The request names no activity: the pass walks the samples that have no track from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
