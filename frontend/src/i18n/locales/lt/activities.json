@@ -64,6 +64,28 @@
     "label": "Veiklos maršruto žemėlapis",
     "recenter": "Centruoti žemėlapį iš naujo"
   },
+  "heatmap": {
+    "mapLabel": "Jūsų veiklų maršrutų šilumos žemėlapis",
+    "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Savo šilumos žemėlapį matote tik jūs.",
+    "loading": "Įkeliamas šilumos žemėlapis…",
+    "fit": "Pritaikyti mano veikloms",
+    "empty": "Nė viena jūsų veikla su maršrutu neatitinka šių filtrų.",
+    "filters": {
+      "type": "Veiklos tipas",
+      "allTypes": "Visi tipai",
+      "from": "Nuo",
+      "to": "Iki"
+    },
+    "unavailable": {
+      "title": "Žemėlapiai nepasiekiami",
+      "description": "Šiame diegime nėra žemėlapių atvaizdavimo priemonės."
+    },
+    "error": {
+      "title": "Nepavyko įkelti šilumos žemėlapio",
+      "description": "Patikrinkite ryšį ir bandykite dar kartą.",
+      "retry": "Bandyti dar kartą"
+    }
+  },
   "metrics": {
     "time": "Laikas",
     "distance": "Atstumas",

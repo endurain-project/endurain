@@ -64,6 +64,28 @@
     "label": "活动路线地图",
     "recenter": "重新居中地图"
   },
+  "heatmap": {
+    "mapLabel": "您的活动路线热力图",
+    "explanation": "越亮的区域表示您越多的活动经过那里。只有您能看到自己的热力图。",
+    "loading": "正在加载热力图…",
+    "fit": "缩放到我的活动",
+    "empty": "没有符合这些筛选条件且带路线的活动。",
+    "filters": {
+      "type": "活动类型",
+      "allTypes": "所有类型",
+      "from": "从",
+      "to": "至"
+    },
+    "unavailable": {
+      "title": "地图不可用",
+      "description": "此安装未包含地图渲染器。"
+    },
+    "error": {
+      "title": "无法加载热力图",
+      "description": "请检查网络连接后重试。",
+      "retry": "重试"
+    }
+  },
   "metrics": {
     "time": "时间",
     "distance": "距离",

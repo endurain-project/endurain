@@ -1,0 +1,196 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { LocateFixed } from '@lucide/vue'
+
+import type { MapViewport } from '@/composables/useMapProvider'
+import type { HeatmapFilters } from '@/features/heatmap/types'
+
+import HeatmapMap from '@/features/heatmap/components/HeatmapMap.vue'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select } from '@/components/ui/select'
+import {
+  parseActivityTypeFilterQuery,
+  parseIsoDateQuery,
+  useRouteQueryReplacement,
+} from '@/composables/useRouteQuery'
+import { useUserActivityTypesQuery } from '@/features/activities/composables/useActivities'
+import {
+  presentActivityType,
+  sortActivityTypesByLabel,
+} from '@/features/activities/utils/activityType'
+import { useHeatmapQuery } from '@/features/heatmap/composables/useHeatmap'
+import { toHeatPoints } from '@/features/heatmap/utils/weight'
+
+const { t, locale } = useI18n()
+const route = useRoute()
+
+// Filters, read from the URL so a refresh or a shared link keeps them.
+const typeFilter = ref(parseActivityTypeFilterQuery(route.query.type))
+const startDate = ref(parseIsoDateQuery(route.query.startDate))
+const endDate = ref(parseIsoDateQuery(route.query.endDate))
+
+const typesQuery = useUserActivityTypesQuery()
+const typeOptions = computed(() =>
+  sortActivityTypesByLabel(typesQuery.data.value ?? [], t, locale.value),
+)
+
+const filters = computed<HeatmapFilters>(() => ({
+  type: typeFilter.value || null,
+  startDate: startDate.value || null,
+  endDate: endDate.value || null,
+}))
+
+useRouteQueryReplacement(
+  computed(() => {
+    const query: Record<string, string> = {}
+    if (typeFilter.value) {
+      query.type = typeFilter.value
+    }
+    if (startDate.value) {
+      query.startDate = startDate.value
+    }
+    if (endDate.value) {
+      query.endDate = endDate.value
+    }
+    return query
+  }),
+)
+
+const viewport = ref<MapViewport | null>(null)
+const heatmapQuery = useHeatmapQuery(viewport, filters)
+const heatmap = heatmapQuery.heatmap
+const points = computed(() =>
+  heatmap.value ? toHeatPoints(heatmap.value.cells, heatmap.value.maxCount) : [],
+)
+/** The answer for the current filters and area, not a previous one kept on screen. */
+const current = computed(() =>
+  heatmapQuery.isPlaceholderData.value ? null : (heatmapQuery.data.value ?? null),
+)
+const isEmpty = computed(() => current.value !== null && current.value.bounds === null)
+const isError = computed(() => heatmapQuery.isError.value)
+
+const map = ref<InstanceType<typeof HeatmapMap> | null>(null)
+
+/** Fits the map to every matching route. */
+function fitToActivities(): void {
+  const bounds = heatmap.value?.bounds
+  if (bounds) {
+    map.value?.fitBounds(bounds)
+  }
+}
+
+// Fit the map to the routes with the first answer, and with the first answer for new filters, cached or fetched.
+const fitPending = ref(true)
+
+/** Fits the map once an answer for the current filters is on screen and a fit is due. */
+function fitWhenAnswered(): void {
+  const answer = current.value
+  if (answer && fitPending.value) {
+    fitPending.value = false
+    if (answer.bounds) {
+      map.value?.fitBounds(answer.bounds)
+    }
+  }
+}
+
+watch(filters, () => {
+  fitPending.value = true
+})
+// Each answer is its own object, so a cached answer for new filters is a change too.
+watch(current, fitWhenAnswered)
+
+/** Refetches the heatmap after an error. */
+function retry(): void {
+  void heatmapQuery.refetch()
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <Card class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div class="flex flex-col gap-1.5">
+          <Label for="heatmap-type-filter">{{ t('activities.heatmap.filters.type') }}</Label>
+          <Select
+            id="heatmap-type-filter"
+            v-model="typeFilter"
+            class="w-full sm:w-56"
+            :aria-label="t('activities.heatmap.filters.type')"
+          >
+            <option value="">{{ t('activities.heatmap.filters.allTypes') }}</option>
+            <option v-for="code in typeOptions" :key="code" :value="code">
+              {{ t(presentActivityType(code).labelKey) }}
+            </option>
+          </Select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <Label for="heatmap-start-date">{{ t('activities.heatmap.filters.from') }}</Label>
+          <Input
+            id="heatmap-start-date"
+            v-model="startDate"
+            type="date"
+            :max="endDate || undefined"
+            class="h-9 w-full sm:w-44"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <Label for="heatmap-end-date">{{ t('activities.heatmap.filters.to') }}</Label>
+          <Input
+            id="heatmap-end-date"
+            v-model="endDate"
+            type="date"
+            :min="startDate || undefined"
+            class="h-9 w-full sm:w-44"
+          />
+        </div>
+
+        <Button
+          variant="outline"
+          class="gap-1.5 sm:ml-auto"
+          :disabled="!heatmap?.bounds"
+          @click="fitToActivities"
+        >
+          <LocateFixed class="size-4" aria-hidden="true" />
+          {{ t('activities.heatmap.fit') }}
+        </Button>
+      </div>
+
+      <p class="text-hint" role="status" aria-live="polite">
+        {{
+          heatmapQuery.isFetching.value
+            ? t('activities.heatmap.loading')
+            : t('activities.heatmap.explanation')
+        }}
+      </p>
+    </Card>
+
+    <Card v-if="isError">
+      <ErrorState
+        :title="t('activities.heatmap.error.title')"
+        :description="t('activities.heatmap.error.description')"
+        @retry="retry"
+      >
+        <template #action="{ retry: onRetry }">
+          <Button variant="outline" size="sm" @click="onRetry">{{
+            t('activities.heatmap.error.retry')
+          }}</Button>
+        </template>
+      </ErrorState>
+    </Card>
+
+    <EmptyState v-if="isEmpty" variant="filtered" :title="t('activities.heatmap.empty')" />
+
+    <Card class="h-120 overflow-hidden p-0 lg:h-160">
+      <HeatmapMap ref="map" :points="points" @viewport-change="viewport = $event" />
+    </Card>
+  </div>
+</template>

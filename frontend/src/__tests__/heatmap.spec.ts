@@ -1,0 +1,106 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { apiFetch } from '@/services/http'
+import { fetchHeatmap, heatmapSearch, mapHeatmap } from '@/features/heatmap/services/heatmap'
+import { toHeatPoints } from '@/features/heatmap/utils/weight'
+
+vi.mock('@/services/http', () => ({
+  apiFetch: vi.fn<typeof apiFetch>(),
+}))
+
+const AREA = { zoom: 12, west: -9.5, south: 38.5, east: -8.9, north: 38.9 }
+const NO_FILTERS = { type: null, startDate: null, endDate: null }
+
+beforeEach(() => {
+  vi.mocked(apiFetch).mockReset()
+})
+
+describe('heatmapSearch', () => {
+  it('sends the area and leaves out absent filters', () => {
+    const search = new URLSearchParams(heatmapSearch(AREA, NO_FILTERS))
+
+    expect(Object.fromEntries(search)).toEqual({
+      zoom: '12',
+      west: '-9.5',
+      south: '38.5',
+      east: '-8.9',
+      north: '38.9',
+    })
+  })
+
+  it('sends the type and the dates when set', () => {
+    const search = new URLSearchParams(
+      heatmapSearch(AREA, { type: 'ride', startDate: '2026-01-01', endDate: '2026-06-30' }),
+    )
+
+    expect(search.get('type')).toBe('ride')
+    expect(search.get('start_date')).toBe('2026-01-01')
+    expect(search.get('end_date')).toBe('2026-06-30')
+  })
+})
+
+describe('mapHeatmap', () => {
+  it('maps the cells, the largest count and the bounds', () => {
+    expect(
+      mapHeatmap({
+        zoom: 12,
+        cell_size_px: 8,
+        max_count: 3,
+        bounds: { south: 38.6, west: -9.2, north: 38.8, east: -9.0 },
+        cells: [{ latitude: 38.7, longitude: -9.1, count: 3 }],
+      }),
+    ).toEqual({
+      cells: [{ lat: 38.7, lng: -9.1, count: 3 }],
+      maxCount: 3,
+      bounds: [
+        [38.6, -9.2],
+        [38.8, -9.0],
+      ],
+    })
+  })
+
+  it('keeps null bounds when no route matches', () => {
+    expect(
+      mapHeatmap({ zoom: 3, cell_size_px: 8, max_count: 0, bounds: null, cells: [] }).bounds,
+    ).toBeNull()
+  })
+})
+
+describe('fetchHeatmap', () => {
+  it('reads the heatmap route with the area and filters', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      zoom: 12,
+      cell_size_px: 8,
+      max_count: 0,
+      bounds: null,
+      cells: [],
+    })
+
+    await fetchHeatmap(AREA, { ...NO_FILTERS, type: 'run' })
+
+    const [path] = vi.mocked(apiFetch).mock.calls[0]!
+    expect(path).toMatch(/^\/activities\/heatmap\?/)
+    expect(new URLSearchParams(path.split('?')[1]).get('type')).toBe('run')
+  })
+})
+
+describe('toHeatPoints', () => {
+  it('weights cells on a logarithmic scale up to 1', () => {
+    const points = toHeatPoints(
+      [
+        { lat: 1, lng: 2, count: 1 },
+        { lat: 3, lng: 4, count: 100 },
+      ],
+      100,
+    )
+
+    expect(points[1]).toEqual({ lat: 3, lng: 4, weight: 1 })
+    // One visit is far more than 1/100 of the brightest place.
+    expect(points[0]!.weight).toBeGreaterThan(0.1)
+    expect(points[0]!.weight).toBeLessThan(1)
+  })
+
+  it('draws nothing when there are no cells', () => {
+    expect(toHeatPoints([], 0)).toEqual([])
+  })
+})

@@ -64,6 +64,28 @@
     "label": "Karta rute aktivnosti",
     "recenter": "Ponovno centriraj kartu"
   },
+  "heatmap": {
+    "mapLabel": "Toplinska karta ruta vaših aktivnosti",
+    "explanation": "Svjetlija područja su mjesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite svoju toplinsku kartu.",
+    "loading": "Učitavanje toplinske karte…",
+    "fit": "Prilagodi mojim aktivnostima",
+    "empty": "Nijedna vaša aktivnost s rutom ne odgovara ovim filtrima.",
+    "filters": {
+      "type": "Vrsta aktivnosti",
+      "allTypes": "Sve vrste",
+      "from": "Od",
+      "to": "Do"
+    },
+    "unavailable": {
+      "title": "Karte nisu dostupne",
+      "description": "Ova instalacija ne uključuje prikaz karata."
+    },
+    "error": {
+      "title": "Toplinska karta nije se mogla učitati",
+      "description": "Provjerite vezu i pokušajte ponovno.",
+      "retry": "Pokušaj ponovno"
+    }
+  },
   "metrics": {
     "time": "Vrijeme",
     "distance": "Udaljenost",

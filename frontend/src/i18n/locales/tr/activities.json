@@ -64,6 +64,28 @@
     "label": "Etkinlik rota haritası",
     "recenter": "Haritayı yeniden ortala"
   },
+  "heatmap": {
+    "mapLabel": "Etkinlik rotalarınızın ısı haritası",
+    "explanation": "Daha parlak alanlar, etkinliklerinizin daha çok geçtiği yerlerdir. Isı haritanızı yalnızca siz görebilirsiniz.",
+    "loading": "Isı haritası yükleniyor…",
+    "fit": "Etkinliklerime sığdır",
+    "empty": "Rotası olan etkinliklerinizden hiçbiri bu filtrelerle eşleşmiyor.",
+    "filters": {
+      "type": "Etkinlik türü",
+      "allTypes": "Tüm türler",
+      "from": "Başlangıç",
+      "to": "Bitiş"
+    },
+    "unavailable": {
+      "title": "Haritalar kullanılamıyor",
+      "description": "Bu kurulum bir harita oluşturucu içermiyor."
+    },
+    "error": {
+      "title": "Isı haritası yüklenemedi",
+      "description": "Bağlantınızı kontrol edip yeniden deneyin.",
+      "retry": "Tekrar dene"
+    }
+  },
   "metrics": {
     "time": "Süre",
     "distance": "Mesafe",

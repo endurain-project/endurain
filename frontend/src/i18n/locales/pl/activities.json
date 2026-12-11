@@ -64,6 +64,28 @@
     "label": "Mapa trasy aktywności",
     "recenter": "Wyśrodkuj mapę"
   },
+  "heatmap": {
+    "mapLabel": "Mapa cieplna tras Twoich aktywności",
+    "explanation": "Jaśniejsze obszary to miejsca, przez które przechodzi więcej Twoich aktywności. Tylko Ty widzisz swoją mapę cieplną.",
+    "loading": "Wczytywanie mapy cieplnej…",
+    "fit": "Dopasuj do moich aktywności",
+    "empty": "Żadna z Twoich aktywności z trasą nie pasuje do tych filtrów.",
+    "filters": {
+      "type": "Typ aktywności",
+      "allTypes": "Wszystkie typy",
+      "from": "Od",
+      "to": "Do"
+    },
+    "unavailable": {
+      "title": "Mapy są niedostępne",
+      "description": "Ta instalacja nie zawiera modułu wyświetlania map."
+    },
+    "error": {
+      "title": "Nie udało się wczytać mapy cieplnej",
+      "description": "Sprawdź połączenie i spróbuj ponownie.",
+      "retry": "Spróbuj ponownie"
+    }
+  },
   "metrics": {
     "time": "Czas",
     "distance": "Dystans",

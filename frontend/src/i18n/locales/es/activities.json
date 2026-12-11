@@ -64,6 +64,28 @@
     "label": "Mapa de ruta de la actividad",
     "recenter": "Centrar mapa"
   },
+  "heatmap": {
+    "mapLabel": "Mapa de calor de las rutas de tus actividades",
+    "explanation": "Las zonas más brillantes son lugares por los que pasan más de tus actividades. Solo tú puedes ver tu mapa de calor.",
+    "loading": "Cargando el mapa de calor…",
+    "fit": "Ajustar a mis actividades",
+    "empty": "Ninguna de tus actividades con ruta coincide con estos filtros.",
+    "filters": {
+      "type": "Tipo de actividad",
+      "allTypes": "Todos los tipos",
+      "from": "Desde",
+      "to": "Hasta"
+    },
+    "unavailable": {
+      "title": "Los mapas no están disponibles",
+      "description": "Esta instalación no incluye un renderizador de mapas."
+    },
+    "error": {
+      "title": "No se pudo cargar el mapa de calor",
+      "description": "Comprueba tu conexión e inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
+    }
+  },
   "metrics": {
     "time": "Tiempo",
     "distance": "Distancia",

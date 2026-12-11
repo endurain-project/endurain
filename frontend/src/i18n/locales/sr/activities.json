@@ -64,6 +64,28 @@
     "label": "Mapa rute aktivnosti",
     "recenter": "Ponovo centriraj mapu"
   },
+  "heatmap": {
+    "mapLabel": "Toplotna mapa ruta vaših aktivnosti",
+    "explanation": "Svetlije oblasti su mesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite svoju toplotnu mapu.",
+    "loading": "Učitavanje toplotne mape…",
+    "fit": "Prilagodi mojim aktivnostima",
+    "empty": "Nijedna vaša aktivnost sa rutom ne odgovara ovim filterima.",
+    "filters": {
+      "type": "Tip aktivnosti",
+      "allTypes": "Svi tipovi",
+      "from": "Od",
+      "to": "Do"
+    },
+    "unavailable": {
+      "title": "Mape nisu dostupne",
+      "description": "Ova instalacija ne uključuje prikaz mapa."
+    },
+    "error": {
+      "title": "Toplotna mapa nije mogla da se učita",
+      "description": "Proverite vezu i pokušajte ponovo.",
+      "retry": "Pokušaj ponovo"
+    }
+  },
   "metrics": {
     "time": "Vreme",
     "distance": "Udaljenost",

@@ -64,6 +64,28 @@
     "label": "Mapa trasy aktivity",
     "recenter": "Vystředit mapu"
   },
+  "heatmap": {
+    "mapLabel": "Teplotní mapa tras vašich aktivit",
+    "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Svou teplotní mapu vidíte jen vy.",
+    "loading": "Načítání teplotní mapy…",
+    "fit": "Přizpůsobit mým aktivitám",
+    "empty": "Těmto filtrům neodpovídá žádná vaše aktivita s trasou.",
+    "filters": {
+      "type": "Typ aktivity",
+      "allTypes": "Všechny typy",
+      "from": "Od",
+      "to": "Do"
+    },
+    "unavailable": {
+      "title": "Mapy nejsou k dispozici",
+      "description": "Tato instalace neobsahuje vykreslování map."
+    },
+    "error": {
+      "title": "Teplotní mapu se nepodařilo načíst",
+      "description": "Zkontrolujte připojení a zkuste to znovu.",
+      "retry": "Zkusit znovu"
+    }
+  },
   "metrics": {
     "time": "Čas",
     "distance": "Vzdálenost",

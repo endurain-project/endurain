@@ -64,6 +64,28 @@
     "label": "Zemljevid poti aktivnosti",
     "recenter": "Pocentri zemljevid"
   },
+  "heatmap": {
+    "mapLabel": "Toplotni zemljevid poti vaših dejavnosti",
+    "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Svoj toplotni zemljevid vidite samo vi.",
+    "loading": "Nalaganje toplotnega zemljevida…",
+    "fit": "Prilagodi mojim dejavnostim",
+    "empty": "Nobena vaša dejavnost s potjo se ne ujema s temi filtri.",
+    "filters": {
+      "type": "Vrsta aktivnosti",
+      "allTypes": "Vse vrste",
+      "from": "Od",
+      "to": "Do"
+    },
+    "unavailable": {
+      "title": "Zemljevidi niso na voljo",
+      "description": "Ta namestitev ne vključuje izrisa zemljevidov."
+    },
+    "error": {
+      "title": "Toplotnega zemljevida ni bilo mogoče naložiti",
+      "description": "Preverite povezavo in poskusite znova.",
+      "retry": "Poskusi znova"
+    }
+  },
   "metrics": {
     "time": "Čas",
     "distance": "Razdalja",

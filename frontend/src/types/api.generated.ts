@@ -144,6 +144,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/heatmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Activity Heatmap
+         * @description Aggregate the authenticated user's own activity routes into a density grid for one map viewport.
+         *
+         *     The viewport is a Web Mercator map view: `zoom` and its edges in degrees. It is divided into square cells of
+         *     `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. Each
+         *     cell with a route through it carries its centre and `count`, the number of the caller's activities with a point in
+         *     it; an activity that passes a cell several times counts once. `bounds` is the box holding every matching route,
+         *     whatever the viewport, and is `null` when no matching activity has one.
+         *
+         *     Only the caller's own activities count, legs of multisport activities included. Hidden activities and virtual ones
+         *     (virtual run, virtual ride) never count. A `type` keeps an activity of that type and every leg of a multisport
+         *     activity of that type; `start_date` and `end_date` are evaluated in each activity's own timezone. A viewport cannot
+         *     cross the antimeridian (`east` must be greater than `west`) and is `422` when it is wider or taller than 8192 pixels
+         *     at its zoom.
+         */
+        get: operations["read_activity_heatmap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/refresh": {
         parameters: {
             query?: never;
@@ -9763,6 +9795,99 @@ export interface components {
             weight_kg?: number | null;
         };
         /**
+         * HeatmapBounds
+         * @description A box in degrees.
+         *
+         *     Attributes:
+         *         south: Southern edge, in degrees of latitude.
+         *         west: Western edge, in degrees of longitude.
+         *         north: Northern edge, in degrees of latitude.
+         *         east: Eastern edge, in degrees of longitude.
+         */
+        HeatmapBounds: {
+            /**
+             * East
+             * @description Eastern edge, in degrees of longitude
+             */
+            east: number;
+            /**
+             * North
+             * @description Northern edge, in degrees of latitude
+             */
+            north: number;
+            /**
+             * South
+             * @description Southern edge, in degrees of latitude
+             */
+            south: number;
+            /**
+             * West
+             * @description Western edge, in degrees of longitude
+             */
+            west: number;
+        };
+        /**
+         * HeatmapCell
+         * @description One cell of a heatmap grid with at least one activity through it.
+         *
+         *     Attributes:
+         *         latitude: Latitude of the cell's centre, in degrees.
+         *         longitude: Longitude of the cell's centre, in degrees.
+         *         count: Number of the caller's activities with a point in the cell.
+         */
+        HeatmapCell: {
+            /**
+             * Count
+             * @description Number of the caller's activities that pass through the cell
+             */
+            count: number;
+            /**
+             * Latitude
+             * @description Latitude of the cell's centre, in degrees
+             */
+            latitude: number;
+            /**
+             * Longitude
+             * @description Longitude of the cell's centre, in degrees
+             */
+            longitude: number;
+        };
+        /**
+         * HeatmapRead
+         * @description The caller's activity routes aggregated into a density grid for one map viewport.
+         *
+         *     Attributes:
+         *         zoom: The map zoom the grid was built for.
+         *         cell_size_px: Side of one cell, in screen pixels at ``zoom``.
+         *         max_count: The largest ``count`` among the cells; 0 when there are none.
+         *         bounds: The box holding every matching activity's route, whatever the viewport; ``None`` when none has one.
+         *         cells: The cells of the viewport with at least one activity through them.
+         */
+        HeatmapRead: {
+            /** @description The box holding every matching activity's route, whatever the viewport; null when none has one */
+            bounds: components["schemas"]["HeatmapBounds"] | null;
+            /**
+             * Cell Size Px
+             * @description Side of one cell, in screen pixels at `zoom`
+             */
+            cell_size_px: number;
+            /**
+             * Cells
+             * @description The cells of the viewport with at least one activity through them
+             */
+            cells: components["schemas"]["HeatmapCell"][];
+            /**
+             * Max Count
+             * @description The largest `count` among the cells; 0 when there are none
+             */
+            max_count: number;
+            /**
+             * Zoom
+             * @description The map zoom the grid was built for
+             */
+            zoom: number;
+        };
+        /**
          * HrZone
          * @description One heart-rate zone of a breakdown.
          *
@@ -15723,6 +15848,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActivityFeedPage"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_activity_heatmap: {
+        parameters: {
+            query: {
+                /** @description Keep only activities of this type; repeat to keep any of several types */
+                type?: components["schemas"]["ActivityType"][] | null;
+                /** @description The map zoom of the viewport */
+                zoom: number;
+                /** @description Western edge of the viewport, in degrees */
+                west: number;
+                /** @description Southern edge of the viewport, in degrees */
+                south: number;
+                /** @description Eastern edge of the viewport, in degrees */
+                east: number;
+                /** @description Northern edge of the viewport, in degrees */
+                north: number;
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeatmapRead"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

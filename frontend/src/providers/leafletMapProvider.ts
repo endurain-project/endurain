@@ -1,16 +1,32 @@
 /**
  * Concrete Leaflet implementation of the {@link MapProvider} seam. Registered
- * during bootstrap so Activity and Home surfaces can render GPS tracks. Kept
- * behind the seam so minimal builds can omit Leaflet entirely.
+ * during bootstrap so Activity and Home surfaces can render GPS tracks and the
+ * heatmap can render route density. Kept behind the seam so minimal builds can
+ * omit Leaflet entirely.
  *
- * The pure {@link toLatLngs} and {@link boundsOf} helpers are exported so the
- * seam → Leaflet data translation can be unit-tested without a real map.
+ * The pure {@link toLatLngs}, {@link boundsOf} and {@link toHeatLatLngs} helpers
+ * are exported so the seam → Leaflet data translation can be unit-tested without
+ * a real map.
  */
-import { circleMarker, map as createMap, polyline, tileLayer, type Layer } from 'leaflet'
+import leaflet, {
+  circleMarker,
+  map as createMap,
+  polyline,
+  tileLayer,
+  type HeatLatLngTuple,
+  type Layer,
+  type Map as LeafletMap,
+} from 'leaflet'
+// Leaflet.heat attaches `heatLayer` to the global `L` that Leaflet's bundle defines, so it is imported after Leaflet
+// and called through Leaflet's default export, the same live object.
+import 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
 
 import type {
   GeoPoint,
+  HeatmapInstance,
+  HeatmapRenderOptions,
+  HeatPoint,
   MapInstance,
   MapProvider,
   MapRenderOptions,
@@ -42,6 +58,17 @@ const DEFAULT_TRACK_COLOR = themeColor('--color-brand')
 const START_MARKER_COLOR = themeColor('--color-goal')
 /** Finish-marker fill — the `--color-hr` design token (red). */
 const FINISH_MARKER_COLOR = themeColor('--color-hr')
+/** Heatmap colour ramp, from rarely to most visited, built from the design tokens. */
+const HEAT_GRADIENT = {
+  0.2: themeColor('--color-info'),
+  0.5: themeColor('--color-brand'),
+  0.8: themeColor('--color-effort'),
+  1: themeColor('--color-hr'),
+}
+/** Radius of one heatmap point, in screen pixels. */
+const HEAT_RADIUS = 12
+/** Extra blur around one heatmap point, in screen pixels. */
+const HEAT_BLUR = 15
 
 /**
  * Converts seam {@link GeoPoint}s to Leaflet `[lat, lng]` tuples.
@@ -90,6 +117,16 @@ export function boundsOf(track: MapTrack): [LatLngTuple, LatLngTuple] | null {
 }
 
 /**
+ * Converts seam {@link HeatPoint}s to Leaflet.heat `[lat, lng, intensity]` tuples.
+ *
+ * @param points - Weighted points to convert.
+ * @returns Tuples in Leaflet.heat order.
+ */
+export function toHeatLatLngs(points: readonly HeatPoint[]): HeatLatLngTuple[] {
+  return points.map((point) => [point.lat, point.lng, point.weight])
+}
+
+/**
  * Builds a circular emphasis marker with a white border and coloured fill,
  * used for the start (green) and finish (red) points.
  *
@@ -119,24 +156,36 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
   const maxZoom = config.maxZoom ?? DEFAULT_MAX_ZOOM
   const trackColor = config.trackColor ?? DEFAULT_TRACK_COLOR
 
+  /**
+   * Creates a map with the configured tile layer.
+   *
+   * @param target - Element the map is mounted into.
+   * @param interactive - Whether the map responds to pan and zoom.
+   * @returns The Leaflet map.
+   */
+  const baseMap = (target: HTMLElement, interactive: boolean): LeafletMap => {
+    const map = createMap(target, {
+      attributionControl: true,
+      zoomControl: interactive,
+      dragging: interactive,
+      scrollWheelZoom: interactive,
+      keyboard: interactive,
+    })
+
+    // The page sends no Referer; tile servers such as OpenStreetMap require one, so the tile images set their own.
+    tileLayer(tileUrl, {
+      attribution,
+      maxZoom,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    }).addTo(map)
+    return map
+  }
+
   return {
     name: 'leaflet',
     mount(target: HTMLElement, options: MapRenderOptions): MapInstance {
       const interactive = options.interactive ?? true
-      const map = createMap(target, {
-        attributionControl: true,
-        zoomControl: interactive,
-        dragging: interactive,
-        scrollWheelZoom: interactive,
-        keyboard: interactive,
-      })
-
-      // The page sends no Referer; tile servers such as OpenStreetMap require one, so the tile images set their own.
-      tileLayer(tileUrl, {
-        attribution,
-        maxZoom,
-        referrerPolicy: 'strict-origin-when-cross-origin',
-      }).addTo(map)
+      const map = baseMap(target, interactive)
 
       let overlays: Layer[] = []
       let currentTrack: MapTrack = options.track
@@ -180,6 +229,47 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
         },
         recenter(): void {
           fit(currentTrack)
+        },
+        destroy(): void {
+          map.remove()
+        },
+      }
+    },
+    mountHeatmap(target: HTMLElement, options: HeatmapRenderOptions): HeatmapInstance {
+      const map = baseMap(target, true)
+      map.setView([0, 0], 2)
+      const heat = leaflet
+        .heatLayer(toHeatLatLngs(options.points), {
+          radius: HEAT_RADIUS,
+          blur: HEAT_BLUR,
+          max: 1,
+          maxZoom,
+          gradient: HEAT_GRADIENT,
+        })
+        .addTo(map)
+
+      /** Reports the visible viewport to the caller. */
+      const emitViewport = (): void => {
+        const bounds = map.getBounds()
+        options.onViewportChange({
+          zoom: map.getZoom(),
+          west: bounds.getWest(),
+          south: bounds.getSouth(),
+          east: bounds.getEast(),
+          north: bounds.getNorth(),
+        })
+      }
+
+      // Leaflet fires `moveend` after a zoom too, once the gesture has finished.
+      map.on('moveend', emitViewport)
+      emitViewport()
+
+      return {
+        setPoints(points: HeatPoint[]): void {
+          heat.setLatLngs(toHeatLatLngs(points))
+        },
+        fitBounds(bounds: [[number, number], [number, number]]): void {
+          map.fitBounds(bounds, { padding: [24, 24] })
         },
         destroy(): void {
           map.remove()

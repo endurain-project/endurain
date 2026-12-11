@@ -64,6 +64,28 @@
     "label": "Kort over aktivitetsrute",
     "recenter": "Centrér kort igen"
   },
+  "heatmap": {
+    "mapLabel": "Heatmap over dine aktivitetsruter",
+    "explanation": "Lysere områder er steder, hvor flere af dine aktiviteter kommer forbi. Kun du kan se dit heatmap.",
+    "loading": "Indlæser heatmap…",
+    "fit": "Tilpas til mine aktiviteter",
+    "empty": "Ingen af dine aktiviteter med en rute matcher disse filtre.",
+    "filters": {
+      "type": "Aktivitetstype",
+      "allTypes": "Alle typer",
+      "from": "Fra",
+      "to": "Til"
+    },
+    "unavailable": {
+      "title": "Kort er ikke tilgængelige",
+      "description": "Denne installation indeholder ikke en kortvisning."
+    },
+    "error": {
+      "title": "Heatmap kunne ikke indlæses",
+      "description": "Tjek din forbindelse, og prøv igen.",
+      "retry": "Prøv igen"
+    }
+  },
   "metrics": {
     "time": "Tid",
     "distance": "Distance",

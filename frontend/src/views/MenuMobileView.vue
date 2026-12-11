@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Activity, Calendar, LogOut, Search, Settings, User } from '@lucide/vue'
+import { Activity, Calendar, Flame, LogOut, Search, Settings, User } from '@lucide/vue'
 
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -55,7 +55,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
         </RouterLink>
       </Card>
 
-      <!-- Activities / Summary -->
+      <!-- Activities / Summary / Heatmap -->
       <Card padding="none" class="overflow-hidden">
         <RouterLink
           :to="{ name: 'activities' }"
@@ -71,6 +71,14 @@ const profileRoute = computed<RouteLocationRaw>(() =>
         >
           <Calendar class="size-4" />
           <span>{{ t('nav.summary') }}</span>
+        </RouterLink>
+        <hr class="border-border" />
+        <RouterLink
+          :to="{ name: 'heatmap' }"
+          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+        >
+          <Flame class="size-4" />
+          <span>{{ t('nav.heatmap') }}</span>
         </RouterLink>
       </Card>
 

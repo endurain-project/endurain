@@ -223,6 +223,15 @@ export const queryKeys = {
      */
     summary: (params: Record<string, unknown> = {}) => ['activities', 'summary', params] as const,
     /**
+     * The caller's route heatmap for one fetch area and filters (the `/heatmap`
+     * view). Under the `activities` prefix so an `all()` invalidation after an
+     * upload/delete refetches it.
+     *
+     * @param params - Serializable heatmap params (area and filters).
+     * @returns A heatmap query key scoped to those params.
+     */
+    heatmap: (params: Record<string, unknown> = {}) => ['activities', 'heatmap', params] as const,
+    /**
      * The home dashboard's infinite feed of a user's own activities. Under the
      * `list` prefix so an `all()` invalidation (e.g. after upload/delete)
      * refetches it.

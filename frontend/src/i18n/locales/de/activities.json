@@ -64,6 +64,28 @@
     "label": "Aktivitätsroutenkarte",
     "recenter": "Karte zentrieren"
   },
+  "heatmap": {
+    "mapLabel": "Heatmap deiner Aktivitätsrouten",
+    "explanation": "Hellere Bereiche sind Orte, an denen mehr deiner Aktivitäten vorbeiführen. Nur du kannst deine Heatmap sehen.",
+    "loading": "Heatmap wird geladen…",
+    "fit": "Auf meine Aktivitäten zoomen",
+    "empty": "Keine deiner Aktivitäten mit Route passt zu diesen Filtern.",
+    "filters": {
+      "type": "Aktivitätstyp",
+      "allTypes": "Alle Typen",
+      "from": "Von",
+      "to": "Bis"
+    },
+    "unavailable": {
+      "title": "Karten sind nicht verfügbar",
+      "description": "Diese Installation enthält keine Kartendarstellung."
+    },
+    "error": {
+      "title": "Heatmap konnte nicht geladen werden",
+      "description": "Prüfe deine Verbindung und versuche es erneut.",
+      "retry": "Erneut versuchen"
+    }
+  },
   "metrics": {
     "time": "Zeit",
     "distance": "Distanz",

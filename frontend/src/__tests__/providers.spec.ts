@@ -43,12 +43,25 @@ describe('useMapProvider', () => {
       instance.recenter()
       instance.destroy()
     }).not.toThrow()
+    const heatmap = provider.mountHeatmap(document.createElement('div'), {
+      points: [],
+      onViewportChange: () => {},
+    })
+    expect(() => {
+      heatmap.setPoints([{ lat: 1, lng: 2, weight: 1 }])
+      heatmap.fitBounds([
+        [0, 0],
+        [1, 1],
+      ])
+      heatmap.destroy()
+    }).not.toThrow()
   })
 
   it('registers a concrete provider and reports available', () => {
     const fake: MapProvider = {
       name: 'fake-map',
       mount: () => ({ update: () => {}, recenter: () => {}, destroy: () => {} }),
+      mountHeatmap: () => ({ setPoints: () => {}, fitBounds: () => {}, destroy: () => {} }),
     }
     setMapProvider(fake)
     const { provider, isAvailable } = useMapProvider()

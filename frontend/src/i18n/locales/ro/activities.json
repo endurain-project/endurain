@@ -64,6 +64,28 @@
     "label": "Harta traseului activității",
     "recenter": "Recentrează harta"
   },
+  "heatmap": {
+    "mapLabel": "Harta termică a traseelor activităților tale",
+    "explanation": "Zonele mai luminoase sunt locuri prin care trec mai multe dintre activitățile tale. Doar tu îți poți vedea harta termică.",
+    "loading": "Se încarcă harta termică…",
+    "fit": "Încadrează activitățile mele",
+    "empty": "Niciuna dintre activitățile tale cu traseu nu se potrivește acestor filtre.",
+    "filters": {
+      "type": "Tipul activității",
+      "allTypes": "Toate tipurile",
+      "from": "De la",
+      "to": "Până la"
+    },
+    "unavailable": {
+      "title": "Hărțile nu sunt disponibile",
+      "description": "Această instalare nu include un motor de afișare a hărților."
+    },
+    "error": {
+      "title": "Harta termică nu a putut fi încărcată",
+      "description": "Verifică conexiunea și încearcă din nou.",
+      "retry": "Încearcă din nou"
+    }
+  },
   "metrics": {
     "time": "Timp",
     "distance": "Distanță",

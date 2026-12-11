@@ -8,8 +8,17 @@ vi.mock('leaflet', async (importOriginal) => {
   return { ...actual, tileLayer: tileLayerSpy }
 })
 
+import leaflet from 'leaflet'
+
+import type { MapViewport } from '@/composables/useMapProvider'
+
 import { setMapProvider, useMapProvider } from '@/composables/useMapProvider'
-import { boundsOf, createLeafletMapProvider, toLatLngs } from '@/providers/leafletMapProvider'
+import {
+  boundsOf,
+  createLeafletMapProvider,
+  toHeatLatLngs,
+  toLatLngs,
+} from '@/providers/leafletMapProvider'
 
 describe('toLatLngs', () => {
   it('converts geo points to [lat, lng] tuples preserving order', () => {
@@ -88,5 +97,48 @@ describe('createLeafletMapProvider', () => {
       expect.any(String),
       expect.objectContaining({ referrerPolicy: 'strict-origin-when-cross-origin' }),
     )
+  })
+})
+
+describe('toHeatLatLngs', () => {
+  it('converts weighted points to [lat, lng, intensity] tuples preserving order', () => {
+    expect(
+      toHeatLatLngs([
+        { lat: 1, lng: 2, weight: 0.5 },
+        { lat: 3, lng: 4, weight: 1 },
+      ]),
+    ).toEqual([
+      [1, 2, 0.5],
+      [3, 4, 1],
+    ])
+  })
+})
+
+describe('mountHeatmap', () => {
+  it('registers the heat layer on the Leaflet object the provider calls', () => {
+    expect(typeof leaflet.heatLayer).toBe('function')
+  })
+
+  it('reports the viewport at once and redraws the points it is given', () => {
+    // The heat layer draws on a canvas, which jsdom does not have.
+    const setLatLngs = vi.fn<(latlngs: [number, number, number][]) => void>()
+    const layer = { addTo: () => layer, setLatLngs }
+    const heatLayerSpy = vi
+      .spyOn(leaflet, 'heatLayer')
+      .mockReturnValue(layer as unknown as ReturnType<typeof leaflet.heatLayer>)
+    const onViewportChange = vi.fn<(viewport: MapViewport) => void>()
+
+    const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
+      points: [{ lat: 1, lng: 2, weight: 1 }],
+      onViewportChange,
+    })
+    heatmap.setPoints([{ lat: 3, lng: 4, weight: 0.5 }])
+
+    expect(heatLayerSpy).toHaveBeenCalledWith([[1, 2, 1]], expect.objectContaining({ max: 1 }))
+    expect(onViewportChange).toHaveBeenCalledTimes(1)
+    expect(onViewportChange.mock.calls[0]![0]).toMatchObject({ zoom: 2 })
+    expect(setLatLngs).toHaveBeenCalledWith([[3, 4, 0.5]])
+    heatmap.destroy()
+    heatLayerSpy.mockRestore()
   })
 })

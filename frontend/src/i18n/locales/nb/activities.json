@@ -64,6 +64,28 @@
     "label": "Kart over aktivitetsrute",
     "recenter": "Sentrer kartet på nytt"
   },
+  "heatmap": {
+    "mapLabel": "Varmekart over aktivitetsrutene dine",
+    "explanation": "Lysere områder er steder flere av aktivitetene dine går gjennom. Bare du kan se varmekartet ditt.",
+    "loading": "Laster inn varmekartet…",
+    "fit": "Tilpass til aktivitetene mine",
+    "empty": "Ingen av aktivitetene dine med rute passer disse filtrene.",
+    "filters": {
+      "type": "Aktivitetstype",
+      "allTypes": "Alle typer",
+      "from": "Fra",
+      "to": "Til"
+    },
+    "unavailable": {
+      "title": "Kart er ikke tilgjengelig",
+      "description": "Denne installasjonen har ingen kartvisning."
+    },
+    "error": {
+      "title": "Kunne ikke laste inn varmekartet",
+      "description": "Sjekk tilkoblingen og prøv igjen.",
+      "retry": "Prøv igjen"
+    }
+  },
   "metrics": {
     "time": "Tid",
     "distance": "Distanse",
