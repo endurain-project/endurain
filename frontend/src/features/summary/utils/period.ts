@@ -1,31 +1,13 @@
 /**
- * Calendar period math for the summary view. Every function works on date-only
- * strings (`YYYY-MM-DD`) or month strings (`YYYY-MM`) and computes purely
- * calendrical results in UTC, so the output never drifts with the viewer's
- * timezone (the classic `new Date('YYYY-MM-DD')` off-by-one trap).
- *
- * Period ranges return an **inclusive** end date to match the activities list
- * endpoint, whose date filter is `date(start_time) BETWEEN start AND end`
- * inclusive on both bounds. Week boundaries use the viewer's configured first
- * day of the week.
+ * Calendar helpers of the summary view: the period each view starts on, and the
+ * localized labels of its dates, weekdays and months. Every function works on
+ * date-only strings (`YYYY-MM-DD`) or month and day numbers and computes in UTC,
+ * so the output never drifts with the viewer's timezone (the classic
+ * `new Date('YYYY-MM-DD')` off-by-one trap). The period math itself lives in
+ * `@/utils/datetime`.
  */
 
-import {
-  monthEnd,
-  monthLabel,
-  monthStart,
-  parseIsoDate,
-  shiftMonths,
-  shiftWeeks,
-  todayIsoDate,
-  weekEnd,
-  weekStart,
-  yearRange,
-  type PeriodRange,
-} from '@/utils/datetime'
-
-export { monthEnd, monthLabel, monthStart, shiftMonths, shiftWeeks, weekEnd, weekStart, yearRange }
-export type { PeriodRange }
+import { parseIsoDate, todayIsoDate } from '@/utils/datetime'
 
 /** Today's date as `YYYY-MM-DD` (the default week anchor). */
 export function currentWeekAnchor(): string {

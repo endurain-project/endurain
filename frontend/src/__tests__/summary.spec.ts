@@ -2,19 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/services/http'
 import { fetchActivitySummary } from '@/features/summary/services/summary'
+import { formatPeriodDate, monthNameLabel, weekdayLabel } from '@/features/summary/utils/period'
 import {
-  formatPeriodDate,
   monthEnd,
   monthLabel,
-  monthNameLabel,
   monthStart,
   shiftMonths,
   shiftWeeks,
-  weekdayLabel,
   weekEnd,
   weekStart,
   yearRange,
-} from '@/features/summary/utils/period'
+} from '@/utils/datetime'
 import {
   formatSummaryCalories,
   formatSummaryDistance,
