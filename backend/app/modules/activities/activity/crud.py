@@ -5,7 +5,6 @@ from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import (
     Row,
@@ -2812,12 +2811,6 @@ def prune_activity_deletions(before: datetime, db: Session) -> int:
     return core_sync.prune_tombstones(db, activity_models.ActivityDeletion, before)
 
 
-def _local_date(instant: datetime, timezone: str | None) -> date:
-    """Return the local date of an instant in an activity's timezone, or in the fallback one when it has none."""
-    zone = ZoneInfo(timezone or activity_constants.FALLBACK_TIMEZONE)
-    return core_timezone.to_utc_aware(instant).astimezone(zone).date()
-
-
 def get_track_refs_after(
     user_id: uuid.UUID,
     after: tuple[datetime, uuid.UUID] | None,
@@ -2844,7 +2837,14 @@ def get_track_refs_after(
         The references, newest first, with their start and end instants, local dates and legs.
     """
     activity = activity_models.Activity
-    stmt = select(activity.id, activity.activity_type, activity.start_time, activity.end_time, activity.timezone).where(
+    stmt = select(
+        activity.id,
+        activity.activity_type,
+        activity.start_time,
+        activity.end_time,
+        func.date(activity_query.local_time_expression(activity.start_time)).label("start_date"),
+        func.date(activity_query.local_time_expression(activity.end_time)).label("end_date"),
+    ).where(
         activity.user_id == user_id,
         activity_query.is_top_level(),
         activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
@@ -2861,8 +2861,8 @@ def get_track_refs_after(
             activity_type=row.activity_type,
             start_time=core_timezone.to_utc_aware(row.start_time),
             end_time=core_timezone.to_utc_aware(row.end_time),
-            start_date=_local_date(row.start_time, row.timezone),
-            end_date=_local_date(row.end_time, row.timezone),
+            start_date=row.start_date,
+            end_date=row.end_date,
             legs=legs.get(row.id, ()),
         )
         for row in rows

@@ -150,6 +150,14 @@ class TestListTrackOverviews:
             )
         ]
 
+    def test_an_activity_without_a_timezone_has_its_utc_dates(self, db, owner):
+        indoor = make_activity_at(db, owner.id, _at("2025-12-31", "23:30"), timezone=None)
+        _track(db, indoor)
+
+        page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)
+
+        assert [(item.start_date, item.end_date) for item in page.items] == [(date(2025, 12, 31), date(2026, 1, 1))]
+
     def test_an_activity_its_owner_hides_from_everyone_else_is_listed(self, db, owner):
         hidden = _activity(db, owner.id, "2026-07-01", is_hidden=True)
         _track(db, hidden)
