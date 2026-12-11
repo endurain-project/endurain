@@ -17,7 +17,6 @@ import uuid
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
-import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
@@ -29,12 +28,6 @@ import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.users.users.integration_service as users_integration
-
-logger = core_logger.get_logger(__name__)
-
-#: Samples rows read per backfill batch. Far below the maintenance batch size: each row carries the position of every
-#: sample of its activity, so one batch holds up to a few million positions in memory.
-TRACK_OVERVIEW_BACKFILL_BATCH_SIZE = 50
 
 #: The parent ``hide_*`` flags that each withhold a served channel from a non-owner; any one set withholds it. A channel
 #: no flag covers has none. A channel missing here is withheld, so a new channel stays owner-only until it is given a
@@ -289,21 +282,3 @@ def list_track_overviews(
     ]
     next_cursor = core_pagination.encode_cursor(refs[-1].start_time, refs[-1].id) if has_more else None
     return activity_streams_schema.TrackOverviewPage(items=items, num_records=num_records, next_cursor=next_cursor)
-
-
-def fill_missing_track_overviews(db: Session) -> None:
-    """Compute the track overview of every samples row that has none yet, one committed batch at a time.
-
-    Samples stored since the overview exists get it when they are stored; this pass fills the rows stored before. Every
-    row of a batch gets an overview, the empty one when it has no line to draw, so the next batch starts after it.
-
-    Args:
-        db: Database session.
-    """
-    filled = 0
-    while batch := activity_streams_crud.get_samples_without_overview(db, limit=TRACK_OVERVIEW_BACKFILL_BATCH_SIZE):
-        activity_streams_crud.set_track_overviews(batch, db)
-        db.commit()
-        filled += len(batch)
-    if filled:
-        logger.info("Filled missing track overviews", extra=core_logger.context(count=filled))

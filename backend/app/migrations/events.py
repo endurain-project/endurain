@@ -36,3 +36,19 @@ class ActivityMergeRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while samples stored before the track overview may lack theirs, to queue
+# one pass of the walk that computes them for a worker.
+TRACK_OVERVIEWS_REQUESTED = "migrations.track_overviews_requested"
+
+
+class TrackOverviewsRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.track_overviews_requested`` event.
+
+    The request names no activity: the pass walks the samples from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1

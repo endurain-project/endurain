@@ -14,10 +14,10 @@ _HEAD_REVISION = "3f6b2d8a9c41"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
-#: The v0.22 data migrations an upgrade of a database without activities registers: the reprocess and the merge after
-#: it executed, with nothing to walk, and pending the startup one that makes private the activities that lost a shared
-#: Strava id.
-_V0_22_DATA_MIGRATIONS = {15: True, 16: True, 17: False}
+#: The v0.22 data migrations an upgrade of a database without activities registers: the reprocess, the merge after it
+#: and the track overviews of stored samples executed, with nothing to walk, and pending the startup one that makes
+#: private the activities that lost a shared Strava id.
+_V0_22_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 

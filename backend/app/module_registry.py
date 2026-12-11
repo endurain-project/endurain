@@ -21,6 +21,7 @@ import core.mail as core_mail
 import core.scheduler as core_scheduler
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.track_overviews as migrations_track_overviews
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
@@ -48,7 +49,6 @@ import modules.activities.activity_sets.integration_service as activity_sets_int
 import modules.activities.activity_social.audit_actions as activity_social_audit_actions
 import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_streams.integration_service as activity_streams_integration
-import modules.activities.activity_streams.scheduled_jobs as activity_streams_scheduled_jobs
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.integration_service as activity_thumbnail_integration
 import modules.activities.activity_thumbnail.scheduled_jobs as activity_thumbnail_scheduled_jobs
@@ -280,17 +280,6 @@ MODULES: tuple[RuntimeModule, ...] = (
         recurring_jobs=activity_scheduled_jobs.recurring_jobs,
         audit_actions=activity_audit_actions.ACTIONS,
         shutdown=activity_integration.shutdown_bulk_edit_pool,
-    ),
-    RuntimeModule(
-        name="activity_streams",
-        recurring_jobs=activity_streams_scheduled_jobs.recurring_jobs,
-        startup_tasks=(
-            StartupTask(
-                "fill_missing_track_overviews",
-                "Scheduling missing activity track overview computation",
-                activity_streams_scheduled_jobs.schedule_missing_track_overviews,
-            ),
-        ),
     ),
     RuntimeModule(
         name="activity_thumbnail",
@@ -589,6 +578,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_merge.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_track_overviews",
+        register_durable=migrations_track_overviews.register_durable_handlers,
+        nets=migrations_track_overviews.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_track_overviews.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_track_overviews",
+                "Requesting the track overviews of the samples stored before them",
+                migrations_track_overviews.request_track_overviews,
+            ),
+        ),
+        shutdown=migrations_track_overviews.shutdown_pool,
     ),
     RuntimeModule(
         name="websocket",

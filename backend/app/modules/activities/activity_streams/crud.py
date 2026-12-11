@@ -3,7 +3,7 @@
 import uuid
 from dataclasses import asdict
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.orm import Session
 
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -192,12 +192,15 @@ def get_track_overviews(activity_ids: list[uuid.UUID], db: Session) -> list[acti
     ]
 
 
-def get_samples_without_overview(db: Session, *, limit: int) -> list[activity_streams_contracts.SamplesPositions]:
-    """Return a bounded batch of the samples whose track overview is not computed yet, ordered by activity.
+def get_samples_without_overview_after(
+    after: uuid.UUID | None, limit: int, db: Session
+) -> list[activity_streams_contracts.SamplesPositions]:
+    """Return a bounded batch of the samples without a track overview yet, in activity order after a position.
 
     Args:
-        db: Database session.
+        after: Return the samples of the activities after this id; ``None`` from the first.
         limit: Maximum number of samples rows to return.
+        db: Database session.
 
     Returns:
         The positions of each samples row.
@@ -205,7 +208,7 @@ def get_samples_without_overview(db: Session, *, limit: int) -> list[activity_st
     model = activity_streams_models.ActivitySamples
     stmt = (
         select(model.activity_id, model.latitude, model.longitude)
-        .where(model.track_overview.is_(None))
+        .where(*_without_overview_after(after))
         .order_by(model.activity_id)
         .limit(limit)
     )
@@ -215,6 +218,38 @@ def get_samples_without_overview(db: Session, *, limit: int) -> list[activity_st
         )
         for row in db.execute(stmt)
     ]
+
+
+def count_samples_without_overview_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the samples without a track overview yet, after a position in activity order.
+
+    Args:
+        after: Count the samples of the activities after this id; ``None`` counts them all.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    stmt = (
+        select(func.count()).select_from(activity_streams_models.ActivitySamples).where(*_without_overview_after(after))
+    )
+    return db.scalar(stmt) or 0
+
+
+def _without_overview_after(after: uuid.UUID | None) -> list[ColumnElement[bool]]:
+    """Return the conditions of the samples without a track overview yet, after a position in activity order.
+
+    Args:
+        after: Keep the samples of the activities after this id; ``None`` keeps them all.
+
+    Returns:
+        The conditions, to combine with ``AND``.
+    """
+    model = activity_streams_models.ActivitySamples
+    conditions: list[ColumnElement[bool]] = [model.track_overview.is_(None)]
+    if after is not None:
+        conditions.append(model.activity_id > after)
+    return conditions
 
 
 def set_track_overviews(samples: list[activity_streams_contracts.SamplesPositions], db: Session) -> None:
