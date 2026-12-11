@@ -216,37 +216,37 @@ describe('fetchActivityTracks', () => {
 describe('periods', () => {
   it('finds the week, month and year holding a date', () => {
     expect(periodOf('2026-07-15', 'week', 'monday')).toEqual({
-      start: '2026-07-13',
-      end: '2026-07-19',
+      startDate: '2026-07-13',
+      endDate: '2026-07-19',
     })
     expect(periodOf('2026-07-15', 'week', 'sunday')).toEqual({
-      start: '2026-07-12',
-      end: '2026-07-18',
+      startDate: '2026-07-12',
+      endDate: '2026-07-18',
     })
     expect(periodOf('2024-02-10', 'month', 'monday')).toEqual({
-      start: '2024-02-01',
-      end: '2024-02-29',
+      startDate: '2024-02-01',
+      endDate: '2024-02-29',
     })
     expect(periodOf('2026-07-15', 'year', 'monday')).toEqual({
-      start: '2026-01-01',
-      end: '2026-12-31',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
     })
   })
 
   it('lists every period between two dates, empty ones included', () => {
     expect(periodsBetween('2025-11-20', '2026-02-03', 'month', 'monday')).toEqual([
-      { start: '2025-11-01', end: '2025-11-30' },
-      { start: '2025-12-01', end: '2025-12-31' },
-      { start: '2026-01-01', end: '2026-01-31' },
-      { start: '2026-02-01', end: '2026-02-28' },
+      { startDate: '2025-11-01', endDate: '2025-11-30' },
+      { startDate: '2025-12-01', endDate: '2025-12-31' },
+      { startDate: '2026-01-01', endDate: '2026-01-31' },
+      { startDate: '2026-02-01', endDate: '2026-02-28' },
     ])
   })
 
   it('counts a range in every period it shares a day with', () => {
-    const week = { start: '2026-07-13', end: '2026-07-19' }
-    expect(overlapsPeriod(week, '2026-07-18', '2026-07-21')).toBe(true)
-    expect(overlapsPeriod(week, '2026-07-10', '2026-07-13')).toBe(true)
-    expect(overlapsPeriod(week, '2026-07-20', '2026-07-21')).toBe(false)
+    const week = { startDate: '2026-07-13', endDate: '2026-07-19' }
+    expect(overlapsPeriod(week, { startDate: '2026-07-18', endDate: '2026-07-21' })).toBe(true)
+    expect(overlapsPeriod(week, { startDate: '2026-07-10', endDate: '2026-07-13' })).toBe(true)
+    expect(overlapsPeriod(week, { startDate: '2026-07-20', endDate: '2026-07-21' })).toBe(false)
   })
 
   it('counts the ranges of each period, a range across two periods in both', () => {
@@ -282,12 +282,12 @@ describe('useGlobalMap', () => {
 
     map.size.value = 'month'
     await nextTick()
-    expect(map.period.value?.start).toBe('2026-05-01')
+    expect(map.period.value?.startDate).toBe('2026-05-01')
 
     map.index.value = 2
     tracks.value = tracks.value.map((current) => ({ ...current }))
     await nextTick()
-    expect(map.period.value?.start).toBe('2026-03-01')
+    expect(map.period.value?.startDate).toBe('2026-03-01')
     expect(map.visibleTracks.value.map((current) => current.startDate)).toEqual(['2026-03-10'])
   })
 
@@ -303,11 +303,11 @@ describe('useGlobalMap', () => {
     map.size.value = 'week'
     await nextTick()
     // The latest week of March with an activity.
-    expect(map.period.value).toEqual({ start: '2026-03-16', end: '2026-03-22' })
+    expect(map.period.value).toEqual({ startDate: '2026-03-16', endDate: '2026-03-22' })
 
     map.size.value = 'year'
     await nextTick()
-    expect(map.period.value?.start).toBe('2026-01-01')
+    expect(map.period.value?.startDate).toBe('2026-01-01')
   })
 
   it('draws a journey whole in every period it overlaps, and counts each activity in its own', async () => {
@@ -436,12 +436,12 @@ describe('useGlobalMap', () => {
     await nextTick()
     // The periods end with the last journey, so the map opens on July rather than on August.
     expect(map.counts.value).toEqual([2])
-    expect(map.period.value?.start).toBe('2026-07-01')
+    expect(map.period.value?.startDate).toBe('2026-07-01')
 
     map.journeysOnly.value = false
     await nextTick()
     expect(map.counts.value).toEqual([2, 1])
-    expect(map.period.value?.start).toBe('2026-07-01')
+    expect(map.period.value?.startDate).toBe('2026-07-01')
   })
 
   it('leaves out the sports turned off, while each sport keeps its count', async () => {

@@ -2,8 +2,9 @@ import { computed, ref, watch, type Ref } from 'vue'
 
 import type { ActivityBadgeType } from '@/components/ui/activity-type-badge'
 import type { ActivityTrack, ActivityType, Journey, Outing } from '@/features/activities/types'
-import type { Period, PeriodSize } from '@/features/activities/utils/mapPeriods'
+import type { PeriodSize } from '@/features/activities/utils/mapPeriods'
 import type { Schemas } from '@/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 import {
   activityBadgeCategory,
@@ -22,13 +23,9 @@ import {
  * period it overlaps.
  *
  * @property track - The track.
- * @property startDate - The first date it is drawn under (`YYYY-MM-DD`).
- * @property endDate - The last date it is drawn under (`YYYY-MM-DD`), inclusive.
  */
-interface FiledTrack {
+interface FiledTrack extends PeriodRange {
   track: ActivityTrack
-  startDate: string
-  endDate: string
 }
 
 /**
@@ -137,7 +134,7 @@ export function useGlobalMap(
   const size = ref<PeriodSize | 'all'>('all')
   const index = ref(0)
 
-  const periods = computed<Period[]>(() => {
+  const periods = computed<PeriodRange[]>(() => {
     const periodSize = size.value
     if (periodSize === 'all' || shownTracks.value.length === 0) {
       return []
@@ -151,7 +148,7 @@ export function useGlobalMap(
     return periodsBetween(first, last, periodSize, firstDayOfWeek.value)
   })
   const counts = computed(() => periodCounts(periods.value, shownTracks.value))
-  const period = computed<Period | null>(() => periods.value[index.value] ?? null)
+  const period = computed<PeriodRange | null>(() => periods.value[index.value] ?? null)
 
   watch(periods, (next, previous) => {
     const before = previous[index.value]
@@ -161,7 +158,7 @@ export function useGlobalMap(
       return
     }
     const overlapping = next.flatMap((candidate, position) =>
-      overlapsPeriod(candidate, before.start, before.end) ? [position] : [],
+      overlapsPeriod(candidate, before) ? [position] : [],
     )
     const withActivities = overlapping.filter((position) => (counts.value[position] ?? 0) > 0)
     index.value = withActivities[withActivities.length - 1] ?? overlapping[0] ?? latest
@@ -172,17 +169,13 @@ export function useGlobalMap(
     if (!current) {
       return shownTracks.value
     }
-    return filed.value
-      .filter(({ startDate, endDate }) => overlapsPeriod(current, startDate, endDate))
-      .map(({ track }) => track)
+    return filed.value.filter((entry) => overlapsPeriod(current, entry)).map(({ track }) => track)
   })
 
   /** Every activity that happened in the period shown, whether or not it is shown: every one for all time. */
   const periodTracks = computed<readonly ActivityTrack[]>(() => {
     const current = period.value
-    return current
-      ? tracks.value.filter((track) => overlapsPeriod(current, track.startDate, track.endDate))
-      : tracks.value
+    return current ? tracks.value.filter((track) => overlapsPeriod(current, track)) : tracks.value
   })
   /** The activities of the sports turned on that happened in the period shown, journey or not. */
   const periodSportTracks = computed(() => periodTracks.value.filter(sportShown))
@@ -218,7 +211,7 @@ export function useGlobalMap(
   /** The ids of the tracks under the last click. */
   const selectedIds = ref<string[]>([])
   watch(
-    () => `${size.value}:${period.value?.start ?? ''}`,
+    () => `${size.value}:${period.value?.startDate ?? ''}`,
     () => {
       selectedIds.value = []
     },

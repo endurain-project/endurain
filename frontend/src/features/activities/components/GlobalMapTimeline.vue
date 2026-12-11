@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 
-import type { Period, PeriodSize } from '@/features/activities/utils/mapPeriods'
+import type { PeriodSize } from '@/features/activities/utils/mapPeriods'
+import type { PeriodRange } from '@/utils/datetime'
 
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -15,7 +16,7 @@ import { yearLabel } from '@/utils/datetime'
  */
 const props = defineProps<{
   /** The periods of the slider, in order; empty while all time is shown. */
-  periods: Period[]
+  periods: PeriodRange[]
   /** The number of activities in each period. */
   counts: number[]
   /** The label of the period shown. */
@@ -66,8 +67,9 @@ function barClass(periodIndex: number, count: number): string {
 const ticks = computed(() => {
   // A period's year is the year it ends in, so a week across New Year starts the new year.
   const starts = props.periods.flatMap((period, periodIndex) =>
-    periodIndex === 0 || period.end.slice(0, 4) !== props.periods[periodIndex - 1]?.end.slice(0, 4)
-      ? [{ periodIndex, end: period.end }]
+    periodIndex === 0 ||
+    period.endDate.slice(0, 4) !== props.periods[periodIndex - 1]?.endDate.slice(0, 4)
+      ? [{ periodIndex, end: period.endDate }]
       : [],
   )
   const stride = Math.ceil(starts.length / MAX_TICKS)
