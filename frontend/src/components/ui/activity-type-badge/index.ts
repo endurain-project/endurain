@@ -2,9 +2,18 @@ import { themeColor } from '@/lib/themeColor'
 
 export { default as ActivityTypeBadge } from './ActivityTypeBadge.vue'
 
-/** Activity categories that have a dedicated badge colour. */
-export type ActivityBadgeType =
-  'running' | 'cycling' | 'swimming' | 'hiking' | 'multisport' | 'other'
+/** Activity categories that have a dedicated badge colour, in the order a key lists them. */
+export const ACTIVITY_BADGE_TYPES = [
+  'running',
+  'cycling',
+  'swimming',
+  'hiking',
+  'multisport',
+  'other',
+] as const
+
+/** An activity category that has a dedicated badge colour. */
+export type ActivityBadgeType = (typeof ACTIVITY_BADGE_TYPES)[number]
 
 /**
  * Maps an activity category to its badge colour utilities. Full literal class
@@ -41,12 +50,20 @@ export const activitySwatchClasses: Record<ActivityBadgeType, string> = {
  * @returns The track colour of each category.
  */
 export function activityTrackColors(): Record<ActivityBadgeType, string> {
-  return {
-    running: themeColor('--color-activity-running-text'),
-    cycling: themeColor('--color-activity-cycling-text'),
-    swimming: themeColor('--color-activity-swimming-text'),
-    hiking: themeColor('--color-activity-hiking-text'),
-    multisport: themeColor('--color-activity-multisport-text'),
-    other: themeColor('--color-activity-other-text'),
-  }
+  return activityBadgeRecord((type) => themeColor(`--color-activity-${type}-text`))
+}
+
+/**
+ * Builds a record with one value per activity category.
+ *
+ * @param valueOf - The value of a category.
+ * @returns The value of each category.
+ */
+export function activityBadgeRecord<T>(
+  valueOf: (type: ActivityBadgeType) => T,
+): Record<ActivityBadgeType, T> {
+  return Object.fromEntries(ACTIVITY_BADGE_TYPES.map((type) => [type, valueOf(type)])) as Record<
+    ActivityBadgeType,
+    T
+  >
 }
