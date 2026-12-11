@@ -116,12 +116,12 @@ function endsOf(track: ActivityTrack): { start: GeoPoint; end: GeoPoint } | null
 }
 
 /**
- * Finds the journeys among the viewer's tracks: chains of activities, each starting within {@link LINK_GAP_MS} of
- * the one before, where each stage starts within {@link LINK_DISTANCE_METRES} of where the previous stage ended. A
- * loop (an activity that ends where it started) never links two stages, but one that starts where the journey is,
- * such as a hike from a hut on a rest day, is part of it. A journey closes once it is back at its own start, and no
- * link is made at a frequent place (home, work, a club), so loops from home and commutes do not chain. A chain of
- * fewer than two stages, or that stays within one local day, is not a journey.
+ * Finds the journeys among the viewer's tracks: runs of consecutive activities, each starting within
+ * {@link LINK_GAP_MS} of the one before, where each stage starts within {@link LINK_DISTANCE_METRES} of where the
+ * previous stage ended. A loop (an activity that ends where it started) never links two stages, but one that starts
+ * where the journey is, such as a hike from a hut on a rest day, is part of it. A journey closes once it is back at
+ * its own start, and no link is made at a frequent place (home, work, a club), so loops from home and commutes are
+ * never linked. A candidate of fewer than two stages, or that stays within one local day, is not a journey.
  *
  * @param tracks - Every track of the viewer, in any order.
  * @returns The journeys, in chronological order.
@@ -147,15 +147,15 @@ export function findJourneys(tracks: readonly ActivityTrack[]): Journey[] {
   type Entry = (typeof ordered)[number]
 
   const journeys: Journey[] = []
-  /** The activities of the chain being built, in order. */
-  let chain: Entry[] = []
-  /** The chain's last stage, where the journey is; `null` while the chain holds only a loop. */
+  /** The activities of the candidate journey being built, in order. */
+  let candidate: Entry[] = []
+  /** The candidate's last stage, where the journey is; `null` while the candidate holds only a loop. */
   let stage: Entry | null = null
-  /** When the chain's latest activity ended, in milliseconds. */
+  /** When the candidate's latest activity ended, in milliseconds. */
   let endedMs = 0
 
   const continues = (next: Entry): boolean => {
-    const first = chain[0]
+    const first = candidate[0]
     if (!first || !stage) {
       return false
     }
@@ -170,13 +170,13 @@ export function findJourneys(tracks: readonly ActivityTrack[]): Journey[] {
   }
 
   const close = (): void => {
-    const first = chain[0]
-    const last = chain[chain.length - 1]
-    const stages = chain.filter((entry) => !entry.loop).length
+    const first = candidate[0]
+    const last = candidate[candidate.length - 1]
+    const stages = candidate.filter((entry) => !entry.loop).length
     if (stages >= 2 && first && last && first.track.startDate !== last.track.endDate) {
       journeys.push({
         id: first.track.activityId,
-        activityIds: chain.map((entry) => entry.track.activityId),
+        activityIds: candidate.map((entry) => entry.track.activityId),
         startDate: first.track.startDate,
         endDate: last.track.endDate,
       })
@@ -185,12 +185,12 @@ export function findJourneys(tracks: readonly ActivityTrack[]): Journey[] {
 
   for (const entry of ordered) {
     if (continues(entry)) {
-      chain.push(entry)
+      candidate.push(entry)
       stage = entry.loop ? stage : entry
       endedMs = Math.max(endedMs, entry.endMs)
     } else {
       close()
-      chain = [entry]
+      candidate = [entry]
       stage = entry.loop ? null : entry
       endedMs = entry.endMs
     }
