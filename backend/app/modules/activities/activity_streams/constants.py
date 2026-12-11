@@ -50,3 +50,38 @@ MAX_OFFSET_MS = 2**31 - 1
 
 #: The largest magnitude a channel value may have: what the ``REAL`` channel columns hold (a 32-bit float).
 MAX_CHANNEL_VALUE = 3.4028234663852886e38
+
+#: Web Mercator zoom whose 256-pixel tiles give the integer grid heatmap tracks are stored on, about 2.4 m per pixel
+#: at the equator.
+HEATMAP_BASE_ZOOM = 16
+
+#: Width and height of the world at ``HEATMAP_BASE_ZOOM``, in pixels: ``2 ** (HEATMAP_BASE_ZOOM + 8)``.
+HEATMAP_WORLD_PX = 2 ** (HEATMAP_BASE_ZOOM + 8)
+
+#: Distance between the points of a fine heatmap track, in metres.
+HEATMAP_FINE_STEP_M = 10.0
+
+#: Distance between the points of a coarse heatmap track, in metres.
+HEATMAP_COARSE_STEP_M = 150.0
+
+#: Longest gap between two positioned samples that a heatmap track fills by interpolation, in metres. A longer gap
+#: (a GPS jump, a ride in a car with the recording paused) is left empty.
+HEATMAP_MAX_INTERPOLATED_SEGMENT_M = 200.0
+
+#: Most points of one fine heatmap track; a longer route is resampled with a longer step.
+HEATMAP_MAX_TRACK_POINTS = 100_000
+
+#: Side of one heatmap cell, in screen pixels at the requested zoom.
+HEATMAP_CELL_SIZE_PX = 8
+
+#: Cell side, in base-zoom pixels, from which the coarse tracks are aggregated instead of the fine ones.
+HEATMAP_COARSE_MIN_CELL_BASE_PX = 256
+
+#: Widest or tallest viewport a heatmap read accepts, in screen pixels at the requested zoom.
+HEATMAP_MAX_VIEWPORT_PX = 8192
+
+#: Highest zoom a heatmap read accepts.
+HEATMAP_MAX_ZOOM = 19
+
+#: The latitude limit of Web Mercator, in degrees: the map is square between these.
+HEATMAP_MAX_LATITUDE = 85.05112878

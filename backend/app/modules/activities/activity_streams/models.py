@@ -122,3 +122,66 @@ class ActivitySamples(Base):
         nullable=True,
         comment="Temperature per sample, in degrees Celsius; NULL when the activity has none",
     )
+
+
+class ActivityHeatmapTrack(Base):
+    """ORM model for the points an activity adds to its owner's heatmap, one row per samples row.
+
+    Derived from the samples' positions when the samples are stored, and deleted with them. The points are Web
+    Mercator pixels at ``HEATMAP_BASE_ZOOM``, at two spacings: the fine track for street-level zooms and the coarse one
+    for zoomed-out views. A row with empty arrays and no bounding box marks samples whose positions give fewer than two
+    usable points. The array columns are stored with PostgreSQL ``lz4`` compression, set by the Alembic revision.
+
+    Attributes:
+        activity_id: Primary key and FK to the samples row the track is derived from.
+        fine_x: Horizontal pixel of each fine point.
+        fine_y: Vertical pixel of each fine point.
+        coarse_x: Horizontal pixel of each coarse point.
+        coarse_y: Vertical pixel of each coarse point.
+        min_x: Smallest fine horizontal pixel; NULL for an empty track.
+        max_x: Largest fine horizontal pixel; NULL for an empty track.
+        min_y: Smallest fine vertical pixel; NULL for an empty track.
+        max_y: Largest fine vertical pixel; NULL for an empty track.
+    """
+
+    __tablename__ = "activity_heatmap_tracks"
+    __table_args__ = (
+        CheckConstraint("cardinality(fine_x) = cardinality(fine_y)", name="ck_activity_heatmap_tracks_fine_len"),
+        CheckConstraint("cardinality(coarse_x) = cardinality(coarse_y)", name="ck_activity_heatmap_tracks_coarse_len"),
+        CheckConstraint(
+            "(cardinality(fine_x) = 0) = (min_x IS NULL) AND (min_x IS NULL) = (max_x IS NULL) "
+            "AND (min_x IS NULL) = (min_y IS NULL) AND (min_x IS NULL) = (max_y IS NULL)",
+            name="ck_activity_heatmap_tracks_bbox_with_points",
+        ),
+        CheckConstraint("min_x <= max_x AND min_y <= max_y", name="ck_activity_heatmap_tracks_bbox_order"),
+    )
+
+    activity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activity_samples.activity_id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Activity whose samples the track is derived from",
+    )
+    fine_x: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, comment="Horizontal Web Mercator pixel of each fine point, at zoom 16"
+    )
+    fine_y: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, comment="Vertical Web Mercator pixel of each fine point, at zoom 16"
+    )
+    coarse_x: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, comment="Horizontal Web Mercator pixel of each coarse point, at zoom 16"
+    )
+    coarse_y: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, comment="Vertical Web Mercator pixel of each coarse point, at zoom 16"
+    )
+    min_x: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, comment="Smallest fine horizontal pixel; NULL for a track with no points"
+    )
+    max_x: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, comment="Largest fine horizontal pixel; NULL for a track with no points"
+    )
+    min_y: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, comment="Smallest fine vertical pixel; NULL for a track with no points"
+    )
+    max_y: Mapped[int | None] = mapped_column(
+        Integer, nullable=True, comment="Largest fine vertical pixel; NULL for a track with no points"
+    )

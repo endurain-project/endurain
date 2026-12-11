@@ -29,6 +29,7 @@ import modules.activities.activity_social.models as activity_social_models
 import modules.activities.activity_social.schema as activity_social_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
@@ -436,8 +437,8 @@ def make_samples(
 ) -> activity_streams_models.ActivitySamples:
     """Stage the columnar samples of an activity through the module's create function (flushed, not committed).
 
-    Positioned samples also set the activity's start point, and its multisport parent's when that has none yet, as an
-    import does.
+    Positioned samples also get their heatmap track, as every stored samples row does, and set the activity's start
+    point, and its multisport parent's when that has none yet, as an import does.
 
     Args:
         db: Database session.
@@ -451,6 +452,9 @@ def make_samples(
     row = activity_streams_crud.create_activity_samples(
         activity.id, activity_streams_contracts.ParsedSamples(offsets_ms=list(offsets_ms), **channels), db
     )
+    track = activity_streams_heatmap.build_track(row.latitude, row.longitude)
+    if track is not None:
+        activity_streams_crud.create_heatmap_track(activity.id, track, db)
     start = next(
         (
             (lat, lon)

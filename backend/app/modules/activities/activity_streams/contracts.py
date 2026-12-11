@@ -68,3 +68,47 @@ class ParsedSamples:
             present = np.asarray([value for value in channel if value is not None], dtype=np.float64)
             if not (np.abs(present) <= activity_streams_constants.MAX_CHANNEL_VALUE).all():
                 raise ValueError(f"{name} holds a value that is not finite or is beyond what a column holds")
+
+
+@dataclass(frozen=True)
+class HeatmapTrack:
+    """The points an activity adds to its owner's heatmap, as Web Mercator pixels at ``HEATMAP_BASE_ZOOM``.
+
+    An empty track (every list empty, no bounding box) marks samples whose positions give fewer than two usable
+    points, so they are known to have been looked at.
+
+    Attributes:
+        fine_x: Horizontal pixel of each point, one every ``HEATMAP_FINE_STEP_M`` metres or more.
+        fine_y: Vertical pixel of each point, aligned with ``fine_x``.
+        coarse_x: Horizontal pixel of each point, one every ``HEATMAP_COARSE_STEP_M`` metres or more.
+        coarse_y: Vertical pixel of each point, aligned with ``coarse_x``.
+        min_x: Smallest ``fine_x``, or ``None`` for an empty track.
+        max_x: Largest ``fine_x``, or ``None`` for an empty track.
+        min_y: Smallest ``fine_y``, or ``None`` for an empty track.
+        max_y: Largest ``fine_y``, or ``None`` for an empty track.
+    """
+
+    fine_x: list[int]
+    fine_y: list[int]
+    coarse_x: list[int]
+    coarse_y: list[int]
+    min_x: int | None
+    max_x: int | None
+    min_y: int | None
+    max_y: int | None
+
+
+@dataclass(frozen=True)
+class HeatmapCellCount:
+    """One cell of a heatmap grid and how many activities pass through it.
+
+    Attributes:
+        cell_x: Column of the cell: its left edge in base-zoom pixels divided by the cell side.
+        cell_y: Row of the cell: its top edge in base-zoom pixels divided by the cell side.
+        count: Number of distinct activities with a point in the cell.
+    """
+
+    cell_x: int
+    cell_y: int
+    count: int
+
