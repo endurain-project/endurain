@@ -531,7 +531,7 @@ describe('useGlobalMap', () => {
 })
 
 describe('findJourneys', () => {
-  it('chains a multi-day trek whose days start where the previous ended', () => {
+  it('links a multi-day trek whose days start where the previous ended', () => {
     const days = [
       track(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T16:00:00Z'),
       track(north(20.3), north(40), '2026-07-19T07:00:00Z', '2026-07-19T16:00:00Z'),
@@ -561,7 +561,7 @@ describe('findJourneys', () => {
     ])
   })
 
-  it('never chains loops, such as daily runs from home', () => {
+  it('never links loops, such as daily runs from home', () => {
     const loops = [1, 2, 3].map((day) => ({
       ...track(HOME, HOME, `2026-07-0${day}T07:00:00Z`, `2026-07-0${day}T08:00:00Z`),
     }))
@@ -569,7 +569,7 @@ describe('findJourneys', () => {
     expect(findJourneys(loops)).toEqual([])
   })
 
-  it('does not chain commutes through home and work', () => {
+  it('does not link commutes through home and work', () => {
     const commutes = [1, 2, 3].flatMap((day) => [
       track(HOME, WORK, `2026-07-0${day}T07:00:00Z`, `2026-07-0${day}T07:40:00Z`),
       track(WORK, HOME, `2026-07-0${day}T17:00:00Z`, `2026-07-0${day}T17:40:00Z`),
@@ -641,7 +641,7 @@ describe('findJourneys', () => {
     ])
   })
 
-  it('leaves a chain within one day as separate activities', () => {
+  it('leaves linked activities within one day as separate activities', () => {
     const tracks = [
       track(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z'),
       track(north(20), north(40), '2026-07-18T13:00:00Z', '2026-07-18T16:00:00Z'),
