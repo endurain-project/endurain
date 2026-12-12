@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Ložu trauciens",
     "multisport": "Multisports"
+  },
+  "globalMap": {
+    "title": "Karte",
+    "label": "Jūsu aktivitāšu maršrutu karte",
+    "keyboardHint": "Pārvietojiet karti ar bulttaustiņiem un tuviniet ar plus un mīnus. Nospiediet Enter, lai redzētu aktivitātes tās centrā.",
+    "recenter": "Pielāgot karti maršrutiem",
+    "cluster": "{count} aktivitāšu šeit | {count} aktivitāte šeit | {count} aktivitātes šeit",
+    "periodSize": "Grupēt pēc",
+    "periodSizes": {
+      "all": "Visi",
+      "week": "Nedēļa",
+      "month": "Mēnesis",
+      "year": "Gads"
+    },
+    "period": "Periods",
+    "previous": "Iepriekšējais periods ar aktivitātēm",
+    "next": "Nākamais periods ar aktivitātēm",
+    "allTime": "Visu laiku",
+    "weekRange": "{start} – {end}",
+    "hint": "Noklikšķiniet uz maršruta, lai redzētu tā aktivitātes. Burbulis skaita aktivitātes, kas šajā mērogā ir pārāk mazas: noklikšķiniet uz tā, lai tuvinātu.",
+    "error": "Neizdevās ielādēt jūsu maršrutus.",
+    "refreshError": "Neizdevās atsvaidzināt jūsu maršrutus. Karte tos rāda tādus, kādi tie tika nolasīti pēdējo reizi.",
+    "empty": {
+      "title": "Vēl nav maršrutu",
+      "description": "Ar GPS ierakstītās aktivitātes parādās šajā kartē."
+    },
+    "legend": {
+      "label": "Aktivitātes pa sporta veidiem",
+      "running": "Skrējiens",
+      "cycling": "Brauciens",
+      "swimming": "Peldēšana",
+      "hiking": "Pastaigas un pārgājieni",
+      "multisport": "Multisports",
+      "other": "Citi"
+    },
+    "panel": {
+      "label": "Kartes informācija",
+      "show": "Rādīt",
+      "activities": "Aktivitātes",
+      "journeys": "Ceļojumi",
+      "noJourneys": "Šajā periodā nav ceļojumu. Ceļojums ir divas vai vairāk aktivitātes vairāku dienu garumā, un katra no tām sākas tur, kur beidzās iepriekšējā.",
+      "selection": "Atlasītās aktivitātes",
+      "selected": "Atlasītas: {count}",
+      "clear": "Notīrīt atlasi",
+      "journey": "Ceļojums",
+      "journeyActivities": "Aktivitātes: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Rādīt vairāk",
+      "loadFailed": "Neizdevās ielādēt šo aktivitāti."
+    }
   }
 }

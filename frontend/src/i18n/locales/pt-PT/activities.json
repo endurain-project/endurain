@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Corda de saltar",
     "multisport": "Multidesporto"
+  },
+  "globalMap": {
+    "title": "Mapa",
+    "label": "Mapa dos percursos das tuas atividades",
+    "keyboardHint": "Move o mapa com as setas e faz zoom com mais e menos. Prime Enter para listar as atividades no seu centro.",
+    "recenter": "Ajustar o mapa aos percursos",
+    "cluster": "{count} atividade aqui | {count} atividades aqui",
+    "periodSize": "Agrupar por",
+    "periodSizes": {
+      "all": "Todos",
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano"
+    },
+    "period": "Período",
+    "previous": "Período anterior com atividades",
+    "next": "Período seguinte com atividades",
+    "allTime": "Todo o tempo",
+    "weekRange": "{start} – {end}",
+    "hint": "Clica num percurso para listar as suas atividades. Uma bolha conta as atividades demasiado pequenas para se verem com este zoom: clica nela para aproximar.",
+    "error": "Não foi possível carregar os teus percursos.",
+    "refreshError": "Não foi possível atualizar os teus percursos. O mapa mostra-os tal como foram lidos da última vez.",
+    "empty": {
+      "title": "Ainda sem percursos",
+      "description": "As atividades registadas com GPS aparecem neste mapa."
+    },
+    "legend": {
+      "label": "Atividades por desporto",
+      "running": "Corrida",
+      "cycling": "Ciclismo",
+      "swimming": "Natação",
+      "hiking": "Caminhada e montanhismo",
+      "multisport": "Multidesporto",
+      "other": "Outros"
+    },
+    "panel": {
+      "label": "Detalhes do mapa",
+      "show": "Mostrar",
+      "activities": "Atividades",
+      "journeys": "Viagens",
+      "noJourneys": "Nenhuma viagem neste período. Uma viagem são duas ou mais atividades ao longo de vários dias, cada uma a começar onde a anterior terminou.",
+      "selection": "Atividades selecionadas",
+      "selected": "{count} selecionadas",
+      "clear": "Limpar seleção",
+      "journey": "Viagem",
+      "journeyActivities": "{count} atividades",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Mostrar mais",
+      "loadFailed": "Não foi possível carregar esta atividade."
+    }
   }
 }

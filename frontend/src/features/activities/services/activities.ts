@@ -4,11 +4,12 @@ import { apiFetch } from '@/services/http'
 import { isProblem } from '@/services/problems'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
-import { fetchAllPages } from '@/services/pagination'
+import { fetchAllPages, MAX_PAGE_SIZE } from '@/services/pagination'
 import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
+import { decodePolyline } from '../utils/polyline'
 import { mapActivityOwner } from './activityOwner'
 import { mapActivityMedia } from './activityMedia'
 
@@ -33,6 +34,9 @@ import type {
   ActivitySocial,
   ActivitySummary,
   ActivitySummaryDto,
+  ActivityTrack,
+  ActivityTrackDto,
+  ActivityTrackPageDto,
   ActivityType,
   ActivityWorkoutSet,
   ActivityWorkoutStep,
@@ -582,6 +586,99 @@ export async function fetchUserActivityTypes(signal?: AbortSignal): Promise<Acti
     signal,
   })
   return Object.keys(types ?? {}).filter(isActivityType)
+}
+
+/**
+ * Maps one activity of the global map to its model, decoding each of its tracks into a line.
+ *
+ * @param dto - The activity and its tracks as the API returns them.
+ * @returns The activity with a decoded line per track, each in the sport it was recorded in.
+ */
+export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
+  return {
+    activityId: dto.activity_id,
+    activityType: dto.activity_type,
+    startTime: dto.started_at,
+    endTime: dto.ended_at,
+    startDate: dto.start_date,
+    endDate: dto.end_date,
+    lines: dto.tracks.map((line) => ({
+      activityType: line.activity_type,
+      points: decodePolyline(line.track),
+    })),
+  }
+}
+
+/**
+ * Fetches every simplified track of the signed-in viewer's own activities, for the global map, by
+ * following `next_cursor` to the last slice. A slice counts activities, so one can hold no track and
+ * still lead to the next. A slice the rate limit refuses with the seconds to wait is asked for again
+ * once they are over, keeping the tracks already read, so a large account loads more slowly rather
+ * than not at all.
+ *
+ * @param signal - Optional abort signal for cancellation, which also ends a wait.
+ * @returns Every track, newest first.
+ * @throws {HttpError} When a request fails other than by a refusal that names its wait.
+ * @throws The signal's reason when it aborts.
+ */
+export async function fetchActivityTracks(signal?: AbortSignal): Promise<ActivityTrack[]> {
+  const params = new URLSearchParams({ num_records: String(MAX_PAGE_SIZE) })
+  const tracks: ActivityTrack[] = []
+  let cursor: string | null = null
+  do {
+    if (cursor) {
+      params.set('cursor', cursor)
+    }
+    const slice = await fetchTrackSlice(`/activities/tracks?${params.toString()}`, signal)
+    tracks.push(...slice.items.map(mapActivityTrack))
+    cursor = slice.next_cursor ?? null
+  } while (cursor)
+  return tracks
+}
+
+/**
+ * Reads one slice of the viewer's tracks, asking for it again once the wait is over when the rate limit refuses it
+ * with the seconds to wait.
+ *
+ * @param path - The slice's path, query included.
+ * @param signal - Optional abort signal for cancellation, which also ends a wait.
+ * @returns The slice.
+ * @throws {HttpError} When the request fails other than by a refusal that names its wait.
+ * @throws The signal's reason when it aborts.
+ */
+async function fetchTrackSlice(path: string, signal?: AbortSignal): Promise<ActivityTrackPageDto> {
+  for (;;) {
+    try {
+      return await apiFetch<ActivityTrackPageDto>(path, { signal })
+    } catch (error) {
+      if (!isProblem(error, 'too-many-requests') || error.retryAfterSeconds === null) {
+        throw error
+      }
+      await abortableDelay(error.retryAfterSeconds * 1000, signal)
+    }
+  }
+}
+
+/**
+ * Waits for a time, ending early when the signal aborts.
+ *
+ * @param ms - The time to wait, in milliseconds.
+ * @param signal - Optional abort signal that ends the wait.
+ * @returns A promise that resolves once the time is over.
+ * @throws The signal's reason when it aborts during the wait.
+ */
+function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 /**

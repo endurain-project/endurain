@@ -1,10 +1,22 @@
 """Pydantic schemas for activity stream data."""
 
 import uuid
+from datetime import date
 from typing import Any, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
+import core.pagination as core_pagination
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
@@ -176,3 +188,44 @@ class ActivitySamplesArchive(BaseModel):
             The samples.
         """
         return activity_streams_contracts.ParsedSamples(**self.model_dump(exclude={"activity_id"}))
+
+
+class ActivityTrackOverview(BaseModel):
+    """The simplified track of one activity, which the global map draws in the activity's sport.
+
+    Attributes:
+        activity_type: The type of the activity the track belongs to.
+        track: The track simplified to within 10 metres, as an encoded polyline (Google format, five decimals).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_type: activity_schema.StoredActivityType
+    track: str
+
+
+class TrackOverviewRead(BaseModel):
+    """One of the caller's activities as the global map draws it: its simplified tracks and when it happened.
+
+    Attributes:
+        activity_id: The activity.
+        activity_type: The activity's type.
+        started_at: When the activity started, in UTC.
+        ended_at: When the activity ended, in UTC.
+        start_date: The local date the activity started on, in its own timezone.
+        end_date: The local date the activity ended on, in its own timezone.
+        tracks: The activity's own track, or the track of each leg of a multisport activity, in start order.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: uuid.UUID
+    activity_type: activity_schema.StoredActivityType
+    started_at: AwareDatetime
+    ended_at: AwareDatetime
+    start_date: date
+    end_date: date
+    tracks: list[ActivityTrackOverview]
+
+
+TrackOverviewPage = core_pagination.CursorPage[TrackOverviewRead]

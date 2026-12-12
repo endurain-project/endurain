@@ -637,6 +637,19 @@ def test_job_polling_has_its_own_tier(enabled_limiter, me):
     assert statuses[cap] == 429
 
 
+def test_the_global_map_reads_its_tracks_on_the_default_tier(enabled_limiter, me):
+    """A slice of ``GET /activities/tracks`` is one index range and its tracks, so the route keeps the default tier.
+
+    The global map reads every slice in one load: 120 slices a minute, about 24,000 activities, are served.
+    """
+    cap = parse_limit(core_rate_limit.DEFAULT).amount
+
+    statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/activities/tracks?num_records=200", cap + 1)
+
+    assert statuses[:cap] == [200] * cap
+    assert statuses[cap] == 429
+
+
 def _refused_polls(client: TestClient, count: int) -> list[int]:
     """Poll a job with a token no one signed, which the authentication layer refuses."""
     path = f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}"

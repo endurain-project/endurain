@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Skakanje s kolebnico",
     "multisport": "Multišport"
+  },
+  "globalMap": {
+    "title": "Zemljevid",
+    "label": "Zemljevid sledi tvojih aktivnosti",
+    "keyboardHint": "Zemljevid premikaj s puščicami, povečuj in pomanjšuj s plusom in minusom. Pritisni Enter za seznam aktivnosti v njegovem središču.",
+    "recenter": "Prilagodi zemljevid sledem",
+    "cluster": "{count} aktivnost tukaj | {count} aktivnosti tukaj | {count} aktivnosti tukaj | {count} aktivnosti tukaj",
+    "periodSize": "Združi po",
+    "periodSizes": {
+      "all": "Vsi",
+      "week": "Teden",
+      "month": "Mesec",
+      "year": "Leto"
+    },
+    "period": "Obdobje",
+    "previous": "Prejšnje obdobje z aktivnostmi",
+    "next": "Naslednje obdobje z aktivnostmi",
+    "allTime": "Vse skupaj",
+    "weekRange": "{start} – {end}",
+    "hint": "Klikni sled za seznam njenih aktivnosti. Mehurček šteje aktivnosti, ki so pri tej povečavi premajhne: klikni nanj za povečavo.",
+    "error": "Tvojih sledi ni bilo mogoče naložiti.",
+    "refreshError": "Tvojih sledi ni bilo mogoče osvežiti. Zemljevid jih prikazuje takšne, kot so bile nazadnje prebrane.",
+    "empty": {
+      "title": "Še ni sledi",
+      "description": "Aktivnosti, posnete z GPS, se prikažejo na tem zemljevidu."
+    },
+    "legend": {
+      "label": "Aktivnosti po športu",
+      "running": "Tek",
+      "cycling": "Kolesarjenje",
+      "swimming": "Plavanje",
+      "hiking": "Hoja in pohodi",
+      "multisport": "Multišport",
+      "other": "Drugo"
+    },
+    "panel": {
+      "label": "Podrobnosti zemljevida",
+      "show": "Prikaži",
+      "activities": "Aktivnosti",
+      "journeys": "Potovanja",
+      "noJourneys": "V tem obdobju ni potovanja. Potovanje sta dve ali več aktivnosti v več dneh, od katerih se vsaka začne tam, kjer se je prejšnja končala.",
+      "selection": "Izbrane aktivnosti",
+      "selected": "Izbrano: {count}",
+      "clear": "Počisti izbor",
+      "journey": "Potovanje",
+      "journeyActivities": "Aktivnosti: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Prikaži več",
+      "loadFailed": "Te aktivnosti ni bilo mogoče naložiti."
+    }
   }
 }

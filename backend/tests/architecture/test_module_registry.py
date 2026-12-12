@@ -52,6 +52,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
     "migrations.activity_merge",
+    "migrations.track_overviews",
 }
 
 

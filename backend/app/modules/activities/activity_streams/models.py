@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import JSON, REAL, CheckConstraint, Double, ForeignKey, Integer
+from sqlalchemy import JSON, REAL, CheckConstraint, Double, ForeignKey, Integer, Text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import (
     Mapped,
@@ -70,6 +70,7 @@ class ActivitySamples(Base):
         cadence: Cadence per sample, in rpm (spm for running).
         speed: Speed per sample, in m/s.
         temperature: Temperature per sample, in degrees Celsius.
+        track_overview: The positions simplified for the global map; ``None`` until computed.
     """
 
     __tablename__ = "activity_samples"
@@ -121,4 +122,9 @@ class ActivitySamples(Base):
         ARRAY(REAL),
         nullable=True,
         comment="Temperature per sample, in degrees Celsius; NULL when the activity has none",
+    )
+    track_overview: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="Simplified track as an encoded polyline, empty when there is no line to draw; NULL until computed",
     )

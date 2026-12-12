@@ -14,7 +14,7 @@ fetched, no ORM instances returned.
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select
-from sqlalchemy.orm import aliased
+from sqlalchemy.orm import InstrumentedAttribute, aliased
 
 import core.sanitization as core_sanitization
 import core.timezone as core_timezone
@@ -113,29 +113,38 @@ def name_search_condition(name_search: str, *, mask_hidden_location: bool) -> Co
     return or_(activity_models.Activity.name.collate(collation).like(pattern, escape="\\"), location_match)
 
 
-def local_start_time_expression() -> ColumnElement[datetime]:
-    """``Activity.start_time`` as a naive wall clock in the activity's own timezone.
+def local_time_expression(instant: InstrumentedAttribute[datetime]) -> ColumnElement[datetime]:
+    """An instant of an activity as a naive wall clock in the activity's own timezone.
 
     "Which day did this activity happen on?" is a *local* question: a 07:00 ride
-    in UTC+9 belongs to that local day, not to the previous UTC one. ``start_time``
-    is stored as ``timestamptz`` and the session runs in UTC, so comparing or
-    truncating it directly (``func.date(...)``, ``extract(...)``) silently answers
+    in UTC+9 belongs to that local day, not to the previous UTC one. Instants are
+    stored as ``timestamptz`` and the session runs in UTC, so comparing or
+    truncating them directly (``func.date(...)``, ``extract(...)``) silently answers
     in UTC — which put early-morning activities in eastern timezones and late-night
     ones in western timezones into the wrong day, week, month and year.
 
     Converting through the activity's stored IANA ``timezone`` first makes date
-    filters and summary buckets match what the athlete actually experienced.
-    Activities with no stored timezone (indoor imports that carried no GPS) fall
-    back to UTC.
+    filters, summary buckets and the global map's dates match what the athlete
+    actually experienced. Activities with no stored timezone (indoor imports that
+    carried no GPS) fall back to UTC.
+
+    Args:
+        instant: The activity's column to read, such as ``Activity.start_time``.
 
     Returns:
-        A SQL expression yielding each activity's local wall clock.
+        A SQL expression yielding the instant as each activity's local wall clock.
     """
     # ``timezone(zone, timestamptz) -> timestamp`` is Postgres' AT TIME ZONE.
-    return func.timezone(
-        func.coalesce(activity_models.Activity.timezone, "UTC"),
-        activity_models.Activity.start_time,
-    )
+    return func.timezone(func.coalesce(activity_models.Activity.timezone, "UTC"), instant)
+
+
+def local_start_time_expression() -> ColumnElement[datetime]:
+    """``Activity.start_time`` as a naive wall clock in the activity's own timezone (see ``local_time_expression``).
+
+    Returns:
+        A SQL expression yielding each activity's local start wall clock.
+    """
+    return local_time_expression(activity_models.Activity.start_time)
 
 
 def local_date_range_conditions(

@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Šokimas su virve",
     "multisport": "Kelių sporto šakų"
+  },
+  "globalMap": {
+    "title": "Žemėlapis",
+    "label": "Jūsų veiklų trasų žemėlapis",
+    "keyboardHint": "Žemėlapį stumdykite rodyklių klavišais, mastelį keiskite pliuso ir minuso klavišais. Paspauskite Enter, kad pamatytumėte jo centre esančias veiklas.",
+    "recenter": "Pritaikyti žemėlapį trasoms",
+    "cluster": "{count} veikla čia | {count} veiklos čia | {count} veiklų čia",
+    "periodSize": "Grupuoti pagal",
+    "periodSizes": {
+      "all": "Visi",
+      "week": "Savaitė",
+      "month": "Mėnuo",
+      "year": "Metai"
+    },
+    "period": "Laikotarpis",
+    "previous": "Ankstesnis laikotarpis su veiklomis",
+    "next": "Kitas laikotarpis su veiklomis",
+    "allTime": "Visas laikas",
+    "weekRange": "{start} – {end}",
+    "hint": "Spustelėkite trasą, kad pamatytumėte jos veiklas. Burbulas skaičiuoja veiklas, kurios esant šiam masteliui per mažos: spustelėkite jį, kad priartintumėte.",
+    "error": "Nepavyko įkelti jūsų trasų.",
+    "refreshError": "Nepavyko atnaujinti jūsų trasų. Žemėlapis jas rodo tokias, kokios buvo nuskaitytos paskutinį kartą.",
+    "empty": {
+      "title": "Trasų dar nėra",
+      "description": "Su GPS įrašytos veiklos rodomos šiame žemėlapyje."
+    },
+    "legend": {
+      "label": "Veiklos pagal sporto šaką",
+      "running": "Bėgimas",
+      "cycling": "Važiavimas dviračiu",
+      "swimming": "Plaukimas",
+      "hiking": "Ėjimas ir žygiai",
+      "multisport": "Kelių sporto šakų",
+      "other": "Kita"
+    },
+    "panel": {
+      "label": "Žemėlapio informacija",
+      "show": "Rodyti",
+      "activities": "Veiklos",
+      "journeys": "Kelionės",
+      "noJourneys": "Šiuo laikotarpiu kelionių nėra. Kelionė – tai dvi ar daugiau veiklų per kelias dienas, kurių kiekviena prasideda ten, kur baigėsi ankstesnė.",
+      "selection": "Pasirinktos veiklos",
+      "selected": "Pasirinkta: {count}",
+      "clear": "Išvalyti pasirinkimą",
+      "journey": "Kelionė",
+      "journeyActivities": "Veiklų: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Rodyti daugiau",
+      "loadFailed": "Nepavyko įkelti šios veiklos."
+    }
   }
 }

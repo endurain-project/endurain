@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Hyppynaru",
     "multisport": "Monilaji"
+  },
+  "globalMap": {
+    "title": "Kartta",
+    "label": "Aktiviteettiesi reittien kartta",
+    "keyboardHint": "Siirrä karttaa nuolinäppäimillä ja zoomaa plus- ja miinusnäppäimillä. Paina Enter nähdäksesi kartan keskellä olevat aktiviteetit.",
+    "recenter": "Sovita kartta reitteihin",
+    "cluster": "{count} aktiviteetti tässä | {count} aktiviteettia tässä",
+    "periodSize": "Ryhmittele",
+    "periodSizes": {
+      "all": "Kaikki",
+      "week": "Viikko",
+      "month": "Kuukausi",
+      "year": "Vuosi"
+    },
+    "period": "Jakso",
+    "previous": "Edellinen jakso, jolla on aktiviteetteja",
+    "next": "Seuraava jakso, jolla on aktiviteetteja",
+    "allTime": "Kaikki aika",
+    "weekRange": "{start} – {end}",
+    "hint": "Napsauta reittiä nähdäksesi sen aktiviteetit. Kupla laskee aktiviteetit, jotka ovat liian pieniä tällä zoomauksella: napsauta sitä lähentääksesi.",
+    "error": "Reittejäsi ei voitu ladata.",
+    "refreshError": "Reittejäsi ei voitu päivittää. Kartta näyttää ne sellaisina kuin ne viimeksi luettiin.",
+    "empty": {
+      "title": "Ei vielä reittejä",
+      "description": "GPS:llä tallennetut aktiviteetit näkyvät tällä kartalla."
+    },
+    "legend": {
+      "label": "Aktiviteetit lajeittain",
+      "running": "Juoksu",
+      "cycling": "Pyöräily",
+      "swimming": "Uinti",
+      "hiking": "Kävely ja vaellus",
+      "multisport": "Monilaji",
+      "other": "Muut"
+    },
+    "panel": {
+      "label": "Kartan tiedot",
+      "show": "Näytä",
+      "activities": "Aktiviteetit",
+      "journeys": "Retket",
+      "noJourneys": "Tällä jaksolla ei ole retkiä. Retki on kaksi tai useampi aktiviteetti usean päivän aikana, ja kukin alkaa siitä, mihin edellinen päättyi.",
+      "selection": "Valitut aktiviteetit",
+      "selected": "{count} valittu",
+      "clear": "Tyhjennä valinta",
+      "journey": "Retki",
+      "journeyActivities": "{count} aktiviteettia",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Näytä lisää",
+      "loadFailed": "Aktiviteettia ei voitu ladata."
+    }
   }
 }

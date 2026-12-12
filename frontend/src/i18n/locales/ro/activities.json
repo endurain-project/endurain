@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Săritura cu frânghie",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Hartă",
+    "label": "Harta traseelor activităților tale",
+    "keyboardHint": "Mută harta cu tastele săgeți și mărește cu plus și minus. Apasă Enter pentru a vedea activitățile din centrul ei.",
+    "recenter": "Potrivește harta la trasee",
+    "cluster": "{count} activitate aici | {count} activități aici | {count} de activități aici",
+    "periodSize": "Grupează după",
+    "periodSizes": {
+      "all": "Toate",
+      "week": "Săptămână",
+      "month": "Lună",
+      "year": "An"
+    },
+    "period": "Perioadă",
+    "previous": "Perioada anterioară cu activități",
+    "next": "Perioada următoare cu activități",
+    "allTime": "Tot timpul",
+    "weekRange": "{start} – {end}",
+    "hint": "Dă clic pe un traseu pentru a-i vedea activitățile. O bulă numără activitățile prea mici pentru a fi văzute la acest zoom: dă clic pe ea pentru a mări.",
+    "error": "Traseele tale nu au putut fi încărcate.",
+    "refreshError": "Traseele tale nu au putut fi reîmprospătate. Harta le arată așa cum au fost citite ultima dată.",
+    "empty": {
+      "title": "Încă niciun traseu",
+      "description": "Activitățile înregistrate cu GPS apar pe această hartă."
+    },
+    "legend": {
+      "label": "Activități pe sport",
+      "running": "Alergare",
+      "cycling": "Tură cu bicicleta",
+      "swimming": "Înot",
+      "hiking": "Mers și drumeții",
+      "multisport": "Multisport",
+      "other": "Altele"
+    },
+    "panel": {
+      "label": "Detaliile hărții",
+      "show": "Arată",
+      "activities": "Activități",
+      "journeys": "Călătorii",
+      "noJourneys": "Nicio călătorie în această perioadă. O călătorie înseamnă două sau mai multe activități pe parcursul mai multor zile, fiecare începând de unde s-a încheiat cea anterioară.",
+      "selection": "Activități selectate",
+      "selected": "Selectate: {count}",
+      "clear": "Șterge selecția",
+      "journey": "Călătorie",
+      "journeyActivities": "Activități: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Arată mai multe",
+      "loadFailed": "Această activitate nu a putut fi încărcată."
+    }
   }
 }

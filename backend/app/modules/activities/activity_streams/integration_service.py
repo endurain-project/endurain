@@ -1,7 +1,7 @@
 """Public persistence and derivation operations for activity streams."""
 
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
@@ -136,7 +136,7 @@ def _set_start_point_from(
         samples: Its samples.
         db: Database session.
     """
-    start = _route_of(samples.latitude, samples.longitude)[:1]
+    start = activity_streams_samples.route_of(samples.latitude, samples.longitude)[:1]
     if start:
         activity_integration.set_start_point(activity_id, start[0][0], start[0][1], db)
 
@@ -285,23 +285,6 @@ def legacy_profile_contributor() -> activities_contributors.ProfileActivityContr
     )
 
 
-def _route_of(
-    latitudes: Sequence[float | None] | None, longitudes: Sequence[float | None] | None
-) -> list[tuple[float, float]]:
-    """Return the ``(latitude, longitude)`` of the samples that have a position, in order.
-
-    Args:
-        latitudes: Latitude per sample, or ``None`` when there is none.
-        longitudes: Longitude per sample, or ``None`` when there is none.
-
-    Returns:
-        The route points.
-    """
-    if latitudes is None or longitudes is None:
-        return []
-    return [(lat, lon) for lat, lon in zip(latitudes, longitudes, strict=True) if lat is not None and lon is not None]
-
-
 def _routes(
     activity_ids: list[uuid.UUID],
     own_routes: Callable[[list[uuid.UUID]], dict[uuid.UUID, list[tuple[float, float]]]],
@@ -352,7 +335,7 @@ def get_routes_for_activities(activity_ids: list[uuid.UUID], db: Session) -> dic
 
     def own_routes(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
         return {
-            activity_id: _route_of(latitudes, longitudes)
+            activity_id: activity_streams_samples.route_of(latitudes, longitudes)
             for activity_id, (latitudes, longitudes) in activity_streams_crud.get_activities_positions(ids, db).items()
         }
 
@@ -375,7 +358,7 @@ def get_routes_for_reprocess(activity_ids: list[uuid.UUID], db: Session) -> dict
 
     def own_routes(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
         return {
-            activity_id: _route_of(samples.latitude, samples.longitude)
+            activity_id: activity_streams_samples.route_of(samples.latitude, samples.longitude)
             for activity_id, samples in _samples_for_activities(ids, db).items()
         }
 

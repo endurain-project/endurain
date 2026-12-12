@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Atlama ipi",
     "multisport": "Çoklu spor"
+  },
+  "globalMap": {
+    "title": "Harita",
+    "label": "Etkinliklerinizin rotalarının haritası",
+    "keyboardHint": "Haritayı ok tuşlarıyla kaydırın, artı ve eksi tuşlarıyla yakınlaştırın. Merkezindeki etkinlikleri listelemek için Enter tuşuna basın.",
+    "recenter": "Haritayı rotalara sığdır",
+    "cluster": "Burada {count} etkinlik | Burada {count} etkinlik",
+    "periodSize": "Gruplandır",
+    "periodSizes": {
+      "all": "Tümü",
+      "week": "Hafta",
+      "month": "Ay",
+      "year": "Yıl"
+    },
+    "period": "Dönem",
+    "previous": "Etkinlik içeren önceki dönem",
+    "next": "Etkinlik içeren sonraki dönem",
+    "allTime": "Tüm zamanlar",
+    "weekRange": "{start} – {end}",
+    "hint": "Etkinliklerini listelemek için bir rotaya tıklayın. Bir balon, bu yakınlaştırmada görülemeyecek kadar küçük etkinlikleri sayar: yakınlaştırmak için üzerine tıklayın.",
+    "error": "Rotalarınız yüklenemedi.",
+    "refreshError": "Rotalarınız yenilenemedi. Harita onları en son okundukları hâliyle gösteriyor.",
+    "empty": {
+      "title": "Henüz rota yok",
+      "description": "GPS ile kaydedilen etkinlikler bu haritada görünür."
+    },
+    "legend": {
+      "label": "Spora göre etkinlikler",
+      "running": "Koşu",
+      "cycling": "Sürüş",
+      "swimming": "Yüzme",
+      "hiking": "Yürüyüş ve doğa yürüyüşü",
+      "multisport": "Çoklu spor",
+      "other": "Diğer"
+    },
+    "panel": {
+      "label": "Harita ayrıntıları",
+      "show": "Göster",
+      "activities": "Etkinlikler",
+      "journeys": "Yolculuklar",
+      "noJourneys": "Bu dönemde yolculuk yok. Yolculuk, her biri bir öncekinin bittiği yerden başlayan, birkaç güne yayılmış iki veya daha fazla etkinliktir.",
+      "selection": "Seçilen etkinlikler",
+      "selected": "{count} seçildi",
+      "clear": "Seçimi temizle",
+      "journey": "Yolculuk",
+      "journeyActivities": "{count} etkinlik",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Daha fazla göster",
+      "loadFailed": "Bu etkinlik yüklenemedi."
+    }
   }
 }

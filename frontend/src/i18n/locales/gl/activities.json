@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Saltar á corda",
     "multisport": "Multideporte"
+  },
+  "globalMap": {
+    "title": "Mapa",
+    "label": "Mapa dos percorridos das túas actividades",
+    "keyboardHint": "Move o mapa coas frechas e fai zoom con máis e menos. Preme Intro para ver as actividades do seu centro.",
+    "recenter": "Axustar o mapa aos percorridos",
+    "cluster": "{count} actividade aquí | {count} actividades aquí",
+    "periodSize": "Agrupar por",
+    "periodSizes": {
+      "all": "Todos",
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Ano"
+    },
+    "period": "Período",
+    "previous": "Período anterior con actividades",
+    "next": "Período seguinte con actividades",
+    "allTime": "Todo o tempo",
+    "weekRange": "{start} – {end}",
+    "hint": "Fai clic nun percorrido para ver as súas actividades. Unha burbulla conta as actividades demasiado pequenas para verse con este zoom: fai clic nela para achegarte.",
+    "error": "Non se puideron cargar os teus percorridos.",
+    "refreshError": "Non se puideron actualizar os teus percorridos. O mapa amósaos tal como se leron a última vez.",
+    "empty": {
+      "title": "Aínda non hai percorridos",
+      "description": "As actividades rexistradas con GPS aparecen neste mapa."
+    },
+    "legend": {
+      "label": "Actividades por deporte",
+      "running": "Carreira",
+      "cycling": "Ciclismo",
+      "swimming": "Natación",
+      "hiking": "Camiñada e sendeirismo",
+      "multisport": "Multideporte",
+      "other": "Outros"
+    },
+    "panel": {
+      "label": "Detalles do mapa",
+      "show": "Amosar",
+      "activities": "Actividades",
+      "journeys": "Travesías",
+      "noJourneys": "Non hai ningunha travesía neste período. Unha travesía son dúas ou máis actividades ao longo de varios días, cada unha comezando onde rematou a anterior.",
+      "selection": "Actividades seleccionadas",
+      "selected": "{count} seleccionadas",
+      "clear": "Borrar a selección",
+      "journey": "Travesía",
+      "journeyActivities": "{count} actividades",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Amosar máis",
+      "loadFailed": "Non se puido cargar esta actividade."
+    }
   }
 }

@@ -394,5 +394,55 @@
     "hiit": "HIIT",
     "jumpRope": "Saut à la corde",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Carte",
+    "label": "Carte des traces de vos activités",
+    "keyboardHint": "Déplacez la carte avec les flèches et zoomez avec plus et moins. Appuyez sur Entrée pour lister les activités en son centre.",
+    "recenter": "Ajuster la carte aux traces",
+    "cluster": "{count} activité ici | {count} activités ici",
+    "periodSize": "Regrouper par",
+    "periodSizes": {
+      "all": "Tous",
+      "week": "Semaine",
+      "month": "Mois",
+      "year": "Année"
+    },
+    "period": "Période",
+    "previous": "Période précédente avec des activités",
+    "next": "Période suivante avec des activités",
+    "allTime": "Tout le temps",
+    "weekRange": "{start} – {end}",
+    "hint": "Cliquez sur une trace pour lister ses activités. Une bulle compte les activités trop petites pour être vues à ce zoom : cliquez dessus pour zoomer.",
+    "error": "Impossible de charger vos traces.",
+    "refreshError": "Impossible d'actualiser vos traces. La carte les affiche telles qu'elles ont été lues la dernière fois.",
+    "empty": {
+      "title": "Aucune trace pour l'instant",
+      "description": "Les activités enregistrées avec un GPS apparaissent sur cette carte."
+    },
+    "legend": {
+      "label": "Activités par sport",
+      "running": "Course",
+      "cycling": "Vélo",
+      "swimming": "Natation",
+      "hiking": "Marche et randonnée",
+      "multisport": "Multisport",
+      "other": "Autres"
+    },
+    "panel": {
+      "label": "Détails de la carte",
+      "show": "Afficher",
+      "activities": "Activités",
+      "journeys": "Périples",
+      "noJourneys": "Aucun périple sur cette période. Un périple regroupe au moins deux activités sur plusieurs jours, chacune partant de là où la précédente s'est terminée.",
+      "selection": "Activités sélectionnées",
+      "selected": "Sélection : {count}",
+      "clear": "Effacer la sélection",
+      "journey": "Périple",
+      "journeyActivities": "{count} activités",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Afficher plus",
+      "loadFailed": "Impossible de charger cette activité."
+    }
   }
 }

@@ -4,6 +4,7 @@ Separate from ``schema.py`` (the client-facing stream payloads) because these
 never reach a client. They carry parser output into generic activity ingestion.
 """
 
+import uuid
 from dataclasses import dataclass
 
 import numpy as np
@@ -68,3 +69,31 @@ class ParsedSamples:
             present = np.asarray([value for value in channel if value is not None], dtype=np.float64)
             if not (np.abs(present) <= activity_streams_constants.MAX_CHANNEL_VALUE).all():
                 raise ValueError(f"{name} holds a value that is not finite or is beyond what a column holds")
+
+
+@dataclass(frozen=True)
+class TrackOverview:
+    """The simplified track of one activity's samples.
+
+    Attributes:
+        activity_id: The activity the track belongs to.
+        track: The simplified track as an encoded polyline.
+    """
+
+    activity_id: uuid.UUID
+    track: str
+
+
+@dataclass(frozen=True)
+class SamplesPositions:
+    """The positions of an activity's samples whose track overview is still to be computed.
+
+    Attributes:
+        activity_id: The activity the samples belong to.
+        latitude: Latitude per sample, in degrees; ``None`` when the activity has no GPS.
+        longitude: Longitude per sample, in degrees; ``None`` when the activity has no GPS.
+    """
+
+    activity_id: uuid.UUID
+    latitude: list[float | None] | None
+    longitude: list[float | None] | None
