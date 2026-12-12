@@ -8,6 +8,7 @@ import time
 from collections.abc import Generator
 from contextlib import contextmanager
 
+import jasil.audit as jasil_audit
 import jasil.migrations as jasil_migrations
 from alembic.config import Config
 from alembic.migration import MigrationContext
@@ -178,10 +179,16 @@ async def migrate_schema_and_data() -> None:
     Runs the Alembic upgrade, the substrate's upgrade and the pending data migrations as one locked unit, so a
     second replica never runs a data migration beside the first.
 
+    Between the substrate's upgrade and the data migrations it runs the audit maintenance, which creates the audit
+    log's daily partitions a week ahead. Every audit row needs its day's partition, and after a downtime longer than
+    that week there is none for today: a data migration, the catalog sync and the startup tasks all write audit rows.
+    Running it under the lock means a replica that starts with another finds the partitions committed.
+
     Raises:
         Exception: Propagates any migration failure, which aborts startup.
     """
     with migration_lock():
         run_alembic_upgrade()
         bootstrap_substrate_schema(engine)
+        jasil_audit.run_audit_maintenance()
         await check_migrations()

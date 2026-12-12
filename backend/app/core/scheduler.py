@@ -345,12 +345,6 @@ def start_scheduler(jobs: Sequence[ScheduledJob] = ()) -> None:
         job_id="endurain_prune_expired_records_oneshot",
         description="retention prune",
     )
-    # After a downtime longer than the partitions made ahead, today's audit partition is missing until this runs.
-    run_once(
-        jasil_audit.run_audit_maintenance,
-        job_id="endurain_audit_maintenance_oneshot",
-        description="audit trail maintenance",
-    )
 
 
 def run_once(func: Callable[..., object], *, job_id: str, description: str, lock_name: str | None = None) -> None:

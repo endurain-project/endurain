@@ -2,16 +2,28 @@
 
 from pathlib import Path
 
+import jasil.audit as jasil_audit
 import pytest
 import sqlalchemy as sa
 
 import core.database as core_database
 import migrations.startup as migrations_startup
 import migrations.utils as migrations_utils
+import modules.server_settings.audit_actions as server_settings_audit_actions
 from tests._factories.migrations import make_migration
+from tests._factories.users import audit_rows_of
 from tests._helpers import alembic_chain
 
 _APP_DIR = Path(__file__).resolve().parents[2] / "app"
+
+#: The audit log's partitions for today and later, named ``jasil_audit_log_p<UTC date>``.
+_AUDIT_PARTITIONS_FROM_TODAY = sa.text(
+    "SELECT child.relname FROM pg_inherits"
+    " JOIN pg_class child ON child.oid = pg_inherits.inhrelid"
+    " JOIN pg_class parent ON parent.oid = pg_inherits.inhparent"
+    " WHERE parent.relname = 'jasil_audit_log'"
+    " AND child.relname >= 'jasil_audit_log_p' || to_char(now() AT TIME ZONE 'UTC', 'YYYYMMDD')"
+)
 
 
 @pytest.fixture
@@ -69,6 +81,22 @@ async def test_startup_on_a_current_database_changes_nothing(committed_sessions,
 
     with core_database.engine.connect() as connection:
         assert connection.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one() == before
+
+
+async def test_startup_creates_the_audit_partitions_a_downtime_outlasted(committed_sessions, startup_in_app_dir):
+    # The partitions made ahead ran out while the instance was down: none is left for today.
+    with core_database.engine.begin() as connection:
+        for partition in connection.execute(_AUDIT_PARTITIONS_FROM_TODAY).scalars().all():
+            connection.execute(sa.text(f'DROP TABLE "{partition}"'))
+
+    await migrations_startup.migrate_schema_and_data()
+
+    details = server_settings_audit_actions.SettingsChangeDetails(changed_fields=["units"])
+    with committed_sessions() as db:
+        jasil_audit.stage(db, server_settings_audit_actions.SETTINGS_UPDATE, details=details)
+        db.commit()
+    with committed_sessions() as db:
+        assert len(audit_rows_of(db, server_settings_audit_actions.SETTINGS_UPDATE.id)) == 1
 
 
 def _check_source(engine, revision: str | None) -> None:
