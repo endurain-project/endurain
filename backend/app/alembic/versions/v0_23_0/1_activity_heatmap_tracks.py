@@ -1,9 +1,10 @@
 """Add ``activity_heatmap_tracks`` and queue the backfill of the tracks of stored samples
 
-``activity_heatmap_tracks`` holds, for each ``activity_samples`` row with positions, the points its activity adds to
-its owner's heatmap: Web Mercator pixels at zoom 16, at a fine and a coarse spacing, and the bounding box of the fine
-points. A row with empty arrays and no bounding box marks samples with fewer than two usable positions. The foreign
-key to ``activity_samples`` deletes a track with its samples. Each array column is stored with ``lz4`` compression.
+``activity_heatmap_tracks`` holds, for each ``activity_samples`` row with positions, the cells its activity adds to its
+owner's heatmap: one row per Web Mercator zoom from 0 to 16, with the column and row of every cell of that zoom's grid
+the route passes through, and their bounding box. A single row at zoom 16 with empty arrays and no bounding box marks
+samples with fewer than two usable positions. The foreign key to ``activity_samples`` deletes a track with its samples.
+Each array column is stored with ``lz4`` compression.
 
 A track is written with its samples from now on. The upgrade registers the data migration that builds the tracks of
 the samples already stored (id 18): pending when a samples row has positions, executed otherwise, such as on a new
@@ -32,49 +33,54 @@ _TABLE = "activity_heatmap_tracks"
 #: The ``migrations`` row of the heatmap track backfill.
 _BACKFILL_MIGRATION_ID = 18
 
-#: The point columns with their comment.
-_POINT_COLUMNS: tuple[tuple[str, str], ...] = (
-    ("fine_x", "Horizontal Web Mercator pixel of each fine point, at zoom 16"),
-    ("fine_y", "Vertical Web Mercator pixel of each fine point, at zoom 16"),
-    ("coarse_x", "Horizontal Web Mercator pixel of each coarse point, at zoom 16"),
-    ("coarse_y", "Vertical Web Mercator pixel of each coarse point, at zoom 16"),
+#: The cell columns with their comment.
+_CELL_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("cell_x", "Column of each grid cell the route passes through"),
+    ("cell_y", "Row of each grid cell the route passes through"),
 )
 
 #: The bounding-box columns with their comment.
 _BOX_COLUMNS: tuple[tuple[str, str], ...] = (
-    ("min_x", "Smallest fine horizontal pixel; NULL for a track with no points"),
-    ("max_x", "Largest fine horizontal pixel; NULL for a track with no points"),
-    ("min_y", "Smallest fine vertical pixel; NULL for a track with no points"),
-    ("max_y", "Largest fine vertical pixel; NULL for a track with no points"),
+    ("min_x", "Smallest column; NULL for a track with no cells"),
+    ("max_x", "Largest column; NULL for a track with no cells"),
+    ("min_y", "Smallest row; NULL for a track with no cells"),
+    ("max_y", "Largest row; NULL for a track with no cells"),
 )
 
 
 def upgrade() -> None:
-    """Create ``activity_heatmap_tracks`` with lz4 point columns and register the backfill data migration."""
+    """Create ``activity_heatmap_tracks`` with lz4 cell columns and register the backfill data migration."""
     op.create_table(
         _TABLE,
+        sa.Column("id", sa.Uuid(), primary_key=True),
         sa.Column(
             "activity_id",
             sa.Uuid(),
             sa.ForeignKey("activity_samples.activity_id", ondelete="CASCADE"),
-            primary_key=True,
+            nullable=False,
             comment="Activity whose samples the track is derived from",
+        ),
+        sa.Column(
+            "zoom",
+            sa.Integer(),
+            nullable=False,
+            comment="Web Mercator zoom of the grid the cells belong to",
         ),
         *(
             sa.Column(name, postgresql.ARRAY(sa.Integer()), nullable=False, comment=comment)
-            for name, comment in _POINT_COLUMNS
+            for name, comment in _CELL_COLUMNS
         ),
         *(sa.Column(name, sa.Integer(), nullable=True, comment=comment) for name, comment in _BOX_COLUMNS),
-        sa.CheckConstraint("cardinality(fine_x) = cardinality(fine_y)", name=f"ck_{_TABLE}_fine_len"),
-        sa.CheckConstraint("cardinality(coarse_x) = cardinality(coarse_y)", name=f"ck_{_TABLE}_coarse_len"),
+        sa.UniqueConstraint("activity_id", "zoom", name=f"uq_{_TABLE}_activity_id_zoom"),
+        sa.CheckConstraint("cardinality(cell_x) = cardinality(cell_y)", name=f"ck_{_TABLE}_cells_len"),
         sa.CheckConstraint(
-            "(cardinality(fine_x) = 0) = (min_x IS NULL) AND (min_x IS NULL) = (max_x IS NULL) "
+            "(cardinality(cell_x) = 0) = (min_x IS NULL) AND (min_x IS NULL) = (max_x IS NULL) "
             "AND (min_x IS NULL) = (min_y IS NULL) AND (min_x IS NULL) = (max_y IS NULL)",
-            name=f"ck_{_TABLE}_bbox_with_points",
+            name=f"ck_{_TABLE}_bbox_with_cells",
         ),
         sa.CheckConstraint("min_x <= max_x AND min_y <= max_y", name=f"ck_{_TABLE}_bbox_order"),
     )
-    for column, _ in _POINT_COLUMNS:
+    for column, _ in _CELL_COLUMNS:
         op.execute(sa.text(f"ALTER TABLE {_TABLE} ALTER COLUMN {column} SET COMPRESSION lz4"))
     op.execute(
         sa.text(

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 import pydantic
 import pytest
+import sqlalchemy as sa
 
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.constants as stream_constants
@@ -242,8 +243,13 @@ class TestRoutesFromSamples:
 
 
 def _track(db, activity_id):
-    """The heatmap track row of an activity, or ``None``."""
-    return db.get(streams_models.ActivityHeatmapTrack, activity_id)
+    """The row of an activity's heatmap track at the highest grid zoom, which every track has, or ``None``."""
+    return db.scalar(
+        sa.select(streams_models.ActivityHeatmapTrack).where(
+            streams_models.ActivityHeatmapTrack.activity_id == activity_id,
+            streams_models.ActivityHeatmapTrack.zoom == stream_constants.HEATMAP_MAX_GRID_ZOOM,
+        )
+    )
 
 
 #: A route of 200 m northwards from Lisbon, a sample every 20 m.
@@ -261,7 +267,7 @@ class TestHeatmapTrackIsStoredWithTheSamples:
 
         track = _track(db, activity.id)
         assert track is not None
-        assert len(track.fine_x) >= 20
+        assert len(track.cell_x) >= 10
         assert track.min_y < track.max_y
 
     def test_ingested_samples_without_positions_store_no_track(self, db, activity):
@@ -278,7 +284,7 @@ class TestHeatmapTrackIsStoredWithTheSamples:
 
         track = _track(db, activity.id)
         assert track is not None
-        assert (track.fine_x, track.coarse_x, track.min_x) == ([], [], None)
+        assert (track.cell_x, track.cell_y, track.min_x) == ([], [], None)
 
     def test_restored_samples_store_their_track(self, db, activity):
         archived_id = uuid.uuid4()

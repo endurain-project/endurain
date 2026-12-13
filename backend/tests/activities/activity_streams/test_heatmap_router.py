@@ -80,13 +80,33 @@ class TestRead:
 
         assert body == {"zoom": 12, "cell_size_px": 8, "max_count": 0, "bounds": None, "cells": []}
 
-    def test_a_zoomed_out_view_reads_the_coarse_tracks(self, sign_in, people, make_owned_activity):
+    def test_a_zoomed_out_view_gathers_a_route_in_one_cell(self, sign_in, people, make_owned_activity):
         make_owned_activity(stage=lambda db, activity: _route(db, activity, samples=101))
 
         body = _heatmap(sign_in(people.owner).client, zoom=3, west=-20, south=30, east=0, north=45)
 
         assert body["max_count"] == 1
         assert len(body["cells"]) == 1
+
+    @pytest.mark.parametrize("zoom", range(11, 20))
+    def test_activities_along_the_same_street_all_count_in_each_of_its_cells(
+        self, sign_in, people, make_owned_activity, zoom
+    ):
+        # The same straight street, each recording starting 3 m further along it.
+        for index in range(4):
+            start = 38.7 + index * 3 / 111_195
+            make_owned_activity(stage=lambda db, activity, start=start: _route(db, activity, latitude=start))
+
+        body = _heatmap(sign_in(people.owner).client, zoom=zoom, west=-9.101, south=38.7004, east=-9.099, north=38.7014)
+
+        assert body["cells"]
+        assert {cell["count"] for cell in body["cells"]} == {4}
+
+    @pytest.mark.parametrize(("zoom", "cell_size_px"), [(12, 8), (16, 8), (17, 16), (18, 32), (19, 64)])
+    def test_a_cell_stops_shrinking_on_the_ground_at_zoom_16(self, sign_in, people, zoom, cell_size_px):
+        body = _heatmap(sign_in(people.owner).client, zoom=zoom, west=-9.101, south=38.7, east=-9.099, north=38.701)
+
+        assert (body["zoom"], body["cell_size_px"]) == (zoom, cell_size_px)
 
     def test_a_cell_cut_by_the_viewport_edge_is_counted_whole(self, sign_in, people, make_owned_activity):
         make_owned_activity(stage=_route)

@@ -92,10 +92,11 @@ def get_heatmap_viewport(
         raise _refuse("north", "north must be north of south", north)
     left, bottom = activity_streams_heatmap.project(south, west)
     right, top = activity_streams_heatmap.project(north, east)
+    map_size = activity_streams_heatmap.map_size_px(zoom)
     limit = activity_streams_constants.HEATMAP_MAX_VIEWPORT_PX
-    if activity_streams_heatmap.screen_px(right - left, zoom) > limit:
+    if (right - left) * map_size > limit:
         raise _refuse("east", f"the viewport is wider than {limit} pixels at this zoom", east)
-    if activity_streams_heatmap.screen_px(bottom - top, zoom) > limit:
+    if (bottom - top) * map_size > limit:
         raise _refuse("north", f"the viewport is taller than {limit} pixels at this zoom", north)
     return activity_streams_contracts.HeatmapViewport(zoom=zoom, west=west, south=south, east=east, north=north)
 

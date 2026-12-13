@@ -356,7 +356,7 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(
         activity_streams_heatmap_router.read_activity_heatmap,
-        core_rate_limit.EXPENSIVE_READ,
+        core_rate_limit.MAP_READ,
         id="activity-heatmap-read",
     ),
     pytest.param(

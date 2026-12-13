@@ -38,8 +38,8 @@ def list_activity_ids_missing_heatmap_track(after: uuid.UUID | None, limit: int)
 def store_missing_heatmap_track(activity_id: uuid.UUID) -> bool:
     """Build the heatmap track of an activity's samples and store it unless it has one, in one transaction.
 
-    A writer that stores the samples again at the same time stores its own track, which this leaves alone; samples
-    deleted meanwhile leave nothing to build.
+    The samples row is locked first, so samples deleted or stored again meanwhile wait for the track and delete it with
+    the old samples; samples deleted before that leave nothing to build.
 
     Args:
         activity_id: The activity whose samples have no track.
@@ -48,12 +48,12 @@ def store_missing_heatmap_track(activity_id: uuid.UUID) -> bool:
         Whether a track was stored.
     """
     with core_database.SessionLocal() as db:
-        positions = activity_streams_crud.get_activities_positions([activity_id], db).get(activity_id)
-        if positions is None:
+        if not activity_streams_crud.lock_samples_missing_heatmap_track(activity_id, db):
             return False
-        track = activity_streams_heatmap.build_track(*positions)
+        latitudes, longitudes = activity_streams_crud.get_activities_positions([activity_id], db)[activity_id]
+        track = activity_streams_heatmap.build_track(latitudes, longitudes)
         if track is None:
             return False
-        stored = activity_streams_crud.create_missing_heatmap_track(activity_id, track, db)
+        activity_streams_crud.create_heatmap_track(activity_id, track, db)
         db.commit()
-        return stored
+        return True

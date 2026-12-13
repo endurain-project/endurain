@@ -84,17 +84,18 @@ The answer:
 
 | Field | Holds |
 | ----- | ----- |
-| `zoom` | The zoom the grid was built for |
-| `cell_size_px` | The side of one cell, in screen pixels at `zoom` (8) |
+| `zoom` | The zoom asked for |
+| `cell_size_px` | The side of one cell, in screen pixels at `zoom`: 8 up to zoom 16, then 16, 32 and 64 at zooms 17, 18 and 19 |
 | `max_count` | The largest `count` among the cells; `0` when there are none |
 | `bounds` | `south`, `west`, `north` and `east` in degrees: the box holding every matching route, whatever the view; `null` when no matching activity has a route |
 | `cells` | One entry per cell of the view with a route through it: the `latitude` and `longitude` of its centre in degrees, and `count` |
 
 - **A cell counts activities, not points.** `count` is the number of your activities with a route through the cell. An activity that passes a cell several times, such as an out-and-back run, counts once, and a slow or densely recorded activity weighs no more than a fast one.
+- **Cells stop shrinking at zoom 16.** A cell is then about 19 m wide at the equator and 10 m at 60 degrees of latitude, about as fine as GPS positions are. Above it the answer holds the cells of zoom 16, so scale what you draw by `cell_size_px`.
 - **The grid is the map's own.** Cells are aligned with the map tiles of `zoom`, so a cell stays where it is when the map pans, and a client can cache by tile. A cell the view cuts at its edge is returned and counted whole.
 - **Which activities count.** Your activities whose samples have a position, with the legs of a multisport activity counted one by one. Hidden activities and virtual ones (`virtual_run`, `virtual_ride`) never count, whatever the filters ask. A `type` keeps an activity of that type and every leg of a multisport activity of that type, so `type=ride` counts the bike leg of a triathlon. `start_date` and `end_date` are evaluated in each activity's own time zone, as in the activity list.
 - **Visibility and hide settings do not apply**, because only you read your own heatmap: a private activity, or one whose map is hidden from others, counts.
 - **A view cannot cross the antimeridian.** Split it in two, or clamp it to 180 degrees.
 - **A view is at most 8192 by 8192 screen pixels at its zoom.** A larger view, edges in the wrong order, or a value out of range is `422`.
-- **It uses the expensive-read tier** of the [rate limits](errors-and-limits.md). Fetch a view larger than the screen, and fetch again only when the map leaves it.
+- **It is limited to 60 requests per minute**, a [rate limit](errors-and-limits.md) of its own. Fetch a view larger than the screen, fetch again only when the map leaves it, and wait for `Retry-After` on a `429`.
 - **Activities stored before v0.23 fill in after the upgrade.** A background data migration builds what an older activity adds to the heatmap; until it has visited an activity, that activity adds nothing. See [Changes from v0.22 to v0.23](changes-v0.22-to-v0.23.md).

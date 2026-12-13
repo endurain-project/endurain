@@ -243,8 +243,8 @@ def get_heatmap(
 ) -> activity_streams_schema.HeatmapRead:
     """Aggregate a user's own activity routes into the heatmap cells of one map viewport.
 
-    A cell counts the distinct activities with a point in it. The cells are aligned with the map's pixel grid at the
-    viewport's zoom, and the coarse tracks are read when a cell is large enough for them.
+    A cell counts the activities whose route passes through it. The cells are those of the viewport's zoom, aligned with
+    its map tiles, up to ``HEATMAP_MAX_GRID_ZOOM``, whose cells also answer a higher zoom.
 
     Args:
         user_id: The authenticated caller, whose activities are read.
@@ -260,36 +260,28 @@ def get_heatmap(
     activity_ids = activity_integration.list_heatmap_activity_ids(
         user_id, db, activity_types=activity_types, start_date=start_date, end_date=end_date
     )
-    divisor = activity_streams_heatmap.cell_divisor(viewport.zoom)
-    west_x, south_y = activity_streams_heatmap.project(viewport.south, viewport.west)
-    east_x, north_y = activity_streams_heatmap.project(viewport.north, viewport.east)
-    # The box grows to whole cells, so a cell the viewport cuts counts every point in it, wherever the edge falls.
-    min_x, min_y = west_x // divisor * divisor, north_y // divisor * divisor
-    max_x, max_y = (east_x // divisor + 1) * divisor - 1, (south_y // divisor + 1) * divisor - 1
+    zoom = activity_streams_heatmap.grid_zoom(viewport.zoom)
+    # The cells the viewport's edges cut are counted whole.
+    min_x, max_y = activity_streams_heatmap.cell_at(viewport.south, viewport.west, zoom)
+    max_x, min_y = activity_streams_heatmap.cell_at(viewport.north, viewport.east, zoom)
     counts = activity_streams_crud.aggregate_heatmap_cells(
-        activity_ids,
-        min_x=min_x,
-        max_x=max_x,
-        min_y=min_y,
-        max_y=max_y,
-        divisor=divisor,
-        coarse=divisor >= activity_streams_constants.HEATMAP_COARSE_MIN_CELL_BASE_PX,
-        db=db,
+        activity_ids, zoom=zoom, min_x=min_x, max_x=max_x, min_y=min_y, max_y=max_y, db=db
     )
     cells = []
     for count in counts:
-        latitude, longitude = activity_streams_heatmap.cell_centre(count.cell_x, count.cell_y, divisor)
+        latitude, longitude = activity_streams_heatmap.cell_centre(count.cell_x, count.cell_y, zoom)
         cells.append(activity_streams_schema.HeatmapCell(latitude=latitude, longitude=longitude, count=count.count))
     extent = activity_streams_crud.get_heatmap_extent(activity_ids, db)
     bounds = None
     if extent is not None:
         extent_min_x, extent_max_x, extent_min_y, extent_max_y = extent
-        north, west = activity_streams_heatmap.unproject(extent_min_x, extent_min_y)
-        south, east = activity_streams_heatmap.unproject(extent_max_x + 1, extent_max_y + 1)
+        extent_zoom = activity_streams_constants.HEATMAP_MAX_GRID_ZOOM
+        north, west = activity_streams_heatmap.cell_corner(extent_min_x, extent_min_y, extent_zoom)
+        south, east = activity_streams_heatmap.cell_corner(extent_max_x + 1, extent_max_y + 1, extent_zoom)
         bounds = activity_streams_schema.HeatmapBounds(south=south, west=west, north=north, east=east)
     return activity_streams_schema.HeatmapRead(
         zoom=viewport.zoom,
-        cell_size_px=activity_streams_constants.HEATMAP_CELL_SIZE_PX,
+        cell_size_px=activity_streams_heatmap.cell_size_px(viewport.zoom),
         max_count=max((cell.count for cell in cells), default=0),
         bounds=bounds,
         cells=cells,

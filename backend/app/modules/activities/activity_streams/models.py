@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import JSON, REAL, CheckConstraint, Double, ForeignKey, Integer
+from sqlalchemy import JSON, REAL, CheckConstraint, Double, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import (
     Mapped,
@@ -125,63 +125,63 @@ class ActivitySamples(Base):
 
 
 class ActivityHeatmapTrack(Base):
-    """ORM model for the points an activity adds to its owner's heatmap, one row per samples row.
+    """ORM model for the cells an activity adds to its owner's heatmap, one row per grid zoom.
 
-    Derived from the samples' positions when the samples are stored, and deleted with them. The points are Web
-    Mercator pixels at ``HEATMAP_BASE_ZOOM``, at two spacings: the fine track for street-level zooms and the coarse one
-    for zoomed-out views. A row with empty arrays and no bounding box marks samples whose positions give fewer than two
-    usable points. The array columns are stored with PostgreSQL ``lz4`` compression, set by the Alembic revision.
+    Derived from the samples' positions when the samples are stored, and deleted with them. An activity's rows, one for
+    each zoom from 0 to ``HEATMAP_MAX_GRID_ZOOM``, list every cell its route passes through in the grid of that zoom
+    once, so a heatmap counts activities by counting cells. Samples whose positions give fewer than two usable points
+    have a single row, at ``HEATMAP_MAX_GRID_ZOOM``, with empty arrays and no bounding box: every samples row with
+    positions that has been looked at has a row at that zoom. The array columns are stored with PostgreSQL ``lz4``
+    compression, set by the Alembic revision.
 
     Attributes:
-        activity_id: Primary key and FK to the samples row the track is derived from.
-        fine_x: Horizontal pixel of each fine point.
-        fine_y: Vertical pixel of each fine point.
-        coarse_x: Horizontal pixel of each coarse point.
-        coarse_y: Vertical pixel of each coarse point.
-        min_x: Smallest fine horizontal pixel; NULL for an empty track.
-        max_x: Largest fine horizontal pixel; NULL for an empty track.
-        min_y: Smallest fine vertical pixel; NULL for an empty track.
-        max_y: Largest fine vertical pixel; NULL for an empty track.
+        id: Primary key.
+        activity_id: FK to the samples row the track is derived from; unique with ``zoom``.
+        zoom: The grid zoom of the row's cells.
+        cell_x: Column of each cell.
+        cell_y: Row of each cell.
+        min_x: Smallest column; NULL without cells.
+        max_x: Largest column; NULL without cells.
+        min_y: Smallest row; NULL without cells.
+        max_y: Largest row; NULL without cells.
     """
 
     __tablename__ = "activity_heatmap_tracks"
     __table_args__ = (
-        CheckConstraint("cardinality(fine_x) = cardinality(fine_y)", name="ck_activity_heatmap_tracks_fine_len"),
-        CheckConstraint("cardinality(coarse_x) = cardinality(coarse_y)", name="ck_activity_heatmap_tracks_coarse_len"),
+        UniqueConstraint("activity_id", "zoom", name="uq_activity_heatmap_tracks_activity_id_zoom"),
+        CheckConstraint("cardinality(cell_x) = cardinality(cell_y)", name="ck_activity_heatmap_tracks_cells_len"),
         CheckConstraint(
-            "(cardinality(fine_x) = 0) = (min_x IS NULL) AND (min_x IS NULL) = (max_x IS NULL) "
+            "(cardinality(cell_x) = 0) = (min_x IS NULL) AND (min_x IS NULL) = (max_x IS NULL) "
             "AND (min_x IS NULL) = (min_y IS NULL) AND (min_x IS NULL) = (max_y IS NULL)",
-            name="ck_activity_heatmap_tracks_bbox_with_points",
+            name="ck_activity_heatmap_tracks_bbox_with_cells",
         ),
         CheckConstraint("min_x <= max_x AND min_y <= max_y", name="ck_activity_heatmap_tracks_bbox_order"),
     )
 
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     activity_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("activity_samples.activity_id", ondelete="CASCADE"),
-        primary_key=True,
+        nullable=False,
         comment="Activity whose samples the track is derived from",
     )
-    fine_x: Mapped[list[int]] = mapped_column(
-        ARRAY(Integer), nullable=False, comment="Horizontal Web Mercator pixel of each fine point, at zoom 16"
+    zoom: Mapped[int] = mapped_column(
+        Integer, nullable=False, comment="Web Mercator zoom of the grid the cells belong to"
     )
-    fine_y: Mapped[list[int]] = mapped_column(
-        ARRAY(Integer), nullable=False, comment="Vertical Web Mercator pixel of each fine point, at zoom 16"
+    cell_x: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, comment="Column of each grid cell the route passes through"
     )
-    coarse_x: Mapped[list[int]] = mapped_column(
-        ARRAY(Integer), nullable=False, comment="Horizontal Web Mercator pixel of each coarse point, at zoom 16"
-    )
-    coarse_y: Mapped[list[int]] = mapped_column(
-        ARRAY(Integer), nullable=False, comment="Vertical Web Mercator pixel of each coarse point, at zoom 16"
+    cell_y: Mapped[list[int]] = mapped_column(
+        ARRAY(Integer), nullable=False, comment="Row of each grid cell the route passes through"
     )
     min_x: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, comment="Smallest fine horizontal pixel; NULL for a track with no points"
+        Integer, nullable=True, comment="Smallest column; NULL for a track with no cells"
     )
     max_x: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, comment="Largest fine horizontal pixel; NULL for a track with no points"
+        Integer, nullable=True, comment="Largest column; NULL for a track with no cells"
     )
     min_y: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, comment="Smallest fine vertical pixel; NULL for a track with no points"
+        Integer, nullable=True, comment="Smallest row; NULL for a track with no cells"
     )
     max_y: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, comment="Largest fine vertical pixel; NULL for a track with no points"
+        Integer, nullable=True, comment="Largest row; NULL for a track with no cells"
     )

@@ -1,14 +1,13 @@
-"""Pure geometry of the heatmap: an activity's heatmap track, and the cell grid a heatmap read aggregates it into.
+"""Pure geometry of the heatmap: the grid of cells at each zoom, and the cells an activity's route passes through.
 
-A track is the route resampled by distance and projected to integer Web Mercator pixels at ``HEATMAP_BASE_ZOOM``, the
-grid of 256-pixel map tiles. A heatmap cell at zoom ``z`` is a square of ``HEATMAP_CELL_SIZE_PX`` screen pixels, which
-is ``cell_divisor(z)`` base pixels, so integer division of a track point by the divisor gives its cell, aligned with the
-map's own tiles at every zoom.
+The grid of a zoom divides the Web Mercator map of that zoom, 256-pixel tiles, into squares of ``HEATMAP_CELL_SIZE_PX``
+pixels, so cells are aligned with the map's own tiles and each cell holds exactly four cells of the next zoom. Grids are
+built up to ``HEATMAP_MAX_GRID_ZOOM``; a higher map zoom shows the cells of that one, larger on the screen.
 
 No session, no ORM and no other module: every function takes values and returns values. A track is built while an
 activity is stored, from up to ``MAX_SAMPLES_PER_ACTIVITY`` samples, so the positions are handled as numpy arrays
-throughout: distances use the haversine formula rather than the geodesic of ``modules.activities.computation``, as the
-spacing of heatmap points needs no better than metre accuracy, and samples without a position are dropped as ``NaN``.
+throughout: distances use the haversine formula rather than the geodesic of ``modules.activities.computation``, as
+deciding what is a gap needs no better than metre accuracy, and samples without a position are dropped as ``NaN``.
 """
 
 import math
@@ -23,60 +22,152 @@ import modules.activities.activity_streams.contracts as activity_streams_contrac
 #: The mean Earth radius, in metres.
 _EARTH_RADIUS_M = 6_371_008.8
 
+#: Side of a map tile, in pixels.
+_TILE_PX = 256
+
+#: Bits that hold a row or a column of the grid of any zoom, to pack the two in one integer.
+_AXIS_BITS = 32
+
 type _Floats = npt.NDArray[np.float64]
 type _Ints = npt.NDArray[np.int64]
 
 
-def _project_arrays(latitudes: _Floats, longitudes: _Floats) -> tuple[_Ints, _Ints]:
-    """Project positions to Web Mercator pixels at ``HEATMAP_BASE_ZOOM``.
+def _grid_size(zoom: int) -> int:
+    """Return the number of columns, and of rows, of the grid of a zoom.
+
+    Args:
+        zoom: The grid zoom, from 0 to ``HEATMAP_MAX_GRID_ZOOM``.
+
+    Returns:
+        The number of cells along each side of the map.
+    """
+    return _TILE_PX // activity_streams_constants.HEATMAP_CELL_SIZE_PX * 2**zoom
+
+
+def _project(latitudes: _Floats, longitudes: _Floats) -> tuple[_Floats, _Floats]:
+    """Project positions to Web Mercator, as fractions of the map.
 
     Args:
         latitudes: Latitude of each position, in degrees; clamped to the Web Mercator limit.
         longitudes: Longitude of each position, in degrees, from -180 to 180.
 
     Returns:
-        The horizontal and vertical pixel of each position, from 0 to ``HEATMAP_WORLD_PX - 1``; the vertical one grows
-        southwards.
+        The horizontal and vertical place of each position, from 0 to 1; the vertical one grows southwards.
     """
-    world = activity_streams_constants.HEATMAP_WORLD_PX
     limit = activity_streams_constants.HEATMAP_MAX_LATITUDE
     phi = np.radians(np.clip(latitudes, -limit, limit))
-    x = (longitudes + 180.0) / 360.0 * world
-    y = (1.0 - np.arcsinh(np.tan(phi)) / math.pi) / 2.0 * world
-    return (
-        np.clip(np.floor(x), 0, world - 1).astype(np.int64),
-        np.clip(np.floor(y), 0, world - 1).astype(np.int64),
-    )
+    x = (longitudes + 180.0) / 360.0
+    y = (1.0 - np.arcsinh(np.tan(phi)) / math.pi) / 2.0
+    return np.clip(x, 0.0, 1.0), np.clip(y, 0.0, 1.0)
 
 
-def project(latitude: float, longitude: float) -> tuple[int, int]:
-    """Project one position to Web Mercator pixels at ``HEATMAP_BASE_ZOOM``.
+def project(latitude: float, longitude: float) -> tuple[float, float]:
+    """Project one position to Web Mercator, as fractions of the map.
 
     Args:
         latitude: Latitude in degrees; clamped to the Web Mercator limit.
         longitude: Longitude in degrees, from -180 to 180.
 
     Returns:
-        The horizontal and vertical pixel; the vertical one grows southwards.
+        The horizontal and vertical place, from 0 to 1; the vertical one grows southwards.
     """
-    x, y = _project_arrays(np.array([latitude], dtype=np.float64), np.array([longitude], dtype=np.float64))
-    return int(x[0]), int(y[0])
+    x, y = _project(np.array([latitude], dtype=np.float64), np.array([longitude], dtype=np.float64))
+    return float(x[0]), float(y[0])
 
 
-def unproject(x: float, y: float) -> tuple[float, float]:
-    """Return the position of a point given in Web Mercator pixels at ``HEATMAP_BASE_ZOOM``.
+def _unproject(x: float, y: float) -> tuple[float, float]:
+    """Return the position of a place on the Web Mercator map.
 
     Args:
-        x: Horizontal pixel, fractional for a point inside a pixel.
-        y: Vertical pixel, growing southwards.
+        x: Horizontal place, from 0 to 1.
+        y: Vertical place, from 0 to 1, growing southwards.
 
     Returns:
         The latitude and longitude, in degrees.
     """
-    world = activity_streams_constants.HEATMAP_WORLD_PX
-    longitude = x / world * 360.0 - 180.0
-    latitude = math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * y / world))))
-    return latitude, longitude
+    return math.degrees(math.atan(math.sinh(math.pi * (1.0 - 2.0 * y)))), x * 360.0 - 180.0
+
+
+def grid_zoom(zoom: int) -> int:
+    """Return the zoom whose grid answers a map zoom.
+
+    Args:
+        zoom: The map zoom, from 0 to ``HEATMAP_MAX_ZOOM``.
+
+    Returns:
+        The map zoom, or ``HEATMAP_MAX_GRID_ZOOM`` for a higher one.
+    """
+    return min(zoom, activity_streams_constants.HEATMAP_MAX_GRID_ZOOM)
+
+
+def cell_size_px(zoom: int) -> int:
+    """Return the side of a heatmap cell on the screen at a map zoom.
+
+    Args:
+        zoom: The map zoom, from 0 to ``HEATMAP_MAX_ZOOM``.
+
+    Returns:
+        The side of a cell of the grid that answers ``zoom``, in screen pixels at ``zoom``.
+    """
+    return activity_streams_constants.HEATMAP_CELL_SIZE_PX * 2 ** (zoom - grid_zoom(zoom))
+
+
+def map_size_px(zoom: int) -> int:
+    """Return the width, and height, of the whole map at a zoom.
+
+    Args:
+        zoom: The map zoom.
+
+    Returns:
+        The side of the map, in screen pixels.
+    """
+    return _TILE_PX * 2**zoom
+
+
+def cell_at(latitude: float, longitude: float, zoom: int) -> tuple[int, int]:
+    """Return the cell that holds a position.
+
+    Args:
+        latitude: Latitude in degrees; clamped to the Web Mercator limit.
+        longitude: Longitude in degrees, from -180 to 180.
+        zoom: The grid zoom, from 0 to ``HEATMAP_MAX_GRID_ZOOM``.
+
+    Returns:
+        The column and row of the cell.
+    """
+    x, y = project(latitude, longitude)
+    size = _grid_size(zoom)
+    return min(int(x * size), size - 1), min(int(y * size), size - 1)
+
+
+def cell_corner(cell_x: float, cell_y: float, zoom: int) -> tuple[float, float]:
+    """Return the position of a cell's north-western corner.
+
+    Args:
+        cell_x: Column of the cell; a fraction moves the position eastwards inside it.
+        cell_y: Row of the cell; a fraction moves the position southwards inside it.
+        zoom: The grid zoom, from 0 to ``HEATMAP_MAX_GRID_ZOOM``.
+
+    Returns:
+        The latitude and longitude, in degrees.
+    """
+    size = _grid_size(zoom)
+    return _unproject(cell_x / size, cell_y / size)
+
+
+def cell_centre(cell_x: int, cell_y: int, zoom: int) -> tuple[float, float]:
+    """Return the position of a cell's centre.
+
+    Args:
+        cell_x: Column of the cell.
+        cell_y: Row of the cell.
+        zoom: The grid zoom, from 0 to ``HEATMAP_MAX_GRID_ZOOM``.
+
+    Returns:
+        The latitude and longitude, in degrees, rounded to six decimals.
+    """
+    latitude, longitude = cell_corner(cell_x + 0.5, cell_y + 0.5, zoom)
+    return round(latitude, 6), round(longitude, 6)
 
 
 def _segment_lengths(latitudes: _Floats, longitudes: _Floats) -> _Floats:
@@ -96,98 +187,116 @@ def _segment_lengths(latitudes: _Floats, longitudes: _Floats) -> _Floats:
     return 2.0 * _EARTH_RADIUS_M * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
 
 
-def _resample(latitudes: _Floats, longitudes: _Floats, segments: _Floats, step_m: float) -> tuple[_Floats, _Floats]:
-    """Resample a route to one point every ``step_m`` metres, interpolating along it.
+def _crossed_cells(along: _Floats, across: _Floats, drawn: npt.NDArray[np.bool_]) -> tuple[_Ints, _Ints]:
+    """Return the cells on both sides of every grid line a route crosses along one axis.
 
-    The route is split where a segment is longer than ``HEATMAP_MAX_INTERPOLATED_SEGMENT_M``: such a gap is not
-    filled, and the point after it starts a new run. Each run keeps its first and last point.
-
-    Args:
-        latitudes: Latitude of each position, no two consecutive ones equal.
-        longitudes: Longitude of each position, aligned with ``latitudes``.
-        segments: The length of each segment between consecutive positions, in metres, all above zero.
-        step_m: Distance between the resampled points, in metres.
-
-    Returns:
-        The latitudes and longitudes of the resampled points, in route order.
-    """
-    breaks = np.flatnonzero(segments > activity_streams_constants.HEATMAP_MAX_INTERPOLATED_SEGMENT_M) + 1
-    starts = np.concatenate(([0], breaks))
-    ends = np.concatenate((breaks, [len(latitudes)]))
-    resampled_latitudes: list[_Floats] = []
-    resampled_longitudes: list[_Floats] = []
-    for start, end in zip(starts.tolist(), ends.tolist(), strict=True):
-        along = np.concatenate(([0.0], np.cumsum(segments[start : end - 1])))
-        stations = np.append(np.arange(0.0, along[-1], step_m), along[-1]) if end - start > 1 else along
-        resampled_latitudes.append(np.interp(stations, along, latitudes[start:end]))
-        resampled_longitudes.append(np.interp(stations, along, longitudes[start:end]))
-    return np.concatenate(resampled_latitudes), np.concatenate(resampled_longitudes)
-
-
-def _pixels(latitudes: _Floats, longitudes: _Floats) -> tuple[_Ints, _Ints]:
-    """Project positions to base-zoom pixels and drop each point equal to the one before it.
+    A segment enters each of its cells by crossing a line, so the cells beside the lines it crosses on both axes, with
+    the cells of its ends, are exactly the cells it passes through.
 
     Args:
-        latitudes: Latitude of each position, in degrees.
-        longitudes: Longitude of each position, in degrees.
+        along: Place of each position on the axis whose lines are crossed, in cells.
+        across: Place of each position on the other axis, in cells.
+        drawn: Whether each segment between consecutive positions is part of the route.
 
     Returns:
-        The horizontal and vertical pixels.
+        The cells' indexes on the crossed axis and on the other one.
     """
-    x, y = _project_arrays(latitudes, longitudes)
-    keep = np.ones(len(x), dtype=bool)
-    keep[1:] = (np.diff(x) != 0) | (np.diff(y) != 0)
-    return x[keep], y[keep]
+    start, end = along[:-1][drawn], along[1:][drawn]
+    across_start, across_end = across[:-1][drawn], across[1:][drawn]
+    first = np.floor(np.minimum(start, end)).astype(np.int64) + 1
+    count = np.floor(np.maximum(start, end)).astype(np.int64) + 1 - first
+    segment = np.repeat(np.arange(len(count)), count)
+    line = first[segment] + np.arange(len(segment)) - np.repeat(np.cumsum(count) - count, count)
+    share = (line - start[segment]) / (end[segment] - start[segment])
+    other = np.floor(across_start[segment] + share * (across_end[segment] - across_start[segment])).astype(np.int64)
+    return np.concatenate((line - 1, line)), np.concatenate((other, other))
 
 
-def _capped(x: _Ints, y: _Ints) -> tuple[list[int], list[int]]:
-    """Keep at most ``HEATMAP_MAX_TRACK_POINTS`` points, evenly spread along the track.
-
-    The step chosen from the route's length already keeps a continuous route under the cap; a route broken by many
-    gaps keeps the ends of every run and can exceed it.
+def _route_cells(x: _Floats, y: _Floats, drawn: npt.NDArray[np.bool_]) -> tuple[_Ints, _Ints]:
+    """Return the cells a route passes through, repeats included.
 
     Args:
-        x: Horizontal pixels.
-        y: Vertical pixels.
+        x: Horizontal place of each position, in cells.
+        y: Vertical place of each position, in cells.
+        drawn: Whether each segment between consecutive positions is part of the route; a gap is not.
 
     Returns:
-        The kept pixels as lists.
+        The column and row of each cell. A route that crosses more than ``HEATMAP_MAX_CROSSINGS`` cell edges gives only
+        the cells its positions are in.
     """
-    cap = activity_streams_constants.HEATMAP_MAX_TRACK_POINTS
-    if len(x) > cap:
-        kept = np.linspace(0, len(x) - 1, cap).round().astype(np.int64)
-        x, y = x[kept], y[kept]
-    return x.tolist(), y.tolist()
+    columns, rows = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
+    crossings = int((np.abs(np.diff(columns)) + np.abs(np.diff(rows)))[drawn].sum())
+    if crossings > activity_streams_constants.HEATMAP_MAX_CROSSINGS:
+        return columns, rows
+    crossed_columns, rows_beside = _crossed_cells(x, y, drawn)
+    crossed_rows, columns_beside = _crossed_cells(y, x, drawn)
+    return np.concatenate((columns, crossed_columns, columns_beside)), np.concatenate((rows, rows_beside, crossed_rows))
 
 
-def _empty_track() -> activity_streams_contracts.HeatmapTrack:
+def _grids(columns: _Ints, rows: _Ints) -> list[activity_streams_contracts.HeatmapTrackGrid]:
+    """Gather the cells of ``HEATMAP_MAX_GRID_ZOOM`` a route passes through into the grid of every zoom.
+
+    Args:
+        columns: Column of each cell; a cell may repeat.
+        rows: Row of each cell, aligned with ``columns``.
+
+    Returns:
+        The grids, from ``HEATMAP_MAX_GRID_ZOOM`` down to 0.
+    """
+    grids = []
+    for zoom in range(activity_streams_constants.HEATMAP_MAX_GRID_ZOOM, -1, -1):
+        packed = np.unique((rows << _AXIS_BITS) | columns)
+        rows, columns = packed >> _AXIS_BITS, packed & ((1 << _AXIS_BITS) - 1)
+        grids.append(
+            activity_streams_contracts.HeatmapTrackGrid(
+                zoom=zoom,
+                cell_x=columns.tolist(),
+                cell_y=rows.tolist(),
+                min_x=int(columns.min()),
+                max_x=int(columns.max()),
+                min_y=int(rows.min()),
+                max_y=int(rows.max()),
+            )
+        )
+        # A cell lies whole in one cell of the zoom below, so halving gives that zoom's cells exactly.
+        rows, columns = rows >> 1, columns >> 1
+    return grids
+
+
+def _empty_track() -> list[activity_streams_contracts.HeatmapTrackGrid]:
     """Return the marker track of samples whose positions give fewer than two usable points.
 
     Returns:
-        A track with no points and no bounding box.
+        A single grid with no cells and no bounding box.
     """
-    return activity_streams_contracts.HeatmapTrack(
-        fine_x=[], fine_y=[], coarse_x=[], coarse_y=[], min_x=None, max_x=None, min_y=None, max_y=None
-    )
+    return [
+        activity_streams_contracts.HeatmapTrackGrid(
+            zoom=activity_streams_constants.HEATMAP_MAX_GRID_ZOOM,
+            cell_x=[],
+            cell_y=[],
+            min_x=None,
+            max_x=None,
+            min_y=None,
+            max_y=None,
+        )
+    ]
 
 
 def build_track(
     latitudes: Sequence[float | None] | None, longitudes: Sequence[float | None] | None
-) -> activity_streams_contracts.HeatmapTrack | None:
-    """Build the heatmap track of an activity's samples.
+) -> list[activity_streams_contracts.HeatmapTrackGrid] | None:
+    """Build the heatmap track of an activity's samples: the cells its route passes through, at every grid zoom.
 
-    The positioned samples are resampled by distance, so a point's weight does not depend on the recording rate or the
-    speed, then projected to base-zoom pixels. The fine track has a point every ``HEATMAP_FINE_STEP_M`` metres, or a
-    longer step when the route would give more than ``HEATMAP_MAX_TRACK_POINTS``; the coarse one every
-    ``HEATMAP_COARSE_STEP_M`` metres, or the fine step when that is longer.
+    The route is the straight line between consecutive positioned samples, so its cells do not depend on the recording
+    rate. A segment longer than ``HEATMAP_MAX_INTERPOLATED_SEGMENT_M`` is a gap: only the cells of its ends count.
 
     Args:
         latitudes: Latitude per sample, ``None`` where a sample has no position, or ``None`` without GPS.
         longitudes: Longitude per sample, aligned with ``latitudes``.
 
     Returns:
-        The track; an empty track when the samples have positions but fewer than two distinct ones, and ``None`` when
-        they have no positions at all.
+        One grid per zoom; the marker track when the samples have positions but fewer than two distinct ones, and
+        ``None`` when they have no positions at all.
     """
     if latitudes is None or longitudes is None:
         return None
@@ -195,75 +304,17 @@ def build_track(
     lon = np.array(longitudes, dtype=np.float64)
     positioned = np.isfinite(lat) & np.isfinite(lon)
     lat, lon = lat[positioned], lon[positioned]
-    if len(lat) > 1:
-        moved = np.ones(len(lat), dtype=bool)
-        moved[1:] = (np.diff(lat) != 0) | (np.diff(lon) != 0)
-        lat, lon = lat[moved], lon[moved]
-    if len(lat) < 2:
+    moved = (np.diff(lat) != 0) | (np.diff(lon) != 0)
+    if not moved.any():
         return _empty_track()
 
-    segments = _segment_lengths(lat, lon)
-    # A step across the antimeridian is short on the globe but spans the whole map: it is a gap, never interpolated.
-    segments[np.abs(np.diff(lon)) > 180.0] = np.inf
-    keep = np.concatenate(([True], segments > 0))
-    lat, lon, segments = lat[keep], lon[keep], segments[segments > 0]
-    if len(lat) < 2:
-        return _empty_track()
-
-    covered = float(segments[segments <= activity_streams_constants.HEATMAP_MAX_INTERPOLATED_SEGMENT_M].sum())
-    fine_step = max(
-        activity_streams_constants.HEATMAP_FINE_STEP_M, covered / activity_streams_constants.HEATMAP_MAX_TRACK_POINTS
+    # A step across the antimeridian is short on the globe but spans the whole map: it is a gap.
+    drawn = (_segment_lengths(lat, lon) <= activity_streams_constants.HEATMAP_MAX_INTERPOLATED_SEGMENT_M) & (
+        np.abs(np.diff(lon)) <= 180.0
     )
-    coarse_step = max(activity_streams_constants.HEATMAP_COARSE_STEP_M, fine_step)
-    fine_x, fine_y = _capped(*_pixels(*_resample(lat, lon, segments, fine_step)))
-    coarse_x, coarse_y = _capped(*_pixels(*_resample(lat, lon, segments, coarse_step)))
-    return activity_streams_contracts.HeatmapTrack(
-        fine_x=fine_x,
-        fine_y=fine_y,
-        coarse_x=coarse_x,
-        coarse_y=coarse_y,
-        min_x=min(fine_x),
-        max_x=max(fine_x),
-        min_y=min(fine_y),
-        max_y=max(fine_y),
-    )
-
-
-def cell_divisor(zoom: int) -> int:
-    """Return the side of a heatmap cell at a zoom, in base-zoom pixels.
-
-    Args:
-        zoom: The map zoom, from 0 to ``HEATMAP_MAX_ZOOM``.
-
-    Returns:
-        ``HEATMAP_CELL_SIZE_PX`` screen pixels at ``zoom``, expressed in base-zoom pixels.
-    """
-    return activity_streams_constants.HEATMAP_CELL_SIZE_PX * 2**activity_streams_constants.HEATMAP_BASE_ZOOM // 2**zoom
-
-
-def screen_px(base_px: int, zoom: int) -> float:
-    """Return a length in base-zoom pixels as screen pixels at a zoom.
-
-    Args:
-        base_px: The length in base-zoom pixels.
-        zoom: The map zoom.
-
-    Returns:
-        The length in screen pixels.
-    """
-    return base_px * 2**zoom / 2**activity_streams_constants.HEATMAP_BASE_ZOOM
-
-
-def cell_centre(cell_x: int, cell_y: int, divisor: int) -> tuple[float, float]:
-    """Return the position of a cell's centre.
-
-    Args:
-        cell_x: Column of the cell.
-        cell_y: Row of the cell.
-        divisor: Side of a cell, in base-zoom pixels.
-
-    Returns:
-        The latitude and longitude, in degrees, rounded to six decimals.
-    """
-    latitude, longitude = unproject((cell_x + 0.5) * divisor, (cell_y + 0.5) * divisor)
-    return round(latitude, 6), round(longitude, 6)
+    size = _grid_size(activity_streams_constants.HEATMAP_MAX_GRID_ZOOM)
+    x, y = _project(lat, lon)
+    # The eastern and southern edges of the map belong to its last column and row.
+    edge = np.nextafter(float(size), 0.0)
+    columns, rows = _route_cells(np.minimum(x * size, edge), np.minimum(y * size, edge), drawn)
+    return _grids(columns, rows)

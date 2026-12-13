@@ -22,7 +22,7 @@ router = APIRouter()
     response_model=activity_streams_schema.HeatmapRead,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
 )
-@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.MAP_READ)
 def read_activity_heatmap(
     request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
@@ -34,10 +34,11 @@ def read_activity_heatmap(
     """Aggregate the authenticated user's own activity routes into a density grid for one map viewport.
 
     The viewport is a Web Mercator map view: `zoom` and its edges in degrees. It is divided into square cells of
-    `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. Each
-    cell with a route through it carries its centre and `count`, the number of the caller's activities with a point in
-    it; an activity that passes a cell several times counts once. `bounds` is the box holding every matching route,
-    whatever the viewport, and is `null` when no matching activity has one.
+    `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. A cell
+    is 8 pixels wide up to zoom 16; above it the cells of zoom 16 are returned, as smaller ones would be finer than GPS
+    positions are. Each cell with a route through it carries its centre and `count`, the number of the caller's
+    activities whose route passes through it; an activity that passes a cell several times counts once. `bounds` is the
+    box holding every matching route, whatever the viewport, and is `null` when no matching activity has one.
 
     Only the caller's own activities count, legs of multisport activities included. Hidden activities and virtual ones
     (virtual run, virtual ride) never count. A `type` keeps an activity of that type and every leg of a multisport

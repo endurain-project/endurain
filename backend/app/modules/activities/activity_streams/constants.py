@@ -51,31 +51,22 @@ MAX_OFFSET_MS = 2**31 - 1
 #: The largest magnitude a channel value may have: what the ``REAL`` channel columns hold (a 32-bit float).
 MAX_CHANNEL_VALUE = 3.4028234663852886e38
 
-#: Web Mercator zoom whose 256-pixel tiles give the integer grid heatmap tracks are stored on, about 2.4 m per pixel
-#: at the equator.
-HEATMAP_BASE_ZOOM = 16
+#: Side of one heatmap cell, in pixels of the zoom its grid is built for. A power of two, so each cell of a zoom holds
+#: exactly four cells of the next. Stored tracks are built for it: changing it needs every track built again.
+HEATMAP_CELL_SIZE_PX = 8
 
-#: Width and height of the world at ``HEATMAP_BASE_ZOOM``, in pixels: ``2 ** (HEATMAP_BASE_ZOOM + 8)``.
-HEATMAP_WORLD_PX = 2 ** (HEATMAP_BASE_ZOOM + 8)
+#: Highest zoom a heatmap grid is built for, where a cell is about 19 m wide at the equator and 10 m at 60 degrees of
+#: latitude. A smaller cell would be finer than GPS positions are, so activities along one street would not meet in it;
+#: a higher map zoom is answered with the cells of this one.
+HEATMAP_MAX_GRID_ZOOM = 16
 
-#: Distance between the points of a fine heatmap track, in metres.
-HEATMAP_FINE_STEP_M = 10.0
-
-#: Distance between the points of a coarse heatmap track, in metres.
-HEATMAP_COARSE_STEP_M = 150.0
-
-#: Longest gap between two positioned samples that a heatmap track fills by interpolation, in metres. A longer gap
+#: Longest gap between two positioned samples that a heatmap track crosses in a straight line, in metres. A longer gap
 #: (a GPS jump, a ride in a car with the recording paused) is left empty.
 HEATMAP_MAX_INTERPOLATED_SEGMENT_M = 200.0
 
-#: Most points of one fine heatmap track; a longer route is resampled with a longer step.
-HEATMAP_MAX_TRACK_POINTS = 100_000
-
-#: Side of one heatmap cell, in screen pixels at the requested zoom.
-HEATMAP_CELL_SIZE_PX = 8
-
-#: Cell side, in base-zoom pixels, from which the coarse tracks are aggregated instead of the fine ones.
-HEATMAP_COARSE_MIN_CELL_BASE_PX = 256
+#: Most cell edges a route may cross between its samples for the cells between them to be stored, which bounds the
+#: memory a track takes to build: several thousand kilometres. A longer route keeps only the cells its samples are in.
+HEATMAP_MAX_CROSSINGS = 500_000
 
 #: Widest or tallest viewport a heatmap read accepts, in screen pixels at the requested zoom.
 HEATMAP_MAX_VIEWPORT_PX = 8192

@@ -3,8 +3,7 @@
 import uuid
 from dataclasses import asdict
 
-from sqlalchemy import ColumnElement, Integer, column, delete, distinct, exists, func, select, true
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true
 from sqlalchemy.orm import Session
 
 import modules.activities.activity_streams.constants as activity_streams_constants
@@ -162,7 +161,7 @@ def get_activities_positions(
 
 def create_heatmap_track(
     activity_id: uuid.UUID,
-    track: activity_streams_contracts.HeatmapTrack,
+    track: list[activity_streams_contracts.HeatmapTrackGrid],
     db: Session,
 ) -> None:
     """Stage the heatmap track derived from an activity's samples and flush; the caller commits.
@@ -172,36 +171,30 @@ def create_heatmap_track(
         track: The track built from the samples.
         db: Database session.
     """
-    db.add(activity_streams_models.ActivityHeatmapTrack(activity_id=activity_id, **asdict(track)))
+    db.add_all(activity_streams_models.ActivityHeatmapTrack(activity_id=activity_id, **asdict(grid)) for grid in track)
     db.flush()
 
 
-def create_missing_heatmap_track(
-    activity_id: uuid.UUID,
-    track: activity_streams_contracts.HeatmapTrack,
-    db: Session,
-) -> bool:
-    """Stage an activity's heatmap track unless it already has one, and flush; the caller commits.
+def lock_samples_missing_heatmap_track(activity_id: uuid.UUID, db: Session) -> bool:
+    """Lock an activity's samples row against deletion while its heatmap track is built, if it needs one.
 
-    A writer that stores the samples again at the same time stores its own track, which this leaves alone.
+    The lock is the one a foreign key takes, so readers and writers of other columns go on; a deletion waits for the
+    caller's transaction and then deletes the track with the samples.
 
     Args:
-        activity_id: The activity whose samples the track was built from.
-        track: The track.
-        db: Database session.
+        activity_id: The activity.
+        db: Database session; the lock is held until its transaction ends.
 
     Returns:
-        Whether the track was inserted.
+        Whether the samples are stored, have positions and have no track.
     """
+    samples = activity_streams_models.ActivitySamples
     stmt = (
-        insert(activity_streams_models.ActivityHeatmapTrack)
-        .values(activity_id=activity_id, **asdict(track))
-        .on_conflict_do_nothing(index_elements=["activity_id"])
-        .returning(activity_streams_models.ActivityHeatmapTrack.activity_id)
+        select(samples.activity_id)
+        .where(samples.activity_id == activity_id, _missing_heatmap_track_condition())
+        .with_for_update(read=True, key_share=True)
     )
-    inserted = db.execute(stmt).scalar_one_or_none() is not None
-    db.flush()
-    return inserted
+    return db.scalar(stmt) is not None
 
 
 def _missing_heatmap_track_condition() -> ColumnElement[bool]:
@@ -212,7 +205,11 @@ def _missing_heatmap_track_condition() -> ColumnElement[bool]:
     """
     samples = activity_streams_models.ActivitySamples
     track = activity_streams_models.ActivityHeatmapTrack
-    return samples.latitude.is_not(None) & ~exists().where(track.activity_id == samples.activity_id)
+    # Every track has a row at the highest grid zoom, an empty one included.
+    return samples.latitude.is_not(None) & ~exists().where(
+        track.activity_id == samples.activity_id,
+        track.zoom == activity_streams_constants.HEATMAP_MAX_GRID_ZOOM,
+    )
 
 
 def count_samples_missing_heatmap_track(db: Session) -> int:
@@ -253,62 +250,66 @@ def list_activity_ids_missing_heatmap_track(after: uuid.UUID | None, limit: int,
 def aggregate_heatmap_cells(
     activity_ids: list[uuid.UUID],
     *,
+    zoom: int,
     min_x: int,
     max_x: int,
     min_y: int,
     max_y: int,
-    divisor: int,
-    coarse: bool,
     db: Session,
 ) -> list[activity_streams_contracts.HeatmapCellCount]:
-    """Count, for each cell of a grid, the activities whose heatmap track has a point in it.
+    """Count, for each cell of a box of a grid, the activities whose route passes through it.
 
-    Only the points inside the box are read, and a track whose bounding box misses it is skipped without reading its
-    points. Performs no access check: which activities count is decided before this is reached.
+    A track lists each of its cells once, so the activities through a cell are the rows that list it. A track whose
+    bounding box misses the box is skipped without reading its cells. Performs no access check: which activities count
+    is decided before this is reached.
 
     Args:
         activity_ids: The activities to aggregate, already scoped to the caller.
-        min_x: Left edge of the box, in base-zoom pixels.
-        max_x: Right edge of the box, in base-zoom pixels.
-        min_y: Top edge of the box, in base-zoom pixels.
-        max_y: Bottom edge of the box, in base-zoom pixels.
-        divisor: Side of a cell, in base-zoom pixels.
-        coarse: Whether to read the coarse tracks instead of the fine ones.
+        zoom: The zoom of the grid.
+        min_x: First column of the box.
+        max_x: Last column of the box.
+        min_y: First row of the box.
+        max_y: Last row of the box.
         db: Database session.
 
     Returns:
-        The cells with at least one point, in no particular order.
+        The cells of the box with at least one activity through them, in no particular order.
     """
     if not activity_ids:
         return []
     track = activity_streams_models.ActivityHeatmapTrack
-    xs, ys = (track.coarse_x, track.coarse_y) if coarse else (track.fine_x, track.fine_y)
-    points = func.unnest(xs, ys).table_valued(column("x", Integer), column("y", Integer)).render_derived("points")
-    cell_x = (points.c.x // divisor).label("cell_x")
-    cell_y = (points.c.y // divisor).label("cell_y")
+    cells = (
+        func.unnest(track.cell_x, track.cell_y)
+        .table_valued(column("x", Integer), column("y", Integer))
+        .render_derived("cells")
+    )
     stmt = (
-        select(cell_x, cell_y, func.count(distinct(track.activity_id)).label("activities"))
+        select(cells.c.x, cells.c.y, func.count().label("activities"))
         .select_from(track)
-        .join(points, true())
+        .join(cells, true())
         .where(
             track.activity_id.in_(activity_ids),
+            track.zoom == zoom,
             track.max_x >= min_x,
             track.min_x <= max_x,
             track.max_y >= min_y,
             track.min_y <= max_y,
-            points.c.x.between(min_x, max_x),
-            points.c.y.between(min_y, max_y),
+            cells.c.x.between(min_x, max_x),
+            cells.c.y.between(min_y, max_y),
         )
-        .group_by(cell_x, cell_y)
+        .group_by(cells.c.x, cells.c.y)
     )
+    # The planner does not know how many cells the arrays hold and expects a handful, for which it sorts; the millions a
+    # large account has are then sorted on disk, twice as slow as hashing them. Holds until the transaction ends.
+    db.execute(text("SET LOCAL enable_sort = off"))
     return [
-        activity_streams_contracts.HeatmapCellCount(cell_x=row.cell_x, cell_y=row.cell_y, count=row.activities)
+        activity_streams_contracts.HeatmapCellCount(cell_x=row.x, cell_y=row.y, count=row.activities)
         for row in db.execute(stmt)
     ]
 
 
 def get_heatmap_extent(activity_ids: list[uuid.UUID], db: Session) -> tuple[int, int, int, int] | None:
-    """Return the box holding every point of several activities' heatmap tracks.
+    """Return the box holding every cell of several activities' heatmap tracks.
 
     Performs no access check: which activities count is decided before this is reached.
 
@@ -317,18 +318,19 @@ def get_heatmap_extent(activity_ids: list[uuid.UUID], db: Session) -> tuple[int,
         db: Database session.
 
     Returns:
-        ``(min_x, max_x, min_y, max_y)`` in base-zoom pixels, or ``None`` when no track has a point.
+        ``(min_x, max_x, min_y, max_y)`` in cells of the ``HEATMAP_MAX_GRID_ZOOM`` grid, or ``None`` when no track has
+        a cell.
     """
     if not activity_ids:
         return None
     track = activity_streams_models.ActivityHeatmapTrack
     row = db.execute(
         select(func.min(track.min_x), func.max(track.max_x), func.min(track.min_y), func.max(track.max_y)).where(
-            track.activity_id.in_(activity_ids)
+            track.activity_id.in_(activity_ids), track.zoom == activity_streams_constants.HEATMAP_MAX_GRID_ZOOM
         )
     ).one()
     min_x, max_x, min_y, max_y = row
-    # The aggregates are NULL together, when no track has a point.
+    # The aggregates are NULL together, when no track has a cell.
     if min_x is None or max_x is None or min_y is None or max_y is None:
         return None
     return min_x, max_x, min_y, max_y

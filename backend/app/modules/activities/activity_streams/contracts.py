@@ -71,27 +71,26 @@ class ParsedSamples:
 
 
 @dataclass(frozen=True)
-class HeatmapTrack:
-    """The points an activity adds to its owner's heatmap, as Web Mercator pixels at ``HEATMAP_BASE_ZOOM``.
+class HeatmapTrackGrid:
+    """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
 
-    An empty track (every list empty, no bounding box) marks samples whose positions give fewer than two usable
-    points, so they are known to have been looked at.
+    An activity's heatmap track is one of these for every zoom from 0 to ``HEATMAP_MAX_GRID_ZOOM``. Samples whose
+    positions give fewer than two usable points have a single empty one (no cells, no bounding box) at
+    ``HEATMAP_MAX_GRID_ZOOM``, so they are known to have been looked at.
 
     Attributes:
-        fine_x: Horizontal pixel of each point, one every ``HEATMAP_FINE_STEP_M`` metres or more.
-        fine_y: Vertical pixel of each point, aligned with ``fine_x``.
-        coarse_x: Horizontal pixel of each point, one every ``HEATMAP_COARSE_STEP_M`` metres or more.
-        coarse_y: Vertical pixel of each point, aligned with ``coarse_x``.
-        min_x: Smallest ``fine_x``, or ``None`` for an empty track.
-        max_x: Largest ``fine_x``, or ``None`` for an empty track.
-        min_y: Smallest ``fine_y``, or ``None`` for an empty track.
-        max_y: Largest ``fine_y``, or ``None`` for an empty track.
+        zoom: The zoom the grid is built for.
+        cell_x: Column of each cell, counted from the western edge of the map.
+        cell_y: Row of each cell, aligned with ``cell_x``, counted from the northern edge of the map.
+        min_x: Smallest ``cell_x``, or ``None`` without cells.
+        max_x: Largest ``cell_x``, or ``None`` without cells.
+        min_y: Smallest ``cell_y``, or ``None`` without cells.
+        max_y: Largest ``cell_y``, or ``None`` without cells.
     """
 
-    fine_x: list[int]
-    fine_y: list[int]
-    coarse_x: list[int]
-    coarse_y: list[int]
+    zoom: int
+    cell_x: list[int]
+    cell_y: list[int]
     min_x: int | None
     max_x: int | None
     min_y: int | None
@@ -103,9 +102,9 @@ class HeatmapCellCount:
     """One cell of a heatmap grid and how many activities pass through it.
 
     Attributes:
-        cell_x: Column of the cell: its left edge in base-zoom pixels divided by the cell side.
-        cell_y: Row of the cell: its top edge in base-zoom pixels divided by the cell side.
-        count: Number of distinct activities with a point in the cell.
+        cell_x: Column of the cell, counted from the western edge of the map.
+        cell_y: Row of the cell, counted from the northern edge of the map.
+        count: Number of activities with a route through the cell.
     """
 
     cell_x: int

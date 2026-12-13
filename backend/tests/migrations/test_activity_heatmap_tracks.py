@@ -66,7 +66,9 @@ def _activities(db: Session, count: int = 2) -> list[uuid.UUID]:
 
 def _tracks(db: Session, activity_ids: list[uuid.UUID]) -> list[bool]:
     db.expire_all()
-    return [db.get(streams_models.ActivityHeatmapTrack, activity_id) is not None for activity_id in activity_ids]
+    track = streams_models.ActivityHeatmapTrack
+    stored = set(db.scalars(sa.select(track.activity_id).where(track.activity_id.in_(activity_ids))))
+    return [activity_id in stored for activity_id in activity_ids]
 
 
 def _executed(db: Session) -> bool:
@@ -125,8 +127,7 @@ class TestRunningABatch:
         assert heatmap_job.run_batch(storage, isolation, state, None) is False
 
         assert visited == []
-        db.expire_all()
-        assert db.get(streams_models.ActivityHeatmapTrack, without_gps.id) is None
+        assert _tracks(db, [without_gps.id]) == [False]
 
     def test_an_activity_whose_track_fails_is_logged_and_counted_and_the_walk_goes_on(
         self, db, storage, isolation, state, monkeypatch, caplog
