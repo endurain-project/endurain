@@ -267,7 +267,6 @@
       "close": "Sulge"
     },
     "comments": {
-      "title": "Kommentaarid",
       "loadError": "Kommentaare ei õnnestunud laadida",
       "empty": "Kommentaare veel pole. Alusta vestlust.",
       "showOlder": "Näita vanemaid kommentaare",

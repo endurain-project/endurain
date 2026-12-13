@@ -267,7 +267,6 @@
       "close": "Sulje"
     },
     "comments": {
-      "title": "Kommentit",
       "loadError": "Kommenttien lataus epäonnistui",
       "empty": "Ei vielä kommentteja. Aloita keskustelu.",
       "showOlder": "Näytä vanhemmat kommentit",

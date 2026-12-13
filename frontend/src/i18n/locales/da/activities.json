@@ -267,7 +267,6 @@
       "close": "Luk"
     },
     "comments": {
-      "title": "Kommentarer",
       "loadError": "Kommentarerne kunne ikke indlæses",
       "empty": "Ingen kommentarer endnu. Start samtalen.",
       "showOlder": "Vis ældre kommentarer",

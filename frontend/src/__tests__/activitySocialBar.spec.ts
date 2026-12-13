@@ -20,12 +20,7 @@ import i18n from '@/i18n'
 
 import { activityUuid, makeActivitySummary, userUuid } from './fixtures/activity'
 
-vi.mock('vue-router', () => ({
-  RouterLink: {
-    props: ['to'],
-    template: '<a :data-hash="to.hash" :data-id="to.params && to.params.id"><slot /></a>',
-  },
-}))
+vi.mock('vue-router', () => ({ RouterLink: { template: '<a><slot /></a>' } }))
 vi.mock('pinia', async (importOriginal) => ({
   ...(await importOriginal<typeof import('pinia')>()),
   storeToRefs: () => ({ isAuthenticated: ref(true) }),
@@ -71,7 +66,7 @@ const mounted: ReturnType<typeof mount>[] = []
 function mountBar(
   social: ActivitySocial | null,
   currentUserId: string | null = VIEWER_ID,
-  extra: { commentsInline?: boolean } = {},
+  extra: { openComments?: boolean } = {},
 ) {
   const wrapper = mount(ActivitySocialBar, {
     props: {
@@ -254,31 +249,36 @@ describe('ActivitySocialBar', () => {
     ).not.toBeNull()
   })
 
-  it('links the comment count to the inline comments when the page holds them', () => {
-    const wrapper = mountBar(SOCIAL, VIEWER_ID, { commentsInline: true })
-    const link = wrapper.find('a')
-
-    expect(link.attributes('data-hash')).toBe('#comments')
-    expect(link.attributes('data-id')).toBe(ID)
-    expect(
-      wrapper
-        .findAll('button')
-        .some((button) => button.text() === t('activities.social.commentCount', { count: 2 })),
-    ).toBe(false)
-  })
-
-  it('still opens the likes dialog from the like count when the comments are inline', async () => {
-    const wrapper = mountBar({ ...SOCIAL, isLikeListVisible: true }, VIEWER_ID, {
-      commentsInline: true,
-    })
-
-    await wrapper
-      .findAll('button')
-      .find((button) => button.text() === t('activities.social.likeCount', { count: 4 }))!
-      .trigger('click')
+  it('opens the dialog on the comments tab on mount when asked to', async () => {
+    mountBar({ ...SOCIAL, isLikeListVisible: true }, VIEWER_ID, { openComments: true })
     await flushPromises()
 
-    expect(fetchLikes).toHaveBeenCalledTimes(1)
+    expect(selectedTab()).toBe(t('activities.social.dialog.commentsTab', { count: 2 }))
+    expect(fetchComments).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not carry a comment draft over to another activity', async () => {
+    const wrapper = mountBar(SOCIAL, VIEWER_ID, { openComments: true })
+    await flushPromises()
+    const textarea = () => document.body.querySelector('textarea')!
+    textarea().value = 'Meant for the first activity'
+    textarea().dispatchEvent(new Event('input'))
+    await flushPromises()
+
+    await wrapper.setProps({
+      activity: makeActivitySummary({ id: activityUuid(2), userId: OWNER_ID, social: SOCIAL }),
+    })
+    await flushPromises()
+
+    expect(textarea().value).toBe('')
+  })
+
+  it('keeps the dialog closed on mount by default', async () => {
+    mountBar(SOCIAL)
+    await flushPromises()
+
+    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    expect(fetchComments).not.toHaveBeenCalled()
   })
 
   it('shows up to three recent likers next to the count, in the button that opens the likes', async () => {

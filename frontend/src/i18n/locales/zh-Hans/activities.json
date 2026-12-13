@@ -267,7 +267,6 @@
       "close": "关闭"
     },
     "comments": {
-      "title": "评论",
       "loadError": "无法加载评论",
       "empty": "暂无评论。开始交流吧。",
       "showOlder": "显示更早的评论",

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import { MessageCircle, ThumbsUp } from '@lucide/vue'
 
 import type { ActivityOwner, ActivitySummary } from '@/features/activities/types'
@@ -22,8 +21,7 @@ import { cn } from '@/lib/utils'
 /**
  * The likes and comment summary of an activity: the viewer's like toggle, the like count (which
  * opens the likes when the viewer may list them, beside the faces of the latest likers) and the
- * comment count, which opens the comments, or links to them when the page shows them inline.
- * Renders nothing when the viewer gets no social data.
+ * comment count, which opens the comments. Renders nothing when the viewer gets no social data.
  */
 const props = defineProps<{
   /** The activity whose social summary is shown. */
@@ -32,13 +30,9 @@ const props = defineProps<{
   currentUserId: string | null
   /** The activity's owner for the dialog header, when the caller already has them. */
   owner?: ActivityOwner | null
-  /** Whether the page holds the comments inline: the comment count then links to them. */
-  commentsInline?: boolean
+  /** Opens the dialog on the comments tab on mount, for a page reached through a `#comments` link. */
+  openComments?: boolean
 }>()
-
-/** The look of the comment count, whether it links to the inline comments or opens the dialog. */
-const countLinkClass =
-  'inline-flex items-center gap-1.5 rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none'
 
 /** The most faces shown beside the like count. */
 const MAX_FACES = 3
@@ -50,7 +44,7 @@ const toggleLike = useToggleLikeMutation()
 const social = computed(() => props.activity.social)
 const canLike = computed(() => !isActivityOwner(props.activity, props.currentUserId))
 const hasLiked = computed(() => social.value?.viewerLikeId != null)
-const isDialogOpen = ref(false)
+const isDialogOpen = ref(props.openComments)
 const dialogTab = ref<SocialTab>('comments')
 /** The faces next to the like count: at most three. */
 const faces = computed(() => social.value?.recentLikers.slice(0, MAX_FACES) ?? [])
@@ -60,12 +54,6 @@ function openDialog(tab: SocialTab): void {
   dialogTab.value = tab
   isDialogOpen.value = true
 }
-
-const commentsRoute = computed(() => ({
-  name: 'activity',
-  params: { id: props.activity.id },
-  hash: '#comments',
-}))
 
 /** Adds a like, or removes the viewer's; a like that already exists refreshes silently. */
 function onToggleLike(): void {
@@ -137,11 +125,11 @@ function onToggleLike(): void {
       </template>
     </div>
 
-    <RouterLink v-if="commentsInline" :to="commentsRoute" :class="countLinkClass">
-      <MessageCircle class="size-4" aria-hidden="true" />
-      {{ t('activities.social.commentCount', { count: social.commentCount }) }}
-    </RouterLink>
-    <button v-else type="button" :class="countLinkClass" @click="openDialog('comments')">
+    <button
+      type="button"
+      class="inline-flex items-center gap-1.5 rounded-input text-caption hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      @click="openDialog('comments')"
+    >
       <MessageCircle class="size-4" aria-hidden="true" />
       {{ t('activities.social.commentCount', { count: social.commentCount }) }}
     </button>

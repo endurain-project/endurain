@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
@@ -13,7 +13,9 @@ import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
 
-const { route } = vi.hoisted(() => ({ route: { params: {} as Record<string, unknown> } }))
+const { route } = vi.hoisted(() => ({
+  route: { params: {} as Record<string, unknown>, hash: '' },
+}))
 
 vi.mock('vue-router', () => ({
   useRoute: () => route,
@@ -120,18 +122,39 @@ describe('ActivityDetailView', () => {
       return mountView()
     }
 
-    it('shows the social bar and the comments card when the viewer gets social data', async () => {
+    beforeEach(() => {
+      route.hash = ''
+    })
+
+    afterEach(() => {
+      document.body.innerHTML = ''
+    })
+
+    it('shows the social bar without inline comments when the viewer gets social data', async () => {
       const wrapper = await mountWithSocial(social)
 
       expect(wrapper.find('[data-testid="activity-social-bar"]').exists()).toBe(true)
-      expect(wrapper.find('#comments').exists()).toBe(true)
+      expect(wrapper.find('#comments').exists()).toBe(false)
+      expect(fetchComments).not.toHaveBeenCalled()
     })
 
-    it('shows neither when the viewer gets no social data', async () => {
+    it('opens the comments dialog when reached through a #comments link', async () => {
+      route.hash = '#comments'
+
+      await mountWithSocial(social)
+      await flushPromises()
+
+      expect(
+        document.body
+          .querySelector('[role="dialog"] [role="tab"][aria-selected="true"]')
+          ?.textContent?.trim(),
+      ).toBe(i18n.global.t('activities.social.dialog.commentsTab', { count: 2 }))
+    })
+
+    it('shows no social bar when the viewer gets no social data', async () => {
       const wrapper = await mountWithSocial(null)
 
       expect(wrapper.find('[data-testid="activity-social-bar"]').exists()).toBe(false)
-      expect(wrapper.find('#comments').exists()).toBe(false)
     })
   })
 })

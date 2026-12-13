@@ -267,7 +267,6 @@
       "close": "Zapri"
     },
     "comments": {
-      "title": "Komentarji",
       "loadError": "Komentarjev ni bilo mogoče naložiti",
       "empty": "Še ni komentarjev. Začnite pogovor.",
       "showOlder": "Prikaži starejše komentarje",

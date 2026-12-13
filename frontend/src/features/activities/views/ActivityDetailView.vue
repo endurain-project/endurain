@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
@@ -25,7 +25,6 @@ import ActivityMetricsGrid from '@/features/activities/components/ActivityMetric
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
-import ActivityCommentsCard from '@/features/activitySocial/components/ActivityCommentsCard.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import {
   useActivityLapsQuery,
@@ -47,7 +46,6 @@ import {
   streamMetricVisibility,
 } from '@/features/activities/utils/privacy'
 import { buildStreamCharts, extractTrackPoints } from '@/features/activities/utils/streams'
-import { scrollBehavior } from '@/lib/motion'
 import { isUuid } from '@/utils/validation'
 
 const route = useRoute()
@@ -217,22 +215,6 @@ const chartPanels = computed<ChartGridPanel[]>(() => {
 // `data` is `null` (not `undefined`) once a fetch resolves to a missing or
 // non-shareable activity; distinguish that from the still-loading state.
 const notFound = computed(() => !isLoading.value && !isError.value && !activity.value)
-
-// The comments card only exists for a viewer who gets social data (never for anonymous viewers).
-const showComments = computed(() => !!activity.value?.social)
-
-// A `#comments` link (the social bar, a notification) opening this page lands before the card has
-// rendered, so the router cannot scroll to it; scroll once the card is there.
-watch(
-  showComments,
-  async (visible) => {
-    if (visible && route.hash === '#comments') {
-      await nextTick()
-      document.getElementById('comments')?.scrollIntoView({ behavior: scrollBehavior() })
-    }
-  },
-  { immediate: true },
-)
 </script>
 
 <template>
@@ -302,12 +284,6 @@ watch(
           <Skeleton v-for="n in 4" :key="n" class="h-8 w-full" />
         </div>
       </Card>
-
-      <!-- Comments. -->
-      <Card class="flex flex-col gap-3" aria-busy="true">
-        <Skeleton class="h-5 w-28" />
-        <Skeleton v-for="n in 2" :key="n" class="h-12 w-full rounded-input" />
-      </Card>
     </template>
 
     <!-- Network error -->
@@ -371,7 +347,7 @@ watch(
           :activity="activity"
           :current-user-id="currentUserId"
           :owner="owner"
-          comments-inline
+          :open-comments="route.hash === '#comments'"
         />
       </Card>
 
@@ -463,12 +439,6 @@ watch(
           />
         </template>
       </Card>
-
-      <ActivityCommentsCard
-        v-if="activity.social"
-        :activity-id="activity.id"
-        :comment-count="activity.social.commentCount"
-      />
     </template>
   </div>
 </template>

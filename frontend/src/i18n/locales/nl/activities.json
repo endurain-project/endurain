@@ -267,7 +267,6 @@
       "close": "Sluiten"
     },
     "comments": {
-      "title": "Reacties",
       "loadError": "De reacties konden niet worden geladen",
       "empty": "Nog geen reacties. Begin het gesprek.",
       "showOlder": "Oudere reacties tonen",

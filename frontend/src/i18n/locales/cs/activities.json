@@ -267,7 +267,6 @@
       "close": "Zavřít"
     },
     "comments": {
-      "title": "Komentáře",
       "loadError": "Komentáře se nepodařilo načíst",
       "empty": "Zatím žádné komentáře. Začněte konverzaci.",
       "showOlder": "Zobrazit starší komentáře",

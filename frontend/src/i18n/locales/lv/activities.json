@@ -267,7 +267,6 @@
       "close": "Aizvērt"
     },
     "comments": {
-      "title": "Komentāri",
       "loadError": "Neizdevās ielādēt komentārus",
       "empty": "Vēl nav komentāru. Sāciet sarunu.",
       "showOlder": "Rādīt vecākus komentārus",

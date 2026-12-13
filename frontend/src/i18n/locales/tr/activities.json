@@ -267,7 +267,6 @@
       "close": "Kapat"
     },
     "comments": {
-      "title": "Yorumlar",
       "loadError": "Yorumlar yüklenemedi",
       "empty": "Henüz yorum yok. Sohbeti başlatın.",
       "showOlder": "Daha eski yorumları göster",

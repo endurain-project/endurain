@@ -17,21 +17,19 @@ import {
   useDeleteCommentMutation,
   usePostCommentMutation,
 } from '@/features/activitySocial/composables/useActivitySocial'
-import { cn } from '@/lib/utils'
 import { isProblem } from '@/services/problems'
 
 /** The longest comment the server accepts, in characters. */
 const COMMENT_MAX_LENGTH = 1000
 
 /**
- * The comments on an activity, oldest first, with a composer and the delete flow. The server
+ * The comments on an activity, oldest first, with a composer and the delete flow. The thread
+ * scrolls inside the panel with the composer below it, for a parent of fixed height. The server
  * decides who may delete which comment (`isDeletable`).
  */
 const props = defineProps<{
   /** The activity commented on. */
   activityId: string
-  /** Scrolls the thread inside the panel and keeps the composer below it, for a parent of fixed height. */
-  pinned?: boolean
 }>()
 
 const { t } = useI18n()
@@ -133,11 +131,8 @@ function confirmDelete(): void {
 </script>
 
 <template>
-  <div :class="cn('flex flex-col gap-3', pinned && 'min-h-0 flex-1')">
-    <div
-      data-testid="comments-thread"
-      :class="cn('flex flex-col gap-3', pinned && 'min-h-0 flex-1 overflow-y-auto')"
-    >
+  <div class="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-testid="comments-thread" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
       <div v-if="comments.isPending.value" class="flex flex-col gap-3" aria-busy="true">
         <Skeleton v-for="n in 2" :key="n" class="h-12 w-full rounded-input" />
       </div>

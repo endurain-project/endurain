@@ -267,7 +267,6 @@
       "close": "Uždaryti"
     },
     "comments": {
-      "title": "Komentarai",
       "loadError": "Nepavyko įkelti komentarų",
       "empty": "Komentarų dar nėra. Pradėkite pokalbį.",
       "showOlder": "Rodyti senesnius komentarus",

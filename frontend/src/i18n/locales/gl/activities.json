@@ -267,7 +267,6 @@
       "close": "Pechar"
     },
     "comments": {
-      "title": "Comentarios",
       "loadError": "Non se puideron cargar os comentarios",
       "empty": "Aínda non hai comentarios. Comeza a conversa.",
       "showOlder": "Mostrar comentarios anteriores",

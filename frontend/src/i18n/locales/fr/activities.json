@@ -267,7 +267,6 @@
       "close": "Fermer"
     },
     "comments": {
-      "title": "Commentaires",
       "loadError": "Impossible de charger les commentaires",
       "empty": "Aucun commentaire pour le moment. Lancez la conversation.",
       "showOlder": "Afficher les commentaires plus anciens",
