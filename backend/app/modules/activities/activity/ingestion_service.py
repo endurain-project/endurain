@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.sanitization as core_sanitization
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -367,12 +368,12 @@ def _is_match(sport: int, start: datetime, end: datetime, candidate: activity_co
     )
 
 
-def _best_match(
+def _best_match[CandidateT: activity_contracts.EffortCandidate](
     sport: int,
     start: datetime | None,
     end: datetime | None,
-    candidates: Sequence[activity_contracts.EffortCandidate],
-) -> activity_contracts.EffortCandidate | None:
+    candidates: Sequence[CandidateT],
+) -> CandidateT | None:
     """Pick the candidate a recording is of the same effort as.
 
     The best ranked match wins (see :func:`_rank`): a visible activity before a hidden one, then the greatest overlap,
@@ -1028,6 +1029,109 @@ def _merge_plan_of(
     return activity_contracts.MergePlan(kept.id, merged.id, conflicts)
 
 
+@dataclasses.dataclass(frozen=True)
+class _MergeWork:
+    """A merge of two activities, and the owner-filled fields it writes.
+
+    Attributes:
+        plan: The pair.
+        values: The fields the kept activity and its legs take, by activity.
+    """
+
+    plan: activity_contracts.MergePlan
+    values: dict[uuid.UUID, dict[str, object]]
+
+
+def _missing_fields(
+    kept: activity_contracts.MergeCandidate, merged: activity_contracts.MergeCandidate
+) -> dict[str, object]:
+    """Return the owner-filled fields the merged activity holds and the kept one does not.
+
+    Args:
+        kept: The activity the merge keeps.
+        merged: The activity merged into it.
+
+    Returns:
+        The carried fields (:func:`_carried_fields`) the kept activity takes.
+    """
+    return {
+        field: getattr(merged, field)
+        for field in _carried_fields(kept, merged)
+        if not _holds(getattr(kept, field)) and _holds(getattr(merged, field))
+    }
+
+
+def _add_leg_texts(
+    into: activity_contracts.MergeCandidate,
+    leg: activity_contracts.MergeCandidate,
+    values: dict[str, object],
+) -> None:
+    """Add a deleted leg's description and private notes to what an activity takes, after any other text it has.
+
+    Args:
+        into: The activity that takes the texts.
+        leg: The leg.
+        values: The fields ``into`` takes so far; changed in place.
+    """
+    for field in _carried_fields(into, leg):
+        text = getattr(leg, field)
+        if field == "gear_id" or not _holds(text):
+            continue
+        held = values.get(field, getattr(into, field))
+        if held != text:
+            values[field] = f"{held}\n\n{text}" if _holds(held) else text
+
+
+def _merge_work(
+    first: activity_contracts.MergeCandidate,
+    second: activity_contracts.MergeCandidate,
+    user_id: uuid.UUID,
+    db: Session,
+) -> _MergeWork | None:
+    """Return the merge of two activities with that of their legs, when they merge.
+
+    The kept activity takes the fields it lacks. Each leg of the merged activity goes with it, so the kept leg it is a
+    recording of (a compatible sport and the 80 % overlap, one leg each) takes its texts, and its gear when it has
+    none. A leg the kept activity has no recording of leaves its texts to the kept activity and no gear, as a
+    multisport activity has one per leg. Different texts are kept one after the other.
+
+    Args:
+        first: One activity.
+        second: The other.
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        The merge, with a conflict for each text that would be longer than its field holds; ``None`` when the two do
+        not merge.
+    """
+    plan = _merge_plan_of(first, second)
+    if plan is None:
+        return None
+    kept, merged = (first, second) if plan.kept_id == first.id else (second, first)
+    values = {kept.id: _missing_fields(kept, merged)}
+    if plan.conflicts or kept.activity_type != activity_constants.ActivityType.MULTISPORT.stored:
+        return _MergeWork(plan, values)
+    kept_legs = activity_crud.list_leg_merge_candidates(user_id, kept.id, db)
+    legs: list[activity_contracts.LegMerge] = []
+    for leg in activity_crud.list_leg_merge_candidates(user_id, merged.id, db):
+        kept_leg = _best_match(leg.activity_type, leg.start_time, leg.end_time, kept_legs)
+        into = kept if kept_leg is None else kept_leg
+        taken = values.setdefault(into.id, {})
+        if kept_leg is not None:
+            kept_legs.remove(kept_leg)
+            taken.update(_missing_fields(kept_leg, leg))
+        _add_leg_texts(into, leg, taken)
+        legs.append(activity_contracts.LegMerge(leg.id, into.id))
+    too_long = {
+        field
+        for taken in values.values()
+        for field, value in taken.items()
+        if isinstance(value, str) and len(value) > core_sanitization.MAX_MARKDOWN_LENGTH
+    }
+    return _MergeWork(dataclasses.replace(plan, conflicts=tuple(sorted(too_long)), legs=tuple(legs)), values)
+
+
 def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
     """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
 
@@ -1044,11 +1148,11 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
     """
     candidates = activity_crud.list_merge_candidates(user_id, db)
     paired: set[uuid.UUID] = set()
-    plans: list[activity_contracts.MergePlan] = []
+    pairs: list[tuple[activity_contracts.MergeCandidate, activity_contracts.MergeCandidate]] = []
     for index, first in enumerate(candidates):
         if first.id in paired:
             continue
-        best: tuple[tuple[bool, bool, float], activity_contracts.MergePlan] | None = None
+        best: tuple[tuple[bool, bool, float], activity_contracts.MergeCandidate] | None = None
         for second in candidates[index + 1 :]:
             # Earliest start first: none after this one overlaps, and one of no length matches only within its second.
             if second.start_time.replace(microsecond=0) > first.end_time:
@@ -1058,11 +1162,11 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
                 continue
             rank = (not plan.conflicts, *_rank(first.start_time, first.end_time, second))
             if best is None or rank > best[0]:
-                best = (rank, plan)
+                best = (rank, second)
         if best is not None:
-            plans.append(best[1])
-            paired.update((best[1].kept_id, best[1].merged_id))
-    return plans
+            pairs.append((first, best[1]))
+            paired.update((first.id, best[1].id))
+    return [work.plan for pair in pairs if (work := _merge_work(*pair, user_id, db)) is not None]
 
 
 def _stored_as_duplicate_of(
@@ -1090,8 +1194,9 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
     one effort, keep the same one and hold no conflicting owner-filled field. The kept activity takes each carried
     field (:func:`_carried_fields`) it has none of from the other, and the strictest privacy of the two: it is hidden
     when either is, unless that one is hidden only as a duplicate stored before v0.22 (:func:`_stored_as_duplicate_of`).
-    The merged activity's likes and comments move to the kept one, a person's earliest like staying. The legs of a
-    kept multisport activity take its privacy, each with an ``activity.updated`` event.
+    The merged activity's likes and comments move to the kept one, a person's earliest like staying. Its legs, when it
+    is a multisport activity, are deleted with it, and their texts and gear go where :func:`_merge_work` says. The
+    legs of a kept multisport activity take its privacy, and each one that changed gets one ``activity.updated`` event.
     The caller holds the owner's matching lock and commits.
 
     Args:
@@ -1107,13 +1212,10 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
     if len(locked) != 2:
         return False
     kept, merged = locked[plan.kept_id], locked[plan.merged_id]
-    if _merge_plan_of(kept, merged) != activity_contracts.MergePlan(plan.kept_id, plan.merged_id, ()):
+    work = _merge_work(kept, merged, user_id, db)
+    if work is None or work.plan != plan or plan.conflicts:
         return False
-    values: dict[str, object] = {
-        field: getattr(merged, field)
-        for field in _carried_fields(kept, merged)
-        if not _holds(getattr(kept, field)) and _holds(getattr(merged, field))
-    }
+    values = work.values.pop(plan.kept_id)
     reads = [activity_crud.get_activity_by_id(activity_id, db) for activity_id in (plan.kept_id, plan.merged_id)]
     privacy = activity_serializers.to_update_values(
         activity_privacy_service.most_private([read for read in reads if read is not None])
@@ -1129,17 +1231,17 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
         activity_event_publishers.publish_activity_updated(
             plan.kept_id, user_id, db, changed_fields=changed, source=source
         )
-    for leg_before, leg_after in legs:
+    taken_by_leg = {leg_id: taken for leg_id, taken in work.values.items() if taken}
+    leg_changes: dict[uuid.UUID, set[str]] = {}
+    for leg_before, leg_after in [*legs, *activity_crud.write_leg_values(user_id, taken_by_leg, db)]:
+        leg_changes.setdefault(leg_after.id, set()).update(
+            field
+            for field in (*activity_constants.PRIVACY_FIELDS, *activity_constants.MERGE_CARRIED_FIELDS)
+            if getattr(leg_before, field) != getattr(leg_after, field)
+        )
+    for leg_id, leg_fields in sorted(leg_changes.items()):
         activity_event_publishers.publish_activity_updated(
-            leg_after.id,
-            user_id,
-            db,
-            changed_fields=sorted(
-                field
-                for field in activity_constants.PRIVACY_FIELDS
-                if getattr(leg_before, field) != getattr(leg_after, field)
-            ),
-            source=source,
+            leg_id, user_id, db, changed_fields=sorted(leg_fields), source=source
         )
     activity_event_publishers.publish_activities_deleted(deleted, user_id, db, source=source)
     return True

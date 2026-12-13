@@ -1,11 +1,12 @@
 """Merging a user's activities of one effort that were stored apart before v0.22 matched recordings at ingestion."""
 
+import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
 
 import jasil.runtime as platform_runtime
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 import modules.activities.activity.audit_actions as activity_audit_actions
@@ -19,7 +20,7 @@ import modules.activities.activity_media.constants as activity_media_constants
 import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.models as activity_media_models
 import modules.activities.activity_media.service as activity_media_service
-from tests._factories.activities import make_activity_at, make_multisport
+from tests._factories.activities import TRIATHLON_LEGS, make_activity_at, make_multisport
 from tests._factories.gears import make_gear
 from tests._factories.users import audit_rows_of, make_user
 
@@ -92,6 +93,29 @@ def _stored_before(db: Session, activity_id: uuid.UUID, created_at: datetime) ->
         update(activity_models.Activity).where(activity_models.Activity.id == activity_id).values(created_at=created_at)
     )
     db.flush()
+
+
+def _set(db: Session, activity_id: uuid.UUID, **values: object) -> None:
+    db.execute(update(activity_models.Activity).where(activity_models.Activity.id == activity_id).values(**values))
+    db.flush()
+
+
+def _photo(db: Session, storage, activity_id: uuid.UUID, suffix: str, data: bytes) -> None:
+    key = activity_media_service.media_key(activity_id, suffix)
+    storage.save(_MEDIA_AREA, key, data)
+    db.add(
+        activity_media_models.ActivityMedia(
+            activity_id=activity_id, media_path=key, media_type=1, content_hash=hashlib.sha256(data).hexdigest()
+        )
+    )
+    db.flush()
+
+
+def _photos(db: Session, storage) -> list[tuple[uuid.UUID, bytes]]:
+    """List every photo record as its activity and the bytes its key holds, by bytes."""
+    db.expire_all()
+    rows = db.scalars(select(activity_media_models.ActivityMedia)).all()
+    return sorted(((row.activity_id, storage.get(_MEDIA_AREA, row.media_path)) for row in rows), key=lambda r: r[1])
 
 
 class TestThePairOfOneRun:
@@ -479,3 +503,118 @@ class TestTheMediaOfTheMergedActivity:
 
         assert (counts.merged, counts.unmovable) == (0, 1)
         assert len(_activities(db, owner)) == 2
+
+
+class TestTheLegsOfTwoMultisportActivities:
+    """What the owner put on a leg that goes with its multisport activity stays, on the leg it is a recording of."""
+
+    @pytest.fixture
+    def pair(self, db, owner):
+        kept, kept_legs = make_multisport(db, owner.id, start=_START)
+        merged, merged_legs = make_multisport(db, owner.id, start=_START)
+        _stored_before(db, kept.id, _START - timedelta(days=1))
+        return kept, kept_legs, merged, merged_legs
+
+    def test_a_leg_takes_the_fields_it_lacks_in_one_event(self, db, owner, storage, published, pair):
+        kept, kept_legs, _, merged_legs = pair
+        gear = make_gear(db, owner.id)
+        _set(db, merged_legs[0].id, description="Choppy", private_notes="Cold water", gear_id=gear.id)
+        version = _activities(db, owner)[kept_legs[0].id].version
+
+        counts = _merge(owner, storage)
+
+        rows = _activities(db, owner)
+        leg = rows[kept_legs[0].id]
+        assert counts.merged == 1
+        assert set(rows) == {kept.id, *(leg.id for leg in kept_legs)}
+        assert (leg.description, leg.private_notes, leg.gear_id) == ("Choppy", "Cold water", gear.id)
+        assert leg.version > version
+        [updated] = published[activity_events.ACTIVITY_UPDATED]
+        assert updated.payload["activity_id"] == str(leg.id)
+        assert set(updated.payload["changed_fields"]) == {"description", "private_notes", "gear_id"}
+
+    def test_different_texts_are_both_kept_and_the_kept_leg_keeps_its_gear(self, db, owner, storage, pair):
+        _, kept_legs, _, merged_legs = pair
+        own, other = make_gear(db, owner.id, nickname="Shoes X"), make_gear(db, owner.id, nickname="Shoes Y")
+        _set(db, kept_legs[0].id, description="Same", private_notes="First", gear_id=own.id)
+        _set(db, merged_legs[0].id, description="Same", private_notes="Second", gear_id=other.id)
+
+        _merge(owner, storage)
+
+        leg = _activities(db, owner)[kept_legs[0].id]
+        assert (leg.description, leg.private_notes, leg.gear_id) == ("Same", "First\n\nSecond", own.id)
+
+    def test_the_photos_of_a_leg_move_and_one_the_kept_leg_has_is_not_doubled(self, db, owner, storage, pair):
+        _, kept_legs, _, merged_legs = pair
+        _photo(db, storage, kept_legs[0].id, "a.jpg", b"same")
+        _photo(db, storage, merged_legs[0].id, "b.jpg", b"same")
+        _photo(db, storage, merged_legs[0].id, "c.jpg", b"new")
+
+        _merge(owner, storage)
+
+        assert _photos(db, storage) == [(kept_legs[0].id, b"new"), (kept_legs[0].id, b"same")]
+
+    def test_photos_of_one_file_name_all_stay(self, db, owner, storage, pair):
+        _, kept_legs, _, merged_legs = pair
+        _photo(db, storage, kept_legs[0].id, "a.jpg", b"one")
+        _photo(db, storage, merged_legs[0].id, "a.jpg", b"two")
+
+        _merge(owner, storage)
+
+        assert _photos(db, storage) == [(kept_legs[0].id, b"one"), (kept_legs[0].id, b"two")]
+
+    def test_legs_the_kept_activity_does_not_have_leave_texts_and_photos_to_it_but_no_gear(self, db, owner, storage):
+        kept, kept_legs = make_multisport(db, owner.id, start=_START, legs=TRIATHLON_LEGS[:1])
+        gear = make_gear(db, owner.id)
+        merged, merged_legs = make_multisport(db, owner.id, start=_START)
+        _stored_before(db, kept.id, _START - timedelta(days=1))
+        _set(db, merged.id, private_notes="Race")
+        _set(db, merged_legs[1].id, private_notes="Windy", gear_id=gear.id)
+        _set(db, merged_legs[2].id, private_notes="Cramps")
+        _photo(db, storage, merged_legs[1].id, "a.jpg", b"one")
+        _photo(db, storage, merged_legs[2].id, "a.jpg", b"two")
+
+        counts = _merge(owner, storage)
+
+        rows = _activities(db, owner)
+        assert counts.merged == 1
+        assert set(rows) == {kept.id, kept_legs[0].id}
+        assert (rows[kept.id].private_notes, rows[kept.id].gear_id) == ("Race\n\nWindy\n\nCramps", None)
+        assert _photos(db, storage) == [(kept.id, b"one"), (kept.id, b"two")]
+
+    def test_texts_too_long_to_keep_together_leave_the_pair_apart(self, db, owner, storage, pair):
+        _, kept_legs, _, merged_legs = pair
+        _set(db, kept_legs[0].id, private_notes="a" * 2000)
+        _set(db, merged_legs[0].id, private_notes="b" * 2000)
+
+        counts = _merge(owner, storage)
+
+        rows = _activities(db, owner)
+        assert (counts.merged, counts.conflicts) == (0, 1)
+        assert rows[kept_legs[0].id].private_notes == "a" * 2000
+        assert rows[merged_legs[0].id].private_notes == "b" * 2000
+
+    def test_the_description_of_a_live_strava_leg_stays_out_of_a_leg_others_may_see(self, db, owner, storage, pair):
+        _, kept_legs, _, merged_legs = pair
+        _set(db, merged_legs[0].id, description="From Strava", private_notes="Mine")
+        db.execute(
+            delete(activity_models.ActivitySource).where(
+                activity_models.ActivitySource.activity_id == merged_legs[0].id
+            )
+        )
+        db.add(
+            activity_models.ActivitySource(
+                activity_id=merged_legs[0].id,
+                user_id=owner.id,
+                kind="strava",
+                external_id="77",
+                precedence=0,
+                channel=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
+            )
+        )
+        db.flush()
+
+        _merge(owner, storage)
+
+        leg = _activities(db, owner)[kept_legs[0].id]
+        assert (leg.description, leg.private_notes) == (None, "Mine")

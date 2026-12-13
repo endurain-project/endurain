@@ -4,7 +4,8 @@ v0.22 attaches a recording of an effort the owner already has to the activity th
 it (a device file and a GPX upload of one run, or a duplicate stored hidden) stay two activities, so this merges each
 such pair once: the activity with the better source is kept and takes the other's sources, the owner-filled fields
 it lacks and its media, and the other is deleted. A pair whose owner-filled fields hold different values is not
-merged, so nothing the owner wrote is lost.
+merged, so nothing the owner wrote is lost. The legs of a multisport activity are deleted with it: the kept leg each
+is a recording of, or the kept activity, takes its texts and media.
 
 A pair is merged in steps that hold no session across a storage call: its media is planned, the blobs are copied to
 keys under the kept activity, then one transaction under the owner's matching lock moves the media records and merges
@@ -45,7 +46,8 @@ class MergeCounts:
 
     Attributes:
         merged: Activities merged into another of their effort, and deleted.
-        conflicts: Pairs left apart because an owner-filled field holds a different value in each.
+        conflicts: Pairs left apart because an owner-filled field holds a different value in each, or could not hold
+            the texts of their legs together.
         unmovable: Pairs left apart because a media record could not be moved.
     """
 
@@ -78,7 +80,7 @@ def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StoragePr
             if plan.conflicts:
                 counts.conflicts += 1
                 logger.debug(
-                    "Two activities of one effort were not merged: the owner filled a field differently in each",
+                    "Two activities of one effort were not merged: what the owner wrote in each cannot be kept",
                     extra=_plan_context(plan, user_id, fields=list(plan.conflicts)),
                 )
                 continue
@@ -127,17 +129,18 @@ def _merge_pair(
     Returns:
         What was done.
     """
+    destinations = {plan.merged_id: plan.kept_id, **{leg.leg_id: leg.into_id for leg in plan.legs}}
     with core_database.SessionLocal() as db:
-        moves = activity_media_integration.plan_media_moves(plan.merged_id, plan.kept_id, db)
+        moves = activity_media_integration.plan_media_moves(destinations, db)
     if moves is None:
         return _PairOutcome.UNMOVABLE
     activity_media_integration.copy_media_blobs(moves, storage)
     with core_database.SessionLocal() as db:
         activity_integration.lock_user_matching(user_id, db)
-        # The merged activity is locked before its media is checked, so no record is added to it until it is gone.
+        # What is deleted is locked before its media is checked, so no record is added to it until it is gone.
         if (
-            activity_integration.lock_activity(plan.merged_id, db)
-            and activity_media_integration.move_media(plan.merged_id, plan.kept_id, moves, db)
+            activity_integration.lock_merge(plan, user_id, db)
+            and activity_media_integration.move_media(destinations, moves, db)
             and activity_integration.merge_activities(plan, user_id, db, source=_EVENT_SOURCE)
         ):
             db.commit()

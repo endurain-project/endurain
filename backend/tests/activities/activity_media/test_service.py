@@ -495,7 +495,7 @@ class TestSweep:
 
 
 def test_blobs_missing_behind_their_keys_are_one_warning_with_their_count(storage, caplog):
-    moves = [media_contracts.MediaMove(uuid.uuid4(), f"gone/{n}.jpg", f"new/{n}.jpg") for n in range(3)]
+    moves = [media_contracts.MediaMove(uuid.uuid4(), f"gone/{n}.jpg", f"new/{n}.jpg", uuid.uuid4()) for n in range(3)]
 
     with caplog.at_level("DEBUG", logger=media_service.logger.name):
         media_service.copy_media_blobs(moves, storage)

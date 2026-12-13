@@ -2,6 +2,7 @@
 
 import re
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 import jasil.providers as platform_providers
@@ -210,19 +211,18 @@ def store_media_blob(
 
 
 def plan_media_moves(
-    from_activity_id: uuid.UUID, to_activity_id: uuid.UUID, db: Session
+    destinations: Mapping[uuid.UUID, uuid.UUID], db: Session
 ) -> list[activity_media_contracts.MediaMove] | None:
-    """Plan the move of an activity's media to another activity it is merged into.
+    """Plan the move of the media of activities a merge deletes to the activities it keeps.
 
     Args:
-        from_activity_id: The activity the media leaves.
-        to_activity_id: The activity it moves to.
+        destinations: The activity each activity's media moves to.
         db: Database session.
 
     Returns:
-        The records that move, each with its key under the other activity; ``None`` when one cannot be moved.
+        The records that move, each with its key under its new activity; ``None`` when one cannot be moved.
     """
-    return activity_media_service.plan_media_moves(from_activity_id, to_activity_id, db)
+    return activity_media_service.plan_media_moves(destinations, db)
 
 
 def copy_media_blobs(
@@ -238,20 +238,18 @@ def copy_media_blobs(
 
 
 def move_media(
-    from_activity_id: uuid.UUID,
-    to_activity_id: uuid.UUID,
+    destinations: Mapping[uuid.UUID, uuid.UUID],
     moves: list[activity_media_contracts.MediaMove],
     db: Session,
 ) -> bool:
     """Stage planned media records onto the activity they move to, while the plan still holds; the caller commits.
 
     Args:
-        from_activity_id: The activity the media leaves, locked by the caller.
-        to_activity_id: The activity it moves to.
+        destinations: The activity each activity's media moves to; the caller has locked those it leaves.
         moves: The records, as planned and copied.
         db: Database session.
 
     Returns:
-        True when the records moved; False when the media of either activity changed since the plan.
+        True when the records moved; False when the media of one of the activities changed since the plan.
     """
-    return activity_media_service.move_media(from_activity_id, to_activity_id, moves, db)
+    return activity_media_service.move_media(destinations, moves, db)

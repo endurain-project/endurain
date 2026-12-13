@@ -62,13 +62,12 @@ def replace_activity_media_paths(changes: Sequence[tuple[uuid.UUID, str, str]], 
     db.flush()
 
 
-def move_media(activity_id: uuid.UUID, moves: Sequence[activity_media_contracts.MediaMove], db: Session) -> None:
-    """Stage media records onto another activity, each under its new key.
+def move_media(moves: Sequence[activity_media_contracts.MediaMove], db: Session) -> None:
+    """Stage media records onto the activity each moves to, under its new key.
 
     The caller commits.
 
     Args:
-        activity_id: The activity the records move to.
         moves: The records, with the keys their blobs were copied to.
         db: Database session.
     """
@@ -76,7 +75,7 @@ def move_media(activity_id: uuid.UUID, moves: Sequence[activity_media_contracts.
         db.execute(
             update(activity_media_models.ActivityMedia)
             .where(activity_media_models.ActivityMedia.id == move.media_id)
-            .values(activity_id=activity_id, media_path=move.new_path)
+            .values(activity_id=move.to_activity_id, media_path=move.new_path)
         )
     db.flush()
 

@@ -334,6 +334,20 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
     return activity_ingestion_service.plan_merges(user_id, db)
 
 
+def lock_merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session) -> bool:
+    """Lock the two activities of a merge, then the legs of both, until the transaction ends.
+
+    Args:
+        plan: The pair, as :func:`plan_merges` gave it.
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        True when both activities still exist and are not legs.
+    """
+    return len(activity_crud.lock_merge_candidates(user_id, (plan.kept_id, plan.merged_id), db)) == 2
+
+
 def merge_activities(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
     """Stage the merge of two activities of one effort, with its events; the caller holds the matching lock and commits.
 
