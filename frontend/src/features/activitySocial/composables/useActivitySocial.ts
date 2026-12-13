@@ -49,8 +49,8 @@ export const PENDING_LIKE_ID = 'pending'
 type CachedActivities =
   Activity | InfiniteData<ActivityFeedSlice> | ActivitySummary[] | ActivitiesPage | null
 
-/** Snapshot of every cached copy of activities, captured before an optimistic update. */
-export type ActivitySocialSnapshot = [readonly unknown[], CachedActivities | undefined][]
+/** The social summary one activity had in each cached copy holding it, captured before an optimistic update. */
+export type ActivitySocialSnapshot = [readonly unknown[], ActivitySocial][]
 
 /**
  * Whether a like error means the viewer's like already exists on the server. The UI refreshes
@@ -136,7 +136,7 @@ export function withCommentCountChanged(delta: number): (social: ActivitySocial)
  * @param client - The active query client.
  * @param activityId - The activity whose summary changes.
  * @param change - Computes the new social summary from the current one.
- * @returns The cached copies as they were before the update.
+ * @returns The activity's social summary in each cached copy as it was before the update.
  */
 export function applyActivitySocialChange(
   client: QueryClient,
@@ -145,10 +145,17 @@ export function applyActivitySocialChange(
 ): ActivitySocialSnapshot {
   const detailFilter = { queryKey: queryKeys.activities.detail(activityId), exact: true }
   const listsFilter = { queryKey: queryKeys.activities.lists() }
-  const snapshot = [
+  const snapshot: ActivitySocialSnapshot = []
+  for (const [key, data] of [
     ...client.getQueriesData<CachedActivities>(detailFilter),
     ...client.getQueriesData<CachedActivities>(listsFilter),
-  ]
+  ]) {
+    // Walks the cached value as the update does, only to read the summary it holds.
+    updateActivitySocialInCache(data, activityId, (social) => {
+      snapshot.push([key, social])
+      return social
+    })
+  }
   const apply = (data: CachedActivities | undefined) =>
     updateActivitySocialInCache(data, activityId, change)
   client.setQueriesData<CachedActivities>(detailFilter, apply)
@@ -157,14 +164,22 @@ export function applyActivitySocialChange(
 }
 
 /**
- * Restores the cached copies of activities from a snapshot taken by {@link applyActivitySocialChange}.
+ * Restores one activity's social summary in the cached copies of a snapshot taken by
+ * {@link applyActivitySocialChange}. Every other activity in those copies keeps its current summary.
  *
  * @param client - The active query client.
+ * @param activityId - The activity the snapshot was taken for.
  * @param snapshot - The snapshot to restore.
  */
-export function restoreActivitySocial(client: QueryClient, snapshot: ActivitySocialSnapshot): void {
-  for (const [key, data] of snapshot) {
-    client.setQueryData(key, data)
+export function restoreActivitySocial(
+  client: QueryClient,
+  activityId: string,
+  snapshot: ActivitySocialSnapshot,
+): void {
+  for (const [key, social] of snapshot) {
+    client.setQueryData<CachedActivities>(key, (data) =>
+      updateActivitySocialInCache(data, activityId, () => social),
+    )
   }
 }
 
@@ -267,9 +282,9 @@ export function useToggleLikeMutation() {
         }))
       }
     },
-    onError: (_error, _input, snapshot) => {
+    onError: (_error, { activityId }, snapshot) => {
       if (snapshot) {
-        restoreActivitySocial(client, snapshot)
+        restoreActivitySocial(client, activityId, snapshot)
       }
     },
     onSettled: (_data, _error, { activityId }) => {

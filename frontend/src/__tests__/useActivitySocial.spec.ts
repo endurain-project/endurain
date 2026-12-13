@@ -191,6 +191,39 @@ describe('useToggleLikeMutation', () => {
     expect(isInvalidated(queryClient, queryKeys.activities.likes(ID))).toBe(true)
   })
 
+  it('rolls back only the failed like, so a like on another activity meanwhile stays in the lists', async () => {
+    const queryClient = seededClient()
+    const OTHER = activityUuid(6)
+    const listKey = queryKeys.activities.weekActivities('u', 0, 'monday')
+    queryClient.setQueryData(listKey, [
+      makeActivity({ id: ID, social: SOCIAL }),
+      makeActivity({ id: OTHER, social: SOCIAL }),
+    ])
+    let fail: (error: Error) => void = () => {}
+    vi.mocked(likeActivity).mockImplementation((activityId) =>
+      activityId === ID
+        ? new Promise((_, reject) => (fail = reject))
+        : Promise.resolve({ ...REAL_LIKE, id: 'likes-2', activityId: OTHER }),
+    )
+    const mutation = mountComposable(queryClient, useToggleLikeMutation)
+
+    const failed = mutation
+      .mutateAsync({ activityId: ID, likeId: null })
+      .catch((error: unknown) => error)
+    await flushPromises()
+    await mutation.mutateAsync({ activityId: OTHER, likeId: null })
+    fail(new Error('boom'))
+    expect(await failed).toEqual(new Error('boom'))
+    await flushPromises()
+
+    const list = queryClient.getQueryData<{ id: string; social: ActivitySocial }[]>(listKey)
+    expect(list?.find((activity) => activity.id === ID)?.social).toEqual(SOCIAL)
+    expect(list?.find((activity) => activity.id === OTHER)?.social).toMatchObject({
+      likeCount: 4,
+      viewerLikeId: 'likes-2',
+    })
+  })
+
   it('rolls back a conflict and refetches the lists and the detail', async () => {
     const queryClient = seededClient()
     const feedKey = queryKeys.activities.userFeed('u', 25)
