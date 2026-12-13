@@ -142,7 +142,8 @@ export function buildChartConfiguration(
       maintainAspectRatio: false,
       animation: false,
       plugins: {
-        legend: { display: options.series.length > 1 },
+        // The chart's card renders its own legend with square swatches, per the brand guidelines.
+        legend: { display: false },
         tooltip: {
           callbacks: {
             // X value (tooltip title): append the axis unit (e.g. `0.7 km`) so a
@@ -175,10 +176,12 @@ export function buildChartConfiguration(
             }
           : undefined,
       },
+      // No grid lines: the axis ticks and the tooltip carry the values.
       scales: {
-        x: { display: true },
+        x: { display: true, grid: { display: false } },
         y: {
           display: true,
+          grid: { display: false },
           reverse: options.invertY ?? false,
           ticks: options.valueFormat
             ? { callback: (value) => options.valueFormat?.(Number(value)) ?? String(value) }
