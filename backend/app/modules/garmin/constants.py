@@ -28,6 +28,9 @@ RATE_LIMIT_COOLDOWN_SECONDS = 15 * 60
 # A token refresh is one HTTP call of at most 30 seconds, so its claim expires after twice that.
 TOKEN_REFRESH_CLAIM_TTL_SECONDS = 60
 
+# How long an activity's archive stays marked incomplete, so a sync that lists the activity again fetches it again.
+INCOMPLETE_ARCHIVE_TTL_SECONDS = 30 * 24 * 60 * 60
+
 # How long a sync waits for another process's token refresh before it is deferred, and how often it looks.
 TOKEN_REFRESH_WAIT_SECONDS = 10
 TOKEN_REFRESH_POLL_SECONDS = 0.5

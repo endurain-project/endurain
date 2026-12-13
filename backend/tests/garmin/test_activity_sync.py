@@ -4,7 +4,9 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 
 import garminconnect
+import jasil.runtime as jasil_runtime
 import pytest
+from jasil.providers import StateBackendUnavailableError, StorageBackendUnavailableError
 from sqlalchemy import select
 
 import core.database as core_database
@@ -15,9 +17,10 @@ import modules.garmin.activity_service as garmin_activity_service
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.gear_service as garmin_gear_service
 import modules.gears.gear.models as gear_models
+from modules.garmin.rate_limit_store import GarminRateLimitStore
 from tests._factories import garmin as garmin_factories
 from tests._factories.tokens import audit_rows
-from tests.garmin.conftest import notifications_of, stored_access_token, stored_token
+from tests.garmin.conftest import UnavailableState, notifications_of, stored_access_token, stored_token
 
 _START = datetime(2026, 1, 14, tzinfo=UTC)
 _END = datetime(2026, 1, 16, tzinfo=UTC)
@@ -42,6 +45,19 @@ def _parse_crashing_on_b(file_extension, path, *args):
     if path.endswith("555_b.gpx"):
         raise RuntimeError("parser process crashed")
     return _parse(file_extension, path, *args)
+
+
+def _add_archive_of_three(account) -> list[datetime]:
+    """Add activity 555, whose archive holds three recordings two hours apart, and return their starts."""
+    starts = [_START + timedelta(hours=hours) for hours in (0, 2, 4)]
+    account.add_activity(555)
+    account.archives[555] = garmin_factories.zip_of(
+        {
+            f"555_{letter}.gpx": garmin_factories.activity_gpx(start=start)
+            for letter, start in zip("abc", starts, strict=True)
+        }
+    )
+    return starts
 
 
 class TestStoringTheWindow:
@@ -217,6 +233,66 @@ class TestAnActivityThatFails:
             _START,
             _START + timedelta(hours=4),
         ]
+
+    def test_a_file_whose_parse_crashed_is_stored_by_the_next_sync(
+        self, account, linked, rate_limits, committed_sessions, monkeypatch
+    ):
+        starts = _add_archive_of_three(account)
+        with monkeypatch.context() as crash:
+            crash.setattr(file_import_integration, "parse_reporting_warnings", _parse_crashing_on_b)
+            with pytest.raises(core_exceptions.ServiceUnavailableError):
+                _sync(linked, rate_limits)
+
+        _sync(linked, rate_limits)
+
+        assert sorted(row.start_time for row in _activities(committed_sessions, linked)) == starts
+
+    def test_the_files_after_a_storage_outage_are_stored_by_the_next_sync(
+        self, account, linked, rate_limits, committed_sessions, monkeypatch
+    ):
+        starts = _add_archive_of_three(account)
+        storage = jasil_runtime.get_active_platform().storage
+        save, saved = storage.save, []
+
+        def save_once(*args, **kwargs):
+            if saved:
+                raise StorageBackendUnavailableError("down")
+            saved.append(args)
+            return save(*args, **kwargs)
+
+        with monkeypatch.context() as outage:
+            outage.setattr(storage, "save", save_once)
+            with pytest.raises(StorageBackendUnavailableError):
+                _sync(linked, rate_limits)
+        assert len(_activities(committed_sessions, linked)) == 1
+
+        _sync(linked, rate_limits)
+
+        assert sorted(row.start_time for row in _activities(committed_sessions, linked)) == starts
+
+    def test_a_stored_activity_is_skipped_while_the_shared_state_is_down(self, account, linked, rate_limits):
+        account.add_activity(555)
+        _sync(linked, rate_limits)
+
+        assert _sync(linked, GarminRateLimitStore(UnavailableState())) is None
+
+        assert account.called("download_activity") == [(555,)]
+
+    def test_a_new_activity_is_not_stored_while_the_shared_state_is_down(self, account, linked, committed_sessions):
+        account.add_activity(555)
+
+        with pytest.raises(StateBackendUnavailableError):
+            _sync(linked, GarminRateLimitStore(UnavailableState()))
+
+        assert _activities(committed_sessions, linked) == []
+
+    def test_an_archive_stored_whole_is_not_downloaded_again(self, account, linked, rate_limits):
+        _add_archive_of_three(account)
+        _sync(linked, rate_limits)
+
+        _sync(linked, rate_limits)
+
+        assert account.called("download_activity") == [(555,)]
 
     def test_an_answer_of_none_for_the_window_is_no_new_activities(self, account, linked, rate_limits):
         account.activities = None
