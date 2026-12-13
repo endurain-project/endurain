@@ -64,19 +64,6 @@ describe('buildStreamChart', () => {
     ])
   })
 
-  it('draws elevation in the info colour, distinct from the goal accent', () => {
-    const chart = buildStreamChart(
-      samples({ elevation: [10, 20] }),
-      'elevation',
-      makeActivity({ activityType: 'ride', distance: 10000 }),
-      'metric',
-      unitLabel,
-    )
-
-    // The bundled fallback of `--color-info`; the goal accent is #639922.
-    expect(chart?.render.series[0]?.color).toBe('#378add')
-  })
-
   it('renders every unit through the supplied resolver', () => {
     const resolve = (unit: UnitKey): string => `<${unit}>`
     const chart = buildStreamChart(

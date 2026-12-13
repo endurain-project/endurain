@@ -77,7 +77,7 @@ Each accent maps to a specific data domain. Never swap them.
 | Token | Hex | Domain |
 |---|---|---|
 | `--color-effort` | `#EF9F27` | Effort level, calories, intensity zones |
-| `--color-hr` | `#E24B4A` | Heart rate, HR zone 5, warnings |
+| `--color-hr` | `#E24B4A` | Heart rate, HR zones 4–5, warnings |
 | `--color-info` | `#378ADD` | Distance, speed, informational states |
 | `--color-goal` | `#639922` | Goal completion, PRs, streaks |
 | `--color-hr-zone-4` | `#F97316` | Heart rate zone 4 in charts |
@@ -270,10 +270,8 @@ confirmation dialog. Validation messages use `text-field-error` and
 `aria-live="polite"`.
 
 **Charts**, bar charts for weekly volume use a single teal ramp; HR-zone
-charts use the ramp zone 1 `muted-foreground`, zone 2 `goal`, zone 3
-`effort`, zone 4 `hr-zone-4`, zone 5 `hr` (zone 2 is the one allowed use of
-`goal` outside its domain). Elevation profiles use an `info`-tint fill with
-`info` stroke. Remove the Chart.js default legend and build a custom
+charts use the green → amber → red ramp; elevation profiles use an `info`-tint
+fill with `info` stroke. Remove the Chart.js default legend and build a custom
 HTML legend with square swatches. No grid lines unless an axis would be
 ambiguous.
 

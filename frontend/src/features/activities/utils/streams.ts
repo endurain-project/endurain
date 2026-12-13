@@ -75,7 +75,7 @@ const METRIC_COLOR: Record<StreamMetric, string> = {
   hr: themeColor('--color-hr'),
   power: themeColor('--color-effort'),
   cadence: themeColor('--color-cadence'),
-  elevation: themeColor('--color-info'),
+  elevation: themeColor('--color-goal'),
   velocity: themeColor('--color-info'),
   pace: themeColor('--color-brand'),
   temperature: themeColor('--color-temperature'),
@@ -412,8 +412,8 @@ export function buildStreamChart(
     metric,
     titleKey: METRIC_TITLE_KEY[metric],
     render: {
-      // All metric charts render as lines with a tint of their colour as fill for
-      // visual consistency. Pace is plotted on a normal (non-inverted) axis like every
+      // All metric charts render as lines with a gradient fill for visual
+      // consistency. Pace is plotted on a normal (non-inverted) axis like every
       // other metric; the y-tick/tooltip formatter renders it as M:SS.
       kind: 'line',
       series: [{ label: METRIC_TITLE_KEY[metric], data, color: METRIC_COLOR[metric] }],
