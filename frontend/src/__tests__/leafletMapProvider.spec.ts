@@ -160,8 +160,8 @@ describe('mountHeatmap', () => {
     return new Promise((resolve) => requestAnimationFrame(() => resolve()))
   }
 
-  /** Mounts a heatmap and centres it on {@link CENTRE} at a zoom. */
-  function mountAt(zoom: number) {
+  /** Mounts a heatmap and centres it on {@link CENTRE} at a zoom, once the zoom has settled. */
+  async function mountAt(zoom: number) {
     const viewports: MapViewport[] = []
     const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
       onViewportChange: (viewport) => viewports.push(viewport),
@@ -172,7 +172,8 @@ describe('mountHeatmap', () => {
       [CENTRE.lat - half / 2, CENTRE.lng - half],
       [CENTRE.lat + half / 2, CENTRE.lng + half],
     ])
-    expect(viewports[viewports.length - 1]!.zoom).toBe(zoom)
+    // Leaflet animates a zoom of a few levels, and reports the viewport when the animation ends.
+    await vi.waitFor(() => expect(viewports[viewports.length - 1]!.zoom).toBe(zoom))
     return { heatmap, viewports }
   }
 
@@ -191,7 +192,7 @@ describe('mountHeatmap', () => {
     [19, 64],
   ])('draws each cell at its own weight at zoom %i', async (zoom, cellSizePx) => {
     const canvas = recordCanvas()
-    const { heatmap } = mountAt(zoom)
+    const { heatmap } = await mountAt(zoom)
 
     for (const weight of [0.15, 0.6, 1]) {
       heatmap.setPoints(street(zoom, cellSizePx, weight), cellSizePx)
@@ -207,7 +208,7 @@ describe('mountHeatmap', () => {
 
   it('draws larger dots for larger cells, so they still touch', async () => {
     const canvas = recordCanvas()
-    const { heatmap } = mountAt(16)
+    const { heatmap } = await mountAt(16)
 
     heatmap.setPoints(street(16, 8, 1), 8)
     await nextFrame()
@@ -222,7 +223,7 @@ describe('mountHeatmap', () => {
 
   it('draws nothing more once destroyed, even with a redraw waiting', async () => {
     recordCanvas()
-    const { heatmap } = mountAt(12)
+    const { heatmap } = await mountAt(12)
 
     heatmap.setPoints(street(12, 8, 1), 8)
     heatmap.destroy()
@@ -277,9 +278,9 @@ describe('mountHeatmap', () => {
   it.each([
     ['east', 190, -170],
     ['west', -186, 174],
-  ])('returns to the main copy of the world when moved %s past it', (_, moved, wrapped) => {
+  ])('returns to the main copy of the world when moved %s past it', async (_, moved, wrapped) => {
     recordCanvas()
-    const { heatmap, viewports } = mountAt(8)
+    const { heatmap, viewports } = await mountAt(8)
 
     heatmap.fitBounds([
       [-18, moved - 0.5],
