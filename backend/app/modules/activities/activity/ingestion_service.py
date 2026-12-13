@@ -1133,11 +1133,12 @@ def _merge_work(
 
 
 def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.MergePlan]:
-    """Pair a user's top-level activities that are of one effort, each activity in one pair at most.
+    """Pair a user's top-level activities that are of one effort, each activity in one pair without a conflict at most.
 
     Each activity, earliest start first, is paired with the best of the later ones it merges with: one with no
-    conflict before one with, then the same rank ingestion matches by. An activity of more than two of one effort is
-    paired again once its pair is merged.
+    conflict before one with, then the same rank ingestion matches by. A pair with a conflict never merges, so its
+    activities stay free to pair with another. An activity of more than two of one effort is paired again once its
+    pair is merged.
 
     Args:
         user_id: The owner.
@@ -1148,7 +1149,7 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
     """
     candidates = activity_crud.list_merge_candidates(user_id, db)
     paired: set[uuid.UUID] = set()
-    pairs: list[tuple[activity_contracts.MergeCandidate, activity_contracts.MergeCandidate]] = []
+    plans: list[activity_contracts.MergePlan] = []
     for index, first in enumerate(candidates):
         if first.id in paired:
             continue
@@ -1163,10 +1164,12 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
             rank = (not plan.conflicts, *_rank(first.start_time, first.end_time, second))
             if best is None or rank > best[0]:
                 best = (rank, second)
-        if best is not None:
-            pairs.append((first, best[1]))
-            paired.update((first.id, best[1].id))
-    return [work.plan for pair in pairs if (work := _merge_work(*pair, user_id, db)) is not None]
+        work = _merge_work(first, best[1], user_id, db) if best is not None else None
+        if work is not None:
+            plans.append(work.plan)
+            if not work.plan.conflicts:
+                paired.update((work.plan.kept_id, work.plan.merged_id))
+    return plans
 
 
 def _stored_as_duplicate_of(

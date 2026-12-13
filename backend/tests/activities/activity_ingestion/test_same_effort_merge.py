@@ -329,6 +329,18 @@ class TestWhatIsNotMerged:
         assert strava.id not in activities
         assert sum("strava" in [kind for kind, _ in _sources(row)] for row in activities.values()) == 1
 
+    def test_two_recordings_that_merge_do_so_although_both_conflict_with_a_third(self, db, owner, storage):
+        strava = _run(db, owner, _strava(), private_notes="Felt slow")
+        garmin = _run(db, owner, _garmin(), start=_START + timedelta(seconds=5), private_notes="Negative split")
+        gpx = _run(db, owner, _gpx(), start=_START + timedelta(seconds=10), private_notes="Negative split")
+
+        counts = _merge(owner, storage)
+
+        activities = _activities(db, owner)
+        assert set(activities) == {strava.id, garmin.id}
+        assert gpx.id not in activities
+        assert (counts.merged, counts.conflicts) == (1, 1)
+
     def test_another_users_activity_of_the_same_time_is_never_merged(self, db, owner, storage):
         other = make_user(db, timezone="UTC")
         _run(db, owner, _garmin())
