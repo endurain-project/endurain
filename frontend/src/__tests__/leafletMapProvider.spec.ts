@@ -234,6 +234,33 @@ describe('mountHeatmap', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it('draws points past the date line on the copy of the world the map shows', async () => {
+    const canvas = recordCanvas()
+    const viewports: MapViewport[] = []
+    const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
+      onViewportChange: (viewport) => viewports.push(viewport),
+    })
+    heatmap.fitBounds([
+      [-18, 179.6],
+      [-17.5, 180.2],
+    ])
+    expect(viewports[viewports.length - 1]!.east).toBeGreaterThan(180)
+
+    heatmap.setPoints(
+      [
+        { lat: -17.75, lng: 179.8, weight: 1 },
+        { lat: -17.75, lng: 180.1, weight: 1 },
+        // The same place on the main copy, off this view.
+        { lat: -17.75, lng: -179.9, weight: 1 },
+      ],
+      8,
+    )
+    await nextFrame()
+
+    expect(canvas.stamps).toHaveLength(2)
+    heatmap.destroy()
+  })
+
   it('reports the viewport at once', () => {
     recordCanvas()
     const onViewportChange = vi.fn<(viewport: MapViewport) => void>()

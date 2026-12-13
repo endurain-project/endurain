@@ -86,6 +86,53 @@ describe('fetchHeatmap', () => {
   })
 })
 
+describe('fetchHeatmap across the date line', () => {
+  it('reads each side and draws the far side next to the near one', async () => {
+    const bounds = { west: -179.9, south: -18.2, east: 179.9, north: -17.1 }
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({
+        zoom: 8,
+        cell_size_px: 8,
+        max_count: 2,
+        bounds,
+        cells: [{ latitude: -17.5, longitude: 179.5, count: 2 }],
+      })
+      .mockResolvedValueOnce({
+        zoom: 8,
+        cell_size_px: 8,
+        max_count: 5,
+        bounds,
+        cells: [{ latitude: -17.6, longitude: -179.5, count: 5 }],
+      })
+
+    const heatmap = await fetchHeatmap(
+      { zoom: 8, south: -19, north: -16, west: 170, east: 190 },
+      NO_FILTERS,
+    )
+
+    const boxes = vi.mocked(apiFetch).mock.calls.map(([path]) => {
+      const search = new URLSearchParams(path.split('?')[1])
+      return [Number(search.get('west')), Number(search.get('east'))]
+    })
+    expect(boxes).toEqual([
+      [170, 180],
+      [-180, -170],
+    ])
+    expect(heatmap).toEqual({
+      cells: [
+        { lat: -17.5, lng: 179.5, count: 2 },
+        { lat: -17.6, lng: 180.5, count: 5 },
+      ],
+      cellSizePx: 8,
+      maxCount: 5,
+      bounds: [
+        [-18.2, -179.9],
+        [-17.1, 179.9],
+      ],
+    })
+  })
+})
+
 describe('toHeatPoints', () => {
   it('weights cells on a logarithmic scale up to 1', () => {
     const points = toHeatPoints(

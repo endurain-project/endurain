@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { HeatmapArea } from '@/features/heatmap/types'
 
-import { covers, MAX_ZOOM, toFetchArea } from '@/features/heatmap/utils/area'
+import { covers, MAX_ZOOM, splitAtDateLine, toFetchArea } from '@/features/heatmap/utils/area'
 
 /** The size of an area in Web Mercator pixels at its zoom, as the backend measures it. */
 function areaSizePx(area: HeatmapArea): [number, number] {
@@ -59,15 +59,24 @@ describe('toFetchArea', () => {
     }
   })
 
-  it('clamps a viewport that shows a wrapped copy of the world to the main copy', () => {
-    const area = toFetchArea({ zoom: 3, west: 150, south: -10, east: 240, north: 10 })
+  it.each([
+    ['east', { zoom: 8, west: 179, south: -18.5, east: 182, north: -17 }],
+    ['west', { zoom: 8, west: -182, south: -18.5, east: -179, north: -17 }],
+  ])('keeps a viewport across the date line to the %s whole', (_, viewport) => {
+    const area = toFetchArea(viewport)!
 
-    expect(area?.west).toBeGreaterThanOrEqual(-180)
-    expect(area?.east).toBe(180)
+    expect(area.west).toBeLessThan(viewport.west)
+    expect(area.east).toBeGreaterThan(viewport.east)
+    expect(covers(area, viewport)).toBe(true)
   })
 
-  it('fetches nothing for a viewport entirely on a wrapped copy', () => {
-    expect(toFetchArea({ zoom: 3, west: 190, south: -10, east: 240, north: 10 })).toBeNull()
+  it('keeps every copy of the world a wide screen shows at a low zoom', () => {
+    const viewport = { zoom: 1, west: -300, south: -80, east: 300, north: 80 }
+
+    const area = toFetchArea(viewport)!
+
+    expect(covers(area, viewport)).toBe(true)
+    expect(areaSizePx(area)[0]).toBeLessThanOrEqual(8192 - 512)
   })
 
   it('rounds a fractional zoom and keeps it in range', () => {
@@ -102,5 +111,35 @@ describe('covers', () => {
     ['south', { zoom: 3, west: -60, south: -86, east: 60, north: -60 }],
   ])('covers the viewport it was made for at the %s edge of the map', (_, viewport) => {
     expect(covers(toFetchArea(viewport)!, viewport)).toBe(true)
+  })
+})
+
+describe('splitAtDateLine', () => {
+  const ROWS = { zoom: 8, south: -19, north: -16 }
+
+  it('leaves an area on the main copy of the world whole', () => {
+    const area = { ...ROWS, west: 170, east: 179 }
+
+    expect(splitAtDateLine(area)).toEqual([{ area, shifts: [0] }])
+  })
+
+  it('splits an area across the date line into its two sides', () => {
+    expect(splitAtDateLine({ ...ROWS, west: 170, east: 190 })).toEqual([
+      { area: { ...ROWS, west: 170, east: 180 }, shifts: [0] },
+      { area: { ...ROWS, west: -180, east: -170 }, shifts: [360] },
+    ])
+    expect(splitAtDateLine({ ...ROWS, west: -190, east: -170 })).toEqual([
+      { area: { ...ROWS, west: 170, east: 180 }, shifts: [-360] },
+      { area: { ...ROWS, west: -180, east: -170 }, shifts: [0] },
+    ])
+  })
+
+  it('reads the world once for an area wider than it, and draws it on every copy shown', () => {
+    expect(splitAtDateLine({ zoom: 1, south: -80, north: 80, west: -400, east: 300 })).toEqual([
+      {
+        area: { zoom: 1, south: -80, north: 80, west: -180, east: 180 },
+        shifts: [-360, 0, 360],
+      },
+    ])
   })
 })

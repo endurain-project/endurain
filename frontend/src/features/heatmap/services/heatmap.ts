@@ -10,6 +10,7 @@ import { apiFetch } from '@/services/http'
 import type { Schemas } from '@/types'
 
 import type { HeatmapArea, HeatmapData, HeatmapFilters } from '@/features/heatmap/types'
+import { splitAtDateLine } from '@/features/heatmap/utils/area'
 
 /** The heatmap response as the backend sends it. */
 type HeatmapReadDto = Schemas['HeatmapRead']
@@ -68,22 +69,38 @@ export function heatmapSearch(area: HeatmapArea, filters: HeatmapFilters): strin
 /**
  * Fetches the caller's route heatmap for an area.
  *
- * @param area - The area to aggregate.
+ * An area across the date line, or onto a copy of the world beside the main
+ * one, is read one side at a time, and each side's cells are moved to the copy
+ * where the map shows them.
+ *
+ * @param area - The area to aggregate; its longitudes may pass -180 or 180.
  * @param filters - The type and date filters.
  * @param signal - Optional abort signal for cancellation.
  * @returns The cells of the area and the extent of every matching route.
- * @throws {HttpError} When the request fails.
+ * @throws {HttpError} When a request fails.
  */
 export async function fetchHeatmap(
   area: HeatmapArea,
   filters: HeatmapFilters,
   signal?: AbortSignal,
 ): Promise<HeatmapData> {
-  const dto = await apiFetch<HeatmapReadDto>(
-    `/activities/heatmap?${heatmapSearch(area, filters)}`,
-    {
-      signal,
-    },
+  const answers = await Promise.all(
+    splitAtDateLine(area).map(async (part) => {
+      const heatmap = mapHeatmap(
+        await apiFetch<HeatmapReadDto>(`/activities/heatmap?${heatmapSearch(part.area, filters)}`, {
+          signal,
+        }),
+      )
+      const cells = part.shifts.flatMap((shift) =>
+        heatmap.cells.map((cell) => ({ ...cell, lng: cell.lng + shift })),
+      )
+      return { ...heatmap, cells }
+    }),
   )
-  return mapHeatmap(dto)
+  // The parts share the zoom and filters, so the cell size and the extent of every matching route too.
+  return answers.reduce((merged, next) => ({
+    ...merged,
+    cells: merged.cells.concat(next.cells),
+    maxCount: Math.max(merged.maxCount, next.maxCount),
+  }))
 }

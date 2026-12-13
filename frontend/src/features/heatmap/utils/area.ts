@@ -3,7 +3,12 @@
  * viewport. The area is the viewport padded by half its size on every side and
  * snapped outward to the 256-pixel tiles of its zoom, so small pans stay inside
  * the area already fetched and nearby viewports share one cache key. It stays
- * inside the box the backend accepts.
+ * inside the size the backend accepts.
+ *
+ * Longitudes are not wrapped: an area can cross the date line or reach onto the
+ * copies of the world the map shows beside the main one. The backend reads one
+ * side of the date line at a time, so such an area is read in parts
+ * ({@link splitAtDateLine}).
  */
 
 import type { MapViewport } from '@/composables/useMapProvider'
@@ -54,17 +59,18 @@ function yToLat(y: number, zoom: number): number {
 
 /**
  * Pads an interval by half its length on each side, snaps it outward to whole
- * tiles, keeps it inside `[0, limit]` and no longer than {@link MAX_AREA_PX}.
+ * tiles, keeps it inside `[min, max]` and no longer than {@link MAX_AREA_PX}.
  *
  * @param start - Start of the interval, in pixels.
  * @param end - End of the interval, in pixels.
- * @param limit - Size of the world, in pixels.
+ * @param min - Lowest pixel the interval may reach.
+ * @param max - Highest pixel the interval may reach.
  * @returns The snapped `[start, end]`.
  */
-function padAndSnap(start: number, end: number, limit: number): [number, number] {
+function padAndSnap(start: number, end: number, min: number, max: number): [number, number] {
   const pad = Math.min((end - start) / 2, Math.max(0, (MAX_AREA_PX - (end - start)) / 2))
-  let snappedStart = Math.max(0, Math.floor((start - pad) / TILE_PX) * TILE_PX)
-  let snappedEnd = Math.min(limit, Math.ceil((end + pad) / TILE_PX) * TILE_PX)
+  let snappedStart = Math.max(min, Math.floor((start - pad) / TILE_PX) * TILE_PX)
+  let snappedEnd = Math.min(max, Math.ceil((end + pad) / TILE_PX) * TILE_PX)
   while (snappedEnd - snappedStart > MAX_AREA_PX) {
     // Snapping outward added up to a tile on each side: give the excess back on the longer side.
     if (start - snappedStart > snappedEnd - end) {
@@ -79,25 +85,25 @@ function padAndSnap(start: number, end: number, limit: number): [number, number]
 /**
  * Decides the area to fetch for a viewport.
  *
- * Longitudes are clamped to [-180, 180] first, so a viewport showing a wrapped
- * copy of the world fetches only the part on the main copy, and the wrapped
- * copy shows no heat.
- *
  * @param viewport - The visible map viewport.
- * @returns The area, or null when nothing of the viewport lies on the main copy of the world.
+ * @returns The area, or null when the viewport has no width or height.
  */
 export function toFetchArea(viewport: MapViewport): HeatmapArea | null {
   const zoom = clamp(Math.round(viewport.zoom), 0, MAX_ZOOM)
-  const west = clamp(viewport.west, -180, 180)
-  const east = clamp(viewport.east, -180, 180)
-  if (east <= west || viewport.north <= viewport.south) {
+  if (viewport.east <= viewport.west || viewport.north <= viewport.south) {
     return null
   }
   const world = worldPx(zoom)
-  const [left, right] = padAndSnap(lngToX(west, zoom), lngToX(east, zoom), world)
+  const [left, right] = padAndSnap(
+    lngToX(viewport.west, zoom),
+    lngToX(viewport.east, zoom),
+    -Infinity,
+    Infinity,
+  )
   const [top, bottom] = padAndSnap(
     latToY(viewport.north, zoom),
     latToY(viewport.south, zoom),
+    0,
     world,
   )
   return {
@@ -119,9 +125,44 @@ export function toFetchArea(viewport: MapViewport): HeatmapArea | null {
 export function covers(area: HeatmapArea, viewport: MapViewport): boolean {
   return (
     area.zoom === clamp(Math.round(viewport.zoom), 0, MAX_ZOOM) &&
-    clamp(viewport.west, -180, 180) >= area.west &&
-    clamp(viewport.east, -180, 180) <= area.east &&
+    viewport.west >= area.west &&
+    viewport.east <= area.east &&
     clamp(viewport.south, -MAX_LATITUDE, MAX_LATITUDE) >= area.south &&
     clamp(viewport.north, -MAX_LATITUDE, MAX_LATITUDE) <= area.north
   )
+}
+
+/** A part of an area the backend can read: a box on the main copy of the world, and where to draw it. */
+export interface HeatmapAreaPart {
+  /** The box, between -180 and 180 degrees of longitude. */
+  area: HeatmapArea
+  /** The degrees to add to the longitudes read, once for each copy of the world the area shows them on. */
+  shifts: number[]
+}
+
+/**
+ * Splits an area into the boxes the backend reads, one for each copy of the
+ * world it reaches, or a single box of the whole world when it is wider than
+ * the world.
+ *
+ * @param area - The area, with longitudes that may pass -180 or 180.
+ * @returns The parts, from west to east.
+ */
+export function splitAtDateLine(area: HeatmapArea): HeatmapAreaPart[] {
+  const shifts: number[] = []
+  const lastCopy = Math.ceil((area.east + 180) / 360) - 1
+  for (let copy = Math.floor((area.west + 180) / 360); copy <= lastCopy; copy++) {
+    shifts.push(copy * 360)
+  }
+  if (area.east - area.west >= 360) {
+    return [{ area: { ...area, west: -180, east: 180 }, shifts }]
+  }
+  return shifts.map((shift) => ({
+    area: {
+      ...area,
+      west: Math.max(area.west, shift - 180) - shift,
+      east: Math.min(area.east, shift + 180) - shift,
+    },
+    shifts: [shift],
+  }))
 }
