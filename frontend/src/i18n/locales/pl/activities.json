@@ -290,7 +290,6 @@
       "close": "Zamknij"
     },
     "comments": {
-      "title": "Komentarze",
       "loadError": "Nie udało się wczytać komentarzy",
       "empty": "Brak komentarzy. Rozpocznij rozmowę.",
       "showOlder": "Pokaż starsze komentarze",

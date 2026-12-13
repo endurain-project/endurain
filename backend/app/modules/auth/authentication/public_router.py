@@ -235,6 +235,8 @@ def refresh_token(
     "/logout",
     response_model=auth_schema.LogoutRead,
     responses={200: {"headers": core_openapi_contract.NO_STORE_RESPONSE_HEADERS}},
+    # The refresh token is optional: without a usable one there is no session to end, and the answer is the same.
+    openapi_extra=core_openapi_contract.OPTIONAL_CREDENTIAL,
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
 def logout(

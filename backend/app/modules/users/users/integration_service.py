@@ -85,15 +85,15 @@ def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPubl
     return users_service.get_public_profile(user_id, db)
 
 
-def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
-    """Return a user's public projection for an anonymous viewer, when sharing allows it.
+def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserSharedLinkRead:
+    """Return what an anonymous viewer may see of a user, when sharing allows it.
 
     Args:
         user_id: The user to look up.
         db: Database session.
 
     Returns:
-        The public projection.
+        The user's name and photo.
 
     Raises:
         NotFoundError: If public user info is not shared, or the user does not exist, is inactive

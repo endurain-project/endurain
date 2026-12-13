@@ -128,7 +128,7 @@ describe('applyActivitySocialChange and restoreActivitySocial', () => {
     expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(LIKED)
     expect(client.getQueryData(queryKeys.activities.laps(ID))).toEqual([])
 
-    restoreActivitySocial(client, snapshot)
+    restoreActivitySocial(client, ID, snapshot)
 
     expect(client.getQueryData<{ social: ActivitySocial }>(detailKey)?.social).toEqual(NOT_LIKED)
     expect(
@@ -137,5 +137,23 @@ describe('applyActivitySocialChange and restoreActivitySocial', () => {
     expect(client.getQueryData<{ social: ActivitySocial }[]>(weekKey)?.[0]?.social).toEqual(
       NOT_LIKED,
     )
+  })
+
+  it('restores only its activity, so a later change to another in the same list stays', () => {
+    const client = new QueryClient()
+    const feedKey = queryKeys.activities.userFeed('u', 25)
+    client.setQueryData(feedKey, feed())
+
+    const snapshot = applyActivitySocialChange(client, ID, withLikeAdded('k-1'))
+    applyActivitySocialChange(client, OTHER, withLikeAdded('k-2'))
+    restoreActivitySocial(client, ID, snapshot)
+
+    const pages = client.getQueryData<InfiniteData<ActivityFeedSlice>>(feedKey)?.pages
+    expect(pages?.[1]?.items[0]?.social).toEqual(NOT_LIKED)
+    expect(pages?.[0]?.items[0]?.social).toEqual({
+      ...NOT_LIKED,
+      likeCount: 4,
+      viewerLikeId: 'k-2',
+    })
   })
 })

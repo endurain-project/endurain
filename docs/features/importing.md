@@ -88,8 +88,8 @@ In the settings "Import" page, choose "Import bikes" or "Import shoes" and uploa
 
 - Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item.
 - All gear is imported as active.
-- `+` characters are replaced with spaces and surrounding spaces are removed.
-- Strava allows shoes with no name, Endurain does not: they are named "Unnamed Shoe N".
+- Names are kept as written, `+` characters included, with only surrounding spaces removed, so an activity's gear in `activities.csv` finds them.
+- Strava allows shoes with no name, Endurain does not: they are named "Unnamed Shoe N". Activities still find such a shoe by the brand and model Strava writes for it in `activities.csv`.
 - Gear that is already present because you linked Strava is not imported again.
 
 ### Activities and photos
@@ -115,7 +115,7 @@ Large exports take a while: each file is parsed, enriched and stored, and the im
 
 Comments on media are not imported (Endurain does not have comments on media).
 
-If you had unnamed shoes in Strava, the gear import renames them, so activities that refer to them by their Strava name are not linked. Edit `activities.csv` to use the new name before importing, using the format Strava writes: `{brand} {model} {name}`.
+If you had several unnamed shoes with the same brand and model in Strava, `activities.csv` names them all the same way, so their activities are all linked to one of them.
 
 ## Importing data from a Nike Run Club export
 

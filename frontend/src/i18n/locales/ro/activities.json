@@ -290,7 +290,6 @@
       "close": "Închide"
     },
     "comments": {
-      "title": "Comentarii",
       "loadError": "Comentariile nu au putut fi încărcate",
       "empty": "Încă nu există comentarii. Începe conversația.",
       "showOlder": "Afișează comentariile mai vechi",

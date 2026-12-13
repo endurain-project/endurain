@@ -1634,6 +1634,26 @@ def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int
     return releasable
 
 
+def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Session) -> None:
+    """Stage the clearing of the file reference of the given activities that reference one file row.
+
+    A Core ``UPDATE`` that leaves ``version`` and ``updated_at`` alone, as the file reference is not something a
+    client reads. The caller holds the activities' locks and commits.
+
+    Args:
+        activity_ids: The activities.
+        file_id: The file row whose references are cleared; a reference to another row stays.
+        db: Database session.
+    """
+    model = activity_models.Activity
+    db.execute(
+        sa_update(model)
+        .where(model.id.in_(activity_ids), model.file_id == file_id)
+        .values(file_id=None, updated_at=model.updated_at)
+    )
+    db.flush()
+
+
 def attach_source(
     activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
 ) -> activity_schema.ActivityRead:
@@ -1730,11 +1750,12 @@ def list_effort_candidates(
     ]
 
 
-def _merge_candidates_query(user_id: uuid.UUID) -> Select[*tuple[Any, ...]]:
-    """Build the query of a user's top-level activities as merge candidates, with the precedence of each one's best.
+def _merge_candidates_query(user_id: uuid.UUID, condition: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
+    """Build the query of a user's activities as merge candidates, with the precedence of each one's best source.
 
     Args:
         user_id: The owner.
+        condition: Which of the activities, such as the top-level ones.
 
     Returns:
         The query; every activity has a source, so each one is in it.
@@ -1763,7 +1784,7 @@ def _merge_candidates_query(user_id: uuid.UUID) -> Select[*tuple[Any, ...]]:
             activity_query.is_live_strava_data().label("is_live_strava"),
         )
         .join(best, best.c.activity_id == activity_models.Activity.id)
-        .where(activity_models.Activity.user_id == user_id, activity_query.is_top_level())
+        .where(activity_models.Activity.user_id == user_id, condition)
     )
 
 
@@ -1793,7 +1814,28 @@ def list_merge_candidates(user_id: uuid.UUID, db: Session) -> list[activity_cont
     Returns:
         Every top-level activity of the user, earliest start first.
     """
-    query = _merge_candidates_query(user_id).order_by(activity_models.Activity.start_time, activity_models.Activity.id)
+    query = _merge_candidates_query(user_id, activity_query.is_top_level()).order_by(
+        activity_models.Activity.start_time, activity_models.Activity.id
+    )
+    return [_to_merge_candidate(row) for row in db.execute(query).all()]
+
+
+def list_leg_merge_candidates(
+    user_id: uuid.UUID, parent_id: uuid.UUID, db: Session
+) -> list[activity_contracts.MergeCandidate]:
+    """List the legs of a user's multisport activity as candidates for the merge of it with another of its effort.
+
+    Args:
+        user_id: The owner.
+        parent_id: The multisport activity.
+        db: Database session.
+
+    Returns:
+        Its legs, earliest start first.
+    """
+    query = _merge_candidates_query(user_id, activity_models.Activity.parent_activity_id == parent_id).order_by(
+        activity_models.Activity.start_time, activity_models.Activity.id
+    )
     return [_to_merge_candidate(row) for row in db.execute(query).all()]
 
 
@@ -1814,7 +1856,7 @@ def lock_merge_candidates(
         The activities that exist, are the user's and are not legs, by id.
     """
     query = (
-        _merge_candidates_query(user_id)
+        _merge_candidates_query(user_id, activity_query.is_top_level())
         .where(activity_models.Activity.id.in_(activity_ids))
         .order_by(activity_models.Activity.id)
         .with_for_update(of=activity_models.Activity)
@@ -2386,6 +2428,28 @@ def write_legs_privacy(
         for leg in legs
         if not all(getattr(leg, key) == value for key, value in values.items())
     ]
+
+
+def write_leg_values(
+    user_id: uuid.UUID, values_by_leg: Mapping[uuid.UUID, Mapping[str, object]], db: Session
+) -> list[tuple[activity_schema.ActivityRead, activity_schema.ActivityRead]]:
+    """Stage column values on legs of a multisport activity, each its own, in the caller's transaction.
+
+    Args:
+        user_id: Owner user ID.
+        values_by_leg: The column values each leg takes.
+        db: Database session.
+
+    Returns:
+        The ``(before, after)`` of each leg, in id order.
+    """
+    legs = db.scalars(
+        select(activity_models.Activity)
+        .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(values_by_leg))
+        .order_by(activity_models.Activity.id)
+        .with_for_update()
+    ).all()
+    return [_write_leg(leg, values_by_leg[leg.id], db) for leg in legs]
 
 
 def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequence[uuid.UUID] | None = None) -> None:

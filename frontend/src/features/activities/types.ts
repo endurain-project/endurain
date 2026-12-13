@@ -328,7 +328,6 @@ export interface ActivityMedia {
 /** Minimal owner identity shown in the activity header. */
 export interface ActivityOwner {
   name: string
-  username: string
   avatarUrl: string | null
 }
 

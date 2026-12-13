@@ -155,7 +155,10 @@ class TestPublicProjection:
         edit_server_settings(db, public_shareable_links=shared, public_shareable_links_user_info=user_info)
 
         if visible:
-            assert users_service.get_public_user(subject.id, db).id == subject.id
+            assert users_service.get_public_user(subject.id, db).model_dump() == {
+                "name": subject.name,
+                "photo_path": subject.photo_path,
+            }
         else:
             with pytest.raises(core_exceptions.NotFoundError):
                 users_service.get_public_user(subject.id, db)

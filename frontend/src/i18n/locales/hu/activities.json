@@ -290,7 +290,6 @@
       "close": "Bezárás"
     },
     "comments": {
-      "title": "Hozzászólások",
       "loadError": "A hozzászólások betöltése nem sikerült",
       "empty": "Még nincs hozzászólás. Kezdd el a beszélgetést.",
       "showOlder": "Régebbi hozzászólások megjelenítése",

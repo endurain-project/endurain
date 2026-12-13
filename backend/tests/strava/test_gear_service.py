@@ -347,7 +347,12 @@ class TestImportShoes:
 
         assert [g.nickname for g in _gear_of(user.id)] == ["Pegasus+"]
 
-    @pytest.mark.parametrize("blank", ["", "  ", "+", "+ +"])
+    def test_a_shoe_named_only_with_plus_signs_keeps_that_name(self, user, db):
+        strava_gear_service.import_gear(_csv_saver(_shoes('"+ +",Nike,Peg')), user.id, SHOES, db)
+
+        assert [g.nickname for g in _gear_of(user.id)] == ["+ +"]
+
+    @pytest.mark.parametrize("blank", ["", "  "])
     def test_a_nameless_shoe_gets_the_default_name(self, user, db, blank):
         strava_gear_service.import_gear(_csv_saver(_shoes(f'"{blank}",Nike,Peg')), user.id, SHOES, db)
 

@@ -287,10 +287,13 @@ export async function fetchActivityDetail(
     `/public/activities/${id}/detail`,
   )
   try {
-    const dto = await apiFetch<Schemas['ActivityDetailRead']>(path, {
-      auth: context.authenticated,
-      signal: context.signal,
-    })
+    const dto = await apiFetch<Schemas['ActivityDetailRead'] | Schemas['PublicActivityDetailRead']>(
+      path,
+      {
+        auth: context.authenticated,
+        signal: context.signal,
+      },
+    )
     return {
       activity: mapActivity(dto.activity),
       laps: completeRows(dto.laps, mapActivityLap),

@@ -77,8 +77,10 @@ class MediaMove(NamedTuple):
         media_id: The record.
         old_path: The key the blob is stored under now.
         new_path: The key under the other activity.
+        to_activity_id: The other activity.
     """
 
     media_id: uuid.UUID
     old_path: str
     new_path: str
+    to_activity_id: uuid.UUID

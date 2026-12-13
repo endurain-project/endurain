@@ -33,6 +33,8 @@ hardcode hex values, font sizes, or radii in components, reference the tokens
   in accordions.
 - **Flat and calm.** No gradients, no drop shadows on cards, no decorative
   effects. Hierarchy comes from spacing, weight, and color, not elevation.
+  The one gradient is the dark scrim over the login photo (and its preview in
+  the server settings), which keeps the taglines legible over any picture.
 - **Dark mode first.** Users check stats after a workout, often outdoors or in
   low light. Every color decision must work on dark backgrounds.
 - **Athlete-grade precision.** Numbers are the hero. Units are secondary.
@@ -77,7 +79,7 @@ Each accent maps to a specific data domain. Never swap them.
 | Token | Hex | Domain |
 |---|---|---|
 | `--color-effort` | `#EF9F27` | Effort level, calories, intensity zones |
-| `--color-hr` | `#E24B4A` | Heart rate, HR zones 4–5, warnings |
+| `--color-hr` | `#E24B4A` | Heart rate, HR zone 5, warnings |
 | `--color-info` | `#378ADD` | Distance, speed, informational states |
 | `--color-goal` | `#639922` | Goal completion, PRs, streaks |
 | `--color-hr-zone-4` | `#F97316` | Heart rate zone 4 in charts |
@@ -130,7 +132,8 @@ component written with them needs no per-element `dark:` variant.
 The UI font is **Inter** (variable), loaded via `@fontsource-variable/inter`
 in `src/main.ts` and exposed as `--font-sans`. Use only two weights,
 **400 regular** and **500 medium**. Never 600/700; they read as heavy in a
-data-dense UI.
+data-dense UI. The one exception is the `CRITICAL` level in the server log
+viewer, which is semibold.
 
 Apply type through the **semantic typography utilities** defined in `main.css`
 (`@utility`), not ad-hoc `text-[..]` sizes. The role utilities also bake in the
@@ -248,10 +251,12 @@ composable (`@custom-variant dark` in `main.css`).
 date range). Each row shows its core stats inline (no "expand to see stats");
 selecting a row opens the detail view.
 
-**Activity detail**, map and gallery at the top, then a metric grid, a
-lap-splits table, the HR zones and the stream charts (HR, pace, elevation).
-Each block is hidden when the activity's privacy settings hide it from the
-viewer. The gear used is shown in a gear card.
+**Activity detail**, a summary card at the top (title, athlete, the metric
+grid and the likes and comments bar), then the map and gallery, the legs of a
+multisport activity, the gear card (for the owner, not on a multisport
+activity), the stream charts in a two-column grid with the HR zones beside the
+HR chart, the laps/sets table and the comments. Each block is hidden when the
+activity's privacy settings hide it from the viewer.
 
 **Home**, a profile card and week and month distance stats in a side column,
 and a centre feed of activity cards with a scope toggle (mine or following).
@@ -269,11 +274,22 @@ Destructive settings (delete account, delete activity) always require a
 confirmation dialog. Validation messages use `text-field-error` and
 `aria-live="polite"`.
 
-**Charts**, bar charts for weekly volume use a single teal ramp; HR-zone
-charts use the green → amber → red ramp; elevation profiles use an `info`-tint
-fill with `info` stroke. Remove the Chart.js default legend and build a custom
-HTML legend with square swatches. No grid lines unless an axis would be
-ambiguous.
+**Charts**, charts reuse the accents by series, so a chart color does not
+always follow the accent's domain above:
+
+- Health charts draw their data in a single `brand-mid` teal (bars for sleep,
+  steps, water and bowel movements, a line for weight and resting heart rate)
+  and the user's target as a dashed `goal` line.
+- Activity stream charts are lines: heart rate `hr`, power `effort`, cadence
+  `cadence`, elevation `goal`, speed `info`, pace `brand`, temperature
+  `temperature`.
+- A line chart is filled below the line with a flat 15% tint of its color,
+  never a gradient.
+- HR zones are horizontal bars on a blue → green → amber → orange → red ramp:
+  zone 1 `info`, zone 2 `goal`, zone 3 `effort`, zone 4 `hr-zone-4`, zone 5
+  `hr`.
+- Charts keep the Chart.js legend, shown only when a chart has more than one
+  series, and the Chart.js grid lines.
 
 ## Mobile
 
@@ -291,7 +307,7 @@ guidance below applies to any stack (native, Flutter, React Native).
 | Brand teal + accents (`hr`/`effort`/`info`/`goal`) | A theme-token file + a brand color helper. Accents identical in both modes; base teal → `#5DCAA5` on dark surfaces. (Flutter: `AppThemeTokens` + `BrandColors`.) |
 | shadcn semantic layer | Native color roles (Material `ColorScheme` / iOS semantic colors). Pin dialogs/sheets/menus to the card surface color. |
 | Warm neutrals, dark mode | Light/dark themes that follow the system setting. |
-| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, card 22, section 18, item 15, body 14, hint 13, caption 11. |
+| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, card 22, section 18, item 15, body 14, hint 12, caption 11. |
 | Radii (card 12 / input 8 / badge 20) | Same radii on cards, inputs, buttons. |
 | Hairline borders | Thin card borders; cards stay flat. |
 
@@ -329,11 +345,10 @@ guidance below applies to any stack (native, Flutter, React Native).
 | ❌ Avoid | ✓ Use instead |
 |---|---|
 | Box shadows on cards | `border border-border` hairline |
-| Gradients anywhere | Flat fills with opacity variants |
+| Gradients (the login photo scrim aside) | Flat fills with opacity variants |
 | Cool gray neutrals | Warm gray (`surface` / `background` family) |
 | Collapsing stats into accordions | Inline metric rows (`MetricPill`) |
 | Hardcoded hex / `text-[..]` sizes | Tokens + typography utilities |
 | 600 / 700 font weight | 400 / 500 only |
 | PrimeVue / Vuetify / Quasar | shadcn-vue + Tailwind utilities |
 | Title Case headings | Sentence case always |
-| Chart.js default legend | Custom HTML legend with square swatches |

@@ -290,7 +290,6 @@
       "close": "Close"
     },
     "comments": {
-      "title": "Comments",
       "loadError": "Couldn't load the comments",
       "empty": "No comments yet. Start the conversation.",
       "showOlder": "Show older comments",

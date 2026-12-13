@@ -10,11 +10,11 @@ A gear component is returned without usage by `GET /gear-components`, `GET /gear
 
 - **An instant carries a UTC offset.** Every request field that is a point in time (`fast_start_time`, `fast_end_time`, a poop record's `date_time`, a sleep's `sleep_start_time_gmt` and `sleep_end_time_gmt`, its stage times, an API key's `expires_at`) must be a timestamp such as `2025-03-01T08:30:00Z` or `2025-03-01T10:30:00+02:00`. A timestamp without an offset is refused with `422`. Responses are UTC.
 - **A wall clock is named `*_local`.** `sleep_start_time_local` and `sleep_end_time_local` are the reading on the athlete's own clock, sent without an offset and kept as given; the server does not convert them.
-- **A time must be between 1900-01-01 and one day from now.** This includes the `fast_end_time` that ends a fasting session (`POST /health/fasting/{id}/complete`).
+- **A health record's time must be between 1900-01-01 and one day from now.** This holds for the fasting, poop and sleep times above, the `*_local` sleep times included, and for the `fast_end_time` that ends a fasting session (`POST /health/fasting/{id}/complete`). An API key's `expires_at` is not bound this way: it must be in the future, at most the server's maximum key lifetime from now.
 
 ## List filters
 
-Every collection answers a page (`items`, `total`, `page`, `num_records`, `next`) and filters through query parameters named the same way:
+A collection answers a page (`items`, `total`, `page`, `num_records`, `next`), except the cursor lists below, and filters through query parameters named the same way:
 
 | Kind | Name | Meaning |
 | ---- | ---- | ------- |
@@ -25,6 +25,8 @@ Every collection answers a page (`items`, `total`, `page`, `num_records`, `next`
 | Period | `period` | A calendar period around the day or year the summary and stats routes take: `week` or `month` for the stats, and also `year` or `lifetime` for the summaries. |
 
 `interval` and `period` stay separate because they answer different questions: how far back from now, or which calendar week, month or year.
+
+The cursor lists answer `items`, `num_records` and `next_cursor` and carry no `total`: the feed (`GET /activities/feed`), an activity's `likes` and `comments`, `GET /notifications`, `GET /jobs`, `GET /users/{user_id}/activity-comments` and `GET /server-settings/logs`. Pass `next_cursor` back as `cursor` and stop when it is `null`. `GET /sync` has a shape of its own; see [Keeping a local copy in sync](sync.md).
 
 A collection that is not a child of another resource (`/gears`, `/gear-components`, `/activities`) pages 25 records by default and at most 200. A child collection (`/activities/{activity_id}/laps`, `/gears/{gear_id}/components`) pages 200 by default.
 

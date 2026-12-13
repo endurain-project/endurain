@@ -15,7 +15,7 @@ Health records belong to your account. Unlike activities, they have no visibilit
 | Weight | Weight in kilograms or pounds, and optionally body fat, body water, bone mass, muscle mass, visceral fat, physique rating and metabolic age | One |
 | Steps | Step count | One |
 | Sleep | Start and end, total, deep, light, REM and awake time, awakenings, stress, heart rate, SpO2, respiration, HRV status and the [sleep scores](sleep-scoring.md) | One |
-| Water | A total in millilitres | One per day |
+| Water | A total, stored in millilitres; an account set to imperial units enters and sees it in fluid ounces | One per day |
 | Bowel movements | Date and time, [Bristol stool type](#bowel-movements) 1–7, colour and notes | Any number |
 | Fasting | Start, end, protocol, target duration, status and notes | One running fast at a time |
 
@@ -49,7 +49,7 @@ The dashboard response (`GET /api/v1/health/stats/daily`) also carries your targ
 
 Weight is shown in kilograms or pounds, chosen under **Settings → My profile → Edit profile → Weight units**. Left on **Follow units** it uses your account's units, so a metric account can weigh itself in pounds while distance, pace and elevation stay metric.
 
-BMI is worked out from the weight and the height in your profile when you do not supply one. Without a height there is no BMI. When you change your height, the BMI of the weight records you entered yourself is recalculated; records from a provider keep the BMI the provider reported.
+For a weight you add or edit yourself, BMI is always worked out from the weight and the height in your profile; a BMI sent along with it is ignored. A record from a provider or a profile archive keeps the BMI it carries, and gets one worked out only when it has none. Without a height there is no BMI. When you change your height, the BMI of the weight records you entered yourself is recalculated; records from a provider keep the BMI the provider reported.
 
 ## Water
 
@@ -63,7 +63,7 @@ Each movement is its own record. The Bristol type runs from 1 (separate hard lum
 
 You can have one running fast. Starting another while one runs, or one whose times overlap another fast, is refused: finish or cancel the first.
 
-Pick a protocol when you start: `16:8`, `18:6`, `20:4`, OMAD, `24h`, `36h`, `48h`, `72h` or custom. The web form sets the target duration from the protocol (OMAD is 23 hours); with `custom` you enter the hours. The API accepts any target duration.
+Pick a protocol when you start: `16:8`, `18:6`, `20:4`, OMAD, `24h`, `36h`, `48h`, `72h` or custom. The web form sets the target duration from the protocol (OMAD is 23 hours); with `custom` you enter the hours. The target duration must be between 0 and 72 hours, whatever the protocol.
 
 ```mermaid
 stateDiagram-v2
@@ -82,13 +82,13 @@ The fasting page also shows statistics over your history:
 | --------- | ------- |
 | Total fasts | Completed fasts |
 | Current streak and longest streak | Consecutive days with a completed fast. The current streak counts only when the latest completed fast was today or yesterday |
-| Average duration | Mean length of your fasts |
-| Total fasting time | All time spent fasting |
+| Average duration | Mean length of your completed fasts |
+| Total fasting time | Time spent in completed fasts |
 | Completion rate | Percentage of started fasts that were completed |
 
 ## Targets
 
-Set a target for any metric under the metric's page: weight (kg or lb), daily steps, sleep duration, fasting duration, daily water (ml) and daily bowel movements. Targets appear as goal lines in the charts. They are stored together, and changing one keeps the others.
+Set a target for any metric under the metric's page: weight (kg or lb), daily steps, sleep duration, fasting duration, daily water (ml, or fl oz for an imperial account) and daily bowel movements. Targets appear as goal lines in the charts. They are stored together, and changing one keeps the others.
 
 ## History
 

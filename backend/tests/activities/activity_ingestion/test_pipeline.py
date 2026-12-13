@@ -4,6 +4,7 @@ import dataclasses
 import gzip
 import logging
 import os
+import sys
 import tempfile
 import time
 import uuid
@@ -228,6 +229,7 @@ class TestAFileTheParserCannotFinish:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.error_code) == ("failed", "processing_failed")
 
+    @pytest.mark.skipif(sys.platform != "linux", reason="jasil applies memory limits only on Linux")
     def test_one_that_needs_more_memory_than_a_file_may_use_is_an_invalid_file(
         self, me, pool, committed_sessions, monkeypatch, caplog
     ):

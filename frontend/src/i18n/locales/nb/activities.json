@@ -290,7 +290,6 @@
       "close": "Lukk"
     },
     "comments": {
-      "title": "Kommentarer",
       "loadError": "Kunne ikke laste kommentarene",
       "empty": "Ingen kommentarer ennå. Start samtalen.",
       "showOlder": "Vis eldre kommentarer",

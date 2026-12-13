@@ -11,11 +11,11 @@ Related pages go deeper on one topic each:
 - what to record: [Audit trail](audit-trail.md);
 - how ingestion jobs run: [Activity ingestion](activity-ingestion.md).
 
-Rules marked **(test)** are enforced by `backend/tests/architecture/test_api_contract.py` or
-`test_route_conventions.py`. A route that is a deliberate exception to a rule is listed in that test's register with
-its reason, and the test fails on a new violation and on an entry that no longer applies. The register of route
-docstrings that still carry sections only shrinks. Rules the code does not meet yet are listed under
-[Not yet met](#not-yet-met).
+Rules marked **(test)** are enforced by `backend/tests/architecture/test_api_contract.py`,
+`test_route_conventions.py` or, for upload body caps, `test_upload_body_caps.py`. A route that is a deliberate
+exception to a rule is listed in that test's register with its reason, and the test fails on a new violation and on
+an entry that no longer applies. A rule with no register, such as route docstrings without sections, allows no
+exception. Rules the code does not meet yet are listed under [Not yet met](#not-yet-met).
 
 ## Resources and URLs
 

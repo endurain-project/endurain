@@ -10,8 +10,8 @@ Use an event when you **react to a fact, derive state and tolerate delay**: thum
 | ----- | ---- | ---- |
 | Event name and payload | `events.py` of the module that owns the fact | A constant such as `ACTIVITY_CREATED = "activity.created"` and a validated payload model. Convention: `<domain>.<fact>`, in the past tense. |
 | Publisher | `event_publishers.py` | Stages the event. It does not commit. |
-| Subscriber | `subscribers.py` | Reacts to the event. |
-| Registration | `subscriber_registry.py` | Registers the bus subscribers and durable handlers and declares the reconciliation nets. |
+| Subscriber | `subscribers.py` | Reacts to the event. Holds the subscriber ids and the functions that subscribe the handlers on the bus and register them as durable handlers. |
+| Registration | `subscriber_registry.py` | Hands the entry points the registration functions of `subscribers.py` and declares the reconciliation nets. |
 | Wiring | `module_registry.py` | One `RuntimeModule` entry that the entry points read. |
 
 ## Publish an event
@@ -86,18 +86,34 @@ reconciliation net repairs what was lost.
 
 ## Register it
 
-In `subscriber_registry.py`, register the bus subscriber and, for durable mode, a handler keyed by a stable subscriber id:
+In `subscribers.py`, beside the handlers, subscribe the bus subscriber and, for durable mode, register a handler keyed by a stable subscriber id:
 
 ```python
 THUMBNAIL_GENERATE_SUBSCRIBER_ID = "activity_thumbnail.generate"
 
-events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_generate_thumbnail)
-registry.register(
-    activity_events.ACTIVITY_CREATED,
-    THUMBNAIL_GENERATE_SUBSCRIBER_ID,
-    generate_activity_thumbnail_for_event,
-    queue=core_job_queues.ENRICHMENT,
-)
+
+def register_bus_subscribers(events: EventBusProvider) -> None:
+    events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_generate_thumbnail)
+
+
+def register_durable_handlers(registry: JobHandlerRegistry) -> None:
+    registry.register(
+        activity_events.ACTIVITY_CREATED,
+        THUMBNAIL_GENERATE_SUBSCRIBER_ID,
+        generate_activity_thumbnail_for_event,
+        queue=core_job_queues.ENRICHMENT,
+    )
+```
+
+`subscriber_registry.py` publishes both to the entry points by delegating to them:
+
+```python
+def register_bus_subscribers(events: EventBusProvider) -> None:
+    activity_thumbnail_subscribers.register_bus_subscribers(events)
+
+
+def register_durable_handlers(registry: JobHandlerRegistry) -> None:
+    activity_thumbnail_subscribers.register_durable_handlers(registry)
 ```
 
 The id is independent of the module path, so job history and deduplication survive refactors. Pick it once and keep it.
@@ -108,12 +124,12 @@ The existing subscribers and their ids are listed in the [subscriber catalog](..
 
 ## Declare a reconciliation net
 
-Every durable subscriber must say how lost work is repaired. Add a `DurableSubscriberNet` next to the registration:
+Every durable subscriber must say how lost work is repaired. Add a `DurableSubscriberNet` to `DURABLE_SUBSCRIBER_NETS` in `subscriber_registry.py`:
 
 ```python
-DURABLE_SUBSCRIBER_NETS = (
+DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
     DurableSubscriberNet(
-        THUMBNAIL_GENERATE_SUBSCRIBER_ID,
+        activity_thumbnail_subscribers.THUMBNAIL_GENERATE_SUBSCRIBER_ID,
         activity_thumbnail_scheduled_jobs.request_thumbnail_backfill,
     ),
 )

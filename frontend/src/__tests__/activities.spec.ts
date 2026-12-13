@@ -262,15 +262,15 @@ describe('fetchActivityDetail', () => {
     owner: null,
   }
 
-  it('maps the owner the detail carries, and keeps a hidden one null', async () => {
-    const owner = { id: userUuid(7), name: 'Jane Runner', username: 'jane', photo_path: null }
+  it('maps the owner the public detail carries, and keeps a hidden one null', async () => {
+    const owner = { name: 'Jane Runner', photo_path: null }
     vi.mocked(apiFetch).mockResolvedValueOnce({ ...detailDto, owner })
     vi.mocked(apiFetch).mockResolvedValueOnce(detailDto)
 
     const shown = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
     const hidden = await fetchActivityDetail(ACTIVITY_ID, { authenticated: false })
 
-    expect(shown?.owner).toMatchObject({ name: 'Jane Runner', username: 'jane' })
+    expect(shown?.owner).toEqual({ name: 'Jane Runner', avatarUrl: null })
     expect(hidden?.owner).toBeNull()
   })
 
@@ -857,7 +857,7 @@ describe('fetchFollowersActivities', () => {
 
     expect(apiFetch).toHaveBeenCalledOnce()
     expect([...owners.keys()].sort()).toEqual([userUuid(7), userUuid(8)].sort())
-    expect(owners.get(userUuid(7))).toMatchObject({ name: 'Jane Runner', username: 'jane' })
+    expect(owners.get(userUuid(7))).toMatchObject({ name: 'Jane Runner' })
     // 8 is inactive or awaiting approval, so the server left it out: same as a 404 lookup.
     expect(owners.get(userUuid(8))).toBeNull()
   })

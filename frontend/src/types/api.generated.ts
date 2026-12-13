@@ -2036,8 +2036,8 @@ export interface paths {
          * List Jobs
          * @description List a keyset slice of the background jobs the caller started, newest first.
          *
-         *     Only the kinds the caller's scopes allow are listed, so an API key with ``activities:upload`` sees its
-         *     uploads and imports alone. A job other than an activity upload, refresh or bulk import is listed while its
+         *     Only the kinds the caller's scopes allow are listed, so an API key with ``activities:upload`` alone sees its
+         *     uploads alone. A job other than an activity upload, refresh or bulk import is listed while its
          *     record lasts, which is minutes to hours after it finishes.
          */
         get: operations["list_jobs"];
@@ -2063,9 +2063,10 @@ export interface paths {
          *     ``kind`` says what the job does and which fields it carries. ``Retry-After`` says when to poll again while
          *     the job is not finished. A job the caller did not start, or one whose record has expired, is ``404``; an
          *     account deletion is also readable by any holder of ``users:read-all``. Reading a job needs the scope its kind
-         *     asks for: ``activities:upload`` for an activity upload, refresh or bulk import, ``activities:write`` for a bulk
-         *     edit, ``account:integrations`` for a Garmin Connect link or a Strava link or unlink, ``account`` for a Garmin
-         *     Connect or Strava gear or health sync, ``account:export`` for a profile export or import and
+         *     asks for: ``activities:upload`` for an activity upload; ``activities:write`` for an activity refresh, bulk
+         *     import or bulk edit, or a Garmin Connect activity file refetch; ``gears:write`` for a gear deletion or a Garmin
+         *     Connect or Strava gear sync; ``health:write`` for a Garmin Connect health sync; ``account:integrations`` for a
+         *     Garmin Connect link or a Strava link or unlink; ``account:export`` for a profile export or import; and
          *     ``users:read-all`` for an account deletion.
          */
         get: operations["read_job"];
@@ -3225,7 +3226,7 @@ export interface paths {
          *
          *     Answers 404 when the activity does not exist *or* is not public, so it cannot be used to
          *     enumerate which ids exist. A collection the owner hides is an empty page. ``owner`` is the owner's
-         *     public profile, or ``null`` when the server does not share user info publicly.
+         *     name and photo, or ``null`` when the server does not share user info publicly.
          */
         get: operations["read_public_activity_detail"];
         put?: never;
@@ -5106,29 +5107,21 @@ export interface components {
         };
         /**
          * ActivityDetailRead
-         * @description An activity together with the first page of each child collection the detail view shows.
+         * @description An activity with the first page of each child collection, as a signed-in viewer reads it.
          *
-         *     Each collection is the page envelope its own route returns, so a client that finds a ``next`` page
-         *     continues with that route. A collection hidden from the viewer, or one the activity has none of,
-         *     is an empty page.
+         *     A collection hidden from the viewer, or one the activity has none of, is an empty page; a ``next`` page
+         *     continues with the collection's own route.
          *
          *     Attributes:
-         *         activity: The activity, masked as the viewer may see it. Its ``media`` is filled for its owner
-         *             only, as in the list responses.
          *         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
-         *             ``null`` for an anonymous viewer when the server does not share user info publicly, and
-         *             for an owner who is inactive or awaiting approval.
-         *         laps: The activity's laps.
-         *         sets: The activity's performed workout sets.
-         *         workout_steps: The activity's planned workout steps.
-         *         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
-         *             any other activity.
-         *         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
-         *             ``tcx``), for its owner only.
+         *             ``null`` for an owner who is inactive or awaiting approval.
          */
         ActivityDetailRead: {
+            /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the activity's laps */
             laps: components["schemas"]["Page_ActivityLapsRead_"];
+            /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
              * Original File Format
@@ -5136,7 +5129,9 @@ export interface components {
              */
             original_file_format?: string | null;
             owner: components["schemas"]["UserPublicRead"] | null;
+            /** @description The first page of the activity's performed workout sets */
             sets: components["schemas"]["Page_ActivitySetsRead_"];
+            /** @description The first page of the activity's planned workout steps */
             workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
         };
         /**
@@ -6526,27 +6521,42 @@ export interface components {
         };
         /** Body_create_activity_media */
         Body_create_activity_media: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_create_activity_with_uploaded_file */
         Body_create_activity_with_uploaded_file: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_create_bulk_import_from_archive */
         Body_create_bulk_import_from_archive: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_gear_from_strava_export */
         Body_import_gear_from_strava_export: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_profile_data */
         Body_import_profile_data: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_login_for_access_token */
@@ -6575,22 +6585,34 @@ export interface components {
         };
         /** Body_put_identity_provider_icon */
         Body_put_identity_provider_icon: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_put_login_photo */
         Body_put_login_photo: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_put_profile_image */
         Body_put_profile_image: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_put_user_image */
         Body_put_user_image: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
@@ -12058,6 +12080,35 @@ export interface components {
          */
         ProviderType: "oidc" | "oauth2";
         /**
+         * PublicActivityDetailRead
+         * @description A shared activity with the first page of each child collection, as an anonymous viewer reads it.
+         *
+         *     A collection the owner hides, or one the activity has none of, is an empty page; a ``next`` page continues
+         *     with the collection's own public route.
+         *
+         *     Attributes:
+         *         owner: The owner's name and photo. ``null`` when the server does not share user info publicly,
+         *             and for an owner who is inactive or awaiting approval.
+         */
+        PublicActivityDetailRead: {
+            /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
+            activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the activity's laps */
+            laps: components["schemas"]["Page_ActivityLapsRead_"];
+            /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
+            legs: components["schemas"]["Page_ActivitySummaryRead_"];
+            /**
+             * Original File Format
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             */
+            original_file_format?: string | null;
+            owner: components["schemas"]["UserSharedLinkRead"] | null;
+            /** @description The first page of the activity's performed workout sets */
+            sets: components["schemas"]["Page_ActivitySetsRead_"];
+            /** @description The first page of the activity's planned workout steps */
+            workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+        };
+        /**
          * RefreshTokenRequest
          * @description Request body that carries a mobile client's refresh token.
          *
@@ -14617,7 +14668,7 @@ export interface components {
         };
         /**
          * UserPublicRead
-         * @description What any signed-in viewer, or an anonymous one on a shared link, may learn about a user.
+         * @description What any signed-in viewer may learn about a user.
          *
          *     A deliberate subset of :class:`UserRead`: no email, birthdate, access level or account
          *     state, so a lookup cannot be used to harvest personal data or to probe who is an admin.
@@ -14950,6 +15001,29 @@ export interface components {
              * @description User ID that owns this session
              */
             user_id: string;
+        };
+        /**
+         * UserSharedLinkRead
+         * @description What an anonymous viewer of a shared link may learn about its owner: the name and the photo.
+         *
+         *     A subset of :class:`UserPublicRead`: no id, username or city, so a public link does not tell a stranger
+         *     which account posted it or where its owner lives.
+         *
+         *     Attributes:
+         *         name: User's full name.
+         *         photo_path: Servable URL of the user's photo.
+         */
+        UserSharedLinkRead: {
+            /**
+             * Name
+             * @description User's full name
+             */
+            name: string;
+            /**
+             * Photo Path
+             * @description Servable URL of the user's photo
+             */
+            photo_path?: string | null;
         };
         /**
          * UserSignup
@@ -19036,17 +19110,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogoutRead"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
             /** @description The caller is signed in but not allowed, for example a scope is missing. */
@@ -33307,7 +33370,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityDetailRead"];
+                    "application/json": components["schemas"]["PublicActivityDetailRead"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

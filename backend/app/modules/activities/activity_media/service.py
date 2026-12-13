@@ -13,7 +13,7 @@ the token-gated route, not pinned to one node's disk.
 
 import re
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import PurePosixPath
 
 import jasil.providers as platform_providers
@@ -648,34 +648,42 @@ def rekey_media_path(old_key: str, archived_activity_id: uuid.UUID, new_activity
 
 
 def plan_media_moves(
-    from_activity_id: uuid.UUID, to_activity_id: uuid.UUID, db: Session
+    destinations: Mapping[uuid.UUID, uuid.UUID], db: Session
 ) -> list[activity_media_contracts.MediaMove] | None:
-    """Plan the move of an activity's media to another activity it is merged into.
+    """Plan the move of the media of activities a merge deletes to the activities it keeps.
 
-    A record whose content the other activity already holds does not move: it goes with its activity.
+    A record whose content the activity it would move to already holds, or takes from another one, does not move: it
+    goes with its activity.
 
     Args:
-        from_activity_id: The activity the media leaves.
-        to_activity_id: The activity it moves to.
+        destinations: The activity each activity's media moves to.
         db: Database session.
 
     Returns:
-        The records that move, each with the key under the other activity, in record order; ``None`` when a record's
-        key is not a flat ``{activity_id}_{suffix}`` key, which cannot be moved.
+        The records that move, each with the key under its new activity, by activity in the order given and then in
+        record order; ``None`` when a record's key is not a flat ``{activity_id}_{suffix}`` key, which cannot be moved.
     """
-    held = {
-        record.content_hash
-        for record in activity_media_crud.get_every_media_for_activity(to_activity_id, db)
-        if record.content_hash
-    }
+    held_hashes: dict[uuid.UUID, set[str]] = {}
+    held_paths: set[str] = set()
+    for activity_id in set(destinations.values()):
+        records = activity_media_crud.get_every_media_for_activity(activity_id, db)
+        held_hashes[activity_id] = {record.content_hash for record in records if record.content_hash}
+        held_paths.update(record.media_path for record in records)
     moves: list[activity_media_contracts.MediaMove] = []
-    for record in activity_media_crud.get_every_media_for_activity(from_activity_id, db):
-        if record.content_hash is not None and record.content_hash in held:
-            continue
-        new_path = rekey_media_path(record.media_path, from_activity_id, to_activity_id)
-        if new_path is None:
-            return None
-        moves.append(activity_media_contracts.MediaMove(record.id, record.media_path, new_path))
+    for from_activity_id, to_activity_id in destinations.items():
+        for record in activity_media_crud.get_every_media_for_activity(from_activity_id, db):
+            if record.content_hash is not None and record.content_hash in held_hashes[to_activity_id]:
+                continue
+            new_path = rekey_media_path(record.media_path, from_activity_id, to_activity_id)
+            if new_path is None:
+                return None
+            if new_path in held_paths:
+                # Another photo has the key; the record's id makes one of its own, the same each time it is planned.
+                new_path = media_key(to_activity_id, f"{record.id.hex}{PurePosixPath(new_path).suffix}")
+            moves.append(activity_media_contracts.MediaMove(record.id, record.media_path, new_path, to_activity_id))
+            held_paths.add(new_path)
+            if record.content_hash is not None:
+                held_hashes[to_activity_id].add(record.content_hash)
     return moves
 
 
@@ -706,27 +714,25 @@ def copy_media_blobs(
 
 
 def move_media(
-    from_activity_id: uuid.UUID,
-    to_activity_id: uuid.UUID,
+    destinations: Mapping[uuid.UUID, uuid.UUID],
     moves: Sequence[activity_media_contracts.MediaMove],
     db: Session,
 ) -> bool:
     """Stage planned media records onto the activity they move to, while the plan still holds.
 
-    The caller has locked the activity the media leaves, so no record is added to it before it is deleted.
+    The caller has locked the activities the media leaves, so no record is added to them before they are deleted.
 
     Args:
-        from_activity_id: The activity the media leaves.
-        to_activity_id: The activity it moves to.
+        destinations: The activity each activity's media moves to.
         moves: The records, as :func:`plan_media_moves` planned them and :func:`copy_media_blobs` copied them.
         db: Database session; the caller commits.
 
     Returns:
-        True when the records moved; False when the media of either activity changed since the plan.
+        True when the records moved; False when the media of one of the activities changed since the plan.
     """
-    if plan_media_moves(from_activity_id, to_activity_id, db) != list(moves):
+    if plan_media_moves(destinations, db) != list(moves):
         return False
-    activity_media_crud.move_media(to_activity_id, moves, db)
+    activity_media_crud.move_media(moves, db)
     return True
 
 

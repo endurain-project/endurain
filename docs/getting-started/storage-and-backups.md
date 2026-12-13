@@ -14,6 +14,7 @@ flowchart LR
       M[Activity photos]
       U[Profile photos]
       L[Login photo]
+      I[Identity provider icons]
       T[Map thumbnails]
       S[Staging and error areas]
     end
@@ -32,13 +33,14 @@ The blob store is `local://` by default, which means subfolders of `DATA_DIR` (`
 | `activity_media` | Photos attached to activities | No |
 | `user_images` | Profile photos | No |
 | `server_images` | The login photo | No, but an admin can upload it again |
+| `identity_provider_icons` | The icons uploaded for identity providers, one per provider id | No, but an admin can upload them again |
 | `activity_thumbnails` | Map previews | Yes. A job re-renders any that are missing |
 | `profile_import_staging`, `profile_export_staging` | Archives waiting to be imported or downloaded | Temporary |
 | `bulk_import_errors` | Files that failed in a bulk import, under `<user id>/<import id>/` | Kept for you to inspect, then removed after `JOBS_RETENTION_DAYS` (90 days by default) or when the account is deleted |
 
 The activity data itself (route, streams, laps, heart rate and so on) is in the database. The original file is retained alongside it and is what a profile export includes, unless an administrator chose to keep original files for a limited time or not at all (see [Data retention](../features/server-settings.md#data-retention)); an activity whose file was removed keeps all its data. The database also holds one `activity_files` row per retained file (owner, content hash, storage key, size and state), which is how Endurain finds the file again. An activity from the same bytes, or the activities of one multi-activity file, share one file.
 
-On local storage every area is browsable under the `data` directory the image creates at start: `activity_files/files/<file id>.<ext>` (the id is a UUID; files imported before v0.22 stay at `activity_files/processed/<activity id>.<ext>`, where the first start after the upgrade gives each one a row without moving it; activities that hold the same bytes then share one of them and the other copies are deleted), `activity_media/`, `activity_thumbnails/`, `user_images/`, `server_images/`, the profile staging areas and `bulk_import_errors/`.
+On local storage every area is browsable under the `data` directory the image creates at start: `activity_files/files/<file id>.<ext>` (the id is a UUID; files imported before v0.22 stay at `activity_files/processed/<activity id>.<ext>`, where the first start after the upgrade gives each one a row without moving it; activities that hold the same bytes then share one of them and the other copies are deleted), `activity_media/`, `activity_thumbnails/`, `user_images/`, `server_images/`, `identity_provider_icons/`, the profile staging areas and `bulk_import_errors/`.
 
 ## What to back up
 

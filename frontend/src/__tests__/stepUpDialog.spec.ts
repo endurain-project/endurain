@@ -51,6 +51,7 @@ function mountDialog(props: Record<string, unknown>) {
       requirePassword: true,
       ...props,
     },
+    attachTo: document.body,
     global: {
       plugins: [i18n],
       stubs: {

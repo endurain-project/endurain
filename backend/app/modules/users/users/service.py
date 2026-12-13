@@ -151,15 +151,15 @@ def list_public_profiles(user_ids: Collection[uuid.UUID], db: Session) -> dict[u
     }
 
 
-def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
-    """Return a user's public projection for an unauthenticated viewer, when sharing allows it.
+def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserSharedLinkRead:
+    """Return what an unauthenticated viewer may see of a user, when sharing allows it.
 
     Args:
         user_id: The user to look up.
         db: Database session.
 
     Returns:
-        The public projection.
+        The user's name and photo.
 
     Raises:
         NotFoundError: If the user does not exist or public user info is not shared, so a viewer
@@ -169,7 +169,7 @@ def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicR
     if not server_settings.public_shareable_links or not server_settings.public_shareable_links_user_info:
         raise core_exceptions.NotFoundError("User not found")
 
-    return get_public_profile(user_id, db)
+    return users_schema.UserSharedLinkRead.model_validate(get_public_profile(user_id, db))
 
 
 def list_public_users(

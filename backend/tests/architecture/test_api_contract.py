@@ -699,14 +699,17 @@ class TestApiContract:
     def test_every_operation_documents_the_errors_it_can_answer(self):
         """The error statuses an operation can answer are documented, from what the operation declares.
 
-        Authentication answers 401 and 403, a path parameter a 404, a body a 413, an upload a 415, a write a
-        409, and the default rate limit and an unavailable database 429 and 503 for every operation.
+        Authentication answers 401 and 403 (403 alone when the credential is optional), a path parameter a 404, a
+        body a 413, an upload a 415, a write a 409, and the default rate limit and an unavailable database 429 and
+        503 for every operation.
         """
         missing: set[str] = set()
         for method, path, operation in _operations():
             wanted = {"429", "503"}
             if operation.get("security"):
-                wanted |= {"401", "403"}
+                wanted.add("403")
+                if {} not in operation["security"]:
+                    wanted.add("401")
             if any(p["in"] == "path" for p in operation.get("parameters", [])):
                 wanted.add("404")
             if "requestBody" in operation:
@@ -718,6 +721,17 @@ class TestApiContract:
             missing |= {f"{method.upper()} {path}: {code}" for code in wanted - operation["responses"].keys()}
 
         _compare("An operation does not document an error", missing, {}, "Derive it in core.openapi_contract")
+
+    def test_an_optional_credential_documents_no_401(self):
+        """Logout never refuses a missing or invalid refresh token, so its credential is optional and it has no 401."""
+        paths = _paths()
+        logout = paths["/auth/logout"]["post"]
+        refresh = paths["/auth/refresh"]["post"]
+
+        assert logout["security"] == [{"RefreshTokenCookie": []}, {}]
+        assert "401" not in logout["responses"]
+        assert refresh["security"] == [{"RefreshTokenCookie": []}]
+        assert "WWW-Authenticate" in refresh["responses"]["401"]["headers"]
 
     def test_security_requirements_name_only_the_schemes_an_operation_accepts(self):
         """Each operation lists its credentials, and request headers and the ``api_key`` query are not among them."""

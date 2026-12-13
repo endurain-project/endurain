@@ -334,6 +334,20 @@ def plan_merges(user_id: uuid.UUID, db: Session) -> list[activity_contracts.Merg
     return activity_ingestion_service.plan_merges(user_id, db)
 
 
+def lock_merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session) -> bool:
+    """Lock the two activities of a merge, then the legs of both, until the transaction ends.
+
+    Args:
+        plan: The pair, as :func:`plan_merges` gave it.
+        user_id: The owner.
+        db: Database session.
+
+    Returns:
+        True when both activities still exist and are not legs.
+    """
+    return len(activity_crud.lock_merge_candidates(user_id, (plan.kept_id, plan.merged_id), db)) == 2
+
+
 def merge_activities(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *, source: str) -> bool:
     """Stage the merge of two activities of one effort, with its events; the caller holds the matching lock and commits.
 
@@ -1213,6 +1227,19 @@ def set_file_id(
         updated, ``False`` otherwise.
     """
     return activity_crud.set_activity_file_id(activity_id, file_id, db, below_analysis_version=below_analysis_version)
+
+
+def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Session) -> None:
+    """Stage the clearing of the file reference of the given activities that reference one file row.
+
+    The caller holds the activities' locks and commits.
+
+    Args:
+        activity_ids: The activities.
+        file_id: The file row whose references are cleared; a reference to another row stays.
+        db: Database session.
+    """
+    activity_crud.detach_file(activity_ids, file_id, db)
 
 
 def get_readable_activity(

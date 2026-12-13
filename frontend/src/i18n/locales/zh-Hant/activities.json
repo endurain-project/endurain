@@ -290,7 +290,6 @@
       "close": "關閉"
     },
     "comments": {
-      "title": "留言",
       "loadError": "無法載入留言",
       "empty": "尚無留言。開始交流吧。",
       "showOlder": "顯示較早的留言",

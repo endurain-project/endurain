@@ -197,6 +197,7 @@ def _walk(
                 counts["merged"] += merged.merged
                 counts["conflicts"] += merged.conflicts
                 counts["unmovable"] += merged.unmovable
+                counts["changed"] += merged.changed
             counts["users"] += 1
             position = user_id
             _write_position(user_id, state)
@@ -269,7 +270,7 @@ WALK = migrations_walk.Walk(
     remaining=_count_users_left,
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("activity-merge", workers=1, max_pending=2),
-    totals=("users", "merged", "conflicts", "unmovable", "failed"),
+    totals=("users", "merged", "conflicts", "unmovable", "changed", "failed"),
     kept_state=("position",),
 )
 

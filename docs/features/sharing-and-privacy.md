@@ -1,6 +1,6 @@
 # Sharing, privacy and followers
 
-Endurain is private by default: new activities are Private until you choose otherwise. There is no public profile page. Other people on your server see only your name, username, city and photo, plus the activities you made visible to them, in the ways described here.
+Endurain is private by default: new activities are Private until you choose otherwise. There is no public profile page. Other signed-in users on your server see only your name, username, city and photo, and anonymous visitors of a [public link](#public-links) at most your name and photo, plus the activities you made visible to them, in the ways described here.
 
 ## Who can see an activity
 
@@ -31,7 +31,7 @@ Signed-in users find each other by username in **Search**. A search by part of a
 Public links are controlled by an administrator in **Settings → Server settings → Public sharing**:
 
 - **Enable public shareable links:** off by default. When on, anyone with the link to a *public* activity can view it without signing in.
-- **Show user info on public links:** when on, the link also shows the owner's name and profile photo.
+- **Show user info on public links:** when on, the link also shows the owner's name and profile photo. That is all an anonymous visitor learns about the owner: never the username, city or account id. When off, the link shows nothing about the owner.
 
 An activity is served to anonymous visitors only if all of these hold: public links are enabled, the activity's visibility is public, and the activity is not hidden. Its laps, sets, streams and workout steps are served only if those details are not hidden. For anyone who may not see an activity, Endurain answers as if it did not exist, so nobody can find out which activity ids exist. A shared link names the activity by a random id that cannot be guessed.
 

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 import core.config as core_config
 import core.logger as core_logger
+import core.router as core_router
 
 _API = core_config.ROOT_PATH
 
@@ -158,10 +159,28 @@ class TestHealth:
 
         assert client.get(f"{_API}/health").json()["audit"] == "ok"
 
-    def test_a_checkpoint_that_was_never_sealed_is_not_flagged(self, client, audit_health):
+    def test_a_checkpoint_never_sealed_is_ok_while_the_first_one_may_still_be_on_its_way(
+        self, client, audit_health, monkeypatch
+    ):
+        monkeypatch.setattr(core_router, "_PROCESS_STARTED_AT", datetime.now(UTC) - timedelta(minutes=24))
         audit_health(last_checkpoint_at=None)
 
         assert client.get(f"{_API}/health").json()["audit"] == "ok"
+
+    def test_a_checkpoint_never_sealed_long_after_the_start_is_degraded(
+        self, client, audit_health, monkeypatch, caplog
+    ):
+        # A window (15 min), its grace (5 min) and one maintenance interval (5 min) have passed since the start.
+        monkeypatch.setattr(core_router, "_PROCESS_STARTED_AT", datetime.now(UTC) - timedelta(minutes=26))
+        audit_health(last_checkpoint_at=None)
+
+        with caplog.at_level("DEBUG"):
+            response = client.get(f"{_API}/health")
+
+        assert response.json() == {"status": "degraded", "state": "ok", "audit": "degraded"}
+        assert [r.getMessage() for r in caplog.records if "audit trail is degraded" in r.getMessage()] == [
+            "The audit trail is degraded: no audit checkpoint has ever been sealed"
+        ]
 
     def test_a_disabled_audit_trail_is_ok_and_is_not_read(self, client, audit_health, monkeypatch):
         audit_health(furthest_partition_date=None)

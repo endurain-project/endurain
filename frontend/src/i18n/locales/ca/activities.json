@@ -290,7 +290,6 @@
       "close": "Tanca"
     },
     "comments": {
-      "title": "Comentaris",
       "loadError": "No s'han pogut carregar els comentaris",
       "empty": "Encara no hi ha comentaris. Comença la conversa.",
       "showOlder": "Mostra els comentaris més antics",

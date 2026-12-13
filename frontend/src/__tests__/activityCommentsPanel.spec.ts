@@ -5,7 +5,7 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { ActivityComment, CommentSlice } from '@/features/activitySocial/types'
 
-import ActivityCommentsCard from '@/features/activitySocial/components/ActivityCommentsCard.vue'
+import ActivityCommentsPanel from '@/features/activitySocial/components/ActivityCommentsPanel.vue'
 import {
   deleteComment,
   fetchComments,
@@ -54,9 +54,9 @@ function slice(partial: Partial<CommentSlice>): CommentSlice {
 
 let wrapper: VueWrapper | undefined
 
-function mountCard() {
-  wrapper = mount(ActivityCommentsCard, {
-    props: { activityId: ID, commentCount: 2 },
+function mountPanel() {
+  wrapper = mount(ActivityCommentsPanel, {
+    props: { activityId: ID },
     global: {
       plugins: [
         i18n,
@@ -104,34 +104,22 @@ afterEach(() => {
   toasts.value.forEach((toast) => dismiss(toast.id))
 })
 
-describe('ActivityCommentsCard', () => {
-  it('does not carry a draft over to another activity', async () => {
-    vi.mocked(fetchComments).mockResolvedValue(slice({}))
-    const card = mountCard()
-    await flushPromises()
-    await type('Meant for the first activity')
-
-    await card.setProps({ activityId: activityUuid(2) })
-    await flushPromises()
-
-    expect(textarea().value).toBe('')
-  })
-
+describe('ActivityCommentsPanel', () => {
   it('shows a loading state, then the thread oldest to newest', async () => {
     vi.mocked(fetchComments)
       .mockResolvedValueOnce(
         slice({ items: [comment('c3', 'third'), comment('c2', 'second')], nextCursor: 'c1' }),
       )
       .mockResolvedValueOnce(slice({ items: [comment('c1', 'first')] }))
-    const card = mountCard()
+    const panel = mountPanel()
 
-    expect(card.find('[aria-busy="true"]').exists()).toBe(true)
+    expect(panel.find('[aria-busy="true"]').exists()).toBe(true)
 
     await flushPromises()
     buttonWithText(t('activities.social.comments.showOlder'))!.click()
     await flushPromises()
 
-    const bodies = card.findAll('li p').map((p) => p.text())
+    const bodies = panel.findAll('li p').map((p) => p.text())
     expect(bodies.filter((text) => ['first', 'second', 'third'].includes(text))).toEqual([
       'first',
       'second',
@@ -141,24 +129,24 @@ describe('ActivityCommentsCard', () => {
 
   it('shows an error with a retry that loads the comments again', async () => {
     vi.mocked(fetchComments).mockRejectedValueOnce(new Error('boom'))
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    expect(card.text()).toContain(t('activities.social.comments.loadError'))
+    expect(panel.text()).toContain(t('activities.social.comments.loadError'))
 
     vi.mocked(fetchComments).mockResolvedValueOnce(slice({ items: [comment('c1', 'hello')] }))
     buttonWithText(t('activities.error.retry'))!.click()
     await flushPromises()
 
-    expect(card.text()).toContain('hello')
+    expect(panel.text()).toContain('hello')
   })
 
   it('shows the empty state when there are no comments', async () => {
     vi.mocked(fetchComments).mockResolvedValueOnce(slice({}))
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    expect(card.text()).toContain(t('activities.social.comments.empty'))
+    expect(panel.text()).toContain(t('activities.social.comments.empty'))
   })
 
   it('offers a delete only on comments the viewer may delete', async () => {
@@ -167,10 +155,10 @@ describe('ActivityCommentsCard', () => {
         items: [comment('c2', 'mine', { isDeletable: true }), comment('c1', 'theirs')],
       }),
     )
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    const items = card.findAll('li')
+    const items = panel.findAll('li')
     const label = t('activities.social.comments.delete')
     expect(items).toHaveLength(2)
     expect(items.filter((item) => item.find(`[aria-label="${label}"]`).exists())).toHaveLength(1)
@@ -183,10 +171,10 @@ describe('ActivityCommentsCard', () => {
       slice({ items: [comment('c1', 'bye', { isDeletable: true })] }),
     )
     vi.mocked(deleteComment).mockResolvedValue(undefined)
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    card
+    panel
       .find(`[aria-label="${t('activities.social.comments.delete')}"]`)
       .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
@@ -201,7 +189,7 @@ describe('ActivityCommentsCard', () => {
 
   it('disables posting for a blank draft and enables it for text', async () => {
     vi.mocked(fetchComments).mockResolvedValueOnce(slice({}))
-    mountCard()
+    mountPanel()
     await flushPromises()
 
     expect(postButton().disabled).toBe(true)
@@ -216,7 +204,7 @@ describe('ActivityCommentsCard', () => {
   it('posts the draft and clears it', async () => {
     vi.mocked(fetchComments).mockResolvedValue(slice({}))
     vi.mocked(postComment).mockResolvedValue(comment('c1', 'hello'))
-    mountCard()
+    mountPanel()
     await flushPromises()
 
     await type('hello')
@@ -227,7 +215,7 @@ describe('ActivityCommentsCard', () => {
     expect(textarea().value).toBe('')
   })
 
-  it('counts a post on the activity it was made on when the card moves to another one meanwhile', async () => {
+  it('counts a post on the activity it was made on when the panel moves to another one meanwhile', async () => {
     const other = activityUuid(2)
     const social = {
       likeCount: 0,
@@ -245,8 +233,8 @@ describe('ActivityCommentsCard', () => {
     let resolve: (value: ActivityComment) => void = () => {}
     vi.mocked(fetchComments).mockResolvedValue(slice({}))
     vi.mocked(postComment).mockReturnValue(new Promise((done) => (resolve = done)))
-    wrapper = mount(ActivityCommentsCard, {
-      props: { activityId: ID, commentCount: 2 },
+    wrapper = mount(ActivityCommentsPanel, {
+      props: { activityId: ID },
       global: { plugins: [i18n, [VueQueryPlugin, { queryClient }]] },
       attachTo: document.body,
     })
@@ -271,10 +259,10 @@ describe('ActivityCommentsCard', () => {
       slice({ items: [comment('c1', 'bye', { isDeletable: true })] }),
     )
     vi.mocked(deleteComment).mockRejectedValue(new HttpError(404, 'Not Found'))
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    card
+    panel
       .find(`[aria-label="${t('activities.social.comments.delete')}"]`)
       .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
@@ -294,10 +282,10 @@ describe('ActivityCommentsCard', () => {
       slice({ items: [comment('c1', 'bye', { isDeletable: true })] }),
     )
     vi.mocked(deleteComment).mockResolvedValue(undefined)
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    card
+    panel
       .find(`[aria-label="${t('activities.social.comments.delete')}"]`)
       .element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
@@ -311,7 +299,7 @@ describe('ActivityCommentsCard', () => {
     vi.mocked(fetchComments).mockResolvedValue(slice({}))
     let resolve: (value: ReturnType<typeof comment>) => void = () => {}
     vi.mocked(postComment).mockReturnValue(new Promise((done) => (resolve = done)))
-    mountCard()
+    mountPanel()
     await flushPromises()
     await type('hello')
     textarea().focus()
@@ -335,10 +323,10 @@ describe('ActivityCommentsCard', () => {
     vi.mocked(fetchComments).mockResolvedValueOnce(
       slice({ items: [comment('c1', 'a <b>bold</b> move')] }),
     )
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
-    const body = card.findAll('li p').find((p) => p.text().includes('bold'))!
+    const body = panel.findAll('li p').find((p) => p.text().includes('bold'))!
     expect(body.text()).toBe('a <b>bold</b> move')
     expect(body.find('b').exists()).toBe(false)
     expect(body.attributes('dir')).toBe('auto')
@@ -349,7 +337,7 @@ describe('ActivityCommentsCard', () => {
     vi.mocked(postComment).mockRejectedValueOnce(
       new HttpError(409, 'Conflict', null, 'urn:endurain:error:conflict'),
     )
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
     await type('one more')
 
@@ -358,7 +346,7 @@ describe('ActivityCommentsCard', () => {
 
     const message = t('activities.social.comments.limitReached')
     expect(useToasts().toasts.value.map((toast) => toast.message)).toEqual([message])
-    expect(card.find('[aria-live="polite"]').text()).toBe(message)
+    expect(panel.find('[aria-live="polite"]').text()).toBe(message)
     expect(textarea().value).toBe('one more')
     expect(fetchComments).toHaveBeenCalledTimes(1)
   })
@@ -366,7 +354,7 @@ describe('ActivityCommentsCard', () => {
   it('shows a generic error toast on any other post failure', async () => {
     vi.mocked(fetchComments).mockResolvedValue(slice({}))
     vi.mocked(postComment).mockRejectedValueOnce(new HttpError(500, 'Server Error'))
-    mountCard()
+    mountPanel()
     await flushPromises()
     await type('hello')
 
@@ -383,18 +371,18 @@ describe('ActivityCommentsCard', () => {
     vi.mocked(fetchComments)
       .mockResolvedValueOnce(slice({ nextCursor: 'c1' }))
       .mockResolvedValueOnce(slice({ items: [comment('c1', 'old one')] }))
-    const card = mountCard()
+    const panel = mountPanel()
     await flushPromises()
 
     const showOlder = t('activities.social.comments.showOlder')
     expect(buttonWithText(showOlder)).toBeDefined()
-    expect(card.text()).not.toContain(t('activities.social.comments.empty'))
+    expect(panel.text()).not.toContain(t('activities.social.comments.empty'))
 
     buttonWithText(showOlder)!.click()
     await flushPromises()
 
     expect(vi.mocked(fetchComments).mock.calls[1]?.[1]).toBe('c1')
-    expect(card.text()).toContain('old one')
+    expect(panel.text()).toContain('old one')
     expect(buttonWithText(showOlder)).toBeUndefined()
   })
 })

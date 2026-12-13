@@ -441,7 +441,7 @@ it rather than the platform importing it. Worked examples in the tree:
 | Ingestion needed to pull from Strava and Garmin | Providers call `activity_ingestion.integration_service.register_activity_provider`; the private registry names no provider. |
 | Bulk import needed Strava-export semantics | `BulkImportFormat` is a registered layout (which members are activity files, the drop folder, how to build the source); `modules.strava.bulk_import_service` registers one and `StravaBulkImportSource` subclasses `BulkImportSource`. |
 | Activity ingestion needed child records | Each child returns typed contributor objects from `integration_service`; `app/module_registry.py` installs them in `activities.contributor_registry`. |
-| Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the health hooks, the followers reader and the sections in import order: gears, gear components, activities, then the health packages. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
+| Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the health hooks, the followers reader and the sections in import order: gears, gear components, activities, the `activity_social` comments and likes, then the health packages. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
 | Returning an activity needed its thumbnail's URL | `activity.service` asks `contributor_registry.resolve_thumbnail_url` for each activity it hands a client; `activity_thumbnail` registers the resolver at composition time. The stored key never leaves the server. |
 | Making activities the legs of a multisport activity, or merging one into another, needed their likes, comments and notifications to follow them | `activity.privacy_service.adopt_legs` and `merge` call `contributor_registry.stage_absorbed` in the caller's transaction; composition installs the `activity_social` and `notifications` stagers, and the registry refuses a regroup or merge without them rather than strand the rows on legs or delete them with the merged activity. |
 | Gear totals needed the distance and time activities recorded, and activities needs gear ownership checks | `gears` sits below activities. It states the questions in `gears/contributors.py` and keeps the answers in `gears/contributor_registry.py`; `module_registry.configure_gear_contributors` installs the activities readers in both entrypoints. |
@@ -777,10 +777,12 @@ one pattern. Recorded here so a review does not reopen them.
   `_list_*_for_activities` and `_parse_profile_record`. Streams and media
   persist or restore something that is not a row-per-activity list, so their
   private helpers are named for that (`_persist_ingestion_component`,
-  `_restore_profile_records`). A package has a `contracts.py` only when it defines an
-  input shape its `schema.py` does not (`activity_sets`, `activity_streams`,
-  `activity_media`, `activity_workout_steps`, `activity_ingestion`);
-  laps hand their contributor plain dicts, so they have none.
+  `_restore_profile_records`). A package has a `contracts.py` only when it defines a
+  shape its `schema.py` does not: an input fed by a parser or an archive (`activity_sets`,
+  `activity_streams`, `activity_media`, `activity_workout_steps`), an ingestion seam
+  (`activity_ingestion`), or what its surface takes from or hands to other modules (`activity`,
+  `activity_file_import`, `activity_file_storage`, `activity_social`); laps hand their contributor
+  plain dicts, so they have none.
 - **`activity_file_storage` owns the `activity_files` table.** One row per retained original file (owner, SHA-256,
   storage key, size, `pending`/`attached`/`deleting`), one live row per user and SHA-256, so every activity imported
   from the same bytes shares it. Its `service` arranges the lifecycle: `stage_file` commits the row and then writes
@@ -831,14 +833,14 @@ code it describes changes.
 - **Storage lifecycle.** The daily thumbnail sweep lists the whole thumbnail area twice, to delete orphaned
   blobs and then to clear references to missing blobs: its keys are flat `{id}.webp`, so no prefix narrows the
   walk.
-- **Broad exception handling.** The 87 `except Exception` and `BaseException` handlers outside the migrations
-  sit in `core` and `main.py` (25), `activities` (18, mostly ingestion), `users` (13, mostly the profile
+- **Broad exception handling.** The 85 `except Exception` and `BaseException` handlers outside the migrations
+  sit in `core` and `main.py` (25), `activities` (16, mostly ingestion), `users` (13, mostly the profile
   import), `auth` (17, mostly the identity providers), the provider services of `strava` (10) and `garmin`
   (2) and `gears` (2); `followers`, `health`, `jobs`, `notifications`, `server_settings`, `sync` and `websocket` have none. The
-  migrations hold 18 more. Many are deliberate boundaries (a job records a failure and re-raises, a
+  migrations hold 5 more. Many are deliberate boundaries (a job records a failure and re-raises, a
   provider call degrades to a warning), but each should name the errors it expects. Narrowing them in bulk
   risks hiding a real failure as an expected one, so they are narrowed as the code around them is touched.
-  The 14 that swallow the error (no `raise` in the handler) are counted per file in
+  The 13 that swallow the error (no `raise` in the handler) are counted per file in
   `tests/architecture/test_broad_except.py`, each a boundary that must outlive any failure and commented as
   such; the test fails on a new one and on a count that is not lowered when a handler is narrowed. Ruff's
   `BLE001` is not used because it accepts a handler that logs with `exc_info`.

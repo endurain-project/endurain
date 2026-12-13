@@ -290,7 +290,6 @@
       "close": "Schließen"
     },
     "comments": {
-      "title": "Kommentare",
       "loadError": "Kommentare konnten nicht geladen werden",
       "empty": "Noch keine Kommentare. Starte die Unterhaltung.",
       "showOlder": "Ältere Kommentare anzeigen",

@@ -290,7 +290,6 @@
       "close": "Chiudi"
     },
     "comments": {
-      "title": "Commenti",
       "loadError": "Impossibile caricare i commenti",
       "empty": "Ancora nessun commento. Inizia la conversazione.",
       "showOlder": "Mostra commenti meno recenti",

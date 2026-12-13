@@ -290,7 +290,6 @@
       "close": "Stäng"
     },
     "comments": {
-      "title": "Kommentarer",
       "loadError": "Kommentarerna kunde inte läsas in",
       "empty": "Inga kommentarer än. Starta samtalet.",
       "showOlder": "Visa äldre kommentarer",

@@ -37,7 +37,7 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **A date replaces `interval`.** When either date is given, `interval` is ignored: it always looks back from today, so combining it with a past range would leave nothing.
 - **A start after the end is refused** with `422`, whose `errors` name `end_date`.
 - **Without any of the three parameters nothing changes.** A list returns every record and a chart covers the last 7 days.
-- **Days are the athlete's own.** Poop records belong to the day they happened in the user's time zone. Fasting sessions belong to the UTC day they started on.
+- **Days are the athlete's own.** Poop records belong to the day they happened in the user's time zone. Fasting sessions belong to the day they started on in the user's time zone.
 - **A list's `total` counts the window**, not only the records on the page.
 - **The sleep list leaves out the sleep stages.** A night in `GET /health/sleep` has every field of the record except `sleep_stages`, and `has_sleep_stages` says whether it has any. `GET /health/sleep/{health_sleep_id}` returns the night with its stages; read it before editing them. A night holds at most 1440 stages, one per minute of a day; more is `422`.
 - **The sleep list can keep only the nights with a resting heart rate.** `GET /health/sleep?has_resting_heart_rate=true` returns those nights, and `false` the nights without one; the `total` counts the same nights.

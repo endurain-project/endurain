@@ -62,7 +62,7 @@ These paths are reserved for planned features, such as third-party OAuth clients
 
 ## Stability promises for the OAuth server
 
-- `/api/v1` stays served. It appears in the callback and back-channel URLs registered at identity providers, in the cookie names and in the refresh token audience, so a new API version keeps answering these paths.
+- `/api/v1` stays served. It appears in the callback and back-channel URLs registered at identity providers and in the refresh token audience, so a new API version keeps answering these paths.
 - A future `/oauth/token` will answer errors in the JSON format of [RFC 6749 section 5.2](https://www.rfc-editor.org/rfc/rfc6749#section-5.2) (`error`, `error_description`) on that path only, as an exception to the problem documents every other route returns.
 - The administrator scopes (`users:write`, `server-settings:*`, `identity-providers:*`, `sessions:*` and the like) will never be offered to a third-party application for consent. An application gets narrower scopes of its own, which arrive as new names.
 - `client_id` is the identifier of a registered OAuth client. The values `endurain-web` and `endurain-mobile` are reserved for Endurain's own applications.

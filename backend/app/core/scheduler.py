@@ -274,6 +274,10 @@ async def _run_due_async_job(lock_name: str, minutes: int, func: Callable[..., o
     return None
 
 
+#: Minutes between two runs of the audit maintenance, which seals the tamper-evidence checkpoints.
+AUDIT_MAINTENANCE_MINUTES = 5
+
+
 def platform_jobs() -> tuple[ScheduledJob, ...]:
     """Return the recurring jobs owned by core and the platform substrate.
 
@@ -305,7 +309,7 @@ def platform_jobs() -> tuple[ScheduledJob, ...]:
         # own lock, so it runs on every scheduler.
         ScheduledJob(
             jasil_audit.run_audit_maintenance,
-            5,
+            AUDIT_MAINTENANCE_MINUTES,
             "maintain the audit trail",
         ),
     )
@@ -345,11 +349,12 @@ def start_scheduler(jobs: Sequence[ScheduledJob] = ()) -> None:
         job_id="endurain_prune_expired_records_oneshot",
         description="retention prune",
     )
-    # After a downtime longer than the partitions made ahead, today's audit partition is missing until this runs.
+    # Seals the checkpoints a downtime left pending at once, instead of one interval after the start, so the
+    # health check does not report a stale checkpoint for that interval.
     run_once(
         jasil_audit.run_audit_maintenance,
         job_id="endurain_audit_maintenance_oneshot",
-        description="audit trail maintenance",
+        description="audit maintenance",
     )
 
 

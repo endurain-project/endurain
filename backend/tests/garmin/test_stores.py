@@ -289,6 +289,17 @@ class TestRateLimitState:
         store.release_token_refresh(USER)
         assert store.claim_token_refresh(USER)
 
+    def test_an_archive_is_incomplete_for_its_user_and_activity_until_marked_complete(self, state):
+        store = garmin_rate_limit_store.GarminRateLimitStore(state)
+        store.mark_archive_incomplete(USER, 555)
+
+        assert store.is_archive_incomplete(USER, 555)
+        assert not store.is_archive_incomplete(USER, 556)
+        assert not store.is_archive_incomplete(OTHER, 555)
+
+        store.mark_archive_complete(USER, 555)
+        assert not store.is_archive_incomplete(USER, 555)
+
     def test_an_abandoned_token_refresh_claim_expires(self, state, advance):
         store = garmin_rate_limit_store.GarminRateLimitStore(state)
         assert store.claim_token_refresh(USER)

@@ -117,8 +117,12 @@ class TestSchedulerJobId:
         assert core_scheduler._scheduler_job_id("test") == "endurain_test"
 
 
+#: The one-shot jobs every scheduler start queues.
+_ONE_SHOTS = {"endurain_prune_expired_records_oneshot", "endurain_audit_maintenance_oneshot"}
+
+
 class TestStartScheduler:
-    async def test_starts_the_scheduler_and_the_one_shot_jobs_run_to_completion(self, scheduler):
+    async def test_starts_the_scheduler_and_the_one_shot_prune_and_audit_maintenance_run_to_completion(self, scheduler):
         finished = asyncio.Event()
         outcomes: list[object] = []
 
@@ -133,11 +137,8 @@ class TestStartScheduler:
         await asyncio.wait_for(finished.wait(), timeout=30)
 
         assert scheduler.running
-        assert {event.job_id for event in outcomes} == {
-            "endurain_prune_expired_records_oneshot",
-            "endurain_audit_maintenance_oneshot",
-        }
-        assert all(event.exception is None for event in outcomes)
+        assert {event.job_id for event in outcomes} == _ONE_SHOTS
+        assert [event.exception for event in outcomes] == [None, None]
 
     async def test_an_already_running_scheduler_is_left_running_and_given_the_jobs(self, paused):
         core_scheduler.start_scheduler([core_scheduler.ScheduledJob(print, 5, "a")])
@@ -155,13 +156,20 @@ class TestStartScheduler:
         }
         assert intervals == {"endurain_a": 300, "endurain_b": 600}
 
-    async def test_handed_nothing_it_registers_only_the_one_shot_jobs(self, paused):
+    async def test_handed_nothing_it_registers_only_the_one_shot_prune_and_audit_maintenance(self, paused):
         core_scheduler.start_scheduler()
 
-        assert {job.id for job in paused.get_jobs()} == {
-            "endurain_prune_expired_records_oneshot",
-            "endurain_audit_maintenance_oneshot",
-        }
+        assert {job.id for job in paused.get_jobs()} == _ONE_SHOTS
+
+    async def test_the_one_shot_audit_maintenance_runs_the_audit_maintenance(self, paused, monkeypatch):
+        operation = Recorder()
+        monkeypatch.setattr(jasil_audit, "run_audit_maintenance", operation)
+        core_scheduler.start_scheduler()
+        job = paused.get_job("endurain_audit_maintenance_oneshot")
+
+        job.func(*job.args)
+
+        assert operation.calls == [()]
 
     async def test_a_locked_sync_job_runs_once_per_interval_across_replicas(self, paused):
         operation = Recorder()
@@ -196,7 +204,7 @@ class TestPlatformJobs:
     def test_maintains_the_audit_trail_every_five_minutes(self):
         jobs = {job.func: job for job in core_scheduler.platform_jobs()}
 
-        assert jobs[jasil_audit.run_audit_maintenance].minutes == 5
+        assert jobs[jasil_audit.run_audit_maintenance].minutes == core_scheduler.AUDIT_MAINTENANCE_MINUTES == 5
         # The substrate takes its own lock; a scheduler lock would only add a second one.
         assert jobs[jasil_audit.run_audit_maintenance].lock_name is None
 
@@ -453,11 +461,11 @@ class TestDatabaseOutage:
 
     async def test_a_one_shot_job_without_a_lock_is_skipped_too(self, paused, app_log):
         operation = Recorder(test_database.lost_connection_error())
-        core_scheduler.run_once(operation, job_id="job", description="audit trail maintenance")
+        core_scheduler.run_once(operation, job_id="job", description="retention prune")
         job = paused.get_job("job")
 
         assert job.func(*job.args) is None
-        _assert_one_unlocked_outage_warning(app_log, "audit trail maintenance")
+        _assert_one_unlocked_outage_warning(app_log, "retention prune")
 
     def test_a_one_shot_locked_job_is_skipped_too(self, database_down, app_log):
         operation = Recorder()

@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 import garminconnect
+import jasil.providers as platform_providers
 
 import core.database as core_database
 import core.exceptions as core_exceptions
@@ -117,6 +118,7 @@ def _download_and_ingest_activity(
     garminconnect_client: garminconnect.Garmin,
     activity: dict[str, Any],
     user_id: uuid.UUID,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
 ) -> list[activity_schema.ActivityRead]:
     """Download one Garmin activity, and ingest the files it contains.
 
@@ -124,16 +126,21 @@ def _download_and_ingest_activity(
     private temporary directory removed on the way out, so a failed or repeated
     sync can never be blocked by a file a previous attempt left behind.
 
+    The archive is marked incomplete until each of its files is stored or refused, so after any failure in between the
+    next sync ingests it again; a file stored before is recognised and not stored twice.
+
     Args:
         garminconnect_client: A client authenticated as the user.
         activity: The Garmin activity summary.
         user_id: The user the activity belongs to.
+        rate_limits: The shared Garmin Connect state, which holds the incomplete archives.
 
     Returns:
         The activities stored from the downloaded files.
 
     Raises:
         ServiceUnavailableError: When a file could not be ingested now, after the archive's other files were.
+        StateBackendUnavailableError: When the archive could not be marked; nothing was stored if it was before.
     """
     activity_id = activity["activityId"]
     activity_name = activity["activityName"]
@@ -149,6 +156,7 @@ def _download_and_ingest_activity(
     unavailable: core_exceptions.ServiceUnavailableError | None = None
     with tempfile.TemporaryDirectory(prefix="garmin-activity-") as work_dir:
         extracted_paths = _extract_archive(zip_data, int(activity_id), user_id, work_dir)
+        rate_limits.mark_archive_incomplete(user_id, int(activity_id))
         for full_file_path in extracted_paths:
             try:
                 with core_database.SessionLocal() as db:
@@ -168,8 +176,8 @@ def _download_and_ingest_activity(
                         ),
                     )
             except core_exceptions.ServiceUnavailableError as err:
-                # A retry skips an activity once any of its files is stored, so the archive's other files are
-                # ingested now and the first failure is raised after them.
+                # One file that cannot be ingested now does not hold back the others of the archive; the first
+                # failure is raised after them.
                 unavailable = unavailable or err
                 continue
             # Ingestion logs a file it refuses and answers None, so the window moves on; an outage is raised.
@@ -177,7 +185,33 @@ def _download_and_ingest_activity(
                 stored.extend(parsed_result)
     if unavailable is not None:
         raise unavailable
+    rate_limits.mark_archive_complete(user_id, int(activity_id))
     return stored
+
+
+def _is_archive_incomplete(
+    user_id: uuid.UUID, activity_id: int, rate_limits: garmin_rate_limit_store.GarminRateLimitStore
+) -> bool:
+    """Return whether a stored activity's archive has to be ingested again.
+
+    Args:
+        user_id: The user the activity belongs to.
+        activity_id: The Garmin Connect activity id.
+        rate_limits: The shared Garmin Connect state, which holds the incomplete archives.
+
+    Returns:
+        True when the archive is marked incomplete; False while the shared state is unreachable, as the mark stays for
+        a later sync to read.
+    """
+    try:
+        return rate_limits.is_archive_incomplete(user_id, activity_id)
+    except platform_providers.StateBackendUnavailableError as err:
+        logger.warning(
+            "Could not read whether a Garmin Connect archive is incomplete; taking it as complete",
+            exc_info=err,
+            extra=core_logger.context(user_id=user_id, activity_id=activity_id),
+        )
+        return False
 
 
 def _process_listed_activity(
@@ -186,7 +220,7 @@ def _process_listed_activity(
     user_id: uuid.UUID,
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
 ) -> list[activity_schema.ActivityRead]:
-    """Download and store one activity of a window, unless it is already stored.
+    """Download and store one activity of a window, unless it is already stored whole.
 
     Args:
         session: The user's authenticated Garmin Connect session.
@@ -208,7 +242,7 @@ def _process_listed_activity(
         already_stored = activity_ingestion_integration.is_provider_activity_stored(
             user_id, activity_constants.SOURCE_KIND_GARMIN, str(int(activity_id)), db
         )
-    if already_stored:
+    if already_stored and not _is_archive_incomplete(user_id, int(activity_id), rate_limits):
         logger.debug(
             "Activity already stored in the database",
             extra=core_logger.context(user_id=user_id, activity_id=activity_id),
@@ -217,7 +251,7 @@ def _process_listed_activity(
 
     logger.debug("Processing activity", extra=core_logger.context(user_id=user_id, activity_id=activity_id))
     try:
-        return _download_and_ingest_activity(session.client, activity, user_id)
+        return _download_and_ingest_activity(session.client, activity, user_id, rate_limits)
     except garminconnect.GarminConnectAuthenticationError as err:
         garmin_service.handle_rejected_token(user_id, session, err)
         raise activity_ingestion_integration.WindowStoppedError from err

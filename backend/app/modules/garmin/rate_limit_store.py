@@ -3,7 +3,8 @@
 Garmin Connect throttles an account, not an application, and reports no reset time, so a limit is
 recorded for one cooldown. Every process and replica reads the same flag, so a sync that was refused
 is not repeated by another replica's scheduled pull. The same state holds the claim on refreshing a
-user's token. See :class:`core.provider_rate_limit.ProviderRateLimitStore`.
+user's token and the activities whose archive was not stored whole. See
+:class:`core.provider_rate_limit.ProviderRateLimitStore`.
 """
 
 import uuid
@@ -17,11 +18,11 @@ import modules.garmin.constants as garmin_constants
 
 
 class GarminRateLimitStore:
-    """Garmin Connect rate-limit flags and token-refresh claims, keyed by user.
+    """Garmin Connect rate-limit flags, token-refresh claims and incomplete archives, keyed by user.
 
     Attributes:
         _limits: The shared flag storage.
-        _state: The platform state provider, which holds the refresh claims.
+        _state: The platform state provider, which holds the refresh claims and incomplete archives.
     """
 
     def __init__(self, state: platform_providers.StateProvider) -> None:
@@ -86,6 +87,52 @@ class GarminRateLimitStore:
             StateBackendUnavailableError: When the shared state is unreachable; the claim then expires on its own.
         """
         self._state.delete(_refresh_claim_key(user_id))
+
+    def mark_archive_incomplete(self, user_id: uuid.UUID, activity_id: int) -> None:
+        """Record that an activity's archive is being stored, before its first file is.
+
+        Args:
+            user_id: The user the activity belongs to.
+            activity_id: The Garmin Connect activity id.
+
+        Raises:
+            StateBackendUnavailableError: When the shared state is unreachable; the caller stores nothing.
+        """
+        self._state.set(
+            _incomplete_archive_key(user_id, activity_id), b"1", garmin_constants.INCOMPLETE_ARCHIVE_TTL_SECONDS
+        )
+
+    def mark_archive_complete(self, user_id: uuid.UUID, activity_id: int) -> None:
+        """Record that every file of an activity's archive was stored or refused.
+
+        Args:
+            user_id: The user the activity belongs to.
+            activity_id: The Garmin Connect activity id.
+
+        Raises:
+            StateBackendUnavailableError: When the shared state is unreachable; a later sync ingests the archive again,
+                which stores nothing twice.
+        """
+        self._state.delete(_incomplete_archive_key(user_id, activity_id))
+
+    def is_archive_incomplete(self, user_id: uuid.UUID, activity_id: int) -> bool:
+        """Return whether a sync of an activity's archive stopped before every file was stored or refused.
+
+        Args:
+            user_id: The user the activity belongs to.
+            activity_id: The Garmin Connect activity id.
+
+        Returns:
+            True when the archive has to be ingested again.
+
+        Raises:
+            StateBackendUnavailableError: When the shared state is unreachable.
+        """
+        return self._state.get(_incomplete_archive_key(user_id, activity_id)) is not None
+
+
+def _incomplete_archive_key(user_id: uuid.UUID, activity_id: int) -> str:
+    return core_attempt_state.key(garmin_constants.PROVIDER_NAME, "incomplete_archive", f"{user_id}:{activity_id}")
 
 
 def _refresh_claim_key(user_id: uuid.UUID) -> str:

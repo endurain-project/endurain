@@ -19,6 +19,7 @@ import modules.activities.activity_ingestion.provider_registry as provider_regis
 import modules.activities.activity_media.models as activity_media_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.bulk_import_service as strava_bulk
+import modules.strava.gear_service as strava_gear_service
 import modules.strava.integration_service as strava_integration
 from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload
@@ -319,16 +320,52 @@ class TestGearNames:
     def test_a_user_with_no_gear_gets_an_empty_map_not_an_aborted_import(self, db):
         assert strava_bulk.create_gear_dictionary_for_bulk_import(make_user(db).id, db) == {}
 
-    def test_a_gear_name_with_a_plus_resolves_to_the_users_gear(self):
-        gear = uuid.uuid4()
+    def test_a_shoe_whose_name_has_a_plus_resolves_by_the_name_strava_exports(self, db):
+        # Strava writes the activities.csv gear as "{brand} {model} {name}", each as bikes.csv and shoes.csv have it.
+        user = make_user(db)
+        gears_integration.create_multiple_gears(
+            [
+                gear_payload(
+                    "ASICS Metaspeed Sky+",
+                    user_id=user.id,
+                    brand="ASICS",
+                    model="Metaspeed Sky+",
+                    gear_type="shoes",
+                )
+            ],
+            user.id,
+            db,
+        )
+        (shoe,) = gears_integration.get_gear_user(user.id, db)
 
         metadata = strava_bulk.build_metadata_dict(
             "a.fit",
-            {"a.fit": _row(**{"Activity Gear": "Nike+Pegasus"})},
-            {"Nike Pegasus": [gear]},
+            {"a.fit": _row(**{"Activity Gear": "ASICS Metaspeed Sky+ ASICS Metaspeed Sky+"})},
+            strava_bulk.create_gear_dictionary_for_bulk_import(user.id, db),
         )
 
-        assert metadata["gear_id"] == gear
+        assert metadata["gear_id"] == shoe.id
+
+    def test_a_nameless_shoe_resolves_by_the_brand_and_model_strava_exports(self, db):
+        # Strava writes a nameless shoe's activities.csv gear as "{brand} {model}", with no name after them.
+        user = make_user(db)
+        rows = [
+            {"Shoe Name": "", "Shoe Brand": "ASICS", "Shoe Model": "Metaspeed Sky+"},
+            {"Shoe Name": "Racer", "Shoe Brand": "ASICS", "Shoe Model": "Metaspeed Sky+"},
+        ]
+        gears_integration.create_multiple_gears(
+            strava_gear_service.transform_csv_shoe_gear_to_schema_gear(rows, user.id, db), user.id, db
+        )
+        by_nickname = {g.nickname: g.id for g in gears_integration.get_gear_user(user.id, db)}
+        names = strava_bulk.create_gear_dictionary_for_bulk_import(user.id, db)
+
+        nameless, named = (
+            strava_bulk.build_metadata_dict("a.fit", {"a.fit": _row(**{"Activity Gear": gear})}, names)["gear_id"]
+            for gear in ("ASICS Metaspeed Sky+", "ASICS Metaspeed Sky+ Racer")
+        )
+
+        assert nameless == by_nickname["Unnamed Shoe 1"]
+        assert named == by_nickname["Racer"]
 
     @pytest.mark.parametrize(
         ("named", "known"),

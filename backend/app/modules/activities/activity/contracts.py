@@ -391,18 +391,34 @@ class MergeCandidate(EffortCandidate):
 
 
 @dataclass(frozen=True)
+class LegMerge:
+    """A leg that goes with the multisport activity a merge deletes, and what takes its texts and media.
+
+    Attributes:
+        leg_id: The leg.
+        into_id: The kept activity's leg it is a recording of, or the kept activity when none is.
+    """
+
+    leg_id: uuid.UUID
+    into_id: uuid.UUID
+
+
+@dataclass(frozen=True)
 class MergePlan:
     """Two activities of one effort, and which of them a merge keeps.
 
     Attributes:
         kept_id: The activity that stays and takes the other's sources.
         merged_id: The activity whose sources and media move to the kept one before it is deleted.
-        conflicts: The owner-filled fields both activities hold with different values; a pair with any is not merged.
+        conflicts: The owner-filled fields that keep the pair from being merged: those both activities hold with
+            different values, and those too long once they hold the texts of the merged activity's legs.
+        legs: The merged activity's legs, in start order, each with what takes its texts and media.
     """
 
     kept_id: uuid.UUID
     merged_id: uuid.UUID
     conflicts: tuple[str, ...]
+    legs: tuple[LegMerge, ...] = ()
 
 
 #: A provider's activity id as text: a whole number of up to 19 digits, without leading zeros.

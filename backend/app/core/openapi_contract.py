@@ -6,7 +6,8 @@ derived for every operation instead of repeated on each route:
 
 - the default rate limit and an unavailable database answer 429 and 503 on every operation (``Retry-After``, and
     ``X-RateLimit-*`` on the 429);
-- a security requirement can answer 401 (``WWW-Authenticate``) and 403;
+- a security requirement can answer 401 (``WWW-Authenticate``) and 403, and 403 alone when the credential is
+  optional (:data:`OPTIONAL_CREDENTIAL`);
 - a path parameter can answer 404, a request body 413, an upload (``x-max-body-bytes``) 415, and a write 409;
 - ``If-Match`` is required, because its absence is refused with 428, and a stale or wildcard tag is 412 or 400;
 - an operation that declares ``Idempotency-Key`` can answer 400 for a malformed key and 422 for a key used for another
@@ -68,6 +69,11 @@ NO_STORE_RESPONSE_HEADERS: dict[str, Any] = {
     },
     "Pragma": {"description": "`no-cache`, for HTTP/1.0 caches.", "schema": {"type": "string"}},
 }
+#: The empty security requirement: listed beside an operation's scheme, it states the credential is optional.
+_ANONYMOUS_REQUIREMENT: dict[str, list[str]] = {}
+#: The ``openapi_extra`` of a route whose credential is optional, so it documents no 401. FastAPI appends the list to
+#: the scheme the route's dependency declares.
+OPTIONAL_CREDENTIAL: dict[str, Any] = {"security": [_ANONYMOUS_REQUIREMENT]}
 _LOCATION_HEADER: dict[str, Any] = {
     "description": "Path of the new resource.",
     "schema": {"type": "string"},
@@ -202,8 +208,9 @@ def _declare_errors(operation: dict[str, Any], method: str, replays: bool) -> No
     )
     has_if_match = False
     codes = ["429", "503"]
-    if operation.get("security"):
-        codes += ["401", "403"]
+    security = operation.get("security", [])
+    if security:
+        codes += ["403"] if _ANONYMOUS_REQUIREMENT in security else ["401", "403"]
     if any(parameter["in"] == "path" for parameter in parameters):
         codes.append("404")
     if "requestBody" in operation:

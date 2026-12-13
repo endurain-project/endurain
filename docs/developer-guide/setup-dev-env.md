@@ -29,9 +29,9 @@ services:
             - TZ=Europe/Lisbon # change if needed. Default is UTC
             - DB_HOST=postgres
             - DB_PORT=5432
-            - DB_PASSWORD=changeme
-            - SECRET_KEY=replace-with-at-least-32-random-characters # openssl rand -hex 32 or use the Tools page Secret Generators
-            - FERNET_KEY=changeme # openssl rand -base64 32 or use the Tools page Secret Generators
+            - DB_PASSWORD=${DB_PASSWORD} # set in .env, see below
+            - SECRET_KEY=${SECRET_KEY} # set in .env, see below
+            - FERNET_KEY=${FERNET_KEY} # set in .env, see below
             - ENDURAIN_HOST=http://localhost:8080 # change if needed
             - BEHIND_PROXY=false
             - ENVIRONMENT=development
@@ -49,7 +49,7 @@ services:
         image: postgres:18
         container_name: postgres
         environment:
-            - POSTGRES_PASSWORD=changeme
+            - POSTGRES_PASSWORD=${DB_PASSWORD} # same value as the app's DB_PASSWORD
             - POSTGRES_DB=endurain
             - POSTGRES_USER=endurain
             - PGDATA=/var/lib/postgresql/data/pgdata
@@ -74,15 +74,18 @@ services:
 
 > While this example uses specific versions for simplicity, always pin Docker images to exact tags and digests (`tag@sha256:...`) in production to guarantee immutable, verifiable builds. The project's compose files use this pattern.
 
-> Need values for `SECRET_KEY` and `FERNET_KEY`? Generate and copy them from the [Tools](../tools.md#secret-generators) page.
+- In the same folder, create a `.env` file that sets the data storage location and generates the secrets the compose file reads:
 
-- In the same folder, create a `.env` file that sets the data storage location:
-
-```conf
+```bash
+cat > .env << EOF
 LOCAL_PATH=./endurain_data
+DB_PASSWORD=$(openssl rand -hex 32)
+SECRET_KEY=$(openssl rand -hex 32)
+FERNET_KEY=$(openssl rand -base64 32)
+EOF
 ```
 
-This keeps postgres data inside your project folder. The `endurain_data/` directory is already gitignored.
+You can also generate the values on the [Tools](../tools.md#secret-generators) page. Do not use the values from `.env.example`: they are published, and Endurain refuses to start with them. `LOCAL_PATH` keeps postgres data inside your project folder. The `endurain_data/` directory and `.env` are already gitignored.
 
 - Start your project based on the docker compose file created before:
 
@@ -127,7 +130,7 @@ Hatch scripts group the common checks, for example `uv run hatch run check` runs
 
 ## Load tests
 
-`loadtest/` holds a load-test stack: a distributed Endurain (nginx in front of several API replicas, dedicated workers for the `default` queue and one each for `background` and `enrichment`, PostgreSQL with `pg_stat_statements` behind toxiproxy, Redis, an S3-compatible store (Versity S3 Gateway; the distributed CI job uses adobe/s3mock, which slows as a bucket fills), and a stub for the providers the application calls) built from `docker/Dockerfile` with `PYTHON_EXTRAS=distributed`, a seeding script and a [Locust](https://locust.io/) scenario file. It needs Docker and uv. The Docker VM needs about 3.2 GiB of memory available, beyond what other containers hold, for every profile but `scale`, whose four-replica step needs about 4.3 GiB; `run.sh` refuses a profile that does not fit before it starts. It has its own `pyproject.toml`, so the backend's dependencies are untouched. The stack runs as the Compose project `endurain-load` and publishes only `localhost:18080` (the proxy), `127.0.0.1:15432` (PostgreSQL), `127.0.0.1:18474` (toxiproxy's API) and `127.0.0.1:18081` (the stub's admin API). `run.sh` generates the stack's `SECRET_KEY`, `FERNET_KEY` and database password into `loadtest/.env.secrets` on first use (gitignored); `loadtest/.env.loadtest` holds the rest of its settings.
+`loadtest/` holds a load-test stack: a distributed Endurain (nginx in front of several API replicas, dedicated workers for the `default` queue and one each for `background` and `enrichment`, PostgreSQL with `pg_stat_statements` behind toxiproxy, Redis, an S3-compatible store (Versity S3 Gateway; the distributed CI job uses adobe/s3mock, which slows as a bucket fills), and a stub for the providers the application calls) built from `docker/Dockerfile` with `PYTHON_EXTRAS=distributed`, a seeding script and a [Locust](https://locust.io/) scenario file. It needs Docker and uv. The Docker VM needs memory available beyond what other containers hold: about 2.3 GiB for `smoke`, about 3.1 GiB for `standard`, `soak` and `faults`, and about 4.2 GiB for `scale`, whose four-replica step is the largest; `run.sh` refuses a profile that does not fit before it starts. It has its own `pyproject.toml`, so the backend's dependencies are untouched. The stack runs as the Compose project `endurain-load` and publishes only `localhost:18080` (the proxy), `127.0.0.1:15432` (PostgreSQL), `127.0.0.1:18474` (toxiproxy's API) and `127.0.0.1:18081` (the stub's admin API). `run.sh` generates the stack's `SECRET_KEY`, `FERNET_KEY` and database password into `loadtest/.env.secrets` on first use (gitignored); `loadtest/.env.loadtest` holds the rest of its settings.
 
 ```bash
 cd loadtest
