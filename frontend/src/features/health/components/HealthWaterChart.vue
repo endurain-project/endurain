@@ -81,7 +81,6 @@ useHealthMetricChart(chartRender)
     :title="t('health.water.chartTitle')"
     :accent-color="WATER_COLOR"
     :bucket="series.bucket"
-    :series="chartRender.series"
   >
     <!-- min-w-0 lets the canvas shrink inside the grid on mobile. -->
     <div ref="chartContainer" class="relative h-56 w-full min-w-0" />

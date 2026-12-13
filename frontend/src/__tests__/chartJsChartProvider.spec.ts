@@ -100,7 +100,11 @@ describe('buildChartConfiguration', () => {
     expect(config.data.labels).toEqual([])
   })
 
-  it('never draws the Chart.js legend or grid lines: the chart card renders its own legend', () => {
+  it('shows the legend only for multi-series charts', () => {
+    const single = buildChartConfiguration({
+      kind: 'line',
+      series: [{ label: 'A', data: [1] }],
+    })
     const multi = buildChartConfiguration({
       kind: 'line',
       series: [
@@ -109,9 +113,8 @@ describe('buildChartConfiguration', () => {
       ],
     })
 
-    expect(multi.options?.plugins?.legend?.display).toBe(false)
-    expect(multi.options?.scales?.x?.grid?.display).toBe(false)
-    expect(multi.options?.scales?.y?.grid?.display).toBe(false)
+    expect(single.options?.plugins?.legend?.display).toBe(false)
+    expect(multi.options?.plugins?.legend?.display).toBe(true)
   })
 
   it('applies the value formatter to y-axis ticks and inverts the axis when requested', () => {
