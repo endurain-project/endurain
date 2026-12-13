@@ -6493,27 +6493,42 @@ export interface components {
         };
         /** Body_create_activity_media */
         Body_create_activity_media: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_create_activity_with_uploaded_file */
         Body_create_activity_with_uploaded_file: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_create_bulk_import_from_archive */
         Body_create_bulk_import_from_archive: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_gear_from_strava_export */
         Body_import_gear_from_strava_export: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_import_profile_data */
         Body_import_profile_data: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_login_for_access_token */
@@ -6542,22 +6557,34 @@ export interface components {
         };
         /** Body_put_identity_provider_icon */
         Body_put_identity_provider_icon: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_put_login_photo */
         Body_put_login_photo: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_put_profile_image */
         Body_put_profile_image: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_put_user_image */
         Body_put_user_image: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
