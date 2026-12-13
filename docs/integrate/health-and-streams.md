@@ -98,4 +98,4 @@ The answer:
 - **A view cannot cross the antimeridian.** Split it in two, or clamp it to 180 degrees.
 - **A view is at most 8192 by 8192 screen pixels at its zoom.** A larger view, edges in the wrong order, or a value out of range is `422`.
 - **It is limited to 60 requests per minute**, a [rate limit](errors-and-limits.md) of its own. Fetch a view larger than the screen, fetch again only when the map leaves it, and wait for `Retry-After` on a `429`.
-- **Activities stored before v0.23 fill in after the upgrade.** A background data migration builds what an older activity adds to the heatmap; until it has visited an activity, that activity adds nothing. See [Changes from v0.22 to v0.23](changes-v0.22-to-v0.23.md).
+- **The heatmap is complete when the API opens after an upgrade from v0.21**, as the recompute of the stored activities builds it (see [Changes from v0.21 to v0.22](changes-v0.21-to-v0.22.md)). On an install that ran a v0.22 beta, a background data migration builds what the activities stored by the beta add to the heatmap; until it has visited an activity, that activity adds nothing.

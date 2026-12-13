@@ -1,9 +1,9 @@
-"""Build the heatmap tracks of the activity samples stored before v0.23, as a resumable job.
+"""Build the heatmap tracks of the activity samples stored without one, as a resumable job.
 
-The data migration the ``migrations`` table tracks as row 18, walked in bounded passes (:mod:`migrations.walk`). From
-v0.23 a samples row is stored with its heatmap track; a row stored before has none, so its activity adds nothing to its
-owner's heatmap until this walk builds it. The API stays open while it runs: a heatmap that is still filling in only
-looks incomplete.
+The data migration the ``migrations`` table tracks as row 18, walked in bounded passes (:mod:`migrations.walk`). A
+samples row is stored with its heatmap track, by the v0.22 reprocess of older activities too; a row a v0.22 beta stored
+has none, so its activity adds nothing to its owner's heatmap until this walk builds it. The API stays open while it
+runs: a heatmap that is still filling in only looks incomplete.
 
 The walk visits the activities whose samples have positions and no track in id order, one at a time, each in its own
 transaction, and keeps the last one it visited in the platform state, so the next pass resumes after it. A walk whose
@@ -222,7 +222,7 @@ def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:
         migrations_walk.recurring_job(
             WALK,
             request_heatmap_tracks,
-            "request the build of the heatmap tracks of the samples stored before v0.23 while it is not executed",
+            "request the build of the heatmap tracks of the samples stored without one while it is not executed",
         ),
     )
 

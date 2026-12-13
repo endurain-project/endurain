@@ -6,9 +6,11 @@ the route passes through, and their bounding box. A single row at zoom 16 with e
 samples with fewer than two usable positions. The foreign key to ``activity_samples`` deletes a track with its samples.
 Each array column is stored with ``lz4`` compression.
 
-A track is written with its samples from now on. The upgrade registers the data migration that builds the tracks of
-the samples already stored (id 18): pending when a samples row has positions, executed otherwise, such as on a new
-install. The downgrade drops the table and deletes the row; the tracks are derived data and are built again.
+A track is written with its samples from now on, including by the v0.22 reprocess of the activities stored before
+v0.22. The upgrade registers the data migration that builds the tracks of the samples already stored without one (id
+18), which only a v0.22 beta stored: pending when a samples row has positions, executed otherwise, such as on a new
+install or an upgrade from v0.21. The downgrade drops the table and deletes the row; the tracks are derived data and
+are built again.
 
 Revision ID: 9afd65316723
 Revises: 4dd2f2f9eaa0
@@ -85,7 +87,7 @@ def upgrade() -> None:
     op.execute(
         sa.text(
             "INSERT INTO migrations (id, name, description, executed) SELECT "
-            ":id, 'v0.23.0', 'Build the heatmap tracks of the activity samples stored before v0.23', "
+            ":id, 'v0.22.0', 'Build the heatmap tracks of the activity samples stored without one', "
             "NOT EXISTS (SELECT 1 FROM activity_samples WHERE latitude IS NOT NULL)"
         ).bindparams(id=_BACKFILL_MIGRATION_ID)
     )

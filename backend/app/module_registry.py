@@ -587,7 +587,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         startup_tasks=(
             StartupTask(
                 "request_activity_heatmap_tracks",
-                "Requesting the build of the heatmap tracks of the samples stored before v0.23",
+                "Requesting the build of the heatmap tracks of the samples stored without one",
                 migrations_activity_heatmap_tracks.request_heatmap_tracks,
             ),
         ),

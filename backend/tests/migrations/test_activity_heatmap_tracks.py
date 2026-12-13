@@ -1,4 +1,4 @@
-"""The heatmap track backfill: the job that builds the tracks of the samples stored before v0.23."""
+"""The heatmap track backfill: the job that builds the tracks of the samples stored without one."""
 
 import uuid
 
@@ -36,13 +36,13 @@ def state():
 
 @pytest.fixture(autouse=True)
 def _pending(db: Session) -> None:
-    """Set the backfill pending, as on a database that held samples before v0.23."""
+    """Set the backfill pending, as on a database that held samples a v0.22 beta stored."""
     db.get(migrations_models.Migration, heatmap_job.MIGRATION_ID).executed = False
     db.commit()
 
 
-def _stored_before_v0_23(db: Session, user_id: uuid.UUID, latitude: float = 45.0) -> uuid.UUID:
-    """Store an activity whose samples have positions and no heatmap track, as v0.22 stored them.
+def _stored_without_track(db: Session, user_id: uuid.UUID, latitude: float = 45.0) -> uuid.UUID:
+    """Store an activity whose samples have positions and no heatmap track, as a v0.22 beta stored them.
 
     Returns:
         The activity id.
@@ -61,7 +61,7 @@ def _stored_before_v0_23(db: Session, user_id: uuid.UUID, latitude: float = 45.0
 
 def _activities(db: Session, count: int = 2) -> list[uuid.UUID]:
     user_id = make_user(db).id
-    return sorted(_stored_before_v0_23(db, user_id, latitude=45.0 + index) for index in range(count))
+    return sorted(_stored_without_track(db, user_id, latitude=45.0 + index) for index in range(count))
 
 
 def _tracks(db: Session, activity_ids: list[uuid.UUID]) -> list[bool]:

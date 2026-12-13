@@ -67,7 +67,7 @@ def test_the_upgrade_registers_the_backfill_as_pending_when_samples_have_positio
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _backfill_row(upgrade_db) == {"name": "v0.23.0", "executed": False}
+    assert _backfill_row(upgrade_db) == {"name": "v0.22.0", "executed": False}
 
 
 def test_the_upgrade_registers_the_backfill_executed_when_no_samples_have_positions(upgrade_db):
@@ -76,7 +76,7 @@ def test_the_upgrade_registers_the_backfill_executed_when_no_samples_have_positi
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _backfill_row(upgrade_db) == {"name": "v0.23.0", "executed": True}
+    assert _backfill_row(upgrade_db) == {"name": "v0.22.0", "executed": True}
 
 
 def test_the_downgrade_drops_the_table_and_deletes_the_backfill_row(upgrade_db):
