@@ -166,7 +166,7 @@ Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_
 | A bounded local pool for a command is full (uploads, imports, syncs, Garmin Connect and Strava links, profile import and export, gear and account deletion, bulk edit) | The request is refused **before** anything is staged, with `503` and a message to try again shortly | The client retries | `503 Too many <name> jobs in progress; try again shortly` |
 | The pool fills between accepting the request and starting the job | The job is closed as failed instead of left pending | The user retries | Logged, and the job shows failed |
 | A durable job fails every attempt | Dead-lettered, and the user-visible state is closed | A net for derived work, or the user retries | Row in `jasil_processing_jobs` with status `dead_letter` |
-| Redis is down while a realtime hint is sent | The hint is lost | The client refetches (every minute, on reconnect, when the menu opens) | WARNING `Dropped a realtime hint for key ...: publish failed` |
+| Redis is down while a realtime hint is sent | The hint is lost | The client refetches (the unread count every minute while the WebSocket is closed and every 5 minutes while it is open, on reconnect, when the menu opens) | WARNING `Dropped a realtime hint for key ...: publish failed` |
 | A notification's handler is dropped | The notification is not created, and not recreated later | None: notifications have no net | WARNING for the dropped subscriber |
 
 Notifications are the one derived item without a repair, on purpose: the activity or follow row is the source of truth and the notification is a transient signal.
@@ -206,14 +206,16 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Prune known devices unseen for 400 days | 24 h | yes | Retention, in batches |
 | Delete API keys revoked or expired more than 30 days ago | 60 min | yes | Retention, in batches |
 | Refresh trusted-proxy hostnames | 1 min | no | Keeps `TRUSTED_PROXIES` names current |
-| Prune event log, outbox and job bookkeeping | 24 h | yes | Retention |
-| Maintain the audit trail | 5 min | yes | Creates the audit partitions ahead of time, seals checkpoints and applies the audit retention |
+| Prune event log, outbox and job bookkeeping | 24 h | platform's own | Retention |
+| Maintain the audit trail | 5 min | platform's own | Keeps the audit partitions a week ahead, seals checkpoints and applies the audit retention |
 
 A job with a lock uses the platform's coordination lock. With the default `noop://` lock on one process it always runs. With several processes the default is `postgres-advisory://`, and a replica that does not get the lock skips that run and logs it at DEBUG. A replica also skips a run when another replica already completed that job in the same interval, so a locked job runs once per interval across replicas. A job without a lock runs on every scheduler process, so it is written to be safe to repeat.
 
+The two platform jobs run on every replica's scheduler each interval. Each takes a lock of its own, which only keeps two runs from overlapping: a replica that finds it held skips that run, and the next replica to tick runs the job again.
+
 Strava's hourly activity pull is the provider refresh fan-out above; its only scheduled job of its own is the deletion of revoked data.
 
-Startup also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, so a restart does not wait a full interval.
+Startup also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess and merge, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
 
 ## Module by module
 
@@ -288,7 +290,7 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | Local | After the job row is committed, the work runs on a 2-worker pool that holds up to 100 jobs. A full pool refuses the request with `503` before a job row exists |
 | Distributed | The job row and the outbox event commit together and a worker runs the job. A bulk import runs in bounded passes (a time and file budget) and continues itself as the same job, so large imports interleave with other work. A crash resumes from the saved position |
 | Fan-out | Every hour one refresh job is queued per user who linked Strava or Garmin Connect. A user whose previous refresh is still running is skipped |
-| After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Provider refreshes are failed instead and the next hourly fan-out queues them again |
+| After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Provider refreshes are failed instead, and the fan-out queued at startup queues them again right away |
 | If dropped | A job that stops progressing is failed by the hourly reaper (after 24 hours without progress). A dead-lettered job is closed as failed. The user uploads or starts the import again. Re-running is safe: duplicate detection skips what was already imported |
 
 ### Garmin Connect
@@ -338,7 +340,7 @@ A revoked session (sign-out, revocation, password change or reset, a deactivated
 
 Every durable job is one subscriber reacting to one event. The **subscriber id** is what you see in `jasil_processing_jobs.subscriber_id` and `jasil_event_log.handler_name`, and it is stable across refactors, so you can filter on it. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only) for the queries, and [Events and subscribers](../developer-guide/events-and-subscribers.md#register-it) for how an id is chosen.
 
-"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5.
+"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess and merge pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
 
 Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_geocoding.reverse_geocode`, `migrations.activity_reprocess` and `migrations.activity_merge` are on `enrichment`: nobody waits on them, the first four call outside servers at their pace, and the reprocess and merge after the v0.22 upgrade walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
@@ -403,12 +405,14 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `gears.deletion_requested` | `gears.deletion_requested` | Gear deletion pool | The user deletes the gear again | Deletion state marked failed |
 | `activities.visibility_edit_requested` | `activities.visibility_edit_requested` | Bulk edit pool | The user edits again | Edit state marked failed |
 | `users.deletion_requested` | `users.deletion_requested` | Account deletion pool | The hourly stalled-deletion sweep | Deletion state marked failed |
+| `migrations.activity_reprocess` | `migrations.activity_reprocess_requested` | Reprocess pool | [Hourly reprocess request](#scheduled-jobs) | Net fills the gap |
+| `migrations.activity_merge` | `migrations.activity_merge_requested` | Merge pool | [Hourly merge request](#scheduled-jobs) | Net fills the gap |
 
 Three things follow from the table:
 
 - A handler that **has a repair job** is derived work. Losing one costs time, not data.
 - A handler that **repairs nothing** is either a command the user can repeat or a transient signal such as a notification. Each of these says why in its module's `subscriber_registry.py`, and a test fails if a durable subscriber declares neither a repair job nor a reason.
-- The ingestion, provider sync, gear deletion, bulk edit and account deletion commands have **no bus subscriber**. Without durable jobs the service hands them to its own bounded pool instead, which is why a full pool answers the request with `503`.
+- The ingestion, provider sync, gear deletion, bulk edit, account deletion, reprocess and merge commands have **no bus subscriber**. Without durable jobs the service hands them to its own bounded pool instead, which is why a full pool answers the request with `503`.
 
 The realtime hint to the browser is not a job. It is delivered over the WebSocket and, with several processes, over a Redis channel; see [Realtime updates](../integrate/realtime.md#local-and-distributed-deployments).
 

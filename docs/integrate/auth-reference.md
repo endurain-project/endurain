@@ -48,7 +48,7 @@ one backend selected by `DEPLOYMENT_PROFILE`.
 | Variable | Description | Default | Required |
 | -------- | ----------- | ------- | -------- |
 | `RATE_LIMIT_ENABLED` | Enable or disable API rate limiting. Set to `false` to disable for development or testing. | `true` | No |
-| `DEPLOYMENT_PROFILE` | Deployment shape selecting the backend for all shared state. `local` (default) uses in-process memory; `distributed` requires Redis. A `distributed` or multi-worker deployment wired to memory is rejected at startup. | `local` | No |
+| `DEPLOYMENT_PROFILE` | Deployment shape selecting the backend for all shared state. `local` (default) uses in-process memory; `distributed` requires Redis; `custom` has no defaults, so every backend is named explicitly. A `distributed` or multi-worker deployment wired to memory is rejected at startup, except with `ENVIRONMENT=development`, where it starts with a warning and each worker keeps its own state. | `local` | No |
 | `WEB_WORKERS` | Number of web-server worker processes. When `> 1`, shared state (Redis) is required even under the `local` profile. | `1` | No |
 | `STATE_URI` | Explicit override for the shared ephemeral-state backend. Takes precedence over `REDIS_URL`. `memory://` or `redis://…`. | *(profile default)* | No |
 | `REDIS_URL` | Shared Redis DSN backing every Redis capability with no explicit URI (including `STATE_URI`). Required for `distributed` or `WEB_WORKERS > 1`. | *(unset)* | No |

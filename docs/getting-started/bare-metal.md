@@ -60,9 +60,10 @@ Copy the provided example.
 cp /path/to/endurain/.env.example /path/to/endurain/.env
 ```
 
-Generate your `SECRET_KEY` and `FERNET_KEY`. These keys are required for Endurain to work, so be sure to paste them into your `.env` file. You can run the commands below or use the [Secret Generators](../tools.md#secret-generators) tool.
+The `DB_PASSWORD`, `SECRET_KEY` and `FERNET_KEY` values in `.env.example` are published, so anyone can read them, and Endurain refuses to start while any of them is still set. Generate your own and paste them into your `.env` file. You can run the commands below or use the [Secret Generators](../tools.md#secret-generators) tool. `DB_PASSWORD` is also the password you give the `endurain` database user in step 7.
 
 ```bash
+openssl rand -hex 32 # DB_PASSWORD
 openssl rand -hex 32 # SECRET_KEY
 openssl rand -base64 32 # FERNET_KEY
 ```

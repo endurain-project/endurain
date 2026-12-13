@@ -293,7 +293,7 @@ guidance below applies to any stack (native, Flutter, React Native).
 | Brand teal + accents (`hr`/`effort`/`info`/`goal`) | A theme-token file + a brand color helper. Accents identical in both modes; base teal → `#5DCAA5` on dark surfaces. (Flutter: `AppThemeTokens` + `BrandColors`.) |
 | shadcn semantic layer | Native color roles (Material `ColorScheme` / iOS semantic colors). Pin dialogs/sheets/menus to the card surface color. |
 | Warm neutrals, dark mode | Light/dark themes that follow the system setting. |
-| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, card 22, section 18, item 15, body 14, hint 13, caption 11. |
+| Type roles & sizes (400/500 only) | Native text styles at the same sizes: display 44, page-title 26, card 22, section 18, item 15, body 14, hint 12, caption 11. |
 | Radii (card 12 / input 8 / badge 20) | Same radii on cards, inputs, buttons. |
 | Hairline borders | Thin card borders; cards stay flat. |
 

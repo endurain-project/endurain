@@ -1,6 +1,6 @@
 # Server settings
 
-Administrators configure the instance in **Settings → Server settings**. The page is visible only to administrators, and the settings apply to everyone on the server. Changes are saved with one **Save** and take effect without a restart.
+Administrators configure the instance in **Settings → Server settings**. The page is visible only to administrators, and the settings apply to everyone on the server. Changes are saved together with **Save changes** and take effect without a restart. The email settings have their own **Save mail settings** button, and the login photo is uploaded or removed at once.
 
 If someone else changed the settings while you were editing, your save is refused with a message to reload, so you never overwrite their change by accident.
 
@@ -20,19 +20,19 @@ Saving a change to a setting that decides who can sign up or sign in, whether tw
 
 | Setting | Meaning |
 | ------- | ------- |
-| Allow sign-up | Whether the sign-up form is available. When off, confirming a verification link of a pending sign-up and asking for a new one are refused too, so accounts still unconfirmed stay pending until sign-up is turned on again or you activate them; an account you activated without a password can still choose one from its link |
-| Allow new user sign-ups through single sign-on | Whether an identity provider may create an account at the first sign-in of someone no account matches (off by default). The provider must also have **Auto-create users** on. Independent of **Allow sign-up** |
-| Require email verification | New users must open an emailed link first |
-| Require admin approval | An administrator must approve new users |
+| Allow new user sign-ups | Whether the sign-up form is available. When off, confirming a verification link of a pending sign-up and asking for a new one are refused too, so accounts still unconfirmed stay pending until sign-up is turned on again or you activate them; an account you activated without a password can still choose one from its link |
+| Allow new user sign-ups through single sign-on | Whether an identity provider may create an account at the first sign-in of someone no account matches (off by default). The provider must also have **Auto-create users** on. Independent of **Allow new user sign-ups** |
+| Require email verification for new sign-ups | New users must open an emailed link first |
+| Require admin approval for new sign-ups | An administrator must approve new users |
 
-How these work together is in [Accounts, sign-up and password reset](accounts-and-sign-in.md#signing-up). Use approval together with email verification: with approval alone the new user's email stays unverified and you must mark it verified yourself before you can approve (see [Approving sign-ups](user-management.md#approving-sign-ups)). Email verification and approval notices need [email](#email) to be configured.
+How these work together is in [Accounts, sign-up and password reset](accounts-and-sign-in.md#signing-up). While email verification is required, you can approve only a user who has verified their email. With approval alone no verification email is sent, so the new user's email stays unverified and you approve or reject them without it (see [Approving sign-ups](user-management.md#approving-sign-ups)); turn on email verification as well if you want the address proven before you approve. Email verification and approval notices need [email](#email) to be configured.
 
 ### Authentication
 
 | Setting | Meaning |
 | ------- | ------- |
-| Enable SSO | Shows the configured identity providers on the login page. Providers are managed under **Settings → Identity providers**; see [Single Sign-On](single-sign-on.md) |
-| Allow local username and password login | Turn it off to force SSO. Turning it off locks out password sign-in for everyone, including administrators, so make sure SSO works first |
+| Enable SSO / single sign-on | Shows the configured identity providers on the login page. Providers are managed under **Settings → Identity providers**; see [Single Sign-On](single-sign-on.md) |
+| Allow local username and password login | Turn it off to force SSO. Turning it off ends password sign-in, and password resets, for everyone except administrators, who keep them as the way back in when the identity provider is down. Make sure SSO works first |
 | Auto-redirect to SSO | Skip the login page when one provider is configured and local login is off |
 
 ### Two-step verification

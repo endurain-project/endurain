@@ -68,13 +68,13 @@ flowchart TB
     W1 & W2 -. advisory lock .-> PG
 ```
 
-Replicas share no local state: rate limits, login lockout and pending MFA live in Redis, files live in the bucket, a PostgreSQL advisory lock makes sure a scheduled job runs on one replica at a time, and a mark in the shared state makes it run once per interval rather than once per replica.
+Replicas share no local state: rate limits, login lockout and pending MFA live in Redis, files live in the bucket, a PostgreSQL advisory lock makes sure a scheduled job runs on one replica at a time, and a mark in the shared state makes it run once per interval rather than once per replica. The two platform jobs, the bookkeeping prune and the audit trail maintenance, have no such mark: each replica runs them every interval, and their own lock only keeps two runs from overlapping.
 
 ### Live updates
 
 The browser keeps a WebSocket open to one API replica, and Endurain uses it only to say "something changed, refetch" (for example, a new notification). A process that notices the change, whether another replica or a dedicated worker, publishes that hint on a Redis channel that every replica listens to. The replica holding the user's socket passes it on; the others drop it.
 
-With the default single process there is no Redis involved and the hint is delivered in the same process. A hint is never the record: it is best-effort and can be lost, for example while a replica reconnects to Redis. Notifications are always saved first, and the interface also refreshes them every minute, when the connection comes back and when the notifications panel opens, so a lost hint only delays an update.
+With the default single process there is no Redis involved and the hint is delivered in the same process. A hint is never the record: it is best-effort and can be lost, for example while a replica reconnects to Redis. Notifications are always saved first. The interface polls the unread count every minute while the WebSocket is closed and every 5 minutes while it is open, and refreshes when the connection comes back and when the notifications panel opens, so a lost hint only delays an update.
 
 The channel is called `endurain:realtime` and is shared by the whole Redis server, so two deployments on one server need separate Redis instances.
 
@@ -129,7 +129,7 @@ Endurain refuses to start on an inconsistent topology and names the variable at 
 - dedicated workers (`JOBS_RUN_IN_PROCESS_WORKER=false` with `JOBS_ENABLED=true`) with state or events resolving to `memory://`, because the API and the workers are separate processes. Every rule above applies to them, even on the `local` profile with one web worker;
 - a non-`local` profile that leaves a capability unset.
 
-With `ENVIRONMENT=development` these become warnings instead.
+With `ENVIRONMENT=development` the deployment-topology rules (the memory, storage, `JOBS_ENABLED`, lock and unset-capability rules above) become warnings instead. The `JOBS_QUEUES` rules refuse to start in every environment.
 
 Endurain also refuses to start when `JOBS_LEASE_SECONDS` is below 45 (three worker heartbeats) or above 1800 (the longest a single job may run).
 
@@ -256,7 +256,7 @@ Every hour Endurain queues one refresh job per user who has linked Strava or Gar
 - Each job is independent, so jobs are spread across workers, retried with backoff when durable jobs are enabled, and one slow account cannot hold up the others.
 - Strava's rate limits are per application. When one is hit, every process and replica stops calling Strava until it expires; the state is shared through `STATE_URI`.
 - A provider activity sync that hits a rate limit is not retried into it and does not fail. Its job is `queued` with `retry_after` set to the time the limit clears (Strava: 15 minutes for the short limit, UTC midnight for the daily one; Garmin Connect: 15 minutes per account), and a check that runs every five minutes queues it again once that time has passed. The wait is counted on the database's clock, so replicas whose clocks drift apart agree on when the job is due. This works the same with and without `JOBS_ENABLED`, and does not use up the job's retry attempts. A gear sync that hits a limit still ends as failed, and the user starts it again.
-- Without `JOBS_ENABLED`, the jobs run on the API process's small background pool and are re-queued at the next hourly run if lost in a restart. Uploads and bulk imports are resumed at startup instead (single web worker only).
+- Without `JOBS_ENABLED`, the jobs run on the API process's small background pool. Refreshes lost in a restart are failed at startup and queued again right away by the startup fan-out, while uploads and bulk imports are resumed at startup instead (both with a single web worker only).
 
 ## Bulk imports
 

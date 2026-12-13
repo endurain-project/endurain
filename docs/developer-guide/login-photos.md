@@ -26,7 +26,7 @@ Both choices are irrevocable. Pick CC BY only if you want to be credited.
 - It shows no identifiable people, trademarks or logos. A copyright license does not cover privacy or personality rights.
 - Photos from stock sites such as Unsplash or Pexels are not accepted, because their licenses do not allow redistributing the file on its own.
 - Strip EXIF data, including GPS coordinates, before uploading.
-- Landscape orientation, at least 1920x1080.
+- Landscape orientation, at least 1920x1080, is preferred.
 
 ## For maintainers
 

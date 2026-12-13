@@ -71,3 +71,15 @@
     handler: python
     options:
       docstring_style: google
+
+## Health fasting
+
+::: backend.app.modules.health.health_fasting.router
+    handler: python
+    options:
+      docstring_style: google
+
+::: backend.app.modules.health.health_fasting.schema
+    handler: python
+    options:
+      docstring_style: google

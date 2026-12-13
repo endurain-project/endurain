@@ -12,6 +12,14 @@ DISABLE_MKDOCS_2_WARNING=true uv run --project backend --group docs mkdocs serve
 
 Use `mkdocs build --strict` instead of `serve` to find broken links. The `DISABLE_MKDOCS_2_WARNING` variable only silences a banner printed by one of the plugins. The site is built and published by the `docs` GitHub workflow.
 
+The [API reference](../integrate/api-reference.md) page renders `docs/integrate/openapi.json`, which is not committed. Generate it first, which needs the backend dependencies:
+
+```bash
+cd backend
+uv sync
+uv run python scripts/export_openapi.py ../docs/integrate/openapi.json
+```
+
 ## Layout
 
 | Folder | Audience | Content |
@@ -57,7 +65,7 @@ Some tables are filled in from the backend source when the docs are built, so th
 | `<!-- generated:rate-limits -->` | The rate-limit tiers |
 | `<!-- generated:idempotency-routes -->` | The routes that accept an `Idempotency-Key` |
 
-The code is in `mkdocs_hooks/auth_docs.py`. It reads the backend with Python's `ast` module and does not import it, so the docs build needs no backend dependencies. If a source it reads is moved or renamed, the build fails and you update the hook. To add a table, write a function that returns a Markdown table and add it to `GENERATORS`.
+The code is in `mkdocs_hooks/auth_docs.py`. It reads the backend with Python's `ast` module and does not import it, so the hook needs no backend dependencies. If a source it reads is moved or renamed, the build fails and you update the hook. To add a table, write a function that returns a Markdown table and add it to `GENERATORS`.
 
 ## Python API reference
 
