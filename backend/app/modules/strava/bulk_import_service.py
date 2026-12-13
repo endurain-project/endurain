@@ -40,6 +40,7 @@ import modules.activities.activity_ingestion.integration_service as activity_ing
 import modules.activities.activity_media.integration_service as activity_media_integration
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.constants as strava_constants
+import modules.strava.gear_service as strava_gear_service
 
 logger = core_logger.get_logger(__name__)
 
@@ -132,8 +133,8 @@ def parse_activities_manifest(manifest_path: str) -> StravaActivitiesManifest | 
 def create_gear_dictionary_for_bulk_import(user_id: uuid.UUID, db: Session) -> dict[str, list[uuid.UUID]]:
     """Creates a dictionary that links gear nicknames in Endurain to their Endurain gear IDs.
 
-    The dictionary includes both base Endurain gear nickname and the gear name smoosh
-    ("{brand} {model} {name}") that Strava uses for its shoe gear listing in activities.csv
+    Each gear is found by its nickname and by the name Strava gives its shoes in activities.csv:
+    "{brand} {model} {name}", or "{brand} {model}" for a shoe that had no name in shoes.csv.
 
     Args:
         user_id: The importing user.
@@ -146,18 +147,11 @@ def create_gear_dictionary_for_bulk_import(user_id: uuid.UUID, db: Session) -> d
     gear_by_name: dict[str, list[uuid.UUID]] = {}
     for item in gears_integration.get_gear_user(user_id, db) or []:
         gear_by_name[item.nickname] = [item.id]
-        # Strava apparently exports shoe names as a smoosh of "{brand} {model} {name}", so adding that as a
-        # second key for each gear item
-        strava_name_smoosh = " ".join(
-            part
-            for part in [
-                (item.brand or "").strip(),
-                (item.model or "").strip(),
-                (item.nickname or "").strip(),
-            ]
-            if part
-        )
-        gear_by_name.setdefault(strava_name_smoosh, [item.id])
+        # A nameless shoe's nickname was made up on import; Strava writes only its brand and model.
+        name = "" if strava_gear_service.is_unnamed_shoe(item) else item.nickname.strip()
+        strava_name = " ".join(part for part in [(item.brand or "").strip(), (item.model or "").strip(), name] if part)
+        if strava_name:
+            gear_by_name.setdefault(strava_name, [item.id])
     return gear_by_name
 
 

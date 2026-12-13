@@ -332,6 +332,24 @@ def transform_csv_bike_gear_to_schema_gear(
     ]
 
 
+def is_unnamed_shoe(gear: gears_schema.GearRead) -> bool:
+    """Tell whether a gear piece is a shoe named as a nameless Strava shoe is on import.
+
+    Args:
+        gear: The user's gear piece.
+
+    Returns:
+        True when it is a shoe whose nickname is the default name plus a number.
+    """
+    number = gear.nickname.removeprefix(strava_constants.UNNAMED_SHOE_NICKNAME_PREFIX)
+    return (
+        gear.gear_type == gears_schema.GearType.SHOES
+        and number != gear.nickname
+        and number.isascii()
+        and number.isdigit()
+    )
+
+
 def transform_csv_shoe_gear_to_schema_gear(
     rows: list[dict[str, str]], user_id: uuid.UUID, db: Session
 ) -> list[gears_schema.GearCreate]:
