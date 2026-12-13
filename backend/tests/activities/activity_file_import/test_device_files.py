@@ -14,6 +14,7 @@ Regenerate with::
 import dataclasses
 import hashlib
 import json
+import sys
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -145,6 +146,9 @@ def _golden_text(snapshot: dict[str, object]) -> str:
     return json.dumps(snapshot, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux", reason="goldens are recorded on Linux; other platforms differ in the last float digits"
+)
 @pytest.mark.parametrize("name", _fixture_names(), ids=lambda name: name)
 def test_device_file_matches_golden(name: str, request: pytest.FixtureRequest, tmp_path: Path) -> None:
     """A device file or synthetic case parses to the recorded golden snapshot."""
