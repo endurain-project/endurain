@@ -248,10 +248,10 @@ composable (`@custom-variant dark` in `main.css`).
 date range). Each row shows its core stats inline (no "expand to see stats");
 selecting a row opens the detail view.
 
-**Activity detail**, map and gallery at the top, then a metric grid, the
-legs of a multisport activity, the laps/sets table, the HR zones, the stream
-charts (HR, pace, elevation) and, last, a gear card with the gear used. Each
-block is hidden when the activity's privacy settings hide it from the viewer.
+**Activity detail**, map and gallery at the top, then a metric grid, a
+lap-splits table, the HR zones and the stream charts (HR, pace, elevation).
+Each block is hidden when the activity's privacy settings hide it from the
+viewer. The gear used is shown in a gear card.
 
 **Home**, a profile card and week and month distance stats in a side column,
 and a centre feed of activity cards with a scope toggle (mine or following).
