@@ -215,7 +215,7 @@ Health entries, gear, goals, notifications, media, single activity uploads and d
 
 Each row says who acted, from which address, on what, and how it ended. Work that runs in the background names the system as the actor, with the id of the request that started it. A row never holds a password, token, code, key or email address: only ids, counts, reasons and the names of the fields that changed. A row is written in the same transaction as the change it describes, so a change is never saved without its row. Endurain has no screen for the trail; query the table directly.
 
-**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. A maintenance job runs at startup and every 5 minutes. It creates the table's daily partitions a week ahead and drops those older than 90 days, a whole day at a time.
+**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it keeps the partitions a week ahead and drops those older than 90 days, a whole day at a time.
 
 **Tamper evidence.** The same job seals the trail every 15 minutes into a hash chain of checkpoints (`jasil_audit_checkpoints`). Updating, deleting or truncating rows is refused by the database. To sign the checkpoints, generate a key pair and set `AUDIT_SIGNING_KEY` to the private key:
 
