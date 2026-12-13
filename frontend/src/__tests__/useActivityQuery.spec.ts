@@ -135,7 +135,7 @@ describe('useActivityQuery', () => {
       activityId: ACTIVITY_ID,
       url: `/media/${ACTIVITY_ID}/${activityUuid(9)}?t=abc`,
     }
-    const jane = { name: 'Jane Runner', username: 'jane', avatarUrl: null }
+    const jane = { name: 'Jane Runner', avatarUrl: null }
     vi.mocked(fetchActivityDetail).mockResolvedValue({
       ...detail,
       activity: makeActivity({ id: ACTIVITY_ID, userId: userUuid(7), media: [photo] }),

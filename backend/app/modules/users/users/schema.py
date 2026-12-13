@@ -384,7 +384,7 @@ class UserRead(User):
 
 
 class UserPublicRead(BaseModel):
-    """What any signed-in viewer, or an anonymous one on a shared link, may learn about a user.
+    """What any signed-in viewer may learn about a user.
 
     A deliberate subset of :class:`UserRead`: no email, birthdate, access level or account
     state, so a lookup cannot be used to harvest personal data or to probe who is an admin.
@@ -401,6 +401,23 @@ class UserPublicRead(BaseModel):
     name: StrictStr = Field(..., description="User's full name")
     username: StrictStr = Field(..., description="Unique username")
     city: StrictStr | None = Field(default=None, description="User's city")
+    photo_path: StrictStr | None = Field(default=None, description="Servable URL of the user's photo")
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
+class UserSharedLinkRead(BaseModel):
+    """What an anonymous viewer of a shared link may learn about its owner: the name and the photo.
+
+    A subset of :class:`UserPublicRead`: no id, username or city, so a public link does not tell a stranger
+    which account posted it or where its owner lives.
+
+    Attributes:
+        name: User's full name.
+        photo_path: Servable URL of the user's photo.
+    """
+
+    name: StrictStr = Field(..., description="User's full name")
     photo_path: StrictStr | None = Field(default=None, description="Servable URL of the user's photo")
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")

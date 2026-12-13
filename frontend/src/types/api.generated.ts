@@ -3192,7 +3192,7 @@ export interface paths {
          *
          *     Answers 404 when the activity does not exist *or* is not public, so it cannot be used to
          *     enumerate which ids exist. A collection the owner hides is an empty page. ``owner`` is the owner's
-         *     public profile, or ``null`` when the server does not share user info publicly.
+         *     name and photo, or ``null`` when the server does not share user info publicly.
          */
         get: operations["read_public_activity_detail"];
         put?: never;
@@ -5073,29 +5073,21 @@ export interface components {
         };
         /**
          * ActivityDetailRead
-         * @description An activity together with the first page of each child collection the detail view shows.
+         * @description An activity with the first page of each child collection, as a signed-in viewer reads it.
          *
-         *     Each collection is the page envelope its own route returns, so a client that finds a ``next`` page
-         *     continues with that route. A collection hidden from the viewer, or one the activity has none of,
-         *     is an empty page.
+         *     A collection hidden from the viewer, or one the activity has none of, is an empty page; a ``next`` page
+         *     continues with the collection's own route.
          *
          *     Attributes:
-         *         activity: The activity, masked as the viewer may see it. Its ``media`` is filled for its owner
-         *             only, as in the list responses.
          *         owner: The activity owner's public profile, the projection ``GET /users/{user_id}`` returns.
-         *             ``null`` for an anonymous viewer when the server does not share user info publicly, and
-         *             for an owner who is inactive or awaiting approval.
-         *         laps: The activity's laps.
-         *         sets: The activity's performed workout sets.
-         *         workout_steps: The activity's planned workout steps.
-         *         legs: The legs of a multisport activity as list rows, earliest start first; an empty page for
-         *             any other activity.
-         *         original_file_format: The format of the activity's retained original file (``fit``, ``gpx`` or
-         *             ``tcx``), for its owner only.
+         *             ``null`` for an owner who is inactive or awaiting approval.
          */
         ActivityDetailRead: {
+            /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
             activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the activity's laps */
             laps: components["schemas"]["Page_ActivityLapsRead_"];
+            /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
             legs: components["schemas"]["Page_ActivitySummaryRead_"];
             /**
              * Original File Format
@@ -5103,7 +5095,9 @@ export interface components {
              */
             original_file_format?: string | null;
             owner: components["schemas"]["UserPublicRead"] | null;
+            /** @description The first page of the activity's performed workout sets */
             sets: components["schemas"]["Page_ActivitySetsRead_"];
+            /** @description The first page of the activity's planned workout steps */
             workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
         };
         /**
@@ -11959,6 +11953,35 @@ export interface components {
          */
         ProviderType: "oidc" | "oauth2";
         /**
+         * PublicActivityDetailRead
+         * @description A shared activity with the first page of each child collection, as an anonymous viewer reads it.
+         *
+         *     A collection the owner hides, or one the activity has none of, is an empty page; a ``next`` page continues
+         *     with the collection's own public route.
+         *
+         *     Attributes:
+         *         owner: The owner's name and photo. ``null`` when the server does not share user info publicly,
+         *             and for an owner who is inactive or awaiting approval.
+         */
+        PublicActivityDetailRead: {
+            /** @description The activity, masked as the viewer may see it; its `media` is filled for its owner only */
+            activity: components["schemas"]["ActivityRead"];
+            /** @description The first page of the activity's laps */
+            laps: components["schemas"]["Page_ActivityLapsRead_"];
+            /** @description The legs of a multisport activity as list rows, earliest start first; an empty page for any other activity */
+            legs: components["schemas"]["Page_ActivitySummaryRead_"];
+            /**
+             * Original File Format
+             * @description The format of the activity's retained original file, `fit`, `gpx` or `tcx`, for its owner; `null` when it has none, and for anyone else
+             */
+            original_file_format?: string | null;
+            owner: components["schemas"]["UserSharedLinkRead"] | null;
+            /** @description The first page of the activity's performed workout sets */
+            sets: components["schemas"]["Page_ActivitySetsRead_"];
+            /** @description The first page of the activity's planned workout steps */
+            workout_steps: components["schemas"]["Page_ActivityWorkoutStepsRead_"];
+        };
+        /**
          * RefreshTokenRequest
          * @description Request body that carries a mobile client's refresh token.
          *
@@ -14518,7 +14541,7 @@ export interface components {
         };
         /**
          * UserPublicRead
-         * @description What any signed-in viewer, or an anonymous one on a shared link, may learn about a user.
+         * @description What any signed-in viewer may learn about a user.
          *
          *     A deliberate subset of :class:`UserRead`: no email, birthdate, access level or account
          *     state, so a lookup cannot be used to harvest personal data or to probe who is an admin.
@@ -14851,6 +14874,29 @@ export interface components {
              * @description User ID that owns this session
              */
             user_id: string;
+        };
+        /**
+         * UserSharedLinkRead
+         * @description What an anonymous viewer of a shared link may learn about its owner: the name and the photo.
+         *
+         *     A subset of :class:`UserPublicRead`: no id, username or city, so a public link does not tell a stranger
+         *     which account posted it or where its owner lives.
+         *
+         *     Attributes:
+         *         name: User's full name.
+         *         photo_path: Servable URL of the user's photo.
+         */
+        UserSharedLinkRead: {
+            /**
+             * Name
+             * @description User's full name
+             */
+            name: string;
+            /**
+             * Photo Path
+             * @description Servable URL of the user's photo
+             */
+            photo_path?: string | null;
         };
         /**
          * UserSignup
@@ -33096,7 +33142,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityDetailRead"];
+                    "application/json": components["schemas"]["PublicActivityDetailRead"];
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */

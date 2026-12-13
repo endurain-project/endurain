@@ -13,7 +13,7 @@ These serve an activity that its owner made public. They work only when an admin
 | Method and path | Returns |
 | --------------- | ------- |
 | `GET /public/activities/{activity_id}` | The activity |
-| `GET /public/activities/{activity_id}/detail` | The activity with its owner's public profile (`owner`: id, name, username, city and photo URL) and the first page of its laps, workout sets, workout steps and legs in one read |
+| `GET /public/activities/{activity_id}/detail` | The activity with its owner's name and photo URL (`owner`: `name` and `photo_path`) and the first page of its laps, workout sets, workout steps and legs in one read |
 | `GET /public/activities/{activity_id}/laps` | A page of laps |
 | `GET /public/activities/{activity_id}/legs` | A page of the legs of a multisport activity, as list rows |
 | `GET /public/activities/{activity_id}/sets` | A page of workout sets |
@@ -34,7 +34,7 @@ What to expect:
 
 - **404 for everything that is not shareable.** An activity that does not exist, is not public, is hidden, or whose links are switched off all answer `404` with the same body, so an id cannot be probed to see which activities exist.
 - **Hidden details are removed.** What the owner chose to [hide from others](../features/activities.md#visibility-and-hiding-details) (location, map, heart rate and so on) is missing from the response, and the laps, sets and steps of an activity that hides them are not served. The streams are one object whose hidden channels are `null`.
-- **The owner needs two settings.** `owner` in the detail is filled only when public links and **Show user info on public links** are both on; otherwise it is `null` and the rest of the detail is served. There is no public lookup of a user by id. It never includes an email, birthdate or access level.
+- **The owner needs two settings.** `owner` in the detail is filled only when public links and **Show user info on public links** are both on; otherwise it is `null` and the rest of the detail is served. It holds the owner's name and photo URL alone: never their id, username, city, email, birthdate or access level, and there is no public lookup of a user by id.
 - **Lists are paged**, except the streams, which are one object, with `page_number` and `num_records` (the same envelope as the authenticated lists).
 
 ## Signed media links

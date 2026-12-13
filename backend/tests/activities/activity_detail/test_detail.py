@@ -188,6 +188,16 @@ class TestLegs:
         assert [item["id"] for item in signed["legs"]["items"]] == expected
         assert [item["id"] for item in public["legs"]["items"]] == expected
 
+    def test_the_public_detail_names_the_owner_by_name_and_photo_alone(self, arrange, sign_in, client, owner, viewer):
+        mine = arrange(lambda db: make_activity(db, owner.id, visibility=_Visibility.PUBLIC))
+        arrange(lambda db: edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True))
+
+        public = client.get(f"{_PUBLIC_URL}/{mine.id}/detail").json()
+        signed = sign_in(viewer).client.get(f"{_URL}/{mine.id}/detail").json()
+
+        assert set(public["owner"]) == {"name", "photo_path"}
+        assert set(signed["owner"]) == {"id", "name", "username", "city", "photo_path"}
+
 
 class TestForAnAnonymousViewer:
     def test_a_public_activity_is_served_masked_with_its_collections_only_while_links_are_shared(self, db, activity):
@@ -207,8 +217,9 @@ class TestForAnAnonymousViewer:
         edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True)
         shared = detail_service.get_public_activity_detail(activity.id, db).owner
 
-        assert set(shared.model_dump()) == {"id", "name", "username", "city", "photo_path"}
-        assert shared.id == owner.id
+        # An anonymous visitor learns the owner's name and photo only: no id, username or city.
+        assert set(shared.model_dump()) == {"name", "photo_path"}
+        assert shared.name == owner.name
 
     @pytest.mark.parametrize("state", [{"active": False}, {"active": False, "pending_admin_approval": True}])
     def test_an_owner_who_is_inactive_or_awaiting_approval_is_not_found(self, db, state):

@@ -90,7 +90,6 @@ const owner = computed<ActivityOwner | null>(() => {
   if (currentUser.value && isActivityOwner(activity.value, currentUserId.value)) {
     return {
       name: currentUser.value.name,
-      username: currentUser.value.username,
       avatarUrl: currentUser.value.avatarUrl,
     }
   }

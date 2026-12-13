@@ -47,7 +47,7 @@ vi.mock('@/features/upload/composables/usePinnedActivities', () => ({
   refreshPinnedActivities: vi.fn<() => Promise<void>>(),
 }))
 
-const jane: ActivityOwner = { name: 'Jane Runner', username: 'jane', avatarUrl: null }
+const jane: ActivityOwner = { name: 'Jane Runner', avatarUrl: null }
 
 const slice: ActivityFeedSlice = {
   items: [

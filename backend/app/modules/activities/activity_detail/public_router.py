@@ -13,18 +13,18 @@ router = APIRouter()
 
 @router.get(
     "/detail",
-    response_model=activity_detail_schema.ActivityDetailRead,
+    response_model=activity_detail_schema.PublicActivityDetailRead,
 )
 @core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
 def read_public_activity_detail(
     request: Request,
     activity_id: activity_dependencies.ActivityId,
     db: core_dependencies.DbSession,
-) -> activity_detail_schema.ActivityDetailRead:
+) -> activity_detail_schema.PublicActivityDetailRead:
     """Return a shared activity with its laps, sets, workout steps and legs in one read.
 
     Answers 404 when the activity does not exist *or* is not public, so it cannot be used to
     enumerate which ids exist. A collection the owner hides is an empty page. ``owner`` is the owner's
-    public profile, or ``null`` when the server does not share user info publicly.
+    name and photo, or ``null`` when the server does not share user info publicly.
     """
     return activity_detail_service.get_public_activity_detail(activity_id, db)
