@@ -19,6 +19,7 @@ import core.config as core_config
 import core.dependencies as core_dependencies
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.scheduler as core_scheduler
 import core.utils as core_utils
 
 logger = core_logger.get_logger(__name__)
@@ -105,19 +106,39 @@ _STATE_PROBE_KEY = "endurain:health:probe"
 #: trail counts as degraded.
 _AUDIT_HEALTH_WINDOW = timedelta(hours=1)
 
+#: When this process started, to tell a first checkpoint still on its way from one that never comes.
+_PROCESS_STARTED_AT = datetime.now(UTC)
+
+
+def _first_checkpoint_deadline(audit: jasil_settings.AuditSettings) -> timedelta:
+    """How long after the start the first checkpoint is due: one window, its grace and one maintenance run.
+
+    Args:
+        audit: The audit settings, whose window and grace decide when a window can be sealed.
+
+    Returns:
+        The longest time a healthy instance runs without a sealed checkpoint.
+    """
+    return timedelta(
+        minutes=audit.checkpoint_window_minutes
+        + audit.checkpoint_grace_minutes
+        + core_scheduler.AUDIT_MAINTENANCE_MINUTES
+    )
+
 
 def _audit_degraded_reason() -> str | None:
     """Find why the audit trail is unhealthy.
 
-    A checkpoint that was never sealed is not flagged: no timestamp tells how long the instance has run,
-    and maintenance records the partition and the checkpoint together, so a scheduler that never ran
-    already shows as a missing partition.
+    Startup creates the partitions without sealing a checkpoint, so a scheduler that never runs shows as a
+    checkpoint never sealed. That is flagged once the first one is overdue: the first start writes an
+    ``audit.catalog.sync`` row, so every instance has a window to seal.
 
     Returns:
         A fixed description of the first problem found, or ``None`` when the audit trail is healthy or
         disabled.
     """
-    if not jasil_settings.get_settings().audit.enabled:
+    audit = jasil_settings.get_settings().audit
+    if not audit.enabled:
         return None
     try:
         audit_health = jasil_audit.get_audit_health()
@@ -128,6 +149,8 @@ def _audit_degraded_reason() -> str | None:
     if furthest_partition_date is None or furthest_partition_date < now.date() + timedelta(days=1):
         return "tomorrow's audit partition does not exist"
     last_checkpoint_at = audit_health["last_checkpoint_at"]
+    if last_checkpoint_at is None and now - _PROCESS_STARTED_AT > _first_checkpoint_deadline(audit):
+        return "no audit checkpoint has ever been sealed"
     if last_checkpoint_at is not None and now - last_checkpoint_at > _AUDIT_HEALTH_WINDOW:
         return "the latest audit checkpoint is older than an hour"
     last_failure_at = audit_health["last_failure_at"]

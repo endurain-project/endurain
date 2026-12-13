@@ -117,14 +117,19 @@ class TestSchedulerJobId:
         assert core_scheduler._scheduler_job_id("test") == "endurain_test"
 
 
+#: The one-shot jobs every scheduler start queues.
+_ONE_SHOTS = {"endurain_prune_expired_records_oneshot", "endurain_audit_maintenance_oneshot"}
+
+
 class TestStartScheduler:
-    async def test_starts_the_scheduler_and_the_one_shot_prune_runs_to_completion(self, scheduler):
+    async def test_starts_the_scheduler_and_the_one_shot_prune_and_audit_maintenance_run_to_completion(self, scheduler):
         finished = asyncio.Event()
         outcomes: list[object] = []
 
         def listener(event):
             outcomes.append(event)
-            finished.set()
+            if len(outcomes) == 2:
+                finished.set()
 
         scheduler.add_listener(listener, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR)
 
@@ -132,8 +137,8 @@ class TestStartScheduler:
         await asyncio.wait_for(finished.wait(), timeout=30)
 
         assert scheduler.running
-        assert [event.job_id for event in outcomes] == ["endurain_prune_expired_records_oneshot"]
-        assert outcomes[0].exception is None
+        assert {event.job_id for event in outcomes} == _ONE_SHOTS
+        assert [event.exception for event in outcomes] == [None, None]
 
     async def test_an_already_running_scheduler_is_left_running_and_given_the_jobs(self, paused):
         core_scheduler.start_scheduler([core_scheduler.ScheduledJob(print, 5, "a")])
@@ -151,10 +156,20 @@ class TestStartScheduler:
         }
         assert intervals == {"endurain_a": 300, "endurain_b": 600}
 
-    async def test_handed_nothing_it_registers_only_the_one_shot_prune(self, paused):
+    async def test_handed_nothing_it_registers_only_the_one_shot_prune_and_audit_maintenance(self, paused):
         core_scheduler.start_scheduler()
 
-        assert {job.id for job in paused.get_jobs()} == {"endurain_prune_expired_records_oneshot"}
+        assert {job.id for job in paused.get_jobs()} == _ONE_SHOTS
+
+    async def test_the_one_shot_audit_maintenance_runs_the_audit_maintenance(self, paused, monkeypatch):
+        operation = Recorder()
+        monkeypatch.setattr(jasil_audit, "run_audit_maintenance", operation)
+        core_scheduler.start_scheduler()
+        job = paused.get_job("endurain_audit_maintenance_oneshot")
+
+        job.func(*job.args)
+
+        assert operation.calls == [()]
 
     async def test_a_locked_sync_job_runs_once_per_interval_across_replicas(self, paused):
         operation = Recorder()
@@ -189,7 +204,7 @@ class TestPlatformJobs:
     def test_maintains_the_audit_trail_every_five_minutes(self):
         jobs = {job.func: job for job in core_scheduler.platform_jobs()}
 
-        assert jobs[jasil_audit.run_audit_maintenance].minutes == 5
+        assert jobs[jasil_audit.run_audit_maintenance].minutes == core_scheduler.AUDIT_MAINTENANCE_MINUTES == 5
         # The substrate takes its own lock; a scheduler lock would only add a second one.
         assert jobs[jasil_audit.run_audit_maintenance].lock_name is None
 

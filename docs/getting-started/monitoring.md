@@ -17,12 +17,12 @@ When only the shared state backend does not answer, `/api/v1/health` still retur
 
 `audit: "degraded"` also answers `200` with `"status": "degraded"`, and the reason is logged at DEBUG as `The audit trail is degraded: <reason>`, so set `LOG_LEVEL=debug` to read it; the body never says which. It means one of these:
 
-- tomorrow's audit partition does not exist, or the maintenance run has never recorded one;
-- the latest sealed audit checkpoint is older than an hour (a checkpoint that was never sealed is not flagged);
+- tomorrow's audit partition does not exist;
+- the latest sealed audit checkpoint is older than an hour, or no checkpoint was ever sealed although the process has run for longer than about 25 minutes (one checkpoint window, its grace period and one maintenance run);
 - an audit record for a refused sign-in or permission failed to write on this instance within the last hour;
 - the audit health itself could not be read.
 
-Check that the scheduler runs and that the audit maintenance job completes (see the job tables and the logs), then that PostgreSQL has the daily partitions of `jasil_audit_log` for the next days, and search the logs for `Audit record ... was not written`. A problem with the partitions or the checkpoint is shared by every replica; a write failure is only that of the instance you probed.
+Startup creates the missing daily partitions a week ahead. The audit maintenance job runs once as soon as the scheduler starts and then every 5 minutes: it keeps the partitions a week ahead and seals the checkpoints. It is a scheduler job, not a durable job, so it shows only in the logs, not in the job tables. Check that the scheduler runs and that the audit maintenance job completes in the logs, then that PostgreSQL has the daily partitions of `jasil_audit_log` for the next days, and search the logs for `Audit record ... was not written`. A problem with the partitions or the checkpoint is shared by every replica; a write failure is only that of the instance you probed.
 
 ```mermaid
 flowchart TD
@@ -85,6 +85,6 @@ Administrators can read the newest records in **Settings > Server settings > Log
 - **Dead-lettered jobs** (durable jobs only). `SELECT count(*) FROM jasil_processing_jobs WHERE status = 'dead_letter'`. They are kept for review and never pruned. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only).
 - **Pending jobs that do not shrink.** On the durable profile with `JOBS_RUN_IN_PROCESS_WORKER=false`, this means no worker is running.
 - **Disk space** for `LOGS_DIR` and the data volume, or your bucket's size on object storage. See [Storage and backups](storage-and-backups.md).
-- **Audit trail.** `audit` in the `/api/v1/health` body turns `degraded` when tomorrow's partition is missing, the latest checkpoint is over an hour old or a refusal row failed to write recently. A refused sign-in or permission whose audit row cannot be written is logged at ERROR as `Audit record ... was not written`, and the request goes on. An accepted change whose row cannot be written fails with the change. Every audit row needs its day's partition, which the maintenance job creates a week ahead, so check that the scheduler runs.
+- **Audit trail.** `audit` in the `/api/v1/health` body turns `degraded` when tomorrow's partition is missing, the latest checkpoint is over an hour old, no checkpoint was sealed in the first 25 minutes or so after the process started, or a refusal row failed to write recently. A refused sign-in or permission whose audit row cannot be written is logged at ERROR as `Audit record ... was not written`, and the request goes on. An accepted change whose row cannot be written fails with the change. Every audit row needs its day's partition. Startup creates the missing ones a week ahead and the maintenance job, which runs when the scheduler starts and then every 5 minutes, keeps them ahead, so check that the scheduler runs.
 - **Mail.** Failed emails are retried only with durable jobs on. A test email in the server settings tells you whether the settings work.
 - **Strava.** Its rate limits are per application. When one is hit, syncs stop until it expires and the log says so.
