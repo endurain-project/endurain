@@ -282,6 +282,9 @@ def _write_regrouped(
             db.rollback()
             return None
         activity_file_storage_integration.mark_attached(file_id, db)
+        # A leg's file is its parent's: a leg that references the parent's row, as legs a profile restore gave the
+        # multisport file do, leaves it to the parent before its derived write, which expects no file row.
+        activity_integration.detach_file([item.activity_id for item in work], file_id, db)
         if source.content_hash is not None:
             for item in work:
                 activity_integration.set_file_source_precedence(

@@ -1592,6 +1592,26 @@ def release_file_references(file_ids: Sequence[uuid.UUID], analysis_version: int
     return releasable
 
 
+def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Session) -> None:
+    """Stage the clearing of the file reference of the given activities that reference one file row.
+
+    A Core ``UPDATE`` that leaves ``version`` and ``updated_at`` alone, as the file reference is not something a
+    client reads. The caller holds the activities' locks and commits.
+
+    Args:
+        activity_ids: The activities.
+        file_id: The file row whose references are cleared; a reference to another row stays.
+        db: Database session.
+    """
+    model = activity_models.Activity
+    db.execute(
+        sa_update(model)
+        .where(model.id.in_(activity_ids), model.file_id == file_id)
+        .values(file_id=None, updated_at=model.updated_at)
+    )
+    db.flush()
+
+
 def attach_source(
     activity_id: uuid.UUID, user_id: uuid.UUID, source: activity_contracts.NewSource, db: Session
 ) -> activity_schema.ActivityRead:

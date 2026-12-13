@@ -1200,6 +1200,19 @@ def set_file_id(
     return activity_crud.set_activity_file_id(activity_id, file_id, db, below_analysis_version=below_analysis_version)
 
 
+def detach_file(activity_ids: Collection[uuid.UUID], file_id: uuid.UUID, db: Session) -> None:
+    """Stage the clearing of the file reference of the given activities that reference one file row.
+
+    The caller holds the activities' locks and commits.
+
+    Args:
+        activity_ids: The activities.
+        file_id: The file row whose references are cleared; a reference to another row stays.
+        db: Database session.
+    """
+    activity_crud.detach_file(activity_ids, file_id, db)
+
+
 def get_readable_activity(
     activity_id: uuid.UUID, requester_user_id: uuid.UUID, db: Session
 ) -> activity_schema.ActivityRead:

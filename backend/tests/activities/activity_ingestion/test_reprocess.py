@@ -1241,6 +1241,33 @@ class TestRegroupingLegacyLegs:
         assert {_parent_of(db, leg) for leg in legs} == {parent_id}
         assert _sources_of(db, parent_id) == [("file", None, _SHA, False)]
 
+    def test_legs_a_profile_restore_gave_one_file_row_regroup_and_only_the_parent_keeps_it(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch
+    ):
+        # A profile archive from before groups restores each leg with the multisport file: one row, all below the
+        # analysis version.
+        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
+        data = TRIATHLON.read_bytes()
+        staged = file_storage.stage_file(owner.id, _SHA, ".fit", data, storage)
+        for leg in legs:
+            assert activity_integration.set_file_id(leg, staged.ref.file_id, db)
+            activity_integration.reset_analysis_version(leg, db)
+        file_storage.mark_attached(staged.ref.file_id, db)
+        db.commit()
+
+        outcome = migration_service.reprocess_activity(legs[1], storage, isolation)
+
+        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
+        parent_id = _parent_of(db, legs[0])
+        assert parent_id is not None
+        assert {_parent_of(db, leg) for leg in legs} == {parent_id}
+        assert _row(db, parent_id).file_id == staged.ref.file_id
+        assert {_row(db, leg).file_id for leg in legs} == {None}
+        assert {_row(db, leg).analysis_version for leg in legs} == {activities_computation.ANALYSIS_VERSION}
+        [row] = _file_rows(db)
+        assert (row.id, row.state) == (staged.ref.file_id, file_storage_constants.ActivityFileState.ATTACHED)
+        assert retained_file(parent_id, storage) == (".fit", data)
+
     def test_a_garmin_legacy_group_gets_the_garmin_source_and_id(
         self, db, owner, storage, isolation, tmp_path, monkeypatch
     ):
