@@ -64,6 +64,29 @@
     "label": "Aktivitātes maršruta karte",
     "recenter": "Centrēt karti"
   },
+  "heatmap": {
+    "mapLabel": "Jūsu aktivitāšu maršrutu siltuma karte",
+    "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Savu siltuma karti redzat tikai jūs.",
+    "loading": "Ielādē siltuma karti…",
+    "fit": "Pielāgot manām aktivitātēm",
+    "empty": "Neviena jūsu aktivitāte ar maršrutu neatbilst šiem filtriem.",
+    "filters": {
+      "type": "Aktivitātes veids",
+      "allTypes": "Visi veidi",
+      "from": "No",
+      "to": "Līdz",
+      "invalidDates": "Pārbaudiet datumus: “No” nevar būt pēc “Līdz”, un neviens nevar būt pirms 1900. gada."
+    },
+    "unavailable": {
+      "title": "Kartes nav pieejamas",
+      "description": "Šajā instalācijā nav karšu attēlotāja."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt siltuma karti",
+      "description": "Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+      "retry": "Mēģināt vēlreiz"
+    }
+  },
   "metrics": {
     "time": "Laiks",
     "distance": "Attālums",

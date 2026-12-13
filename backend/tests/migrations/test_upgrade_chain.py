@@ -1,4 +1,4 @@
-"""The real Alembic history, run against an empty database: the v0.21 baseline and the v0.22 revisions on top of it."""
+"""The real Alembic history, run against an empty database: the v0.21 baseline and the later revisions on top of it."""
 
 import uuid
 from pathlib import Path
@@ -10,14 +10,14 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "4dd2f2f9eaa0"
+_HEAD_REVISION = "9afd65316723"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
-#: The v0.22 data migrations an upgrade of a database without activities registers: the reprocess and the merge after
-#: it executed, with nothing to walk, and pending the startup one that makes private the activities that lost a shared
-#: Strava id.
-_V0_22_DATA_MIGRATIONS = {15: True, 16: True, 17: False}
+#: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
+#: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
+#: Strava id, and the heatmap track backfill executed, with no samples to walk.
+_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 
@@ -232,10 +232,10 @@ def test_a_fresh_install_holds_exactly_the_seed_rows(upgrade_db):
     alembic_chain.upgrade(upgrade_db, "head")
 
     counts = {name: count for name, count in alembic_chain.row_counts(upgrade_db).items() if count}
-    assert counts == {"mail_settings": 1, "migrations": len(_V0_22_DATA_MIGRATIONS), "server_settings": 1}
+    assert counts == {"mail_settings": 1, "migrations": len(_HEAD_DATA_MIGRATIONS), "server_settings": 1}
     assert _row(upgrade_db, "server_settings") == _HEAD_SERVER_SETTINGS_SEED
     assert _row(upgrade_db, "mail_settings") == _MAIL_SETTINGS_SEED
-    assert _migrations_state(upgrade_db) == _V0_22_DATA_MIGRATIONS
+    assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
 
 
 def test_the_baseline_seeds_the_rows_a_v0_21_install_has_before_its_data_migrations_run(upgrade_db):
@@ -268,7 +268,7 @@ def test_the_v0_22_upgrade_retires_the_v0_21_data_migrations_once_they_have_all_
 
     alembic_chain.upgrade(upgrade_db, "head")
 
-    assert _migrations_state(upgrade_db) == _V0_22_DATA_MIGRATIONS
+    assert _migrations_state(upgrade_db) == _HEAD_DATA_MIGRATIONS
     assert _scalar(upgrade_db, "SELECT to_regclass('uuid_migration_ids')") is None
     assert _scalar(upgrade_db, "SELECT count(*) FROM users") == 1
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION

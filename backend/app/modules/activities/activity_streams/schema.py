@@ -176,3 +176,61 @@ class ActivitySamplesArchive(BaseModel):
             The samples.
         """
         return activity_streams_contracts.ParsedSamples(**self.model_dump(exclude={"activity_id"}))
+
+
+class HeatmapCell(BaseModel):
+    """One cell of a heatmap grid with at least one activity through it.
+
+    Attributes:
+        latitude: Latitude of the cell's centre, in degrees.
+        longitude: Longitude of the cell's centre, in degrees.
+        count: Number of the caller's activities whose route passes through the cell.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: float = Field(description="Latitude of the cell's centre, in degrees")
+    longitude: float = Field(description="Longitude of the cell's centre, in degrees")
+    count: StrictInt = Field(ge=1, description="Number of the caller's activities that pass through the cell")
+
+
+class HeatmapBounds(BaseModel):
+    """A box in degrees.
+
+    Attributes:
+        south: Southern edge, in degrees of latitude.
+        west: Western edge, in degrees of longitude.
+        north: Northern edge, in degrees of latitude.
+        east: Eastern edge, in degrees of longitude.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    south: float = Field(description="Southern edge, in degrees of latitude")
+    west: float = Field(description="Western edge, in degrees of longitude")
+    north: float = Field(description="Northern edge, in degrees of latitude")
+    east: float = Field(description="Eastern edge, in degrees of longitude")
+
+
+class HeatmapRead(BaseModel):
+    """The caller's activity routes aggregated into a density grid for one map viewport.
+
+    Attributes:
+        zoom: The map zoom asked for.
+        cell_size_px: Side of one cell, in screen pixels at ``zoom``: 8 up to zoom 16, twice as many at each zoom above.
+        max_count: The largest ``count`` among the cells; 0 when there are none.
+        bounds: The box holding every matching activity's route, whatever the viewport; ``None`` when none has one.
+        cells: The cells of the viewport with at least one activity through them.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    zoom: StrictInt = Field(description="The map zoom asked for")
+    cell_size_px: StrictInt = Field(
+        description="Side of one cell, in screen pixels at `zoom`: 8 up to zoom 16, twice as many at each zoom above"
+    )
+    max_count: StrictInt = Field(description="The largest `count` among the cells; 0 when there are none")
+    bounds: HeatmapBounds | None = Field(
+        description="The box holding every matching activity's route, whatever the viewport; null when none has one"
+    )
+    cells: list[HeatmapCell] = Field(description="The cells of the viewport with at least one activity through them")

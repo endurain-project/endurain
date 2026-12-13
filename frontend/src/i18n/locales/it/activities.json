@@ -64,6 +64,29 @@
     "label": "Mappa del percorso dell'attività",
     "recenter": "Ricentra la mappa"
   },
+  "heatmap": {
+    "mapLabel": "Mappa di calore dei percorsi delle tue attività",
+    "explanation": "Le zone più luminose sono i luoghi attraversati da più tue attività. Solo tu puoi vedere la tua mappa di calore.",
+    "loading": "Caricamento della mappa di calore…",
+    "fit": "Adatta alle mie attività",
+    "empty": "Nessuna delle tue attività con un percorso corrisponde a questi filtri.",
+    "filters": {
+      "type": "Tipo di attività",
+      "allTypes": "Tutti i tipi",
+      "from": "Dal",
+      "to": "Al",
+      "invalidDates": "Controlla le date: «Dal» non può essere successiva a «Al» e nessuna può essere precedente al 1900."
+    },
+    "unavailable": {
+      "title": "Le mappe non sono disponibili",
+      "description": "Questa installazione non include un renderer di mappe."
+    },
+    "error": {
+      "title": "Impossibile caricare la mappa di calore",
+      "description": "Controlla la connessione e riprova.",
+      "retry": "Riprova"
+    }
+  },
   "metrics": {
     "time": "Tempo",
     "distance": "Distanza",

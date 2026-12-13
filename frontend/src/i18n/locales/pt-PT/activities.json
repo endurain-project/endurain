@@ -64,6 +64,29 @@
     "label": "Mapa da rota da atividade",
     "recenter": "Recentrar mapa"
   },
+  "heatmap": {
+    "mapLabel": "Mapa de calor das rotas das tuas atividades",
+    "explanation": "As zonas mais claras são locais por onde passam mais atividades tuas. Só tu podes ver o teu mapa de calor.",
+    "loading": "A carregar o mapa de calor…",
+    "fit": "Ajustar às minhas atividades",
+    "empty": "Nenhuma das tuas atividades com rota corresponde a estes filtros.",
+    "filters": {
+      "type": "Tipo de atividade",
+      "allTypes": "Todos os tipos",
+      "from": "De",
+      "to": "Até",
+      "invalidDates": "Verifica as datas: «De» não pode ser posterior a «Até» e nenhuma pode ser anterior a 1900."
+    },
+    "unavailable": {
+      "title": "Os mapas não estão disponíveis",
+      "description": "Esta instalação não inclui um renderizador de mapas."
+    },
+    "error": {
+      "title": "Não foi possível carregar o mapa de calor",
+      "description": "Verifica a tua ligação e tenta novamente.",
+      "retry": "Tentar novamente"
+    }
+  },
   "metrics": {
     "time": "Tempo",
     "distance": "Distância",

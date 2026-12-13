@@ -64,6 +64,29 @@
     "label": "Activity route map",
     "recenter": "Recenter map"
   },
+  "heatmap": {
+    "mapLabel": "Heatmap of your activity routes",
+    "explanation": "Brighter areas are places more of your activities pass through. Only you can see your heatmap.",
+    "loading": "Loading the heatmap…",
+    "fit": "Fit to my activities",
+    "empty": "None of your activities with a route match these filters.",
+    "filters": {
+      "type": "Activity type",
+      "allTypes": "All types",
+      "from": "From",
+      "to": "To",
+      "invalidDates": "Check the dates: “From” can’t be after “To”, and neither can be before 1900."
+    },
+    "unavailable": {
+      "title": "Maps are not available",
+      "description": "This installation does not include a map renderer."
+    },
+    "error": {
+      "title": "Couldn't load the heatmap",
+      "description": "Check your connection and try again.",
+      "retry": "Try again"
+    }
+  },
   "metrics": {
     "time": "Time",
     "distance": "Distance",

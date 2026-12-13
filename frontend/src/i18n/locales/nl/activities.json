@@ -64,6 +64,29 @@
     "label": "Kaart van activiteitsroute",
     "recenter": "Kaart centreren"
   },
+  "heatmap": {
+    "mapLabel": "Heatmap van de routes van je activiteiten",
+    "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt je heatmap zien.",
+    "loading": "Heatmap laden…",
+    "fit": "Inpassen op mijn activiteiten",
+    "empty": "Geen van je activiteiten met een route komt overeen met deze filters.",
+    "filters": {
+      "type": "Activiteitstype",
+      "allTypes": "Alle types",
+      "from": "Van",
+      "to": "Tot",
+      "invalidDates": "Controleer de datums: ‘Van’ mag niet na ‘Tot’ liggen en geen van beide mag vóór 1900 liggen."
+    },
+    "unavailable": {
+      "title": "Kaarten zijn niet beschikbaar",
+      "description": "Deze installatie bevat geen kaartweergave."
+    },
+    "error": {
+      "title": "Kan de heatmap niet laden",
+      "description": "Controleer je verbinding en probeer het opnieuw.",
+      "retry": "Opnieuw proberen"
+    }
+  },
   "metrics": {
     "time": "Tijd",
     "distance": "Afstand",

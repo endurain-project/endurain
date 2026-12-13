@@ -83,6 +83,11 @@ UPLOAD: str = "20/minute"
 #: DEFAULT; a page makes one such call, so a person using the app never meets it.
 EXPENSIVE_READ: str = "30/minute"
 
+#: Reads a map repeats as the user moves it, such as the activity heatmap: they aggregate like an
+#: EXPENSIVE_READ, but one page makes one for every new area or zoom the map settles on, so the cap leaves
+#: room for a person exploring.
+MAP_READ: str = "60/minute"
+
 #: Unauthenticated reads that are cheap, such as a shared activity, its laps, a thumbnail or the public
 #: server settings. Keyed by client IP, so visitors behind one NAT share a bucket. It starts at the
 #: global default and exists so public reads can be tuned apart from authenticated ones.

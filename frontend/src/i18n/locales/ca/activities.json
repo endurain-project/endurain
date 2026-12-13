@@ -64,6 +64,29 @@
     "label": "Mapa de la ruta de l'activitat",
     "recenter": "Centra el mapa"
   },
+  "heatmap": {
+    "mapLabel": "Mapa de calor de les rutes de les teves activitats",
+    "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure el teu mapa de calor.",
+    "loading": "S'està carregant el mapa de calor…",
+    "fit": "Ajusta a les meves activitats",
+    "empty": "Cap de les teves activitats amb ruta coincideix amb aquests filtres.",
+    "filters": {
+      "type": "Tipus d'activitat",
+      "allTypes": "Tots els tipus",
+      "from": "Des de",
+      "to": "Fins a",
+      "invalidDates": "Revisa les dates: «Des de» no pot ser posterior a «Fins a» i cap no pot ser anterior al 1900."
+    },
+    "unavailable": {
+      "title": "Els mapes no estan disponibles",
+      "description": "Aquesta instal·lació no inclou cap renderitzador de mapes."
+    },
+    "error": {
+      "title": "No s'ha pogut carregar el mapa de calor",
+      "description": "Comprova la connexió i torna-ho a provar.",
+      "retry": "Torna-ho a intentar"
+    }
+  },
   "metrics": {
     "time": "Temps",
     "distance": "Distància",

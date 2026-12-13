@@ -64,6 +64,29 @@
     "label": "Tegevuse marsruudi kaart",
     "recenter": "Tsentreeri kaart uuesti"
   },
+  "heatmap": {
+    "mapLabel": "Sinu tegevuste marsruutide soojuskaart",
+    "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Sinu soojuskaarti näed ainult sina.",
+    "loading": "Soojuskaardi laadimine…",
+    "fit": "Sobita minu tegevustega",
+    "empty": "Ükski sinu marsruudiga tegevus ei vasta neile filtritele.",
+    "filters": {
+      "type": "Tegevuse tüüp",
+      "allTypes": "Kõik tüübid",
+      "from": "Alates",
+      "to": "Kuni",
+      "invalidDates": "Kontrolli kuupäevi: „Alates“ ei tohi olla hilisem kui „Kuni“ ja kumbki ei tohi olla varasem kui 1900."
+    },
+    "unavailable": {
+      "title": "Kaardid pole saadaval",
+      "description": "See paigaldus ei sisalda kaardikuvajat."
+    },
+    "error": {
+      "title": "Soojuskaarti ei õnnestunud laadida",
+      "description": "Kontrolli ühendust ja proovi uuesti.",
+      "retry": "Proovi uuesti"
+    }
+  },
   "metrics": {
     "time": "Aeg",
     "distance": "Vahemaa",

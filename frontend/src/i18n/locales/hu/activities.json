@@ -64,6 +64,29 @@
     "label": "Tevékenység útvonalának térképe",
     "recenter": "Térkép középre igazítása"
   },
+  "heatmap": {
+    "mapLabel": "Tevékenységeid útvonalainak hőtérképe",
+    "explanation": "A világosabb területeken több tevékenységed halad át. A hőtérképedet csak te láthatod.",
+    "loading": "Hőtérkép betöltése…",
+    "fit": "Igazítás a tevékenységeimhez",
+    "empty": "Egyetlen útvonallal rendelkező tevékenységed sem felel meg ezeknek a szűrőknek.",
+    "filters": {
+      "type": "Tevékenységtípus",
+      "allTypes": "Minden típus",
+      "from": "Ettől",
+      "to": "Eddig",
+      "invalidDates": "Ellenőrizd a dátumokat: az „Ettől” nem lehet későbbi, mint az „Eddig”, és egyik sem lehet 1900 előtti."
+    },
+    "unavailable": {
+      "title": "A térképek nem érhetők el",
+      "description": "Ez a telepítés nem tartalmaz térképmegjelenítőt."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni a hőtérképet",
+      "description": "Ellenőrizd a kapcsolatot, és próbáld újra.",
+      "retry": "Próbáld újra"
+    }
+  },
   "metrics": {
     "time": "Idő",
     "distance": "Táv",

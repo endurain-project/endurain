@@ -119,6 +119,13 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
+      path: '/heatmap',
+      name: 'heatmap',
+      component: () => import('@/features/heatmap/views/HeatmapView.vue'),
+      // Cardless: the view supplies its own controls and map surfaces.
+      meta: { requiresAuth: true, cardless: true },
+    },
+    {
       path: '/gears',
       name: 'gears',
       component: () => import('@/features/gears/views/GearsView.vue'),

@@ -5,11 +5,14 @@ from datetime import UTC, datetime
 
 import pydantic
 import pytest
+import sqlalchemy as sa
 
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.constants as stream_constants
+import modules.activities.activity_streams.contracts as stream_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.integration_service as streams_integration
+import modules.activities.activity_streams.models as streams_models
 from tests._factories.activities import TRIATHLON_LEGS, make_activity, make_multisport, make_samples, make_stream
 from tests._factories.users import make_user
 
@@ -237,3 +240,97 @@ class TestRoutesFromSamples:
 
     def test_no_activities_have_no_routes(self, db):
         assert streams_integration.get_routes_for_activities([], db) == {}
+
+
+def _track(db, activity_id):
+    """The row of an activity's heatmap track at the highest grid zoom, which every track has, or ``None``."""
+    return db.scalar(
+        sa.select(streams_models.ActivityHeatmapTrack).where(
+            streams_models.ActivityHeatmapTrack.activity_id == activity_id,
+            streams_models.ActivityHeatmapTrack.zoom == stream_constants.HEATMAP_MAX_GRID_ZOOM,
+        )
+    )
+
+
+#: A route of 200 m northwards from Lisbon, a sample every 20 m.
+_ROUTE_LATITUDES = [38.7 + i * 20 / 111_195 for i in range(11)]
+_ROUTE_LONGITUDES = [-9.1] * 11
+
+
+class TestHeatmapTrackIsStoredWithTheSamples:
+    def test_ingested_samples_with_positions_store_their_track(self, db, activity):
+        samples = stream_contracts.ParsedSamples(
+            offsets_ms=[i * 1000 for i in range(11)], latitude=_ROUTE_LATITUDES, longitude=_ROUTE_LONGITUDES
+        )
+
+        streams_integration.samples_ingestion_contributor().persist(samples, activity, db)
+
+        track = _track(db, activity.id)
+        assert track is not None
+        assert len(track.cell_x) >= 10
+        assert track.min_y < track.max_y
+
+    def test_ingested_samples_without_positions_store_no_track(self, db, activity):
+        samples = stream_contracts.ParsedSamples(offsets_ms=[0, 1000], heart_rate=[100.0, 110.0])
+
+        streams_integration.samples_ingestion_contributor().persist(samples, activity, db)
+
+        assert _track(db, activity.id) is None
+
+    def test_samples_with_a_single_position_store_an_empty_marker_track(self, db, activity):
+        samples = stream_contracts.ParsedSamples(offsets_ms=[0, 1000], latitude=[38.7, None], longitude=[-9.1, None])
+
+        streams_integration.samples_ingestion_contributor().persist(samples, activity, db)
+
+        track = _track(db, activity.id)
+        assert track is not None
+        assert (track.cell_x, track.cell_y, track.min_x) == ([], [], None)
+
+    def test_restored_samples_store_their_track(self, db, activity):
+        archived_id = uuid.uuid4()
+        records = [
+            {
+                "activity_id": str(archived_id),
+                "offsets_ms": [i * 1000 for i in range(11)],
+                "latitude": _ROUTE_LATITUDES,
+                "longitude": _ROUTE_LONGITUDES,
+            }
+        ]
+
+        streams_integration.profile_contributor().restore(records, archived_id, activity, db)
+
+        assert _track(db, activity.id) is not None
+
+    def test_restored_old_streams_store_their_track(self, db, activity):
+        archived_id = uuid.uuid4()
+        records = [
+            {
+                "activity_id": str(archived_id),
+                "stream_type": _MAP,
+                "stream_waypoints": [
+                    {"time": f"2025-03-10T08:00:{i:02d}", "lat": lat, "lon": lon}
+                    for i, (lat, lon) in enumerate(zip(_ROUTE_LATITUDES, _ROUTE_LONGITUDES, strict=True))
+                ],
+            }
+        ]
+
+        streams_integration.legacy_profile_contributor().restore(records, archived_id, activity, db)
+
+        assert _track(db, activity.id) is not None
+
+    def test_converted_old_streams_store_their_track(self, db, activity):
+        _old_map(db, activity, list(zip(_ROUTE_LATITUDES, _ROUTE_LONGITUDES, strict=True)))
+
+        assert streams_integration.convert_legacy_streams(activity.id, db) is True
+
+        assert _track(db, activity.id) is not None
+
+    def test_clearing_the_samples_deletes_the_track(self, db, activity):
+        make_samples(
+            db, activity, [i * 1000 for i in range(11)], latitude=_ROUTE_LATITUDES, longitude=_ROUTE_LONGITUDES
+        )
+
+        streams_integration.samples_ingestion_contributor().clear(activity.id, db)
+        db.expire_all()
+
+        assert _track(db, activity.id) is None

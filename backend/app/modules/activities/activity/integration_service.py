@@ -753,6 +753,35 @@ def regroup_legs(
     return activity_service.regroup_legs(parent, leg_ids, db, activity_id=activity_id, file_id=file_id)
 
 
+def list_heatmap_activity_ids(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    activity_types: Sequence[activity_constants.ActivityType] | None,
+    start_date: date | None,
+    end_date: date | None,
+) -> list[uuid.UUID]:
+    """Return the ids of a user's own activities that count towards their heatmap.
+
+    Legs are included and multisport activities hold no samples; hidden and virtual activities are left out. A type
+    filter keeps an activity of one of the types and the legs of a multisport activity of one of them, and the date
+    range is evaluated in each activity's own timezone.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        activity_types: Optional activity types filter.
+        start_date: Optional inclusive start date filter.
+        end_date: Optional inclusive end date filter.
+
+    Returns:
+        The activity ids, in no particular order.
+    """
+    return activity_crud.list_heatmap_activity_ids(
+        user_id, db, activity_types=activity_types, start_date=start_date, end_date=end_date
+    )
+
+
 def get_leg_ids_by_parent(
     parent_ids: Sequence[uuid.UUID], db: Session, *, without_live_strava: bool = False
 ) -> dict[uuid.UUID, list[uuid.UUID]]:

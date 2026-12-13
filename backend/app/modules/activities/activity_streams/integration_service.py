@@ -12,6 +12,7 @@ import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.service as activity_streams_service
@@ -22,6 +23,23 @@ import modules.users.users_profile.contracts as users_profile_contracts
 _SAMPLES_PAYLOAD: TypeAdapter[activity_streams_contracts.ParsedSamples] = TypeAdapter(
     InstanceOf[activity_streams_contracts.ParsedSamples]
 )
+
+
+def _store_samples(activity_id: uuid.UUID, samples: activity_streams_contracts.ParsedSamples, db: Session) -> None:
+    """Stage an activity's samples and the heatmap track derived from their positions; the caller commits.
+
+    Every writer of samples goes through here, so a stored samples row with positions always has its track. The track
+    is deleted with the samples, by the foreign key.
+
+    Args:
+        activity_id: ID of the activity.
+        samples: The validated samples.
+        db: Database session.
+    """
+    activity_streams_crud.create_activity_samples(activity_id, samples, db)
+    track = activity_streams_heatmap.build_track(samples.latitude, samples.longitude)
+    if track is not None:
+        activity_streams_crud.create_heatmap_track(activity_id, track, db)
 
 
 def _persist_samples(
@@ -39,7 +57,7 @@ def _persist_samples(
     Raises:
         ValidationError: When the parser handed something other than parsed samples, before anything is staged.
     """
-    activity_streams_crud.create_activity_samples(activity.id, _SAMPLES_PAYLOAD.validate_python(data), db)
+    _store_samples(activity.id, _SAMPLES_PAYLOAD.validate_python(data), db)
 
 
 def _clear_samples(activity_id: uuid.UUID, db: Session) -> None:
@@ -119,7 +137,7 @@ def convert_legacy_streams(activity_id: uuid.UUID, db: Session) -> bool:
         if samples is None:
             samples = activity_streams_samples.samples_from_streams(streams, activity.start_time)
             if samples is not None:
-                activity_streams_crud.create_activity_samples(activity_id, samples, db)
+                _store_samples(activity_id, samples, db)
         if samples is not None:
             _set_start_point_from(activity_id, samples, db)
     activity_streams_crud.delete_activity_streams(activity_id, db)
@@ -204,7 +222,7 @@ def _restore_samples_records(
         data = dict(record)
         data["activity_id"] = new_activity.id
         samples = activity_streams_schema.ActivitySamplesArchive.model_validate(data).to_samples()
-        activity_streams_crud.create_activity_samples(new_activity.id, samples, db)
+        _store_samples(new_activity.id, samples, db)
         _set_start_point_from(new_activity.id, samples, db)
         return 1
     return 0
@@ -246,7 +264,7 @@ def _restore_legacy_stream_records(
     if new_activity.start_time is not None:
         samples = activity_streams_samples.samples_from_streams(streams, new_activity.start_time)
         if samples is not None:
-            activity_streams_crud.create_activity_samples(new_activity.id, samples, db)
+            _store_samples(new_activity.id, samples, db)
             _set_start_point_from(new_activity.id, samples, db)
     return len(streams)
 

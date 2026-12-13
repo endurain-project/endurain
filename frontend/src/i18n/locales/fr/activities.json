@@ -64,6 +64,29 @@
     "label": "Carte du parcours",
     "recenter": "Recentrer la carte"
   },
+  "heatmap": {
+    "mapLabel": "Carte de chaleur des parcours de vos activités",
+    "explanation": "Les zones les plus claires sont les lieux traversés par le plus d'activités. Vous seul voyez votre carte de chaleur.",
+    "loading": "Chargement de la carte de chaleur…",
+    "fit": "Afficher toutes mes activités",
+    "empty": "Aucune de vos activités avec un parcours ne correspond à ces filtres.",
+    "filters": {
+      "type": "Type d'activité",
+      "allTypes": "Tous les types",
+      "from": "Du",
+      "to": "Au",
+      "invalidDates": "Vérifiez les dates : « Du » ne peut pas être postérieure à « Au », et aucune ne peut être antérieure à 1900."
+    },
+    "unavailable": {
+      "title": "Les cartes ne sont pas disponibles",
+      "description": "Cette installation n'inclut pas de moteur de rendu de cartes."
+    },
+    "error": {
+      "title": "Impossible de charger la carte de chaleur",
+      "description": "Vérifiez votre connexion et réessayez.",
+      "retry": "Réessayer"
+    }
+  },
   "metrics": {
     "time": "Temps",
     "distance": "Distance",

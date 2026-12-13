@@ -68,3 +68,64 @@ class ParsedSamples:
             present = np.asarray([value for value in channel if value is not None], dtype=np.float64)
             if not (np.abs(present) <= activity_streams_constants.MAX_CHANNEL_VALUE).all():
                 raise ValueError(f"{name} holds a value that is not finite or is beyond what a column holds")
+
+
+@dataclass(frozen=True)
+class HeatmapTrackGrid:
+    """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
+
+    An activity's heatmap track is one of these for every zoom from 0 to ``HEATMAP_MAX_GRID_ZOOM``. Samples whose
+    positions give fewer than two usable points have a single empty one (no cells, no bounding box) at
+    ``HEATMAP_MAX_GRID_ZOOM``, so they are known to have been looked at.
+
+    Attributes:
+        zoom: The zoom the grid is built for.
+        cell_x: Column of each cell, counted from the western edge of the map.
+        cell_y: Row of each cell, aligned with ``cell_x``, counted from the northern edge of the map.
+        min_x: Smallest ``cell_x``, or ``None`` without cells.
+        max_x: Largest ``cell_x``, or ``None`` without cells.
+        min_y: Smallest ``cell_y``, or ``None`` without cells.
+        max_y: Largest ``cell_y``, or ``None`` without cells.
+    """
+
+    zoom: int
+    cell_x: list[int]
+    cell_y: list[int]
+    min_x: int | None
+    max_x: int | None
+    min_y: int | None
+    max_y: int | None
+
+
+@dataclass(frozen=True)
+class HeatmapCellCount:
+    """One cell of a heatmap grid and how many activities pass through it.
+
+    Attributes:
+        cell_x: Column of the cell, counted from the western edge of the map.
+        cell_y: Row of the cell, counted from the northern edge of the map.
+        count: Number of activities with a route through the cell.
+    """
+
+    cell_x: int
+    cell_y: int
+    count: int
+
+
+@dataclass(frozen=True)
+class HeatmapViewport:
+    """The map viewport a heatmap read covers.
+
+    Attributes:
+        zoom: The map zoom.
+        west: Western edge, in degrees of longitude.
+        south: Southern edge, in degrees of latitude.
+        east: Eastern edge, in degrees of longitude.
+        north: Northern edge, in degrees of latitude.
+    """
+
+    zoom: int
+    west: float
+    south: float
+    east: float
+    north: float

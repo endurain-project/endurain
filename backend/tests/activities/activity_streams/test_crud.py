@@ -4,9 +4,12 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 
+import modules.activities.activity.models as activity_models
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.contracts as stream_contracts
 import modules.activities.activity_streams.crud as streams_crud
+import modules.activities.activity_streams.heatmap as heatmap
+import modules.activities.activity_streams.models as stream_models
 from tests._factories.activities import make_activity, make_samples, make_stream
 from tests._factories.users import make_user
 
@@ -155,3 +158,151 @@ class TestParsedSamples:
     def test_a_lone_longitude_is_rejected(self):
         with pytest.raises(ValueError, match="latitude and longitude"):
             stream_contracts.ParsedSamples(offsets_ms=[0], longitude=[1.0])
+
+
+#: About 20 m in degrees of latitude.
+_STEP_DEGREES = 20 / 111_195
+
+
+def _route(db, activity, start_latitude, start_longitude, samples=11):
+    """Stage samples along a route northwards, which stores the activity's heatmap track."""
+    make_samples(
+        db,
+        activity,
+        [i * 1000 for i in range(samples)],
+        latitude=[start_latitude + i * _STEP_DEGREES for i in range(samples)],
+        longitude=[start_longitude] * samples,
+    )
+
+
+def _cells(db, activity_ids, zoom):
+    """Aggregate the tracks of the whole world into cells at a zoom, as ``{(cell_x, cell_y): count}``."""
+    last = 2 ** (zoom + 5) - 1
+    cells = streams_crud.aggregate_heatmap_cells(
+        activity_ids, zoom=zoom, min_x=0, max_x=last, min_y=0, max_y=last, db=db
+    )
+    return {(cell.cell_x, cell.cell_y): cell.count for cell in cells}
+
+
+class TestHeatmapCells:
+    def test_two_activities_through_the_same_cell_count_two(self, db, activity):
+        other = make_activity(db, activity.user_id)
+        _route(db, activity, 45.0, 7.0)
+        _route(db, other, 45.0, 7.0)
+
+        cells = _cells(db, [activity.id, other.id], 10)
+
+        assert set(cells.values()) == {2}
+
+    def test_an_activity_passing_a_cell_many_times_counts_once(self, db, activity):
+        out_and_back = [45.0 + i * _STEP_DEGREES for i in range(11)]
+        latitudes = out_and_back + out_and_back[::-1] + out_and_back
+        make_samples(
+            db,
+            activity,
+            [i * 1000 for i in range(len(latitudes))],
+            latitude=latitudes,
+            longitude=[7.0] * len(latitudes),
+        )
+
+        assert set(_cells(db, [activity.id], 16).values()) == {1}
+
+    def test_only_the_given_activities_are_counted(self, db, activity):
+        other = make_activity(db, activity.user_id)
+        _route(db, activity, 45.0, 7.0)
+        _route(db, other, -33.0, 151.0)
+
+        own, others = _cells(db, [activity.id], 10), _cells(db, [other.id], 10)
+
+        assert own and others
+        assert not set(own) & set(others)
+
+    def test_cells_outside_the_box_are_not_counted(self, db, activity):
+        _route(db, activity, 45.0, 7.0, samples=51)
+        x, start_y = heatmap.cell_at(45.0, 7.0, 16)
+        # The box holds only the first 100 m of the 1 km route; rows grow southwards.
+        _, box_top = heatmap.cell_at(45.0 + 100 / 111_195, 7.0, 16)
+
+        cells = streams_crud.aggregate_heatmap_cells(
+            [activity.id], zoom=16, min_x=x, max_x=x, min_y=box_top, max_y=start_y, db=db
+        )
+
+        assert sorted(cell.cell_y for cell in cells) == list(range(box_top, start_y + 1))
+
+    def test_an_empty_marker_track_adds_no_cell_and_no_extent(self, db, activity):
+        make_samples(db, activity, [0], latitude=[45.0], longitude=[7.0])
+
+        assert _cells(db, [activity.id], 10) == {}
+        assert streams_crud.get_heatmap_extent([activity.id], db) is None
+
+    def test_no_activities_give_no_cells_and_no_extent(self, db):
+        assert _cells(db, [], 10) == {}
+        assert streams_crud.get_heatmap_extent([], db) is None
+
+
+class TestHeatmapExtent:
+    def test_the_extent_holds_every_track(self, db, activity):
+        other = make_activity(db, activity.user_id)
+        _route(db, activity, 45.0, 7.0)
+        _route(db, other, -33.0, 151.0)
+
+        min_x, max_x, min_y, max_y = streams_crud.get_heatmap_extent([activity.id, other.id], db)
+
+        for latitude, longitude in ((45.0, 7.0), (-33.0, 151.0)):
+            x, y = heatmap.cell_at(latitude, longitude, stream_constants.HEATMAP_MAX_GRID_ZOOM)
+            assert min_x <= x <= max_x
+            assert min_y <= y <= max_y
+
+
+class TestMissingHeatmapTracks:
+    def test_samples_with_positions_and_no_track_are_listed_and_counted(self, db, activity):
+        listed_before = set(streams_crud.list_activity_ids_missing_heatmap_track(None, 1000, db))
+        streams_crud.create_activity_samples(
+            activity.id,
+            stream_contracts.ParsedSamples(offsets_ms=[0, 1], latitude=[45.0, 45.1], longitude=[7.0, 7.0]),
+            db,
+        )
+        without_gps = make_activity(db, activity.user_id)
+        streams_crud.create_activity_samples(
+            without_gps.id, stream_contracts.ParsedSamples(offsets_ms=[0], heart_rate=[90.0]), db
+        )
+        with_track = make_activity(db, activity.user_id)
+        _route(db, with_track, 45.0, 7.0)
+
+        listed = set(streams_crud.list_activity_ids_missing_heatmap_track(None, 1000, db)) - listed_before
+
+        assert listed == {activity.id}
+        assert streams_crud.count_samples_missing_heatmap_track(db) >= 1
+
+    def test_the_list_pages_after_an_id(self, db, activity):
+        streams_crud.create_activity_samples(
+            activity.id,
+            stream_contracts.ParsedSamples(offsets_ms=[0, 1], latitude=[45.0, 45.1], longitude=[7.0, 7.0]),
+            db,
+        )
+
+        assert activity.id not in streams_crud.list_activity_ids_missing_heatmap_track(activity.id, 1000, db)
+
+    def test_samples_are_locked_for_their_track_only_while_they_have_none(self, db, activity):
+        assert streams_crud.lock_samples_missing_heatmap_track(activity.id, db) is False, "no samples"
+        streams_crud.create_activity_samples(
+            activity.id,
+            stream_contracts.ParsedSamples(offsets_ms=[0, 1], latitude=[45.0, 45.1], longitude=[7.0, 7.0]),
+            db,
+        )
+        assert streams_crud.lock_samples_missing_heatmap_track(activity.id, db) is True
+
+        streams_crud.create_heatmap_track(activity.id, heatmap.build_track([45.0, 45.1], [7.0, 7.0]), db)
+
+        assert streams_crud.lock_samples_missing_heatmap_track(activity.id, db) is False
+
+
+class TestHeatmapTrackLifecycle:
+    def test_deleting_the_activity_deletes_its_track(self, db, activity):
+        _route(db, activity, 45.0, 7.0)
+
+        db.execute(sa.delete(activity_models.Activity).where(activity_models.Activity.id == activity.id))
+        db.expire_all()
+
+        track = stream_models.ActivityHeatmapTrack
+        assert db.scalar(sa.select(sa.func.count()).where(track.activity_id == activity.id)) == 0

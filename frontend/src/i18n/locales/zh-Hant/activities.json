@@ -64,6 +64,29 @@
     "label": "活動路線地圖",
     "recenter": "重新置中地圖"
   },
+  "heatmap": {
+    "mapLabel": "您的活動路線熱力圖",
+    "explanation": "越亮的區域表示您越多的活動經過那裡。只有您能看到自己的熱力圖。",
+    "loading": "正在載入熱力圖…",
+    "fit": "縮放至我的活動",
+    "empty": "沒有符合這些篩選條件且帶路線的活動。",
+    "filters": {
+      "type": "活動類型",
+      "allTypes": "所有類型",
+      "from": "從",
+      "to": "至",
+      "invalidDates": "請檢查日期：「從」不能晚於「至」，且兩者都不能早於 1900 年。"
+    },
+    "unavailable": {
+      "title": "地圖無法使用",
+      "description": "此安裝未包含地圖算繪器。"
+    },
+    "error": {
+      "title": "無法載入熱力圖",
+      "description": "請檢查網路連線後再試一次。",
+      "retry": "重試"
+    }
+  },
   "metrics": {
     "time": "時間",
     "distance": "距離",

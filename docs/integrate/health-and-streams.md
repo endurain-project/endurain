@@ -65,3 +65,37 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 - **An activity with no samples** answers `200` with an empty `offsets_ms` and every channel `null`. An activity that does not exist, or that you may not read, is `404` with `urn:endurain:error:not-found`, the same answer for both.
 - **`max_points` reduces a long activity.** An integer from 2 to 10000. When the activity has more samples, its time from the first to the last sample is split into `max_points` equal buckets, and each bucket that holds a sample becomes one: its offset is the mean of the offsets (a whole number of milliseconds) and a channel is the mean of its values that exist (`null` when none does). A pause leaves empty buckets, so fewer samples can come back. The position is averaged over the samples that have both coordinates, and `pace` comes from the bucket's mean speed. Omitted, every sample is returned, except on `GET /public/activities/{activity_id}/streams`, where an omitted `max_points` is 2000. A value out of range is `422`.
 - **`heart_rate_zones` always counts every sample**, whatever `max_points` says, and is computed from the owner's current thresholds. Each zone has `time_seconds`, the time spent in the zone, and `percent`, its share of the recorded heart-rate time. A sample counts the time it holds until the next one, at most the pause threshold, so a pause does not inflate a zone; a heart rate of `0` is a dropout and adds no time. It is `null` when no zone holds any time, when the owner's maximum heart rate is unknown, and when the heart rate is hidden from you.
+
+## Activity heatmap
+
+`GET /activities/heatmap` adds up the routes of your own activities into a density grid for one map view, so a client can draw where you have been and how often. It needs the `activities:read` scope and reads only the caller's activities: no route shows another user's heatmap.
+
+Query parameters:
+
+| Parameter | Holds | Bounds |
+| --------- | ----- | ------ |
+| `zoom` | The map zoom of the view, Web Mercator with 256-pixel tiles | 0 to 19 |
+| `west`, `east` | The western and eastern edges of the view | -180 to 180 degrees, `east` greater than `west` |
+| `south`, `north` | The southern and northern edges of the view | -85.0511 to 85.0511 degrees, `north` greater than `south` |
+| `type` | Optional, repeatable: keep these activity types | the keys of `GET /activities/types` |
+| `start_date`, `end_date` | Optional inclusive range of local dates | `YYYY-MM-DD` |
+
+The answer:
+
+| Field | Holds |
+| ----- | ----- |
+| `zoom` | The zoom asked for |
+| `cell_size_px` | The side of one cell, in screen pixels at `zoom`: 8 up to zoom 16, then 16, 32 and 64 at zooms 17, 18 and 19 |
+| `max_count` | The largest `count` among the cells; `0` when there are none |
+| `bounds` | `south`, `west`, `north` and `east` in degrees: the box holding every matching route, whatever the view; `null` when no matching activity has a route |
+| `cells` | One entry per cell of the view with a route through it: the `latitude` and `longitude` of its centre in degrees, and `count` |
+
+- **A cell counts activities, not points.** `count` is the number of your activities with a route through the cell. An activity that passes a cell several times, such as an out-and-back run, counts once, and a slow or densely recorded activity weighs no more than a fast one.
+- **Cells stop shrinking at zoom 16.** A cell is then about 19 m wide at the equator and 10 m at 60 degrees of latitude, about as fine as GPS positions are. Above it the answer holds the cells of zoom 16, so scale what you draw by `cell_size_px`.
+- **The grid is the map's own.** Cells are aligned with the map tiles of `zoom`, so a cell stays where it is when the map pans, and a client can cache by tile. A cell the view cuts at its edge is returned and counted whole.
+- **Which activities count.** Your activities whose samples have a position, with the legs of a multisport activity counted one by one. Hidden activities and virtual ones (`virtual_run`, `virtual_ride`) never count, whatever the filters ask. A `type` keeps an activity of that type and every leg of a multisport activity of that type, so `type=ride` counts the bike leg of a triathlon. `start_date` and `end_date` are evaluated in each activity's own time zone, as in the activity list.
+- **Visibility and hide settings do not apply**, because only you read your own heatmap: a private activity, or one whose map is hidden from others, counts.
+- **A view cannot cross the antimeridian.** Split it in two, or clamp it to 180 degrees.
+- **A view is at most 8192 by 8192 screen pixels at its zoom.** A larger view, edges in the wrong order, or a value out of range is `422`.
+- **It is limited to 60 requests per minute**, a [rate limit](errors-and-limits.md) of its own. Fetch a view larger than the screen, fetch again only when the map leaves it, and wait for `Retry-After` on a `429`.
+- **The heatmap is complete when the API opens after an upgrade from v0.21**, as the recompute of the stored activities builds it (see [Changes from v0.21 to v0.22](changes-v0.21-to-v0.22.md)). On an install that ran a v0.22 beta, a background data migration builds what the activities stored by the beta add to the heatmap; until it has visited an activity, that activity adds nothing.

@@ -51,6 +51,7 @@ import modules.activities.activity_media.router as activity_media_router
 import modules.activities.activity_sets.public_router as activity_sets_public_router
 import modules.activities.activity_social.admin_comments_router as activity_social_admin_comments_router
 import modules.activities.activity_social.router as activity_social_router
+import modules.activities.activity_streams.heatmap_router as activity_streams_heatmap_router
 import modules.activities.activity_streams.public_router as activity_streams_public_router
 import modules.activities.activity_streams.router as activity_streams_router
 import modules.activities.activity_thumbnail.public_router as activity_thumbnail_public_router
@@ -352,6 +353,11 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(
         activity_streams_router.read_activity_streams, core_rate_limit.EXPENSIVE_READ, id="activity-streams-read"
+    ),
+    pytest.param(
+        activity_streams_heatmap_router.read_activity_heatmap,
+        core_rate_limit.MAP_READ,
+        id="activity-heatmap-read",
     ),
     pytest.param(
         activity_export_router.download_activity_file, core_rate_limit.EXPENSIVE_READ, id="activity-file-download"

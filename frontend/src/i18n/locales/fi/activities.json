@@ -64,6 +64,29 @@
     "label": "Aktiviteetin reittikartta",
     "recenter": "Keskitä kartta uudelleen"
   },
+  "heatmap": {
+    "mapLabel": "Aktiviteettiesi reittien lämpökartta",
+    "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet lämpökarttasi.",
+    "loading": "Ladataan lämpökarttaa…",
+    "fit": "Sovita aktiviteetteihini",
+    "empty": "Mikään reitillinen aktiviteettisi ei vastaa näitä suodattimia.",
+    "filters": {
+      "type": "Aktiviteettityyppi",
+      "allTypes": "Kaikki tyypit",
+      "from": "Alkaen",
+      "to": "Asti",
+      "invalidDates": "Tarkista päivämäärät: ”Alkaen” ei voi olla ”Asti”-päivän jälkeen, eikä kumpikaan voi olla ennen vuotta 1900."
+    },
+    "unavailable": {
+      "title": "Karttoja ei ole saatavilla",
+      "description": "Tämä asennus ei sisällä karttojen piirtäjää."
+    },
+    "error": {
+      "title": "Lämpökartan lataaminen epäonnistui",
+      "description": "Tarkista yhteys ja yritä uudelleen.",
+      "retry": "Yritä uudelleen"
+    }
+  },
   "metrics": {
     "time": "Aika",
     "distance": "Matka",

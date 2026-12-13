@@ -52,6 +52,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
     "migrations.activity_merge",
+    "migrations.activity_heatmap_tracks",
 }
 
 
@@ -415,6 +416,7 @@ class TestShutdownModulePools:
             "users_profile",
             "migrations",
             "migrations_activity_merge",
+            "migrations_activity_heatmap_tracks",
         } <= declared
 
 

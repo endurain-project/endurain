@@ -64,6 +64,29 @@
     "label": "Karta över aktivitetsrutt",
     "recenter": "Centrera kartan"
   },
+  "heatmap": {
+    "mapLabel": "Värmekarta över dina aktivitetsrutter",
+    "explanation": "Ljusare områden är platser som fler av dina aktiviteter passerar. Bara du kan se din värmekarta.",
+    "loading": "Läser in värmekartan…",
+    "fit": "Anpassa till mina aktiviteter",
+    "empty": "Ingen av dina aktiviteter med rutt matchar de här filtren.",
+    "filters": {
+      "type": "Aktivitetstyp",
+      "allTypes": "Alla typer",
+      "from": "Från",
+      "to": "Till",
+      "invalidDates": "Kontrollera datumen: ”Från” får inte vara efter ”Till”, och inget av dem får vara före 1900."
+    },
+    "unavailable": {
+      "title": "Kartor är inte tillgängliga",
+      "description": "Den här installationen saknar kartvisning."
+    },
+    "error": {
+      "title": "Det gick inte att läsa in värmekartan",
+      "description": "Kontrollera anslutningen och försök igen.",
+      "retry": "Försök igen"
+    }
+  },
   "metrics": {
     "time": "Tid",
     "distance": "Distans",
