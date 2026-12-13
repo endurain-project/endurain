@@ -25,8 +25,8 @@ const { t } = useI18n()
       class="grid overflow-hidden rounded-card border border-border bg-card p-3 lg:grid-cols-2 lg:gap-3"
     >
       <!-- Brand photo, hidden on small screens where the form shows its own
-           taglines/subtitle. The scrim keeps the overlay legible over any
-           user-supplied photo. -->
+           taglines/subtitle. The flat band behind the taglines keeps them
+           legible over any user-supplied photo. -->
       <div class="relative hidden overflow-hidden rounded-input lg:block">
         <img
           width="640"
@@ -36,9 +36,8 @@ const { t } = useI18n()
           class="h-full min-h-[520px] w-full object-cover"
         />
         <div
-          class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/75"
-        ></div>
-        <div class="absolute inset-x-0 bottom-0 p-6 text-card-heading leading-snug text-white">
+          class="absolute inset-x-0 bottom-0 bg-black/60 p-6 text-card-heading leading-snug text-white"
+        >
           <p>{{ t('login.tagline1') }}</p>
           <p>{{ t('login.tagline2') }}</p>
         </div>

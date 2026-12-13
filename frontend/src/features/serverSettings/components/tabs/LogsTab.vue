@@ -46,7 +46,7 @@ const LEVELS: readonly LogLevel[] = ['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITI
 const LEVEL_CLASSES: Record<string, string> = {
   WARNING: 'text-effort',
   ERROR: 'text-hr',
-  CRITICAL: 'text-hr font-semibold',
+  CRITICAL: 'text-hr font-medium',
 }
 
 const level = ref<LogLevel | ''>('')
