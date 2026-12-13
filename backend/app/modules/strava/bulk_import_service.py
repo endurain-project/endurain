@@ -196,8 +196,8 @@ def build_metadata_dict(
     # Needed for checking for duplicates within multi-file .fit file Strava bulk imports
     strava_activity_metadata["activity date"] = row["Activity Date"]
 
-    # Gear names in Endurain have all +'s swapped to spaces, thus the CSV's name needs the same.
-    activity_gear = (row["Activity Gear"] or "").replace("+", " ").strip()
+    # Strava writes the gear as bikes.csv and shoes.csv name it, so it is matched as written, only trimmed.
+    activity_gear = (row["Activity Gear"] or "").strip()
     gear_ids = (users_existing_gear_nickname_to_id or {}).get(activity_gear) if activity_gear else None
     strava_activity_metadata["gear_id"] = gear_ids[0] if gear_ids else None
     if activity_gear and not gear_ids:

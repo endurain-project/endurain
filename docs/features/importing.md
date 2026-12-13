@@ -88,7 +88,7 @@ In the settings "Import" page, choose "Import bikes" or "Import shoes" and uploa
 
 - Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item.
 - All gear is imported as active.
-- `+` characters are replaced with spaces and surrounding spaces are removed.
+- Names are kept as written, `+` characters included, with only surrounding spaces removed, so an activity's gear in `activities.csv` finds them.
 - Strava allows shoes with no name, Endurain does not: they are named "Unnamed Shoe N".
 - Gear that is already present because you linked Strava is not imported again.
 

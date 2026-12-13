@@ -354,8 +354,7 @@ def transform_csv_shoe_gear_to_schema_gear(
     renamed = 0
     shoes = []
     for row in rows:
-        raw_name = row[name_column] or ""
-        name = _clean(raw_name) if raw_name.replace("+", " ").strip() else None
+        name = _clean(row[name_column])
         if name is None:
             while f"{strava_constants.UNNAMED_SHOE_NICKNAME_PREFIX}{next_number}" in taken:
                 next_number += 1
