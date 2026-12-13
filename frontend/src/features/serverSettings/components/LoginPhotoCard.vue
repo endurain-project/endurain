@@ -84,7 +84,7 @@ function confirmDelete(): void {
       <p class="text-body">{{ t('settings.server.photo.description') }}</p>
     </div>
 
-    <!-- Mirrors the photo column of AuthScreenLayout: square crop and taglines on a flat band. -->
+    <!-- Mirrors the photo column of AuthScreenLayout: square crop, scrim and taglines. -->
     <div
       v-if="props.loginPhotoSet"
       class="relative aspect-square w-full max-w-xs overflow-hidden rounded-input"
@@ -94,7 +94,10 @@ function confirmDelete(): void {
         :alt="t('settings.server.photo.previewAlt')"
         class="size-full object-cover"
       />
-      <div class="absolute inset-x-0 bottom-0 bg-black/60 p-4 text-body leading-snug text-white">
+      <div
+        class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/75"
+      ></div>
+      <div class="absolute inset-x-0 bottom-0 p-4 text-body leading-snug text-white">
         <p>{{ t('login.tagline1') }}</p>
         <p>{{ t('login.tagline2') }}</p>
       </div>
