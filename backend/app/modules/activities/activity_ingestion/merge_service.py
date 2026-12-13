@@ -13,6 +13,7 @@ the activities, only while both are still as planned.
 """
 
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -28,6 +29,8 @@ logger = core_logger.get_logger(__name__)
 
 #: The caller recorded on the events a merge publishes.
 _EVENT_SOURCE = "migration:activity_merge"
+#: How many times a pair that changed while it merged is planned and tried, before it is left apart.
+_CHANGED_ATTEMPTS = 3
 
 
 class _PairOutcome(StrEnum):
@@ -49,18 +52,22 @@ class MergeCounts:
         conflicts: Pairs left apart because an owner-filled field holds a different value in each, or could not hold
             the texts of their legs together.
         unmovable: Pairs left apart because a media record could not be moved.
+        changed: Pairs left apart because they changed each time they were tried.
     """
 
     merged: int = 0
     conflicts: int = 0
     unmovable: int = 0
+    changed: int = 0
 
 
 def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StorageProvider) -> MergeCounts:
     """Merge every pair of a user's activities that are of one effort, until no pair is left to merge.
 
     The pairs are planned again after each round that merged one, so an effort recorded more than twice ends as one
-    activity. A pair that is not merged is not tried again in this call.
+    activity. A pair that changed while it merged is planned and tried again, :data:`_CHANGED_ATTEMPTS` times in all;
+    any other pair that is not merged is not tried again in this call. A conflict is counted once, while both of its
+    activities are left.
 
     Args:
         user_id: The owner.
@@ -71,14 +78,17 @@ def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StoragePr
     """
     counts = MergeCounts()
     tried: set[tuple[uuid.UUID, uuid.UUID]] = set()
+    conflicting: set[tuple[uuid.UUID, uuid.UUID]] = set()
+    attempts: Counter[tuple[uuid.UUID, uuid.UUID]] = Counter()
     while True:
         with core_database.SessionLocal() as db:
             plans = [plan for plan in activity_integration.plan_merges(user_id, db) if _pair(plan) not in tried]
-        merged_any = False
+        plan_again = False
         for plan in plans:
-            tried.add(_pair(plan))
+            pair = _pair(plan)
+            tried.add(pair)
             if plan.conflicts:
-                counts.conflicts += 1
+                conflicting.add(pair)
                 logger.debug(
                     "Two activities of one effort were not merged: what the owner wrote in each cannot be kept",
                     extra=_plan_context(plan, user_id, fields=list(plan.conflicts)),
@@ -87,19 +97,36 @@ def merge_same_efforts(user_id: uuid.UUID, storage: platform_providers.StoragePr
             outcome = _merge_pair(plan, user_id, storage)
             if outcome is _PairOutcome.MERGED:
                 counts.merged += 1
-                merged_any = True
+                plan_again = True
+                conflicting = {other for other in conflicting if plan.merged_id not in other}
             elif outcome is _PairOutcome.UNMOVABLE:
                 counts.unmovable += 1
                 logger.debug(
                     "Two activities of one effort were not merged: a media record cannot be moved",
                     extra=_plan_context(plan, user_id),
                 )
-        if not merged_any:
-            if counts.conflicts or counts.unmovable:
+            else:
+                attempts[pair] += 1
+                if attempts[pair] < _CHANGED_ATTEMPTS:
+                    tried.discard(pair)
+                    plan_again = True
+                else:
+                    counts.changed += 1
+                    logger.debug(
+                        "Two activities of one effort were not merged: they changed each time they were tried",
+                        extra=_plan_context(plan, user_id, attempts=attempts[pair]),
+                    )
+        if not plan_again:
+            counts.conflicts = len(conflicting)
+            if counts.conflicts or counts.unmovable or counts.changed:
                 logger.warning(
                     "Activities of one effort were left apart",
                     extra=core_logger.context(
-                        console=True, user_id=user_id, conflicts=counts.conflicts, unmovable=counts.unmovable
+                        console=True,
+                        user_id=user_id,
+                        conflicts=counts.conflicts,
+                        unmovable=counts.unmovable,
+                        changed=counts.changed,
                     ),
                 )
             return counts

@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+import core.database as core_database
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -515,6 +516,52 @@ class TestTheMediaOfTheMergedActivity:
 
         assert (counts.merged, counts.unmovable) == (0, 1)
         assert len(_activities(db, owner)) == 2
+
+
+class TestAPairThatChangesWhileItMerges:
+    def _owner_adds_photos(self, monkeypatch, storage, activity_id, times: int) -> None:
+        """Make the owner add a photo to an activity while the merge copies its media, the first ``times`` times."""
+        real_copy = activity_ingestion_merge_service.activity_media_integration.copy_media_blobs
+        added: list[int] = []
+
+        def copy_while_the_owner_adds_a_photo(moves, storage_):
+            real_copy(moves, storage_)
+            if len(added) < times:
+                added.append(1)
+                with core_database.SessionLocal() as other:
+                    _photo(other, storage, activity_id, f"late-{len(added)}.jpg", f"photo {len(added)}".encode())
+                    other.commit()
+
+        monkeypatch.setattr(
+            activity_ingestion_merge_service.activity_media_integration,
+            "copy_media_blobs",
+            copy_while_the_owner_adds_a_photo,
+        )
+
+    def test_it_is_planned_again_and_merged_with_what_changed(self, db, owner, storage, monkeypatch):
+        garmin = _run(db, owner, _garmin())
+        gpx = _run(db, owner, _gpx())
+        self._owner_adds_photos(monkeypatch, storage, gpx.id, times=1)
+
+        counts = _merge(owner, storage)
+
+        assert list(_activities(db, owner)) == [garmin.id]
+        assert _photos(db, storage) == [(garmin.id, b"photo 1")]
+        assert (counts.merged, counts.changed) == (1, 0)
+
+    def test_one_that_keeps_changing_is_left_apart_counted_and_logged(self, db, owner, storage, monkeypatch, caplog):
+        _run(db, owner, _garmin())
+        gpx = _run(db, owner, _gpx())
+        self._owner_adds_photos(monkeypatch, storage, gpx.id, times=100)
+
+        with caplog.at_level("DEBUG", logger=activity_ingestion_merge_service.logger.name):
+            counts = _merge(owner, storage)
+
+        assert len(_activities(db, owner)) == 2
+        assert (counts.merged, counts.conflicts, counts.unmovable, counts.changed) == (0, 0, 0, 1)
+        [warning] = [record for record in caplog.records if record.levelname == "WARNING"]
+        assert warning.changed == 1
+        assert any(record.levelname == "DEBUG" and "changed" in record.message for record in caplog.records)
 
 
 class TestTheLegsOfTwoMultisportActivities:
