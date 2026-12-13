@@ -118,14 +118,13 @@ class TestSchedulerJobId:
 
 
 class TestStartScheduler:
-    async def test_starts_the_scheduler_and_the_one_shot_jobs_run_to_completion(self, scheduler):
+    async def test_starts_the_scheduler_and_the_one_shot_prune_runs_to_completion(self, scheduler):
         finished = asyncio.Event()
         outcomes: list[object] = []
 
         def listener(event):
             outcomes.append(event)
-            if len(outcomes) == 2:
-                finished.set()
+            finished.set()
 
         scheduler.add_listener(listener, EVENT_JOB_EXECUTED | EVENT_JOB_ERROR)
 
@@ -133,11 +132,8 @@ class TestStartScheduler:
         await asyncio.wait_for(finished.wait(), timeout=30)
 
         assert scheduler.running
-        assert {event.job_id for event in outcomes} == {
-            "endurain_prune_expired_records_oneshot",
-            "endurain_audit_maintenance_oneshot",
-        }
-        assert all(event.exception is None for event in outcomes)
+        assert [event.job_id for event in outcomes] == ["endurain_prune_expired_records_oneshot"]
+        assert outcomes[0].exception is None
 
     async def test_an_already_running_scheduler_is_left_running_and_given_the_jobs(self, paused):
         core_scheduler.start_scheduler([core_scheduler.ScheduledJob(print, 5, "a")])
@@ -155,13 +151,10 @@ class TestStartScheduler:
         }
         assert intervals == {"endurain_a": 300, "endurain_b": 600}
 
-    async def test_handed_nothing_it_registers_only_the_one_shot_jobs(self, paused):
+    async def test_handed_nothing_it_registers_only_the_one_shot_prune(self, paused):
         core_scheduler.start_scheduler()
 
-        assert {job.id for job in paused.get_jobs()} == {
-            "endurain_prune_expired_records_oneshot",
-            "endurain_audit_maintenance_oneshot",
-        }
+        assert {job.id for job in paused.get_jobs()} == {"endurain_prune_expired_records_oneshot"}
 
     async def test_a_locked_sync_job_runs_once_per_interval_across_replicas(self, paused):
         operation = Recorder()
@@ -453,11 +446,11 @@ class TestDatabaseOutage:
 
     async def test_a_one_shot_job_without_a_lock_is_skipped_too(self, paused, app_log):
         operation = Recorder(test_database.lost_connection_error())
-        core_scheduler.run_once(operation, job_id="job", description="audit trail maintenance")
+        core_scheduler.run_once(operation, job_id="job", description="retention prune")
         job = paused.get_job("job")
 
         assert job.func(*job.args) is None
-        _assert_one_unlocked_outage_warning(app_log, "audit trail maintenance")
+        _assert_one_unlocked_outage_warning(app_log, "retention prune")
 
     def test_a_one_shot_locked_job_is_skipped_too(self, database_down, app_log):
         operation = Recorder()
