@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 import i18n from '@/i18n'
 import { HttpError } from '@/services/http'
@@ -69,6 +69,7 @@ const NEW_PASSWORD = 'a brand new passphrase'
 
 function mountView() {
   return mount(LoginView, {
+    attachTo: document.body,
     global: {
       plugins: [i18n],
       stubs: { AuthScreenLayout: { template: '<div><slot /></div>' } },
@@ -97,6 +98,8 @@ async function submitNewPassword(wrapper: Wrapper, password = NEW_PASSWORD): Pro
   await wrapper.find('form').trigger('submit')
   await flushPromises()
 }
+
+enableAutoUnmount(afterEach)
 
 describe('LoginView next step', () => {
   beforeEach(() => {

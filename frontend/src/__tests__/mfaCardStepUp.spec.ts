@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 
@@ -27,6 +27,7 @@ async function mountCard() {
   useAuthStore(pinia).isAuthenticated = true
   const wrapper = mount(MfaCard, {
     props: { hasLocalPassword: true, resume: null },
+    attachTo: document.body,
     global: {
       plugins: [pinia, i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
       stubs: {
@@ -54,6 +55,8 @@ async function openDialog(wrapper: Awaited<ReturnType<typeof mountCard>>, button
   await dialog.get('#stepup-password').setValue('pw')
   return dialog
 }
+
+enableAutoUnmount(afterEach)
 
 describe('MfaCard refused step-up', () => {
   beforeEach(() => {

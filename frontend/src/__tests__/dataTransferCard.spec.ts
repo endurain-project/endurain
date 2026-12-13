@@ -52,6 +52,7 @@ function mountCard(
       resume: null,
       ...props,
     },
+    attachTo: document.body,
     global: {
       plugins: [i18n],
       stubs: {

@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 import i18n from '@/i18n'
 import { HttpError } from '@/services/http'
@@ -66,6 +66,7 @@ vi.mock('vue-router', () => ({
 
 function mountView() {
   return mount(LoginView, {
+    attachTo: document.body,
     global: {
       plugins: [i18n],
       stubs: { AuthScreenLayout: { template: '<div><slot /></div>' } },
@@ -97,6 +98,8 @@ async function submitCode(wrapper: Wrapper, code: string): Promise<void> {
   await wrapper.find('#login-mfa-code').setValue(code)
   await flushPromises()
 }
+
+enableAutoUnmount(afterEach)
 
 describe('normalizeMfaCode', () => {
   it.each(['a3k97bdf', 'A3K9 7BDF', 'a3k9-7bdf', '  a3k9 - 7bdf '])(
