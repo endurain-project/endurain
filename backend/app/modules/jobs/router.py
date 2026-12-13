@@ -33,8 +33,8 @@ def list_jobs(
 ) -> jobs_schema.JobPage:
     """List a keyset slice of the background jobs the caller started, newest first.
 
-    Only the kinds the caller's scopes allow are listed, so an API key with ``activities:upload`` sees its
-    uploads and imports alone. A job other than an activity upload, refresh or bulk import is listed while its
+    Only the kinds the caller's scopes allow are listed, so an API key with ``activities:upload`` alone sees its
+    uploads alone. A job other than an activity upload, refresh or bulk import is listed while its
     record lasts, which is minutes to hours after it finishes.
     """
     return jobs_service.list_jobs(
@@ -71,9 +71,10 @@ def read_job(
     ``kind`` says what the job does and which fields it carries. ``Retry-After`` says when to poll again while
     the job is not finished. A job the caller did not start, or one whose record has expired, is ``404``; an
     account deletion is also readable by any holder of ``users:read-all``. Reading a job needs the scope its kind
-    asks for: ``activities:upload`` for an activity upload, refresh or bulk import, ``activities:write`` for a bulk
-    edit, ``account:integrations`` for a Garmin Connect link or a Strava link or unlink, ``account`` for a Garmin
-    Connect or Strava gear or health sync, ``account:export`` for a profile export or import and
+    asks for: ``activities:upload`` for an activity upload; ``activities:write`` for an activity refresh, bulk
+    import or bulk edit, or a Garmin Connect activity file refetch; ``gears:write`` for a gear deletion or a Garmin
+    Connect or Strava gear sync; ``health:write`` for a Garmin Connect health sync; ``account:integrations`` for a
+    Garmin Connect link or a Strava link or unlink; ``account:export`` for a profile export or import; and
     ``users:read-all`` for an account deletion.
     """
     view = jobs_service.get_job(job_id, caller.user_id, caller.scopes, state, db)
