@@ -7,9 +7,9 @@ describe('hrZoneColor', () => {
     document.documentElement.style.cssText = ''
   })
 
-  it('reads zones 1, 2, 3 and 5 from the design tokens', () => {
+  it('reads zones 1, 2, 3 and 5 from the design tokens, a neutral zone 1 then green, amber and red', () => {
     const root = document.documentElement
-    root.style.setProperty('--color-info', '#111111')
+    root.style.setProperty('--muted-foreground', '#111111')
     root.style.setProperty('--color-goal', '#222222')
     root.style.setProperty('--color-effort', '#333333')
     root.style.setProperty('--color-hr', '#555555')

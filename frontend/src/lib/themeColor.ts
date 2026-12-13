@@ -20,6 +20,7 @@ export type ThemeColorToken =
   | '--color-hr-zone-4'
   | '--color-cadence'
   | '--color-temperature'
+  | '--muted-foreground'
 
 /**
  * Bundled fallbacks mirroring `main.css`, used when the live stylesheet is not
@@ -35,6 +36,7 @@ const TOKEN_FALLBACKS: Record<ThemeColorToken, string> = {
   '--color-hr-zone-4': '#f97316',
   '--color-cadence': '#a855f7',
   '--color-temperature': '#f97316',
+  '--muted-foreground': '#888780',
 }
 
 /**
