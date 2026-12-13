@@ -18838,17 +18838,6 @@ export interface operations {
                     "application/json": components["schemas"]["LogoutRead"];
                 };
             };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
             /** @description The caller is signed in but not allowed, for example a scope is missing. */
             403: {
                 headers: {
