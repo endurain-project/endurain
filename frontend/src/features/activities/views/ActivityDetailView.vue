@@ -4,8 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
 
-import type { ActivityDownloads, ActivityOwner, HrZoneBucket } from '@/features/activities/types'
-import type { StreamChart } from '@/features/activities/utils/streams'
+import type { ActivityDownloads, ActivityOwner } from '@/features/activities/types'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -189,31 +188,6 @@ const showHrZones = computed(
     (hrZones.value?.length ?? 0) > 0,
 )
 
-// One chart-grid panel: either a metric chart or the HR-zones card. The HR
-// zones are inserted immediately after the HR chart so they sit side by side
-// in the two-column grid.
-type ChartGridPanel =
-  | { kind: 'chart'; key: string; chart: StreamChart }
-  | { kind: 'hr-zones'; key: string; zones: HrZoneBucket[] }
-
-const chartPanels = computed<ChartGridPanel[]>(() => {
-  const panels: ChartGridPanel[] = []
-  const zones = showHrZones.value ? hrZones.value : null
-  let zonesInserted = false
-  for (const chart of streamCharts.value) {
-    panels.push({ kind: 'chart', key: chart.metric, chart })
-    if (chart.metric === 'hr' && zones) {
-      panels.push({ kind: 'hr-zones', key: 'hr-zones', zones })
-      zonesInserted = true
-    }
-  }
-  // HR zones present but no HR chart (unlikely) — still surface them.
-  if (zones && !zonesInserted) {
-    panels.push({ kind: 'hr-zones', key: 'hr-zones', zones })
-  }
-  return panels
-})
-
 // `data` is `null` (not `undefined`) once a fetch resolves to a missing or
 // non-shareable activity; distinguish that from the still-loading state.
 const notFound = computed(() => !isLoading.value && !isError.value && !activity.value)
@@ -242,10 +216,10 @@ watch(
       {{ t('activities.back') }}
     </Button>
 
-    <!-- Loading: mirror the summary (athlete header + metrics), the map, the
-         charts grid, and the splits table so the placeholder matches the load. -->
+    <!-- Loading: mirror the athlete header, the map, the metrics, the splits
+         table and the charts grid so the placeholder matches the load. -->
     <template v-if="isLoading">
-      <!-- Summary: athlete header + at-a-glance metrics (one card, as loaded). -->
+      <!-- Athlete header and social bar. -->
       <Card class="flex flex-col gap-3" aria-busy="true">
         <div class="flex items-start justify-between gap-3">
           <div class="flex min-w-0 items-center gap-3">
@@ -259,11 +233,6 @@ watch(
           <Skeleton class="size-8 shrink-0 rounded-input" />
         </div>
         <Skeleton class="h-7 w-2/3" />
-        <div class="border-t border-border pt-4">
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <Skeleton v-for="n in 6" :key="n" class="h-16 rounded-input" />
-          </div>
-        </div>
         <div class="flex items-center gap-4 border-t border-border pt-2">
           <Skeleton class="size-8 rounded-input" />
           <Skeleton class="h-4 w-20" />
@@ -273,6 +242,21 @@ watch(
 
       <!-- Map zone: matches the gallery's height. -->
       <Skeleton class="h-72 w-full rounded-card lg:h-150" />
+
+      <!-- At-a-glance metrics. -->
+      <Card aria-busy="true">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <Skeleton v-for="n in 6" :key="n" class="h-16 rounded-input" />
+        </div>
+      </Card>
+
+      <!-- Splits/laps table. -->
+      <Card class="flex flex-col gap-3" aria-busy="true">
+        <Skeleton class="h-5 w-24" />
+        <div class="space-y-2">
+          <Skeleton v-for="n in 4" :key="n" class="h-8 w-full" />
+        </div>
+      </Card>
 
       <!-- Charts grid: two-column stream-chart placeholders. -->
       <div class="grid gap-3 lg:grid-cols-2" aria-busy="true">
@@ -294,14 +278,6 @@ watch(
           </div>
         </Card>
       </div>
-
-      <!-- Splits/laps table. -->
-      <Card class="flex flex-col gap-3" aria-busy="true">
-        <Skeleton class="h-5 w-24" />
-        <div class="space-y-2">
-          <Skeleton v-for="n in 4" :key="n" class="h-8 w-full" />
-        </div>
-      </Card>
 
       <!-- Comments. -->
       <Card class="flex flex-col gap-3" aria-busy="true">
@@ -355,7 +331,7 @@ watch(
         {{ t('activities.multisport.partOf', { name: parentActivity.name }) }}
       </RouterLink>
 
-      <!-- Summary: title/user + at-a-glance metrics, before the map. -->
+      <!-- Title, athlete and social bar. -->
       <Card class="flex flex-col gap-3">
         <ActivityDetailHeader
           :activity="activity"
@@ -364,9 +340,6 @@ watch(
           :owner="owner"
           :downloads="downloads"
         />
-        <div class="border-t border-border pt-4">
-          <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
-        </div>
         <ActivitySocialBar
           :activity="activity"
           :current-user-id="currentUserId"
@@ -391,6 +364,10 @@ watch(
         :is-owner="isOwner"
       />
 
+      <Card>
+        <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
+      </Card>
+
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
         <h2 class="text-card-heading">{{ t('activities.multisport.legs') }}</h2>
         <div v-if="legsQuery.isPending.value" class="space-y-2" aria-busy="true">
@@ -409,28 +386,6 @@ watch(
         </ErrorState>
         <ActivityLegsTable v-else :legs="legs" :units="units" :current-user-id="currentUserId" />
       </Card>
-
-      <ActivityGearCard v-if="isOwner && !isMultisport" :activity="activity" />
-
-      <div v-if="chartPanels.length > 0" class="grid gap-3 lg:grid-cols-2">
-        <template v-for="panel in chartPanels" :key="panel.key">
-          <ActivityStreamChart
-            v-if="panel.kind === 'chart'"
-            :title="t(panel.chart.titleKey)"
-            :render="panel.chart.render"
-            :stats="panel.chart.stats"
-          />
-          <Card v-else class="flex min-w-0 flex-col gap-3">
-            <div class="flex items-center gap-2">
-              <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
-              <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
-            </div>
-            <div class="flex flex-1 items-center">
-              <ActivityHrZones :zones="panel.zones" class="w-full" />
-            </div>
-          </Card>
-        </template>
-      </div>
 
       <Card v-if="showLaps || showWorkout" class="flex flex-col gap-3">
         <!-- Both available → switch between Laps and Sets. -->
@@ -463,6 +418,23 @@ watch(
           />
         </template>
       </Card>
+
+      <Card v-if="showHrZones && hrZones" class="flex flex-col gap-3">
+        <h2 class="text-card-heading">{{ t('activities.hrZones.title') }}</h2>
+        <ActivityHrZones :zones="hrZones" />
+      </Card>
+
+      <div v-if="streamCharts.length > 0" class="grid gap-3 lg:grid-cols-2">
+        <ActivityStreamChart
+          v-for="chart in streamCharts"
+          :key="chart.metric"
+          :title="t(chart.titleKey)"
+          :render="chart.render"
+          :stats="chart.stats"
+        />
+      </div>
+
+      <ActivityGearCard v-if="isOwner && !isMultisport" :activity="activity" />
 
       <ActivityCommentsCard
         v-if="activity.social"
