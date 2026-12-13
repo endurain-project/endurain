@@ -74,7 +74,8 @@
       "type": "Aktivitetstype",
       "allTypes": "Alle typer",
       "from": "Fra",
-      "to": "Til"
+      "to": "Til",
+      "invalidDates": "Tjek datoerne: »Fra« må ikke være efter »Til«, og ingen af dem må være før 1900."
     },
     "unavailable": {
       "title": "Kort er ikke tilgængelige",

@@ -74,7 +74,8 @@
       "type": "Typ aktywności",
       "allTypes": "Wszystkie typy",
       "from": "Od",
-      "to": "Do"
+      "to": "Do",
+      "invalidDates": "Sprawdź daty: „Od” nie może być późniejsza niż „Do”, a żadna nie może być wcześniejsza niż 1900 r."
     },
     "unavailable": {
       "title": "Mapy są niedostępne",

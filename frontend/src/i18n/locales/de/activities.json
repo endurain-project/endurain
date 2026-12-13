@@ -74,7 +74,8 @@
       "type": "Aktivitätstyp",
       "allTypes": "Alle Typen",
       "from": "Von",
-      "to": "Bis"
+      "to": "Bis",
+      "invalidDates": "Prüfe die Daten: „Von“ darf nicht nach „Bis“ liegen und keines darf vor 1900 liegen."
     },
     "unavailable": {
       "title": "Karten sind nicht verfügbar",

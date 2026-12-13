@@ -74,7 +74,8 @@
       "type": "活动类型",
       "allTypes": "所有类型",
       "from": "从",
-      "to": "至"
+      "to": "至",
+      "invalidDates": "请检查日期：“从”不能晚于“至”，且两者都不能早于 1900 年。"
     },
     "unavailable": {
       "title": "地图不可用",

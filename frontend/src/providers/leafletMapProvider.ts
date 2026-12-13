@@ -13,7 +13,9 @@ import leaflet, {
   map as createMap,
   polyline,
   tileLayer,
+  Util,
   type HeatLatLngTuple,
+  type HeatLayer,
   type Layer,
   type Map as LeafletMap,
 } from 'leaflet'
@@ -65,10 +67,16 @@ const HEAT_GRADIENT = {
   0.8: themeColor('--color-effort'),
   1: themeColor('--color-hr'),
 }
-/** Radius of one heatmap point, in screen pixels. */
-const HEAT_RADIUS = 12
-/** Extra blur around one heatmap point, in screen pixels. */
-const HEAT_BLUR = 15
+/** Radius of the solid part of a heatmap dot, in cells. */
+const HEAT_RADIUS_CELLS = 1
+/**
+ * Width of the blur around a heatmap dot, in cells. Leaflet.heat adds up the points that fall in one square of half the
+ * radius and blur together; the two make two cells, so that square is one cell and each cell keeps its own weight.
+ */
+const HEAT_BLUR_CELLS = 1
+
+/** A heat layer with the pending redraw Leaflet.heat keeps on it and does not cancel when it is removed. */
+type RedrawingHeatLayer = HeatLayer & { _frame?: number | null }
 
 /**
  * Converts seam {@link GeoPoint}s to Leaflet `[lat, lng]` tuples.
@@ -238,14 +246,10 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
     mountHeatmap(target: HTMLElement, options: HeatmapRenderOptions): HeatmapInstance {
       const map = baseMap(target, true)
       map.setView([0, 0], 2)
-      const heat = leaflet
-        .heatLayer(toHeatLatLngs(options.points), {
-          radius: HEAT_RADIUS,
-          blur: HEAT_BLUR,
-          max: 1,
-          maxZoom,
-          gradient: HEAT_GRADIENT,
-        })
+      // Leaflet.heat halves every weight for each zoom below `maxZoom`. The weights already belong to the zoom shown, so
+      // the lowest zoom leaves them as they are.
+      const heat: RedrawingHeatLayer = leaflet
+        .heatLayer([], { max: 1, maxZoom: 0, gradient: HEAT_GRADIENT })
         .addTo(map)
 
       /** Reports the visible viewport to the caller. */
@@ -260,18 +264,38 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
         })
       }
 
+      /**
+       * Brings the map back to the main copy of the world, the only one with heat, when its centre has left it, and
+       * reports the viewport otherwise: bringing it back ends in another `moveend`.
+       */
+      const settle = (): void => {
+        const centre = map.getCenter()
+        if (Math.abs(centre.lng) <= 180) {
+          emitViewport()
+        } else {
+          map.setView(centre.wrap(), map.getZoom(), { animate: false })
+        }
+      }
+
       // Leaflet fires `moveend` after a zoom too, once the gesture has finished.
-      map.on('moveend', emitViewport)
+      map.on('moveend', settle)
       emitViewport()
 
       return {
-        setPoints(points: HeatPoint[]): void {
+        setPoints(points: HeatPoint[], cellSizePx: number): void {
+          heat.setOptions({
+            radius: cellSizePx * HEAT_RADIUS_CELLS,
+            blur: cellSizePx * HEAT_BLUR_CELLS,
+          })
           heat.setLatLngs(toHeatLatLngs(points))
         },
         fitBounds(bounds: [[number, number], [number, number]]): void {
           map.fitBounds(bounds, { padding: [24, 24] })
         },
         destroy(): void {
+          if (heat._frame) {
+            Util.cancelAnimFrame(heat._frame)
+          }
           map.remove()
         },
       }

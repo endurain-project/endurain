@@ -74,7 +74,8 @@
       "type": "Aktiviteettityyppi",
       "allTypes": "Kaikki tyypit",
       "from": "Alkaen",
-      "to": "Asti"
+      "to": "Asti",
+      "invalidDates": "Tarkista päivämäärät: ”Alkaen” ei voi olla ”Asti”-päivän jälkeen, eikä kumpikaan voi olla ennen vuotta 1900."
     },
     "unavailable": {
       "title": "Karttoja ei ole saatavilla",

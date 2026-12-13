@@ -96,4 +96,11 @@ describe('covers', () => {
 
     expect(covers(area, { ...LISBON, zoom: 13 })).toBe(false)
   })
+
+  it.each([
+    ['north', { zoom: 3, west: -60, south: 60, east: 60, north: 86 }],
+    ['south', { zoom: 3, west: -60, south: -86, east: 60, north: -60 }],
+  ])('covers the viewport it was made for at the %s edge of the map', (_, viewport) => {
+    expect(covers(toFetchArea(viewport)!, viewport)).toBe(true)
+  })
 })

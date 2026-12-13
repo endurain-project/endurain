@@ -74,7 +74,8 @@
       "type": "Activiteitstype",
       "allTypes": "Alle types",
       "from": "Van",
-      "to": "Tot"
+      "to": "Tot",
+      "invalidDates": "Controleer de datums: ‘Van’ mag niet na ‘Tot’ liggen en geen van beide mag vóór 1900 liggen."
     },
     "unavailable": {
       "title": "Kaarten zijn niet beschikbaar",

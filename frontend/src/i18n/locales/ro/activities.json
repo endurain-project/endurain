@@ -74,7 +74,8 @@
       "type": "Tipul activității",
       "allTypes": "Toate tipurile",
       "from": "De la",
-      "to": "Până la"
+      "to": "Până la",
+      "invalidDates": "Verifică datele: „De la” nu poate fi după „Până la” și niciuna nu poate fi înainte de 1900."
     },
     "unavailable": {
       "title": "Hărțile nu sunt disponibile",

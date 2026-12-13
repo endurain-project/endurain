@@ -11,6 +11,8 @@ import { useRenderProvidersReady } from '@/providers'
 const props = defineProps<{
   /** Weighted cells to draw. */
   points: HeatPoint[]
+  /** Side of a cell in screen pixels, at the zoom the cells were built for. */
+  cellSizePx: number
 }>()
 
 const emit = defineEmits<{
@@ -35,9 +37,9 @@ function mountMap(): void {
     return
   }
   instance = provider.mountHeatmap(container.value, {
-    points: props.points,
     onViewportChange: (viewport) => emit('viewport-change', viewport),
   })
+  instance.setPoints(props.points, props.cellSizePx)
 }
 
 /**
@@ -55,7 +57,7 @@ onMounted(mountMap)
 watch(ready, mountMap)
 watch(
   () => props.points,
-  (points) => instance?.setPoints(points),
+  (points) => instance?.setPoints(points, props.cellSizePx),
 )
 
 onBeforeUnmount(() => {

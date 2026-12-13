@@ -43,6 +43,8 @@ export interface HeatmapCell {
 export interface HeatmapData {
   /** The cells with at least one activity through them. */
   cells: HeatmapCell[]
+  /** Side of a cell in screen pixels, at the zoom of the area. */
+  cellSizePx: number
   /** The largest `count` among the cells; 0 when there are none. */
   maxCount: number
   /** `[[south, west], [north, east]]` of every matching route, or null when none has one. */

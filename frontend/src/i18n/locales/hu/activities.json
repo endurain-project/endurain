@@ -74,7 +74,8 @@
       "type": "Tevékenységtípus",
       "allTypes": "Minden típus",
       "from": "Ettől",
-      "to": "Eddig"
+      "to": "Eddig",
+      "invalidDates": "Ellenőrizd a dátumokat: az „Ettől” nem lehet későbbi, mint az „Eddig”, és egyik sem lehet 1900 előtti."
     },
     "unavailable": {
       "title": "A térképek nem érhetők el",

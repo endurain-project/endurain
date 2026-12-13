@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const tileLayerSpy = vi.hoisted(() => vi.fn<typeof import('leaflet').tileLayer>())
 
@@ -7,8 +7,6 @@ vi.mock('leaflet', async (importOriginal) => {
   tileLayerSpy.mockImplementation(actual.tileLayer)
   return { ...actual, tileLayer: tileLayerSpy }
 })
-
-import leaflet from 'leaflet'
 
 import type { MapViewport } from '@/composables/useMapProvider'
 
@@ -114,31 +112,155 @@ describe('toHeatLatLngs', () => {
   })
 })
 
+/** One soft dot drawn on the heat canvas. */
+interface Stamp {
+  opacity: number
+}
+
+/** Stands in for the canvas jsdom does not have, and keeps the dots of the last drawing. */
+function recordCanvas(): { stamps: Stamp[]; dotSizes: number[] } {
+  const record = { stamps: [] as Stamp[], dotSizes: [] as number[] }
+  const context = {
+    globalAlpha: 1,
+    clearRect: () => (record.stamps = []),
+    drawImage(dot: HTMLCanvasElement) {
+      record.dotSizes.push(dot.width)
+      record.stamps.push({ opacity: context.globalAlpha })
+    },
+    beginPath() {},
+    arc() {},
+    closePath() {},
+    fill() {},
+    fillRect() {},
+    putImageData() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+  }
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+    context as unknown as ReturnType<HTMLCanvasElement['getContext']>,
+  )
+  return record
+}
+
 describe('mountHeatmap', () => {
-  it('registers the heat layer on the Leaflet object the provider calls', () => {
-    expect(typeof leaflet.heatLayer).toBe('function')
+  /** The centre of a 600 × 400 px map. */
+  const CENTRE = { lat: 38.7, lng: -9.1 }
+
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
   })
 
-  it('reports the viewport at once and redraws the points it is given', () => {
-    // The heat layer draws on a canvas, which jsdom does not have.
-    const setLatLngs = vi.fn<(latlngs: [number, number, number][]) => void>()
-    const layer = { addTo: () => layer, setLatLngs }
-    const heatLayerSpy = vi
-      .spyOn(leaflet, 'heatLayer')
-      .mockReturnValue(layer as unknown as ReturnType<typeof leaflet.heatLayer>)
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** Lets the redraw Leaflet.heat queued run: Leaflet keeps the real `requestAnimationFrame`, so it is not faked. */
+  function nextFrame(): Promise<void> {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()))
+  }
+
+  /** Mounts a heatmap and centres it on {@link CENTRE} at a zoom. */
+  function mountAt(zoom: number) {
+    const viewports: MapViewport[] = []
+    const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
+      onViewportChange: (viewport) => viewports.push(viewport),
+    })
+    // A box a little smaller than the map at this zoom, so it is the zoom fitted.
+    const half = (150 * 360) / (256 * 2 ** zoom)
+    heatmap.fitBounds([
+      [CENTRE.lat - half / 2, CENTRE.lng - half],
+      [CENTRE.lat + half / 2, CENTRE.lng + half],
+    ])
+    expect(viewports[viewports.length - 1]!.zoom).toBe(zoom)
+    return { heatmap, viewports }
+  }
+
+  /** A row of cells through the centre, side by side, as a street gives. */
+  function street(zoom: number, cellSizePx: number, weight: number) {
+    const step = (cellSizePx * 360) / (256 * 2 ** zoom)
+    return [-2, -1, 0, 1, 2].map((i) => ({ lat: CENTRE.lat, lng: CENTRE.lng + i * step, weight }))
+  }
+
+  it.each([
+    [3, 8],
+    [8, 8],
+    [12, 8],
+    [16, 8],
+    [17, 16],
+    [19, 64],
+  ])('draws each cell at its own weight at zoom %i', async (zoom, cellSizePx) => {
+    const canvas = recordCanvas()
+    const { heatmap } = mountAt(zoom)
+
+    for (const weight of [0.15, 0.6, 1]) {
+      heatmap.setPoints(street(zoom, cellSizePx, weight), cellSizePx)
+      await nextFrame()
+
+      expect(canvas.stamps).toHaveLength(5)
+      for (const stamp of canvas.stamps) {
+        expect(stamp.opacity).toBeCloseTo(weight, 6)
+      }
+    }
+    heatmap.destroy()
+  })
+
+  it('draws larger dots for larger cells, so they still touch', async () => {
+    const canvas = recordCanvas()
+    const { heatmap } = mountAt(16)
+
+    heatmap.setPoints(street(16, 8, 1), 8)
+    await nextFrame()
+    const small = canvas.dotSizes[canvas.dotSizes.length - 1]!
+    heatmap.setPoints(street(16, 64, 1), 64)
+    await nextFrame()
+
+    expect(canvas.dotSizes[canvas.dotSizes.length - 1]).toBe(small * 8)
+    expect(small).toBeGreaterThan(8)
+    heatmap.destroy()
+  })
+
+  it('draws nothing more once destroyed, even with a redraw waiting', async () => {
+    recordCanvas()
+    const { heatmap } = mountAt(12)
+
+    heatmap.setPoints(street(12, 8, 1), 8)
+    heatmap.destroy()
+
+    const onError = vi.fn<(event: ErrorEvent) => void>((event) => event.preventDefault())
+    window.addEventListener('error', onError)
+    await nextFrame()
+    window.removeEventListener('error', onError)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('reports the viewport at once', () => {
+    recordCanvas()
     const onViewportChange = vi.fn<(viewport: MapViewport) => void>()
 
     const heatmap = createLeafletMapProvider().mountHeatmap(document.createElement('div'), {
-      points: [{ lat: 1, lng: 2, weight: 1 }],
       onViewportChange,
     })
-    heatmap.setPoints([{ lat: 3, lng: 4, weight: 0.5 }])
 
-    expect(heatLayerSpy).toHaveBeenCalledWith([[1, 2, 1]], expect.objectContaining({ max: 1 }))
     expect(onViewportChange).toHaveBeenCalledTimes(1)
     expect(onViewportChange.mock.calls[0]![0]).toMatchObject({ zoom: 2 })
-    expect(setLatLngs).toHaveBeenCalledWith([[3, 4, 0.5]])
     heatmap.destroy()
-    heatLayerSpy.mockRestore()
+  })
+
+  it.each([
+    ['east', 190, -170],
+    ['west', -186, 174],
+  ])('returns to the main copy of the world when moved %s past it', (_, moved, wrapped) => {
+    recordCanvas()
+    const { heatmap, viewports } = mountAt(8)
+
+    heatmap.fitBounds([
+      [-18, moved - 0.5],
+      [-17.5, moved + 0.5],
+    ])
+
+    const last = viewports[viewports.length - 1]!
+    expect((last.west + last.east) / 2).toBeCloseTo(wrapped, 1)
+    heatmap.destroy()
   })
 })

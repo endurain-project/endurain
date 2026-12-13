@@ -74,7 +74,8 @@
       "type": "Activity type",
       "allTypes": "All types",
       "from": "From",
-      "to": "To"
+      "to": "To",
+      "invalidDates": "Check the dates: “From” can’t be after “To”, and neither can be before 1900."
     },
     "unavailable": {
       "title": "Maps are not available",

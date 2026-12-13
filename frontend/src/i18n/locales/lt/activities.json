@@ -74,7 +74,8 @@
       "type": "Veiklos tipas",
       "allTypes": "Visi tipai",
       "from": "Nuo",
-      "to": "Iki"
+      "to": "Iki",
+      "invalidDates": "Patikrinkite datas: „Nuo“ negali būti vėlesnė už „Iki“ ir nė viena negali būti ankstesnė nei 1900 m."
     },
     "unavailable": {
       "title": "Žemėlapiai nepasiekiami",

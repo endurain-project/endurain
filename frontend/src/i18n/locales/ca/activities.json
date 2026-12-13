@@ -74,7 +74,8 @@
       "type": "Tipus d'activitat",
       "allTypes": "Tots els tipus",
       "from": "Des de",
-      "to": "Fins a"
+      "to": "Fins a",
+      "invalidDates": "Revisa les dates: «Des de» no pot ser posterior a «Fins a» i cap no pot ser anterior al 1900."
     },
     "unavailable": {
       "title": "Els mapes no estan disponibles",

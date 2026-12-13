@@ -74,7 +74,8 @@
       "type": "Tipo de actividade",
       "allTypes": "Todos os tipos",
       "from": "Desde",
-      "to": "Ata"
+      "to": "Ata",
+      "invalidDates": "Revisa as datas: «Desde» non pode ser posterior a «Ata» e ningunha pode ser anterior a 1900."
     },
     "unavailable": {
       "title": "Os mapas non están dispoñibles",

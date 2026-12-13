@@ -20,12 +20,15 @@ import {
   parseIsoDateQuery,
   useRouteQueryReplacement,
 } from '@/composables/useRouteQuery'
+import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useUserActivityTypesQuery } from '@/features/activities/composables/useActivities'
 import {
   presentActivityType,
   sortActivityTypesByLabel,
 } from '@/features/activities/utils/activityType'
+import { retryWaitMessage } from '@/services/problems'
 import { useHeatmapQuery } from '@/features/heatmap/composables/useHeatmap'
+import { hasUsableDates } from '@/features/heatmap/utils/filters'
 import { toHeatPoints } from '@/features/heatmap/utils/weight'
 
 const { t, locale } = useI18n()
@@ -41,10 +44,28 @@ const typeOptions = computed(() =>
   sortActivityTypesByLabel(typesQuery.data.value ?? [], t, locale.value),
 )
 
-const filters = computed<HeatmapFilters>(() => ({
-  type: typeFilter.value || null,
+/** How long the dates must stay unchanged before they are used, so a year being typed is not, in milliseconds. */
+const DATES_DEBOUNCE_MS = 300
+
+const enteredDates = computed(() => ({
   startDate: startDate.value || null,
   endDate: endDate.value || null,
+}))
+const settledDates = useDebouncedRef(enteredDates, enteredDates.value, DATES_DEBOUNCE_MS)
+const hasInvalidDates = computed(() => !hasUsableDates(settledDates.value))
+/** The last usable dates entered, which the heatmap shown is for. */
+const usedDates = ref(
+  hasUsableDates(enteredDates.value) ? enteredDates.value : { startDate: null, endDate: null },
+)
+watch(settledDates, (dates) => {
+  if (hasUsableDates(dates)) {
+    usedDates.value = dates
+  }
+})
+
+const filters = computed<HeatmapFilters>(() => ({
+  type: typeFilter.value || null,
+  ...usedDates.value,
 }))
 
 useRouteQueryReplacement(
@@ -75,6 +96,9 @@ const current = computed(() =>
 )
 const isEmpty = computed(() => current.value !== null && current.value.bounds === null)
 const isError = computed(() => heatmapQuery.isError.value)
+const errorDescription = computed(
+  () => retryWaitMessage(heatmapQuery.error.value, t) ?? t('activities.heatmap.error.description'),
+)
 
 const map = ref<InstanceType<typeof HeatmapMap> | null>(null)
 
@@ -138,6 +162,8 @@ function retry(): void {
             v-model="startDate"
             type="date"
             :max="endDate || undefined"
+            :aria-invalid="hasInvalidDates"
+            :aria-describedby="hasInvalidDates ? 'heatmap-dates-error' : undefined"
             class="h-9 w-full sm:w-44"
           />
         </div>
@@ -149,6 +175,8 @@ function retry(): void {
             v-model="endDate"
             type="date"
             :min="startDate || undefined"
+            :aria-invalid="hasInvalidDates"
+            :aria-describedby="hasInvalidDates ? 'heatmap-dates-error' : undefined"
             class="h-9 w-full sm:w-44"
           />
         </div>
@@ -164,6 +192,10 @@ function retry(): void {
         </Button>
       </div>
 
+      <p v-if="hasInvalidDates" id="heatmap-dates-error" class="text-field-error" role="alert">
+        {{ t('activities.heatmap.filters.invalidDates') }}
+      </p>
+
       <p class="text-hint" role="status" aria-live="polite">
         {{
           heatmapQuery.isFetching.value
@@ -176,7 +208,7 @@ function retry(): void {
     <Card v-if="isError">
       <ErrorState
         :title="t('activities.heatmap.error.title')"
-        :description="t('activities.heatmap.error.description')"
+        :description="errorDescription"
         @retry="retry"
       >
         <template #action="{ retry: onRetry }">
@@ -190,7 +222,12 @@ function retry(): void {
     <EmptyState v-if="isEmpty" variant="filtered" :title="t('activities.heatmap.empty')" />
 
     <Card class="h-120 overflow-hidden p-0 lg:h-160">
-      <HeatmapMap ref="map" :points="points" @viewport-change="viewport = $event" />
+      <HeatmapMap
+        ref="map"
+        :points="points"
+        :cell-size-px="heatmap?.cellSizePx ?? 0"
+        @viewport-change="viewport = $event"
+      />
     </Card>
   </div>
 </template>

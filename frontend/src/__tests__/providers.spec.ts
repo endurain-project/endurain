@@ -44,11 +44,10 @@ describe('useMapProvider', () => {
       instance.destroy()
     }).not.toThrow()
     const heatmap = provider.mountHeatmap(document.createElement('div'), {
-      points: [],
       onViewportChange: () => {},
     })
     expect(() => {
-      heatmap.setPoints([{ lat: 1, lng: 2, weight: 1 }])
+      heatmap.setPoints([{ lat: 1, lng: 2, weight: 1 }], 8)
       heatmap.fitBounds([
         [0, 0],
         [1, 1],

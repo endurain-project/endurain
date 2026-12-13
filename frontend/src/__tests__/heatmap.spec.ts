@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiFetch } from '@/services/http'
 import { fetchHeatmap, heatmapSearch, mapHeatmap } from '@/features/heatmap/services/heatmap'
+import { hasUsableDates } from '@/features/heatmap/utils/filters'
 import { toHeatPoints } from '@/features/heatmap/utils/weight'
 
 vi.mock('@/services/http', () => ({
@@ -51,6 +52,7 @@ describe('mapHeatmap', () => {
       }),
     ).toEqual({
       cells: [{ lat: 38.7, lng: -9.1, count: 3 }],
+      cellSizePx: 8,
       maxCount: 3,
       bounds: [
         [38.6, -9.2],
@@ -96,11 +98,36 @@ describe('toHeatPoints', () => {
 
     expect(points[1]).toEqual({ lat: 3, lng: 4, weight: 1 })
     // One visit is far more than 1/100 of the brightest place.
-    expect(points[0]!.weight).toBeGreaterThan(0.1)
-    expect(points[0]!.weight).toBeLessThan(1)
+    expect(points[0]!.weight).toBe(0.25)
+  })
+
+  it('weights ten visits halfway between one and a hundred', () => {
+    const [point] = toHeatPoints([{ lat: 1, lng: 2, count: 10 }], 100)
+
+    expect(point!.weight).toBeCloseTo((0.25 + 1) / 2, 10)
+  })
+
+  it('draws places visited once at full weight when no place was visited more', () => {
+    expect(toHeatPoints([{ lat: 1, lng: 2, count: 1 }], 1)[0]!.weight).toBe(1)
   })
 
   it('draws nothing when there are no cells', () => {
     expect(toHeatPoints([], 0)).toEqual([])
+  })
+})
+
+describe('hasUsableDates', () => {
+  it.each([
+    [null, null, true],
+    ['2026-01-01', null, true],
+    ['2026-01-01', '2026-01-01', true],
+    ['1900-01-01', '2026-01-01', true],
+    ['2026-05-01', '2026-04-01', false],
+    // What a date field holds while the year is being typed.
+    ['0020-05-01', null, false],
+    [null, '0202-05-01', false],
+    [null, '9999-01-01', false],
+  ])('for %s to %s is %s', (startDate, endDate, usable) => {
+    expect(hasUsableDates({ startDate, endDate })).toBe(usable)
   })
 })

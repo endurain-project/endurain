@@ -74,7 +74,8 @@
       "type": "Aktivitetstype",
       "allTypes": "Alle typer",
       "from": "Fra",
-      "to": "Til"
+      "to": "Til",
+      "invalidDates": "Sjekk datoene: «Fra» kan ikke være etter «Til», og ingen av dem kan være før 1900."
     },
     "unavailable": {
       "title": "Kart er ikke tilgjengelig",

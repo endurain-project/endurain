@@ -156,10 +156,11 @@ export interface paths {
          * @description Aggregate the authenticated user's own activity routes into a density grid for one map viewport.
          *
          *     The viewport is a Web Mercator map view: `zoom` and its edges in degrees. It is divided into square cells of
-         *     `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. Each
-         *     cell with a route through it carries its centre and `count`, the number of the caller's activities with a point in
-         *     it; an activity that passes a cell several times counts once. `bounds` is the box holding every matching route,
-         *     whatever the viewport, and is `null` when no matching activity has one.
+         *     `cell_size_px` screen pixels, aligned with the map tiles of that zoom, so a cell stays put when the map pans. A cell
+         *     is 8 pixels wide up to zoom 16; above it the cells of zoom 16 are returned, as smaller ones would be finer than GPS
+         *     positions are. Each cell with a route through it carries its centre and `count`, the number of the caller's
+         *     activities whose route passes through it; an activity that passes a cell several times counts once. `bounds` is the
+         *     box holding every matching route, whatever the viewport, and is `null` when no matching activity has one.
          *
          *     Only the caller's own activities count, legs of multisport activities included. Hidden activities and virtual ones
          *     (virtual run, virtual ride) never count. A `type` keeps an activity of that type and every leg of a multisport
@@ -9833,7 +9834,7 @@ export interface components {
          *     Attributes:
          *         latitude: Latitude of the cell's centre, in degrees.
          *         longitude: Longitude of the cell's centre, in degrees.
-         *         count: Number of the caller's activities with a point in the cell.
+         *         count: Number of the caller's activities whose route passes through the cell.
          */
         HeatmapCell: {
             /**
@@ -9857,8 +9858,8 @@ export interface components {
          * @description The caller's activity routes aggregated into a density grid for one map viewport.
          *
          *     Attributes:
-         *         zoom: The map zoom the grid was built for.
-         *         cell_size_px: Side of one cell, in screen pixels at ``zoom``.
+         *         zoom: The map zoom asked for.
+         *         cell_size_px: Side of one cell, in screen pixels at ``zoom``: 8 up to zoom 16, twice as many at each zoom above.
          *         max_count: The largest ``count`` among the cells; 0 when there are none.
          *         bounds: The box holding every matching activity's route, whatever the viewport; ``None`` when none has one.
          *         cells: The cells of the viewport with at least one activity through them.
@@ -9868,7 +9869,7 @@ export interface components {
             bounds: components["schemas"]["HeatmapBounds"] | null;
             /**
              * Cell Size Px
-             * @description Side of one cell, in screen pixels at `zoom`
+             * @description Side of one cell, in screen pixels at `zoom`: 8 up to zoom 16, twice as many at each zoom above
              */
             cell_size_px: number;
             /**
@@ -9883,7 +9884,7 @@ export interface components {
             max_count: number;
             /**
              * Zoom
-             * @description The map zoom the grid was built for
+             * @description The map zoom asked for
              */
             zoom: number;
         };

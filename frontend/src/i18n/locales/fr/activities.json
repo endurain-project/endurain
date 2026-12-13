@@ -74,7 +74,8 @@
       "type": "Type d'activité",
       "allTypes": "Tous les types",
       "from": "Du",
-      "to": "Au"
+      "to": "Au",
+      "invalidDates": "Vérifiez les dates : « Du » ne peut pas être postérieure à « Au », et aucune ne peut être antérieure à 1900."
     },
     "unavailable": {
       "title": "Les cartes ne sont pas disponibles",

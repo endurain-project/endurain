@@ -74,7 +74,8 @@
       "type": "Tipo di attività",
       "allTypes": "Tutti i tipi",
       "from": "Dal",
-      "to": "Al"
+      "to": "Al",
+      "invalidDates": "Controlla le date: «Dal» non può essere successiva a «Al» e nessuna può essere precedente al 1900."
     },
     "unavailable": {
       "title": "Le mappe non sono disponibili",

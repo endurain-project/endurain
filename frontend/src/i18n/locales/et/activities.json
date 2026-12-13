@@ -74,7 +74,8 @@
       "type": "Tegevuse tüüp",
       "allTypes": "Kõik tüübid",
       "from": "Alates",
-      "to": "Kuni"
+      "to": "Kuni",
+      "invalidDates": "Kontrolli kuupäevi: „Alates“ ei tohi olla hilisem kui „Kuni“ ja kumbki ei tohi olla varasem kui 1900."
     },
     "unavailable": {
       "title": "Kaardid pole saadaval",

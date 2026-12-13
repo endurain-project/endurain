@@ -18,7 +18,7 @@ type HeatmapReadDto = Schemas['HeatmapRead']
  * Maps a heatmap response to the domain model.
  *
  * @param dto - The raw backend response.
- * @returns The cells, the largest count and the bounds as `[[south, west], [north, east]]`.
+ * @returns The cells, their size, the largest count and the bounds as `[[south, west], [north, east]]`.
  */
 export function mapHeatmap(dto: HeatmapReadDto): HeatmapData {
   return {
@@ -27,6 +27,7 @@ export function mapHeatmap(dto: HeatmapReadDto): HeatmapData {
       lng: cell.longitude,
       count: cell.count,
     })),
+    cellSizePx: dto.cell_size_px,
     maxCount: dto.max_count,
     bounds: dto.bounds
       ? [

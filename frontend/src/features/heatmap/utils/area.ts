@@ -13,8 +13,8 @@ import type { HeatmapArea } from '@/features/heatmap/types'
 const TILE_PX = 256
 /** Highest zoom the backend accepts. */
 export const MAX_ZOOM = 19
-/** Web Mercator latitude limit, in degrees. */
-const MAX_LATITUDE = 85.05112878
+/** Web Mercator latitude limit, in degrees: the latitude {@link yToLat} gives the edge of the map. */
+const MAX_LATITUDE = (Math.atan(Math.sinh(Math.PI)) * 180) / Math.PI
 /**
  * Widest and tallest area fetched, in pixels at its zoom: the backend accepts
  * 8192, and a pixel's rounding on its side is kept clear of that limit.

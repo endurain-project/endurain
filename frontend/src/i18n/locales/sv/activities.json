@@ -74,7 +74,8 @@
       "type": "Aktivitetstyp",
       "allTypes": "Alla typer",
       "from": "Från",
-      "to": "Till"
+      "to": "Till",
+      "invalidDates": "Kontrollera datumen: ”Från” får inte vara efter ”Till”, och inget av dem får vara före 1900."
     },
     "unavailable": {
       "title": "Kartor är inte tillgängliga",

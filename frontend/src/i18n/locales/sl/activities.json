@@ -74,7 +74,8 @@
       "type": "Vrsta aktivnosti",
       "allTypes": "Vse vrste",
       "from": "Od",
-      "to": "Do"
+      "to": "Do",
+      "invalidDates": "Preverite datuma: »Od« ne sme biti po »Do« in nobeden ne sme biti pred letom 1900."
     },
     "unavailable": {
       "title": "Zemljevidi niso na voljo",

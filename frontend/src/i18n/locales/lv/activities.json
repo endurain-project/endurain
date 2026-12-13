@@ -74,7 +74,8 @@
       "type": "Aktivitātes veids",
       "allTypes": "Visi veidi",
       "from": "No",
-      "to": "Līdz"
+      "to": "Līdz",
+      "invalidDates": "Pārbaudiet datumus: “No” nevar būt pēc “Līdz”, un neviens nevar būt pirms 1900. gada."
     },
     "unavailable": {
       "title": "Kartes nav pieejamas",

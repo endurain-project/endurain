@@ -74,7 +74,8 @@
       "type": "Tip aktivnosti",
       "allTypes": "Svi tipovi",
       "from": "Od",
-      "to": "Do"
+      "to": "Do",
+      "invalidDates": "Proverite datume: „Od“ ne može biti posle „Do“ i nijedan ne može biti pre 1900."
     },
     "unavailable": {
       "title": "Mape nisu dostupne",

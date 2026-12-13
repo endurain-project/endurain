@@ -4,7 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { defineComponent, h, onMounted, ref } from 'vue'
 
-import { apiFetch } from '@/services/http'
+import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import HeatmapView from '@/features/heatmap/views/HeatmapView.vue'
 
@@ -29,7 +29,7 @@ vi.mock('@/features/auth/stores/auth', () => ({ useAuthStore: () => ({}) }))
 
 /** Stands in for the Leaflet map, which jsdom cannot draw: it reports a viewport around Lisbon once. */
 const MapStub = defineComponent({
-  props: { points: { type: Array, default: () => [] } },
+  props: { points: { type: Array, default: () => [] }, cellSizePx: { type: Number, default: 0 } },
   emits: ['viewport-change'],
   setup(_, { emit, expose }) {
     expose({ fitBounds })
@@ -56,6 +56,19 @@ function heatmapPaths(): string[] {
     .mocked(apiFetch)
     .mock.calls.map(([path]) => path)
     .filter((path) => path.startsWith('/activities/heatmap'))
+}
+
+/** The answer to one request too many. */
+function rateLimited(seconds: number): HttpError {
+  return new HttpError(
+    429,
+    'Too Many Requests',
+    null,
+    'urn:endurain:error:too-many-requests',
+    null,
+    [],
+    seconds,
+  )
 }
 
 async function mountView() {
@@ -113,6 +126,9 @@ describe('HeatmapView', () => {
     answer(() => Promise.reject(new Error('offline')))
 
     const wrapper = await mountView()
+    // A network failure is retried once, a second later.
+    await vi.advanceTimersByTimeAsync(1000)
+    await flushPromises()
 
     expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.error.title'))
   })
@@ -191,9 +207,101 @@ describe('HeatmapView', () => {
     const wrapper = await mountView()
 
     await wrapper.find('#heatmap-type-filter').setValue('ride')
+    await vi.advanceTimersByTimeAsync(1000)
     await flushPromises()
 
     expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.error.title'))
     expect(wrapper.findComponent(MapStub).props('points')).toHaveLength(1)
+  })
+
+  it('waits as long as the server asks and reads again when it is rate limited', async () => {
+    let calls = 0
+    answer(() => {
+      calls += 1
+      return calls === 1 ? Promise.reject(rateLimited(20)) : Promise.resolve(EMPTY)
+    })
+    const wrapper = await mountView()
+
+    await vi.advanceTimersByTimeAsync(19_000)
+    expect(heatmapPaths()).toHaveLength(1)
+    expect(wrapper.text()).not.toContain(i18n.global.t('activities.heatmap.error.title'))
+
+    await vi.advanceTimersByTimeAsync(1_000)
+    await flushPromises()
+    expect(heatmapPaths()).toHaveLength(2)
+    expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.empty'))
+  })
+
+  it('says how long to wait, not to check the connection, when it stays rate limited', async () => {
+    answer(() => Promise.reject(rateLimited(20)))
+    const wrapper = await mountView()
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(
+      i18n.global.t('app.retryAfter.tooManyAttempts', { seconds: 20 }),
+    )
+    expect(wrapper.text()).not.toContain(i18n.global.t('activities.heatmap.error.description'))
+  })
+
+  it('reads nothing for the years a date field holds while one is typed', async () => {
+    answer(() => Promise.resolve(EMPTY))
+    const wrapper = await mountView()
+    const before = heatmapPaths().length
+
+    for (const typed of ['0002-05-01', '0020-05-01', '0202-05-01', '2026-05-01']) {
+      await wrapper.find('#heatmap-start-date').setValue(typed)
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+
+    const paths = heatmapPaths().slice(before)
+    expect(paths).toHaveLength(1)
+    expect(new URLSearchParams(paths[0]!.split('?')[1]).get('start_date')).toBe('2026-05-01')
+  })
+
+  it('explains dates in the wrong order and reads nothing for them', async () => {
+    route.query = { startDate: '2026-05-01' }
+    answer(() => Promise.resolve(EMPTY))
+    const wrapper = await mountView()
+    const before = heatmapPaths().length
+    const message = i18n.global.t('activities.heatmap.filters.invalidDates')
+    expect(wrapper.text()).not.toContain(message)
+
+    await wrapper.find('#heatmap-end-date').setValue('2026-04-01')
+    await vi.advanceTimersByTimeAsync(300)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(message)
+    expect(heatmapPaths()).toHaveLength(before)
+  })
+
+  it('leaves unusable dates in the URL out of the first read', async () => {
+    route.query = { type: 'run', startDate: '2026-05-01', endDate: '2026-04-01' }
+    answer(() => Promise.resolve(EMPTY))
+
+    const wrapper = await mountView()
+
+    const search = new URLSearchParams(heatmapPaths()[0]!.split('?')[1])
+    expect(search.get('type')).toBe('run')
+    expect(search.has('start_date') || search.has('end_date')).toBe(false)
+    expect(wrapper.text()).toContain(i18n.global.t('activities.heatmap.filters.invalidDates'))
+  })
+
+  it('gives the map the size of the cells with the cells', async () => {
+    answer(() =>
+      Promise.resolve({
+        ...EMPTY,
+        cell_size_px: 32,
+        max_count: 1,
+        cells: [{ latitude: 38.7, longitude: -9.1, count: 1 }],
+      }),
+    )
+
+    const wrapper = await mountView()
+
+    expect(wrapper.findComponent(MapStub).props('cellSizePx')).toBe(32)
   })
 })

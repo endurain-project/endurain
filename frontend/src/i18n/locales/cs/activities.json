@@ -74,7 +74,8 @@
       "type": "Typ aktivity",
       "allTypes": "Všechny typy",
       "from": "Od",
-      "to": "Do"
+      "to": "Do",
+      "invalidDates": "Zkontrolujte data: „Od“ nesmí být po „Do“ a žádné nesmí být před rokem 1900."
     },
     "unavailable": {
       "title": "Mapy nejsou k dispozici",

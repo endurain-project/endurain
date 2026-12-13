@@ -13,6 +13,8 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import type { MapViewport } from '@/composables/useMapProvider'
 import type { HeatmapArea, HeatmapData, HeatmapFilters } from '@/features/heatmap/types'
 
+import { shouldRetryQuery } from '@/plugins/vueQuery'
+import { isProblem } from '@/services/problems'
 import { queryKeys } from '@/services/queryKeys'
 import { useDebouncedRef } from '@/composables/useDebouncedRef'
 import { useAuthStore } from '@/features/auth/stores/auth'
@@ -21,6 +23,22 @@ import { covers, toFetchArea } from '@/features/heatmap/utils/area'
 
 /** How long the map must stay still before its viewport is read, in milliseconds. */
 const VIEWPORT_DEBOUNCE_MS = 300
+/** How many times a rate-limited read waits and tries again before it is an error. */
+const MAX_RATE_LIMIT_RETRIES = 2
+/** How long any other failed read waits before it is tried again, in milliseconds. */
+const RETRY_DELAY_MS = 1000
+
+/**
+ * How long the server asked to wait before another read.
+ *
+ * @param error - The error the read failed with.
+ * @returns The wait in milliseconds, or null when the read was not rate limited or no wait was given.
+ */
+function rateLimitWaitMs(error: unknown): number | null {
+  return isProblem(error, 'too-many-requests') && error.retryAfterSeconds !== null
+    ? error.retryAfterSeconds * 1000
+    : null
+}
 
 /**
  * The caller's route heatmap for the map's current viewport.
@@ -48,6 +66,12 @@ export function useHeatmapQuery(
     // `enabled` holds the query until an area is known.
     queryFn: ({ signal }) => fetchHeatmap(area.value as HeatmapArea, toValue(filters), signal),
     placeholderData: keepPreviousData,
+    // Exploring the map fast can spend the rate limit: wait as long as the server asks, then read again.
+    retry: (failureCount, error) =>
+      rateLimitWaitMs(error) === null
+        ? shouldRetryQuery(failureCount, error)
+        : failureCount < MAX_RATE_LIMIT_RETRIES,
+    retryDelay: (_failureCount, error) => rateLimitWaitMs(error) ?? RETRY_DELAY_MS,
     enabled: computed(() => isAuthenticated.value && area.value !== null),
   })
 

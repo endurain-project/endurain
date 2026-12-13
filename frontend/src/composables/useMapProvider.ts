@@ -73,16 +73,19 @@ export interface HeatPoint {
 
 /** Options of a heatmap render. */
 export interface HeatmapRenderOptions {
-  /** The weighted points to draw. */
-  points: HeatPoint[]
   /** Called once after mounting and after every pan or zoom ends, with the visible viewport. */
   onViewportChange: (viewport: MapViewport) => void
 }
 
 /** Imperative handle to a mounted heatmap, returned by {@link MapProvider.mountHeatmap}. */
 export interface HeatmapInstance {
-  /** Replaces the drawn points. */
-  setPoints(points: HeatPoint[]): void
+  /**
+   * Replaces the drawn points, each the centre of a square cell of a grid.
+   *
+   * @param points - The weighted points.
+   * @param cellSizePx - Side of a cell in screen pixels at the zoom the grid was built for, which sizes the dots.
+   */
+  setPoints(points: HeatPoint[], cellSizePx: number): void
   /** Fits the view to a box given as `[[south, west], [north, east]]`. */
   fitBounds(bounds: [[number, number], [number, number]]): void
   /** Tears down the map and releases resources. */

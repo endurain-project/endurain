@@ -74,7 +74,8 @@
       "type": "Etkinlik türü",
       "allTypes": "Tüm türler",
       "from": "Başlangıç",
-      "to": "Bitiş"
+      "to": "Bitiş",
+      "invalidDates": "Tarihleri kontrol edin: “Başlangıç”, “Bitiş” tarihinden sonra olamaz ve hiçbiri 1900’den önce olamaz."
     },
     "unavailable": {
       "title": "Haritalar kullanılamıyor",
