@@ -188,7 +188,7 @@ def _reject_unsafe_urls(values: dict[str, object]) -> None:
         url = values.get(field)
         if not url or not isinstance(url, str):
             continue
-        reason = core_network.url_rejection_reason_bounded(url, purpose="oidc_configuration", require_tls=True)
+        reason = core_network.url_rejection_reason(url, purpose="oidc_configuration", require_tls=True)
         if reason is not None:
             logger.warning("Refused an identity provider URL", extra=core_logger.context(field=field, reason=reason))
             raise core_exceptions.InvalidInputError(f"{field}: {reason}")

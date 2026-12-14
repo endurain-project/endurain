@@ -12,9 +12,10 @@ import re
 import socket
 import threading
 import time
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeoutError
-from functools import partial
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx2
@@ -44,6 +45,9 @@ _SSRF_DNS_MAX_WORKERS = 4
 _SSRF_DNS_MAX_PENDING = 32
 _ssrf_dns_slots = threading.BoundedSemaphore(_SSRF_DNS_MAX_PENDING)
 _ssrf_dns_executor: ThreadPoolExecutor | None = None
+
+#: What ``socket.getaddrinfo`` answers: family, type, protocol, canonical name and socket address per record.
+type _AddressInfos = Sequence[tuple[socket.AddressFamily, socket.SocketKind, int, str, tuple[Any, ...]]]
 
 # RFC 1123 hostname syntax: labels of 1-63 alphanumeric/hyphen
 # characters, separated by dots. Hyphens may not start or end
@@ -444,6 +448,47 @@ _NOT_AN_AUTHORITY = "is not a bare host[:port] authority"
 _TLS_REQUIRED = "must use https unless its host is in SSRF_ALLOWED_HOSTS"
 
 
+def _getaddrinfo_bounded(hostname: str, *, purpose: str | None) -> tuple[_AddressInfos, str | None]:
+    """Resolve a hostname on the dedicated SSRF pool, waiting at most ``_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS``.
+
+    The guarded lookups run on request threads (an identity-provider sign-in) as well as on jobs, and a stalled
+    resolver would hold the calling thread for as long as the OS resolver retries. A running ``getaddrinfo``
+    cannot be cancelled, so a lookup holds its slot until it really finishes: a saturated pool is refused at
+    once rather than queued behind a stuck lookup.
+
+    Args:
+        hostname: The hostname to resolve, without a port.
+        purpose: Optional audit tag for the outbound call, for the log.
+
+    Returns:
+        The resolver's answers and ``None``, or no answers and the reason the lookup was refused.
+
+    Raises:
+        socket.gaierror: When the name does not resolve.
+        UnicodeError: When the name cannot be IDNA-encoded.
+    """
+    if not _ssrf_dns_slots.acquire(blocking=False):
+        logger.warning(
+            "SSRF hostname resolution is saturated",
+            extra=core_logger.context(purpose=purpose or "unspecified"),
+        )
+        return (), _RESOLUTION_BUSY
+    try:
+        future = _get_ssrf_dns_executor().submit(socket.getaddrinfo, hostname, None)
+    except BaseException:
+        _ssrf_dns_slots.release()
+        raise
+    future.add_done_callback(lambda _: _ssrf_dns_slots.release())
+    try:
+        return future.result(timeout=_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS), None
+    except FutureTimeoutError:
+        logger.warning(
+            "SSRF hostname resolution timed out",
+            extra=core_logger.context(purpose=purpose or "unspecified"),
+        )
+        return (), _RESOLUTION_TIMED_OUT
+
+
 def _resolve_checked_addresses(
     hostname: str,
     *,
@@ -469,10 +514,12 @@ def _resolve_checked_addresses(
         Validated addresses and ``None``, or no addresses and a reason string.
     """
     try:
-        infos = socket.getaddrinfo(hostname, None)
+        infos, reason = _getaddrinfo_bounded(hostname, purpose=purpose)
     except socket.gaierror, UnicodeError:
         # UnicodeError: the name cannot be IDNA-encoded (an empty or over-long label), so it names no host
         return (), _UNRESOLVABLE
+    if reason is not None:
+        return (), reason
 
     addresses: list[str] = []
     for info in infos:
@@ -759,47 +806,3 @@ def shutdown_ssrf_dns_executor() -> None:
         return
     _ssrf_dns_executor.shutdown(wait=False, cancel_futures=True)
     _ssrf_dns_executor = None
-
-
-def url_rejection_reason_bounded(url: str, *, purpose: str | None = None, require_tls: bool = False) -> str | None:
-    """Return why an outbound URL must not be dialed, bounding the DNS wait.
-
-    For a caller that must not sit in an unbounded ``getaddrinfo``: the lookup runs on
-    the dedicated SSRF executor and the caller stops waiting after
-    ``_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS``. A saturated pool or a timeout is
-    reported as a rejection reason, so the caller refuses the URL rather than
-    trusting one it could not check.
-
-    Args:
-        url: Fully-qualified outbound URL.
-        purpose: Optional audit tag for allowlisted private destinations.
-        require_tls: Refuse plain ``http`` unless the host is in ``SSRF_ALLOWED_HOSTS``.
-
-    Returns:
-        A safe client-facing reason, or ``None`` when the URL may be dialed.
-    """
-    hostname, reason = _outbound_url_hostname(url)
-    if hostname is None:
-        return reason
-    if not _ssrf_dns_slots.acquire(blocking=False):
-        logger.warning(
-            "SSRF hostname resolution is saturated",
-            extra=core_logger.context(purpose=purpose or "unspecified"),
-        )
-        return f"URL {_RESOLUTION_BUSY}"
-    try:
-        future = _get_ssrf_dns_executor().submit(
-            partial(url_rejection_reason, url, purpose=purpose, require_tls=require_tls)
-        )
-    except BaseException:
-        _ssrf_dns_slots.release()
-        raise
-    future.add_done_callback(lambda _: _ssrf_dns_slots.release())
-    try:
-        return future.result(timeout=_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS)
-    except FutureTimeoutError:
-        logger.warning(
-            "SSRF hostname resolution timed out",
-            extra=core_logger.context(purpose=purpose or "unspecified"),
-        )
-        return f"URL {_RESOLUTION_TIMED_OUT}"

@@ -682,16 +682,6 @@ class TestRequireTls:
             core_network.reject_private_url("http://idp.example.com")
             assert core_network.url_rejection_reason("http://idp.example.com") is None
 
-    def test_bounded_form_passes_require_tls_through(self):
-        with self._resolves_to("8.8.8.8"), self._allowlist(), patch.object(core_network, "_ssrf_dns_executor", None):
-            try:
-                reason = core_network.url_rejection_reason_bounded("http://idp.example.com", require_tls=True)
-                allowed = core_network.url_rejection_reason_bounded("http://idp.example.com")
-            finally:
-                core_network.shutdown_ssrf_dns_executor()
-        assert reason == "URL must use https unless its host is in SSRF_ALLOWED_HOSTS"
-        assert allowed is None
-
 
 class TestHostRejectionReason:
     """The host-authority SSRF guard, for config-supplied ``host[:port]`` values.
@@ -789,8 +779,8 @@ class TestHostRejectionReason:
         assert (record.hostname, record.purpose) == ("nominatim.internal", "reverse_geocoding")
 
 
-class TestUrlRejectionReasonBounded:
-    """The synchronous guard must not wait on an unbounded ``getaddrinfo``."""
+class TestDnsResolutionIsBounded:
+    """Every guarded lookup waits on ``getaddrinfo`` for a bounded time, on its own pool, whoever asks."""
 
     @pytest.fixture(autouse=True)
     def _isolated_dns_pool(self):
@@ -824,10 +814,10 @@ class TestUrlRejectionReasonBounded:
             patch.object(core_network, "_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS", 0.05),
             patch.object(core_network, "_ssrf_dns_slots", threading.BoundedSemaphore(1)),
         ):
-            assert core_network.url_rejection_reason_bounded("https://stuck.example.com") == (
+            assert core_network.url_rejection_reason("https://stuck.example.com") == (
                 "URL hostname resolution timed out"
             )
-            assert core_network.url_rejection_reason_bounded("https://other.example.com") == (
+            assert core_network.url_rejection_reason("https://other.example.com") == (
                 "URL hostname resolution is busy, try again"
             )
             release.set()
@@ -839,7 +829,7 @@ class TestUrlRejectionReasonBounded:
     def test_shutdown_stops_the_pool_and_the_next_lookup_starts_a_new_one(self, monkeypatch):
         self._dns(monkeypatch, lambda host: ["8.8.8.8"])
         with patch.object(core_network.core_config.settings, "SSRF_ALLOWED_HOSTS", []):
-            core_network.url_rejection_reason_bounded("https://idp.example.com")
+            core_network.url_rejection_reason("https://idp.example.com")
             first_pool = core_network._ssrf_dns_executor
             assert first_pool is not None
 
@@ -847,7 +837,7 @@ class TestUrlRejectionReasonBounded:
             assert core_network._ssrf_dns_executor is None
             core_network.shutdown_ssrf_dns_executor()  # already stopped: no-op
 
-            core_network.url_rejection_reason_bounded("https://idp.example.com")
+            core_network.url_rejection_reason("https://idp.example.com")
             assert core_network._ssrf_dns_executor is not first_pool
 
     def test_returns_the_guard_reason_from_the_dedicated_pool(self, monkeypatch):
@@ -859,7 +849,7 @@ class TestUrlRejectionReasonBounded:
 
         self._dns(monkeypatch, answer)
         with patch.object(core_network.core_config.settings, "SSRF_ALLOWED_HOSTS", []):
-            reason = core_network.url_rejection_reason_bounded("https://internal.example.com/0/0/0.png")
+            reason = core_network.url_rejection_reason("https://internal.example.com/0/0/0.png")
 
         assert reason == "URL resolves to a non-public address"
         assert seen["thread"].startswith("ssrf-dns")
@@ -876,7 +866,7 @@ class TestUrlRejectionReasonBounded:
             patch.object(core_network.core_config.settings, "SSRF_ALLOWED_HOSTS", []),
             patch.object(core_network, "_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS", 0.05),
         ):
-            reason = core_network.url_rejection_reason_bounded("https://slow.example.com/0/0/0.png")
+            reason = core_network.url_rejection_reason("https://slow.example.com/0/0/0.png")
         release.set()
 
         assert reason == "URL hostname resolution timed out"
@@ -886,7 +876,7 @@ class TestUrlRejectionReasonBounded:
             core_network._ssrf_dns_slots.acquire(blocking=False) for _ in range(core_network._SSRF_DNS_MAX_PENDING)
         ]
         try:
-            reason = core_network.url_rejection_reason_bounded("https://idp.example.com/0/0/0.png")
+            reason = core_network.url_rejection_reason("https://idp.example.com/0/0/0.png")
         finally:
             for taken in slots:
                 if taken:
@@ -894,8 +884,27 @@ class TestUrlRejectionReasonBounded:
 
         assert reason == "URL hostname resolution is busy, try again"
 
+    def test_the_raising_guard_refuses_a_lookup_that_does_not_answer_in_time(self, monkeypatch):
+        """``reject_private_url`` runs on request threads (an identity-provider sign-in), so it is bounded too."""
+        release = threading.Event()
+
+        def answer(host):
+            release.wait(5)
+            return ["8.8.8.8"]
+
+        self._dns(monkeypatch, answer)
+        with (
+            patch.object(core_network.core_config.settings, "SSRF_ALLOWED_HOSTS", []),
+            patch.object(core_network, "_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS", 0.05),
+            pytest.raises(core_exceptions.InvalidInputError, match="URL hostname resolution timed out"),
+        ):
+            try:
+                core_network.reject_private_url("https://idp.example.com/.well-known/openid-configuration")
+            finally:
+                release.set()
+
     def test_a_url_refused_without_dns_needs_no_slot(self):
-        assert core_network.url_rejection_reason_bounded("ftp://example.com/x") is not None
+        assert core_network.url_rejection_reason("ftp://example.com/x") is not None
 
 
 class TestXRealIpValidation:
