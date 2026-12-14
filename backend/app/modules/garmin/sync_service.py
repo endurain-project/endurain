@@ -18,6 +18,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
 import core.logger as core_logger
+import core.pagination as core_pagination
 import core.sync_runner as core_sync_runner
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
@@ -396,11 +397,9 @@ def sync_recent_health(
         states: Shared store of the syncs' state.
         rate_limits: The shared Garmin Connect rate-limit state.
     """
-    after_id: uuid.UUID | None = None
-    while True:
-        user_ids = garmin_service.linked_user_ids(after_id, _USERS_PAGE_SIZE)
-        if not user_ids:
-            return
+    for user_ids in core_pagination.iter_keyset_pages(
+        lambda after_id: garmin_service.linked_user_ids(after_id, _USERS_PAGE_SIZE), lambda user_id: user_id
+    ):
         for user_id in user_ids:
             try:
                 _sync_recent_health_for_user(user_id, states, rate_limits)
@@ -416,4 +415,3 @@ def sync_recent_health(
                     exc_info=err,
                     extra=core_logger.context(user_id=user_id),
                 )
-        after_id = user_ids[-1]

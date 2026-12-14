@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 
 import core.database as core_database
+import core.key_rotation as core_key_rotation
 import core.logger as core_logger
 import core.scheduler as core_scheduler
 import modules.auth.rotated_refresh_tokens.service as rotated_token_service
@@ -31,10 +32,7 @@ def delete_expired_rotated_tokens() -> None:
         logger.info("Cleaned up expired rotated refresh-token records", extra=core_logger.context(count=deleted_count))
 
 
-def reencrypt_stored_secrets() -> None:
-    """Re-encrypt the stored replacement tokens under the first FERNET_KEY; does nothing while one key is configured."""
-    with core_database.SessionLocal() as db:
-        rotated_token_service.reencrypt_stored_secrets(db)
+reencrypt_stored_secrets = core_key_rotation.reencrypt_job(rotated_token_service.reencrypt_stored_secrets)
 
 
 def recurring_jobs() -> tuple[core_scheduler.ScheduledJob, ...]:

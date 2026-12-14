@@ -18,6 +18,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import core.logger as core_logger
+import core.pagination as core_pagination
 import core.sync as core_sync
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
@@ -377,10 +378,12 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
     """
     batch = activity_file_storage_constants.BATCH_SIZE
     removed = 0
-    after_id: uuid.UUID | None = None
-    while True:
+
+    def deleting_page(after_id: uuid.UUID | None) -> list[activity_file_storage_contracts.ActivityFileRef]:
         with core_database.SessionLocal() as db:
-            page = activity_file_storage_crud.list_deleting(after_id, batch, db)
+            return activity_file_storage_crud.list_deleting(after_id, batch, db)
+
+    for page in core_pagination.iter_keyset_pages(deleting_page, lambda ref: ref.file_id, page_size=batch):
         # A blob the storage cannot delete keeps its row, so the next run retries it.
         removed_keys = set(core_blob_sweep.delete_blobs(storage, _AREA, [ref.storage_key for ref in page]))
         deleted = [ref.file_id for ref in page if ref.storage_key in removed_keys]
@@ -388,12 +391,8 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
             activity_file_storage_crud.delete_files(deleted, db, state=_State.DELETING)
             db.commit()
         removed += len(deleted)
-        if len(page) < batch:
-            logger.debug(
-                "Deleted the retained activity files marked deleting", extra=core_logger.context(removed=removed)
-            )
-            return removed
-        after_id = page[-1].file_id
+    logger.debug("Deleted the retained activity files marked deleting", extra=core_logger.context(removed=removed))
+    return removed
 
 
 def erase_user_files(

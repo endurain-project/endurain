@@ -15,6 +15,7 @@ concrete component per resource.
 """
 
 import uuid
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Self
@@ -267,3 +268,29 @@ def decode_uuid_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         return datetime.fromisoformat(sort_value), uuid.UUID(tiebreak_id)
     except (ValueError, core_exceptions.UndecryptableError) as err:
         raise core_exceptions.InvalidInputError("Invalid pagination cursor") from err
+
+
+def iter_keyset_pages[T, K](
+    fetch_page: Callable[[K | None], Sequence[T]], key: Callable[[T], K], *, page_size: int | None = None
+) -> Iterator[Sequence[T]]:
+    """Yield the pages of a keyset scan until a fetch returns no rows.
+
+    The helper holds no session or transaction: ``fetch_page`` opens and closes whatever it needs for each
+    page, and the caller decides what happens between pages. The next page is fetched only when the caller
+    asks for it, so leaving the loop early reads nothing more.
+
+    Args:
+        fetch_page: Reads the page after the given key (None for the first page), ordered by key.
+        key: The key of a row, as ``fetch_page`` orders and filters by it.
+        page_size: The limit ``fetch_page`` applies. A page shorter than it is the last one, so no further
+            fetch is made; None fetches until a page comes back empty.
+
+    Yields:
+        Each non-empty page, in key order.
+    """
+    after: K | None = None
+    while page := fetch_page(after):
+        yield page
+        if page_size is not None and len(page) < page_size:
+            return
+        after = key(page[-1])

@@ -33,6 +33,7 @@ import core.exceptions as core_exceptions
 import core.job_status as core_job_status
 import core.local_pool as core_local_pool
 import core.logger as core_logger
+import core.pagination as core_pagination
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
@@ -530,12 +531,13 @@ def enqueue_scheduled_refreshes(
     queued = 0
     seen: set[uuid.UUID] = set()
     for provider in activity_ingestion_provider_registry.registered():
-        after_id: uuid.UUID | None = None
-        while True:
-            user_ids = provider.linked_user_ids(after_id, _REFRESH_FANOUT_BATCH_SIZE)
-            if not user_ids:
-                break
-            after_id = user_ids[-1]
+
+        def linked_page(
+            after_id: uuid.UUID | None, provider: activity_ingestion_provider_registry.ActivityProvider = provider
+        ) -> list[uuid.UUID]:
+            return provider.linked_user_ids(after_id, _REFRESH_FANOUT_BATCH_SIZE)
+
+        for user_ids in core_pagination.iter_keyset_pages(linked_page, lambda user_id: user_id):
             fresh = [user_id for user_id in user_ids if user_id not in seen]
             seen.update(fresh)
             if fresh:
