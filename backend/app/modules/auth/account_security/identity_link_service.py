@@ -386,7 +386,7 @@ def get_user_identity_provider_links(
 ) -> auth_identity_links_schema.IdentityProviderLinkPage:
     """Return one page of a user's identity provider links, enriched with provider details."""
     idp_links = identity_provider_links_integration.get_identity_links_page(
-        user_id, db, limit=page.num_records, offset=(page.page_number - 1) * page.num_records
+        user_id, db, limit=page.num_records, offset=page.offset
     )
     total = identity_provider_links_integration.count_identity_links(user_id, db)
     return auth_identity_links_schema.IdentityProviderLinkPage.build(

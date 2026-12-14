@@ -21,7 +21,6 @@ Provider exports register a :class:`BulkImportFormat`; this module names none.
 """
 
 import contextlib
-import hashlib
 import lzma
 import os
 import tempfile
@@ -41,6 +40,7 @@ import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
+import core.hashing as core_hashing
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
@@ -263,7 +263,7 @@ def _request_fingerprint(archive_path: str, source: str) -> str:
         A hex SHA-256 digest.
     """
     digest = core_file_uploads.sha256_file(archive_path)
-    return hashlib.sha256(f"{source}:{digest}".encode()).hexdigest()
+    return core_hashing.sha256_hex(f"{source}:{digest}")
 
 
 def accept_archive(

@@ -108,9 +108,7 @@ def list_identity_providers(
     page: core_pagination.PageParams, db: Session
 ) -> identity_provider_schema.IdentityProviderPage:
     """Return one page of the configured providers for the admin interface."""
-    states = idp_crud.get_identity_providers_page(
-        db, enabled_only=False, limit=page.num_records, offset=(page.page_number - 1) * page.num_records
-    )
+    states = idp_crud.get_identity_providers_page(db, enabled_only=False, limit=page.num_records, offset=page.offset)
     total = idp_crud.count_identity_providers(db, enabled_only=False)
     return identity_provider_schema.IdentityProviderPage.build(
         [_to_read(state, db) for state in states],
@@ -143,9 +141,7 @@ def get_enabled_identity_providers(
     page: core_pagination.PageParams, db: Session
 ) -> identity_provider_schema.IdentityProviderPublicPage:
     """Return one page of the enabled providers, public fields only."""
-    states = idp_crud.get_identity_providers_page(
-        db, enabled_only=True, limit=page.num_records, offset=(page.page_number - 1) * page.num_records
-    )
+    states = idp_crud.get_identity_providers_page(db, enabled_only=True, limit=page.num_records, offset=page.offset)
     total = idp_crud.count_identity_providers(db, enabled_only=True)
     return identity_provider_schema.IdentityProviderPublicPage.build(
         [

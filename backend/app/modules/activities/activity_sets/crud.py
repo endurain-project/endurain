@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+import core.pagination as core_pagination
 import modules.activities.activity_sets.contracts as activity_sets_contracts
 import modules.activities.activity_sets.models as activity_sets_models
 import modules.activities.activity_sets.schema as activity_sets_schema
@@ -38,7 +39,7 @@ def get_activity_sets(
         .where(activity_sets_models.ActivitySets.activity_id == activity_id)
         # Sets are recorded in start order; the id only breaks a tie so paging is stable.
         .order_by(activity_sets_models.ActivitySets.start_time, activity_sets_models.ActivitySets.id)
-        .offset((page_number - 1) * num_records)
+        .offset(core_pagination.page_offset(page_number, num_records))
         .limit(num_records)
     )
     activity_sets = db.scalars(stmt).all()

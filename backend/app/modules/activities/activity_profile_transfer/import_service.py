@@ -5,7 +5,6 @@ single entry of component records is held however many activities the archive li
 the media are written after the import has committed, because they attach to the restored activity ids.
 """
 
-import hashlib
 import os
 import uuid
 from collections import defaultdict
@@ -14,6 +13,7 @@ from typing import Any
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
+import core.hashing as core_hashing
 import core.logger as core_logger
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
@@ -476,7 +476,7 @@ def _attach_activity_file(
         file_bytes: The file's bytes.
         keep: Whether the server keeps original files; when it does not, the file only identifies the activity.
     """
-    sha256 = hashlib.sha256(file_bytes).hexdigest()
+    sha256 = core_hashing.sha256_hex(file_bytes)
     if not keep:
         with core_database.SessionLocal() as db:
             activity_integration.add_restored_file_source(activity_id, extension, sha256, db)

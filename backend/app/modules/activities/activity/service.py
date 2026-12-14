@@ -28,6 +28,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.partial_update as core_partial_update
 import core.sync as core_sync
 import core.timezone as core_timezone
 import modules.activities.activity.child_access_service as activity_child_access_service
@@ -1037,9 +1038,7 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
         user_id, [*restored, *adopted_ids], parent_id, privacy, db
     ):
         if after.id in adopted_ids:
-            changed = [
-                field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
-            ]
+            changed = core_partial_update.changed_field_names(before, after, activity_constants.PRIVACY_FIELDS)
             activity_event_publishers.publish_activity_updated(
                 after.id,
                 user_id,

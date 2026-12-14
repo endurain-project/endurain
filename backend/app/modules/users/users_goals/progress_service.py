@@ -71,7 +71,7 @@ def calculate_user_goals(
         user_id,
         db,
         limit=page.num_records,
-        offset=(page.page_number - 1) * page.num_records,
+        offset=page.offset,
     )
     total = user_goals_crud.count_user_goals(user_id, db)
     progress = [

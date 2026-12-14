@@ -124,13 +124,6 @@ class TestWrites:
         row = _stored(db, user.id)
         assert (row.access_type, row.city) == ("admin", "Faro")
 
-    def test_the_changed_fields_are_named_in_submission_order(self, db, user):
-        after = users_integration.edit_profile(
-            user.id, users_schema.ProfileUpdate(city="Faro", height=180), db, if_match="*"
-        )
-
-        assert users_integration.changed_field_names(user, after, ["height", "name", "city"]) == ["height", "city"]
-
     def test_username_and_email_changes_are_staged_and_report_whether_they_changed(self, db, user):
         assert users_integration.stage_username_change(user.id, "Renamed", db) is True
         assert users_integration.stage_username_change(user.id, "renamed", db) is False

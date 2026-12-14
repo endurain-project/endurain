@@ -12,13 +12,13 @@ from datetime import UTC, datetime
 from datetime import date as datetime_date
 
 import jasil.audit as jasil_audit
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.partial_update as core_partial_update
 import core.timezone as core_timezone
 import modules.auth.account_security.events as account_security_events
 import modules.auth.account_security.integration_service as account_security_integration
@@ -781,20 +781,6 @@ def stage_user_edit(
     return updated
 
 
-def changed_field_names(before: BaseModel, after: BaseModel, names: Collection[str]) -> list[str]:
-    """Name the fields, among those a write submitted, whose stored value differs after it.
-
-    Args:
-        before: The record before the write.
-        after: The record after the write.
-        names: The field names the write submitted.
-
-    Returns:
-        The submitted names whose value changed, in submission order.
-    """
-    return [name for name in names if getattr(before, name) != getattr(after, name)]
-
-
 def _stage_user_update_audit(
     before: users_schema.UserRead, after: users_schema.UserRead, requested: users_schema.UserEdit, db: Session
 ) -> None:
@@ -810,7 +796,7 @@ def _stage_user_update_audit(
         db: Database session.
     """
     submitted = requested.model_dump(exclude_unset=True)
-    changed_fields = changed_field_names(before, after, submitted)
+    changed_fields = core_partial_update.changed_field_names(before, after, submitted)
     if changed_fields:
         jasil_audit.stage(
             db,

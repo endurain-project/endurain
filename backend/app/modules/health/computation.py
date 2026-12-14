@@ -18,6 +18,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 import core.date_range as core_date_range
 import core.exceptions as core_exceptions
+import core.pagination as core_pagination
 import modules.health.constants as health_constants
 
 
@@ -252,7 +253,7 @@ def user_records_statement[ModelT: OwnedRecord](
     stmt = select(model).where(model.user_id == user_id, *date_bounds(since_column, since, until), *conditions)
     stmt = stmt.order_by(desc(order_column))
     if page_number is not None and num_records is not None:
-        stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+        stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
     return stmt
 
 

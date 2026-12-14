@@ -36,6 +36,10 @@ JOB_ROUTE = "read_job"
 #: The states that end a job: a poll sends no ``Retry-After`` once a status reports one.
 TERMINAL_STATES = frozenset({JobState.SUCCEEDED, JobState.FAILED})
 
+#: The states a job is in while it still has work to do: a second start of the same work is refused while one is
+#: in them.
+PENDING_STATES = frozenset({JobState.QUEUED, JobState.RUNNING})
+
 
 class JobRef(BaseModel):
     """What a job id names: the kind of work, who may read it and where its record is kept.

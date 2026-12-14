@@ -13,6 +13,7 @@ from collections.abc import Collection, Mapping, Sequence
 import jasil.audit as jasil_audit
 from sqlalchemy.orm import Session
 
+import core.partial_update as core_partial_update
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -53,7 +54,7 @@ def stage_visibility_update(
         visibility_fields: The privacy fields (visibility, ``is_hidden`` and ``hide_*``) the change may have set.
         db: Database session.
     """
-    changed = [field for field in visibility_fields if getattr(before, field) != getattr(after, field)]
+    changed = core_partial_update.changed_field_names(before, after, visibility_fields)
     if not changed:
         return
     jasil_audit.stage(

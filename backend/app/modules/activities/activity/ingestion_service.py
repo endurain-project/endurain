@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.partial_update as core_partial_update
 import core.sanitization as core_sanitization
 import core.timezone as core_timezone
 import modules.activities.activity.constants as activity_constants
@@ -857,9 +858,7 @@ def _regroup_in_place(
     for before, after in activity_privacy_service.adopt_legs(
         user_id, [activity.id for activity in stored.values()], staged_parent.id, privacy, db
     ):
-        changed = sorted(
-            field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
-        )
+        changed = sorted(core_partial_update.changed_field_names(before, after, activity_constants.PRIVACY_FIELDS))
         activity_event_publishers.publish_activity_updated(
             after.id,
             user_id,
@@ -1229,7 +1228,7 @@ def merge(plan: activity_contracts.MergePlan, user_id: uuid.UUID, db: Session, *
         for activity, other in ((kept, merged), (merged, kept))
     )
     before, after, deleted, legs = activity_privacy_service.merge(plan.kept_id, plan.merged_id, user_id, values, db)
-    changed = sorted(field for field in values if getattr(before, field) != getattr(after, field))
+    changed = sorted(core_partial_update.changed_field_names(before, after, values))
     if changed:
         activity_event_publishers.publish_activity_updated(
             plan.kept_id, user_id, db, changed_fields=changed, source=source

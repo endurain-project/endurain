@@ -54,6 +54,19 @@ DEFAULT_MAINTENANCE_BATCH_SIZE = 500
 DEFAULT_EXTERNAL_IO_BATCH_SIZE = 200
 
 
+def page_offset(page_number: int, num_records: int) -> int:
+    """Return the number of rows before a 1-based page.
+
+    Args:
+        page_number: 1-based page number.
+        num_records: Page size.
+
+    Returns:
+        The ``OFFSET`` of the page.
+    """
+    return (page_number - 1) * num_records
+
+
 @dataclass(frozen=True)
 class PageParams:
     """A request's resolved paging window.
@@ -65,6 +78,15 @@ class PageParams:
 
     page_number: int
     num_records: int
+
+    @property
+    def offset(self) -> int:
+        """Return the number of rows before this page.
+
+        Returns:
+            The ``OFFSET`` of the page.
+        """
+        return page_offset(self.page_number, self.num_records)
 
 
 def list_page_params(

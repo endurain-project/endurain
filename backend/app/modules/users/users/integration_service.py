@@ -10,7 +10,6 @@ from collections.abc import Callable, Collection, Sequence
 from datetime import date, datetime
 
 import jasil.providers as platform_providers
-from pydantic import BaseModel
 from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
@@ -324,20 +323,6 @@ def edit_profile(
         PreconditionFailedError: When ``if_match`` does not name the row's version.
     """
     return users_service.stage_profile_edit(user_id, profile, db, if_match=if_match)
-
-
-def changed_field_names(before: BaseModel, after: BaseModel, names: Collection[str]) -> list[str]:
-    """Name the fields, among those a write submitted, whose stored value differs after it.
-
-    Args:
-        before: The record before the write.
-        after: The record after the write.
-        names: The field names the write submitted.
-
-    Returns:
-        The submitted names whose value changed, in submission order.
-    """
-    return users_service.changed_field_names(before, after, names)
 
 
 def stage_username_change(user_id: uuid.UUID, username: str, db: Session) -> bool:

@@ -24,7 +24,6 @@ regroup of legacy legs left behind: it is deleted, and the leg takes its values 
 """
 
 import dataclasses
-import hashlib
 import os
 import tempfile
 import uuid
@@ -38,6 +37,7 @@ from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.hashing as core_hashing
 import core.logger as core_logger
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -393,7 +393,7 @@ def _find_siblings(
             matches = ref.sha256 == content_hash
         else:
             stored_file = activity_file_storage_integration.read_file(candidate_id, None, storage)
-            matches = stored_file is not None and hashlib.sha256(stored_file[1]).hexdigest() == content_hash
+            matches = stored_file is not None and core_hashing.sha256_hex(stored_file[1]) == content_hash
         if matches:
             same_file[candidate_id] = start
     return _pair_legs(same_file, parsed_file)
@@ -465,7 +465,7 @@ def _write_group(
     """
     work = activity_ingestion_recompute_service.plan(list(zip(siblings, parsed_file.activities, strict=True)))
     parent_id = uuid.uuid4()
-    content_hash = hashlib.sha256(data).hexdigest()
+    content_hash = core_hashing.sha256_hex(data)
     staged_file = activity_file_storage_integration.stage_file(target.user_id, content_hash, extension, data, storage)
     try:
         written = _write_regrouped(
@@ -517,7 +517,7 @@ def _regroup(
     Raises:
         DomainError: When a component has no registered contributor.
     """
-    content_hash = hashlib.sha256(data).hexdigest()
+    content_hash = core_hashing.sha256_hex(data)
     siblings = _find_siblings(target, parsed_file, content_hash, storage)
     if siblings is None or activity_id not in siblings:
         logger.warning(
@@ -573,7 +573,7 @@ def _adopt(
         The file row the activity references now, or ``None`` when it was deleted, took a file row or was recomputed
         meanwhile, and nothing was adopted.
     """
-    sha256 = hashlib.sha256(data).hexdigest()
+    sha256 = core_hashing.sha256_hex(data)
     with core_database.SessionLocal() as db:
         activity_integration.lock_user_matching(target.user_id, db)
         staged = activity_file_storage_integration.stage_adoption(
@@ -621,7 +621,7 @@ def _settle_leg_files(
     spare = []
     for leg_id, leg_start in target.legs:
         stored_file = activity_file_storage_integration.read_file(leg_id, None, storage)
-        if stored_file is not None and hashlib.sha256(stored_file[1]).hexdigest() != parent_sha256:
+        if stored_file is not None and core_hashing.sha256_hex(stored_file[1]) != parent_sha256:
             _adopt(leg_id, target, *stored_file, storage)
             continue
         if stored_file is not None:
@@ -689,7 +689,7 @@ def reprocess_activity(
         )
         return ReprocessOutcome.NO_FILE
     extension, data = stored_file
-    sha256 = hashlib.sha256(data).hexdigest()
+    sha256 = core_hashing.sha256_hex(data)
     if target.file is None and target.is_leg and sha256 == target.parent_sha256:
         activity_file_storage_integration.delete_legacy_activity_file(activity_id, storage)
         logger.debug(
@@ -782,7 +782,7 @@ def _attach(
     """
     activity_id = pairs[0][0]
     replaced = target.file.file_id if target.file is not None else None
-    content_hash = hashlib.sha256(data).hexdigest()
+    content_hash = core_hashing.sha256_hex(data)
     staged_file = activity_file_storage_integration.stage_file(target.user_id, content_hash, extension, data, storage)
     file_id = staged_file.ref.file_id
     try:
@@ -880,7 +880,7 @@ def restore_file(
         if siblings is not None and activity_id in siblings:
             source = activity_contracts.ImportSource(
                 channel=channel,
-                content_hash=hashlib.sha256(data).hexdigest(),
+                content_hash=core_hashing.sha256_hex(data),
                 precedence=activity_constants.file_source_precedence(extension),
             )
             parent_id = _write_group(

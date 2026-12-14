@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 import core.exceptions as core_exceptions
 import core.file_uploads as file_uploads
 import core.logger as core_logger
+import core.partial_update as core_partial_update
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users.constants as users_constants
 import modules.users.users.integration_service as users_integration
@@ -396,7 +397,9 @@ class ImportService:
             self._audit(
                 profile_audit_actions.PROFILE_UPDATE,
                 profile_audit_actions.ProfileUpdateDetails,
-                users_integration.changed_field_names(before, updated, profile_payload.model_dump(exclude_unset=True)),
+                core_partial_update.changed_field_names(
+                    before, updated, profile_payload.model_dump(exclude_unset=True)
+                ),
             )
             self.counts["user"] += 1
         else:
@@ -586,7 +589,7 @@ class ImportService:
             self._audit(
                 profile_audit_actions.PRIVACY_UPDATE,
                 profile_audit_actions.PrivacyUpdateDetails,
-                users_integration.changed_field_names(
+                core_partial_update.changed_field_names(
                     before, updated, user_privacy_settings.model_dump(exclude_unset=True)
                 ),
             )

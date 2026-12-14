@@ -5,7 +5,6 @@ A file row moves ``pending`` (row and blob written, no activity yet) to ``attach
 session open: a short transaction decides, the blob call follows, and a second short transaction records it.
 """
 
-import hashlib
 import time
 import uuid
 from collections.abc import Sequence
@@ -17,6 +16,7 @@ from sqlalchemy.orm import Session
 import core.blob_sweep as core_blob_sweep
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.hashing as core_hashing
 import core.logger as core_logger
 import core.sync as core_sync
 import modules.activities.activity.integration_service as activity_integration
@@ -504,7 +504,7 @@ def restore_blob(
     Returns:
         ``True`` when the bytes are the row's and were written, ``False`` when they differ and nothing was written.
     """
-    if hashlib.sha256(data).hexdigest() != ref.sha256:
+    if core_hashing.sha256_hex(data) != ref.sha256:
         return False
     storage.save(_AREA, ref.storage_key, data)
     logger.info("Restored the blob of a retained activity file", extra=core_logger.context(file_id=ref.file_id))

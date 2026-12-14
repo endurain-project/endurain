@@ -46,7 +46,7 @@ def list_goals(
         activity_type,
         goal_type,
         limit=page.num_records,
-        offset=(page.page_number - 1) * page.num_records,
+        offset=page.offset,
     )
     total = user_goals_crud.count_user_goals(user_id, db, interval, activity_type, goal_type)
     return user_goals_schema.UserGoalPage.build(goals, total, page.page_number, page.num_records)

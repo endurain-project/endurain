@@ -22,7 +22,7 @@ import tempfile
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -263,10 +263,7 @@ def does_activity_start_time_match_the_data_in_strava_activities_csv(
     if endurain_parsed_file_start_date is None:
         return False
     strava_csv_start_date = datetime.strptime(activity_metadata_dict["activity date"], _STRAVA_CSV_DATE_FORMAT)
-    # Ensure both are tz-aware (or both naive) for comparison
-    if strava_csv_start_date.tzinfo is None:
-        strava_csv_start_date = strava_csv_start_date.replace(tzinfo=UTC)
-    return endurain_parsed_file_start_date == strava_csv_start_date
+    return endurain_parsed_file_start_date == core_timezone.to_utc_aware(strava_csv_start_date)
 
 
 def import_media_from_strava_bulk_export(

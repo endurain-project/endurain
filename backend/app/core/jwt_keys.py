@@ -10,7 +10,6 @@ verifies. Each token names the key that signed it in its ``kid`` header, and the
 """
 
 import functools
-import hashlib
 from collections.abc import Sequence
 from typing import Final
 
@@ -18,6 +17,7 @@ from joserfc import jwt
 from joserfc.jwk import KeySet, OctKey
 from joserfc.jwt import Token
 
+import core.hashing as core_hashing
 import core.key_derivation as core_key_derivation
 
 ALLOWED_ALGORITHMS: Final[frozenset[str]] = frozenset({"HS256"})
@@ -53,7 +53,7 @@ def key_id(key: str) -> str:
     Returns:
         A 16-character hex id.
     """
-    return hashlib.sha256(key.encode()).hexdigest()[:16]
+    return core_hashing.sha256_hex(key)[:16]
 
 
 def import_key(key: str) -> OctKey:

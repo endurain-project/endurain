@@ -23,8 +23,6 @@ import core.job_status as core_job_status
 import modules.gears.gear.constants as gears_constants
 import modules.websocket.integration_service as websocket_integration
 
-_PENDING = (core_job_status.JobState.QUEUED, core_job_status.JobState.RUNNING)
-
 
 class GearDeletionState(BaseModel):
     """The recorded state of one gear deletion.
@@ -140,7 +138,7 @@ class GearDeletionStateStore:
             StateUnavailableError: When storage is unavailable.
         """
         state = self.get(gear_id, job_id=job_id)
-        if state is None or state.status not in _PENDING:
+        if state is None or state.status not in core_job_status.PENDING_STATES:
             return False
         self.set_status(gear_id, job_id, core_job_status.JobState.FAILED)
         return True

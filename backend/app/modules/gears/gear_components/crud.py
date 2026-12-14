@@ -183,7 +183,7 @@ def get_gear_components_user_by_gear_id(
     """
     stmt = _filter_gear_components(select(gear_components_models.GearComponents), user_id, gear_id, active=active)
     stmt = stmt.order_by(gear_components_models.GearComponents.created_at, gear_components_models.GearComponents.id)
-    stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+    stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
     return [gear_components_serializers.to_read_schema(row) for row in db.execute(stmt).scalars().all()]
 
 

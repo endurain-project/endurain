@@ -8,6 +8,7 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
+import core.timezone as core_timezone
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.schema as activity_streams_schema
@@ -43,8 +44,7 @@ def _offset_ms(time: object, start_time: datetime.datetime) -> int | None:
             instant = datetime.datetime.fromisoformat(time)
         except ValueError:
             return None
-        if instant.tzinfo is None:
-            instant = instant.replace(tzinfo=datetime.UTC)
+        instant = core_timezone.to_utc_aware(instant)
         offset = (instant - start_time) // _ONE_MILLISECOND
     elif isinstance(time, int | float) and not isinstance(time, bool) and math.isfinite(time):
         offset = round(time * 1000)
@@ -98,8 +98,7 @@ def samples_from_streams(
     Returns:
         The samples, or ``None`` when no stream holds a value for a channel.
     """
-    if start_time.tzinfo is None:
-        start_time = start_time.replace(tzinfo=datetime.UTC)
+    start_time = core_timezone.to_utc_aware(start_time)
 
     # Each stream's waypoints keyed by (offset, occurrence of that offset within the stream), with the channel values.
     keyed: list[dict[tuple[int, int], dict[str, float | None]]] = []

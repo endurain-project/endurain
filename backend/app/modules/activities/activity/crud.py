@@ -440,7 +440,7 @@ def get_user_activities_with_pagination(
 
     stmt = stmt.order_by(*_sort_order_by(sort_by, sort_order, mask_hidden_values=not user_is_owner))
 
-    stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+    stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
 
     activities = db.execute(stmt).scalars().all()
     if not activities:
@@ -1274,7 +1274,7 @@ def get_legs_page(
         select(activity_models.Activity)
         .where(_legs_condition(parent_id, user_is_owner=user_is_owner))
         .order_by(activity_models.Activity.start_time, activity_models.Activity.id)
-        .offset((page_number - 1) * num_records)
+        .offset(core_pagination.page_offset(page_number, num_records))
         .limit(num_records)
     )
     legs = db.execute(stmt).scalars().all()
