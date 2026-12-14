@@ -19,6 +19,9 @@ export type ActivitySetDto = Schemas['ActivitySetsRead']
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
 
+/** Where an activity's calories came from: the recording, or an estimate from power, heart rate or MET. */
+export type CaloriesMethod = Schemas['CaloriesMethod']
+
 /** A format the server writes an activity as for download. */
 export type ActivityExportFormat = Schemas['ExportFormat']
 
@@ -183,6 +186,7 @@ export interface ActivityPrivacy {
   hideLaps: boolean
   hideWorkoutSetsSteps: boolean
   hideGear: boolean
+  hideCalories: boolean
 }
 
 /**
@@ -270,6 +274,8 @@ export interface ActivitySummary {
   /** Moving time in seconds. */
   totalTimerTime: number | null
   calories: number | null
+  /** Where the calories came from, or `null` when there are none. */
+  caloriesMethod: CaloriesMethod | null
   /** Total cycles (e.g. jump-rope jumps, strides, pedal revolutions, or strokes). */
   totalCycles: number | null
 
@@ -354,6 +360,7 @@ export interface ActivityEditInput {
   hideLaps?: boolean
   hideWorkoutSetsSteps?: boolean
   hideGear?: boolean
+  hideCalories?: boolean
 }
 
 /**

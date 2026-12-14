@@ -13,6 +13,8 @@ USERS_DELETION_REQUESTED = "users.deletion_requested"
 # Published once per other active administrator when an administrator gives a user administrator access, so each is
 # told.
 USERS_ADMIN_PROMOTED = "users.admin_promoted"
+# Published when a user's birthdate or gender changed, so what is derived from them (estimated calories) follows.
+USERS_BODY_PROFILE_CHANGED = "users.body_profile_changed"
 
 
 class DeletionRequestedPayload(VersionedPayload):
@@ -45,3 +47,17 @@ class AdminPromotedPayload(VersionedPayload):
 
     user_id: uuid.UUID
     admin_user_id: uuid.UUID
+
+
+class BodyProfileChangedPayload(VersionedPayload):
+    """Validated payload for the ``users.body_profile_changed`` event.
+
+    Attributes:
+        user_id: The user whose birthdate or gender changed.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    user_id: uuid.UUID

@@ -1,12 +1,15 @@
 """An imported activity carries its owner's privacy defaults and default gear, whichever route it came in by."""
 
+import jasil.runtime as platform_runtime
 import pytest
 
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_calories.subscribers as calories_subscribers
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 from tests._factories.garmin import activity_gpx
 from tests._factories.gears import make_gear
+from tests._factories.health import make_health_weight
 from tests._factories.ingestion import StubProvider, activities_of, fit_file, set_default_gear, set_privacy_defaults
 from tests._factories.users import make_user
 
@@ -20,7 +23,13 @@ def owner(committed_sessions, sign_in):
     with committed_sessions() as db:
         user = make_user(db, timezone="UTC")
         shoes = make_gear(db, user.id, nickname="Trail shoes", gear_type="shoes")
-        set_privacy_defaults(db, user.id, hide_activity_location=True, default_activity_visibility="followers")
+        set_privacy_defaults(
+            db,
+            user.id,
+            hide_activity_location=True,
+            hide_activity_calories=True,
+            default_activity_visibility="followers",
+        )
         set_default_gear(db, user.id, run_gear_id=shoes.id)
         db.commit()
     return sign_in(user), shoes.id
@@ -38,6 +47,7 @@ class TestAnUploadedActivity:
 
         (activity,) = activities_of(committed_sessions, owner.user.id)
         assert activity.hide_location is True
+        assert activity.hide_calories is True
         assert activity.hide_hr is False
         assert activity.visibility == activity_constants.ActivityVisibility.FOLLOWERS.stored
 
@@ -64,7 +74,23 @@ class TestAnUploadedActivity:
 
         (activity,) = activities_of(committed_sessions, plain.user.id)
         assert activity.hide_location is False
+        assert activity.hide_calories is False
         assert activity.visibility == activity_constants.ActivityVisibility.PRIVATE.stored
+
+    def test_without_calories_gets_an_estimate_from_its_owners_weight(self, make_signed_in, pool, committed_sessions):
+        uploader = make_signed_in()
+        with committed_sessions() as db:
+            make_health_weight(db, uploader.user.id)
+            db.commit()
+        calories_subscribers.register_bus_subscribers(platform_runtime.get_active_platform().events)
+
+        _upload(uploader, activity_gpx(), "ride.gpx")
+        pool.drain()
+
+        (activity,) = activities_of(committed_sessions, uploader.user.id)
+        assert activity.calories is not None
+        assert activity.calories > 0
+        assert activity.calories_method == activity_constants.CaloriesMethod.MET.stored
 
 
 class TestAMultisportFile:

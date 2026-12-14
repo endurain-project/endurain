@@ -105,6 +105,9 @@
     "avgCadence": "Ø Kadenz",
     "maxCadence": "Max. Kadenz",
     "calories": "Kalorien",
+    "caloriesFromPower": "Geschätzt aus der Leistung",
+    "caloriesFromHeartRate": "Geschätzt aus der Herzfrequenz",
+    "caloriesFromActivity": "Geschätzt aus Aktivitätstyp und Dauer",
     "jumps": "Sprünge"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Runden verbergen",
     "hideWorkoutSetsSteps": "Trainingssätze & -schritte verbergen",
     "hideGear": "Ausrüstung verbergen",
+    "hideCalories": "Kalorien verbergen",
     "success": "Aktivität aktualisiert",
     "error": "Aktivität konnte nicht aktualisiert werden",
     "staleError": "Diese Aktivität wurde während der Bearbeitung an anderer Stelle geändert. Deine Änderungen wurden nicht gespeichert. Öffne sie erneut, um die aktuelle Version zu sehen.",

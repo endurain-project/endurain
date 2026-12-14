@@ -105,6 +105,9 @@
     "avgCadence": "Cadencia media",
     "maxCadence": "Cadencia máxima",
     "calories": "Calorías",
+    "caloriesFromPower": "Estimadas a partir de la potencia",
+    "caloriesFromHeartRate": "Estimadas a partir de la frecuencia cardíaca",
+    "caloriesFromActivity": "Estimadas a partir del tipo y la duración de la actividad",
     "jumps": "Saltos"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Ocultar vueltas",
     "hideWorkoutSetsSteps": "Ocultar series y pasos del entrenamiento",
     "hideGear": "Ocultar equipamiento",
+    "hideCalories": "Ocultar calorías",
     "success": "Actividad actualizada",
     "error": "No se pudo actualizar la actividad",
     "staleError": "Esta actividad se modificó en otro lugar mientras la editabas. Tus cambios no se guardaron. Vuelve a abrirla para ver la versión actual.",

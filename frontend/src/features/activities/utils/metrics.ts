@@ -1,7 +1,7 @@
 import type { MetricPillVariants } from '@/components/ui/metric-pill'
 import type { UnitKey } from '@/i18n'
 
-import type { ActivitySummary, ActivityType } from '../types'
+import type { ActivitySummary, ActivityType, CaloriesMethod } from '../types'
 import {
   activityTypeIsCycling,
   activityTypeIsDistanceBased,
@@ -44,6 +44,27 @@ export interface MetricTile {
   unit: UnitKey | null
   /** Semantic colour accent for the value. */
   accent: NonNullable<MetricPillVariants['accent']>
+  /** i18n key of a short note under the value, e.g. how an estimate was made. */
+  hintKey?: string
+}
+
+/** The note naming how each kind of calorie estimate was made. */
+const CALORIES_ESTIMATE_HINT_KEYS: Record<Exclude<CaloriesMethod, 'recorded'>, string> = {
+  power: 'activities.metrics.caloriesFromPower',
+  heart_rate: 'activities.metrics.caloriesFromHeartRate',
+  met: 'activities.metrics.caloriesFromActivity',
+}
+
+/**
+ * Formats an activity's calories, prefixed with "≈" when Endurain estimated them.
+ *
+ * @param calories - The calories in kcal.
+ * @param method - Where the calories came from, or `null` when unknown.
+ * @returns The formatted value.
+ */
+export function formatCalories(calories: number, method: CaloriesMethod | null): string {
+  const value = formatNumber(calories)
+  return method === null || method === 'recorded' ? value : `≈ ${value}`
 }
 
 /** Whether a numeric metric is present and finite. */
@@ -139,9 +160,13 @@ export function buildActivityMetrics(
       tiles.push({
         key: 'calories',
         labelKey: 'activities.metrics.calories',
-        value: formatNumber(activity.calories),
+        value: formatCalories(activity.calories, activity.caloriesMethod),
         unit: 'kcal',
         accent: 'effort',
+        hintKey:
+          activity.caloriesMethod === null || activity.caloriesMethod === 'recorded'
+            ? undefined
+            : CALORIES_ESTIMATE_HINT_KEYS[activity.caloriesMethod],
       })
     }
   }

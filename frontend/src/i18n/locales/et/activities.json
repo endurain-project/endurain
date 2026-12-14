@@ -105,6 +105,9 @@
     "avgCadence": "Keskmine kadents",
     "maxCadence": "Maksimaalne kadents",
     "calories": "Kalorid",
+    "caloriesFromPower": "Hinnatud võimsuse põhjal",
+    "caloriesFromHeartRate": "Hinnatud pulsi põhjal",
+    "caloriesFromActivity": "Hinnatud tegevuse tüübi ja kestuse põhjal",
     "jumps": "Hüpped"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Peida ringid",
     "hideWorkoutSetsSteps": "Peida treeningu seeriad ja sammud",
     "hideGear": "Peida varustus",
+    "hideCalories": "Peida kalorid",
     "success": "Tegevus uuendatud",
     "error": "Tegevust ei õnnestunud uuendada",
     "staleError": "Seda tegevust muudeti mujal, kui sa seda redigeerisid. Sinu muudatusi ei salvestatud. Ava see uuesti, et näha praegust versiooni.",

@@ -134,6 +134,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     totalElapsedTime: dto.total_elapsed_time ?? null,
     totalTimerTime: dto.total_timer_time ?? null,
     calories: dto.calories ?? null,
+    caloriesMethod: dto.calories_method ?? null,
     totalCycles: dto.total_cycles ?? null,
 
     stravaActivityId: dto.strava_activity_id ?? null,
@@ -156,6 +157,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
       hideLaps: dto.hide_laps ?? false,
       hideWorkoutSetsSteps: dto.hide_workout_sets_steps ?? false,
       hideGear: dto.hide_gear ?? false,
+      hideCalories: dto.hide_calories ?? false,
     },
   }
 }
@@ -896,6 +898,7 @@ export async function editActivity(
     hide_laps: input.hideLaps,
     hide_workout_sets_steps: input.hideWorkoutSetsSteps,
     hide_gear: input.hideGear,
+    hide_calories: input.hideCalories,
   }
   const dto = await apiFetch<ActivityDto>(`/activities/${id}`, {
     method: 'PATCH',

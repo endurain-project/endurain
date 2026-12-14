@@ -4,6 +4,7 @@ import uuid
 from datetime import date, timedelta
 from decimal import Decimal
 
+import jasil.runtime as platform_runtime
 import pytest
 import sqlalchemy as sa
 
@@ -13,6 +14,7 @@ import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
 import modules.health.health_weight.crud as health_weight_crud
+import modules.health.health_weight.events as health_weight_events
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
@@ -359,3 +361,56 @@ class TestUpsert:
 
         assert mine.id != theirs.id
         assert _stored(db, theirs.id).weight_kg == Decimal("60.00")
+
+
+@pytest.fixture
+def weight_changes():
+    """The dates each ``health_weight.changed`` event published during the test names, in order."""
+    dates: list[list[str]] = []
+    platform_runtime.get_active_platform().events.subscribe(
+        health_weight_events.HEALTH_WEIGHT_CHANGED, lambda event: dates.append(event.payload["dates"])
+    )
+    return dates
+
+
+class TestTheChangeEvent:
+    def test_a_created_record_names_its_date(self, db, user, weight_changes):
+        _create(db, user)
+
+        assert weight_changes == [[_DAY.isoformat()]]
+
+    def test_an_edit_that_moves_a_record_names_both_dates(self, db, user, weight_changes):
+        record = _create(db, user)
+
+        _edit(db, user, record, date=date(2025, 3, 1))
+
+        assert weight_changes[-1] == ["2025-03-01", _DAY.isoformat()]
+
+    def test_a_deleted_record_names_its_date(self, db, user, weight_changes):
+        record = _create(db, user)
+
+        health_weight_service.delete_health_weight(
+            user.id, record.id, db, if_match=core_etag.format_etag(record.version)
+        )
+
+        assert weight_changes[-1] == [_DAY.isoformat()]
+
+    def test_a_record_from_a_provider_names_its_date_whether_it_is_new_or_an_update(self, db, user, weight_changes):
+        record = health_weight_schema.HealthWeightImport(date=_DAY, weight_kg=75.0)
+
+        health_weight_service.stage_upsert_health_weight(user.id, record, db)
+        db.commit()
+        health_weight_service.stage_upsert_health_weight(user.id, record.model_copy(update={"weight_kg": 74.0}), db)
+        db.commit()
+
+        assert weight_changes == [[_DAY.isoformat()], [_DAY.isoformat()]]
+
+    def test_a_refused_edit_tells_nothing(self, db, user, other, weight_changes):
+        theirs = make_health_weight(db, other.id)
+        db.commit()
+
+        with pytest.raises(core_exceptions.NotFoundError):
+            _edit(db, user, theirs, weight_kg=1.0)
+        db.commit()
+
+        assert weight_changes == []

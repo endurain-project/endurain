@@ -91,6 +91,25 @@ class ActivityType(StoredStrEnum):
     MULTISPORT = ("multisport", 48, "Multisport")
 
 
+class CaloriesMethod(StoredStrEnum):
+    """Where an activity's calories came from; ``stored`` is the integer in ``activities.calories_method``.
+
+    The stored integers rise as the method gets less direct, so the largest of a multisport activity's legs is the
+    method of their sum.
+
+    Attributes:
+        RECORDED: The file or the provider the activity came from.
+        POWER: Estimated from the average power and the active time.
+        HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
+        MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
+    """
+
+    RECORDED = ("recorded", 1)
+    POWER = ("power", 2)
+    HEART_RATE = ("heart_rate", 3)
+    MET = ("met", 4)
+
+
 #: The name an activity is stored under when its file or provider gives it none.
 #: The sync type of an activity, as ``GET /sync`` names it.
 SYNC_TYPE = "activity"
@@ -289,6 +308,7 @@ PRIVACY_FIELDS = frozenset(
         "hide_location",
         "hide_map",
         "hide_hr",
+        "hide_calories",
         "hide_power",
         "hide_cadence",
         "hide_elevation",

@@ -109,6 +109,16 @@ describe('MetricPill', () => {
     expect(wrapper.text()).toContain('bpm')
     expect(wrapper.html()).toContain('text-hr')
   })
+
+  it('shows a note under the value only when given one', () => {
+    const withHint = mount(MetricPill, {
+      props: { label: 'Calories', value: '≈ 520', hint: 'Estimated from heart rate' },
+    })
+    expect(withHint.text()).toContain('Estimated from heart rate')
+    expect(
+      mount(MetricPill, { props: { label: 'Calories', value: 520 } }).findAll('p'),
+    ).toHaveLength(2)
+  })
 })
 
 describe('ActivityTypeBadge', () => {

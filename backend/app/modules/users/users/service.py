@@ -667,6 +667,18 @@ def _recalculate_bmi_if_height_changed(
         )
 
 
+def _publish_body_profile_change(before: users_schema.UserRead, after: users_schema.UserRead, db: Session) -> None:
+    """Stage ``users.body_profile_changed`` when the user's birthdate or gender changed.
+
+    Args:
+        before: The user before the edit.
+        after: The user after the edit.
+        db: Database session.
+    """
+    if (before.birthdate, before.gender) != (after.birthdate, after.gender):
+        users_event_publishers.publish_body_profile_changed(after.id, db)
+
+
 def _refuse_to_remove_last_admin(user: users_schema.UserRead, action: str, db: Session) -> None:
     """Refuse a change that would leave the server without an active administrator.
 
@@ -778,6 +790,7 @@ def stage_user_edit(
         # Verifying an email activates the account, so a link issued before the deactivation must not work.
         sign_up_tokens_integration.revoke_pending_tokens(user_id, db)
     _recalculate_bmi_if_height_changed(existing, updated, db)
+    _publish_body_profile_change(existing, updated, db)
     return updated
 
 
@@ -1064,6 +1077,7 @@ def stage_profile_edit(
     updated = users_crud.update_user(user_id, changes, db, if_match=if_match)
     if "height" in changes:
         _recalculate_bmi_if_height_changed(existing, updated, db)
+    _publish_body_profile_change(existing, updated, db)
     return updated
 
 

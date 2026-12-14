@@ -1235,6 +1235,7 @@
       "hideLaps": "Tours",
       "hideWorkoutSetsSteps": "Séries et étapes de séance",
       "hideGear": "Équipement",
+      "hideCalories": "Calories",
       "discoverable": "Permettre aux autres de me trouver dans la recherche",
       "discoverableHint": "Les autres utilisateurs peuvent vous trouver par nom d'utilisateur lors d'une recherche. Votre profil reste accessible depuis un lien direct.",
       "save": "Enregistrer la confidentialité",

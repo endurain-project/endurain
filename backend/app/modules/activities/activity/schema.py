@@ -40,6 +40,10 @@ StoredMediaType = Annotated[activity_constants.MediaType, BeforeValidator(activi
 StoredActivityVisibility = Annotated[
     activity_constants.ActivityVisibility, BeforeValidator(activity_constants.ActivityVisibility.accept_stored)
 ]
+#: Where the calories of a stored row or a restored activity came from, which hand over the stored integer.
+StoredCaloriesMethod = Annotated[
+    activity_constants.CaloriesMethod, BeforeValidator(activity_constants.CaloriesMethod.accept_stored)
+]
 
 
 def _fits_once_sanitized(text: str) -> str:
@@ -114,7 +118,9 @@ class ActivityFields(BaseModel):
         max_cad: Maximum cadence in rpm/spm.
         workout_feeling: Subjective feeling rating (0-100).
         workout_rpe: Rate of perceived exertion (10-100).
-        calories: Estimated calories burned.
+        calories: Calories burned in kilocalories.
+        calories_method: Where ``calories`` came from; ``None`` without calories. A parser leaves it unset, so
+            calories it hands over are recorded; a restore hands over the method the archive holds.
         visibility: Visibility level of the activity
             (0 - public, 1 - followers, 2 - private).
         gear_id: Associated gear identifier.
@@ -128,6 +134,7 @@ class ActivityFields(BaseModel):
         hide_location: Hide location data from others.
         hide_map: Hide the map from others.
         hide_hr: Hide heart rate data from others.
+        hide_calories: Hide calories from others.
         hide_power: Hide power data from others.
         hide_cadence: Hide cadence data from others.
         hide_elevation: Hide elevation data from others.
@@ -176,7 +183,14 @@ class ActivityFields(BaseModel):
     workout_rpe: int | None = Field(
         default=None, ge=10, le=100, description="Rate of perceived exertion score from 10 to 100"
     )
-    calories: int | None = Field(default=None, ge=0, description="Estimated energy burned in kilocalories")
+    calories: int | None = Field(default=None, ge=0, description="Energy burned in kilocalories")
+    calories_method: StoredCaloriesMethod | None = Field(
+        default=None,
+        description=(
+            "Where calories came from: recorded by the file or provider, or estimated from power, heart rate or the "
+            "activity type's metabolic equivalent (met); null without calories"
+        ),
+    )
     visibility: StoredActivityVisibility | None = None
     gear_id: uuid.UUID | None = None
     strava_gear_id: str | None = Field(default=None, max_length=45)
@@ -188,6 +202,7 @@ class ActivityFields(BaseModel):
     hide_location: bool | None = None
     hide_map: bool | None = None
     hide_hr: bool | None = None
+    hide_calories: bool | None = None
     hide_power: bool | None = None
     hide_cadence: bool | None = None
     hide_elevation: bool | None = None
@@ -546,6 +561,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         hide_location: Hide location from others.
         hide_map: Hide map from others.
         hide_hr: Hide heart rate from others.
+        hide_calories: Hide calories from others.
         hide_power: Hide power from others.
         hide_cadence: Hide cadence from others.
         hide_elevation: Hide elevation from others.
@@ -565,6 +581,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "hide_location",
         "hide_map",
         "hide_hr",
+        "hide_calories",
         "hide_power",
         "hide_cadence",
         "hide_elevation",
@@ -588,6 +605,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     hide_location: StrictBool | None = None
     hide_map: StrictBool | None = None
     hide_hr: StrictBool | None = None
+    hide_calories: StrictBool | None = None
     hide_power: StrictBool | None = None
     hide_cadence: StrictBool | None = None
     hide_elevation: StrictBool | None = None

@@ -79,6 +79,12 @@ An upload, a Garmin Connect sync or a bulk import of a FIT file the device recor
 - **Privacy belongs to the multisport activity.** `visibility`, `is_hidden` and every `hide_*` field of a leg are those of its parent: a `PATCH` that sets one on a leg is `409`. Setting one on the multisport activity gives the same values to every leg in the same transaction: each leg that changed gets a new `version` and `ETag`, and an `activity.updated` event. `PATCH /activities` with a `visibility` (the bulk edit) changes the legs of every multisport activity it changes and never a leg by itself.
 - **A leg is deleted with its multisport activity.** `DELETE /activities/{activity_id}` on a leg is `409`. On the multisport activity it deletes the legs too, and `GET /sync` lists a deletion for the multisport activity and for each leg.
 
+## Calories
+
+An activity's `calories` are kilocalories, and `calories_method` says where they came from: `recorded` (the file or Strava), or an estimate the server made because the source recorded none, from `power`, `heart_rate` or `met` (the activity type's metabolic equivalent). Both are `null` when the activity has no calories. An estimate uses the owner's weight, birthdate and sex, so it changes when they change: the server writes it again, `updated_at` moves and `version` stays, as for any value the server computes. A multisport activity's calories are the sum of its legs', and its `calories_method` is the least direct of theirs (`recorded`, then `power`, `heart_rate` and `met`). Show an estimate as one, for example with "≈". Neither field can be set by a client.
+
+`hide_calories` hides `calories` and `calories_method` from everyone but the owner, in the activity, its laps (`total_calories`), the list sort and the stats of the owner's profile. The owner's default for new activities is `hide_activity_calories` in `/profile/privacy`; it is `false`.
+
 ## Units and money
 
 - **A measurement states its unit** in the field description of the OpenAPI document: meters for distance and elevation, seconds for time, meters per second for speed, seconds per meter for pace, watts for power, beats per minute for heart rate. Where the name can carry the unit it does (`weight_kg`, `amount_ml`, `total_sleep_seconds`, `body_fat_percent`).

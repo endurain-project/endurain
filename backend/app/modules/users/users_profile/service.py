@@ -107,6 +107,7 @@ def get_profile(
             "hide_activity_location": privacy_settings.hide_activity_location,
             "hide_activity_map": privacy_settings.hide_activity_map,
             "hide_activity_hr": privacy_settings.hide_activity_hr,
+            "hide_activity_calories": privacy_settings.hide_activity_calories,
             "hide_activity_power": privacy_settings.hide_activity_power,
             "hide_activity_cadence": privacy_settings.hide_activity_cadence,
             "hide_activity_elevation": privacy_settings.hide_activity_elevation,

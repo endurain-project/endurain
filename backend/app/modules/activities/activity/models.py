@@ -60,6 +60,7 @@ class Activity(UpdatedAtMixin, Base):
         workout_feeling: Workout feeling (0-100).
         workout_rpe: Workout RPE (10-100).
         calories: Calories consumed (kcal).
+        calories_method: Where calories came from, a stored ``CaloriesMethod``; NULL without calories.
         visibility: 0 - public, 1 - followers, 2 - private.
         gear_id: Associated gear ID, a UUID.
         strava_gear_id: Strava gear ID.
@@ -72,6 +73,7 @@ class Activity(UpdatedAtMixin, Base):
         hide_location: Hide location from others.
         hide_map: Hide map from others.
         hide_hr: Hide heart rate from others.
+        hide_calories: Hide calories from others.
         hide_power: Hide power from others.
         hide_cadence: Hide cadence from others.
         hide_elevation: Hide elevation from others.
@@ -302,6 +304,11 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment=("The number of kilocalories consumed during this activity"),
     )
+    calories_method: Mapped[int | None] = mapped_column(
+        SmallInteger,
+        nullable=True,
+        comment="Where calories came from: 1 - recorded, 2 - power, 3 - heart rate, 4 - MET; NULL without calories",
+    )
     visibility: Mapped[int] = mapped_column(
         nullable=False,
         default=0,
@@ -360,6 +367,11 @@ class Activity(UpdatedAtMixin, Base):
         nullable=False,
         default=False,
         comment="Hide activity heart rate",
+    )
+    hide_calories: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        comment="Hide activity calories",
     )
     hide_power: Mapped[bool] = mapped_column(
         nullable=False,

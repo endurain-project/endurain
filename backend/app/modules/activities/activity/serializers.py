@@ -106,6 +106,9 @@ def apply_visibility_mask(
     if schema.hide_hr:
         schema.average_hr = None
         schema.max_hr = None
+    if schema.hide_calories:
+        schema.calories = None
+        schema.calories_method = None
     if schema.hide_power:
         schema.average_power = None
         schema.max_power = None
@@ -198,6 +201,23 @@ def to_update_values(activity_attributes: pydantic.BaseModel) -> dict[str, objec
     return values
 
 
+def _calories_method(activity: activity_schema.ActivityFields) -> int | None:
+    """Return the stored method of the calories an activity is written with.
+
+    Calories a parser hands over are the file's or the provider's; a restored activity names the method it had.
+
+    Args:
+        activity: The activity being written.
+
+    Returns:
+        The stored method, or ``None`` when the activity has no calories.
+    """
+    if activity.calories is None:
+        return None
+    method = activity.calories_method or activity_constants.CaloriesMethod.RECORDED
+    return method.stored
+
+
 def to_orm(
     activity: activity_schema.ActivityBase | activity_contracts.ActivityCore,
 ) -> activity_models.Activity:
@@ -251,6 +271,7 @@ def to_orm(
         workout_feeling=activity.workout_feeling,
         workout_rpe=activity.workout_rpe,
         calories=activity.calories,
+        calories_method=_calories_method(activity),
         visibility=activity.visibility.stored if activity.visibility is not None else None,
         gear_id=activity.gear_id,
         strava_gear_id=activity.strava_gear_id,
@@ -262,6 +283,8 @@ def to_orm(
         hide_location=activity.hide_location,
         hide_map=activity.hide_map,
         hide_hr=activity.hide_hr,
+        # An activity archived before calories could be hidden showed them.
+        hide_calories=bool(activity.hide_calories),
         hide_power=activity.hide_power,
         hide_cadence=activity.hide_cadence,
         hide_elevation=activity.hide_elevation,
@@ -287,10 +310,12 @@ def to_derived_values(activity: activity_contracts.ActivityCore) -> dict[str, ob
         activity: The parsed activity.
 
     Returns:
-        The value of each column in :data:`~modules.activities.activity.constants.DERIVED_FIELDS`.
+        The value of each column in :data:`~modules.activities.activity.constants.DERIVED_FIELDS`, and the method of
+        the calories.
     """
     values: dict[str, object] = {field: getattr(activity, field) for field in activity_constants.DERIVED_FIELDS}
     values["end_time"] = core_timezone.to_utc_aware(activity.end_time)
+    values["calories_method"] = _calories_method(activity)
     if activity.total_timer_time is None:
         values["total_timer_time"] = activity.total_elapsed_time
     return values

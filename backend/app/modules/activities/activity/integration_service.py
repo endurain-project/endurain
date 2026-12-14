@@ -1411,3 +1411,84 @@ def list_activity_deletions(
         The deletions in ``(deleted_at, id)`` order.
     """
     return activity_crud.get_activity_deletions(user_id, after, until, limit, db)
+
+
+def list_calorie_inputs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    activity_ids: Collection[uuid.UUID] | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> list[activity_contracts.CaloriesInputs]:
+    """Return one id-ordered page of a user's activities whose calories are not recorded, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+        activity_ids: Return only these activities.
+        start_date: Return only activities that started on or after this local date.
+        end_date: Return only activities that started before this local date.
+
+    Returns:
+        What estimating each activity's calories reads of it.
+    """
+    return activity_crud.list_calorie_inputs(
+        user_id,
+        db,
+        after_id=after_id,
+        limit=limit,
+        activity_ids=activity_ids,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+def write_calories(
+    user_id: uuid.UUID,
+    values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],
+    db: Session,
+) -> None:
+    """Stage the calories of a user's activities and the method that gave them; recorded calories are kept.
+
+    The caller commits.
+
+    Args:
+        user_id: The owner.
+        values: The calories and their method of each activity, ``(None, None)`` for none.
+        db: Database session.
+    """
+    activity_crud.write_calories(user_id, values, db)
+
+
+def add_up_multisport_calories(
+    user_id: uuid.UUID, db: Session, *, parent_ids: Collection[uuid.UUID] | None = None
+) -> None:
+    """Stage on a user's multisport activities the sum of their legs' calories; the caller commits.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        parent_ids: Add up only these multisport activities, or every one the user has.
+    """
+    activity_crud.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
+
+
+def list_activity_owner_ids(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[uuid.UUID]:
+    """Return one id-ordered page of the users who have activities.
+
+    Args:
+        db: Database session.
+        after_id: Return only users with an id greater than this.
+        limit: Maximum number of ids to return.
+
+    Returns:
+        The users' ids.
+    """
+    return activity_crud.list_activity_owner_ids(db, after_id=after_id, limit=limit)

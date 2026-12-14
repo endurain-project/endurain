@@ -15,6 +15,8 @@ interface Props {
   unit?: string
   /** Semantic colour for the value (defaults to neutral ink). */
   accent?: MetricPillVariants['accent']
+  /** Optional short note under the value, e.g. "Estimated from heart rate". */
+  hint?: string
   class?: HTMLAttributes['class']
 }
 
@@ -29,6 +31,9 @@ const props = defineProps<Props>()
     <p :class="metricPillValueVariants({ accent })">
       {{ value }}
       <span v-if="unit" class="text-hint font-normal">{{ unit }}</span>
+    </p>
+    <p v-if="hint" class="mt-0.5 text-hint">
+      {{ hint }}
     </p>
   </div>
 </template>

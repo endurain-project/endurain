@@ -105,6 +105,9 @@
     "avgCadence": "Gem. cadans",
     "maxCadence": "Max. cadans",
     "calories": "Calorieën",
+    "caloriesFromPower": "Geschat op basis van vermogen",
+    "caloriesFromHeartRate": "Geschat op basis van hartslag",
+    "caloriesFromActivity": "Geschat op basis van activiteitstype en duur",
     "jumps": "Sprongen"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Rondes verbergen",
     "hideWorkoutSetsSteps": "Trainingssets en -stappen verbergen",
     "hideGear": "Uitrusting verbergen",
+    "hideCalories": "Calorieën verbergen",
     "success": "Activiteit bijgewerkt",
     "error": "Activiteit kon niet worden bijgewerkt",
     "staleError": "Deze activiteit is elders gewijzigd terwijl je hem bewerkte. Je wijzigingen zijn niet opgeslagen. Open hem opnieuw om de huidige versie te zien.",

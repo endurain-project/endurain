@@ -32,6 +32,7 @@ _FIELDS_BY_HIDE_FLAG: dict[str, tuple[str, ...]] = {
     "hide_start_time": ("start_time",),
     "hide_map": ("start_position_lat", "start_position_long", "end_position_lat", "end_position_long"),
     "hide_hr": ("avg_heart_rate", "max_heart_rate"),
+    "hide_calories": ("total_calories",),
     "hide_power": ("avg_power", "max_power", "normalized_power", "total_work"),
     "hide_cadence": (
         "avg_cadence",

@@ -105,6 +105,9 @@
     "avgCadence": "Cadence moy.",
     "maxCadence": "Cadence max.",
     "calories": "Calories",
+    "caloriesFromPower": "Estimées à partir de la puissance",
+    "caloriesFromHeartRate": "Estimées à partir de la fréquence cardiaque",
+    "caloriesFromActivity": "Estimées à partir du type et de la durée de l'activité",
     "jumps": "Sauts"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Masquer les tours",
     "hideWorkoutSetsSteps": "Masquer les séries et étapes de séance",
     "hideGear": "Masquer l'équipement",
+    "hideCalories": "Masquer les calories",
     "success": "Activité mise à jour",
     "error": "Impossible de mettre à jour l'activité",
     "staleError": "Cette activité a été modifiée ailleurs pendant que vous la modifiiez. Vos modifications n'ont pas été enregistrées. Rouvrez-la pour voir la version actuelle.",

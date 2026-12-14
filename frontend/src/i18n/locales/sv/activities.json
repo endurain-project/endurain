@@ -105,6 +105,9 @@
     "avgCadence": "Genomsnittlig kadens",
     "maxCadence": "Maximal kadens",
     "calories": "Kalorier",
+    "caloriesFromPower": "Uppskattat utifrån effekt",
+    "caloriesFromHeartRate": "Uppskattat utifrån puls",
+    "caloriesFromActivity": "Uppskattat utifrån aktivitetstyp och längd",
     "jumps": "Hopp"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Dölj varv",
     "hideWorkoutSetsSteps": "Dölj träningsset och steg",
     "hideGear": "Dölj utrustning",
+    "hideCalories": "Dölj kalorier",
     "success": "Aktivitet uppdaterad",
     "error": "Kunde inte uppdatera aktiviteten",
     "staleError": "Den här aktiviteten ändrades någon annanstans medan du redigerade den. Dina ändringar sparades inte. Öppna den igen för att se den aktuella versionen.",

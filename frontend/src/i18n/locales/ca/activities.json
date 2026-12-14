@@ -105,6 +105,9 @@
     "avgCadence": "Cadència mitjana",
     "maxCadence": "Cadència màxima",
     "calories": "Calories",
+    "caloriesFromPower": "Estimades a partir de la potència",
+    "caloriesFromHeartRate": "Estimades a partir de la freqüència cardíaca",
+    "caloriesFromActivity": "Estimades a partir del tipus i la durada de l'activitat",
     "jumps": "Salts"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Amaga les voltes",
     "hideWorkoutSetsSteps": "Amaga les sèries i passos de l'entrenament",
     "hideGear": "Amaga l'equipament",
+    "hideCalories": "Amaga les calories",
     "success": "Activitat actualitzada",
     "error": "No s'ha pogut actualitzar l'activitat",
     "staleError": "Aquesta activitat s'ha modificat des d'un altre lloc mentre l'editaves. Els teus canvis no s'han desat. Torna-la a obrir per veure'n la versió actual.",

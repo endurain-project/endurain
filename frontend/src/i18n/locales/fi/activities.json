@@ -105,6 +105,9 @@
     "avgCadence": "Keskikadenssi",
     "maxCadence": "Maksimikadenssi",
     "calories": "Kalorit",
+    "caloriesFromPower": "Arvioitu tehosta",
+    "caloriesFromHeartRate": "Arvioitu sykkeestä",
+    "caloriesFromActivity": "Arvioitu lajin ja keston perusteella",
     "jumps": "Hypyt"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Piilota kierrokset",
     "hideWorkoutSetsSteps": "Piilota harjoituksen sarjat ja vaiheet",
     "hideGear": "Piilota varusteet",
+    "hideCalories": "Piilota kalorit",
     "success": "Aktiviteetti päivitetty",
     "error": "Aktiviteettia ei voitu päivittää",
     "staleError": "Tätä aktiviteettia muutettiin muualla, kun muokkasit sitä. Muutoksiasi ei tallennettu. Avaa se uudelleen nähdäksesi nykyisen version.",

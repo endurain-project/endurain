@@ -85,6 +85,16 @@ class TestSumPerType:
         assert _by_type(db, owner.id, user_is_owner=False) == {}
         assert _by_type(db, owner.id, user_is_owner=True)[1].distance == 10000.0
 
+    def test_a_reader_does_not_count_the_calories_of_an_activity_that_hides_them(self, db, owner):
+        make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, calories=500)
+        make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, calories=300, hide_calories=True)
+
+        read = _by_type(db, owner.id, user_is_owner=False)[1]
+        own = _by_type(db, owner.id, user_is_owner=True)[1]
+
+        assert (read.calories, read.distance) == (500.0, 20000.0)
+        assert own.calories == 800.0
+
 
 class TestSumByTypesForGoals:
     _GOAL_WINDOW = (datetime(2026, 7, 1, tzinfo=UTC), datetime(2026, 7, 31, tzinfo=UTC))

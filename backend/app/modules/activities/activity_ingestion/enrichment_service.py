@@ -45,6 +45,7 @@ def apply_privacy_defaults(
     activity.hide_location = ups.hide_activity_location or False
     activity.hide_map = ups.hide_activity_map or False
     activity.hide_hr = ups.hide_activity_hr or False
+    activity.hide_calories = ups.hide_activity_calories or False
     activity.hide_power = ups.hide_activity_power or False
     activity.hide_cadence = ups.hide_activity_cadence or False
     activity.hide_elevation = ups.hide_activity_elevation or False

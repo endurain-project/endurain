@@ -27,6 +27,8 @@ import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
 import modules.activities.activity.subscriber_registry as activity_subscriber_registry
+import modules.activities.activity_calories.scheduled_jobs as activity_calories_scheduled_jobs
+import modules.activities.activity_calories.subscriber_registry as activity_calories_subscriber_registry
 import modules.activities.activity_export.audit_actions as activity_export_audit_actions
 import modules.activities.activity_file_import.integration_service as activity_file_import_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
@@ -307,6 +309,20 @@ MODULES: tuple[RuntimeModule, ...] = (
                 "backfill_missing_locations",
                 "Scheduling missing activity location backfill",
                 activity_geocoding_scheduled_jobs.schedule_missing_location_backfill,
+            ),
+        ),
+    ),
+    RuntimeModule(
+        name="activity_calories",
+        register_bus=activity_calories_subscriber_registry.register_bus_subscribers,
+        register_durable=activity_calories_subscriber_registry.register_durable_handlers,
+        nets=activity_calories_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=activity_calories_scheduled_jobs.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "settle_calories",
+                "Scheduling the activity calorie sweep",
+                activity_calories_scheduled_jobs.schedule_calorie_sweep,
             ),
         ),
     ),

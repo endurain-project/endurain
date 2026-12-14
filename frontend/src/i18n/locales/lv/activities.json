@@ -105,6 +105,9 @@
     "avgCadence": "Vid. kadence",
     "maxCadence": "Maks. kadence",
     "calories": "Kalorijas",
+    "caloriesFromPower": "Aprēķināts pēc jaudas",
+    "caloriesFromHeartRate": "Aprēķināts pēc sirdsdarbības",
+    "caloriesFromActivity": "Aprēķināts pēc aktivitātes veida un ilguma",
     "jumps": "Lēcieni"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Slēpt apļus",
     "hideWorkoutSetsSteps": "Slēpt treniņa piegājienus un soļus",
     "hideGear": "Slēpt inventāru",
+    "hideCalories": "Slēpt kalorijas",
     "success": "Aktivitāte atjaunināta",
     "error": "Neizdevās atjaunināt aktivitāti",
     "staleError": "Šī aktivitāte tika mainīta citur, kamēr Jūs to rediģējāt. Jūsu izmaiņas netika saglabātas. Atveriet to vēlreiz, lai redzētu pašreizējo versiju.",

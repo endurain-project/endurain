@@ -284,6 +284,22 @@ class TestOrderAndPaging:
         assert [item.id for item in as_reader] == [shown.id, hidden.id]
         assert [item.id for item in as_owner] == [hidden.id, shown.id]
 
+    def test_a_reader_cannot_learn_hidden_calories_from_the_order(self, db, owner):
+        shown = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, calories=100)
+        hidden = make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), visibility=_Visibility.PUBLIC, calories=5000, hide_calories=True
+        )
+
+        as_reader = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="calories", sort_order="desc", user_is_owner=False
+        )
+        as_owner = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="calories", sort_order="desc", user_is_owner=True
+        )
+
+        assert [item.id for item in as_reader] == [shown.id, hidden.id]
+        assert [item.id for item in as_owner] == [hidden.id, shown.id]
+
     def test_activities_with_equal_values_keep_a_stable_order_across_pages(self, db, owner):
         ids = sorted(make_activity_at(db, owner.id, _DAY + timedelta(hours=h), distance=5).id for h in range(0, 8, 2))
 

@@ -84,6 +84,7 @@ _HIDEABLE_SORT_COLUMNS = {
     activity_models.Activity.pace: (activity_models.Activity.hide_speed, activity_models.Activity.hide_pace),
     activity_models.Activity.elevation_gain: (activity_models.Activity.hide_elevation,),
     activity_models.Activity.average_hr: (activity_models.Activity.hide_hr,),
+    activity_models.Activity.calories: (activity_models.Activity.hide_calories,),
 }
 
 # Text columns coalesced to "" so an unset place name orders with the empty ones
@@ -434,8 +435,8 @@ def sum_user_activities_per_timeframe_by_type(
     Matches the activities a reader may see for the same range and visibility, without loading them; for a
     non-owner that leaves out the activities whose start time is hidden, as the list's date filter does. The legs
     of a multisport activity count under their own types and the multisport activity itself adds nothing.
-    Masking never touches distance, active time or calories, so a non-owner's totals equal the sum of
-    the matching masked rows.
+    Masking never touches distance or active time, and a non-owner's sum of calories leaves out the activities that
+    hide them, so a non-owner's totals equal the sum of the matching masked rows.
 
     Args:
         user_id: Owner user ID.
@@ -450,12 +451,15 @@ def sum_user_activities_per_timeframe_by_type(
         One entry per activity type with at least one matching activity; empty when there are none.
     """
     activity = activity_models.Activity
+    calories = (
+        activity.calories if user_is_owner else case((activity.hide_calories.is_(True), None), else_=activity.calories)
+    )
     stmt = (
         select(
             activity.activity_type,
             func.coalesce(func.sum(activity.distance), 0),
             func.coalesce(func.sum(activity.total_timer_time), 0),
-            func.coalesce(func.sum(activity.calories), 0),
+            func.coalesce(func.sum(calories), 0),
         )
         .where(
             activity.user_id == user_id,
@@ -2864,3 +2868,151 @@ def prune_activity_deletions(before: datetime, db: Session) -> int:
         How many were removed.
     """
     return core_sync.prune_tombstones(db, activity_models.ActivityDeletion, before)
+
+
+def list_calorie_inputs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    activity_ids: Collection[uuid.UUID] | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> list[activity_contracts.CaloriesInputs]:
+    """Return one id-ordered page of a user's activities whose calories are not recorded, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+        activity_ids: Return only these activities.
+        start_date: Return only activities that started on or after this local date.
+        end_date: Return only activities that started before this local date.
+
+    Returns:
+        What estimating each activity's calories reads of it.
+    """
+    activity = activity_models.Activity
+    stmt = select(
+        activity.id,
+        activity.activity_type,
+        func.date(activity_query.local_start_time_expression()),
+        activity.total_timer_time,
+        activity.average_power,
+        activity.average_hr,
+        activity.calories,
+        activity.calories_method,
+    ).where(
+        activity.user_id == user_id,
+        activity_query.is_leaf(),
+        activity.calories_method.is_distinct_from(activity_constants.CaloriesMethod.RECORDED.stored),
+        *activity_query.local_date_range_conditions(start_date, end_date, end_exclusive=True),
+    )
+    if after_id is not None:
+        stmt = stmt.where(activity.id > after_id)
+    if activity_ids is not None:
+        stmt = stmt.where(activity.id.in_(activity_ids))
+    return [
+        activity_contracts.CaloriesInputs(
+            id=row[0],
+            activity_type=activity_constants.ActivityType.from_stored(row[1]),
+            local_date=row[2],
+            active_seconds=float(row[3]) if row[3] is not None else None,
+            average_power=row[4],
+            average_hr=row[5],
+            calories=row[6],
+            calories_method=activity_constants.CaloriesMethod.from_stored(row[7]) if row[7] is not None else None,
+        )
+        for row in db.execute(stmt.order_by(activity.id).limit(limit))
+    ]
+
+
+def write_calories(
+    user_id: uuid.UUID,
+    values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],
+    db: Session,
+) -> None:
+    """Stage the calories of a user's activities and the method that gave them, in the caller's transaction.
+
+    Recorded calories are never replaced, also when a better source recorded them since they were read. ``version``
+    does not change, as calories are not the owner's to edit, and ``updated_at`` moves, so a syncing client refetches.
+
+    Args:
+        user_id: The owner.
+        values: The calories and their method of each activity, ``(None, None)`` for none.
+        db: Database session.
+    """
+    if not values:
+        return
+    activity = activity_models.Activity
+    _lock_user_activities(user_id, db, sorted(values))
+    for activity_id, (calories, method) in sorted(values.items()):
+        db.execute(
+            sa_update(activity)
+            .where(
+                activity.id == activity_id,
+                activity.user_id == user_id,
+                activity.calories_method.is_distinct_from(activity_constants.CaloriesMethod.RECORDED.stored),
+            )
+            .values(calories=calories, calories_method=method.stored if method is not None else None)
+        )
+    db.flush()
+
+
+def add_up_multisport_calories(
+    user_id: uuid.UUID, db: Session, *, parent_ids: Collection[uuid.UUID] | None = None
+) -> None:
+    """Stage on a user's multisport activities the sum of their legs' calories, in the caller's transaction.
+
+    The method is the least direct of the legs': a sum with an estimated leg is an estimate. An activity whose
+    calories already are the sum is not written; one that is keeps its ``version`` and its ``updated_at`` moves.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        parent_ids: Add up only these multisport activities, or every one the user has.
+    """
+    activity = activity_models.Activity
+    stmt = select(activity.id).where(
+        activity.user_id == user_id, activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
+    )
+    if parent_ids is not None:
+        stmt = stmt.where(activity.id.in_(parent_ids))
+    ids = list(db.scalars(stmt))
+    if not ids:
+        return
+    _lock_user_activities(user_id, db, ids)
+    leg = aliased(activity_models.Activity)
+    legs_calories = select(func.sum(leg.calories)).where(leg.parent_activity_id == activity.id).scalar_subquery()
+    legs_method = select(func.max(leg.calories_method)).where(leg.parent_activity_id == activity.id).scalar_subquery()
+    db.execute(
+        sa_update(activity)
+        .where(
+            activity.id.in_(ids),
+            tuple_(activity.calories, activity.calories_method).is_distinct_from(tuple_(legs_calories, legs_method)),
+        )
+        .values(calories=legs_calories, calories_method=legs_method)
+    )
+    db.flush()
+
+
+def list_activity_owner_ids(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[uuid.UUID]:
+    """Return one id-ordered page of the users who have activities.
+
+    Args:
+        db: Database session.
+        after_id: Return only users with an id greater than this.
+        limit: Maximum number of ids to return.
+
+    Returns:
+        The users' ids.
+    """
+    owner = activity_models.Activity.user_id
+    stmt = select(owner).where(owner.is_not(None)).distinct()
+    if after_id is not None:
+        stmt = stmt.where(owner > after_id)
+    return [user_id for user_id in db.scalars(stmt.order_by(owner).limit(limit)) if user_id is not None]

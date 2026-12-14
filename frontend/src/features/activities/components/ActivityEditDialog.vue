@@ -75,6 +75,7 @@ function toFormValues(activity: ActivitySummary | Activity): Required<ActivityEd
     hideLaps: activity.privacy.hideLaps,
     hideWorkoutSetsSteps: activity.privacy.hideWorkoutSetsSteps,
     hideGear: activity.privacy.hideGear,
+    hideCalories: activity.privacy.hideCalories,
   }
 }
 
@@ -173,6 +174,7 @@ const privacyFields = [
   { key: 'hideLaps', labelKey: 'activities.edit.hideLaps' },
   { key: 'hideWorkoutSetsSteps', labelKey: 'activities.edit.hideWorkoutSetsSteps' },
   { key: 'hideGear', labelKey: 'activities.edit.hideGear' },
+  { key: 'hideCalories', labelKey: 'activities.edit.hideCalories' },
 ] as const
 
 /** The form fields the server owns for a leg: its privacy. */

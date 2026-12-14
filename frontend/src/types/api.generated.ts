@@ -5209,6 +5209,7 @@ export interface components {
          *         hide_location: Hide location from others.
          *         hide_map: Hide map from others.
          *         hide_hr: Hide heart rate from others.
+         *         hide_calories: Hide calories from others.
          *         hide_power: Hide power from others.
          *         hide_cadence: Hide cadence from others.
          *         hide_elevation: Hide elevation from others.
@@ -5226,6 +5227,8 @@ export interface components {
             gear_id?: string | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
             /** Hide Elevation */
             hide_elevation?: boolean | null;
             /** Hide Gear */
@@ -5831,9 +5834,11 @@ export interface components {
             average_speed?: number | null;
             /**
              * Calories
-             * @description Estimated energy burned in kilocalories
+             * @description Energy burned in kilocalories
              */
             calories?: number | null;
+            /** @description Where calories came from: recorded by the file or provider, or estimated from power, heart rate or the activity type's metabolic equivalent (met); null without calories */
+            calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
             /** Country */
@@ -5867,6 +5872,8 @@ export interface components {
             gear_id?: string | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
             /** Hide Elevation */
             hide_elevation?: boolean | null;
             /** Hide Gear */
@@ -6315,9 +6322,11 @@ export interface components {
             average_speed?: number | null;
             /**
              * Calories
-             * @description Estimated energy burned in kilocalories
+             * @description Energy burned in kilocalories
              */
             calories?: number | null;
+            /** @description Where calories came from: recorded by the file or provider, or estimated from power, heart rate or the activity type's metabolic equivalent (met); null without calories */
+            calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
             /** Country */
@@ -6351,6 +6360,8 @@ export interface components {
             gear_id?: string | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
             /** Hide Elevation */
             hide_elevation?: boolean | null;
             /** Hide Gear */
@@ -6699,6 +6710,21 @@ export interface components {
              */
             authorization_url: string;
         };
+        /**
+         * CaloriesMethod
+         * @description Where an activity's calories came from; ``stored`` is the integer in ``activities.calories_method``.
+         *
+         *     The stored integers rise as the method gets less direct, so the largest of a multisport activity's legs is the
+         *     method of their sum.
+         *
+         *     Attributes:
+         *         RECORDED: The file or the provider the activity came from.
+         *         POWER: Estimated from the average power and the active time.
+         *         HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
+         *         MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
+         * @enum {string}
+         */
+        CaloriesMethod: "recorded" | "power" | "heart_rate" | "met";
         /**
          * ChartBucket
          * @description Calendar span one chart point aggregates.
@@ -14259,6 +14285,7 @@ export interface components {
          *         hide_activity_location: Hide location setting.
          *         hide_activity_map: Hide map setting.
          *         hide_activity_hr: Hide heart rate setting.
+         *         hide_activity_calories: Hide calories setting.
          *         hide_activity_power: Hide power setting.
          *         hide_activity_cadence: Hide cadence setting.
          *         hide_activity_elevation: Hide elevation setting.
@@ -14350,6 +14377,11 @@ export interface components {
              * @description Hide activity cadence
              */
             hide_activity_cadence?: boolean | null;
+            /**
+             * Hide Activity Calories
+             * @description Hide activity calories
+             */
+            hide_activity_calories?: boolean | null;
             /**
              * Hide Activity Elevation
              * @description Hide activity elevation
@@ -14548,6 +14580,12 @@ export interface components {
              */
             hide_activity_cadence: boolean | null;
             /**
+             * Hide Activity Calories
+             * @description Hide activity calories
+             * @default false
+             */
+            hide_activity_calories: boolean | null;
+            /**
              * Hide Activity Elevation
              * @description Hide activity elevation
              * @default false
@@ -14657,6 +14695,12 @@ export interface components {
              * @default false
              */
             hide_activity_cadence: boolean | null;
+            /**
+             * Hide Activity Calories
+             * @description Hide activity calories
+             * @default false
+             */
+            hide_activity_calories: boolean | null;
             /**
              * Hide Activity Elevation
              * @description Hide activity elevation

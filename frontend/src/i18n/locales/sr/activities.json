@@ -105,6 +105,9 @@
     "avgCadence": "Prosečna kadenca",
     "maxCadence": "Maksimalna kadenca",
     "calories": "Kalorije",
+    "caloriesFromPower": "Procenjeno na osnovu snage",
+    "caloriesFromHeartRate": "Procenjeno na osnovu otkucaja srca",
+    "caloriesFromActivity": "Procenjeno na osnovu vrste i trajanja aktivnosti",
     "jumps": "Skokovi"
   },
   "streams": {
@@ -338,6 +341,7 @@
     "hideLaps": "Sakrij krugove",
     "hideWorkoutSetsSteps": "Sakrij serije i korake treninga",
     "hideGear": "Sakrij opremu",
+    "hideCalories": "Sakrij kalorije",
     "success": "Aktivnost je ažurirana",
     "error": "Nije moguće ažurirati aktivnost",
     "staleError": "Ova aktivnost je izmenjena na drugom mestu dok ste je uređivali. Vaše izmene nisu sačuvane. Ponovo je otvorite da biste videli trenutnu verziju.",

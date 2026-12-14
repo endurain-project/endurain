@@ -37,6 +37,7 @@ export function mapPrivacySettings(dto: ProfileDto): PrivacySettings {
     hideLaps: dto.hide_activity_laps ?? false,
     hideWorkoutSetsSteps: dto.hide_activity_workout_sets_steps ?? false,
     hideGear: dto.hide_activity_gear ?? false,
+    hideCalories: dto.hide_activity_calories ?? false,
     discoverable: dto.discoverable ?? true,
   }
 }
@@ -147,6 +148,7 @@ export async function updatePrivacySettings(privacy: PrivacySettings): Promise<v
     hide_activity_laps: privacy.hideLaps,
     hide_activity_workout_sets_steps: privacy.hideWorkoutSetsSteps,
     hide_activity_gear: privacy.hideGear,
+    hide_activity_calories: privacy.hideCalories,
     discoverable: privacy.discoverable,
   }
   await apiFetch('/profile/privacy', {

@@ -104,6 +104,19 @@ describe('mapActivity', () => {
     const activity = mapActivity({ ...activityDto, visibility: null })
     expect(activity.visibility).toBe('public')
   })
+
+  it('maps where the calories came from and whether they are hidden', () => {
+    const activity = mapActivity({
+      ...activityDto,
+      calories: 520,
+      calories_method: 'heart_rate',
+      hide_calories: true,
+    })
+    expect(activity.caloriesMethod).toBe('heart_rate')
+    expect(activity.privacy.hideCalories).toBe(true)
+    expect(mapActivity(activityDto).caloriesMethod).toBeNull()
+    expect(mapActivity(activityDto).privacy.hideCalories).toBe(false)
+  })
 })
 
 describe('mapActivitySummary', () => {
@@ -669,6 +682,7 @@ describe('editActivity', () => {
         hideLaps: false,
         hideWorkoutSetsSteps: false,
         hideGear: false,
+        hideCalories: true,
       },
       3,
     )
@@ -695,6 +709,7 @@ describe('editActivity', () => {
         hide_laps: false,
         hide_workout_sets_steps: false,
         hide_gear: false,
+        hide_calories: true,
       }),
     })
     expect(updated.name).toBe('Evening run')
@@ -972,6 +987,7 @@ describe('conditional activity writes', () => {
         hideLaps: false,
         hideWorkoutSetsSteps: false,
         hideGear: false,
+        hideCalories: false,
       },
       7,
     )
