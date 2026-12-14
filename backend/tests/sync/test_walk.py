@@ -26,15 +26,16 @@ def user(db):
     return created.id
 
 
-def _later() -> datetime:
-    """An instant past the settle window of everything the test just wrote."""
-    return datetime.now(UTC) + sync_service.SETTLE + timedelta(seconds=5)
+@pytest.fixture(autouse=True)
+def _no_settle_window(monkeypatch):
+    """Report what the test committed at once: the settle window is measured on the database clock."""
+    monkeypatch.setattr(sync_service, "SETTLE", timedelta(0))
 
 
 def _walk(db, user, cursor=None, size=100):
     changes = []
     while True:
-        page = sync_service.sync(user, _SCOPES, db, cursor=cursor, types=None, num_records=size, now=_later())
+        page = sync_service.sync(user, _SCOPES, db, cursor=cursor, types=None, num_records=size, now=datetime.now(UTC))
         changes.extend((change.type, change.id, change.record is None) for change in page.changes)
         cursor = page.next_cursor
         if not page.has_more:
@@ -89,3 +90,27 @@ def test_many_rows_on_one_stamp_page_without_gaps_or_repeats(db, user):
     assert len(keys) == len(set(keys))
     expected = {("activity", activity_id) for activity_id in ids} | {("gear", gear_id) for gear_id in gears}
     assert expected | {("health_weight", weight_id) for weight_id in weights} <= set(keys)
+
+
+def test_a_change_a_long_transaction_commits_after_a_page_is_still_reported(committed_sessions):
+    """Postgres stamps a row when its transaction starts, so a later commit can land behind a cursor.
+
+    A transaction still open when a page is read holds the page back to before its start, however long it runs.
+    """
+    with committed_sessions() as db:
+        user = make_user(db).id
+        db.commit()
+
+    with committed_sessions() as long_running:
+        early = make_health_weight(long_running, user, date=date(2026, 1, 1)).id
+        with committed_sessions() as db:
+            late = make_health_weight(db, user, date=date(2026, 1, 2)).id
+            db.commit()
+        with committed_sessions() as db:
+            first, cursor = _walk(db, user)
+        long_running.commit()
+
+    with committed_sessions() as db:
+        later, _ = _walk(db, user, cursor)
+    reported = {record_id for _, record_id, _ in first + later}
+    assert {early, late} <= reported
