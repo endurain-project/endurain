@@ -19,6 +19,7 @@ import migrations.models as migrations_models
 import migrations.track_overviews as overview_job
 import migrations.walk as migrations_walk
 import module_registry
+import modules.activities.activity_streams.migration_service as streams_migration
 import modules.activities.activity_streams.models as activity_streams_models
 from tests._factories.activities import make_activity, make_samples
 from tests._factories.users import make_user
@@ -82,12 +83,20 @@ class TestRunningABatch:
         assert {activity_id: _overview(db, activity_id) for activity_id in expected} == expected
         assert _executed(db)
 
-    def test_a_pass_that_spends_its_budget_fills_one_batch_and_the_next_resumes_after_it(
-        self, db, storage, isolation, state, monkeypatch
+    def test_walks_more_than_one_listed_batch(self, db, storage, isolation, state, monkeypatch):
+        monkeypatch.setattr(overview_job, "_BATCH_SIZE", 1)
+        expected = _stored_before_the_overview(db)
+
+        assert overview_job.run_batch(storage, isolation, state, None) is False
+
+        assert {activity_id: _overview(db, activity_id) for activity_id in expected} == expected
+
+    def test_a_pass_that_spends_its_budget_fills_one_activity_and_the_next_resumes_after_it(
+        self, db, storage, isolation, state
     ):
+        """The budget is checked after each activity, so a pass never holds more than one activity's positions."""
         expected = _stored_before_the_overview(db)
         first, second = sorted(expected)
-        monkeypatch.setattr(overview_job, "_BATCH_SIZE", 1)
 
         assert overview_job.run_batch(storage, isolation, state, 0) is True
         assert (_overview(db, first), _overview(db, second)) == (expected[first], None)
@@ -98,11 +107,32 @@ class TestRunningABatch:
         assert overview_job.run_batch(storage, isolation, state, 0) is False
         assert _executed(db)
 
-    def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
-        self, db, storage, isolation, state, caplog, monkeypatch
+    def test_an_activity_whose_overview_fails_is_logged_and_counted_and_the_walk_goes_on(
+        self, db, storage, isolation, state, monkeypatch, caplog
     ):
         expected = _stored_before_the_overview(db)
-        monkeypatch.setattr(overview_job, "_BATCH_SIZE", 1)
+        failing, other = sorted(expected)
+        real = streams_migration.fill_track_overview
+
+        def flaky(activity_id):
+            if activity_id == failing:
+                raise ValueError("unexpected")
+            return real(activity_id)
+
+        monkeypatch.setattr(streams_migration, "fill_track_overview", flaky)
+
+        with caplog.at_level("INFO"):
+            assert overview_job.run_batch(storage, isolation, state, None) is False
+
+        assert (_overview(db, failing), _overview(db, other)) == (None, expected[other])
+        assert _executed(db)
+        [finished] = [r for r in caplog.records if r.getMessage() == "Track overview computation finished"]
+        assert (finished.filled, finished.failed) == (1, 1)
+
+    def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
+        self, db, storage, isolation, state, caplog
+    ):
+        expected = _stored_before_the_overview(db)
 
         with caplog.at_level("INFO"):
             results = [overview_job.run_batch(storage, isolation, state, 0) for _ in range(len(expected) + 1)]
@@ -113,10 +143,10 @@ class TestRunningABatch:
         progress = [r for r in walk if r.getMessage() == "Track overview computation in progress"]
         [finished] = [r for r in walk if r.getMessage() == "Track overview computation finished"]
         assert started.samples == len(expected)
-        # A zero budget fills one batch a pass; the pass after the last one finds none left and finishes.
+        # A zero budget fills one activity a pass; the pass after the last one finds none left and finishes.
         assert [r.left for r in progress] == [1, 0], "one line per pass, with what is left"
-        assert [r.samples for r in progress] == [1, 2], "the walk's totals so far"
-        assert finished.samples == len(expected)
+        assert [r.filled for r in progress] == [1, 2], "the walk's totals so far"
+        assert (finished.filled, finished.skipped, finished.failed) == (len(expected), 0, 0)
         assert all(r.levelname == "INFO" and r.console is True for r in (started, *progress, finished))
         assert list(state.iter_keys(migrations_walk.state_key(overview_job.WALK, ""))) == [], (
             "the position and totals are cleared once reported"

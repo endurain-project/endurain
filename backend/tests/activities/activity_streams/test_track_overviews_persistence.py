@@ -20,6 +20,7 @@ import modules.activities.activity_streams.integration_service as activity_strea
 import modules.activities.activity_streams.migration_service as activity_streams_migration
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.service as activity_streams_service
+import modules.activities.activity_streams.track_overview as activity_streams_track_overview
 from tests._factories.activities import make_activity_at, make_multisport, make_samples, make_stream
 from tests._factories.users import make_user
 
@@ -215,7 +216,7 @@ class TestListTrackOverviews:
         middle, oldest = _tracked(db, owner.id, "2026-07-02", "2026-07-01")
 
         first = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=2)
-        activity_streams_migration.fill_track_overviews_after(None, 10)
+        activity_streams_migration.fill_track_overview(pending)
         second = activity_streams_service.list_track_overviews(owner.id, db, cursor=first.next_cursor, num_records=2)
 
         # Filled behind the cursor, the track shows on the next load of the map.
@@ -228,28 +229,47 @@ class TestListTrackOverviews:
         assert (page.items, page.next_cursor) == ([], None)
 
 
-class TestSetTrackOverviews:
-    """The data migration reads a batch of samples, then writes their overviews in a session of its own."""
+class TestFillTrackOverview:
+    """The data migration fills one activity's overview at a time, each in a transaction of its own."""
 
-    def test_samples_stored_again_after_their_batch_was_read_keep_their_new_overview(self, committed_sessions):
+    def test_samples_stored_again_while_their_overview_is_computed_keep_their_new_overview(
+        self, committed_sessions, monkeypatch
+    ):
         """A reprocess can store an activity's samples again between the migration's read and its write."""
         with committed_sessions() as db:
             activity = _activity(db, make_user(db).id, "2026-07-01")
             _track(db, activity)
             db.execute(update(_SAMPLES).values(track_overview=None))
             db.commit()
+        compute = activity_streams_track_overview.overview_of
+
+        def store_again_then_compute(latitude, longitude):
+            # Storing the samples again computes their own overview with the real function.
+            monkeypatch.setattr(activity_streams_track_overview, "overview_of", compute)
+            with committed_sessions() as other:
+                activity_streams_crud.delete_activity_samples(activity.id, other)
+                _track(other, activity, latitude=[46.0, 46.01], longitude=[7.0, 7.01])
+                other.commit()
+            return compute(latitude, longitude)
+
+        monkeypatch.setattr(activity_streams_track_overview, "overview_of", store_again_then_compute)
+
+        assert activity_streams_migration.fill_track_overview(activity.id) is False
+
         with committed_sessions() as db:
-            batch = activity_streams_crud.get_samples_without_overview_after(None, 10, db)
-        with committed_sessions() as db:
-            activity_streams_crud.delete_activity_samples(activity.id, db)
-            _track(db, activity, latitude=[46.0, 46.01], longitude=[7.0, 7.01])
-            db.commit()
             stored_again = _overview(db, activity.id)
-
-        with committed_sessions() as db:
-            activity_streams_crud.set_track_overviews(batch, db)
-            db.commit()
-
-        with committed_sessions() as db:
-            assert _overview(db, activity.id) == stored_again
         assert stored_again not in (None, "", _ENCODED_TRACK)
+
+    def test_samples_that_already_have_an_overview_are_left_alone(self, db):
+        activity = _activity(db, make_user(db).id, "2026-07-01")
+        _track(db, activity)
+        db.commit()
+
+        assert activity_streams_migration.fill_track_overview(activity.id) is False
+        assert _overview(db, activity.id) == _ENCODED_TRACK
+
+    def test_samples_deleted_meanwhile_leave_nothing_to_fill(self, db):
+        activity = _activity(db, make_user(db).id, "2026-07-01")
+        db.commit()
+
+        assert activity_streams_migration.fill_track_overview(activity.id) is False

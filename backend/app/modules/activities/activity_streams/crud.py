@@ -6,6 +6,7 @@ from dataclasses import asdict
 from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true, update
 from sqlalchemy.orm import Session
 
+import core.database as core_database
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
@@ -369,32 +370,20 @@ def get_track_overviews(activity_ids: list[uuid.UUID], db: Session) -> list[acti
     ]
 
 
-def get_samples_without_overview_after(
-    after: uuid.UUID | None, limit: int, db: Session
-) -> list[activity_streams_contracts.SamplesPositions]:
-    """Return a bounded batch of the samples without a track overview yet, in activity order after a position.
+def list_activity_ids_without_overview_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities whose samples have no track overview yet, in id order after a position.
 
     Args:
-        after: Return the samples of the activities after this id; ``None`` from the first.
-        limit: Maximum number of samples rows to return.
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
         db: Database session.
 
     Returns:
-        The positions of each samples row.
+        The activity ids.
     """
     model = activity_streams_models.ActivitySamples
-    stmt = (
-        select(model.activity_id, model.latitude, model.longitude)
-        .where(*_without_overview_after(after))
-        .order_by(model.activity_id)
-        .limit(limit)
-    )
-    return [
-        activity_streams_contracts.SamplesPositions(
-            activity_id=row.activity_id, latitude=row.latitude, longitude=row.longitude
-        )
-        for row in db.execute(stmt)
-    ]
+    stmt = select(model.activity_id).where(*_without_overview_after(after)).order_by(model.activity_id).limit(limit)
+    return list(db.scalars(stmt))
 
 
 def count_samples_without_overview_after(after: uuid.UUID | None, db: Session) -> int:
@@ -429,22 +418,31 @@ def _without_overview_after(after: uuid.UUID | None) -> list[ColumnElement[bool]
     return conditions
 
 
-def set_track_overviews(samples: list[activity_streams_contracts.SamplesPositions], db: Session) -> None:
-    """Compute and stage the track overview of each samples row (flushed, not committed).
+def set_missing_track_overview(activity_id: uuid.UUID, db: Session) -> bool:
+    """Compute and stage the track overview of an activity's samples if they have none yet (flushed, not committed).
 
-    The overview is computed as :func:`create_activity_samples` computes it for new samples, so a row it finds no line
-    in gets the empty overview and is not read again. A row stored again since its positions were read already has the
-    overview of its new positions and is left alone.
+    The overview is computed as :func:`create_activity_samples` computes it for new samples, so samples it finds no line
+    in get the empty overview and are not read again. Samples stored again since their positions were read already have
+    the overview of their new positions and are left alone.
 
     Args:
-        samples: The positions of the samples rows.
+        activity_id: The activity whose samples to fill.
         db: Database session.
+
+    Returns:
+        Whether the samples got an overview; False when they have one or are gone.
     """
     model = activity_streams_models.ActivitySamples
-    for positions in samples:
-        db.execute(
-            update(model)
-            .where(model.activity_id == positions.activity_id, model.track_overview.is_(None))
-            .values(track_overview=activity_streams_track_overview.overview_of(positions.latitude, positions.longitude))
-        )
+    positions = db.execute(
+        select(model.latitude, model.longitude).where(model.activity_id == activity_id, model.track_overview.is_(None))
+    ).one_or_none()
+    if positions is None:
+        return False
+    filled = core_database.rowcount(
+        db,
+        update(model)
+        .where(model.activity_id == activity_id, model.track_overview.is_(None))
+        .values(track_overview=activity_streams_track_overview.overview_of(positions.latitude, positions.longitude)),
+    )
     db.flush()
+    return filled == 1

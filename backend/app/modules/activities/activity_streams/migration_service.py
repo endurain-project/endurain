@@ -59,21 +59,33 @@ def store_missing_heatmap_track(activity_id: uuid.UUID) -> bool:
         return True
 
 
-def fill_track_overviews_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
-    """Compute the track overview of a batch of the samples that have none, in activity order, and commit it.
+def list_activity_ids_without_overview_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the activities whose samples have no track overview yet, in id order after a position.
 
     Args:
-        after: Fill the samples of the activities after this id; ``None`` from the first.
-        limit: The most samples rows to fill.
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
 
     Returns:
-        The activities whose samples were filled, in id order; empty when none is left after the position.
+        The activity ids.
     """
     with core_database.SessionLocal() as db:
-        batch = activity_streams_crud.get_samples_without_overview_after(after, limit, db)
-        activity_streams_crud.set_track_overviews(batch, db)
+        return activity_streams_crud.list_activity_ids_without_overview_after(after, limit, db)
+
+
+def fill_track_overview(activity_id: uuid.UUID) -> bool:
+    """Compute the track overview of an activity's samples unless they have one, in one transaction.
+
+    Args:
+        activity_id: The activity whose samples have no overview.
+
+    Returns:
+        Whether the samples got an overview; False when they have one or are gone.
+    """
+    with core_database.SessionLocal() as db:
+        filled = activity_streams_crud.set_missing_track_overview(activity_id, db)
         db.commit()
-    return [positions.activity_id for positions in batch]
+        return filled
 
 
 def count_samples_without_overview_after(after: uuid.UUID | None) -> int:

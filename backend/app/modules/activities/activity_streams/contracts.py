@@ -143,18 +143,3 @@ class TrackOverview:
 
     activity_id: uuid.UUID
     track: str
-
-
-@dataclass(frozen=True)
-class SamplesPositions:
-    """The positions of an activity's samples whose track overview is still to be computed.
-
-    Attributes:
-        activity_id: The activity the samples belong to.
-        latitude: Latitude per sample, in degrees; ``None`` when the activity has no GPS.
-        longitude: Longitude per sample, in degrees; ``None`` when the activity has no GPS.
-    """
-
-    activity_id: uuid.UUID
-    latitude: list[float | None] | None
-    longitude: list[float | None] | None

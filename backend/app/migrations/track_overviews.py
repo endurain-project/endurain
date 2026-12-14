@@ -2,11 +2,16 @@
 
 The data migration the ``migrations`` table tracks as row 19, walked in bounded passes (:mod:`migrations.walk`). The
 global map draws each activity's samples through their track overview, which samples get when they are stored; the
-samples a v0.22 beta stored before the overview existed have none. The walk fills them in activity id order, one
-committed batch at a time, and keeps the last activity it filled in the platform state, so the next pass resumes after
-it. A walk whose position is lost starts over, which computes nothing twice: a filled row is not read again. The
-migration is marked executed when no samples row without an overview is left. A dependency that is out of reach or busy
-(:func:`migrations.outages.is_outage`) stops the pass before its batch commits, so a later pass fills that batch.
+samples a v0.22 beta stored before the overview existed have none.
+
+The walk visits the activities whose samples have no overview in id order, one at a time, each in its own transaction,
+so a pass holds the positions of one activity at most and checks its time budget after each. It keeps the last activity
+it visited in the platform state, so the next pass resumes after it. A walk whose position is lost starts over, which
+computes nothing twice: a filled row is no longer listed. The migration is marked executed when no samples row without
+an overview is left after the position. A dependency that is out of reach or busy (:func:`migrations.outages.is_outage`)
+stops the pass with the activity it hit not visited, so a later pass fills it; any other failure is logged and the walk
+moves on. A busy dependency is counted per activity (:func:`migrations.outages.is_retried`): an activity it stops
+:data:`migrations.outages.MAX_RETRIED_FAILURES` times is counted as failed and the walk moves on.
 """
 
 import time
@@ -24,6 +29,7 @@ import core.logger as core_logger
 import core.scheduler as core_scheduler
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
+import migrations.outages as migrations_outages
 import migrations.walk as migrations_walk
 import modules.activities.activity_streams.migration_service as activity_streams_migration
 
@@ -35,9 +41,8 @@ MIGRATION_ID = 19
 LOCK_NAME = "track_overviews"
 OVERVIEWS_SUBSCRIBER_ID = "migrations.track_overviews"
 
-#: Samples rows filled and committed at a time. Each row carries the position of every sample of its activity, so one
-#: batch holds up to a few million positions in memory.
-_BATCH_SIZE = 50
+#: Activities listed at a time.
+_BATCH_SIZE = 100
 
 
 def shutdown_pool() -> None:
@@ -50,7 +55,7 @@ def shutdown_pool() -> None:
 
 
 def _read_position(state: platform_providers.StateProvider) -> uuid.UUID | None:
-    """Return the last activity whose samples the walk filled, or ``None`` when it starts from the first.
+    """Return the last activity the walk visited, or ``None`` when it starts from the first.
 
     Args:
         state: The platform state provider the position is kept in.
@@ -96,13 +101,13 @@ def run_batch(
 ) -> bool:
     """Fill the track overview of the samples after the walk's position, and complete the migration at the end.
 
-    Fills one committed batch after another until none is left or the time budget is spent. At least one batch is
-    filled per call, so every pass makes progress.
+    Lists the next activities and fills each one's samples until none are left or the time budget is spent. At least
+    one activity is visited per call, so every pass makes progress.
 
     Args:
         storage: Unused: the overview is computed from the stored samples, but every walk's pass is handed it.
         isolation: Unused: the walk parses no file, but every walk's pass is handed it.
-        state: The platform state provider the walk's position is kept in.
+        state: The platform state provider the walk's position and totals are kept in.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
@@ -110,8 +115,8 @@ def run_batch(
         executed.
 
     Raises:
-        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_outage`); the batch it hit is not
-            committed.
+        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_retried`); the activity it hit is
+            not visited.
     """
     deadline = None if time_budget is None else time.monotonic() + time_budget
     position = _read_position(state)
@@ -128,7 +133,7 @@ def run_batch(
     try:
         finished, position = _walk(state, position, deadline, counts)
     finally:
-        # Counted however the pass ends, an outage included, so the summary covers every batch the walk committed.
+        # Counted however the pass ends, an outage included, so the summary covers every activity the walk visited.
         totals = migrations_walk.add_to_totals(WALK, counts, state)
     summary = totals if totals is not None else counts
     if not finished:
@@ -146,6 +151,11 @@ def run_batch(
     logger.info(
         "Track overview computation finished", extra=migrations_walk.counts_context(WALK, summary, console=True)
     )
+    if summary["failed"]:
+        logger.error(
+            "Track overview computation finished with activities whose overview could not be computed",
+            extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
+        )
     return False
 
 
@@ -155,28 +165,44 @@ def _walk(
     deadline: float | None,
     counts: dict[str, int],
 ) -> tuple[bool, uuid.UUID | None]:
-    """Fill the samples after a position one committed batch at a time, counting the rows each batch filled.
+    """Fill the samples after a position one activity at a time, counting what each one gave.
 
     Args:
-        state: The platform state provider the walk's position is kept in.
-        position: The last activity whose samples the walk filled, or ``None`` to start from the first.
+        state: The platform state provider the walk's position and the retried failures of an activity are kept in.
+        position: The last activity the walk visited, or ``None`` to start from the first.
         deadline: The ``time.monotonic()`` after which to stop, or ``None`` to run to the end.
-        counts: The pass's counts by name; updated in place as each batch commits.
+        counts: The pass's counts by name; updated in place as each activity is visited.
 
     Returns:
-        Whether no samples are left, and the last activity filled.
+        Whether no samples are left, and the last activity visited.
 
     Raises:
-        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_outage`); the batch it hit is not
-            committed.
+        Exception: A dependency out of reach or busy (:func:`migrations.outages.is_retried`); the activity it hit is
+            not visited.
     """
-    while filled := activity_streams_migration.fill_track_overviews_after(position, _BATCH_SIZE):
-        counts["samples"] += len(filled)
-        position = filled[-1]
-        _write_position(position, state)
-        if deadline is not None and time.monotonic() >= deadline:
-            return False, position
-    return True, position
+    while True:
+        activity_ids = activity_streams_migration.list_activity_ids_without_overview_after(position, _BATCH_SIZE)
+        if not activity_ids:
+            return True, position
+        for activity_id in activity_ids:
+            try:
+                filled = activity_streams_migration.fill_track_overview(activity_id)
+            except Exception as err:
+                if migrations_outages.is_retried(err, WALK.name, activity_id, state):
+                    raise
+                logger.error(
+                    "Could not compute the track overview of an activity; the walk moves on",
+                    exc_info=err,
+                    extra=core_logger.context(activity_id=activity_id, migration=MIGRATION_ID, console=True),
+                )
+                counts["failed"] += 1
+            else:
+                counts["filled" if filled else "skipped"] += 1
+            position = activity_id
+            _write_position(activity_id, state)
+            migrations_outages.forget_retried_failures(WALK.name, activity_id, state)
+            if deadline is not None and time.monotonic() >= deadline:
+                return False, position
 
 
 def _is_due() -> bool:
@@ -242,7 +268,7 @@ WALK = migrations_walk.Walk(
     remaining=_count_left,
     run_batch=run_batch,
     pool=core_local_pool.BoundedPool("track-overviews", workers=1, max_pending=2),
-    totals=("samples",),
+    totals=("filled", "skipped", "failed"),
     kept_state=("position",),
 )
 
