@@ -97,6 +97,10 @@ class TestActivitySummary:
         assert body["week_stats"]["run"]["distance"] == 0
         assert body["month_activity_count"] == 0
 
+    @pytest.mark.parametrize("anchor", ["0001-01-01", "9999-12-31"])
+    def test_a_date_outside_the_window_range_is_refused(self, viewer, owner, anchor):
+        assert _overview(viewer.client, owner.id, date=anchor).status_code == 422
+
 
 class TestNetwork:
     def test_the_counts_are_hidden_from_a_stranger(self, committed_sessions, viewer, owner):
