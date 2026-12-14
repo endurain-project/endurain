@@ -54,7 +54,7 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 | `elevation` | Elevation | meters |
 | `heart_rate` | Heart rate | beats per minute |
 | `power` | Power | watts |
-| `cadence` | Cadence | rpm (spm for running) |
+| `cadence` | Cadence | rpm (spm for running, walking, hiking and snowshoeing) |
 | `speed` | Speed | m/s |
 | `pace` | Pace, derived from `speed` | s/m; `null` where the speed is not above 0 |
 | `temperature` | Temperature | degrees Celsius |

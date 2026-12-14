@@ -25,7 +25,7 @@ class ParsedSamples:
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in bpm.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in rpm (spm for running).
+        cadence: Cadence per sample, in rpm (spm on foot).
         speed: Speed per sample, in m/s.
         temperature: Temperature per sample, in degrees Celsius.
         distance: Distance from the activity start per sample, in meters.

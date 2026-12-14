@@ -286,11 +286,11 @@ class Activity(UpdatedAtMixin, Base):
     )
     average_cad: Mapped[int | None] = mapped_column(
         nullable=True,
-        comment="Average cadence (rpm)",
+        comment="Average cadence (rpm; spm on foot)",
     )
     max_cad: Mapped[int | None] = mapped_column(
         nullable=True,
-        comment="Max cadence (rpm)",
+        comment="Max cadence (rpm; spm on foot)",
     )
     workout_feeling: Mapped[int | None] = mapped_column(
         nullable=True,

@@ -78,7 +78,7 @@ export interface ActivityStreams {
   heartRate: StreamChannel | null
   /** Power in watts. */
   power: StreamChannel | null
-  /** Cadence (rpm; steps per minute for running). */
+  /** Cadence (rpm; steps per minute on foot: running, walking, hiking, snowshoeing). */
   cadence: StreamChannel | null
   /** Speed in metres per second. */
   speed: StreamChannel | null

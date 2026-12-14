@@ -56,7 +56,7 @@ class ActivitySamplesRead(BaseModel):
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in beats per minute.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+        cadence: Cadence per sample, in revolutions per minute (steps per minute on foot).
         speed: Speed per sample, in meters per second.
         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
         temperature: Temperature per sample, in degrees Celsius.
@@ -77,7 +77,7 @@ class ActivitySamplesRead(BaseModel):
     heart_rate: list[float | None] | None = Field(description="Heart rate per sample in beats per minute")
     power: list[float | None] | None = Field(description="Power per sample in watts")
     cadence: list[float | None] | None = Field(
-        description="Cadence per sample in revolutions per minute (steps per minute for running)"
+        description="Cadence per sample in revolutions per minute (steps per minute on foot)"
     )
     speed: list[float | None] | None = Field(description="Speed per sample in meters per second")
     pace: list[float | None] | None = Field(
@@ -101,7 +101,7 @@ class ActivitySamplesArchive(BaseModel):
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in beats per minute.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+        cadence: Cadence per sample, in revolutions per minute (steps per minute on foot).
         speed: Speed per sample, in meters per second.
         temperature: Temperature per sample, in degrees Celsius.
         distance: Distance from the activity start per sample, in meters.

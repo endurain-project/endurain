@@ -439,9 +439,9 @@ def parse_activity(
             avg_cadence = _mean_without_zeros(cad_waypoints, "cad", _pause_threshold(cad_waypoints))
 
     activity_type = activity_constants.define_activity_type(sport_type)
-    if activity_constants.is_running_cadence_type(activity_type):
-        avg_cadence = activities_computation.double_running_cadence(avg_cadence)
-        max_cadence = activities_computation.double_running_cadence(max_cadence)
+    if activity_constants.is_step_cadence_type(activity_type):
+        avg_cadence = activities_computation.double_step_cadence(avg_cadence)
+        max_cadence = activities_computation.double_step_cadence(max_cadence)
         cad_waypoints = [
             {**point, "cad": round(point["cad"] * 2)} if "cad" in point else point for point in cad_waypoints
         ]

@@ -4,7 +4,8 @@ The encoders write a recording, so a stored activity is turned into one to be wr
 activity, or each leg of a multisport one) becomes a session with its samples, laps and totals, under the activity's
 name and description. The values are the stored ones: elevation is the smoothed series and a sample the cleaning
 dropped stays dropped. A stored activity keeps no pauses, so a stretch the device was not timing stays a gap between
-two samples. A run's cadence is stored in steps per minute and a recording holds one leg's rate, so it is halved.
+two samples. The cadence of an activity on foot is stored in steps per minute and a recording holds one leg's rate, so
+it is halved.
 """
 
 import math
@@ -36,18 +37,18 @@ def _utc(moment: datetime | None) -> datetime:
     return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
 
 
-def _cadence(value: int | None, fraction: float | None, running: bool) -> tuple[int | None, float | None]:
+def _cadence(value: int | None, fraction: float | None, step_cadence: bool) -> tuple[int | None, float | None]:
     """Return a stored cadence statistic as a recording holds it: its whole part and its fraction.
 
     Args:
-        value: The stored cadence; steps per minute for a run.
+        value: The stored cadence; steps per minute on foot.
         fraction: Its stored fractional part.
-        running: Whether the activity is a run, whose cadence is halved to one leg's rate.
+        step_cadence: Whether the activity is on foot, its cadence halved to one leg's rate.
 
     Returns:
         The whole part and the fraction.
     """
-    if value is None or not running:
+    if value is None or not step_cadence:
         return value, fraction
     half = value / 2
     whole = math.floor(half)
@@ -55,14 +56,14 @@ def _cadence(value: int | None, fraction: float | None, running: bool) -> tuple[
 
 
 def _samples(
-    samples: activity_streams_contracts.ParsedSamples | None, start: datetime, running: bool
+    samples: activity_streams_contracts.ParsedSamples | None, start: datetime, step_cadence: bool
 ) -> activity_file_import_recording.Samples:
     """Return a stored activity's samples as a recording's sample table.
 
     Args:
         samples: The stored samples, ``None`` when there are none.
         start: The activity's start, UTC.
-        running: Whether the activity is a run, whose cadence is halved to one leg's rate.
+        step_cadence: Whether the activity is on foot, its cadence halved to one leg's rate.
 
     Returns:
         The table, one row per stored sample; a channel the activity does not have is ``None`` on every row.
@@ -85,24 +86,26 @@ def _samples(
         distance=empty,
         speed=column(samples.speed),
         heart_rate=whole(samples.heart_rate),
-        cadence=tuple(None if value is None else value / 2 if running else value for value in column(samples.cadence)),
+        cadence=tuple(
+            None if value is None else value / 2 if step_cadence else value for value in column(samples.cadence)
+        ),
         power=whole(samples.power),
         temperature=column(samples.temperature),
     )
 
 
-def _lap(lap: activity_laps_schema.ActivityLapsRead, running: bool) -> activity_file_import_recording.Lap:
+def _lap(lap: activity_laps_schema.ActivityLapsRead, step_cadence: bool) -> activity_file_import_recording.Lap:
     """Return a stored lap as a recording's lap.
 
     Args:
         lap: The stored lap.
-        running: Whether the activity is a run, whose cadence is halved to one leg's rate.
+        step_cadence: Whether the activity is on foot, its cadence halved to one leg's rate.
 
     Returns:
         The lap.
     """
-    avg_cadence, avg_fraction = _cadence(lap.avg_cadence, lap.avg_fractional_cadence, running)
-    max_cadence, max_fraction = _cadence(lap.max_cadence, lap.max_fractional_cadence, running)
+    avg_cadence, avg_fraction = _cadence(lap.avg_cadence, lap.avg_fractional_cadence, step_cadence)
+    max_cadence, max_fraction = _cadence(lap.max_cadence, lap.max_fractional_cadence, step_cadence)
     return activity_file_import_recording.Lap(
         start_time=_utc(lap.start_time),
         start_position_lat=lap.start_position_lat,
@@ -141,18 +144,20 @@ def _lap(lap: activity_laps_schema.ActivityLapsRead, running: bool) -> activity_
     )
 
 
-def _summary(activity: activity_schema.ActivityRead, running: bool) -> activity_file_import_recording.DeviceSummary:
+def _summary(
+    activity: activity_schema.ActivityRead, step_cadence: bool
+) -> activity_file_import_recording.DeviceSummary:
     """Return a stored activity's totals as a recording's session summary.
 
     Args:
         activity: The stored activity.
-        running: Whether the activity is a run, whose cadence is halved to one leg's rate.
+        step_cadence: Whether the activity is on foot, its cadence halved to one leg's rate.
 
     Returns:
         The summary.
     """
-    avg_cadence, avg_fraction = _cadence(activity.average_cad, None, running)
-    max_cadence, max_fraction = _cadence(activity.max_cad, None, running)
+    avg_cadence, avg_fraction = _cadence(activity.average_cad, None, step_cadence)
+    max_cadence, max_fraction = _cadence(activity.max_cad, None, step_cadence)
     return activity_file_import_recording.DeviceSummary(
         total_elapsed_time=activity.total_elapsed_time,
         total_timer_time=activity.total_timer_time,
@@ -187,14 +192,14 @@ def _session(stored: activity_file_import_contracts.StoredSession) -> activity_f
         The session, named by the activity type's label, which ``define_activity_type`` reads back.
     """
     activity = stored.activity
-    running = activity_constants.is_running_cadence_type(activity.activity_type.stored)
+    step_cadence = activity_constants.is_step_cadence_type(activity.activity_type.stored)
     start = _utc(activity.start_time)
     return activity_file_import_recording.Session(
         sport=activity.activity_type.label,
         start_time=start,
-        samples=_samples(stored.samples, start, running),
-        laps=tuple(_lap(lap, running) for lap in stored.laps),
-        summary=_summary(activity, running),
+        samples=_samples(stored.samples, start, step_cadence),
+        laps=tuple(_lap(lap, step_cadence) for lap in stored.laps),
+        summary=_summary(activity, step_cadence),
     )
 
 

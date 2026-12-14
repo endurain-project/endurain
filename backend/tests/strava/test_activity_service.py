@@ -304,6 +304,18 @@ class TestAnActivityThatIsIncomplete:
         assert (ride.average_cad, ride.max_cad) == (80, 86)
         assert (run.average_cad, run.max_cad) == (160, 172)
 
+    def test_walking_cadence_is_doubled_like_running(self, user, strava, rate_limits):
+        _list(strava, 1003)
+        _activity(
+            strava, 1003, detail=strava_factories.detailed_activity(1003, sport_type="Walk", average_cadence=56.0)
+        )
+
+        _sync(user, rate_limits)
+
+        (walk,) = _stored(user.id)
+        assert walk.activity_type == 11
+        assert walk.average_cad == 112
+
 
 def _samples_of(activity_id):
     with core_database.SessionLocal() as db:

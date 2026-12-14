@@ -11,6 +11,7 @@ import {
   activityTypeIsRunning,
   activityTypeIsStandUpPaddling,
   activityTypeIsSwimming,
+  activityTypeIsWalking,
   activityTypeUsesKnots,
 } from './activityType'
 
@@ -316,11 +317,12 @@ export function temperatureToDisplay(celsius: number, units: Units): number {
 }
 
 /**
- * Resolves the cadence unit key (SPM for running, RPM otherwise).
+ * Resolves the cadence unit key: SPM on foot (running, walking, hiking,
+ * snowshoeing), which the server stores in steps per minute; RPM otherwise.
  *
  * @param activityType - Numeric activity type.
  * @returns The cadence unit key.
  */
 export function cadenceUnitLabel(activityType: ActivityType): UnitKey {
-  return activityTypeIsRunning(activityType) ? 'spm' : 'rpm'
+  return activityTypeIsRunning(activityType) || activityTypeIsWalking(activityType) ? 'spm' : 'rpm'
 }

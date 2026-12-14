@@ -5470,7 +5470,7 @@ export interface components {
             activity_id: string;
             /**
              * Avg Cadence
-             * @description Average cadence in revolutions per minute (steps per minute for running)
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
              */
             avg_cadence?: number | null;
             /**
@@ -5559,7 +5559,7 @@ export interface components {
             lap_trigger?: string | null;
             /**
              * Max Cadence
-             * @description Maximum cadence in revolutions per minute (steps per minute for running)
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
              */
             max_cadence?: number | null;
             /**
@@ -5814,7 +5814,7 @@ export interface components {
             activity_type: components["schemas"]["ActivityType"];
             /**
              * Average Cad
-             * @description Average cadence in revolutions per minute (steps per minute for running)
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
              */
             average_cad?: number | null;
             /**
@@ -5910,7 +5910,7 @@ export interface components {
             map_thumbnail_url?: string | null;
             /**
              * Max Cad
-             * @description Maximum cadence in revolutions per minute (steps per minute for running)
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
              */
             max_cad?: number | null;
             /**
@@ -6018,7 +6018,7 @@ export interface components {
          *         elevation: Elevation per sample, in meters.
          *         heart_rate: Heart rate per sample, in beats per minute.
          *         power: Power per sample, in watts.
-         *         cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+         *         cadence: Cadence per sample, in revolutions per minute (steps per minute on foot).
          *         speed: Speed per sample, in meters per second.
          *         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
          *         temperature: Temperature per sample, in degrees Celsius.
@@ -6030,7 +6030,7 @@ export interface components {
         ActivitySamplesRead: {
             /**
              * Cadence
-             * @description Cadence per sample in revolutions per minute (steps per minute for running)
+             * @description Cadence per sample in revolutions per minute (steps per minute on foot)
              */
             cadence: (number | null)[] | null;
             /**
@@ -6309,7 +6309,7 @@ export interface components {
             activity_type: components["schemas"]["ActivityType"];
             /**
              * Average Cad
-             * @description Average cadence in revolutions per minute (steps per minute for running)
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
              */
             average_cad?: number | null;
             /**
@@ -6405,7 +6405,7 @@ export interface components {
             map_thumbnail_url?: string | null;
             /**
              * Max Cad
-             * @description Maximum cadence in revolutions per minute (steps per minute for running)
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
              */
             max_cad?: number | null;
             /**

@@ -94,10 +94,12 @@ class ActivityLapsBase(BaseModel):
     avg_heart_rate: StrictInt | None = Field(default=None, description="Average heart rate in beats per minute")
     max_heart_rate: StrictInt | None = Field(default=None, description="Maximum heart rate in beats per minute")
     avg_cadence: StrictInt | None = Field(
-        default=None, description="Average cadence in revolutions per minute (steps per minute for running)"
+        default=None,
+        description="Average cadence in revolutions per minute (steps per minute on foot)",
     )
     max_cadence: StrictInt | None = Field(
-        default=None, description="Maximum cadence in revolutions per minute (steps per minute for running)"
+        default=None,
+        description="Maximum cadence in revolutions per minute (steps per minute on foot)",
     )
     avg_power: StrictInt | None = Field(default=None, description="Average power in watts")
     max_power: StrictInt | None = Field(default=None, description="Maximum power in watts")

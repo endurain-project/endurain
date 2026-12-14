@@ -172,10 +172,14 @@ class ActivityFields(BaseModel):
     average_hr: int | None = Field(default=None, ge=0, description="Average heart rate in beats per minute")
     max_hr: int | None = Field(default=None, ge=0, description="Maximum heart rate in beats per minute")
     average_cad: int | None = Field(
-        default=None, ge=0, description="Average cadence in revolutions per minute (steps per minute for running)"
+        default=None,
+        ge=0,
+        description="Average cadence in revolutions per minute (steps per minute on foot)",
     )
     max_cad: int | None = Field(
-        default=None, ge=0, description="Maximum cadence in revolutions per minute (steps per minute for running)"
+        default=None,
+        ge=0,
+        description="Maximum cadence in revolutions per minute (steps per minute on foot)",
     )
     workout_feeling: int | None = Field(
         default=None, ge=0, le=100, description="Subjective feeling score from 0 to 100"

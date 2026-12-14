@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "f2a6c9d41b37"
+_HEAD_REVISION = "a7d3e91c5b20"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -217,6 +217,8 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
             "Max speed seconds per meter (s/m)",
             "Max speed in meters per second (m/s)",
         ),
+        ("modify_comment", "activities", "average_cad", "Average cadence (rpm)", "Average cadence (rpm; spm on foot)"),
+        ("modify_comment", "activities", "max_cad", "Max cadence (rpm)", "Max cadence (rpm; spm on foot)"),
         (
             "modify_comment",
             "activities",

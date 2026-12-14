@@ -240,22 +240,27 @@ def sports_compatible(activity_type_a: int, activity_type_b: int) -> bool:
     return any(activity_type_a in types and activity_type_b in types for types in ACTIVITY_TYPES_BY_SPORT.values())
 
 
-#: Running/foot activity types whose cadence may be reported as a single-leg rate
-#: (revolutions per minute) rather than steps per minute (spm). Mirrors the
-#: frontend ``RUNNING_TYPES`` set (``activityType.ts``).
-RUNNING_CADENCE_TYPE_IDS = frozenset(ACTIVITY_TYPES_BY_SPORT["run"])
+#: The activity types on foot, whose cadence is stored in steps per minute (spm) while their sources report one
+#: leg's rate (rpm): running, walking, hiking and snowshoeing. Mirrors the frontend ``RUNNING_TYPES`` and
+#: ``WALKING_TYPES`` sets (``activityType.ts``).
+STEP_CADENCE_TYPE_IDS = frozenset(
+    ACTIVITY_TYPES_BY_SPORT["run"]
+    + ACTIVITY_TYPES_BY_SPORT["walk"]
+    + ACTIVITY_TYPES_BY_SPORT["hike"]
+    + ACTIVITY_TYPES_BY_SPORT["snow_shoeing"]
+)
 
 
-def is_running_cadence_type(activity_type_id: int | None) -> bool:
-    """Return whether cadence for this activity type may be per-leg (rpm).
+def is_step_cadence_type(activity_type_id: int | None) -> bool:
+    """Return whether an activity type's cadence is stored in steps per minute.
 
     Args:
         activity_type_id: Numeric activity type, or ``None``.
 
     Returns:
-        ``True`` for running/foot activity types.
+        ``True`` for the types on foot: running, walking, hiking and snowshoeing.
     """
-    return activity_type_id in RUNNING_CADENCE_TYPE_IDS
+    return activity_type_id in STEP_CADENCE_TYPE_IDS
 
 
 class FeedScope(StrEnum):
