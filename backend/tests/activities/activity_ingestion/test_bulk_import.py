@@ -737,6 +737,27 @@ class TestAFolderImport:
         assert (row.status, row.error_code) == ("failed", "processing_failed")
         assert (folder / "a.gpx").exists()
 
+    def test_a_folder_that_is_not_a_valid_export_fails_and_leaves_the_users_files_where_they_were(
+        self, me, providers, pool, committed_sessions, storage
+    ):
+        def build_source(*_args):
+            raise core_exceptions.InvalidInputError("The export has no manifest")
+
+        acme = _acme_format(build_source)
+        ingestion_integration.register_bulk_import_format(acme)
+        folder = Path(acme.drop_directory(me.user.id))
+        (folder / "activities").mkdir(parents=True)
+        (folder / "activities" / "a.gpx").write_bytes(_ride(1))
+
+        response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code, row.staged_key) == ("failed", "invalid_file", None)
+        assert (folder / "activities" / "a.gpx").read_bytes() == _ride(1)
+        assert activities_of(committed_sessions, me.user.id) == []
+        assert staged_keys(storage) == []
+
     def test_a_second_import_while_one_is_running_is_a_conflict(self, me, committed_sessions):
         _drop_folder(me.user.id, {"a.gpx": _ride(1)})
         with committed_sessions() as db:

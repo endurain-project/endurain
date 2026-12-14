@@ -508,7 +508,9 @@ def feed_archive_from_directory(
     """Pack a user's import folder into the job's archive, stage it, and start it.
 
     The originals are removed only once the job that owns the staged archive is
-    committed, so a failure leaves the user's files where they put them.
+    committed, so a failure leaves the user's files where they put them. The folder
+    is checked to be an export of its format before it is staged, so a folder the
+    format refuses fails the job with the format's reason and keeps the files too.
 
     Args:
         job_id: The bulk-import job to attach the archive to.
@@ -526,7 +528,10 @@ def feed_archive_from_directory(
             with tempfile.TemporaryDirectory(prefix="bulk-import-pack-") as work_dir:
                 archive_path = os.path.join(work_dir, "import.zip")
                 files_total = _pack_directory(directory, archive_path, bulk_format, packed)
-                core_file_uploads.list_zip_members(archive_path)
+                members = {member.name: member for member in core_file_uploads.list_zip_members(archive_path)}
+                # Raises when the folder is not an export of its format, while the user's files are still theirs.
+                with zipfile.ZipFile(archive_path) as archive:
+                    bulk_format.build_source(user_id, _member_reader(archive, members))
                 with open(archive_path, "rb") as handle:
                     storage.save_stream(
                         activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
@@ -552,10 +557,7 @@ def feed_archive_from_directory(
     except Exception as err:
         _log_bulk_failure("Could not stage the bulk import folder", err, user_id=user_id, job_id=job_id)
         activity_ingestion_service.fail_ingestion_job(
-            job_id,
-            activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED,
-            storage,
-            _archive_key(job_id),
+            job_id, activity_ingestion_service.error_code_for(err), storage, _archive_key(job_id)
         )
         return
 
