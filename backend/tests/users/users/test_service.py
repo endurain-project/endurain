@@ -155,13 +155,21 @@ class TestPublicProjection:
         edit_server_settings(db, public_shareable_links=shared, public_shareable_links_user_info=user_info)
 
         if visible:
-            assert users_service.get_public_user(subject.id, db).model_dump() == {
+            assert users_service.get_public_user(subject.id, db, photo_url="/shared/photo").model_dump() == {
                 "name": subject.name,
-                "photo_path": subject.photo_path,
+                "photo_path": None,
             }
         else:
             with pytest.raises(core_exceptions.NotFoundError):
-                users_service.get_public_user(subject.id, db)
+                users_service.get_public_user(subject.id, db, photo_url="/shared/photo")
+
+    def test_an_anonymous_viewer_gets_the_photo_at_the_address_the_caller_gives_never_the_users_own(self, db, subject):
+        edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True)
+        users_crud.replace_photo_key(subject.id, f"{subject.id}.png", db)
+
+        shared = users_service.get_public_user(subject.id, db, photo_url="/shared/photo")
+
+        assert shared.photo_path == "/shared/photo"
 
     def test_the_public_list_is_a_page_that_leaves_out_inactive_pending_and_undiscoverable_users(self, db):
         found = [make_user(db, username=name) for name in ("anna", "bruno", "carla")]

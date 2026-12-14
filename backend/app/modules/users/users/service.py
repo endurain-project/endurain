@@ -151,12 +151,16 @@ def list_public_profiles(user_ids: Collection[uuid.UUID], db: Session) -> dict[u
     }
 
 
-def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserSharedLinkRead:
+def get_public_user(user_id: uuid.UUID, db: Session, *, photo_url: str) -> users_schema.UserSharedLinkRead:
     """Return what an unauthenticated viewer may see of a user, when sharing allows it.
+
+    The photo is not addressed by the user's own photo route, whose path and storage key carry the account id: the
+    caller passes an address that names what was shared instead.
 
     Args:
         user_id: The user to look up.
         db: Database session.
+        photo_url: Where the viewer fetches the user's photo, used when the user has one.
 
     Returns:
         The user's name and photo.
@@ -169,7 +173,8 @@ def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserSharedL
     if not server_settings.public_shareable_links or not server_settings.public_shareable_links_user_info:
         raise core_exceptions.NotFoundError("User not found")
 
-    return users_schema.UserSharedLinkRead.model_validate(get_public_profile(user_id, db))
+    profile = get_public_profile(user_id, db)
+    return users_schema.UserSharedLinkRead(name=profile.name, photo_path=photo_url if profile.photo_path else None)
 
 
 def list_public_users(

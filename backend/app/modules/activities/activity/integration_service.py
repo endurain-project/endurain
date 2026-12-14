@@ -27,6 +27,7 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.ingestion_service as activity_ingestion_service
 import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.service as activity_service
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.contributors as activities_contributors
@@ -1278,7 +1279,9 @@ def with_media(
 
 
 def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:
-    """Return a publicly shared activity, masked as an anonymous viewer may see it.
+    """Return a publicly shared activity, masked as an anonymous viewer may see it apart from its owner's id.
+
+    The owner's id stays for the caller's own checks; answer with :func:`for_anonymous_viewer` of it.
 
     Args:
         activity_id: The activity to read.
@@ -1291,6 +1294,18 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     return activity_service.get_public_activity(activity_id, db)
+
+
+def for_anonymous_viewer(activity: activity_schema.ActivityRead) -> activity_schema.ActivityRead:
+    """Return a copy of a shared activity without the id of the account that owns it.
+
+    Args:
+        activity: The activity, masked for an anonymous viewer.
+
+    Returns:
+        The copy, with ``user_id`` cleared.
+    """
+    return activity_serializers.for_anonymous_viewer(activity)
 
 
 def list_legs_for_activity(

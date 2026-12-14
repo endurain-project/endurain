@@ -124,6 +124,22 @@ def apply_visibility_mask(
     return schema
 
 
+def for_anonymous_viewer(schema: activity_schema.ActivityRead) -> activity_schema.ActivityRead:
+    """Return a copy of an activity without the id of the account that owns it, for a viewer of a shared link.
+
+    A shared link shows its owner's name and photo only when the server shares user info, and never the account id,
+    which a signed-in stranger could look up. The copy leaves the activity the service works with intact, since the
+    visibility checks need its owner.
+
+    Args:
+        schema: The activity, already masked for a non-owner.
+
+    Returns:
+        The copy, with ``user_id`` cleared.
+    """
+    return schema.model_copy(update={"user_id": None})
+
+
 def serialize_and_mask(
     activities: list[activity_models.Activity],
     *,

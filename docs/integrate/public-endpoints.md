@@ -34,7 +34,7 @@ What to expect:
 
 - **404 for everything that is not shareable.** An activity that does not exist, is not public, is hidden, or whose links are switched off all answer `404` with the same body, so an id cannot be probed to see which activities exist.
 - **Hidden details are removed.** What the owner chose to [hide from others](../features/activities.md#visibility-and-hiding-details) (location, map, heart rate and so on) is missing from the response, and the laps, sets and steps of an activity that hides them are not served. The streams are one object whose hidden channels are `null`.
-- **The owner needs two settings.** `owner` in the detail is filled only when public links and **Show user info on public links** are both on; otherwise it is `null` and the rest of the detail is served. It holds the owner's name and photo URL alone: never their id, username, city, email, birthdate or access level, and there is no public lookup of a user by id.
+- **The owner needs two settings.** `owner` in the detail is filled only when public links and **Show user info on public links** are both on; otherwise it is `null` and the rest of the detail is served. It holds the owner's name and photo URL alone: never their id, username, city, email, birthdate or access level, and there is no public lookup of a user by id. No public answer carries the owner's id: `user_id` is `null` on the activity and its legs, and the photo URL is addressed by the activity (`GET /public/activities/{activity_id}/owner-photo?t=<token>`), served by the API even when files are kept on S3, and only while the activity is still shared with user info.
 - **Lists are paged**, except the streams, which are one object, with `page_number` and `num_records` (the same envelope as the authenticated lists).
 
 ## Signed media links
@@ -46,6 +46,7 @@ Thumbnails, activity photos and profile photos are served by URLs that carry a s
 | `GET /activities/{activity_id}/thumbnail?t=<token>` | The activity's map preview (WebP) |
 | `GET /activities/{activity_id}/media/{media_id}/file?t=<token>` | One activity photo |
 | The `photo_path` URL in a user | A profile photo |
+| `GET /public/activities/{activity_id}/owner-photo?t=<token>` | The owner's profile photo on a shared activity, always served by the API |
 
 How the link looks depends on where the server keeps its files (the `STORAGE_URI` setting, see [Storage and backups](../getting-started/storage-and-backups.md)):
 

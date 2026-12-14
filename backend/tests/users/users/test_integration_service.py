@@ -50,7 +50,7 @@ class TestReads:
         edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True)
 
         assert users_integration.get_public_profile(user.id, db).id == user.id
-        assert users_integration.get_public_user(user.id, db).name == user.name
+        assert users_integration.get_public_user(user.id, db, photo_url="/shared/photo").name == user.name
         assert list(users_integration.list_public_profiles([user.id, hidden.id], db)) == [user.id]
 
     def test_an_inactive_user_is_refused_and_the_administrators_are_listed(self, db, user):

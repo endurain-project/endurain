@@ -328,6 +328,7 @@ REGISTER: dict[str, str] = {
     "GET /users/{user_id}/photo": "public: the signed token in the query is the capability",
     "GET /public/activities/{activity_id}": "public share link: served only while public links are on and public",
     "GET /public/activities/{activity_id}/detail": "public share link",
+    "GET /public/activities/{activity_id}/owner-photo": "public share link: the signed token is the capability",
     "GET /public/activities/{activity_id}/laps": "public share link",
     "GET /public/activities/{activity_id}/legs": "public share link",
     "GET /public/activities/{activity_id}/sets": "public share link",

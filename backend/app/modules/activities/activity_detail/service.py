@@ -8,12 +8,15 @@ What each child declares (its hide flag, its rows) stays in its own package.
 import uuid
 from typing import Any
 
+import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
+import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_detail.schema as activity_detail_schema
+import modules.activities.activity_detail.signing as activity_detail_signing
 import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
@@ -21,6 +24,8 @@ import modules.activities.activity_social.integration_service as activity_social
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
+
+logger = core_logger.get_logger(__name__)
 
 
 def get_activity_detail(
@@ -74,26 +79,65 @@ def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     activity = activity_integration.get_public_activity(activity_id, db)
-    return activity_detail_schema.PublicActivityDetailRead(
-        **_children(activity, None, db), owner=_public_owner(activity.user_id, db) if activity.user_id else None
-    )
+    owner = _public_owner(activity, db)
+    children = _children(activity, None, db)
+    children["activity"] = activity_integration.for_anonymous_viewer(activity)
+    return activity_detail_schema.PublicActivityDetailRead(**children, owner=owner)
 
 
-def _public_owner(owner_id: uuid.UUID, db: Session) -> users_schema.UserSharedLinkRead | None:
+def _public_owner(activity: activity_schema.ActivityRead, db: Session) -> users_schema.UserSharedLinkRead | None:
     """Return the owner an anonymous viewer may see, or ``None`` when the server does not show them.
 
     Args:
-        owner_id: The owner of a publicly shared activity.
+        activity: The publicly shared activity, still naming its owner.
         db: Database session.
 
     Returns:
-        The owner's name and photo, or ``None`` when public user info is not shared or the owner is
-        inactive or awaiting approval.
+        The owner's name and a photo address bound to the activity, or ``None`` when public user info is not shared
+        or the owner is inactive or awaiting approval.
     """
+    if activity.user_id is None:
+        return None
     try:
-        return users_integration.get_public_user(owner_id, db)
+        return users_integration.get_public_user(
+            activity.user_id, db, photo_url=activity_detail_signing.owner_photo_url(activity.id)
+        )
     except core_exceptions.NotFoundError:
         return None
+
+
+def read_public_owner_photo(
+    activity_id: uuid.UUID, token: str, storage: platform_providers.StorageProvider, db: Session
+) -> tuple[bytes, str]:
+    """Serve the owner's photo through a shared activity, while the activity is shared with its owner's info.
+
+    Sharing is checked again on every read, so a link stops serving the photo as soon as the activity stops being
+    public, public links are switched off or the server stops sharing user info.
+
+    Args:
+        activity_id: The shared activity the request names.
+        token: The signed token of the photo URL the detail answered.
+        storage: The platform storage provider.
+        db: Database session.
+
+    Returns:
+        The image bytes and their content type.
+
+    Raises:
+        NotFoundError: When the token is invalid, the activity is not shared, user info is not shared, or the owner
+            has no photo, all alike so the answer confirms nothing.
+    """
+    if not activity_detail_signing.verify_owner_photo_token(activity_id, token):
+        logger.warning(
+            "Rejected a shared owner photo request with an invalid signed token",
+            extra=core_logger.context(activity_id=activity_id),
+        )
+        raise core_exceptions.AccessConcealedError("Photo not found")
+    activity = activity_integration.get_public_activity(activity_id, db)
+    owner = _public_owner(activity, db)
+    if activity.user_id is None or owner is None or owner.photo_path is None:
+        raise core_exceptions.NotFoundError("Photo not found")
+    return users_integration.read_user_photo(activity.user_id, storage, db)
 
 
 def _children(

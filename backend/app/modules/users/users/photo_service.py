@@ -291,9 +291,6 @@ def read_photo(
 ) -> tuple[bytes, str]:
     """Read a user's stored photo when the signed token is valid.
 
-    The row names the photo, so a blob left under another extension is never served. The read
-    transaction ends before the storage call.
-
     Args:
         user_id: The user whose photo to read.
         token: The signed access token minted when the user record was serialized.
@@ -316,8 +313,31 @@ def read_photo(
         )
         raise core_exceptions.NotFoundError("User photo not found")
 
+    return read_stored_photo(user_id, storage, db)
+
+
+def read_stored_photo(
+    user_id: uuid.UUID, storage: platform_providers.StorageProvider, db: Session
+) -> tuple[bytes, str]:
+    """Read a user's stored photo, for a caller that has already decided the viewer may see it.
+
+    The row names the photo, so a blob left under another extension is never served. The read
+    transaction ends before the storage call.
+
+    Args:
+        user_id: The user whose photo to read.
+        storage: The platform storage provider.
+        db: Database session.
+
+    Returns:
+        The image bytes and their content type.
+
+    Raises:
+        NotFoundError: If no photo is stored.
+    """
     key = users_crud.get_photo_key(user_id, db)
-    db.commit()
+    # End the read transaction: storage is a network call.
+    db.rollback()
     if not key:
         raise core_exceptions.NotFoundError("User photo not found")
 

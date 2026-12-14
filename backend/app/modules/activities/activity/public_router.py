@@ -32,7 +32,7 @@ def read_public_activity(
     deliberately indistinguishable so this unauthenticated endpoint cannot be
     used to enumerate which activity ids exist.
     """
-    return activity_service.get_public_activity(activity_id, db)
+    return activity_service.get_shared_activity(activity_id, db)
 
 
 @router.get(

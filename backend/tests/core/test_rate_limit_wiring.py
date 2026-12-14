@@ -397,6 +397,11 @@ _TIERED_ENDPOINTS = [
     pytest.param(onboarding_public_router.read_onboarding_status, core_rate_limit.PUBLIC_READ, id="onboarding-status"),
     pytest.param(users_photo_router.read_user_photo, core_rate_limit.PUBLIC_READ, id="user-photo"),
     pytest.param(
+        activity_detail_public_router.read_public_activity_owner_photo,
+        core_rate_limit.PUBLIC_READ,
+        id="public-owner-photo",
+    ),
+    pytest.param(
         server_settings_public_router.read_public_server_settings,
         core_rate_limit.PUBLIC_READ,
         id="public-server-settings",

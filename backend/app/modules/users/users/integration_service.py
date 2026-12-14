@@ -85,12 +85,13 @@ def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPubl
     return users_service.get_public_profile(user_id, db)
 
 
-def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserSharedLinkRead:
+def get_public_user(user_id: uuid.UUID, db: Session, *, photo_url: str) -> users_schema.UserSharedLinkRead:
     """Return what an anonymous viewer may see of a user, when sharing allows it.
 
     Args:
         user_id: The user to look up.
         db: Database session.
+        photo_url: Where the viewer fetches the user's photo, an address that does not name the user.
 
     Returns:
         The user's name and photo.
@@ -99,7 +100,24 @@ def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserSharedL
         NotFoundError: If public user info is not shared, or the user does not exist, is inactive
             or awaits approval.
     """
-    return users_service.get_public_user(user_id, db)
+    return users_service.get_public_user(user_id, db, photo_url=photo_url)
+
+
+def read_user_photo(user_id: uuid.UUID, storage: platform_providers.StorageProvider, db: Session) -> tuple[bytes, str]:
+    """Read a user's stored photo, for a caller that has already decided the viewer may see it.
+
+    Args:
+        user_id: The user whose photo to read.
+        storage: The platform storage provider.
+        db: Database session.
+
+    Returns:
+        The image bytes and their content type.
+
+    Raises:
+        NotFoundError: If no photo is stored.
+    """
+    return users_photo_service.read_stored_photo(user_id, storage, db)
 
 
 def require_active_user(user: users_schema.UserRead) -> None:
