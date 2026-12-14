@@ -15,6 +15,7 @@ const { t } = useI18n()
     </div>
 
     <StravaImportCard />
-    <BulkImportCard />
+    <BulkImportCard source="garmin" />
+    <BulkImportCard source="generic" />
   </div>
 </template>

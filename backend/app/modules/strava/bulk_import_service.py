@@ -20,7 +20,7 @@ import os
 import re
 import tempfile
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -384,18 +384,19 @@ class StravaBulkImportSource(activity_ingestion_integration.BulkImportSource):
     gear_nickname_to_id: dict[str, list[uuid.UUID]] | None = None
     read_member: activity_ingestion_integration.ArchiveMemberReader | None = None
 
-    def metadata_for(self, file_base_name: str) -> dict[str, Any]:
+    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
         """Build the supplemental metadata from the matching ``activities.csv`` row.
 
         Args:
             file_base_name: The original (pre-decompression) base filename, which
                 is the key into the ``activities.csv`` data.
+            activity: The parsed activity; the row is found by the file, and ``should_import`` checks its start.
 
         Returns:
             The metadata dict, empty when the export has no manifest.
         """
         if not self.strava_activities:
-            return super().metadata_for(file_base_name)
+            return super().metadata_for(file_base_name, activity)
         return build_metadata_dict(file_base_name, self.strava_activities, self.gear_nickname_to_id)
 
     def should_import(
@@ -507,12 +508,14 @@ def _is_export_member(member_name: str) -> bool:
 def _build_source(
     user_id: uuid.UUID,
     read_member: activity_ingestion_integration.ArchiveMemberReader,
+    _member_names: Collection[str],
 ) -> StravaBulkImportSource:
     """Build the source for one batch from the export's manifest and the user's gear.
 
     Args:
         user_id: The importing user.
         read_member: Reads a member of the archive by name.
+        _member_names: The archive's member names; the manifest's name is fixed, so they are not needed.
 
     Returns:
         The source applied to every file of the batch.

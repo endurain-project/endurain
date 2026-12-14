@@ -131,14 +131,14 @@ def _heartbeat(job_id: uuid.UUID) -> Generator[None]:
         thread.join()
 
 
-def _is_supported_member(member_name: str) -> bool:
-    """Whether an archive member is an activity file the generic format imports.
+def is_activity_file_member(member_name: str) -> bool:
+    """Whether an archive member is an activity file of a supported format.
 
     Args:
-        member_name: The member's path inside the archive.
+        member_name: The member's ``/``-separated path inside the archive.
 
     Returns:
-        True for a file with a supported extension that is not OS metadata.
+        True for a file with a supported extension that is not hidden or operating-system metadata.
     """
     base = os.path.basename(member_name)
     if not base or base.startswith(".") or member_name.startswith("__MACOSX/"):
@@ -154,10 +154,12 @@ def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
     """
     return activity_ingestion_contracts.BulkImportFormat(
         name=GENERIC_FORMAT_NAME,
-        is_activity_member=_is_supported_member,
-        is_export_member=_is_supported_member,
+        is_activity_member=is_activity_file_member,
+        is_export_member=is_activity_file_member,
         drop_directory=core_config.bulk_import_dir_for,
-        build_source=lambda user_id, _read_member: activity_ingestion_contracts.BulkImportSource(user_id=user_id),
+        build_source=lambda user_id, _read_member, _member_names: activity_ingestion_contracts.BulkImportSource(
+            user_id=user_id
+        ),
     )
 
 
@@ -531,7 +533,7 @@ def feed_archive_from_directory(
                 members = {member.name: member for member in core_file_uploads.list_zip_members(archive_path)}
                 # Raises when the folder is not an export of its format, while the user's files are still theirs.
                 with zipfile.ZipFile(archive_path) as archive:
-                    bulk_format.build_source(user_id, _member_reader(archive, members))
+                    bulk_format.build_source(user_id, _member_reader(archive, members), members)
                 with open(archive_path, "rb") as handle:
                     storage.save_stream(
                         activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
@@ -778,7 +780,7 @@ def _run_batch(
 
         with zipfile.ZipFile(archive_path) as archive:
             try:
-                source = bulk_format.build_source(state.user_id, _member_reader(archive, listed))
+                source = bulk_format.build_source(state.user_id, _member_reader(archive, listed), listed)
             except core_exceptions.DomainError as err:
                 logger.warning(
                     "Bulk import archive is not a valid export",

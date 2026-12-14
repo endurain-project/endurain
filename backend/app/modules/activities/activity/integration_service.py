@@ -53,6 +53,18 @@ def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str,
     return activity_source_crud.provider_source_exists(user_id, kind, external_id, db)
 
 
+def source_session_start(start: datetime) -> datetime:
+    """Return the start a source keeps for one recording of a file or provider activity.
+
+    Args:
+        start: The recording's aware start.
+
+    Returns:
+        The start in whole seconds.
+    """
+    return activity_source_crud.floor_to_second(start)
+
+
 def list_garminconnect_gear_activity_refs(
     user_id: uuid.UUID,
     db: Session,

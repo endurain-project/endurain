@@ -6,13 +6,14 @@ expressed, and the questions the pipeline asks ("where do failed files go?",
 "what metadata applies to this file?") are answered by the source itself.
 
 :class:`BulkImportSource` is the **extension point**, not a Strava switch. A
-provider *subclasses* it (``modules.strava.bulk_import_service``), so the
-dependency runs one way, from provider to activities, and adding a second export
-format means adding a subclass rather than another branch in here.
+provider *subclasses* it (``modules.strava.bulk_import_service``,
+``modules.garmin.bulk_import_service``), so the dependency runs one way, from
+provider to activities, and adding another export format means adding a
+subclass rather than another branch in here.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -144,12 +145,15 @@ class BulkImportSource:
 
     channel = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
-    def metadata_for(self, file_base_name: str) -> dict[str, Any]:
-        """Build the supplemental metadata to apply to activities from one file.
+    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
+        """Build the supplemental metadata to apply to one activity of a file.
+
+        Asked once per activity the file yields, or once for a multisport file, about its parent.
 
         Args:
             file_base_name: The original (pre-decompression) base filename, which
                 is a manifest lookup key for the sources that have one.
+            activity: The parsed activity, whose start a manifest can match it by.
 
         Returns:
             The metadata dict, empty when there is nothing to apply.
@@ -237,15 +241,16 @@ class BulkImportFormat:
         drop_directory: The directory a user places this export's files in for the
             server-side import, for a given user id.
         build_source: Builds the source applied to every file of one batch from
-            ``(user_id, read_member)``. May raise a domain
-            error when the archive is not a valid export of this format.
+            ``(user_id, read_member, member_names)``, the names being every member of the archive, so a manifest
+            whose name varies can be found. May raise a domain error when the archive is not a valid export of
+            this format.
     """
 
     name: str
     is_activity_member: Callable[[str], bool]
     is_export_member: Callable[[str], bool]
     drop_directory: Callable[[uuid.UUID], str]
-    build_source: Callable[[uuid.UUID, ArchiveMemberReader], BulkImportSource]
+    build_source: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str]], BulkImportSource]
 
 
 @dataclass(frozen=True)

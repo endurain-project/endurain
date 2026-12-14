@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Importálás",
-    "subtitle": "Tevékenységek és felszerelés importálása fájlokból vagy egy Strava tömeges exportból",
+    "subtitle": "Tevékenységek és felszerelés importálása fájlokból, egy Strava tömeges exportból vagy egy Garmin adatexportból",
     "beta": "Béta",
     "bulk": {
       "title": "Tömeges importálás",
@@ -1156,6 +1156,10 @@
       "shoesError": "Nem sikerült importálni a Strava-cipőket. Kérjük, próbáld újra.",
       "activitiesUpload": "Tevékenységek importálása (ZIP feltöltése)",
       "activitiesFolder": "Tevékenységek importálása (szervermappa)"
+    },
+    "garmin": {
+      "title": "Garmin importálás",
+      "subtitle": "Garmin adatexport importálása a Garmin Connect neveivel: csomagold ki a benne lévő UploadedFiles ZIP-fájlokat, majd tölts fel egy ZIP-et, vagy használd a mappádat a kiszolgálón"
     },
     "job": {
       "preparing": "Az importálás előkészítése…",

@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Importar",
-    "subtitle": "Importa actividades y equipamiento desde archivos o una exportación masiva de Strava",
+    "subtitle": "Importa actividades y equipamiento desde archivos, una exportación masiva de Strava o una exportación de datos de Garmin",
     "beta": "Beta",
     "bulk": {
       "title": "Importación masiva",
@@ -1156,6 +1156,10 @@
       "shoesError": "No se pudieron importar las zapatillas de Strava. Inténtalo de nuevo.",
       "activitiesUpload": "Importar actividades (subir ZIP)",
       "activitiesFolder": "Importar actividades (carpeta del servidor)"
+    },
+    "garmin": {
+      "title": "Importación de Garmin",
+      "subtitle": "Importa una exportación de datos de Garmin con los nombres de Garmin Connect: extrae los ZIP UploadedFiles que contiene y luego sube un ZIP o usa tu carpeta en el servidor"
     },
     "job": {
       "preparing": "Preparando la importación…",

@@ -337,7 +337,9 @@ class TestAnIdempotencyKey:
         assert len(staged_keys(storage)) == 1
 
     def test_the_same_archive_read_as_another_source_is_another_request(self, me, committed_sessions, providers):
-        ingestion_integration.register_bulk_import_format(_acme_format(lambda user_id, _read: _plain_source(user_id)))
+        ingestion_integration.register_bulk_import_format(
+            _acme_format(lambda user_id, _read, _names: _plain_source(user_id))
+        )
         _import(me, {"a.gpx": _ride(1)}, key="k-5")
 
         other_source = _import(me, {"a.gpx": _ride(1)}, source="acme", key="k-5")
@@ -633,11 +635,12 @@ class TestAProviderFormat:
     def test_only_the_formats_activity_members_are_imported_and_it_can_read_the_rest(
         self, me, providers, pool, committed_sessions
     ):
-        read: dict[str, bytes | None] = {}
+        read: dict[str, object] = {}
 
-        def build_source(user_id, read_member):
+        def build_source(user_id, read_member, member_names):
             read["manifest"] = read_member("manifest.csv")
             read["missing"] = read_member("nope")
+            read["names"] = sorted(member_names)
             return _plain_source(user_id)
 
         response = self._import(
@@ -650,7 +653,11 @@ class TestAProviderFormat:
 
         assert response.json()["files_total"] == 1
         assert len(activities_of(committed_sessions, me.user.id)) == 1
-        assert read == {"manifest": b"m", "missing": None}
+        assert read == {
+            "manifest": b"m",
+            "missing": None,
+            "names": ["activities/a.gpx", "b.gpx", "manifest.csv", "media/p.jpg"],
+        }
 
     def test_an_archive_that_is_not_a_valid_export_fails_the_job_with_a_specific_code(
         self, me, providers, pool, committed_sessions, storage
@@ -916,7 +923,7 @@ class TestASourceThatSkipsDuplicates:
                 return False
 
         ingestion_integration.register_bulk_import_format(
-            _acme_format(lambda user_id, _read: _SkipsAll(user_id=user_id))
+            _acme_format(lambda user_id, _read, _names: _SkipsAll(user_id=user_id))
         )
 
         response = _import(me, {"activities/a.gpx": _ride(1)}, source="acme")
@@ -933,7 +940,7 @@ class TestAFormatThatReadsTooMuch:
     ):
         monkeypatch.setattr(bulk.core_file_uploads, "MAX_READ_MEMBER_BYTES", 10)
 
-        def build_source(user_id, read_member):
+        def build_source(user_id, read_member, _member_names):
             read_member("manifest.csv")
             return _plain_source(user_id)
 
@@ -1051,7 +1058,7 @@ class TestAFolderOfAProviderExport:
                 is_activity_member=lambda name: name.startswith("activities/") and name.endswith(".gpx"),
                 is_export_member=lambda name: not name.startswith("ignored/"),
                 drop_directory=lambda user_id: core_config.bulk_import_dir_for(user_id),
-                build_source=lambda user_id, _read: _plain_source(user_id),
+                build_source=lambda user_id, _read, _names: _plain_source(user_id),
             )
         )
         folder = _drop_folder(

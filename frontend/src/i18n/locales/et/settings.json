@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Import",
-    "subtitle": "Impordi tegevusi ja varustust failidest või Strava hulgiekspordist",
+    "subtitle": "Impordi tegevusi ja varustust failidest, Strava hulgiekspordist või Garmini andmeekspordist",
     "beta": "Beeta",
     "bulk": {
       "title": "Hulgiimport",
@@ -1156,6 +1156,10 @@
       "shoesError": "Strava jalanõusid ei õnnestunud importida. Palun proovi uuesti.",
       "activitiesUpload": "Impordi tegevused (laadi ZIP üles)",
       "activitiesFolder": "Impordi tegevused (serveri kaust)"
+    },
+    "garmin": {
+      "title": "Garminist importimine",
+      "subtitle": "Impordi Garmini andmeeksport Garmin Connecti nimedega: paki selles olevad UploadedFiles ZIP-failid lahti, seejärel laadi üles ZIP või kasuta oma kausta serveris"
     },
     "job": {
       "preparing": "Impordi ettevalmistamine…",

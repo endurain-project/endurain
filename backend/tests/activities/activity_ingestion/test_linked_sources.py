@@ -2,7 +2,8 @@
 
 import shutil
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.ingestion_service as ingestion_service
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
+import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity_ingestion.contracts as ingestion_contracts
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 from tests._factories.activities import DEFAULT_START, make_activity_at, make_parsed_activity
@@ -33,8 +35,20 @@ class _ListedSource(ingestion_contracts.BulkImportSource):
 
     strava_activity_id: str | None = "123"
 
-    def metadata_for(self, file_base_name: str) -> dict[str, Any]:
+    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
         return {"strava_activity_id": self.strava_activity_id} if self.strava_activity_id else {}
+
+
+@dataclass(frozen=True)
+class _GarminListedSource(ingestion_contracts.BulkImportSource):
+    """A bulk import whose manifest lists every activity under one Garmin Connect activity, and records the starts."""
+
+    garmin_activity_id: str = "4242"
+    starts: list[datetime] = field(default_factory=list)
+
+    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
+        self.starts.append(activity.start_time)
+        return {"garmin_activity_id": self.garmin_activity_id}
 
 
 @pytest.fixture
@@ -73,6 +87,10 @@ def _sources(db: Session, activity_id: uuid.UUID) -> list[tuple]:
 
 def _strava(db: Session, activity_id: uuid.UUID) -> list[tuple]:
     return [source for source in _sources(db, activity_id) if source[0] == "strava"]
+
+
+def _garmin(db: Session, activity_id: uuid.UUID) -> list[tuple]:
+    return [source for source in _sources(db, activity_id) if source[0] == "garmin"]
 
 
 def _count(db: Session) -> int:
@@ -218,6 +236,67 @@ class TestAFileOfALinkedImport:
         assert again.id == parent.id
         assert [source[3:] for source in _strava(db, parent.id)] == [(None, 0, "bulk_import")] * 2
         assert sorted(source[1] for source in _strava(db, parent.id)) == ["10", "9"]
+
+
+class TestAGarminIdOfALinkedImport:
+    def test_the_manifest_is_asked_about_each_activity_with_its_start(self, db, owner, tmp_path, storage):
+        source = _GarminListedSource()
+
+        [created] = _import(db, owner.id, RUN, tmp_path, storage, source=source)
+
+        assert source.starts == [created.start_time]
+
+    def test_it_is_stored_at_the_recordings_start_in_whole_seconds_as_a_garmin_sync_stores_it(
+        self, db, owner, tmp_path, storage
+    ):
+        [created] = _import(db, owner.id, RUN, tmp_path, storage, source=_GarminListedSource())
+
+        assert _garmin(db, created.id) == [
+            ("garmin", "4242", None, created.start_time.replace(microsecond=0), 2, "bulk_import")
+        ]
+        assert db.get(activity_models.Activity, created.id).garminconnect_activity_id == 4242
+
+    def test_a_garmin_sync_of_the_same_activity_finds_the_activity_it_imported(self, db, owner, tmp_path, storage):
+        [created] = _import(db, owner.id, RUN, tmp_path, storage, source=_GarminListedSource())
+
+        synced = ingestion_service.ingest(
+            make_parsed_activity(
+                owner.id,
+                garminconnect_activity_id=4242,
+                start=created.start_time,
+                end_time=created.end_time,
+                activity_type=created.activity_type.stored,
+                source=activity_contracts.ImportSource(channel=activity_constants.SOURCE_CHANNEL_GARMIN_SYNC),
+            ),
+            db,
+        )
+        db.commit()
+
+        assert synced.outcome is activity_contracts.IngestOutcome.EXISTING
+        assert synced.activity.id == created.id
+        assert _count(db) == 1
+        assert len(_garmin(db, created.id)) == 1
+
+    def test_it_ranks_with_the_file_it_names_so_a_better_file_later_still_recomputes_the_activity(
+        self, db, owner, tmp_path, storage
+    ):
+        [tcx] = _import(db, owner.id, _RUN_TCX, tmp_path, storage, source=_GarminListedSource())
+
+        assert [source[4] for source in _garmin(db, tcx.id)] == [1]
+        assert activity_source_crud.best_precedence(tcx.id, db) == 1
+
+    def test_a_multisport_file_links_it_to_the_parent_as_the_whole_file(self, db, owner, tmp_path, storage):
+        source = _GarminListedSource()
+
+        [parent] = _import(db, owner.id, TRIATHLON, tmp_path, storage, source=source)
+
+        assert source.starts == [parent.start_time], "the parent is asked about, not its legs"
+        assert _garmin(db, parent.id) == [("garmin", "4242", None, None, 2, "bulk_import")]
+        legs = db.scalars(
+            select(activity_models.Activity.id).where(activity_models.Activity.parent_activity_id == parent.id)
+        ).all()
+        assert legs
+        assert all(_garmin(db, leg_id) == [] for leg_id in legs)
 
 
 class TestTheCore:

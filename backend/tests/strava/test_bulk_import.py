@@ -423,14 +423,14 @@ class TestMetadata:
             end_time="2023-10-21T08:41:47",
         )
 
-        source.apply_metadata(activity, source.metadata_for("f.fit"))
+        source.apply_metadata(activity, source.metadata_for("f.fit", activity))
 
         assert (activity.name, activity.gear_id) == ("Morning Ride", gear)
 
     def test_a_source_without_a_manifest_has_no_metadata(self):
         source = strava_bulk.StravaBulkImportSource()
 
-        assert source.metadata_for("f.gpx") == {}
+        assert source.metadata_for("f.gpx", TestMultiActivityFiles()._activity()) == {}
 
 
 class TestMultiActivityFiles:
@@ -450,7 +450,7 @@ class TestMultiActivityFiles:
         return strava_bulk.StravaBulkImportSource(strava_activities={"a.fit": _row(**fields)})
 
     def _metadata(self, source):
-        return source.metadata_for("a.fit")
+        return source.metadata_for("a.fit", self._activity())
 
     def test_the_activity_whose_start_matches_the_listing_is_imported_and_the_others_skipped(self):
         source = self._source()
@@ -617,7 +617,7 @@ class TestBuildSource:
             db.commit()
         members = {"activities.csv": _csv(_row(Filename="activities/1.fit"))}
 
-        source = strava_bulk._build_source(user.id, members.get)
+        source = strava_bulk._build_source(user.id, members.get, list(members))
 
         assert list(source.strava_activities) == ["1.fit"]
         assert list(source.gear_nickname_to_id) == ["Bike"]
@@ -625,10 +625,9 @@ class TestBuildSource:
 
     def test_an_archive_without_a_manifest_is_not_a_strava_export(self):
         with pytest.raises(core_exceptions.InvalidInputError):
-            strava_bulk._build_source(uuid.uuid4(), {}.get)
+            strava_bulk._build_source(uuid.uuid4(), {}.get, [])
 
     def test_an_unreadable_manifest_is_refused(self):
         with pytest.raises(core_exceptions.InvalidInputError):
-            strava_bulk._build_source(
-                uuid.uuid4(), {"activities.csv": b"Activity ID,Filename\n1,activities/1.fit\n"}.get
-            )
+            members = {"activities.csv": b"Activity ID,Filename\n1,activities/1.fit\n"}
+            strava_bulk._build_source(uuid.uuid4(), members.get, list(members))

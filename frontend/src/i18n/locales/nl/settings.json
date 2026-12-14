@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Importeren",
-    "subtitle": "Importeer activiteiten en uitrusting vanuit bestanden of een Strava-bulkexport",
+    "subtitle": "Importeer activiteiten en uitrusting vanuit bestanden, een Strava-bulkexport of een Garmin-gegevensexport",
     "beta": "Beta",
     "bulk": {
       "title": "Bulkimport",
@@ -1156,6 +1156,10 @@
       "shoesError": "Strava-schoenen konden niet worden geïmporteerd. Probeer het opnieuw.",
       "activitiesUpload": "Activiteiten importeren (ZIP uploaden)",
       "activitiesFolder": "Activiteiten importeren (servermap)"
+    },
+    "garmin": {
+      "title": "Garmin-import",
+      "subtitle": "Importeer een Garmin-gegevensexport met de namen uit Garmin Connect: pak de UploadedFiles-ZIP's erin uit en upload daarna een ZIP of gebruik je map op de server"
     },
     "job": {
       "preparing": "Import voorbereiden…",

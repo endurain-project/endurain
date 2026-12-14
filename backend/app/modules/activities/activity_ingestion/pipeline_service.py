@@ -25,6 +25,7 @@ import gzip
 import os
 import uuid
 from collections.abc import Sized
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -364,9 +365,6 @@ def store_activities_from_file(
     # staged input — returning here would leak the temp file into the import
     # directory and have the next run pick it up again.
 
-    # Supplemental metadata from a bulk import's manifest, when there is one.
-    activity_metadata = bulk_source.metadata_for(file_base_name) if bulk_source else {}
-
     # File-based sources (direct upload, generic + Strava bulk import) carry no
     # provider activity id, so their stable identity for idempotency is the
     # SHA-256 of the (already-decompressed) file. Garmin syncs key off the
@@ -376,7 +374,6 @@ def store_activities_from_file(
         channel=source.channel,
         content_hash=None if garmin_source else file_sha256,
         precedence=activity_constants.file_source_precedence(file_extension),
-        linked_sources=_linked_sources(activity_metadata),
     )
     retained = _RetainedFile(token_user_id, file_path, file_extension, file_sha256, storage, keep=keeps_files)
     garmin_activity_id = garmin_source.activity_id if garmin_source else None
@@ -413,6 +410,8 @@ def store_activities_from_file(
         leg_gear = _leg_gear(garmin_source, len(parsed_file.activities))
         for leg, gear in zip(parsed_file.activities, leg_gear, strict=True):
             enrich(leg, gear)
+        # Supplemental metadata from a bulk import's manifest, asked about the parent: the group is one entry.
+        activity_metadata = bulk_source.metadata_for(file_base_name, parent.activity) if bulk_source else {}
         # A Strava export ships one copy of the file per leg, each listed at its leg's start. Asking about the parent
         # imports the group from the one copy listed at the parent's start and skips the other copies.
         if bulk_source is None or bulk_source.should_import(
@@ -420,9 +419,15 @@ def store_activities_from_file(
         ):
             if bulk_source is not None:
                 bulk_source.apply_metadata(parent.activity, activity_metadata)
-            parent.source = dataclasses.replace(import_source, retained_file_id=retained.stage(db))
+            group_source = dataclasses.replace(
+                import_source,
+                linked_sources=_linked_sources(
+                    activity_metadata, session_start=None, file_precedence=import_source.precedence
+                ),
+            )
+            parent.source = dataclasses.replace(group_source, retained_file_id=retained.stage(db))
             for leg in parsed_file.activities:
-                leg.source = import_source
+                leg.source = group_source
             result = activity_integration.ingest_parsed_group(parent, parsed_file.activities, db, allow_recompute=True)
             if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
                 result = _recompute_or_attach(result, parent, parsed_file, db)
@@ -446,6 +451,8 @@ def store_activities_from_file(
         for parsed in parsed_file.activities:
             enrich(parsed, activity_gear)
 
+            # Supplemental metadata from a bulk import's manifest, when there is one.
+            activity_metadata = bulk_source.metadata_for(file_base_name, parsed.activity) if bulk_source else {}
             if bulk_source is not None:
                 if not bulk_source.should_import(
                     parsed.activity,
@@ -455,7 +462,14 @@ def store_activities_from_file(
                     continue
                 bulk_source.apply_metadata(parsed.activity, activity_metadata)
 
-            parsed.source = dataclasses.replace(import_source, retained_file_id=retained.stage(db))
+            linked_sources = _linked_sources(
+                activity_metadata,
+                session_start=activity_integration.source_session_start(parsed.activity.start_time),
+                file_precedence=import_source.precedence,
+            )
+            parsed.source = dataclasses.replace(
+                import_source, retained_file_id=retained.stage(db), linked_sources=linked_sources
+            )
             result = activity_integration.ingest_parsed_activity(parsed, db, allow_recompute=True)
             if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:
                 result = _recompute_or_attach(result, parsed, parsed_file, db)
@@ -479,29 +493,48 @@ def store_activities_from_file(
     return created_activities
 
 
-def _linked_sources(activity_metadata: dict[str, Any]) -> tuple[activity_contracts.NewSource, ...]:
+def _linked_sources(
+    activity_metadata: dict[str, Any], *, session_start: datetime | None, file_precedence: int
+) -> tuple[activity_contracts.NewSource, ...]:
     """Name the identities a bulk import's metadata says the recording also has.
 
     Args:
         activity_metadata: Metadata from the source's ``metadata_for``.
+        session_start: The recording's start in whole seconds, or ``None`` for a whole file (a multisport activity).
+        file_precedence: The precedence of the imported file.
 
     Returns:
-        The Strava activity the export lists the file under, as a Strava source of the bulk import's channel; empty
-        when the metadata names none.
+        The Strava activity the export lists the recording under, as a Strava source of the bulk import's channel,
+        and the Garmin Connect activity, as a Garmin source with the start a Garmin Connect sync stores it at, so
+        either recognises the activity by its id; empty when the metadata names neither. The Garmin source supplies
+        no data of its own, so it ranks with the file, and a better file later still recomputes the activity.
     """
+    linked: list[activity_contracts.NewSource] = []
     strava_activity_id = activity_metadata.get("strava_activity_id")
-    if strava_activity_id is None:
-        return ()
-    return (
-        activity_contracts.NewSource(
-            kind=activity_constants.SOURCE_KIND_STRAVA,
-            external_id=strava_activity_id,
-            file_sha256=None,
-            session_start=None,
-            precedence=activity_constants.SOURCE_PRECEDENCE_API,
-            channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
-        ),
-    )
+    if strava_activity_id is not None:
+        linked.append(
+            activity_contracts.NewSource(
+                kind=activity_constants.SOURCE_KIND_STRAVA,
+                external_id=strava_activity_id,
+                file_sha256=None,
+                session_start=None,
+                precedence=activity_constants.SOURCE_PRECEDENCE_API,
+                channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
+            )
+        )
+    garmin_activity_id = activity_metadata.get("garmin_activity_id")
+    if garmin_activity_id is not None:
+        linked.append(
+            activity_contracts.NewSource(
+                kind=activity_constants.SOURCE_KIND_GARMIN,
+                external_id=garmin_activity_id,
+                file_sha256=None,
+                session_start=session_start,
+                precedence=file_precedence,
+                channel=activity_constants.SOURCE_CHANNEL_BULK_IMPORT,
+            )
+        )
+    return tuple(linked)
 
 
 def _recompute_or_attach(

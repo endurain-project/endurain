@@ -15803,7 +15803,7 @@ export interface operations {
     create_bulk_import_from_archive: {
         parameters: {
             query?: {
-                /** @description The archive layout: `generic` for plain activity files, or a provider export such as `strava`. */
+                /** @description The archive layout: `generic` for plain activity files, or a provider export, `strava` or `garmin`. */
                 source?: string;
             };
             header?: {
@@ -15937,7 +15937,7 @@ export interface operations {
     create_bulk_import_from_folder: {
         parameters: {
             query?: {
-                /** @description The folder layout: `generic` for plain activity files, or a provider export such as `strava`. */
+                /** @description The folder layout: `generic` for plain activity files, or a provider export, `strava` or `garmin`. */
                 source?: string;
             };
             header?: never;

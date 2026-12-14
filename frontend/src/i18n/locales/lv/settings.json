@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Imports",
-    "subtitle": "Importējiet aktivitātes un inventāru no failiem vai Strava lielapjoma eksporta",
+    "subtitle": "Importējiet aktivitātes un inventāru no failiem, Strava lielapjoma eksporta vai Garmin datu eksporta",
     "beta": "Beta",
     "bulk": {
       "title": "Lielapjoma imports",
@@ -1156,6 +1156,10 @@
       "shoesError": "Neizdevās importēt Strava apavus. Lūdzu, mēģiniet vēlreiz.",
       "activitiesUpload": "Importēt aktivitātes (augšupielādēt ZIP)",
       "activitiesFolder": "Importēt aktivitātes (servera mape)"
+    },
+    "garmin": {
+      "title": "Garmin imports",
+      "subtitle": "Importējiet Garmin datu eksportu ar nosaukumiem no Garmin Connect: atarhivējiet tajā esošos UploadedFiles ZIP failus, pēc tam augšupielādējiet ZIP vai izmantojiet savu mapi serverī"
     },
     "job": {
       "preparing": "Tiek sagatavots imports…",

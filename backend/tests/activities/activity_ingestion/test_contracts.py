@@ -15,6 +15,7 @@ import uuid
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.contracts as sources
+from tests._factories.activities import make_parsed_activity
 from tests._helpers.auth import MOCK_USER_ID
 
 
@@ -49,8 +50,9 @@ class TestGarminSource:
 
 class TestMetadataFor:
     def test_a_plain_folder_import_has_no_metadata(self):
-        assert sources.BulkImportSource().metadata_for("f.gpx") == {}
-        assert sources.BulkImportSource().metadata_for("f.gpx") == {}
+        activity = make_parsed_activity(MOCK_USER_ID).activity
+
+        assert sources.BulkImportSource().metadata_for("f.gpx", activity) == {}
 
 
 class TestShouldImport:

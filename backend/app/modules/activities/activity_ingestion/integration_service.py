@@ -23,6 +23,7 @@ import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.background as activity_ingestion_background
+import modules.activities.activity_ingestion.bulk_import_service as activity_ingestion_bulk_import_service
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
@@ -44,6 +45,7 @@ LegGear = activity_ingestion_contracts.LegGear
 BulkImportSource = activity_ingestion_contracts.BulkImportSource
 BulkImportFormat = activity_ingestion_contracts.BulkImportFormat
 ArchiveMemberReader = activity_ingestion_contracts.ArchiveMemberReader
+is_activity_file_member = activity_ingestion_bulk_import_service.is_activity_file_member
 IngestionSource = activity_ingestion_contracts.IngestionSource
 WindowStoppedError = activity_ingestion_contracts.WindowStoppedError
 

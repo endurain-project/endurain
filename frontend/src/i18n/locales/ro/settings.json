@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Import",
-    "subtitle": "Importă activități și echipament din fișiere sau dintr-un export în masă Strava",
+    "subtitle": "Importă activități și echipament din fișiere, dintr-un export în masă Strava sau dintr-un export de date Garmin",
     "beta": "Beta",
     "bulk": {
       "title": "Import în masă",
@@ -1156,6 +1156,10 @@
       "shoesError": "Nu am putut importa încălțămintea Strava. Te rugăm să încerci din nou.",
       "activitiesUpload": "Importă activități (încarcă ZIP)",
       "activitiesFolder": "Importă activități (folder de pe server)"
+    },
+    "garmin": {
+      "title": "Import Garmin",
+      "subtitle": "Importă un export de date Garmin cu numele din Garmin Connect: extrage arhivele ZIP UploadedFiles din el, apoi încarcă un ZIP sau folosește folderul tău de pe server"
     },
     "job": {
       "preparing": "Se pregătește importul…",

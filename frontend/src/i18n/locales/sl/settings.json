@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Uvoz",
-    "subtitle": "Uvozi aktivnosti in opremo iz datotek ali Strava množičnega izvoza",
+    "subtitle": "Uvozi aktivnosti in opremo iz datotek, Strava množičnega izvoza ali Garminovega izvoza podatkov",
     "beta": "Beta",
     "bulk": {
       "title": "Množični uvoz",
@@ -1156,6 +1156,10 @@
       "shoesError": "Strava čevljev ni bilo mogoče uvoziti. Prosim, poskusi znova.",
       "activitiesUpload": "Uvozi aktivnosti (naloži ZIP)",
       "activitiesFolder": "Uvozi aktivnosti (mapa na strežniku)"
+    },
+    "garmin": {
+      "title": "Uvoz Garmin",
+      "subtitle": "Uvozi Garminov izvoz podatkov z imeni iz Garmin Connect: razširi datoteke ZIP UploadedFiles v njem, nato naloži ZIP ali uporabi svojo mapo na strežniku"
     },
     "job": {
       "preparing": "Priprava uvoza …",
