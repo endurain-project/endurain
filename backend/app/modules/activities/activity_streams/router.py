@@ -29,14 +29,14 @@ def read_activity_streams(
     activity_id: activity_dependencies.ActivityId,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
-    max_points: activity_streams_dependencies.MaxPoints = None,
+    max_points: activity_streams_dependencies.MaxPoints = activity_streams_dependencies.MAX_POINTS,
 ) -> activity_streams_schema.ActivitySamplesRead:
     """Get an activity's streams: its samples on one timeline, a list per channel.
 
     Every list is aligned with `offsets_ms`, the sample times in milliseconds from the activity start. A channel the
-    activity does not have, or hides from the caller, is `null`. With `max_points` a longer activity is averaged over
-    that many equal-time buckets; the heart-rate zones always count every sample. The activity is `404` when it does
-    not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel
-    `null`.
+    activity does not have, or hides from the caller, is `null`. A longer activity is averaged over `max_points`
+    equal-time buckets (10000 when omitted); the heart-rate zones always count every sample. The activity is `404`
+    when it does not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and
+    every channel `null`.
     """
     return activity_streams_service.get_activity_streams(activity_id, token_user_id, db, max_points=max_points)

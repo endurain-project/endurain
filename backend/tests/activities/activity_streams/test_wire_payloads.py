@@ -110,12 +110,18 @@ class TestOpenApi:
         (parameter,) = [p for p in app.openapi()["paths"][path]["get"]["parameters"] if p["name"] == "max_points"]
         return parameter
 
-    def test_max_points_is_an_optional_bounded_integer_that_defaults_to_every_sample(self, app):
+    def test_max_points_is_an_optional_bounded_integer_that_defaults_to_10000(self, app):
+        """An omitted ``max_points`` does not serve every sample of a long activity in one response."""
         parameter = self._max_points(app, self._PATHS[0])
 
-        integer = next(option for option in parameter["schema"]["anyOf"] if option.get("type") == "integer")
-        assert (parameter["required"], integer["minimum"], integer["maximum"]) == (False, 2, 10000)
-        assert "default" not in parameter["schema"]
+        schema = parameter["schema"]
+        assert (parameter["required"], schema["type"], schema["minimum"], schema["maximum"], schema["default"]) == (
+            False,
+            "integer",
+            2,
+            10000,
+            10000,
+        )
 
     def test_public_max_points_is_an_optional_bounded_integer_that_defaults_to_2000(self, app):
         parameter = self._max_points(app, self._PATHS[1])

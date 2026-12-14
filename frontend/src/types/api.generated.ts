@@ -677,10 +677,10 @@ export interface paths {
          * @description Get an activity's streams: its samples on one timeline, a list per channel.
          *
          *     Every list is aligned with `offsets_ms`, the sample times in milliseconds from the activity start. A channel the
-         *     activity does not have, or hides from the caller, is `null`. With `max_points` a longer activity is averaged over
-         *     that many equal-time buckets; the heart-rate zones always count every sample. The activity is `404` when it does
-         *     not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel
-         *     `null`.
+         *     activity does not have, or hides from the caller, is `null`. A longer activity is averaged over `max_points`
+         *     equal-time buckets (10000 when omitted); the heart-rate zones always count every sample. The activity is `404`
+         *     when it does not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and
+         *     every channel `null`.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -3313,7 +3313,7 @@ export interface paths {
          * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-         *     every sample. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
+         *     10000. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
          *     disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
          */
         get: operations["read_public_activity_streams"];
@@ -18706,8 +18706,8 @@ export interface operations {
     read_activity_streams: {
         parameters: {
             query?: {
-                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, every sample is returned */
-                max_points?: number | null;
+                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, 10000 */
+                max_points?: number;
             };
             header?: never;
             path: {
