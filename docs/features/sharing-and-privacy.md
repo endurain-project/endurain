@@ -20,6 +20,10 @@ For activities that others can see, you can hide individual details: start time,
 
 Hidden details are removed from what followers and public viewers receive. Hiding the start time also hides the activity's end time and its created and updated times, which would place the start within minutes. Hiding the location also hides the activity's time zone, so times are then shown in the viewer's own zone. Ids that tie an activity to a provider account (Garmin Connect, Strava) and the record of how it was imported are never shown to others, whatever you hide. You always see your own activities in full.
 
+Hiding speed or pace does not stop others from working them out. Distance and moving time stay visible, and average speed and pace follow from them. The route gives the same figures too, unless you also hide the map.
+
+In the following feed, activities are listed newest first by start time. An activity whose start time is hidden is placed by the time it was added to Endurain instead, so the feed does not show when it started. Activities that share a position are ordered by their id.
+
 An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
 
 ## Finding people
