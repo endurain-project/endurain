@@ -32,6 +32,7 @@ import type {
   MapOverviewTrack,
 } from '@/composables/useMapProvider'
 
+import { themeColor } from '@/lib/themeColor'
 import { formatNumber } from '@/utils/formatNumber'
 
 /** How close to a track, in screen pixels, a click selects it. */
@@ -55,13 +56,11 @@ const DIMMED_OPACITY = 0.25
 /** Radius of a dot, and of a highlighted one, in pixels. */
 const DOT_RADIUS = 5
 const HIGHLIGHT_DOT_RADIUS = 7
-/** Outline of a dot, so it stands out on any tile. */
-const DOT_OUTLINE = '#ffffff'
 /** Bubble diameters, in pixels, for fewer than 10, fewer than 100, and more tracks. */
 const BUBBLE_SIZES = [28, 34, 40] as const
 /** The bubble's look; `display` is left to Leaflet's marker styles, so the label centres itself. */
 const BUBBLE_CLASS =
-  'rounded-full border-2 border-white bg-primary font-sans text-meta font-medium text-primary-foreground tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+  'rounded-full border-2 border-card bg-primary font-sans text-meta font-medium text-primary-foreground tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 /**
  * Finds the lines that pass within a distance of a point, all of them rather than the topmost only, so a click
@@ -353,6 +352,8 @@ export function mountLeafletOverview(
 
     markers.clearLayers()
     dots = new Map()
+    // Read at each layout, so a dot's outline follows the theme the viewer switched to; it sets the dot off any tile.
+    const outline = themeColor('--card')
     const centres = small.map((entry) => map.project(entry.bounds.getCenter(), zoom))
     for (const group of clusterPoints(centres, CLUSTER_RADIUS_PX)) {
       const members = group.flatMap((index) => small[index] ?? [])
@@ -363,7 +364,7 @@ export function mountLeafletOverview(
       if (members.length === 1) {
         const dot = circleMarker(first.bounds.getCenter(), {
           renderer,
-          color: DOT_OUTLINE,
+          color: outline,
           weight: 2,
           fillColor: first.track.color,
           bubblingMouseEvents: false,

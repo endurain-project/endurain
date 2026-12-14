@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import { point } from 'leaflet'
+import { CircleMarker, LayerGroup, point } from 'leaflet'
 
 import type { GeoPoint, MapOverviewTrack } from '@/composables/useMapProvider'
 import type { ActivityTrack, ActivityTrackDto } from '@/features/activities/types'
@@ -826,6 +826,28 @@ describe('mountLeafletOverview', () => {
 
     const bubbles = target.querySelectorAll('.leaflet-marker-icon')
     expect([...bubbles].map((bubble) => bubble.textContent)).toEqual(['2'])
+  })
+
+  it("outlines its dots and bubbles in the theme's card colour, so they follow dark mode", () => {
+    document.documentElement.style.setProperty('--card', 'rgb(39, 39, 42)')
+    const added = vi.spyOn(LayerGroup.prototype, 'addLayer')
+    const tiny = (id: string, at: GeoPoint): MapOverviewTrack =>
+      single(id, [at, { lat: at.lat + 0.0001, lng: at.lng + 0.0001 }])
+
+    // A lone small track far from two close ones: one dot and one bubble.
+    const { target } = mountOverview([
+      tiny('a', HOME),
+      tiny('b', north(500)),
+      tiny('c', north(500)),
+    ])
+
+    const dots = added.mock.calls.flatMap(([layer]) =>
+      layer instanceof CircleMarker ? [layer] : [],
+    )
+    expect(dots.map((dot) => dot.options.color)).toEqual(['rgb(39, 39, 42)'])
+    const [bubble] = target.querySelectorAll('.leaflet-marker-icon')
+    expect(bubble?.classList).toContain('border-card')
+    document.documentElement.style.removeProperty('--card')
   })
 
   it('draws every track as its line, with no dot or bubble, when dots are off', () => {

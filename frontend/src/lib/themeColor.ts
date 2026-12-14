@@ -26,6 +26,7 @@ export type ThemeColorToken =
   | '--color-activity-hiking-text'
   | '--color-activity-multisport-text'
   | '--color-activity-other-text'
+  | '--card'
 
 /**
  * Bundled fallbacks mirroring `main.css`, used when the live stylesheet is not
@@ -47,6 +48,7 @@ const TOKEN_FALLBACKS: Record<ThemeColorToken, string> = {
   '--color-activity-hiking-text': '#854f0b',
   '--color-activity-multisport-text': '#0f6e56',
   '--color-activity-other-text': '#5f5e5a',
+  '--card': '#ffffff',
 }
 
 /**
