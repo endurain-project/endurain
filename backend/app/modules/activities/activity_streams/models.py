@@ -70,6 +70,7 @@ class ActivitySamples(Base):
         cadence: Cadence per sample, in rpm (spm for running).
         speed: Speed per sample, in m/s.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters.
     """
 
     __tablename__ = "activity_samples"
@@ -121,6 +122,11 @@ class ActivitySamples(Base):
         ARRAY(REAL),
         nullable=True,
         comment="Temperature per sample, in degrees Celsius; NULL when the activity has none",
+    )
+    distance: Mapped[list[float | None] | None] = mapped_column(
+        ARRAY(REAL),
+        nullable=True,
+        comment="Distance from the activity start per sample, in meters; NULL when the activity covers none",
     )
 
 

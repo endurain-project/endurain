@@ -6022,6 +6022,8 @@ export interface components {
          *         speed: Speed per sample, in meters per second.
          *         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
          *         temperature: Temperature per sample, in degrees Celsius.
+         *         distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
+         *             hides its speed or pace, which the distance over time gives away.
          *         heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
          *             sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
          */
@@ -6031,6 +6033,11 @@ export interface components {
              * @description Cadence per sample in revolutions per minute (steps per minute for running)
              */
             cadence: (number | null)[] | null;
+            /**
+             * Distance
+             * @description Distance from the activity start per sample in meters
+             */
+            distance: (number | null)[] | null;
             /**
              * Elevation
              * @description Elevation per sample in meters

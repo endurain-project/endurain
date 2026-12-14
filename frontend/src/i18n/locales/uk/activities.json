@@ -117,7 +117,10 @@
     "elevation": "Висота",
     "speed": "Швидкість",
     "pace": "Темп",
-    "temperature": "Температура"
+    "temperature": "Температура",
+    "basisLabel": "Вісь графіків",
+    "basisDistance": "Дистанція",
+    "basisTime": "Час"
   },
   "hrZones": {
     "title": "Зони пульсу",

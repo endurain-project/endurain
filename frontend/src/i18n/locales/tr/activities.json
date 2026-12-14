@@ -117,7 +117,10 @@
     "elevation": "Yükseklik",
     "speed": "Hız",
     "pace": "Tempo",
-    "temperature": "Sıcaklık"
+    "temperature": "Sıcaklık",
+    "basisLabel": "Grafik ekseni",
+    "basisDistance": "Mesafe",
+    "basisTime": "Süre"
   },
   "hrZones": {
     "title": "Kalp atış hızı bölgeleri",

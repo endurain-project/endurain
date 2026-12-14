@@ -117,7 +117,10 @@
     "elevation": "Augstums",
     "speed": "Ātrums",
     "pace": "Temps",
-    "temperature": "Temperatūra"
+    "temperature": "Temperatūra",
+    "basisLabel": "Diagrammu ass",
+    "basisDistance": "Attālums",
+    "basisTime": "Laiks"
   },
   "hrZones": {
     "title": "Sirdsdarbības zonas",

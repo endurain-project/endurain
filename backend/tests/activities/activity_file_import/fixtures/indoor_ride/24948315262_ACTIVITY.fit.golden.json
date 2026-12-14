@@ -448,6 +448,12 @@
             "mean": 88.87487,
             "min": 0.0
           },
+          "distance": {
+            "count": 3844,
+            "max": 43243.47,
+            "mean": 21340.639095,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 3844,
             "max": 144,
@@ -470,6 +476,7 @@
         "count": 3844,
         "first": {
           "cadence": 0.0,
+          "distance": 0.0,
           "heart_rate": 72,
           "offset_ms": 0,
           "power": 18,
@@ -477,12 +484,13 @@
         },
         "last": {
           "cadence": 0.0,
+          "distance": 43243.47,
           "heart_rate": 138,
           "offset_ms": 3843000,
           "power": 0,
           "speed": 9.704
         },
-        "sha256": "49a99f26823d13033425fa45f4d00dbdd57c98f9fd7d9c837369b7ed62c57263"
+        "sha256": "b3d020db4285f6753fe9b50fb13432e73df3217fd53545506fb541e17eff4700"
       },
       "sets": null,
       "workout_steps": [

@@ -117,7 +117,10 @@
     "elevation": "Szintemelkedés",
     "speed": "Sebesség",
     "pace": "Tempó",
-    "temperature": "Hőmérséklet"
+    "temperature": "Hőmérséklet",
+    "basisLabel": "Diagramok tengelye",
+    "basisDistance": "Táv",
+    "basisTime": "Idő"
   },
   "hrZones": {
     "title": "Pulzuszónák",

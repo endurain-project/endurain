@@ -117,7 +117,10 @@
     "elevation": "Převýšení",
     "speed": "Rychlost",
     "pace": "Tempo",
-    "temperature": "Teplota"
+    "temperature": "Teplota",
+    "basisLabel": "Osa grafů",
+    "basisDistance": "Vzdálenost",
+    "basisTime": "Čas"
   },
   "hrZones": {
     "title": "Zóny tepové frekvence",

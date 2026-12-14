@@ -114,6 +114,12 @@
             "mean": 26.693232,
             "min": 0.0
           },
+          "distance": {
+            "count": 2246,
+            "max": 1533.262267,
+            "mean": 758.724086,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 2246,
             "max": 124,
@@ -148,12 +154,14 @@
         "count": 2246,
         "first": {
           "cadence": 0.0,
+          "distance": 0.0,
           "heart_rate": 61,
           "offset_ms": 0,
           "temperature": 32.0
         },
         "last": {
           "cadence": 26.0,
+          "distance": 1533.262267,
           "heart_rate": 97,
           "latitude": 39.504916,
           "longitude": 2.534221,
@@ -161,7 +169,7 @@
           "speed": 0.205256,
           "temperature": 27.0
         },
-        "sha256": "8803537ee98e46013993150e4db50d43b85012beb81131ecd241e160ab4d8817"
+        "sha256": "d17bef25ad4d1b4ef0d67ea3a9684875e8d92d8ad87aefa10e4356a5eea12771"
       },
       "sets": null,
       "workout_steps": null

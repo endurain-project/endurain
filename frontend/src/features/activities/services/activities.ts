@@ -213,6 +213,7 @@ export function mapActivityStreams(dto: ActivitySamplesDto): ActivityStreams {
     speed: dto.speed,
     pace: dto.pace,
     temperature: dto.temperature,
+    distance: dto.distance,
     hrZones: mapHrZones(dto.heart_rate_zones),
   }
 }

@@ -117,7 +117,10 @@
     "elevation": "Höhe",
     "speed": "Tempo",
     "pace": "Pace",
-    "temperature": "Temperatur"
+    "temperature": "Temperatur",
+    "basisLabel": "Diagrammachse",
+    "basisDistance": "Distanz",
+    "basisTime": "Zeit"
   },
   "hrZones": {
     "title": "Herzfrequenzzonen",

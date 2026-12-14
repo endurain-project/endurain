@@ -214,6 +214,26 @@ export function distanceUnitLabel(activityType: ActivityType, units: Units): Uni
 }
 
 /**
+ * Converts a distance into the unit {@link distanceUnitLabel} names for the activity.
+ *
+ * @param meters - Distance in metres.
+ * @param activityType - Numeric activity type.
+ * @param units - The user's unit system.
+ * @returns The distance in metres/yards for swimming, kilometres/miles otherwise.
+ */
+export function distanceToDisplay(
+  meters: number,
+  activityType: ActivityType,
+  units: Units,
+): number {
+  if (activityTypeIsSwimming(activityType)) {
+    return units === 'imperial' ? meters / METERS_PER_YARD : meters
+  }
+  const km = meters / 1000
+  return units === 'imperial' ? kmToMiles(km) : km
+}
+
+/**
  * Formats a distance from metres. Swimming is shown in metres/yards; other
  * sports in kilometres/miles.
  *
@@ -231,13 +251,11 @@ export function formatDistance(
   if (meters === null || meters === undefined || meters < 0) {
     return { value: '--', unit }
   }
-  if (activityTypeIsSwimming(activityType)) {
-    const value = units === 'imperial' ? meters / METERS_PER_YARD : meters
-    return { value: formatNumber(value), unit }
+  const value = distanceToDisplay(meters, activityType, units)
+  return {
+    value: activityTypeIsSwimming(activityType) ? formatNumber(value) : formatFixed(value, 2),
+    unit,
   }
-  const km = meters / 1000
-  const value = units === 'imperial' ? kmToMiles(km) : km
-  return { value: formatFixed(value, 2), unit }
 }
 
 /**

@@ -26,6 +26,7 @@ import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPriv
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
+import { useStreamChartBasis } from '@/features/activities/composables/useStreamChartBasis'
 import {
   useActivityLapsQuery,
   useActivityLegsQuery,
@@ -45,7 +46,12 @@ import {
   isActivityOwner,
   streamMetricVisibility,
 } from '@/features/activities/utils/privacy'
-import { buildStreamCharts, extractTrackPoints } from '@/features/activities/utils/streams'
+import {
+  buildStreamCharts,
+  CHART_BASIS_LABEL_KEY,
+  chartBases,
+  extractTrackPoints,
+} from '@/features/activities/utils/streams'
 import { isUuid } from '@/utils/validation'
 
 const route = useRoute()
@@ -138,6 +144,19 @@ const downloads = computed<ActivityDownloads>(() => ({
     !!currentUser.value?.isGarminConnectLinked,
 }))
 
+const chartBasisOptions = computed(() => (streams.value ? chartBases(streams.value) : []))
+const chartBasis = useStreamChartBasis(chartBasisOptions)
+/** The switch's model: the tabs hand back a string, kept only when it names a basis on offer. */
+const chartBasisModel = computed<string>({
+  get: () => chartBasis.value,
+  set: (value) => {
+    const match = chartBasisOptions.value.find((basis) => basis === value)
+    if (match) {
+      chartBasis.value = match
+    }
+  },
+})
+
 const streamCharts = computed(() => {
   if (!activity.value || !streams.value) {
     return []
@@ -148,6 +167,7 @@ const streamCharts = computed(() => {
     units.value,
     unitLabel,
     streamMetricVisibility(activity.value, currentUserId.value),
+    chartBasis.value,
   )
 })
 
@@ -388,24 +408,39 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <ActivityGearCard v-if="isOwner && !isMultisport" :activity="activity" />
 
-      <div v-if="chartPanels.length > 0" class="grid gap-3 lg:grid-cols-2">
-        <template v-for="panel in chartPanels" :key="panel.key">
-          <ActivityStreamChart
-            v-if="panel.kind === 'chart'"
-            :title="t(panel.chart.titleKey)"
-            :render="panel.chart.render"
-            :stats="panel.chart.stats"
-          />
-          <Card v-else class="flex min-w-0 flex-col gap-3">
-            <div class="flex items-center gap-2">
-              <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
-              <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
-            </div>
-            <div class="flex flex-1 items-center">
-              <ActivityHrZones :zones="panel.zones" class="w-full" />
-            </div>
-          </Card>
-        </template>
+      <div v-if="chartPanels.length > 0" class="flex flex-col gap-3">
+        <!-- Both bases available → switch every chart between distance and time. -->
+        <Tabs
+          v-if="chartBasisOptions.length > 1"
+          v-model="chartBasisModel"
+          class="self-end"
+          data-testid="chart-basis"
+        >
+          <TabsList :aria-label="t('activities.streams.basisLabel')">
+            <TabsTrigger v-for="basis in chartBasisOptions" :key="basis" :value="basis">
+              {{ t(CHART_BASIS_LABEL_KEY[basis]) }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div class="grid gap-3 lg:grid-cols-2">
+          <template v-for="panel in chartPanels" :key="panel.key">
+            <ActivityStreamChart
+              v-if="panel.kind === 'chart'"
+              :title="t(panel.chart.titleKey)"
+              :render="panel.chart.render"
+              :stats="panel.chart.stats"
+            />
+            <Card v-else class="flex min-w-0 flex-col gap-3">
+              <div class="flex items-center gap-2">
+                <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
+                <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
+              </div>
+              <div class="flex flex-1 items-center">
+                <ActivityHrZones :zones="panel.zones" class="w-full" />
+              </div>
+            </Card>
+          </template>
+        </div>
       </div>
 
       <Card v-if="showLaps || showWorkout" class="flex flex-col gap-3">

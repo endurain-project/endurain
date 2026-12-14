@@ -95,6 +95,11 @@ export function buildChartConfiguration(
   palette: readonly string[] = DEFAULT_CHART_PALETTE,
 ): ChartConfiguration<'line' | 'bar'> {
   const type: 'line' | 'bar' = options.kind === 'bar' ? 'bar' : 'line'
+  const { xValues, xFormat } = options
+  // On a linear x-axis each value is a point at its x; on a category axis it sits at its label.
+  const points = (data: number[]): number[] | { x: number; y: number }[] =>
+    xValues ? data.map((y, index) => ({ x: xValues[index] ?? Number.NaN, y })) : data
+  const formatX = (value: number): string => xFormat?.(value) ?? String(value)
 
   const datasets: ChartDataset<'line' | 'bar'>[] = options.series.map((series, index) => {
     const color = colorFor(index, series.color, palette)
@@ -105,7 +110,7 @@ export function buildChartConfiguration(
       return {
         type: 'line',
         label: series.label,
-        data: series.data,
+        data: points(series.data),
         borderColor: color,
         backgroundColor: color,
         borderWidth: 2,
@@ -120,7 +125,7 @@ export function buildChartConfiguration(
     const filled = type === 'line'
     return {
       label: series.label,
-      data: series.data,
+      data: points(series.data),
       borderColor: color,
       backgroundColor: filled ? hexToRgba(color, AREA_FILL_ALPHA) : color,
       borderWidth: 2,
@@ -133,7 +138,7 @@ export function buildChartConfiguration(
   return {
     type,
     data: {
-      labels: options.labels ?? [],
+      labels: xValues ? undefined : (options.labels ?? []),
       datasets,
     },
     options: {
@@ -148,7 +153,12 @@ export function buildChartConfiguration(
             // X value (tooltip title): append the axis unit (e.g. `0.7 km`) so a
             // hover is self-describing. Distance-less charts pass no unit.
             title: (items) => {
-              const raw = items[0]?.label ?? ''
+              const item = items[0]
+              let raw = item?.label ?? ''
+              if (xValues) {
+                const x = item?.parsed.x
+                raw = typeof x === 'number' ? formatX(x) : ''
+              }
               return options.xUnit && raw ? `${raw} ${options.xUnit}` : raw
             },
             // Y value: `<series>: <formatted>` using the domain formatter.
@@ -176,7 +186,18 @@ export function buildChartConfiguration(
           : undefined,
       },
       scales: {
-        x: { display: true },
+        x: {
+          display: true,
+          title: { display: Boolean(options.xTitle), text: options.xTitle ?? '' },
+          // A linear axis spans the data, so it ends at the last sample rather than a round tick.
+          ...(xValues
+            ? {
+                type: 'linear',
+                bounds: 'data',
+                ticks: { callback: (value) => formatX(Number(value)) },
+              }
+            : {}),
+        },
         y: {
           display: true,
           reverse: options.invertY ?? false,

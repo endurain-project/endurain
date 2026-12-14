@@ -117,7 +117,10 @@
     "elevation": "Kõrgus",
     "speed": "Kiirus",
     "pace": "Tempo",
-    "temperature": "Temperatuur"
+    "temperature": "Temperatuur",
+    "basisLabel": "Graafikute telg",
+    "basisDistance": "Vahemaa",
+    "basisTime": "Aeg"
   },
   "hrZones": {
     "title": "Pulsitsoonid",

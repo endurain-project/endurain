@@ -117,7 +117,10 @@
     "elevation": "Elevation",
     "speed": "Speed",
     "pace": "Pace",
-    "temperature": "Temperature"
+    "temperature": "Temperature",
+    "basisLabel": "Chart axis",
+    "basisDistance": "Distance",
+    "basisTime": "Time"
   },
   "hrZones": {
     "title": "Heart rate zones",

@@ -100,6 +100,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 6,
+            "max": 149.582871,
+            "mean": 74.794535,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 6,
             "max": 144,
@@ -127,6 +133,7 @@
         },
         "count": 6,
         "first": {
+          "distance": 0.0,
           "heart_rate": 140,
           "latitude": 38.7,
           "longitude": -9.1,
@@ -134,13 +141,14 @@
           "speed": 0
         },
         "last": {
+          "distance": 149.582871,
           "heart_rate": 142,
           "latitude": 38.701347,
           "longitude": -9.1,
           "offset_ms": 50000,
           "speed": 2.991472
         },
-        "sha256": "981de2a49fa5739113db6ed0dc146784ab7e8f6fc5243a579f9d74f109d57ccb"
+        "sha256": "b2fea98daaab1cb1d12aed2f95c2a86eb0eef97a8184dbcf62ddad9cf9e5a375"
       },
       "sets": null,
       "workout_steps": null
@@ -245,6 +253,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 7,
+            "max": 418.834102,
+            "mean": 209.419026,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 7,
             "max": 144,
@@ -272,6 +286,7 @@
         },
         "count": 7,
         "first": {
+          "distance": 0.0,
           "heart_rate": 140,
           "latitude": 38.701617,
           "longitude": -9.1,
@@ -279,13 +294,14 @@
           "speed": 0
         },
         "last": {
+          "distance": 418.834102,
           "heart_rate": 140,
           "latitude": 38.70539,
           "longitude": -9.1,
           "offset_ms": 60000,
           "speed": 6.980415
         },
-        "sha256": "38b145b9ad134d74065b6475b96436171a9e81929d4c4676246b37dc2f061508"
+        "sha256": "661cf69f95900bdfb74f23ff8f581f879fd26281368fb7e8f4663f8a54c1193b"
       },
       "sets": null,
       "workout_steps": null

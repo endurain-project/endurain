@@ -117,7 +117,10 @@
     "elevation": "Stigning",
     "speed": "Fart",
     "pace": "Tempo",
-    "temperature": "Temperatur"
+    "temperature": "Temperatur",
+    "basisLabel": "Grafenes akse",
+    "basisDistance": "Distanse",
+    "basisTime": "Tid"
   },
   "hrZones": {
     "title": "Pulssoner",

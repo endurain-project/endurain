@@ -60,6 +60,8 @@ class ActivitySamplesRead(BaseModel):
         speed: Speed per sample, in meters per second.
         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
+            hides its speed or pace, which the distance over time gives away.
         heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
             sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
     """
@@ -82,6 +84,7 @@ class ActivitySamplesRead(BaseModel):
         description="Pace per sample in seconds per meter, derived from the speed; null where the speed is not above 0"
     )
     temperature: list[float | None] | None = Field(description="Temperature per sample in degrees Celsius")
+    distance: list[float | None] | None = Field(description="Distance from the activity start per sample in meters")
     heart_rate_zones: activity_streams_hr_zones.HrZoneBreakdown | None = Field(
         description="Time in each heart-rate zone, from the owner's current thresholds; null when there is none"
     )
@@ -101,6 +104,7 @@ class ActivitySamplesArchive(BaseModel):
         cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
         speed: Speed per sample, in meters per second.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid", allow_inf_nan=False)
@@ -115,6 +119,7 @@ class ActivitySamplesArchive(BaseModel):
     cadence: list[float | None] | None = None
     speed: list[float | None] | None = None
     temperature: list[float | None] | None = None
+    distance: list[float | None] | None = None
 
     @field_validator("offsets_ms")
     @classmethod

@@ -24,7 +24,7 @@ Whatever the source, an activity goes through the same steps, so duplicates are 
 | Header | Name, type, start time, location, owner and, for you, the actions menu |
 | Map | The route, when the activity has GPS and its map is not hidden |
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
-| Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature |
+| Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
 | Heart-rate zones | Time spent in each zone |
 | Laps | A table of laps |
 | Workout sets and steps | Sets, and the steps of a structured workout |

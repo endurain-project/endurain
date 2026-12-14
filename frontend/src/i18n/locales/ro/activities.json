@@ -117,7 +117,10 @@
     "elevation": "Altitudine",
     "speed": "Viteză",
     "pace": "Ritm",
-    "temperature": "Temperatură"
+    "temperature": "Temperatură",
+    "basisLabel": "Axa graficelor",
+    "basisDistance": "Distanță",
+    "basisTime": "Timp"
   },
   "hrZones": {
     "title": "Zone de puls",

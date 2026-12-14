@@ -117,7 +117,10 @@
     "elevation": "Aukščio pokytis",
     "speed": "Greitis",
     "pace": "Tempas",
-    "temperature": "Temperatūra"
+    "temperature": "Temperatūra",
+    "basisLabel": "Diagramų ašis",
+    "basisDistance": "Atstumas",
+    "basisTime": "Laikas"
   },
   "hrZones": {
     "title": "Pulso zonos",

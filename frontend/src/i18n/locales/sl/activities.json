@@ -117,7 +117,10 @@
     "elevation": "Višinska razlika",
     "speed": "Hitrost",
     "pace": "Tempo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Os grafikonov",
+    "basisDistance": "Razdalja",
+    "basisTime": "Čas"
   },
   "hrZones": {
     "title": "Cone srčnega utripa",

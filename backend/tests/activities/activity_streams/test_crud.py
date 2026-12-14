@@ -146,7 +146,7 @@ class TestSamples:
             )
         ).all()
 
-        assert len(rows) == 9
+        assert len(rows) == 10
         assert {compression for _, compression in rows} == {"l"}
 
 

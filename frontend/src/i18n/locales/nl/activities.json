@@ -117,7 +117,10 @@
     "elevation": "Hoogte",
     "speed": "Snelheid",
     "pace": "Tempo",
-    "temperature": "Temperatuur"
+    "temperature": "Temperatuur",
+    "basisLabel": "As van de grafieken",
+    "basisDistance": "Afstand",
+    "basisTime": "Tijd"
   },
   "hrZones": {
     "title": "Hartslagzones",

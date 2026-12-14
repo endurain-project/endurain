@@ -323,6 +323,7 @@ _SAMPLES_STREAMS = {
     "cadence": [80, 82, 84, 86, 88],
     "watts": [200, 210, 220, 230, 240],
     "velocity_smooth": [2.0, 4.0, 0.0, 5.0, 3.0],
+    "distance": [0.0, 20.0, 60.0, 60.0, 110.0],
     "latlng": [[38.7, -9.1], [38.71, -9.11], [38.72, -9.12], [38.73, -9.13], [38.74, -9.14]],
 }
 
@@ -361,6 +362,7 @@ class TestStoredSamples:
         assert samples.power == _SAMPLES_STREAMS["watts"]
         assert samples.cadence == cadence
         assert samples.speed == _SAMPLES_STREAMS["velocity_smooth"]
+        assert samples.distance == _SAMPLES_STREAMS["distance"]
         assert samples.elevation == pytest.approx(_SAMPLES_STREAMS["altitude"], abs=3)
         assert list(zip(samples.latitude, samples.longitude, strict=True)) == [
             tuple(point) for point in _SAMPLES_STREAMS["latlng"]
@@ -377,13 +379,14 @@ class TestStoredSamples:
         _, samples, _ = self._store(user, strava, rate_limits, "Ride", {"time": [0, 1], "heartrate": [100, 110]})
 
         assert samples.heart_rate == [100, 110]
-        assert (samples.power, samples.speed, samples.elevation, samples.latitude, samples.longitude) == (
-            None,
-            None,
-            None,
-            None,
-            None,
-        )
+        assert (
+            samples.power,
+            samples.speed,
+            samples.distance,
+            samples.elevation,
+            samples.latitude,
+            samples.longitude,
+        ) == (None, None, None, None, None, None)
 
     def test_the_start_point_is_the_first_position(self, user, strava, rate_limits):
         activity, _, _ = self._store(user, strava, rate_limits, "Ride", _SAMPLES_STREAMS)
@@ -553,12 +556,33 @@ class TestStreamConversion:
         assert all(abs(point["ele"] - 100.0) < 0.3 for point in ele)
 
     def test_streams_strava_did_not_send_are_reported_as_not_set(self, context, strava, rate_limits):
-        lat_lon, is_lat_lon, ele, is_ele, _hr, is_hr, cad, is_cad, power, is_power, vel, is_vel = self._streams(
-            context, rate_limits, strava, time=[0, 1], heartrate=[100, 110]
-        )
+        (
+            lat_lon,
+            is_lat_lon,
+            ele,
+            is_ele,
+            _hr,
+            is_hr,
+            cad,
+            is_cad,
+            power,
+            is_power,
+            vel,
+            is_vel,
+            distance,
+            is_distance,
+        ) = self._streams(context, rate_limits, strava, time=[0, 1], heartrate=[100, 110])
 
-        assert (is_hr, is_lat_lon, is_ele, is_cad, is_power, is_vel) == (True, False, False, False, False, False)
-        assert (lat_lon, ele, cad, power, vel) == ([], [], [], [], [])
+        assert (is_hr, is_lat_lon, is_ele, is_cad, is_power, is_vel, is_distance) == (
+            True,
+            False,
+            False,
+            False,
+            False,
+            False,
+            False,
+        )
+        assert (lat_lon, ele, cad, power, vel, distance) == ([], [], [], [], [], [])
 
     def test_an_activity_with_no_streams_at_all_is_not_an_error(self, context, strava, rate_limits):
         user, integrations, client = context

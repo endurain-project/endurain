@@ -28,6 +28,7 @@ _CHANNELS: dict[str, tuple[list[float], str | None]] = {
     "power": ([250.0, 251.0, 252.0, 253.0, 254.0, 255.0], "hide_power"),
     "cadence": ([85.0, 86.0, 87.0, 88.0, 89.0, 90.0], "hide_cadence"),
     "speed": ([4.0, 2.0, 0.0, 5.0, 8.0, 4.0], "hide_speed"),
+    "distance": ([0.0, 4.0, 6.0, 6.0, 11.0, 19.0], "hide_speed"),
     "temperature": ([21.5, 21.5, 21.5, 21.5, 21.5, 21.5], None),
 }
 _PACE = [0.25, 0.5, None, 0.2, 0.125, 0.25]
@@ -85,8 +86,8 @@ class TestAuthenticated:
             ("hide_hr", {"heart_rate"}),
             ("hide_power", {"power"}),
             ("hide_cadence", {"cadence"}),
-            ("hide_speed", {"speed", "pace"}),
-            ("hide_pace", {"speed", "pace"}),
+            ("hide_speed", {"speed", "pace", "distance"}),
+            ("hide_pace", {"speed", "pace", "distance"}),
         ],
     )
     def test_a_flag_nulls_its_channels_for_a_follower_and_leaves_the_others(self, db, owner, follower, flag, withheld):
@@ -104,6 +105,14 @@ class TestAuthenticated:
         streams = streams_service.get_activity_streams(activity.id, follower.id, db)
 
         assert (streams.speed, streams.pace) == (None, None)
+
+    @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
+    def test_hiding_the_speed_or_the_pace_hides_the_distance_because_distance_over_time_is_speed(
+        self, db, owner, follower, flag
+    ):
+        activity = _shared(db, owner, **{flag: True})
+
+        assert streams_service.get_activity_streams(activity.id, follower.id, db).distance is None
 
     @pytest.mark.parametrize("flag", ["hide_speed", "hide_pace"])
     def test_the_owner_reads_both_whichever_of_the_speed_and_the_pace_is_hidden(self, db, owner, flag):

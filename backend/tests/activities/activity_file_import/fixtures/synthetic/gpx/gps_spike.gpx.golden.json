@@ -85,6 +85,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 120,
+            "max": 356.008409,
+            "mean": 177.977176,
+            "min": 0.0
+          },
           "latitude": {
             "count": 119,
             "max": 38.703207,
@@ -106,18 +112,20 @@
         },
         "count": 120,
         "first": {
+          "distance": 0.0,
           "latitude": 38.7,
           "longitude": -9.1,
           "offset_ms": 0,
           "speed": 0
         },
         "last": {
+          "distance": 356.008409,
           "latitude": 38.703207,
           "longitude": -9.1,
           "offset_ms": 119000,
           "speed": 2.997265
         },
-        "sha256": "e551804e4dc2fbd5ff182127d841811e7c6724d2660b4cf5bcaa9cb577aaa9f0"
+        "sha256": "33bc162c03e2b1b48b61f5ab189735a5b8f06be573cfcbc8c0b949f7cabeac19"
       },
       "sets": null,
       "workout_steps": null

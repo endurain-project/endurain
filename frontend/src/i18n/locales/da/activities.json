@@ -117,7 +117,10 @@
     "elevation": "Højdemeter",
     "speed": "Hastighed",
     "pace": "Tempo",
-    "temperature": "Temperatur"
+    "temperature": "Temperatur",
+    "basisLabel": "Graferness akse",
+    "basisDistance": "Distance",
+    "basisTime": "Tid"
   },
   "hrZones": {
     "title": "Pulszoner",

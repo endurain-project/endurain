@@ -117,7 +117,10 @@
     "elevation": "Dislivello",
     "speed": "Velocità",
     "pace": "Ritmo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Asse dei grafici",
+    "basisDistance": "Distanza",
+    "basisTime": "Tempo"
   },
   "hrZones": {
     "title": "Zone di frequenza cardiaca",

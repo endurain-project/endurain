@@ -117,7 +117,10 @@
     "elevation": "Visinska razlika",
     "speed": "Brzina",
     "pace": "Tempo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Osa grafikona",
+    "basisDistance": "Udaljenost",
+    "basisTime": "Vreme"
   },
   "hrZones": {
     "title": "Zone pulsa",

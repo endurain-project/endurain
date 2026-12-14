@@ -164,6 +164,33 @@ class TestSpeedChannel:
         assert payload.components["samples"].speed is None
 
 
+class TestDistanceChannel:
+    def test_a_device_distance_counter_is_stored_as_the_distance_from_the_start(self):
+        rec = make_recording(session(_rows(3, distance=[0.0, 5.0, 12.0], heart_rate=[100, 101, 102])))
+
+        (payload,) = assemble_file(rec).activities
+
+        assert payload.components["samples"].distance == [0.0, 5.0, 12.0]
+        assert payload.activity.distance == 12
+
+    def test_a_distance_from_positions_starts_at_zero_rises_and_ends_at_the_activitys_distance(self):
+        rec = make_recording(session(_rows(4, lat=[40.0, 40.0001, 40.0002, 40.0003], lon=[-3.0, -3.0, -3.0, -3.0])))
+
+        (payload,) = assemble_file(rec).activities
+
+        distance = payload.components["samples"].distance
+        assert distance[0] == 0
+        assert distance == sorted(distance)
+        assert distance[-1] == pytest.approx(payload.activity.distance, abs=0.5)
+
+    def test_a_session_that_covers_no_distance_has_no_distance_channel(self):
+        rec = make_recording(session(_rows(3, heart_rate=[100, 101, 102])))
+
+        (payload,) = assemble_file(rec).activities
+
+        assert payload.components["samples"].distance is None
+
+
 class TestElevationChannel:
     def test_the_elevation_is_smoothed_over_time_at_the_samples_that_have_an_altitude(self):
         altitude = [0.0] * 10 + [11.0] * 10

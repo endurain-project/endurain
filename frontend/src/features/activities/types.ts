@@ -86,6 +86,8 @@ export interface ActivityStreams {
   pace: StreamChannel | null
   /** Temperature in degrees Celsius. */
   temperature: StreamChannel | null
+  /** Distance from the activity start in metres. */
+  distance: StreamChannel | null
   /** Heart-rate zone buckets, or `null` when none are available. */
   hrZones: HrZoneBucket[] | null
 }

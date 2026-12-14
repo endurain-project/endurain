@@ -8,6 +8,7 @@ logging, no database and no provider.
 
 import bisect
 import dataclasses
+import itertools
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -291,19 +292,29 @@ def _smoothed_altitude(samples: activity_file_import_recording.Samples, elevatio
 
 
 def _build_samples(
-    session: activity_file_import_recording.Session, streams: _Streams, start: datetime, *, running: bool
+    session: activity_file_import_recording.Session,
+    streams: _Streams,
+    start: datetime,
+    *,
+    running: bool,
+    distance: float,
+    threshold: float,
 ) -> activity_streams_contracts.ParsedSamples | None:
     """Cut a session's sample table into the columnar samples.
 
     Elevation is the smoothed series, running cadence is in steps per minute rounded to a whole number, speed is the
     device's else the one derived from positions, and a position needs both coordinates. A heart rate the cleaning
-    dropped is ``None``.
+    dropped is ``None``. The distance is the running total of what each sample adds, as the session's laps measure it,
+    so it starts at 0 and ends at the session's distance; a session that covers none, or whose samples cover none,
+    has no distance channel.
 
     Args:
         session: The cleaned session.
         streams: The session's analysis series, which carry the speed to store.
         start: The activity's start, whole seconds, timezone-aware UTC.
         running: Whether the session's cadence is a single leg's rate, doubled to steps per minute.
+        distance: The session's distance in metres.
+        threshold: The session's pause threshold in seconds.
 
     Returns:
         The samples, or ``None`` when no sample has a value on any channel.
@@ -327,9 +338,32 @@ def _build_samples(
         cadence=cadence,
         speed=_channel(streams.speed_samples),
         temperature=_channel(samples.temperature),
+        distance=_distance_channel(session, streams, distance, threshold),
     )
     has_values = any(getattr(parsed, name) is not None for name in activity_streams_constants.SAMPLE_CHANNELS)
     return parsed if has_values else None
+
+
+def _distance_channel(
+    session: activity_file_import_recording.Session, streams: _Streams, distance: float, threshold: float
+) -> list[float | None] | None:
+    """Return each sample's distance from the session's start, scaled to end at the session's distance.
+
+    Args:
+        session: The cleaned session.
+        streams: The session's analysis series.
+        distance: The session's distance in metres.
+        threshold: The session's pause threshold in seconds.
+
+    Returns:
+        The running total of what each sample adds, or ``None`` when the session or its samples cover no distance.
+    """
+    if not distance or not len(session.samples):
+        return None
+    steps = _scaled_step_distances(session, streams, distance, threshold)
+    if not any(steps):
+        return None
+    return list(itertools.accumulate(steps))
 
 
 def _elapsed(session: activity_file_import_recording.Session) -> float:
@@ -1433,7 +1467,7 @@ def _assemble_session(
     return activity_contracts.ParsedActivity(
         activity=activity,
         components={
-            "samples": _build_samples(session, streams, start, running=running),
+            "samples": _build_samples(session, streams, start, running=running, distance=distance, threshold=threshold),
             "laps": laps,
             "sets": list(session.sets) if session.sets else None,
             "workout_steps": list(session.workout_steps) if session.workout_steps else None,

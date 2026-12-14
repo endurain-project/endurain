@@ -252,6 +252,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 183,
+            "max": 534.0,
+            "mean": 267.0,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 183,
             "max": 145,
@@ -279,6 +285,7 @@
         },
         "count": 183,
         "first": {
+          "distance": 0.0,
           "heart_rate": 140,
           "latitude": 38.7,
           "longitude": -9.1,
@@ -286,13 +293,14 @@
           "speed": 3.0
         },
         "last": {
+          "distance": 534.0,
           "heart_rate": 142,
           "latitude": 38.7,
           "longitude": -9.093715,
           "offset_ms": 182000,
           "speed": 3.0
         },
-        "sha256": "30f473b2269b13d1701af900e6cd13b2a63cd6614c0cd81d3f617599c181889c"
+        "sha256": "88884136b56d5bb03bac4f17ad8e28530a58dca074d6594cc8210bebc91be6fd"
       },
       "sets": null,
       "workout_steps": null

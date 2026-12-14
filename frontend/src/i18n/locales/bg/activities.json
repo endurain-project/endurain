@@ -117,7 +117,10 @@
     "elevation": "Надморска височина",
     "speed": "Скорост",
     "pace": "Темпо",
-    "temperature": "Температура"
+    "temperature": "Температура",
+    "basisLabel": "Ос на графиките",
+    "basisDistance": "Разстояние",
+    "basisTime": "Време"
   },
   "hrZones": {
     "title": "Пулсови зони",

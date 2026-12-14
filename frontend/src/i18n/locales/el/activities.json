@@ -117,7 +117,10 @@
     "elevation": "Υψομετρική διαφορά",
     "speed": "Ταχύτητα",
     "pace": "Ρυθμός",
-    "temperature": "Θερμοκρασία"
+    "temperature": "Θερμοκρασία",
+    "basisLabel": "Άξονας γραφημάτων",
+    "basisDistance": "Απόσταση",
+    "basisTime": "Χρόνος"
   },
   "hrZones": {
     "title": "Ζώνες καρδιακών παλμών",

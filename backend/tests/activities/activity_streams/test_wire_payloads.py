@@ -10,7 +10,18 @@ from tests._factories.activities import make_activity, make_samples
 from tests._factories.users import make_user
 
 _ROOT = core_config.ROOT_PATH
-_CHANNELS = ("latitude", "longitude", "elevation", "heart_rate", "power", "cadence", "speed", "pace", "temperature")
+_CHANNELS = (
+    "latitude",
+    "longitude",
+    "elevation",
+    "heart_rate",
+    "power",
+    "cadence",
+    "speed",
+    "pace",
+    "temperature",
+    "distance",
+)
 
 
 @pytest.fixture

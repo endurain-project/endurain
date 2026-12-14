@@ -117,7 +117,10 @@
     "elevation": "Visinska razlika",
     "speed": "Brzina",
     "pace": "Tempo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Os grafikona",
+    "basisDistance": "Udaljenost",
+    "basisTime": "Vrijeme"
   },
   "hrZones": {
     "title": "Zone otkucaja srca",

@@ -195,8 +195,8 @@ def downsample(
     ``[first offset, last offset]`` is split into ``max_points`` buckets of equal duration and each bucket that holds a
     sample becomes one: its offset is the mean of its samples' offsets, rounded to a whole millisecond, and a channel
     is the mean of its samples' values that exist (``None`` when none does); a heart rate of 0 is a dropout and does not
-    exist. Latitude and longitude are averaged
-    together, over the samples that have both. A pause leaves empty buckets, which are dropped.
+    exist, and the distance from the start stays ascending. Latitude and longitude are averaged together, over the
+    samples that have both. A pause leaves empty buckets, which are dropped.
 
     Args:
         samples: The samples, in time order.
@@ -240,4 +240,5 @@ def downsample(
         cadence=means(samples.cadence),
         speed=means(samples.speed),
         temperature=means(samples.temperature),
+        distance=means(samples.distance),
     )

@@ -117,7 +117,10 @@
     "elevation": "Korkeus",
     "speed": "Nopeus",
     "pace": "Tahti",
-    "temperature": "Lämpötila"
+    "temperature": "Lämpötila",
+    "basisLabel": "Kaavioiden akseli",
+    "basisDistance": "Matka",
+    "basisTime": "Aika"
   },
   "hrZones": {
     "title": "Sykealueet",

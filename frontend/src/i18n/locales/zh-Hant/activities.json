@@ -117,7 +117,10 @@
     "elevation": "海拔",
     "speed": "速度",
     "pace": "配速",
-    "temperature": "溫度"
+    "temperature": "溫度",
+    "basisLabel": "圖表橫軸",
+    "basisDistance": "距離",
+    "basisTime": "時間"
   },
   "hrZones": {
     "title": "心率區間",

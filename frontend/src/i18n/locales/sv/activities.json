@@ -117,7 +117,10 @@
     "elevation": "Höjd",
     "speed": "Hastighet",
     "pace": "Tempo",
-    "temperature": "Temperatur"
+    "temperature": "Temperatur",
+    "basisLabel": "Diagrammens axel",
+    "basisDistance": "Distans",
+    "basisTime": "Tid"
   },
   "hrZones": {
     "title": "Hjärtfrekvenszoner",

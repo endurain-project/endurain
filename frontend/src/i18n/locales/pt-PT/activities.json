@@ -117,7 +117,10 @@
     "elevation": "Elevação",
     "speed": "Velocidade",
     "pace": "Ritmo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Eixo dos gráficos",
+    "basisDistance": "Distância",
+    "basisTime": "Tempo"
   },
   "hrZones": {
     "title": "Zonas de frequência cardíaca",

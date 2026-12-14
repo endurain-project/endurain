@@ -164,6 +164,7 @@ const SAMPLES_DTO: ActivitySamplesDto = {
   speed: [3, 3.5, 0],
   pace: [0.33, 0.28, null],
   temperature: null,
+  distance: [0, 3.5, null],
   heart_rate_zones: null,
 }
 
@@ -180,6 +181,7 @@ describe('mapActivityStreams', () => {
       speed: [3, 3.5, 0],
       pace: [0.33, 0.28, null],
       temperature: null,
+      distance: [0, 3.5, null],
       hrZones: null,
     })
   })

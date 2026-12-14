@@ -117,7 +117,10 @@
     "elevation": "Wysokość",
     "speed": "Prędkość",
     "pace": "Tempo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Oś wykresów",
+    "basisDistance": "Dystans",
+    "basisTime": "Czas"
   },
   "hrZones": {
     "title": "Strefy tętna",
