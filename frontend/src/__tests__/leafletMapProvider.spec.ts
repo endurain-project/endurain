@@ -8,6 +8,8 @@ vi.mock('leaflet', async (importOriginal) => {
   return { ...actual, tileLayer: tileLayerSpy }
 })
 
+import { CircleMarker, Layer } from 'leaflet'
+
 import type { MapViewport } from '@/composables/useMapProvider'
 
 import { setMapProvider, useMapProvider } from '@/composables/useMapProvider'
@@ -95,6 +97,25 @@ describe('createLeafletMapProvider', () => {
       expect.any(String),
       expect.objectContaining({ referrerPolicy: 'strict-origin-when-cross-origin' }),
     )
+  })
+
+  it("outlines the start and finish markers in the theme's card colour, so they follow dark mode", () => {
+    document.documentElement.style.setProperty('--card', 'rgb(39, 39, 42)')
+    const added = vi.spyOn(Layer.prototype, 'addTo')
+    const start = { lat: 45, lng: 6 }
+    const finish = { lat: 45.1, lng: 6.1 }
+
+    createLeafletMapProvider().mount(document.createElement('div'), {
+      track: { points: [start, finish], start, finish },
+    })
+
+    const markers = added.mock.contexts.filter((layer) => layer instanceof CircleMarker)
+    expect(markers.map((marker) => marker.options.color)).toEqual([
+      'rgb(39, 39, 42)',
+      'rgb(39, 39, 42)',
+    ])
+    added.mockRestore()
+    document.documentElement.style.removeProperty('--card')
   })
 })
 

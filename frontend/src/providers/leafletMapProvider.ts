@@ -138,8 +138,9 @@ export function toHeatLatLngs(points: readonly HeatPoint[]): HeatLatLngTuple[] {
 }
 
 /**
- * Builds a circular emphasis marker with a white border and coloured fill,
- * used for the start (green) and finish (red) points.
+ * Builds a circular emphasis marker with a coloured fill, used for the start
+ * (green) and finish (red) points. Its border, in the theme's card colour, is
+ * read when the marker is built, so it follows the theme the viewer switched to.
  *
  * @param point - The marker location.
  * @param color - The fill colour.
@@ -148,7 +149,7 @@ export function toHeatLatLngs(points: readonly HeatPoint[]): HeatLatLngTuple[] {
 function emphasisMarker(point: GeoPoint, color: string): Layer {
   return circleMarker([point.lat, point.lng], {
     radius: 7,
-    color: '#ffffff',
+    color: themeColor('--card'),
     weight: 3,
     fillColor: color,
     fillOpacity: 1,
