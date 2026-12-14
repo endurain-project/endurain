@@ -171,5 +171,7 @@ services:
     working_dir: /app/backend
     environment:
       PYTHONPATH: /app/backend
+    # Writable, for the credentials file; the stub's trust bundle too, as the seed renders map thumbnails from its tiles.
     volumes:
       - ./:/loadtest
+      - stub-pki:/pki:ro

@@ -9,6 +9,11 @@ followers and notifications crud), against the database the stack's ``DB_*`` var
 Idempotent per ``--name``: a user (``lt-<name>-<n>``) is created in one transaction with everything that hangs off it,
 so it either exists complete or not at all, and a second run skips the users that exist, then tops up the follows. The
 credentials of every user of the seed go to ``--out`` for the Locust users to read.
+
+The seeded activities are what ingestion would have left: stamped with the current analysis version (so the reprocess
+walk has nothing to do during a run), their samples stored through the samples writer (with their heatmap track), and
+the map thumbnail of each activity with a route rendered and stored by the seed itself, as ingestion's
+``activity.created`` subscriber does, so no backfill renders them during a run.
 """
 
 import argparse
@@ -35,7 +40,9 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_streams.contracts as streams_contracts
-import modules.activities.activity_streams.crud as streams_crud
+import modules.activities.activity_streams.integration_service as streams_integration
+import modules.activities.activity_thumbnail.service as thumbnail_service
+import modules.activities.computation as activities_computation
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.followers.crud as followers_crud
 import modules.followers.models as followers_models
@@ -79,6 +86,9 @@ STRAVA_CLIENT_BASE = 900_000
 
 #: Seed users all share one password, derived from the seed name; see :func:`_password`.
 _BASE_LAT, _BASE_LON = 38.9, -8.85
+
+#: The writer ingestion stores an activity's samples with: the samples and the heatmap track of their positions.
+_store_samples = streams_integration.samples_ingestion_contributor().persist
 
 
 def _password(name: str) -> str:
@@ -224,6 +234,7 @@ def _stage_activities(
             source=activity_contracts.NewSource(
                 "file", None, hashlib.sha256(f"seed:{label}:{number}".encode()).hexdigest(), None, 2
             ),
+            analysis_version=activities_computation.ANALYSIS_VERSION,
         )
         if rng.random() < args.laps_share:
             lap_seconds = seconds / 5
@@ -243,7 +254,7 @@ def _stage_activities(
                 db,
             )
         if rng.random() < args.streams_share:
-            streams_crud.create_activity_samples(activity.id, _samples(rng, seconds), db)
+            _store_samples(_samples(rng, seconds), activity, db)
         if number % 50 == 49:
             db.flush()
     return args.activities_per_user
@@ -395,6 +406,36 @@ def _create_admin(index: int, args: argparse.Namespace, password_hash: str) -> N
         db.commit()
 
 
+def _render_thumbnails(user_ids: list[uuid.UUID], started: float) -> int:
+    """Render and store the map thumbnail of each of the users' activities with a route and no thumbnail yet.
+
+    Through the function ingestion's ``activity.created`` subscriber runs, after the users' transactions committed, as
+    it commits on its own. A render that fails raises, and a second run of the seed renders what is still missing.
+
+    Args:
+        user_ids: The seed's users.
+        started: When the seed started, for the progress lines.
+
+    Returns:
+        How many thumbnails were rendered.
+    """
+    storage = platform_runtime.get_active_platform().storage
+    with core_database.SessionLocal() as db:
+        missing = db.execute(
+            select(activity_models.Activity.id, activity_models.Activity.user_id).where(
+                activity_models.Activity.user_id.in_(user_ids),
+                activity_models.Activity.map_thumbnail_path.is_(None),
+                text("EXISTS (SELECT 1 FROM activity_samples s WHERE s.activity_id = activities.id)"),
+            )
+        ).all()
+        for number, (activity_id, user_id) in enumerate(missing, start=1):
+            if thumbnail_service.generate_thumbnail_for_activity(activity_id, user_id, storage, db) is None:
+                raise SystemExit(f"seed: the thumbnail of activity {activity_id} was not rendered")
+            if number % 100 == 0:
+                print(f"seed: {number}/{len(missing)} thumbnails ({time.monotonic() - started:.0f}s)", flush=True)
+    return len(missing)
+
+
 def _ensure_follows(args: argparse.Namespace, user_ids: list[uuid.UUID]) -> int:
     """Make every user follow a few others, accepted, so feeds have content; existing follows are kept.
 
@@ -483,6 +524,7 @@ def main() -> int:
             .where(activity_models.Activity.user_id.in_([row.id for row in rows]))
         )
     follows = _ensure_follows(args, [row.id for row in rows])
+    thumbnails = _render_thumbnails([row.id for row in rows], started)
     users = []
     with core_database.SessionLocal() as db:
         strava_ids = set(integrations_service.list_user_ids_with_strava_linked(None, 100_000, db))
@@ -517,7 +559,8 @@ def main() -> int:
     out.write_text(json.dumps({"seed": args.name, "password": password, "users": users, "admins": admins}, indent=2))
     print(
         f"seed {args.name!r}: {created} users created, {len(rows)} in total, {activities} activities, "
-        f"{follows} follows created, credentials in {out} ({time.monotonic() - started:.0f}s)"
+        f"{follows} follows created, {thumbnails} thumbnails rendered, credentials in {out} "
+        f"({time.monotonic() - started:.0f}s)"
     )
     return 0
 

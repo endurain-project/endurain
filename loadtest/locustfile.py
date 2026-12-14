@@ -57,6 +57,10 @@ STRAVA_BURST = os.environ.get("LOADTEST_STRAVA_BURST", "40:30")
 STRAVA_SESSIONS_PER_ACCOUNT = 2
 #: Virtual users that share one account in the Idempotency-Key collision scenario.
 COLLISION_GROUP_SIZE = 4
+#: Times a request of the collision scenario is repeated while the key's first request is still running.
+COLLISION_RETRIES = 5
+#: The problem type of the ``409`` that answers a key whose first request is still running.
+IN_FLIGHT = "idempotency-key-in-flight"
 #: Sessions that each run the lifecycle of one disposable account at a time, so the jobs of several accounts overlap.
 LIFECYCLE_SESSIONS = 2
 #: Seconds the lifecycle waits for one job (an export, a deletion, a Strava link or sync) before it gives up on it.
@@ -83,7 +87,9 @@ _lifecycle_counter = itertools.count()
 
 #: What the run did, for ``invariants.py``. Appends are atomic under gevent, so no lock.
 LEDGER: dict[str, list] = {
-    "gears": [],  # {key, nickname, user_id, statuses}
+    # {key, nickname, user_id, statuses, ids, conflicts}: the gear ids its 201s named and the problem types of the
+    # 409s that were not the key's in-flight answer (a second create, refused by the unique nickname)
+    "gears": [],
     "weights": [],  # {id, user_id, deleted}: deleted is None while the outcome of the DELETE is unknown
     "steps": [],  # {id, user_id}
     "uploads": [],  # {job_id, key, user_id, status, activity_ids}
@@ -267,7 +273,7 @@ class AthleteUser(ApiUser):
         self.lapped = [a["id"] for a in self.account_info.get("activities", []) if a["laps"]]
         self.feed_cursor: str | None = None
         self.steps_used = 0
-        self.weight_day = (datetime.now(UTC) - timedelta(days=400 + (self.vid % 100) * 3)).date().isoformat()
+        self.weights_left = 0
 
     # -- browse --------------------------------------------------------------------------------------------------
 
@@ -334,6 +340,16 @@ class AthleteUser(ApiUser):
 
     # -- health --------------------------------------------------------------------------------------------------
 
+    def weight_day(self) -> str:
+        """The day this virtual user records its weight on.
+
+        A weight is unique per (user, day), so each virtual user and run has days of its own (a stack's later runs, the
+        scale profile's steps, may find a weight an earlier run could not delete), and moves to the next one once a
+        weight it could not delete is left on the day.
+        """
+        offset = 400 + RUN_INDEX * 1000 + (self.vid % 100) * 10 + min(self.weights_left, 9)
+        return (datetime.now(UTC) - timedelta(days=offset)).date().isoformat()
+
     @task(5)
     def health_reads(self) -> None:
         kind = random.choice(["weight", "steps", "sleep", "water"])
@@ -351,7 +367,7 @@ class AthleteUser(ApiUser):
     def weight_lifecycle(self) -> None:
         """Create a weight with an Idempotency-Key, replay it, edit it with the ETag it was given, delete it."""
         key = f'"{uuid.uuid4()}"'
-        body = {"date": self.weight_day, "weight_kg": round(random.uniform(60, 90), 1)}
+        body = {"date": self.weight_day(), "weight_kg": round(random.uniform(60, 90), 1)}
         created = self.api(
             "POST",
             "/health/weight",
@@ -363,7 +379,10 @@ class AthleteUser(ApiUser):
         if created.status_code != 201:
             return
         record = created.json()
-        entry = {"id": record["id"], "user_id": self.user_id, "deleted": False}
+        # Unknown until the DELETE is answered: the ledger may be written while this task runs (faults.py stops the
+        # load with SIGTERM, on which Locust writes it before stopping the users), and a DELETE cut off by the end of
+        # the run or answered 5xx may have committed.
+        entry = {"id": record["id"], "user_id": self.user_id, "deleted": None}
         LEDGER["weights"].append(entry)
         if random.random() < 0.3:  # a client that never saw the answer sends it again
             replay = self.api(
@@ -385,9 +404,6 @@ class AthleteUser(ApiUser):
             headers={"If-Match": etag},
         )
         etag = patched.headers.get("ETag", etag)
-        # Unknown until an answer says otherwise: a DELETE cut off by the end of the run or answered 5xx may have
-        # committed.
-        entry["deleted"] = None
         deleted = self.api(
             "DELETE",
             f"/health/weight/{record['id']}",
@@ -397,6 +413,8 @@ class AthleteUser(ApiUser):
         )
         if deleted.status_code < 500:
             entry["deleted"] = deleted.status_code == 204
+        if entry["deleted"] is not True:
+            self.weights_left += 1
 
     @task(2)
     def steps_create(self) -> None:
@@ -490,12 +508,14 @@ class UploadMixin:
                 break
         return entry["status"]
 
-    def upload_gpx(self, *, repeat_key: bool = False) -> tuple[str | None, str]:
-        """Upload one file and follow its job; return ``(job id, final status)``."""
+    def upload_gpx(self, *, repeat_key: bool = False) -> None:
+        """Upload one file and follow its job to the end."""
         started = time.monotonic()
-        entry = self.post_upload(repeat_key=repeat_key)
-        if entry is None:
-            return None, "not-accepted"
+        if (entry := self.post_upload(repeat_key=repeat_key)) is not None:
+            self.follow_upload(entry, started)
+
+    def follow_upload(self, entry: dict, started: float) -> None:
+        """Follow an accepted upload's job to the end and record the time from ``started`` to its outcome."""
         status = self.wait_job(entry)
         events.request.fire(
             request_type="E2E",
@@ -505,7 +525,6 @@ class UploadMixin:
             exception=None if status == "succeeded" else RuntimeError(f"upload ended {status}"),
             context={},
         )
-        return entry["job_id"], status
 
     def upload_burst(self, count: int = UPLOAD_CAP + 2) -> None:
         """Send more uploads at once than the account may have open; the cap must hold under concurrency."""
@@ -644,9 +663,10 @@ _rounds: dict[tuple[int, int], dict] = {}
 class CollisionUser(ApiUser):
     """Several sessions of one account fire the same create with the same key at the same moment.
 
-    Exactly one record per key must result, whichever replica each request lands on. The answers may be ``201`` (the
-    winner or a replay of its stored answer) or ``409`` (the winner is still running); ``invariants.py`` then counts
-    the gears of each key in the database.
+    Exactly one record per key must result, whichever replica each request lands on. Each request is answered ``201``
+    (the winner, or a replay of its stored answer) or ``409`` with the in-flight problem type (the winner is still
+    running), which it repeats after ``Retry-After``. Any other ``409`` is a second create that the unique nickname
+    refused: the key did not hold. ``invariants.py`` checks that every ``201`` of a key named one stored gear.
     """
 
     fixed_count = COLLISION_GROUP_SIZE  # one full group at least, whatever the user count
@@ -673,28 +693,37 @@ class CollisionUser(ApiUser):
         nickname = f"lt-run-{key_text}"
         entry = next((e for e in LEDGER["gears"] if e["key"] == key_text), None)
         if entry is None:
-            entry = {"key": key_text, "nickname": nickname, "user_id": self.user_id, "statuses": []}
+            entry = {
+                "key": key_text,
+                "nickname": nickname,
+                "user_id": self.user_id,
+                "statuses": [],
+                "ids": [],
+                "conflicts": [],
+            }
             LEDGER["gears"].append(entry)
-        resp = self.api(
-            "POST",
-            "/gears",
-            "idempotency POST /gears (same key, concurrent)",
-            ok=(201, 409),
-            json={"nickname": nickname, "gear_type": "bike"},
-            headers={"Idempotency-Key": f'"{key_text}"'},
-        )
-        entry["statuses"].append(resp.status_code)
-        if resp.status_code == 409:  # in flight: the documented answer is to wait and repeat
-            gevent.sleep(1.2)
+        name = "idempotency POST /gears (same key, concurrent)"
+        for _ in range(COLLISION_RETRIES + 1):
             resp = self.api(
                 "POST",
                 "/gears",
-                "idempotency POST /gears (retry after 409)",
-                ok=(201,),
+                name,
+                ok=(201, 409),
                 json={"nickname": nickname, "gear_type": "bike"},
                 headers={"Idempotency-Key": f'"{key_text}"'},
             )
             entry["statuses"].append(resp.status_code)
+            if resp.status_code == 201:
+                entry["ids"].append(resp.json()["id"])
+            if resp.status_code != 409:
+                break
+            problem = resp.json().get("type", "")
+            if IN_FLIGHT not in problem:
+                entry["conflicts"].append(problem)
+                break
+            # In flight: the documented answer is to wait and repeat.
+            gevent.sleep(min(float(resp.headers.get("Retry-After", 1)), 5))
+            name = "idempotency POST /gears (retry after 409)"
         _rounds.pop((self.collide_group, self.round - 1), None)
         gevent.sleep(random.uniform(1.0, 3.0))
 
@@ -707,9 +736,11 @@ class CollisionUser(ApiUser):
 class WebSocketUser(UploadMixin, ApiUser):
     """Holds a live-update socket: asks for a ticket, connects, waits for hints, reconnects.
 
-    Each connection attempt is a ``websocket CONNECT`` request (a ``1013`` close, the handshake limit, is counted as
-    throttled). Now and then it uploads a file and waits for the ``JOB_STATUS_CHANGED`` hint, which crosses from the
-    worker through Redis to whichever replica holds this socket (``websocket_hint``).
+    Each connection attempt is a ``websocket CONNECT`` request, and any handshake that does not hold a socket is its
+    failure: the server refuses a handshake before accepting it (the handshake limit, a bad origin or ticket), which
+    reaches the client as an HTTP ``403``, so a throttled one cannot be told apart. Now and then it uploads a file
+    and waits for the ``JOB_STATUS_CHANGED`` hint that names that upload's job, which crosses from the worker through
+    Redis to whichever replica holds this socket (``websocket_hint``).
     """
 
     weight = 2
@@ -793,41 +824,43 @@ class WebSocketUser(UploadMixin, ApiUser):
         self._close()
 
     def _upload_and_wait_for_hint(self) -> None:
-        """Upload a file; the hint for its job must reach this socket."""
-        job: dict = {}
+        """Upload a file; the hint for its job must reach this socket.
 
-        def upload() -> None:
-            job["id"], job["status"] = self.upload_gpx()
-
+        The account's other sessions may run jobs of their own meanwhile, so only a hint that names this job counts.
+        """
         started = time.monotonic()
-        uploader = gevent.spawn(upload)
+        entry = self.post_upload()
+        if entry is None:  # not accepted (capped or throttled): nothing to wait for
+            return
+        follower = gevent.spawn(self.follow_upload, entry, started)
         seen = False
-        while not uploader.dead or not seen:
-            if time.monotonic() - started > 90:
-                break
+        while not seen and time.monotonic() - started < 90:
             try:
                 self.ws.settimeout(1.0)
                 frame = self.ws.recv()
             except websocket.WebSocketTimeoutException:
-                if uploader.dead and job.get("id") is None:
-                    return  # no job was accepted (capped or throttled): nothing to wait for
                 continue
             except (websocket.WebSocketException, OSError):
                 break
-            if frame and "JOB_STATUS_CHANGED" in frame:
-                seen = True
-                break
-        if job.get("id") is None and uploader.dead:
-            return
+            seen = _hint_names(frame, entry["job_id"])
         events.request.fire(
             request_type="WS",
             name="websocket_hint JOB_STATUS_CHANGED after upload",
             response_time=(time.monotonic() - started) * 1000,
             response_length=0,
-            exception=None if seen else RuntimeError("no JOB_STATUS_CHANGED hint reached the socket"),
+            exception=None if seen else RuntimeError("no JOB_STATUS_CHANGED hint for the upload reached the socket"),
             context={},
         )
-        uploader.join(timeout=120)
+        follower.join(timeout=120)
+
+
+def _hint_names(frame: str | bytes, job_id: str) -> bool:
+    """Whether a frame is the ``JOB_STATUS_CHANGED`` hint of ``job_id``."""
+    try:
+        hint = json.loads(frame)
+    except ValueError:
+        return False
+    return isinstance(hint, dict) and hint.get("message") == "JOB_STATUS_CHANGED" and hint.get("job_id") == job_id
 
 
 # ------------------------------------------------------------------------------------------------------------------
