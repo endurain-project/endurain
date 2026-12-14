@@ -969,7 +969,9 @@ class TestRunningAJobThatCannotRun:
         assert bulk.run_bulk_import_job(packing.id, storage, isolation) is False
         assert read_job(committed_sessions, packing.id).status == "pending"
 
-    def test_a_batch_another_worker_holds_is_not_run_twice(self, me, committed_sessions, storage, isolation):
+    def test_a_batch_another_worker_holds_is_not_run_twice_but_waits_for_its_claim(
+        self, me, committed_sessions, storage, isolation
+    ):
         with committed_sessions() as db:
             held = stage_job(
                 db,
@@ -982,8 +984,10 @@ class TestRunningAJobThatCannotRun:
             )
             db.commit()
 
-        assert bulk.run_bulk_import_job(held.id, storage, isolation) is False
-        assert read_job(committed_sessions, held.id).status == "processing"
+        with pytest.raises(ingestion_service.ClaimHeldError):
+            bulk.run_bulk_import_job(held.id, storage, isolation)
+        row = read_job(committed_sessions, held.id)
+        assert (row.status, row.files_done) == ("processing", 0)
 
     def test_a_format_this_process_does_not_know_fails_the_job_and_drops_its_archive(
         self, me, providers, committed_sessions, storage, isolation

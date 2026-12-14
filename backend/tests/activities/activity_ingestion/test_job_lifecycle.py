@@ -202,6 +202,17 @@ class TestClaimingAJob:
 
         assert read_job(committed_sessions, done.id).status == "completed"
 
+    def test_a_run_on_the_in_process_pool_leaves_a_job_another_run_holds(
+        self, committed_sessions, owner, storage, isolation
+    ):
+        with committed_sessions() as db:
+            held = stage_job(db, owner.id, status="processing", staged_key="upload-x.gpx")
+            db.commit()
+
+        ingestion_service.run_upload_job(held.id, storage, isolation)
+
+        assert read_job(committed_sessions, held.id).status == "processing"
+
     def test_a_released_attempt_returns_to_pending_for_the_retry(self, committed_sessions, owner):
         with committed_sessions() as db:
             job = stage_job(db, owner.id, kind=_Kind.REFRESH)

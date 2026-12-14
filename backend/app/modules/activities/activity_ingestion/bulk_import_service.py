@@ -664,6 +664,8 @@ def run_bulk_import_job(
         True when the batch stopped at its budget with files left to import.
 
     Raises:
+        ClaimHeldError: When an earlier run's claim on the job has not run out
+            (:func:`activity_ingestion_service.claim_job`).
         Exception: Whatever the batch raised, so the durable runner can retry.
     """
     with core_database.SessionLocal() as db:
@@ -675,9 +677,7 @@ def run_bulk_import_job(
         if staged_key is None:
             # The folder is still being packed; the continuation is queued once it is.
             return False
-        claim_token = activity_ingestion_crud.mark_processing(
-            job_id, db, lease=activity_ingestion_dispatch_service.claim_lease()
-        )
+        claim_token = activity_ingestion_service.claim_job(job_id, db)
         if claim_token is None:
             logger.debug(
                 "Skipping a bulk import batch that is claimed elsewhere", extra=core_logger.context(job_id=job_id)

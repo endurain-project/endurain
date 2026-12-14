@@ -458,6 +458,8 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
     another worker took over stops without writing to the job (:func:`stop_on_lost_claim`).
 
     Raises:
+        ClaimHeldError: On the durable profile, when an earlier run's claim on the job has not run out
+            (:func:`claim_job`).
         Exception: Whatever the provider sync raised, so the caller can retry.
     """
     with core_database.SessionLocal() as db:
@@ -465,9 +467,7 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         if scope is None:
             logger.debug("Skipping an unknown refresh job", extra=core_logger.context(job_id=job_id))
             return
-        claim_token = activity_ingestion_crud.mark_processing(
-            job_id, db, lease=activity_ingestion_dispatch_service.claim_lease()
-        )
+        claim_token = claim_job(job_id, db)
         if claim_token is None:
             logger.debug(
                 "Skipping a refresh job that already finished or is claimed elsewhere",
@@ -684,6 +684,8 @@ def run_upload_job(
         isolation: The isolation provider the upload is parsed on.
 
     Raises:
+        ClaimHeldError: On the durable profile, when an earlier run's claim on the job has not run out
+            (:func:`claim_job`).
         Exception: Whatever the import raised, so the caller can retry.
     """
     with core_database.SessionLocal() as db:
@@ -697,9 +699,7 @@ def run_upload_job(
             )
             return
         user_id, staged_key = work_item
-        claim_token = activity_ingestion_crud.mark_processing(
-            job_id, db, lease=activity_ingestion_dispatch_service.claim_lease()
-        )
+        claim_token = claim_job(job_id, db)
         if claim_token is None:
             logger.debug(
                 "Skipping an upload job that already finished or is claimed elsewhere",
@@ -773,6 +773,54 @@ def run_upload_job(
             "Upload job imported activities",
             extra=core_logger.context(user_id=user_id, job_id=job_id, activity_count=len(activity_ids)),
         )
+
+
+class ClaimHeldError(Exception):
+    """A delivery found its job claimed by a run whose lease has not run out.
+
+    Attributes:
+        retry_at: When that claim runs out and a run may take the job over, on the database clock.
+    """
+
+    def __init__(self, job_id: uuid.UUID, retry_at: datetime) -> None:
+        """Name the job and when its claim runs out.
+
+        Args:
+            job_id: The job identifier.
+            retry_at: When the claim runs out.
+        """
+        super().__init__(f"ingestion job {job_id} is claimed until {retry_at.isoformat()}")
+        self.retry_at = retry_at
+
+
+def claim_job(job_id: uuid.UUID, db: Session) -> uuid.UUID | None:
+    """Stage this run's claim of a job (not committed).
+
+    On the durable profile a delivery may find the job still claimed by an earlier run: one that lost the database
+    and could not release it, whose outage retry comes back sooner than the lease, or one on a worker the reaper
+    requeued from its last heartbeat, before the claim's own lease ran out. That delivery is the job's only one, so
+    ending it would leave the job ``processing`` until the stale-job sweep fails it; it is refused with the instant
+    the claim runs out instead, for the handler to run again then. The in-process pool retries nothing, so a run there
+    leaves a held job to the run that holds it.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+
+    Returns:
+        The claim token when this run now owns the job, ``None`` when there is nothing for it to run: the job is
+        unknown, finished or waiting on purpose, or, on the in-process pool, another run holds it.
+
+    Raises:
+        ClaimHeldError: On the durable profile, when another run's claim on the job is still inside its lease.
+    """
+    lease = activity_ingestion_dispatch_service.claim_lease()
+    claim_token = activity_ingestion_crud.mark_processing(job_id, db, lease=lease)
+    if claim_token is None and activity_ingestion_dispatch_service.worker_retries():
+        lapse = activity_ingestion_crud.get_claim_lapse(job_id, db, lease=lease)
+        if lapse is not None:
+            raise ClaimHeldError(job_id, lapse)
+    return claim_token
 
 
 @contextlib.contextmanager

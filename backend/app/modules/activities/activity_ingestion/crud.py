@@ -575,6 +575,32 @@ def mark_processing(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> uuid
     return claim_token if matched == 1 else None
 
 
+def get_claim_lapse(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> datetime | None:
+    """Return when the live claim on an open ``processing`` job runs out.
+
+    That is the instant :func:`mark_processing` could take the job over, read on the database clock it judges the
+    lease by.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+        lease: How long a claim stays valid after the job was last touched.
+
+    Returns:
+        The last touch plus ``lease``, or ``None`` when the job is unknown, finished, not ``processing`` or its claim
+        has already run out.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    return db.scalars(
+        select(model.updated_at + lease).where(
+            model.id == job_id,
+            model.completed_at.is_(None),
+            model.status == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
+            model.updated_at >= func.now() - lease,
+        )
+    ).one_or_none()
+
+
 def release_job(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> None:
     """Stage returning a claimed job to ``pending`` so a retry can claim it (not committed).
 
