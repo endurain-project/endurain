@@ -76,7 +76,9 @@ def read_active_fasting(
     response_model=health_fasting_schema.HealthFastingStatsResponse,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["health:read"])],
 )
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
 def read_fasting_stats(
+    request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
 ) -> health_fasting_schema.HealthFastingStatsResponse:

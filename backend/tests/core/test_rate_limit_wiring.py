@@ -377,6 +377,19 @@ _TIERED_ENDPOINTS = [
     pytest.param(
         health_dashboard_router.read_health_daily_stats, core_rate_limit.EXPENSIVE_READ, id="health-dashboard"
     ),
+    pytest.param(health_fasting_router.read_fasting_stats, core_rate_limit.EXPENSIVE_READ, id="health-fasting-stats"),
+    pytest.param(health_poop_router.read_health_poop_chart, core_rate_limit.EXPENSIVE_READ, id="health-poop-chart"),
+    pytest.param(health_sleep_router.read_health_sleep_chart, core_rate_limit.EXPENSIVE_READ, id="health-sleep-chart"),
+    pytest.param(
+        health_sleep_router.read_health_sleep_resting_heart_rate_chart,
+        core_rate_limit.EXPENSIVE_READ,
+        id="health-sleep-resting-heart-rate-chart",
+    ),
+    pytest.param(health_steps_router.read_health_steps_chart, core_rate_limit.EXPENSIVE_READ, id="health-steps-chart"),
+    pytest.param(health_water_router.read_health_water_chart, core_rate_limit.EXPENSIVE_READ, id="health-water-chart"),
+    pytest.param(
+        health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
+    ),
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
