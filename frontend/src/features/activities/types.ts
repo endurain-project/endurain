@@ -1,6 +1,7 @@
 import type { GeoPoint } from '@/composables/useMapProvider'
 import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 /**
  * Wire shapes from the generated OpenAPI schema. Kept as the boundary types so a
@@ -434,13 +435,11 @@ export interface TrackLine {
  * @property legTypes - The type of every leg of a multisport activity, with or without a track, in start order;
  *   empty for any other activity.
  */
-export interface ActivityTrack {
+export interface ActivityTrack extends PeriodRange {
   activityId: string
   activityType: ActivityType
   startTime: string
   endTime: string
-  startDate: string
-  endDate: string
   lines: TrackLine[]
   legTypes: ActivityType[]
 }
@@ -453,11 +452,9 @@ export interface ActivityTrack {
  * @property startDate - The local date its first activity started on.
  * @property endDate - The local date its last activity ended on.
  */
-export interface Journey {
+export interface Journey extends PeriodRange {
   id: string
   activityIds: string[]
-  startDate: string
-  endDate: string
 }
 
 /**
