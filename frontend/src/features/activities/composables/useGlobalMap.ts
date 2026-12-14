@@ -18,7 +18,7 @@ import {
 
 /**
  * One track with the dates it is drawn under: its journey's for a journey's track, so a journey shows whole in every
- * period it overlaps.
+ * period it overlaps, else the local date the activity started on, so it shows in the period it happened in.
  *
  * @property track - The track.
  */
@@ -41,10 +41,11 @@ function categoriesOf(track: ActivityTrack): ActivityBadgeType[] {
  * The global map's derived state: the journeys among the viewer's tracks, the period shown on the timeline, the
  * tracks it draws and what happened in it, and the outings the viewer selected.
  *
- * A journey is drawn whole in every period it overlaps, while the counts take each activity in the period it
- * happened in. A new list of periods, after a refetch or a change of period size, keeps the time shown: it moves to
- * the latest period with activities within the period shown before, else to the period holding its start, else to the
- * latest period. A selection belongs to the period it was made in, so a change of period clears it.
+ * An activity happened in the period holding its local start date, as on the Summary page: it is counted there, and
+ * drawn there unless it belongs to a journey, which is drawn whole in every period it overlaps. A new list of periods,
+ * after a refetch or a change of period size, keeps the time shown: it moves to the latest period with activities
+ * within the period shown before, else to the period holding its start, else to the latest period. A selection belongs
+ * to the period it was made in, so a change of period clears it.
  *
  * The viewer can turn sports off, and show only the activities of journeys while they have any. The periods, their
  * counts and the tracks drawn take only the activities shown, and the selection keeps only those. A sport turned off
@@ -121,7 +122,7 @@ export function useGlobalMap(
       return {
         track,
         startDate: journey?.startDate ?? track.startDate,
-        endDate: journey?.endDate ?? track.endDate,
+        endDate: journey?.endDate ?? track.startDate,
       }
     }),
   )
@@ -131,18 +132,23 @@ export function useGlobalMap(
 
   const periods = computed<PeriodRange[]>(() => {
     const periodSize = size.value
-    if (periodSize === 'all' || shownTracks.value.length === 0) {
+    if (periodSize === 'all' || filed.value.length === 0) {
       return []
     }
     let first = '9999-12-31'
     let last = '0000-01-01'
-    for (const { startDate, endDate } of shownTracks.value) {
+    for (const { startDate, endDate } of filed.value) {
       first = startDate < first ? startDate : first
       last = endDate > last ? endDate : last
     }
     return periodsBetween(first, last, periodSize, firstDayOfWeek.value)
   })
-  const counts = computed(() => periodCounts(periods.value, shownTracks.value))
+  const counts = computed(() =>
+    periodCounts(
+      periods.value,
+      shownTracks.value.map((track) => track.startDate),
+    ),
+  )
   const period = computed<PeriodRange | null>(() => periods.value[index.value] ?? null)
 
   watch(periods, (next, previous) => {
@@ -170,7 +176,11 @@ export function useGlobalMap(
   /** Every activity that happened in the period shown, whether or not it is shown: every one for all time. */
   const periodTracks = computed<readonly ActivityTrack[]>(() => {
     const current = period.value
-    return current ? tracks.value.filter((track) => overlapsPeriod(current, track)) : tracks.value
+    return current
+      ? tracks.value.filter(
+          ({ startDate }) => startDate >= current.startDate && startDate <= current.endDate,
+        )
+      : tracks.value
   })
   /** The activities of the sports turned on that happened in the period shown, journey or not. */
   const periodSportTracks = computed(() => periodTracks.value.filter(sportShown))

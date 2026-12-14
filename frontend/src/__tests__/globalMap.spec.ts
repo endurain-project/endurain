@@ -248,23 +248,17 @@ describe('periods', () => {
     ])
   })
 
-  it('counts a range in every period it shares a day with', () => {
+  it('finds a range in every period it shares a day with', () => {
     const week = { startDate: '2026-07-13', endDate: '2026-07-19' }
     expect(overlapsPeriod(week, { startDate: '2026-07-18', endDate: '2026-07-21' })).toBe(true)
     expect(overlapsPeriod(week, { startDate: '2026-07-10', endDate: '2026-07-13' })).toBe(true)
     expect(overlapsPeriod(week, { startDate: '2026-07-20', endDate: '2026-07-21' })).toBe(false)
   })
 
-  it('counts the ranges of each period, a range across two periods in both', () => {
+  it('counts each date in the period holding it', () => {
     const months = periodsBetween('2026-01-01', '2026-04-30', 'month', 'monday')
 
-    expect(
-      periodCounts(months, [
-        { startDate: '2026-01-10', endDate: '2026-01-10' },
-        { startDate: '2026-01-31', endDate: '2026-02-02' },
-        { startDate: '2026-04-30', endDate: '2026-04-30' },
-      ]),
-    ).toEqual([2, 1, 0, 1])
+    expect(periodCounts(months, ['2026-01-10', '2026-01-31', '2026-04-30'])).toEqual([2, 0, 0, 1])
   })
 
   it('finds the nearest period with activities on either side, past the empty ones', () => {
@@ -341,6 +335,21 @@ describe('useGlobalMap', () => {
     })
     expect(map.nextIndex.value).toBe(3)
     expect(map.previousIndex.value).toBe(0)
+  })
+
+  it('counts and draws an activity past midnight in the period it started in, as the summary does', async () => {
+    const overnight = track(north(0), north(10), '2026-01-31T22:00:00Z', '2026-02-01T01:00:00Z')
+    const map = useGlobalMap(ref([overnight, outing('2026-03-10')]), ref('monday'))
+    map.size.value = 'month'
+    await nextTick()
+
+    expect(map.counts.value).toEqual([1, 0, 1])
+    map.index.value = 1
+    expect(map.visibleTracks.value).toEqual([])
+    expect(map.activityCount.value).toBe(0)
+    map.index.value = 0
+    expect(map.visibleTracks.value).toEqual([overnight])
+    expect(map.activityCount.value).toBe(1)
   })
 
   it('counts every activity and journey for all time', () => {

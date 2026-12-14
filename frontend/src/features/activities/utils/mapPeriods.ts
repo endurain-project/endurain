@@ -75,34 +75,29 @@ export function overlapsPeriod(period: PeriodRange, range: PeriodRange): boolean
 }
 
 /**
- * Counts, for each period, the date ranges that share at least one day with it.
+ * Counts, for each period, the dates it holds.
  *
  * @param periods - Consecutive periods, in order, as {@link periodsBetween} lists them.
- * @param ranges - The date ranges to count.
+ * @param dates - The dates to count (`YYYY-MM-DD`).
  * @returns The count of each period, in the same order.
  */
-export function periodCounts(
-  periods: readonly PeriodRange[],
-  ranges: readonly PeriodRange[],
-): number[] {
+export function periodCounts(periods: readonly PeriodRange[], dates: readonly string[]): number[] {
   const counts = periods.map(() => 0)
-  for (const { startDate, endDate } of ranges) {
-    // Binary search for the first period that ends on or after the range's start.
+  for (const date of dates) {
+    // Binary search for the first period that ends on or after the date.
     let low = 0
     let high = periods.length
     while (low < high) {
       const middle = (low + high) >> 1
-      if ((periods[middle]?.endDate ?? '') < startDate) {
+      if ((periods[middle]?.endDate ?? '') < date) {
         low = middle + 1
       } else {
         high = middle
       }
     }
-    for (let index = low; index < periods.length; index++) {
-      if ((periods[index]?.startDate ?? '') > endDate) {
-        break
-      }
-      counts[index] = (counts[index] ?? 0) + 1
+    const period = periods[low]
+    if (period && period.startDate <= date) {
+      counts[low] = (counts[low] ?? 0) + 1
     }
   }
   return counts
