@@ -837,7 +837,7 @@ code it describes changes.
   sit in `core` and `main.py` (25), `activities` (16, mostly ingestion), `users` (13, mostly the profile
   import), `auth` (17, mostly the identity providers), the provider services of `strava` (10) and `garmin`
   (2) and `gears` (2); `followers`, `health`, `jobs`, `notifications`, `server_settings`, `sync` and `websocket` have none. The
-  migrations hold 5 more. Many are deliberate boundaries (a job records a failure and re-raises, a
+  migrations hold 6 more. Many are deliberate boundaries (a job records a failure and re-raises, a
   provider call degrades to a warning), but each should name the errors it expects. Narrowing them in bulk
   risks hiding a real failure as an expected one, so they are narrowed as the code around them is touched.
   The 13 that swallow the error (no `raise` in the handler) are counted per file in
