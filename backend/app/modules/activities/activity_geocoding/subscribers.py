@@ -35,7 +35,10 @@ GEOCODING_SUBSCRIBER_ID = "activity_geocoding.reverse_geocode"
 
 
 def _geocode_created_activity(
-    payload: activity_events.ActivityCreatedPayload, *, reservation_key: str | None = None
+    payload: activity_events.ActivityCreatedPayload,
+    *,
+    reservation_key: str | None = None,
+    max_wait_seconds: float = activity_geocoding_service.LOOKUP_MAX_WAIT_SECONDS,
 ) -> datetime | None:
     """Resolve and store a created activity's location.
 
@@ -43,6 +46,7 @@ def _geocode_created_activity(
         payload: The ``activity.created`` payload.
         reservation_key: Books the lookup's turn instead of waiting for it, for a caller that
             defers a held-back lookup.
+        max_wait_seconds: The longest a lookup without a reservation key waits for its turn.
 
     Returns:
         When to look it up again if the lookup was held back, else None.
@@ -53,6 +57,7 @@ def _geocode_created_activity(
             platform_runtime.get_active_platform().geocoding,
             db,
             reservation_key=reservation_key,
+            max_wait_seconds=max_wait_seconds,
         )
 
 
@@ -87,11 +92,13 @@ def geocode_activity_for_event(event: Event) -> None:
 def _geocode_activity_on_bus(event: Event) -> None:
     """Reverse-geocode a created activity, leaving a held-back lookup to the backfill.
 
+    Bus subscribers share a small pool, so the lookup never waits for its turn.
+
     Args:
         event: The ``activity.created`` event.
     """
     payload = platform_event_versioning.parse_payload(activity_events.ActivityCreatedPayload, event)
-    if _geocode_created_activity(payload) is not None:
+    if _geocode_created_activity(payload, max_wait_seconds=0) is not None:
         logger.debug(
             "Left a held-back reverse geocoding lookup to the backfill",
             extra=core_logger.context(activity_id=str(payload.activity_id), user_id=payload.user_id),

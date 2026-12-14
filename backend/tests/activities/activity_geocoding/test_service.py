@@ -87,6 +87,15 @@ class TestReverseGeocode:
 
         assert outcome.place is None and outcome.retry_at > clock.now()
 
+    def test_a_zero_wait_bound_holds_a_lookup_back_without_waiting(self, db, paced_geocoder, geocoding_server, clock):
+        paced_geocoder.lookup(38.7, -9.1, max_wait_seconds=0)
+
+        started = clock.monotonic()
+        outcome = geocoding_service.reverse_geocode(paced_geocoder, 38.7, -9.1, max_wait_seconds=0)
+
+        assert (clock.monotonic() - started < 0.5, outcome.place, len(geocoding_server.requests)) == (True, None, 1)
+        assert outcome.retry_at > clock.now()
+
     def test_without_a_configured_service_nothing_resolves(self, db):
         outcome = geocoding_service.reverse_geocode(platform_runtime.get_active_platform().geocoding, 38.7, -9.1)
 
