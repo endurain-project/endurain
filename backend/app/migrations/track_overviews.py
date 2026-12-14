@@ -94,8 +94,8 @@ def _count_left(state: platform_providers.StateProvider) -> int:
 
 
 def run_batch(
-    storage: platform_providers.StorageProvider,
-    isolation: platform_providers.IsolationProvider,
+    _storage: platform_providers.StorageProvider,
+    _isolation: platform_providers.IsolationProvider,
     state: platform_providers.StateProvider,
     time_budget: float | None,
 ) -> bool:
@@ -105,8 +105,8 @@ def run_batch(
     one activity is visited per call, so every pass makes progress.
 
     Args:
-        storage: Unused: the overview is computed from the stored samples, but every walk's pass is handed it.
-        isolation: Unused: the walk parses no file, but every walk's pass is handed it.
+        _storage: Unused: the overview is computed from the stored samples, but every walk's pass is handed it.
+        _isolation: Unused: the walk parses no file, but every walk's pass is handed it.
         state: The platform state provider the walk's position and totals are kept in.
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
