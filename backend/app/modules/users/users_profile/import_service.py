@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import Any, Self
 
+import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
@@ -39,6 +40,7 @@ import modules.users.users_integrations.integration_service as user_integrations
 import modules.users.users_integrations.schema as users_integrations_schema
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
+import modules.users.users_profile.audit_actions as profile_audit_actions
 import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.utils as profile_utils
 from modules.users.users_profile.exceptions import (
@@ -334,6 +336,30 @@ class ImportService:
         if not (same_username or same_email):
             raise ImportAccountMismatchError("The archive was exported from a different account")
 
+    def _audit(
+        self,
+        action: jasil_audit.AuditAction,
+        details: type[profile_audit_actions.ProfileUpdateDetails | profile_audit_actions.PrivacyUpdateDetails],
+        changed_fields: list[str],
+    ) -> None:
+        """Stage the audit row an edit of the user's own settings writes, naming the fields the archive changed.
+
+        Args:
+            action: The action the same edit through the API records.
+            details: The details model of that action.
+            changed_fields: The names of the fields whose value changed; nothing is staged when empty.
+        """
+        if not changed_fields:
+            return
+        jasil_audit.stage(
+            self.db,
+            action,
+            target_type="user",
+            target_id=str(self.user_id),
+            target_owner_id=str(self.user_id),
+            details=details(changed_fields=changed_fields),
+        )
+
     def collect_and_import_user_data(
         self,
         user_data: list[dict[str, Any]],
@@ -365,7 +391,13 @@ class ImportService:
                 key: value for key, value in user_profile.items() if key in users_constants.PROFILE_SELF_SERVICE_FIELDS
             }
             profile_payload = users_schema.ProfileUpdate.model_validate(sanitized)
-            users_integration.edit_profile(self.user_id, profile_payload, self.db, if_match="*")
+            before = users_integration.require_user(self.user_id, self.db)
+            updated = users_integration.edit_profile(self.user_id, profile_payload, self.db, if_match="*")
+            self._audit(
+                profile_audit_actions.PROFILE_UPDATE,
+                profile_audit_actions.ProfileUpdateDetails,
+                users_integration.changed_field_names(before, updated, profile_payload.model_dump(exclude_unset=True)),
+            )
             self.counts["user"] += 1
         else:
             logger.debug("No user data to import, but continuing with sub-settings")
@@ -529,7 +561,7 @@ class ImportService:
         logger.debug("Imported user goals", extra=core_logger.context(count=self.counts["user_goals"]))
 
     def collect_and_import_user_privacy_settings(self, user_privacy_settings_data: list[dict[str, Any]]) -> None:
-        """Import user privacy settings.
+        """Import user privacy settings, auditing the ones the archive changes as a privacy edit does.
 
         Args:
             user_privacy_settings_data: Privacy settings data.
@@ -546,9 +578,18 @@ class ImportService:
         except ValidationError:
             logger.warning("Skipped invalid user privacy settings")
             return
-        users_privacy_settings_integration.edit_privacy_settings(
+        before = users_privacy_settings_integration.get_privacy_settings(self.user_id, self.db)
+        updated = users_privacy_settings_integration.edit_privacy_settings(
             self.user_id, user_privacy_settings, self.db, if_match="*"
         )
+        if before is not None:
+            self._audit(
+                profile_audit_actions.PRIVACY_UPDATE,
+                profile_audit_actions.PrivacyUpdateDetails,
+                users_integration.changed_field_names(
+                    before, updated, user_privacy_settings.model_dump(exclude_unset=True)
+                ),
+            )
         logger.debug("Imported user privacy settings")
         self.counts["user_privacy_settings"] += 1
 
