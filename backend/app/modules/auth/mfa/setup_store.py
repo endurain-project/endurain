@@ -162,7 +162,7 @@ class MFASecretStore:
     def delete_secret(self, user_id: uuid.UUID) -> None:
         """Remove an MFA secret from storage.
 
-        Failures are swallowed because the entry expires via TTL anyway.
+        An outage is logged and the secret left to expire with its TTL.
 
         Args:
             user_id: User ID whose secret should be removed.
@@ -172,8 +172,12 @@ class MFASecretStore:
         """
         try:
             self._state.delete(self._key(user_id))
-        except StateBackendUnavailableError:
-            return
+        except StateBackendUnavailableError as err:
+            logger.warning(
+                "Could not delete the MFA setup secret: the state is unavailable, so it expires with its TTL",
+                exc_info=err,
+                extra=core_logger.context(user_id=user_id),
+            )
 
     def has_secret(self, user_id: uuid.UUID) -> bool:
         """Check if a non-expired secret exists for a user.
