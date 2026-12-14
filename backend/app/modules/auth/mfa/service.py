@@ -279,7 +279,7 @@ def verify_user_mfa(
     return False
 
 
-def get_user_factors(user_id: uuid.UUID, db: Session) -> list[mfa_contracts.MFAFactorRead]:
+def get_user_factors(user_id: uuid.UUID, db: Session) -> list[mfa_contracts.MFAFactorState]:
     """Return every second factor the user has, oldest first.
 
     Args:

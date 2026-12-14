@@ -31,7 +31,7 @@ class SupportsClaimTotpStep(Protocol):
         ...
 
 
-class MFAFactorRead(BaseModel):
+class MFAFactorState(BaseModel):
     """Internal enrolled-factor state returned by persistence operations."""
 
     model_config = ConfigDict(from_attributes=True)
