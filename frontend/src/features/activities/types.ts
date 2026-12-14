@@ -17,7 +17,7 @@ export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
 export type ActivityTrackDto = Schemas['TrackOverviewRead']
-export type ActivityTrackPageDto = Schemas['CursorPage_TrackOverviewRead_']
+export type ActivityTrackPageDto = Schemas['TrackOverviewPage']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']

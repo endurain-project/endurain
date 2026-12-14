@@ -6728,15 +6728,6 @@ export interface components {
             /** Num Records */
             num_records: number;
         };
-        /** CursorPage[TrackOverviewRead] */
-        CursorPage_TrackOverviewRead_: {
-            /** Items */
-            items: components["schemas"]["TrackOverviewRead"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-            /** Num Records */
-            num_records: number;
-        };
         /**
          * DaySummary
          * @description Daily activity summary within a week.
@@ -13244,6 +13235,18 @@ export interface components {
             track: string | null;
         };
         /**
+         * TrackOverviewPage
+         * @description A keyset slice of the caller's activity tracks, newest first.
+         */
+        TrackOverviewPage: {
+            /** Items */
+            items: components["schemas"]["TrackOverviewRead"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Num Records */
+            num_records: number;
+        };
+        /**
          * TrackOverviewRead
          * @description One of the caller's activities as the global map draws it: its simplified tracks and when it happened.
          *
@@ -16391,7 +16394,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CursorPage_TrackOverviewRead_"];
+                    "application/json": components["schemas"]["TrackOverviewPage"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */

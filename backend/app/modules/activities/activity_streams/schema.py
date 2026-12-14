@@ -291,4 +291,5 @@ class TrackOverviewRead(BaseModel):
     legs: list[TrackOverviewLeg]
 
 
-TrackOverviewPage = core_pagination.CursorPage[TrackOverviewRead]
+class TrackOverviewPage(core_pagination.CursorPage[TrackOverviewRead]):
+    """A keyset slice of the caller's activity tracks, newest first."""
