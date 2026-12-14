@@ -235,7 +235,7 @@ Every replica must share the same database, Redis and bucket. Run one or more wo
 - Each API process keeps at most five live-update sockets per user (the oldest is closed), so with several replicas a user can hold up to five per replica.
 - After an admin changes the map tile server, the replica that handled the save allows the new tile domain in its content security policy at once; the other replicas pick it up within 30 seconds, so maps from a new tile server can be blocked there for that long.
 - The mail and geocoding settings are cached for five seconds in each process, so an admin change reaches every replica within that time.
-- A database statement that waits longer than `DB_LOCK_TIMEOUT_SECONDS` (30 seconds by default) for a row lock fails instead of waiting, and a request that cannot get a database connection within `DB_POOL_TIMEOUT_SECONDS` (30 seconds by default) fails. `DB_STATEMENT_TIMEOUT_SECONDS` also bounds how long a statement may run; it is off by default.
+- A database statement that waits longer than `DB_LOCK_TIMEOUT_SECONDS` (30 seconds by default) for a row lock fails instead of waiting, and a request that cannot get a database connection within `DB_POOL_TIMEOUT_SECONDS` (30 seconds by default) fails. A statement of an API request may run for at most 30 seconds, as long as the web interface waits for an answer, and then fails with `503` and `Retry-After`. `DB_STATEMENT_TIMEOUT_SECONDS` bounds how long any statement may run, background work and migrations included; it is off by default, and when it is lower than 30 seconds it also applies to requests.
 
 ## Sizing
 
