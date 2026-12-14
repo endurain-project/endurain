@@ -48,17 +48,28 @@ def run_migrations_online() -> None:
     # still owns the transactions. Otherwise use the existing engine from database configuration.
     given = config.attributes.get("connection")
     with nullcontext(given) if given is not None else engine.connect() as connection:
-        # Each revision commits with its alembic_version update, so the locks one takes (ACCESS EXCLUSIVE on a table
-        # it alters) end with it rather than with the last revision, and a failure rolls back only that revision.
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            include_object=include_object,
-            transaction_per_migration=True,
-        )
+        # DB_STATEMENT_TIMEOUT_SECONDS bounds the statements of the running application, not a revision that rewrites
+        # a large table: one cut short aborts the startup. Committed so Alembic begins each revision's own transaction,
+        # and reset afterwards so the pooled connection goes back with the engine's timeout.
+        connection.exec_driver_sql("SET statement_timeout = 0")
+        connection.commit()
+        try:
+            # Each revision commits with its alembic_version update, so the locks one takes (ACCESS EXCLUSIVE on a
+            # table it alters) end with it rather than with the last revision, and a failure rolls back only that
+            # revision.
+            context.configure(
+                connection=connection,
+                target_metadata=target_metadata,
+                include_object=include_object,
+                transaction_per_migration=True,
+            )
 
-        with context.begin_transaction():
-            context.run_migrations()
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            connection.rollback()
+            connection.exec_driver_sql("RESET statement_timeout")
+            connection.commit()
 
 
 if context.is_offline_mode():
