@@ -50,7 +50,8 @@ def start_idp_link(
 
     Args:
         idp_id: The identity provider to link.
-        link: The frontend return path, the step-up verification and whether the completed link ends the other sessions.
+        link: The frontend return path, a native app's PKCE challenge, the step-up verification and whether the
+            completed link ends the other sessions.
         client_ip: Address of the client.
         token_user_id: The authenticated user's ID.
         session_id: The caller's session, kept when the completed link ends the user's other sessions.
@@ -62,13 +63,15 @@ def start_idp_link(
         For a web client, the provider URL and the browser binding the route sets as a cookie. For a native-app
         ``redirect``, the URL of a single-use ticket the app opens in the system browser: the app's own HTTP client
         is not the browser the callback arrives in, so the browser receives the binding when it redeems the ticket.
+        The callback of a native app's link creates no link; it returns a link code the app completes with
+        :func:`complete_idp_link`.
 
     Raises:
         NotFoundError: If the identity provider is missing or disabled.
         ConflictError: If the provider is already linked.
-        InvalidInputError: If the return path is not allowed.
+        InvalidInputError: If the return path is not allowed, or the PKCE challenge does not fit it.
     """
-    identity_providers_integration.validate_redirect(link.redirect)
+    identity_providers_integration.validate_link_start(link.redirect, link.code_challenge)
     # Read before the step-up is verified: a security change that commits during the verification must outdate the
     # state this link starts.
     security_generation = security_generation_integration.current_generation(token_user_id, db)
@@ -106,6 +109,7 @@ def start_idp_link(
         link.revoke_other_sessions,
         db,
         security_generation=security_generation,
+        code_challenge=link.code_challenge,
     )
     db.commit()
     logger.info(
@@ -122,6 +126,41 @@ def start_idp_link(
     return identity_providers_contracts.BrowserFlowStart(
         authorization_url=authorization_url,
         browser_binding=staged.browser_binding,
+    )
+
+
+def complete_idp_link(
+    idp_id: uuid.UUID,
+    completion: identity_providers_schema.IdentityProviderLinkComplete,
+    token_user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    state: StateProvider,
+    db: Session,
+) -> None:
+    """Link the provider account a native app's sign-in proved, once the app shows it started the link.
+
+    Args:
+        idp_id: The identity provider the link code was issued for.
+        completion: The link code and the PKCE verifier of the challenge the link started with.
+        token_user_id: The authenticated user's ID.
+        session_id: The caller's session, which must be the session that started the link.
+        state: The platform state provider, which holds the link code.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the identity provider is missing or disabled.
+        InvalidInputError: If the code is unknown, expired, spent or issued for another provider, user or session,
+            or the verifier does not match.
+        PermissionDeniedError: If the account or the session changed since the link started.
+        ConflictError: If the provider account is already linked.
+    """
+    identity_providers_integration.complete_native_link(
+        state, idp_id, completion.code, completion.code_verifier, token_user_id, session_id, db
+    )
+    db.commit()
+    logger.info(
+        "Identity provider linked from a native app for user <token_user_id>: idp_id=<idp_id>",
+        extra=core_logger.context(token_user_id=token_user_id, idp_id=idp_id),
     )
 
 

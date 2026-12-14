@@ -215,7 +215,13 @@ class LinkBrowser(Browser):
         self.signed_in = signed_in
 
     def start_link(
-        self, idp_id: uuid.UUID, *, redirect: str | None = None, revoke_other_sessions: bool = True, **step_up: Any
+        self,
+        idp_id: uuid.UUID,
+        *,
+        redirect: str | None = None,
+        revoke_other_sessions: bool = True,
+        code_challenge: str | None = None,
+        **step_up: Any,
     ) -> LinkStart:
         """Start linking a provider; the step-up is the user's password unless ``step_up`` replaces it."""
         from tests._factories.users import PASSWORD
@@ -226,6 +232,8 @@ class LinkBrowser(Browser):
         }
         if redirect is not None:
             body["redirect"] = redirect
+        if code_challenge is not None:
+            body["code_challenge"] = code_challenge
         response = self.signed_in.client.post(f"{API}/profile/identity-providers/{idp_id}/link", json=body)
         if response.status_code != 200:
             return LinkStart(response, None)

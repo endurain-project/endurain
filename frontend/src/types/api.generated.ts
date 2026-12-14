@@ -2778,10 +2778,39 @@ export interface paths {
          *     response sets a cookie that binds the link to this browser. For a native-app ``redirect`` the app opens
          *     ``authorization_url`` in the system browser, which is not the app's HTTP client: the URL is an Endurain address
          *     with a single-use ticket that lives two minutes, and the browser that opens it receives the binding cookie and is
-         *     redirected to the provider. The callback then returns to ``redirect`` with ``idp_link=success`` or
-         *     ``idp_link=error``.
+         *     redirected to the provider. A native-app link also sends ``code_challenge``, the S256 challenge of a PKCE verifier
+         *     the app keeps; a web link must not send one. A web link is created at the callback, which returns to ``redirect``
+         *     with ``idp_link=success`` or ``idp_link=error``. A native-app link is not: the callback returns to ``redirect``
+         *     with a single-use ``idp_link_code`` (or ``idp_link=error``), and the app creates the link by sending that code and
+         *     its verifier to ``POST /profile/identity-providers/{idp_id}/link/complete`` from the session that started it.
          */
         post: operations["start_idp_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/identity-providers/{idp_id}/link/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Idp Link
+         * @description Complete a native app's identity-provider link with the code the provider's callback returned.
+         *
+         *     The app sends the ``idp_link_code`` from its redirect and the PKCE verifier of the ``code_challenge`` it started
+         *     the link with, from the session that started it. The code lives two minutes and is spent by the first request
+         *     that presents it, whatever the outcome. A code that is unknown, expired, spent, issued for another provider, user
+         *     or session, or sent with the wrong verifier is a 400; a password, MFA or session change since the link started is
+         *     a 403; a provider account already linked is a 409.
+         */
+        post: operations["complete_idp_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3451,7 +3480,8 @@ export interface paths {
          *
          *     Every outcome is an HTTP 307 redirect, so the browser never ends on a JSON error once the state is claimed:
          *
-         *     - Link: back to `/settings` without a new session.
+         *     - Link: back to `/settings` without a new session. A native app's link returns to the app with a single-use
+         *       `idp_link_code` instead, which the app completes at `/profile/identity-providers/{idp_id}/link/complete`.
          *     - Login: to `/login` with a `session_id`; the client exchanges it, with its PKCE verifier, at the `/tokens`
          *       endpoint for the JWT tokens.
          *     - Step-up: to the page that started it, with the ticket or the error in the fragment.
@@ -3481,7 +3511,9 @@ export interface paths {
          *     that holds the binding of the flow, and the app's HTTP client is not that browser. The start request answers with
          *     the URL of this route and a single-use ticket that lives two minutes; the app opens it in the system browser, which
          *     receives the binding cookie here and is redirected to the provider. The ticket is spent by the first request, so
-         *     a second browser that obtains the URL later gets a 400. Rate limit: 10 requests per minute per IP.
+         *     a second browser that obtains the URL later gets a 400. The callback links nothing: it returns a single-use link
+         *     code that only the app, holding the PKCE verifier, can complete from the session that started the link, so a
+         *     browser that opens a ticket it did not start links nothing. Rate limit: 10 requests per minute per IP.
          */
         get: operations["start_link_in_browser"];
         put?: never;
@@ -10083,6 +10115,26 @@ export interface components {
             readonly version: number;
         };
         /**
+         * IdentityProviderLinkComplete
+         * @description Complete a native app's identity-provider link with the code its callback returned.
+         *
+         *     Attributes:
+         *         code: The single-use link code the callback returned to the app.
+         *         code_verifier: The PKCE verifier of the challenge the app started the link with.
+         */
+        IdentityProviderLinkComplete: {
+            /**
+             * Code
+             * @description Single-use link code
+             */
+            code: string;
+            /**
+             * Code Verifier
+             * @description PKCE verifier the link was started with
+             */
+            code_verifier: string;
+        };
+        /**
          * IdentityProviderLinkRead
          * @description Response schema with enriched identity provider details.
          *
@@ -10164,10 +10216,16 @@ export interface components {
          *
          *     Attributes:
          *         redirect: Frontend return path after linking (a relative path or a configured native-app address).
+         *         code_challenge: S256 challenge of a PKCE verifier a native app keeps until it completes the link.
          *         revoke_other_sessions: Whether to sign out the user's other sessions once the link completes.
          *         step_up: The caller's step-up verification.
          */
         IdentityProviderLinkStart: {
+            /**
+             * Code Challenge
+             * @description PKCE S256 challenge, required with a native-app redirect and refused with any other
+             */
+            code_challenge?: string | null;
             /**
              * Redirect
              * @description Frontend return path after linking (relative path or a configured native-app address)
@@ -31370,6 +31428,121 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BrowserFlowStartRead"];
                 };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    complete_idp_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityProviderLinkComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description The credential is missing, invalid or no longer valid. */
             401: {

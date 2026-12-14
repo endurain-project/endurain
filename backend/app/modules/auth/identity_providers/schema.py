@@ -423,6 +423,22 @@ class StepUpStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class IdentityProviderLinkComplete(BaseModel):
+    """Complete a native app's identity-provider link with the code its callback returned.
+
+    Attributes:
+        code: The single-use link code the callback returned to the app.
+        code_verifier: The PKCE verifier of the challenge the app started the link with.
+    """
+
+    code: StrictStr = Field(..., min_length=43, max_length=64, description="Single-use link code")
+    code_verifier: StrictStr = Field(
+        ..., min_length=43, max_length=128, description="PKCE verifier the link was started with"
+    )
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class BrowserFlowStartRead(BaseModel):
     """Where to send the browser to start a link or step-up sign-in with an identity provider.
 

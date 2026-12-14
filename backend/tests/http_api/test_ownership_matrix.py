@@ -348,6 +348,9 @@ REGISTER: dict[str, str] = {
     "PUT /profile/blocked-users/{user_id}": "the caller's own block list; the id names the user to block",
     "DELETE /profile/blocked-users/{user_id}": "the caller's own block list; the id names the user to unblock",
     "POST /profile/identity-providers/{idp_id}/link": "a provider is shared configuration; the link binds the caller",
+    "POST /profile/identity-providers/{idp_id}/link/complete": (
+        "a provider is shared configuration; the link binds the caller"
+    ),
     "POST /profile/identity-providers/{idp_id}/step-up": "a provider is shared configuration; binds the caller",
 }
 

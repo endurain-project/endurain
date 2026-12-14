@@ -127,7 +127,9 @@ def start_link_in_browser(
     that holds the binding of the flow, and the app's HTTP client is not that browser. The start request answers with
     the URL of this route and a single-use ticket that lives two minutes; the app opens it in the system browser, which
     receives the binding cookie here and is redirected to the provider. The ticket is spent by the first request, so
-    a second browser that obtains the URL later gets a 400. Rate limit: 10 requests per minute per IP.
+    a second browser that obtains the URL later gets a 400. The callback links nothing: it returns a single-use link
+    code that only the app, holding the PKCE verifier, can complete from the session that started the link, so a
+    browser that opens a ticket it did not start links nothing. Rate limit: 10 requests per minute per IP.
     """
     link = idp_link_ticket_store.LinkTicketStore(state).redeem(ticket)
     if link is None:
@@ -155,9 +157,9 @@ def handle_callback(
     db: core_dependencies.DbSession,
     service: idp_dependencies.CallbackService,
     browser_binding: idp_dependencies.BrowserBinding = None,
-    code: str | None = Query(None, description="Authorization code from IdP"),
+    code: str | None = Query(None, max_length=2048, description="Authorization code from IdP"),
     error: str | None = Query(None, max_length=128, description="Error the IdP returned instead of a code"),
-    state: str = Query(..., description="State parameter for CSRF protection"),
+    state: str = Query(..., max_length=128, description="State parameter for CSRF protection"),
     iss: str | None = Query(None, max_length=2048, description="Issuer the provider identifies itself with"),
 ) -> RedirectResponse:
     """Handle OAuth callback from an identity provider.
@@ -167,7 +169,8 @@ def handle_callback(
 
     Every outcome is an HTTP 307 redirect, so the browser never ends on a JSON error once the state is claimed:
 
-    - Link: back to `/settings` without a new session.
+    - Link: back to `/settings` without a new session. A native app's link returns to the app with a single-use
+      `idp_link_code` instead, which the app completes at `/profile/identity-providers/{idp_id}/link/complete`.
     - Login: to `/login` with a `session_id`; the client exchanges it, with its PKCE verifier, at the `/tokens`
       endpoint for the JWT tokens.
     - Step-up: to the page that started it, with the ticket or the error in the fragment.

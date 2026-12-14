@@ -98,6 +98,10 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
         "auth.lockout.apply",
         "auth.step_up.verify",
     ),
+    ("auth/account_security/identity_links_router.py", "complete_idp_link"): (
+        "auth.identity_link.link",
+        "auth.session.revoke",
+    ),
     ("auth/account_security/identity_links_router.py", "delete_my_identity_provider"): (
         "auth.backup_codes.use",
         "auth.identity_link.unlink",

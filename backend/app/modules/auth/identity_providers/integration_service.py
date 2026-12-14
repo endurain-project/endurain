@@ -11,10 +11,12 @@ import modules.auth.identity_provider_links.contracts as identity_links_contract
 import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
 import modules.auth.identity_provider_links.schema as identity_links_schema
 import modules.auth.identity_providers.authorization_service as identity_providers_authorization
+import modules.auth.identity_providers.callback_service as identity_providers_callbacks
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.identity_providers.crud as identity_providers_crud
 import modules.auth.identity_providers.end_session_service as identity_providers_end_session
+import modules.auth.identity_providers.link_code_store as identity_providers_link_codes
 import modules.auth.identity_providers.link_ticket_store as identity_providers_link_tickets
 import modules.auth.identity_providers.oidc_client_service as identity_providers_oidc_client
 import modules.auth.identity_providers.staged_sign_in_store as identity_providers_staged_sign_ins
@@ -52,9 +54,14 @@ def enrich_user_identity_providers(
     return identity_provider_links_integration.enrich_user_identity_providers(idp_links, idps, user_id)
 
 
-def validate_redirect(redirect: str | None) -> None:
-    """Refuse a frontend return path that is not a relative path or a configured native-app address."""
+def validate_link_start(redirect: str | None, code_challenge: str | None) -> None:
+    """Refuse a link's return path that is not allowed, and a PKCE challenge that does not fit it.
+
+    The return path must be a relative path or a configured native-app address. A native-app link needs an S256
+    challenge, and any other link must not send one.
+    """
     identity_providers_utils.validate_redirect_url(redirect, core_config.settings.ALLOWED_REDIRECT_URIS)
+    identity_providers_utils.validate_link_challenge(redirect, code_challenge)
 
 
 def is_native_redirect(redirect: str | None) -> bool:
@@ -91,12 +98,14 @@ def stage_browser_link(
     db: Session,
     *,
     security_generation: int,
+    code_challenge: str | None,
 ) -> identity_providers_contracts.StagedBrowserFlow:
     """Stage the OAuth state of a user linking a provider from the browser; the caller commits, then builds the URL.
 
-    ``session_id`` is the session that started the link; ``ends_other_sessions`` says whether the callback ends the
+    ``session_id`` is the session that started the link; ``ends_other_sessions`` says whether the link ends the
     user's other sessions, all but that one. ``security_generation`` is what the caller read before it verified the
-    step-up.
+    step-up. ``code_challenge`` is the S256 challenge of a native app's link, which the app completes with
+    :func:`complete_native_link`; it is None for a browser's link, which the callback completes.
     """
     return _authorization_service().stage_browser_link(
         user_id,
@@ -108,6 +117,43 @@ def stage_browser_link(
         ends_other_sessions,
         db,
         security_generation=security_generation,
+        code_challenge=code_challenge,
+    )
+
+
+def complete_native_link(
+    state: StateProvider,
+    idp_id: uuid.UUID,
+    code: str,
+    code_verifier: str,
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    db: Session,
+) -> None:
+    """Stage, in the caller's transaction, the link a native app's provider sign-in proved; the caller commits.
+
+    The code is spent by the first request that presents it, whatever the outcome. The link, its audit row, its event
+    and, when the start asked for it, the end of the user's other sessions are staged.
+
+    Args:
+        state: The platform state provider, which holds the link code.
+        idp_id: The provider the request names.
+        code: The link code the provider's callback handed to the app.
+        code_verifier: The PKCE verifier of the challenge the app started the link with.
+        user_id: The authenticated user.
+        session_id: The caller's session.
+        db: Database session holding the caller's transaction.
+
+    Raises:
+        NotFoundError: If the provider does not exist or is disabled.
+        InvalidInputError: If the code is unknown, expired or already presented, or was not issued for this provider,
+            user and session, or the verifier does not match its challenge.
+        PermissionDeniedError: If the account or the session changed since the link started.
+        ConflictError: If the provider account is already linked.
+        StateUnavailableError: If the state store is unavailable.
+    """
+    identity_providers_callbacks.complete_native_link(
+        identity_providers_link_codes.LinkCodeStore(state), idp_id, code, code_verifier, user_id, session_id, db
     )
 
 

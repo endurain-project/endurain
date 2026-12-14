@@ -41,6 +41,11 @@ STEP_UP_TICKET_TTL_SECONDS = 300
 #: ticket carries the secret that binds the link to the browser, and one redemption sets it.
 LINK_TICKET_TTL_SECONDS = 120
 
+#: How long a native app has to complete a link after the provider's callback handed it the link code. The app
+#: receives the code in the redirect and completes the link with its next request, so the code lives minutes, not the
+#: ten the OAuth state does.
+LINK_CODE_TTL_SECONDS = 120
+
 
 class StepUpAction(StrEnum):
     """A sensitive operation a step-up re-authentication can authorise, so a ticket for one cannot pay for another.

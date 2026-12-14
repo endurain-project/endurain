@@ -16,6 +16,7 @@ Certain sensitive account operations require the user to re-prove possession of 
 | Regenerate MFA backup codes | `POST /profile/mfa/backup-codes` |
 | Create API key | `POST /profile/api-keys` |
 | Start IdP link | `POST /profile/identity-providers/{idp_id}/link` |
+| Complete a native app's IdP link | `POST /profile/identity-providers/{idp_id}/link/complete` |
 | Remove IdP link | `POST /profile/identity-providers/{idp_id}/unlink` |
 | Delete own account | `POST /profile/delete-account` |
 | Export own profile data | `POST /profile/export` |

@@ -22,7 +22,8 @@ class IdentityLinkRefusal(StrEnum):
         ACCOUNT_EMAIL_UNVERIFIED: The account's own email is not verified.
         LINKED_TO_ANOTHER_ACCOUNT: The provider identity is already linked to a different account.
         LINK_BY_EMAIL_DISABLED: The provider does not link a sign-in to the account that has its email.
-        INVALID_STATE: The link's OAuth state was unknown, bound to another provider or already used.
+        INVALID_STATE: The link's OAuth state was unknown, bound to another provider or already used, or, for a
+            native app's link, recorded no PKCE challenge.
         BROWSER_MISMATCH: The callback came from a browser other than the one that started the link.
         PROVIDER_ERROR: The provider answered with an error instead of a code.
         TOKEN_EXCHANGE_FAILED: The provider's token endpoint refused or failed the code exchange.
@@ -32,6 +33,8 @@ class IdentityLinkRefusal(StrEnum):
         USER_INACTIVE: The account the link was started for is no longer active.
         SESSION_ENDED: The session that started the link has ended.
         SECURITY_CHANGED: A security change of the account came after the link started.
+        INVALID_LINK_CODE: A native app's link code was unknown, expired or already presented, was issued for another
+            provider, user or session, or came without the verifier of its challenge.
     """
 
     PROVIDER_EMAIL_UNVERIFIED = "provider_email_unverified"
@@ -48,6 +51,7 @@ class IdentityLinkRefusal(StrEnum):
     USER_INACTIVE = "user_inactive"
     SESSION_ENDED = "session_ended"
     SECURITY_CHANGED = "security_changed"
+    INVALID_LINK_CODE = "invalid_link_code"
 
 
 class BackchannelLogoutRefusal(StrEnum):
@@ -122,7 +126,7 @@ class IdentityLinkDetails(VersionedPayload):
 
     model_config = ConfigDict(extra="forbid")
 
-    SCHEMA_VERSION: ClassVar[int] = 3
+    SCHEMA_VERSION: ClassVar[int] = 4
 
     idp_id: uuid.UUID
     reason: IdentityLinkRefusal | None = None

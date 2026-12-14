@@ -24,6 +24,7 @@ from tests._factories.identity_links import make_identity_link, make_identity_pr
 from tests._factories.tokens import audit_rows, make_mfa, totp_code
 from tests._factories.users import PASSWORD, make_user
 from tests.auth.authentication.conftest import make_sso_session
+from tests.auth.identity_providers.fake_provider import pkce_challenge
 
 _PROVIDERS = f"{core_config.ROOT_PATH}/profile/identity-providers"
 _STEP_UP = {"current_password": PASSWORD}
@@ -121,7 +122,11 @@ class TestStartLink:
 
         response = owner.client.post(
             f"{_PROVIDERS}/{_provider(committed_sessions)}/link",
-            json={"step_up": _STEP_UP, "redirect": "com.example.app:/callback"},
+            json={
+                "step_up": _STEP_UP,
+                "redirect": "com.example.app:/callback",
+                "code_challenge": pkce_challenge("a" * 43),
+            },
         )
 
         assert response.status_code == 200

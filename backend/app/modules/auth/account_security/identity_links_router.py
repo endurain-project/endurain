@@ -48,8 +48,11 @@ def start_idp_link(
     response sets a cookie that binds the link to this browser. For a native-app ``redirect`` the app opens
     ``authorization_url`` in the system browser, which is not the app's HTTP client: the URL is an Endurain address
     with a single-use ticket that lives two minutes, and the browser that opens it receives the binding cookie and is
-    redirected to the provider. The callback then returns to ``redirect`` with ``idp_link=success`` or
-    ``idp_link=error``.
+    redirected to the provider. A native-app link also sends ``code_challenge``, the S256 challenge of a PKCE verifier
+    the app keeps; a web link must not send one. A web link is created at the callback, which returns to ``redirect``
+    with ``idp_link=success`` or ``idp_link=error``. A native-app link is not: the callback returns to ``redirect``
+    with a single-use ``idp_link_code`` (or ``idp_link=error``), and the app creates the link by sending that code and
+    its verifier to ``POST /profile/identity-providers/{idp_id}/link/complete`` from the session that started it.
     """
     flow = identity_link_service.start_idp_link(
         idp_id,
@@ -64,6 +67,34 @@ def start_idp_link(
     if isinstance(flow, identity_providers_contracts.BrowserFlowStart):
         auth_dependencies.set_idp_browser_binding_cookie(response, flow.browser_binding)
     return identity_providers_schema.BrowserFlowStartRead(authorization_url=flow.authorization_url)
+
+
+@router.post(
+    "/{idp_id}/link/complete",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:security"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+def complete_idp_link(
+    idp_id: core_dependencies.UuidId,
+    completion: identity_providers_schema.IdentityProviderLinkComplete,
+    request: Request,
+    token_user_id: auth_dependencies.CurrentUserId,
+    token_session_id: auth_dependencies.CurrentSessionId,
+    state: core_dependencies.PlatformState,
+    db: core_dependencies.DbSession,
+) -> None:
+    """Complete a native app's identity-provider link with the code the provider's callback returned.
+
+    The app sends the ``idp_link_code`` from its redirect and the PKCE verifier of the ``code_challenge`` it started
+    the link with, from the session that started it. The code lives two minutes and is spent by the first request
+    that presents it, whatever the outcome. A code that is unknown, expired, spent, issued for another provider, user
+    or session, or sent with the wrong verifier is a 400; a password, MFA or session change since the link started is
+    a 403; a provider account already linked is a 409.
+    """
+    identity_link_service.complete_idp_link(idp_id, completion, token_user_id, token_session_id, state, db)
+    return None
 
 
 @router.post(

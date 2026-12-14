@@ -6,7 +6,7 @@ from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, Literal, NoReturn
 from urllib.parse import quote
 
 import httpx2
@@ -19,6 +19,7 @@ import core.exceptions as core_exceptions
 import core.hashing as core_hashing
 import core.logger as core_logger
 import core.timezone as core_timezone
+import modules.auth.computation as auth_computation
 import modules.auth.constants as auth_constants
 import modules.auth.identity_provider_links.integration_service as identity_provider_links_integration
 import modules.auth.identity_providers.audit_actions as idp_audit_actions
@@ -28,6 +29,7 @@ import modules.auth.identity_providers.contracts as identity_provider_contracts
 import modules.auth.identity_providers.crud as idp_crud
 import modules.auth.identity_providers.event_publishers as idp_event_publishers
 import modules.auth.identity_providers.id_token_service as id_token_service
+import modules.auth.identity_providers.link_code_store as link_code_store
 import modules.auth.identity_providers.oidc_client_service as oidc_client_service
 import modules.auth.identity_providers.staged_sign_in_store as staged_sign_in_store
 import modules.auth.identity_providers.step_up_ticket_store as step_up_ticket_store
@@ -63,6 +65,8 @@ class CallbackResult:
         staged: What the completion of a sign-in to an existing account applies to it, stored with the session the
             sign-in creates; None for a link and for a new account. It holds the provider's claims, so it is left out
             of the representation.
+        link_code_url: The native app's redirect carrying the code that completes its link; None unless the callback
+            of a native app's link issued one. The code is a secret, so it is left out of the representation.
     """
 
     user: users_schema.UserRead
@@ -71,6 +75,7 @@ class CallbackResult:
     redirect_path: str | None = None
     token_response: dict[str, Any] = field(default_factory=dict, repr=False)
     staged: identity_provider_contracts.StagedSignIn | None = field(default=None, repr=False)
+    link_code_url: str | None = field(default=None, repr=False)
 
 
 class CallbackService:
@@ -82,16 +87,19 @@ class CallbackService:
         tokens: token_service.IdpTokenService,
         step_up_tickets: step_up_ticket_store.StepUpTicketStore,
         staged_sign_ins: staged_sign_in_store.StagedSignInStore,
+        link_codes: link_code_store.LinkCodeStore,
         frontend_host: str,
     ) -> None:
         """Initialize the service with the provider client, its stores and the frontend host.
 
-        The stores hold the provider tokens, the step-up tickets and the staged sign-ins.
+        The stores hold the provider tokens, the step-up tickets, the staged sign-ins and the codes that complete
+        native apps' links.
         """
         self._oidc = oidc
         self._tokens = tokens
         self._step_up_tickets = step_up_tickets
         self._staged_sign_ins = staged_sign_ins
+        self._link_codes = link_codes
         self._frontend_host = frontend_host
 
     def get_unused_oauth_state(self, state_id: str, db: Session) -> oauth_state_schema.OAuthStateRead | None:
@@ -247,6 +255,14 @@ class CallbackService:
             result = self.handle_callback(idp, code, state, oauth_state, db, iss=iss)
             user = result.user
 
+            if result.link_code_url is not None:
+                logger.info(
+                    "IdP link code issued to the native app of user <username_log_id>, IdP <name>",
+                    extra=core_logger.context(
+                        username_log_id=lockout_integration.username_log_identifier(user.username), name=idp.name
+                    ),
+                )
+                return result.link_code_url
             if result.mode == "link":
                 logger.info(
                     "IdP link successful for user <username_log_id>, IdP <name>",
@@ -522,6 +538,11 @@ class CallbackService:
                     )
                     raise core_exceptions.NotFoundError("User not found")
 
+                # A native app's link is finished by whichever browser opened its ticket, so it is not linked here:
+                # the app completes it with the code and the verifier of the challenge it started the link with.
+                if identity_provider_utils.is_native_redirect(redirect_path):
+                    return self._issue_link_code(idp, user, subject, userinfo, oauth_state, redirect_path)
+
                 # Nothing commits between this check and the link below, and the generation row stays locked
                 # until that commit, so a security change cannot slip in between.
                 stale = _stale_flow(user, oauth_state, db)
@@ -535,45 +556,15 @@ class CallbackService:
 
                 # The browser binding proved the user started this link, so the rows below name them as actor.
                 with login_audit_integration.acting_as_user(link_user_id):
-                    # Check if this IdP subject is already linked to ANY user
-                    existing_link = (
-                        identity_provider_links_integration.get_user_identity_provider_by_subject_and_idp_id(
-                            idp.id, subject, db
-                        )
+                    user = _stage_link(
+                        user,
+                        idp,
+                        subject,
+                        claim_mapping.synced_claims(idp, userinfo),
+                        oauth_state.ends_other_sessions,
+                        oauth_state.session_id,
+                        db,
                     )
-                    if existing_link:
-                        # Check if it's already linked to THIS user
-                        if existing_link.user_id == link_user_id:
-                            user_provisioning_service.record_identity_link_refused(
-                                link_user_id,
-                                idp.id,
-                                idp_audit_actions.IdentityLinkRefusal.ALREADY_LINKED_TO_THIS_ACCOUNT,
-                            )
-                            raise core_exceptions.ConflictError(
-                                f"This {idp.name} account is already linked to your account"
-                            )
-                        else:
-                            # Linked to a DIFFERENT user - security issue
-                            user_provisioning_service.record_identity_link_refused(
-                                link_user_id, idp.id, idp_audit_actions.IdentityLinkRefusal.LINKED_TO_ANOTHER_ACCOUNT
-                            )
-                            raise core_exceptions.ConflictError(
-                                f"This {idp.name} account is already linked to another user"
-                            )
-
-                    # Create the link
-                    identity_provider_links_integration.create_user_identity_provider(
-                        user_id=link_user_id, idp_id=idp.id, idp_subject=subject, db=db
-                    )
-                    user_provisioning_service.stage_identity_link(link_user_id, idp.id, db)
-                    idp_event_publishers.publish_idp_linked(link_user_id, idp.id, db)
-                    if oauth_state.ends_other_sessions and oauth_state.session_id is not None:
-                        _stage_other_sessions_ended(link_user_id, oauth_state.session_id, db)
-
-                    user = user_provisioning_service.update_user_from_idp(
-                        user, idp, claim_mapping.synced_claims(idp, userinfo), db
-                    )
-
                     logger.info(
                         "User <username_log_id> (id=<link_user_id>) linked IdP <name>",
                         extra=core_logger.context(
@@ -582,7 +573,6 @@ class CallbackService:
                             name=idp.name,
                         ),
                     )
-
                     db.commit()
 
                 # Return special structure for link mode (no new session created)
@@ -641,6 +631,63 @@ class CallbackService:
         finally:
             if oauth_client is not None:
                 oauth_client.close()
+
+    def _issue_link_code(
+        self,
+        idp: identity_provider_contracts.IdentityProviderState,
+        user: users_schema.UserRead,
+        subject: str,
+        userinfo: dict[str, Any],
+        oauth_state: oauth_state_schema.OAuthStateRead,
+        redirect_path: str,
+    ) -> CallbackResult:
+        """Hand a native app's link to the app: store what the sign-in proved under a code for its redirect.
+
+        Nothing is written to the account. The code completes the link only for the user and session that started
+        it, with the verifier of the challenge the state recorded (:func:`complete_native_link`).
+
+        Args:
+            idp: The provider that signed in.
+            user: The user who started the link.
+            subject: The provider's identifier of the account that signed in.
+            userinfo: The claims the provider returned.
+            oauth_state: The claimed link state.
+            redirect_path: The native app's redirect the link returns to.
+
+        Returns:
+            The callback's result, with the app's redirect carrying the code.
+
+        Raises:
+            InvalidInputError: If the state records no PKCE challenge, so no app could complete the link.
+            StateUnavailableError: If the state store is unavailable.
+        """
+        if oauth_state.code_challenge is None:
+            logger.warning(
+                "Identity provider link refused for user <user_id>: the native link's state has no PKCE challenge",
+                extra=core_logger.context(user_id=user.id),
+            )
+            user_provisioning_service.record_identity_link_refused(
+                user.id, idp.id, idp_audit_actions.IdentityLinkRefusal.INVALID_STATE, jasil_audit.Outcome.FAILURE
+            )
+            raise core_exceptions.InvalidInputError("This link request can no longer be completed")
+        code = self._link_codes.issue(
+            identity_provider_contracts.PendingLink(
+                user_id=user.id,
+                session_id=oauth_state.session_id,
+                idp_id=idp.id,
+                subject=subject,
+                code_challenge=oauth_state.code_challenge,
+                security_generation=oauth_state.security_generation,
+                ends_other_sessions=oauth_state.ends_other_sessions,
+                claims=claim_mapping.synced_claims(idp, userinfo),
+            )
+        )
+        return CallbackResult(
+            user=user,
+            userinfo=userinfo,
+            mode="link",
+            link_code_url=identity_provider_utils.append_query_params(redirect_path, {"idp_link_code": code}),
+        )
 
     def complete_step_up_callback(
         self,
@@ -1013,20 +1060,23 @@ _STEP_UP_REFUSALS = {
 
 def _stale_flow(
     user: users_schema.UserRead | None,
-    oauth_state: oauth_state_schema.OAuthStateRead | oauth_state_schema.StepUpOAuthStateRead,
+    flow: oauth_state_schema.OAuthStateRead
+    | oauth_state_schema.StepUpOAuthStateRead
+    | identity_provider_contracts.PendingLink,
     db: Session,
 ) -> _StaleFlow | None:
     """Tell why a link or step-up can no longer be completed, taking the security generation's lock.
 
-    The browser proved the user started the flow, but the account may have changed since: it can be deactivated,
-    the session that started the flow can have ended, and a security change (a password or MFA change, a sign-out
-    everywhere) moves the generation the state recorded. The generation row is locked first and the starting
+    The user proved they started the flow, but the account may have changed since: it can be deactivated, the
+    session that started the flow can have ended, and a security change (a password or MFA change, a sign-out
+    everywhere) moves the generation the flow recorded. The generation row is locked first and the starting
     session's row second, and both locks last until the caller's transaction ends, so neither a security change nor
     the revocation of that session can commit between this check and the completion.
 
     Args:
         user: The user the flow was started for, or None when they no longer exist.
-        oauth_state: The claimed state, with the session and security generation it was started under.
+        flow: The claimed state or the pending native link, with the session and security generation the flow was
+            started under.
         db: Database session.
 
     Returns:
@@ -1035,13 +1085,9 @@ def _stale_flow(
     """
     if user is None or not user.active:
         return _StaleFlow.USER_INACTIVE
-    if not security_generation_integration.matches_locked(user.id, oauth_state.security_generation, db):
+    if not security_generation_integration.matches_locked(user.id, flow.security_generation, db):
         return _StaleFlow.SECURITY_CHANGED
-    session = (
-        sessions_integration.lock_live_session(oauth_state.session_id, db)
-        if oauth_state.session_id is not None
-        else None
-    )
+    session = sessions_integration.lock_live_session(flow.session_id, db) if flow.session_id is not None else None
     if session is None or session.user_id != user.id:
         return _StaleFlow.SESSION_ENDED
     return None
@@ -1065,6 +1111,166 @@ def _stage_other_sessions_ended(user_id: uuid.UUID, keep_session_id: uuid.UUID, 
             target_owner_id=str(user_id),
             details=sessions_audit_actions.SessionsRevokedDetails(sessions_revoked=ended),
         )
+
+
+def _stage_link(
+    user: users_schema.UserRead,
+    idp: identity_provider_contracts.IdentityProviderState,
+    subject: str,
+    claims: identity_provider_contracts.SyncedClaims,
+    ends_other_sessions: bool,
+    keep_session_id: uuid.UUID | None,
+    db: Session,
+) -> users_schema.UserRead:
+    """Stage the link of a provider account to a user, with its audit row and event; the caller commits.
+
+    Args:
+        user: The user the provider account is linked to.
+        idp: The provider.
+        subject: The provider's identifier of the account that signed in.
+        claims: The claims the profile sync applies.
+        ends_other_sessions: Whether the link ends the user's other sessions.
+        keep_session_id: The session that started the link, kept when the others end.
+        db: Database session.
+
+    Returns:
+        The user after the profile sync.
+
+    Raises:
+        ConflictError: If the provider account is already linked, to this user or another one.
+    """
+    existing_link = identity_provider_links_integration.get_user_identity_provider_by_subject_and_idp_id(
+        idp.id, subject, db
+    )
+    if existing_link:
+        if existing_link.user_id == user.id:
+            user_provisioning_service.record_identity_link_refused(
+                user.id, idp.id, idp_audit_actions.IdentityLinkRefusal.ALREADY_LINKED_TO_THIS_ACCOUNT
+            )
+            raise core_exceptions.ConflictError(f"This {idp.name} account is already linked to your account")
+        user_provisioning_service.record_identity_link_refused(
+            user.id, idp.id, idp_audit_actions.IdentityLinkRefusal.LINKED_TO_ANOTHER_ACCOUNT
+        )
+        raise core_exceptions.ConflictError(f"This {idp.name} account is already linked to another user")
+
+    identity_provider_links_integration.create_user_identity_provider(
+        user_id=user.id, idp_id=idp.id, idp_subject=subject, db=db
+    )
+    user_provisioning_service.stage_identity_link(user.id, idp.id, db)
+    idp_event_publishers.publish_idp_linked(user.id, idp.id, db)
+    if ends_other_sessions and keep_session_id is not None:
+        _stage_other_sessions_ended(user.id, keep_session_id, db)
+    return user_provisioning_service.update_user_from_idp(user, idp, claims, db)
+
+
+def complete_native_link(
+    link_codes: link_code_store.LinkCodeStore,
+    idp_id: uuid.UUID,
+    code: str,
+    code_verifier: str,
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+    db: Session,
+) -> None:
+    """Stage the link a native app's provider sign-in proved, for the app that started it; the caller commits.
+
+    The code is redeemed before it is checked, so it is presented once whatever the outcome and a wrong verifier
+    cannot be retried. It completes the link only for the provider, user and session it was issued for, with the
+    verifier of the challenge the link was started with, and only while the account, the session and the security
+    generation are those the link started under.
+
+    Args:
+        link_codes: The store of link codes.
+        idp_id: The provider the request names.
+        code: The link code the provider's callback handed to the app.
+        code_verifier: The PKCE verifier of the challenge the app started the link with.
+        user_id: The authenticated user.
+        session_id: The caller's session.
+        db: Database session holding the caller's transaction.
+
+    Raises:
+        NotFoundError: If the provider does not exist or is disabled.
+        InvalidInputError: If the code is unknown, expired or already presented, was issued for another provider,
+            user or session, or the verifier does not match its challenge.
+        PermissionDeniedError: If the account was deactivated, the session ended or a security change came since
+            the link started.
+        ConflictError: If the provider account is already linked.
+        StateUnavailableError: If the state store is unavailable.
+    """
+    idp = idp_crud.get_identity_provider(idp_id, db)
+    if idp is None or not idp.enabled:
+        raise core_exceptions.NotFoundError("Identity provider not found or disabled")
+    pending = link_codes.redeem(code)
+    if pending is None:
+        _refuse_link_code(user_id, idp_id, "the code is unknown, expired or already presented")
+    mismatch = _link_code_mismatch(pending, idp_id, code_verifier, user_id, session_id)
+    if mismatch is not None:
+        _refuse_link_code(user_id, idp_id, mismatch)
+
+    user = users_integration.require_user(user_id, db)
+    stale = _stale_flow(user, pending, db)
+    if stale is not None:
+        logger.warning(
+            "Identity provider link refused for user <user_id>: <reason>",
+            extra=core_logger.context(user_id=user_id, reason=stale),
+        )
+        user_provisioning_service.record_identity_link_refused(user_id, idp_id, _LINK_REFUSALS[stale])
+        raise core_exceptions.PermissionDeniedError("This link request can no longer be completed")
+    _stage_link(user, idp, pending.subject, pending.claims, pending.ends_other_sessions, pending.session_id, db)
+
+
+def _link_code_mismatch(
+    pending: identity_provider_contracts.PendingLink,
+    idp_id: uuid.UUID,
+    code_verifier: str,
+    user_id: uuid.UUID,
+    session_id: uuid.UUID,
+) -> str | None:
+    """Tell why a redeemed link code does not complete the caller's link, for the log.
+
+    Args:
+        pending: What the code carries.
+        idp_id: The provider the request names.
+        code_verifier: The PKCE verifier the request sent.
+        user_id: The authenticated user.
+        session_id: The caller's session.
+
+    Returns:
+        The reason, or None when the code was issued for this provider, user and session and the verifier hashes to
+        its challenge.
+    """
+    if pending.idp_id != idp_id:
+        return "the code was issued for another provider"
+    if pending.user_id != user_id or pending.session_id != session_id:
+        return "the code was issued for another user or session"
+    try:
+        auth_computation.validate_pkce_verifier(code_verifier, pending.code_challenge, "S256")
+    except core_exceptions.InvalidInputError:
+        return "the verifier does not match the challenge"
+    return None
+
+
+def _refuse_link_code(user_id: uuid.UUID, idp_id: uuid.UUID, reason: str) -> NoReturn:
+    """Log and audit a link code that does not complete the caller's link, and refuse it with one answer.
+
+    Every mismatch gets the same answer, so a caller learns nothing about whose code it presented.
+
+    Args:
+        user_id: The authenticated user, the target of the audit row.
+        idp_id: The provider the request names.
+        reason: Why the code was refused, for the log only.
+
+    Raises:
+        InvalidInputError: Always raised.
+    """
+    logger.warning(
+        "Identity provider link code refused for user <user_id>: <reason>",
+        extra=core_logger.context(user_id=user_id, reason=reason),
+    )
+    user_provisioning_service.record_identity_link_refused(
+        user_id, idp_id, idp_audit_actions.IdentityLinkRefusal.INVALID_LINK_CODE, jasil_audit.Outcome.FAILURE
+    )
+    raise core_exceptions.InvalidInputError("Invalid or expired link code")
 
 
 def _record_login_refusal(

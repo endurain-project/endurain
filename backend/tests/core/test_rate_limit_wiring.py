@@ -184,6 +184,11 @@ _TIERED_ENDPOINTS = [
         id="sso-link-start",
     ),
     pytest.param(
+        auth_idp_profile_router.complete_idp_link,
+        core_rate_limit.SENSITIVE,
+        id="sso-link-complete",
+    ),
+    pytest.param(
         auth_mfa_profile_router.generate_mfa_backup_codes,
         core_rate_limit.SENSITIVE,
         id="mfa-backup-codes",

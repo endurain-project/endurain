@@ -677,6 +677,7 @@ class IdentityProviderLinkStart(BaseModel):
 
     Attributes:
         redirect: Frontend return path after linking (a relative path or a configured native-app address).
+        code_challenge: S256 challenge of a PKCE verifier a native app keeps until it completes the link.
         revoke_other_sessions: Whether to sign out the user's other sessions once the link completes.
         step_up: The caller's step-up verification.
     """
@@ -686,6 +687,12 @@ class IdentityProviderLinkStart(BaseModel):
         min_length=1,
         max_length=oauth_state_constants.REDIRECT_MAX_LENGTH,
         description="Frontend return path after linking (relative path or a configured native-app address)",
+    )
+    code_challenge: StrictStr | None = Field(
+        default=None,
+        min_length=43,
+        max_length=128,
+        description="PKCE S256 challenge, required with a native-app redirect and refused with any other",
     )
     revoke_other_sessions: StrictBool = Field(
         default=True,
