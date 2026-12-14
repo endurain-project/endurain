@@ -91,13 +91,21 @@ function rowsOf(outing: Outing): ActivityRow[] {
   return outing.activityIds.flatMap((id) => rows.value.get(id) ?? [])
 }
 
-/** The loaded activities of an outing, or `null` while any is still loading or missing. */
+/**
+ * The loaded activities of an outing once every read has settled, those that failed or are gone left out, or `null`
+ * while any is still loading.
+ */
 function loadedActivities(outing: Outing): Activity[] | null {
-  const loaded = rowsOf(outing).flatMap((row) => row.activity ?? [])
-  return loaded.length === outing.activityIds.length ? loaded : null
+  const rows = rowsOf(outing)
+  return rows.every((row) => row.activity || row.failed)
+    ? rows.flatMap((row) => row.activity ?? [])
+    : null
 }
 
-/** The journey's headline: its number of activities, its dates and, once loaded, its distance. */
+/**
+ * The journey's headline: its number of activities, its dates and, once its reads have settled, the distance of the
+ * activities that loaded.
+ */
 function journeySummary(outing: Outing): string {
   const journey = outing.journey
   if (!journey) {

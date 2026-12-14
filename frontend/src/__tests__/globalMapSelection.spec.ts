@@ -31,6 +31,21 @@ function mountSelection(outings: Outing[], selection = true) {
   })
 }
 
+/** A journey of the given activities, in order. */
+function journeyOf(...activityIds: string[]): Outing {
+  const id = activityIds[0] ?? ''
+  return {
+    id,
+    journey: { id, activityIds, startDate: '2026-07-01', endDate: '2026-07-02' },
+    activityIds,
+  }
+}
+
+/** The headline of the one journey listed: its number of activities, its dates and its distance. */
+function journeyHeadline(wrapper: ReturnType<typeof mountSelection>): string {
+  return wrapper.get('p.tabular-nums').text()
+}
+
 describe('GlobalMapSelection', () => {
   beforeEach(() => {
     vi.mocked(fetchActivity).mockReset()
@@ -84,6 +99,24 @@ describe('GlobalMapSelection', () => {
       .get(`[aria-label="${i18n.global.t('activities.globalMap.panel.clear')}"]`)
       .trigger('click')
     expect(wrapper.emitted('clear')).toHaveLength(1)
+  })
+
+  it("adds up a journey's distance once its activities are read", async () => {
+    const wrapper = mountSelection([journeyOf(activityUuid(1), activityUuid(2))], false)
+    await flushPromises()
+
+    expect(journeyHeadline(wrapper)).toContain('20.00')
+  })
+
+  it('adds up the activities of a journey that are read when one of them cannot be', async () => {
+    vi.mocked(fetchActivity).mockImplementation(async (id) =>
+      id === activityUuid(2) ? null : makeActivity({ id }),
+    )
+    const wrapper = mountSelection([journeyOf(activityUuid(1), activityUuid(2))], false)
+    await flushPromises()
+
+    expect(journeyHeadline(wrapper)).toContain('10.00')
+    expect(wrapper.text()).toContain(i18n.global.t('activities.globalMap.panel.loadFailed'))
   })
 
   it('has no heading or clear button for a list that is not a selection', async () => {
