@@ -592,12 +592,14 @@ export async function fetchUserActivityTypes(signal?: AbortSignal): Promise<Acti
 }
 
 /**
- * Maps one activity of the global map to its model, decoding each of its tracks into a line.
+ * Maps one activity of the global map to its model, decoding its own track and each leg's into a line.
  *
- * @param dto - The activity and its tracks as the API returns them.
- * @returns The activity with a decoded line per track, each in the sport it was recorded in.
+ * @param dto - The activity, its track and its legs as the API returns them.
+ * @returns The activity with a decoded line per track, each in the sport it was recorded in, and the type of every
+ *   leg, those without a track included.
  */
 export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
+  const tracks = [{ activity_type: dto.activity_type, track: dto.track }, ...dto.legs]
   return {
     activityId: dto.activity_id,
     activityType: dto.activity_type,
@@ -605,10 +607,10 @@ export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
     endTime: dto.ended_at,
     startDate: dto.start_date,
     endDate: dto.end_date,
-    lines: dto.tracks.map((line) => ({
-      activityType: line.activity_type,
-      points: decodePolyline(line.track),
-    })),
+    lines: tracks.flatMap(({ activity_type, track }) =>
+      track === null ? [] : [{ activityType: activity_type, points: decodePolyline(track) }],
+    ),
+    legTypes: dto.legs.map((leg) => leg.activity_type),
   }
 }
 

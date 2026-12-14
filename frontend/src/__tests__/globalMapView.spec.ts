@@ -43,6 +43,7 @@ const TRACK: ActivityTrack = {
       ],
     },
   ],
+  legTypes: [],
 }
 
 /** Mounts the view over the tracks query in the given state; the map itself is stubbed. */
@@ -112,6 +113,7 @@ describe('GlobalMapView', () => {
         { activityType: 'open_water_swimming', points: swim },
         { activityType: 'ride', points: ride },
       ],
+      legTypes: ['open_water_swimming', 'ride'],
     }
 
     const wrapper = mountView({ data: [race] })

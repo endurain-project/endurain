@@ -237,8 +237,9 @@ export interface paths {
          *     Each track is the activity's GPS route simplified to within 10 metres, as an encoded polyline, with the
          *     activity's type, its start and end instants and its local start and end dates. Virtual activities and activities
          *     without GPS have no track; the ones the caller hides from others have theirs. A multisport activity has no track
-         *     of its own, and each of its legs has one. A track that is still being computed after an upgrade appears once it
-         *     is ready.
+         *     of its own and lists every leg in start order, each with its type and its track, which is `null` for a leg
+         *     without GPS, so each leg can be counted in its sport. A track that is still being computed after an upgrade
+         *     appears once it is ready.
          *
          *     Pass the `next_cursor` of a slice as `cursor` to get the following one; it is `null` on the last slice. A slice
          *     covers `num_records` activities and an activity without a track has no item in it, so a slice can hold fewer
@@ -6447,19 +6448,6 @@ export interface components {
              * @description Rate of perceived exertion score from 10 to 100
              */
             workout_rpe?: number | null;
-        };
-        /**
-         * ActivityTrackOverview
-         * @description The simplified track of one activity, which the global map draws in the activity's sport.
-         *
-         *     Attributes:
-         *         activity_type: The type of the activity the track belongs to.
-         *         track: The track simplified to within 10 metres, as an encoded polyline (Google format, five decimals).
-         */
-        ActivityTrackOverview: {
-            activity_type: components["schemas"]["ActivityType"];
-            /** Track */
-            track: string;
         };
         /**
          * ActivityType
@@ -13242,6 +13230,20 @@ export interface components {
             token_type: "bearer";
         };
         /**
+         * TrackOverviewLeg
+         * @description One leg of a multisport activity on the global map: its sport, and its simplified track when it has one.
+         *
+         *     Attributes:
+         *         activity_type: The leg's type.
+         *         track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
+         *             ``None`` for a leg without GPS.
+         */
+        TrackOverviewLeg: {
+            activity_type: components["schemas"]["ActivityType"];
+            /** Track */
+            track: string | null;
+        };
+        /**
          * TrackOverviewRead
          * @description One of the caller's activities as the global map draws it: its simplified tracks and when it happened.
          *
@@ -13252,7 +13254,10 @@ export interface components {
          *         ended_at: When the activity ended, in UTC.
          *         start_date: The local date the activity started on, in its own timezone.
          *         end_date: The local date the activity ended on, in its own timezone.
-         *         tracks: The activity's own track, or the track of each leg of a multisport activity, in start order.
+         *         track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
+         *             decimals); ``None`` for an activity drawn by its legs alone.
+         *         legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
+         *             empty for any other activity.
          */
         TrackOverviewRead: {
             /**
@@ -13271,6 +13276,8 @@ export interface components {
              * Format: date-time
              */
             ended_at: string;
+            /** Legs */
+            legs: components["schemas"]["TrackOverviewLeg"][];
             /**
              * Start Date
              * Format: date
@@ -13281,8 +13288,8 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
-            /** Tracks */
-            tracks: components["schemas"]["ActivityTrackOverview"][];
+            /** Track */
+            track: string | null;
         };
         /**
          * TypeBreakdownItem

@@ -52,6 +52,7 @@ function track(from: GeoPoint, to: GeoPoint, start: string, end: string): Activi
         points: [from, { lat: (from.lat + to.lat) / 2, lng: from.lng + 5 * KM }, to],
       },
     ],
+    legTypes: [],
   }
 }
 
@@ -74,6 +75,7 @@ function triathlon(from: GeoPoint, to: GeoPoint, start: string, end: string): Ac
       { activityType: 'ride', points: [at(0.1), at(0.8)] },
       { activityType: 'run', points: [at(0.8), at(1)] },
     ],
+    legTypes: ['open_water_swimming', 'ride', 'run'],
   }
 }
 
@@ -99,7 +101,8 @@ describe('fetchActivityTracks', () => {
     ended_at: '2026-07-01T08:00:00Z',
     start_date: '2026-07-01',
     end_date: '2026-07-01',
-    tracks: [{ activity_type: 'run', track: '_p~iF~ps|U_ulLnnqC' }],
+    track: '_p~iF~ps|U_ulLnnqC',
+    legs: [],
   }
 
   /** The 429 the default rate limit answers with, naming the seconds to wait. */
@@ -149,18 +152,21 @@ describe('fetchActivityTracks', () => {
     ])
   })
 
-  it("decodes each track of a multisport activity into a line in its leg's sport", () => {
+  it("decodes each leg's track of a multisport activity into a line in its sport, and keeps every leg's type", () => {
     const multisport: ActivityTrackDto = {
       ...dto,
       activity_type: 'multisport',
-      tracks: [
+      track: null,
+      legs: [
         { activity_type: 'open_water_swimming', track: '_p~iF~ps|U' },
+        { activity_type: 'transition', track: null },
         { activity_type: 'ride', track: '_p~iF~ps|U_ulLnnqC' },
       ],
     }
 
     expect(mapActivityTrack(multisport)).toMatchObject({
       activityType: 'multisport',
+      legTypes: ['open_water_swimming', 'transition', 'ride'],
       lines: [
         { activityType: 'open_water_swimming', points: [{ lat: 38.5, lng: -120.2 }] },
         {
@@ -355,6 +361,27 @@ describe('useGlobalMap', () => {
     const map = useGlobalMap(ref([race]), ref('monday'))
 
     expect(map.activityCount.value).toBe(1)
+    expect(map.categoryCounts.value).toEqual({
+      running: 1,
+      cycling: 1,
+      swimming: 1,
+      hiking: 0,
+      multisport: 1,
+      other: 0,
+    })
+  })
+
+  it('counts a leg without a track in its sport, as the summary does', () => {
+    const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
+    // A pool swim has no GPS, so its leg draws no line.
+    const poolSwim: ActivityTrack = {
+      ...race,
+      lines: race.lines.slice(1),
+      legTypes: ['lap_swimming', 'ride', 'run'],
+    }
+
+    const map = useGlobalMap(ref([poolSwim]), ref('monday'))
+
     expect(map.categoryCounts.value).toEqual({
       running: 1,
       cycling: 1,

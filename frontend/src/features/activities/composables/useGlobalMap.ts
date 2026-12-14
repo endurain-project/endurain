@@ -7,10 +7,7 @@ import type { Schemas } from '@/types'
 import type { PeriodRange } from '@/utils/datetime'
 
 import { activityBadgeRecord } from '@/components/ui/activity-type-badge'
-import {
-  activityBadgeCategory,
-  activityTypeIsMultisport,
-} from '@/features/activities/utils/activityType'
+import { activityBadgeCategory } from '@/features/activities/utils/activityType'
 import { findJourneys } from '@/features/activities/utils/journeys'
 import {
   nearestNonEmpty,
@@ -31,16 +28,13 @@ interface FiledTrack extends PeriodRange {
 
 /**
  * The sport categories an activity counts in, as the summary counts them: its own, and for a multisport activity the
- * sport of each of its legs as well.
+ * sport of each of its legs as well, a leg without a track included.
  *
  * @param track - The activity.
  * @returns One category per count it adds.
  */
 function categoriesOf(track: ActivityTrack): ActivityBadgeType[] {
-  const own = activityBadgeCategory(track.activityType)
-  return activityTypeIsMultisport(track.activityType)
-    ? [own, ...track.lines.map((line) => activityBadgeCategory(line.activityType))]
-    : [own]
+  return [track.activityType, ...track.legTypes].map(activityBadgeCategory)
 }
 
 /**

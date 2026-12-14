@@ -177,9 +177,62 @@ class TestListTrackOverviews:
         page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)
 
         assert [
-            (item.activity_id, item.activity_type, [track.activity_type for track in item.tracks])
+            (item.activity_id, item.activity_type, item.track, [(leg.activity_type, leg.track) for leg in item.legs])
             for item in page.items
-        ] == [(parent.id, _TYPE.MULTISPORT, [_TYPE.OPEN_WATER_SWIMMING, _TYPE.RIDE, _TYPE.RUN])]
+        ] == [
+            (
+                parent.id,
+                _TYPE.MULTISPORT,
+                None,
+                [
+                    (_TYPE.OPEN_WATER_SWIMMING, _ENCODED_TRACK),
+                    (_TYPE.TRANSITION, None),
+                    (_TYPE.RIDE, _ENCODED_TRACK),
+                    (_TYPE.TRANSITION, None),
+                    (_TYPE.RUN, _ENCODED_TRACK),
+                ],
+            )
+        ]
+
+    def test_a_multisport_activity_lists_its_legs_without_gps_so_each_counts_in_its_sport(self, db, owner):
+        """A pool swim has no track, yet the summary counts it: the map needs its type to count it the same way."""
+        parent, (swim, _, ride, _, run) = make_multisport(
+            db, owner.id, start=_at("2026-07-01"), timezone="Europe/Paris"
+        )
+        _heart_rate_only(db, swim)
+        for leg in (ride, run):
+            _track(db, leg)
+
+        page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)
+
+        assert [(item.activity_id, [(leg.activity_type, leg.track) for leg in item.legs]) for item in page.items] == [
+            (
+                parent.id,
+                [
+                    (_TYPE.OPEN_WATER_SWIMMING, None),
+                    (_TYPE.TRANSITION, None),
+                    (_TYPE.RIDE, _ENCODED_TRACK),
+                    (_TYPE.TRANSITION, None),
+                    (_TYPE.RUN, _ENCODED_TRACK),
+                ],
+            )
+        ]
+
+    def test_a_multisport_activity_without_a_leg_to_draw_is_left_out(self, db, owner):
+        _, legs = make_multisport(db, owner.id, start=_at("2026-07-01"), timezone="Europe/Paris")
+        for leg in legs:
+            _heart_rate_only(db, leg)
+
+        page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)
+
+        assert page.items == []
+
+    def test_an_activity_other_than_multisport_has_its_own_track_and_no_legs(self, db, owner):
+        (run,) = _tracked(db, owner.id, "2026-07-01")
+
+        page = activity_streams_service.list_track_overviews(owner.id, db, cursor=None, num_records=25)
+
+        assert [(item.activity_id, item.track, item.legs) for item in page.items] == [(run, _ENCODED_TRACK, [])]
 
     def test_a_multisport_activity_and_its_legs_take_one_place_in_a_slice(self, db, owner):
         (older,) = _tracked(db, owner.id, "2026-06-30")

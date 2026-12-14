@@ -248,18 +248,19 @@ class HeatmapRead(BaseModel):
     cells: list[HeatmapCell] = Field(description="The cells of the viewport with at least one activity through them")
 
 
-class ActivityTrackOverview(BaseModel):
-    """The simplified track of one activity, which the global map draws in the activity's sport.
+class TrackOverviewLeg(BaseModel):
+    """One leg of a multisport activity on the global map: its sport, and its simplified track when it has one.
 
     Attributes:
-        activity_type: The type of the activity the track belongs to.
-        track: The track simplified to within 10 metres, as an encoded polyline (Google format, five decimals).
+        activity_type: The leg's type.
+        track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
+            ``None`` for a leg without GPS.
     """
 
     model_config = ConfigDict(extra="forbid")
 
     activity_type: activity_schema.StoredActivityType
-    track: str
+    track: str | None
 
 
 class TrackOverviewRead(BaseModel):
@@ -272,7 +273,10 @@ class TrackOverviewRead(BaseModel):
         ended_at: When the activity ended, in UTC.
         start_date: The local date the activity started on, in its own timezone.
         end_date: The local date the activity ended on, in its own timezone.
-        tracks: The activity's own track, or the track of each leg of a multisport activity, in start order.
+        track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
+            decimals); ``None`` for an activity drawn by its legs alone.
+        legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
+            empty for any other activity.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -283,7 +287,8 @@ class TrackOverviewRead(BaseModel):
     ended_at: AwareDatetime
     start_date: date
     end_date: date
-    tracks: list[ActivityTrackOverview]
+    track: str | None
+    legs: list[TrackOverviewLeg]
 
 
 TrackOverviewPage = core_pagination.CursorPage[TrackOverviewRead]

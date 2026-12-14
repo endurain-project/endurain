@@ -430,7 +430,9 @@ export interface TrackLine {
  * @property endTime - When the activity ended (ISO 8601 instant).
  * @property startDate - The local date it started on (`YYYY-MM-DD`).
  * @property endDate - The local date it ended on (`YYYY-MM-DD`).
- * @property lines - Its own line, or one per leg of a multisport activity, in start order.
+ * @property lines - Its own line, or one per leg of a multisport activity that has a track, in start order.
+ * @property legTypes - The type of every leg of a multisport activity, with or without a track, in start order;
+ *   empty for any other activity.
  */
 export interface ActivityTrack {
   activityId: string
@@ -440,6 +442,7 @@ export interface ActivityTrack {
   startDate: string
   endDate: string
   lines: TrackLine[]
+  legTypes: ActivityType[]
 }
 
 /**

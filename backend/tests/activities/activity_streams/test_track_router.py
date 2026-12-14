@@ -53,11 +53,12 @@ class TestListActivityTracks:
                 "ended_at": "2026-07-01T10:00:00Z",
                 "start_date": "2026-07-01",
                 "end_date": "2026-07-01",
-                "tracks": [{"activity_type": "run", "track": "_atqG_{rc@o}@o}@"}],
+                "track": "_atqG_{rc@o}@o}@",
+                "legs": [],
             }
         ]
 
-    def test_a_multisport_activity_is_one_item_with_the_track_of_each_leg_in_its_sport(
+    def test_a_multisport_activity_is_one_item_with_each_leg_in_its_sport_and_its_track_if_any(
         self, sign_in, owner, committed_sessions
     ):
         with committed_sessions() as db:
@@ -69,11 +70,16 @@ class TestListActivityTracks:
         items = sign_in(owner).client.get(_URL).json()["items"]
 
         assert [(item["activity_id"], item["activity_type"]) for item in items] == [(str(parent.id), "multisport")]
-        assert items[0]["tracks"] == [
-            {"activity_type": "open_water_swimming", "track": "_atqG_{rc@o}@o}@"},
-            {"activity_type": "ride", "track": "_atqG_{rc@o}@o}@"},
-            {"activity_type": "run", "track": "_atqG_{rc@o}@o}@"},
-        ]
+        assert (items[0]["track"], items[0]["legs"]) == (
+            None,
+            [
+                {"activity_type": "open_water_swimming", "track": "_atqG_{rc@o}@o}@"},
+                {"activity_type": "transition", "track": None},
+                {"activity_type": "ride", "track": "_atqG_{rc@o}@o}@"},
+                {"activity_type": "transition", "track": None},
+                {"activity_type": "run", "track": "_atqG_{rc@o}@o}@"},
+            ],
+        )
 
     def test_the_next_cursor_leads_to_the_following_slice(self, sign_in, owner, committed_sessions):
         newest, oldest = _commit_tracks(committed_sessions, owner.id, 2)
