@@ -114,8 +114,8 @@ function journeySummary(outing: Outing): string {
   const parts = [
     t('activities.globalMap.panel.journeyActivities', { count: journey.activityIds.length }),
     t('activities.globalMap.panel.journeyDates', {
-      start: formatMediumDate(journey.startDate, locale.value),
-      end: formatMediumDate(journey.endDate, locale.value),
+      start: formatMediumDate(journey.startDate, locale.value, 'UTC'),
+      end: formatMediumDate(journey.endDate, locale.value, 'UTC'),
     }),
   ]
   const activities = loadedActivities(outing)

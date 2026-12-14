@@ -81,8 +81,8 @@ const periodLabel = computed(() => {
     return monthLabel(current.startDate, locale.value)
   }
   return t('activities.globalMap.weekRange', {
-    start: formatMediumDate(current.startDate, locale.value),
-    end: formatMediumDate(current.endDate, locale.value),
+    start: formatMediumDate(current.startDate, locale.value, 'UTC'),
+    end: formatMediumDate(current.endDate, locale.value, 'UTC'),
   })
 })
 </script>

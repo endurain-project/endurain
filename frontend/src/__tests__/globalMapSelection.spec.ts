@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 import type { Outing } from '@/features/activities/types'
@@ -52,6 +52,10 @@ describe('GlobalMapSelection', () => {
     vi.mocked(fetchActivity).mockImplementation(async (id) =>
       makeActivity({ id, name: `Run ${id.slice(-2)}` }),
     )
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('lists a busy selection a page at a time and reads only the listed activities', async () => {
@@ -117,6 +121,19 @@ describe('GlobalMapSelection', () => {
 
     expect(journeyHeadline(wrapper)).toContain('10.00')
     expect(wrapper.text()).toContain(i18n.global.t('activities.globalMap.panel.loadFailed'))
+  })
+
+  it('dates a journey by its first and last day in a time zone west of UTC', async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    const wrapper = mountSelection([journeyOf(activityUuid(1), activityUuid(2))], false)
+    await flushPromises()
+
+    expect(journeyHeadline(wrapper)).toContain(
+      i18n.global.t('activities.globalMap.panel.journeyDates', {
+        start: 'Jul 1, 2026',
+        end: 'Jul 2, 2026',
+      }),
+    )
   })
 
   it('has no heading or clear button for a list that is not a selection', async () => {

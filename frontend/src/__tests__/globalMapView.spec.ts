@@ -1,13 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, type Component } from 'vue'
 
 import type { ActivityTrack } from '@/features/activities/types'
 
 import i18n from '@/i18n'
 import { activityTrackColors } from '@/components/ui/activity-type-badge'
 import GlobalMapPanel from '@/features/activities/components/GlobalMapPanel.vue'
+import GlobalMapTimeline from '@/features/activities/components/GlobalMapTimeline.vue'
 import GlobalMapView from '@/features/activities/views/GlobalMapView.vue'
 import { activityUuid } from './fixtures/activity'
 
@@ -46,13 +47,26 @@ const TRACK: ActivityTrack = {
   legTypes: [],
 }
 
-/** Mounts the view over the tracks query in the given state; the map itself is stubbed. */
-function mountView(state: { data?: ActivityTrack[]; isPending?: boolean; isError?: boolean }) {
+/**
+ * Mounts the view over the tracks query in the given state; the map itself is stubbed, by `canvas` when given.
+ */
+function mountView(
+  state: { data?: ActivityTrack[]; isPending?: boolean; isError?: boolean },
+  canvas: Component | true = true,
+) {
   tracksQuery.data = ref(state.data)
   tracksQuery.isPending = ref(state.isPending ?? false)
   tracksQuery.isError = ref(state.isError ?? false)
   return mount(GlobalMapView, {
-    global: { plugins: [i18n], stubs: { GlobalMapCanvas: true } },
+    global: { plugins: [i18n], stubs: { GlobalMapCanvas: canvas } },
+  })
+}
+
+/** A map stub that can be fitted back to its tracks, for a view that refits it. */
+function recenteringCanvas(recenter = vi.fn<() => void>()): Component {
+  return defineComponent({
+    setup: (_, { expose }) => expose({ recenter }),
+    template: '<div />',
   })
 }
 
@@ -70,6 +84,10 @@ function retryButton(wrapper: ReturnType<typeof mountView>) {
 describe('GlobalMapView', () => {
   beforeEach(() => {
     tracksQuery.refetch = vi.fn<() => Promise<unknown>>()
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('shows a busy placeholder while the tracks load', () => {
@@ -130,6 +148,21 @@ describe('GlobalMapView', () => {
     ])
   })
 
+  it('labels a week by its first and last day in a time zone west of UTC', async () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    const wrapper = mountView({ data: [TRACK] }, recenteringCanvas())
+
+    wrapper.getComponent(GlobalMapTimeline).vm.$emit('update:size', 'week')
+    await flushPromises()
+
+    expect(wrapper.getComponent(GlobalMapTimeline).props('label')).toBe(
+      i18n.global.t('activities.globalMap.weekRange', {
+        start: 'Jun 29, 2026',
+        end: 'Jul 5, 2026',
+      }),
+    )
+  })
+
   it('keeps the map shown when reading the tracks again fails, and offers a retry', async () => {
     const wrapper = mountView({ data: [TRACK], isError: true })
 
@@ -141,20 +174,7 @@ describe('GlobalMapView', () => {
 
   it('fits the map to what it shows when the panel switches between activities and journeys', async () => {
     const recenter = vi.fn<() => void>()
-    tracksQuery.data = ref([TRACK])
-    tracksQuery.isPending = ref(false)
-    tracksQuery.isError = ref(false)
-    const wrapper = mount(GlobalMapView, {
-      global: {
-        plugins: [i18n],
-        stubs: {
-          GlobalMapCanvas: defineComponent({
-            setup: (_, { expose }) => expose({ recenter }),
-            template: '<div />',
-          }),
-        },
-      },
-    })
+    const wrapper = mountView({ data: [TRACK] }, recenteringCanvas(recenter))
 
     wrapper.getComponent(GlobalMapPanel).vm.$emit('update:journeysOnly', true)
     await flushPromises()
