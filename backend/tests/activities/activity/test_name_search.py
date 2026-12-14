@@ -65,7 +65,9 @@ def user_id(db) -> uuid.UUID:
 def _found(db: Session, user_id: uuid.UUID, term: str) -> list[str]:
     return sorted(
         activity.name
-        for activity in activity_crud.get_user_activities(user_id, db, name_search=term, user_is_owner=True)
+        for activity in activity_crud.get_user_activities_with_pagination(
+            user_id, db, name_search=term, user_is_owner=True
+        )
     )
 
 

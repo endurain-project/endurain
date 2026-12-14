@@ -11,7 +11,6 @@ from sqlalchemy import (
     Select,
     and_,
     case,
-    desc,
     func,
     literal,
     or_,
@@ -250,56 +249,6 @@ def _apply_user_activity_filters[*Ts](
     return stmt
 
 
-def get_user_activities(
-    user_id: uuid.UUID,
-    db: Session,
-    *,
-    activity_types: Sequence[activity_constants.ActivityType] | None = None,
-    start_date: date | None = None,
-    end_date: date | None = None,
-    name_search: str | None = None,
-    user_is_owner: bool,
-    followee_ids: Sequence[uuid.UUID] | None = None,
-) -> list[activity_schema.ActivityRead]:
-    """Get activities owned by a user (with optional filters).
-
-    Args:
-        user_id: Owner user ID.
-        db: Database session.
-        activity_types: Optional activity types filter; an activity of any of them matches.
-        start_date: Optional inclusive start date filter.
-        end_date: Optional inclusive end date filter.
-        name_search: Optional case-insensitive name search.
-        user_is_owner: When False, private (visibility=private) and
-            hidden activities are excluded from the result.
-        followee_ids: The requester's accepted-followee user ids, resolved
-            by the caller; ``None`` for an owner-only or anonymous read.
-
-    Returns:
-        The matching activity schemas, empty when there are none.
-    """
-    stmt = select(activity_models.Activity).where(activity_models.Activity.user_id == user_id)
-    stmt = _apply_user_activity_filters(
-        stmt,
-        activity_types=activity_types,
-        start_date=start_date,
-        end_date=end_date,
-        name_search=name_search,
-        user_is_owner=user_is_owner,
-        followee_ids=followee_ids,
-    )
-    stmt = stmt.order_by(desc(activity_models.Activity.start_time))
-
-    activities = db.execute(stmt).scalars().all()
-    if not activities:
-        return []
-    return activity_serializers.serialize_and_mask(
-        list(activities),
-        requester_user_id=user_id if user_is_owner else None,
-        force_non_owner=not user_is_owner,
-    )
-
-
 def count_user_activities(
     user_id: uuid.UUID,
     db: Session,
@@ -314,7 +263,7 @@ def count_user_activities(
 ) -> int:
     """Count activities owned by a user (with optional filters).
 
-    Mirrors :func:`get_user_activities`' filters with a SQL
+    Applies the same filters as the activity list with a SQL
     ``COUNT(*)`` so counting never loads or serializes rows.
 
     Args:
