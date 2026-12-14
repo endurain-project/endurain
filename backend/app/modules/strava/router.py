@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response, Security, UploadFile, status
 
+import core.cache_control as core_cache_control
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
 import core.etag as core_etag
@@ -170,11 +171,13 @@ def strava_set_user_client(
     "/state",
     status_code=status.HTTP_201_CREATED,
     response_model=strava_schema.StravaState,
+    responses={201: {"headers": core_openapi_contract.NO_STORE_RESPONSE_HEADERS}},
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
 def strava_begin_state(
     request: Request,
+    response: Response,
     token_user_id: auth_dependencies.CurrentUserId,
     oauth_states: strava_dependencies.StravaOAuthStateStoreDep,
 ) -> strava_schema.StravaState:
@@ -182,6 +185,7 @@ def strava_begin_state(
 
     Replaces any state the user issued earlier.
     """
+    core_cache_control.set_no_store(response)
     return strava_schema.StravaState(state=strava_service.begin_state(token_user_id, oauth_states))
 
 
