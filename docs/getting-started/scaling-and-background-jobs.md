@@ -209,7 +209,7 @@ Give each queue workers of its own:
 
 A worker that serves several queues takes a batch from each in turn, so `JOBS_QUEUES: background,enrichment` on one worker still keeps an export or a deletion from waiting behind more than one batch of thumbnails and lookups. A geocoding lookup waits for no turn, so it never holds an enrichment worker back from thumbnails. More enrichment workers make thumbnails faster, but not geocoding, whose rate limit is shared by every process.
 
-A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
+A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. The v0.22 upgrade runs on `enrichment` and keeps the API closed until it ends, so while it is pending and no running worker serves that queue, the API logs an error every hour. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
 
 ### Distributed
 

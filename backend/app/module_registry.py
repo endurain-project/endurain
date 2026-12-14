@@ -22,6 +22,7 @@ import core.scheduler as core_scheduler
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.upgrade_service as migrations_upgrade_service
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.scheduled_jobs as activity_scheduled_jobs
@@ -593,6 +594,7 @@ MODULES: tuple[RuntimeModule, ...] = (
         ),
         shutdown=migrations_activity_heatmap_tracks.shutdown_pool,
     ),
+    RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(
         name="websocket",
         register_bus=websocket_subscriber_registry.register_bus_subscribers,
