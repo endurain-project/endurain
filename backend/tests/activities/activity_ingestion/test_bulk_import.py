@@ -562,6 +562,69 @@ class TestInBatches:
         assert failure.exc_info is not None
 
 
+class TestABatchWhoseClaimWasTakenOver:
+    """A batch whose lease expired and whose job another worker claimed stops without writing to the job."""
+
+    @pytest.fixture(autouse=True)
+    def _durable(self, durable_jobs):
+        """A worker runs these, as the handler does."""
+
+    @staticmethod
+    def _taken_over_at_the_first_file(monkeypatch, sessions, job_id: uuid.UUID, import_member=None) -> list[str]:
+        """Let another worker claim the job while the batch imports its first file; return the files reached."""
+        reached: list[str] = []
+        imported = import_member or bulk._import_member
+
+        def import_after_losing_the_claim(archive, member, *args, **kwargs):
+            if not reached:
+                with sessions() as db:
+                    assert bulk.activity_ingestion_crud.mark_processing(job_id, db, lease=timedelta(minutes=-5))
+                    db.commit()
+            reached.append(member.name)
+            return imported(archive, member, *args, **kwargs)
+
+        monkeypatch.setattr(bulk, "_import_member", import_after_losing_the_claim)
+        return reached
+
+    @pytest.mark.parametrize(
+        ("members", "budget"),
+        [
+            pytest.param({"a.gpx": _ride(1), "b.gpx": _ride(2)}, {"_PROGRESS_EVERY_FILES": 1}, id="progress"),
+            pytest.param({"a.gpx": _ride(1), "b.gpx": _ride(2)}, {"_BATCH_MAX_FILES": 1}, id="checkpoint"),
+            pytest.param({"a.gpx": _ride(1)}, {}, id="complete"),
+        ],
+    )
+    def test_the_stale_batch_stops_and_leaves_the_new_owners_state_and_archive(
+        self, me, committed_sessions, storage, isolation, hints, monkeypatch, members, budget
+    ):
+        job_id = uuid.UUID(_import(me, members).json()["id"])
+        for name, value in budget.items():
+            monkeypatch.setattr(bulk, name, value)
+        reached = self._taken_over_at_the_first_file(monkeypatch, committed_sessions, job_id)
+
+        assert bulk.run_bulk_import_job(job_id, storage, isolation) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert reached == ["a.gpx"]
+        assert (row.status, row.cursor, row.files_done, row.files_failed) == ("processing", None, 0, 0)
+        assert len(staged_keys(storage)) == 1
+        assert hints == []
+
+    def test_a_stale_batch_that_fails_does_not_release_the_new_owners_claim(
+        self, me, committed_sessions, storage, isolation, monkeypatch
+    ):
+        job_id = uuid.UUID(_import(me, {"a.gpx": _ride(1)}).json()["id"])
+
+        def outage(*_args, **_kwargs):
+            raise StorageBackendUnavailableError("storage is down")
+
+        self._taken_over_at_the_first_file(monkeypatch, committed_sessions, job_id, import_member=outage)
+
+        assert bulk.run_bulk_import_job(job_id, storage, isolation) is False
+
+        assert read_job(committed_sessions, job_id).status == "processing"
+
+
 class TestAProviderFormat:
     def _import(self, me, committed_sessions, members, build_source):
         ingestion_integration.register_bulk_import_format(_acme_format(build_source))

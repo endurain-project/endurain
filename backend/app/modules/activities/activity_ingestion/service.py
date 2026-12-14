@@ -16,8 +16,9 @@ job handles it queued, and raises :mod:`core.exceptions` so the same call works
 from a future CLI or scheduled trigger without constructing an HTTP response.
 """
 
+import contextlib
 import uuid
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Generator, Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import batched
 
@@ -453,7 +454,8 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         storage: The blob-storage provider, for discarding a staged upload.
 
     A provider that is rate limited defers the job instead: its row records when the limit
-    clears and this returns, so a retry never runs into the limit.
+    clears and this returns, so a retry never runs into the limit. A refresh whose claim
+    another worker took over stops without writing to the job (:func:`stop_on_lost_claim`).
 
     Raises:
         Exception: Whatever the provider sync raised, so the caller can retry.
@@ -463,9 +465,10 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         if scope is None:
             logger.debug("Skipping an unknown refresh job", extra=core_logger.context(job_id=job_id))
             return
-        if not activity_ingestion_crud.mark_processing(
+        claim_token = activity_ingestion_crud.mark_processing(
             job_id, db, lease=activity_ingestion_dispatch_service.claim_lease()
-        ):
+        )
+        if claim_token is None:
             logger.debug(
                 "Skipping a refresh job that already finished or is claimed elsewhere",
                 extra=core_logger.context(job_id=job_id),
@@ -474,33 +477,39 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         db.commit()
     owner, provider, window_start, window_end = scope
 
-    try:
-        activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
-            owner, window_start, window_end, provider=provider
-        )
-    except activity_ingestion_refresh_entry_service.RefreshDeferredError as deferral:
-        # Not a failure and not a retry: the durable job ends here without using an attempt, and
-        # redispatch_deferred_refreshes queues the refresh again once the limit has cleared.
-        defer_ingestion_job(job_id, deferral.retry_at)
-        return
-    except Exception:
-        if not activity_ingestion_dispatch_service.worker_retries():
-            # Nothing will retry, so leave the caller a terminal state
-            # instead of a job stuck at "processing".
-            fail_ingestion_job(job_id, activity_ingestion_constants.IngestionJobErrorCode.PROVIDER_UNAVAILABLE, storage)
-        else:
-            release_ingestion_job(job_id)
-        raise
+    with stop_on_lost_claim(job_id):
+        try:
+            activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
+                owner, window_start, window_end, provider=provider
+            )
+        except activity_ingestion_refresh_entry_service.RefreshDeferredError as deferral:
+            # Not a failure and not a retry: the durable job ends here without using an attempt, and
+            # redispatch_deferred_refreshes queues the refresh again once the limit has cleared.
+            defer_ingestion_job(job_id, deferral.retry_at, claim_token)
+            return
+        except Exception:
+            if not activity_ingestion_dispatch_service.worker_retries():
+                # Nothing will retry, so leave the caller a terminal state
+                # instead of a job stuck at "processing".
+                fail_ingestion_job(
+                    job_id,
+                    activity_ingestion_constants.IngestionJobErrorCode.PROVIDER_UNAVAILABLE,
+                    storage,
+                    claim_token=claim_token,
+                )
+            else:
+                release_ingestion_job(job_id, claim_token)
+            raise
 
-    activity_ids = [activity.id for activity in activities if activity.id is not None]
-    with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_completed(job_id, activity_ids, db)
-        db.commit()
-    announce_job(owner, job_id, activity_ingestion_constants.IngestionJobKind.REFRESH)
-    logger.info(
-        "Refresh job synced provider activities",
-        extra=core_logger.context(user_id=owner, job_id=job_id, activity_count=len(activity_ids)),
-    )
+        activity_ids = [activity.id for activity in activities if activity.id is not None]
+        with core_database.SessionLocal() as db:
+            activity_ingestion_crud.mark_completed(job_id, activity_ids, db, claim_token=claim_token)
+            db.commit()
+        announce_job(owner, job_id, activity_ingestion_constants.IngestionJobKind.REFRESH)
+        logger.info(
+            "Refresh job synced provider activities",
+            extra=core_logger.context(user_id=owner, job_id=job_id, activity_count=len(activity_ids)),
+        )
 
 
 # One scheduler replica enqueues the periodic refreshes; the jobs themselves are
@@ -666,6 +675,8 @@ def run_upload_job(
     so the durable runner retries it with backoff, and the staged blob is kept
     so that retry has something to read \u2014 unless nothing will retry, which is
     the case when durable jobs are off and the fallback pool runs each job once.
+    An upload whose claim another worker took over stops without writing to the job
+    or dropping its blob (:func:`stop_on_lost_claim`).
 
     Args:
         job_id: The ``activity_upload_jobs`` row to process.
@@ -686,9 +697,10 @@ def run_upload_job(
             )
             return
         user_id, staged_key = work_item
-        if not activity_ingestion_crud.mark_processing(
+        claim_token = activity_ingestion_crud.mark_processing(
             job_id, db, lease=activity_ingestion_dispatch_service.claim_lease()
-        ):
+        )
+        if claim_token is None:
             logger.debug(
                 "Skipping an upload job that already finished or is claimed elsewhere",
                 extra=core_logger.context(job_id=job_id),
@@ -696,7 +708,7 @@ def run_upload_job(
             return
         db.commit()
 
-    with core_database.SessionLocal() as db:
+    with stop_on_lost_claim(job_id), core_database.SessionLocal() as db:
         try:
             created = activity_ingestion_upload_entry_service.process_staged_upload(
                 user_id, staged_key, storage, isolation, db
@@ -711,7 +723,7 @@ def run_upload_job(
             # Returning rather than raising keeps the runner from spending an
             # attempt (and a backoff) re-running a job that is already terminal;
             # the outcome the owner reads is on the job row.
-            fail_ingestion_job(job_id, error_code_for(err), storage, staged_key)
+            fail_ingestion_job(job_id, error_code_for(err), storage, staged_key, claim_token=claim_token)
             logger.warning(
                 "Upload job rejected its file",
                 extra=core_logger.context(user_id=user_id, job_id=job_id, error_code=error_code_for(err).value),
@@ -726,9 +738,10 @@ def run_upload_job(
                     activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED,
                     storage,
                     staged_key,
+                    claim_token=claim_token,
                 )
             else:
-                release_ingestion_job(job_id)
+                release_ingestion_job(job_id, claim_token)
             raise
 
         # ``Activity.id`` is typed optional on the read model even though a
@@ -740,6 +753,7 @@ def run_upload_job(
                 job_id,
                 activity_ingestion_constants.IngestionJobErrorCode.NO_ACTIVITIES_FOUND,
                 db,
+                claim_token=claim_token,
             )
             db.commit()
             announce_job(user_id, job_id, activity_ingestion_constants.IngestionJobKind.UPLOAD)
@@ -751,7 +765,7 @@ def run_upload_job(
                 extra=core_logger.context(user_id=user_id, job_id=job_id),
             )
             return
-        activity_ingestion_crud.mark_completed(job_id, activity_ids, db)
+        activity_ingestion_crud.mark_completed(job_id, activity_ids, db, claim_token=claim_token)
         db.commit()
         announce_job(user_id, job_id, activity_ingestion_constants.IngestionJobKind.UPLOAD)
         activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
@@ -761,18 +775,47 @@ def run_upload_job(
         )
 
 
-def release_ingestion_job(job_id: uuid.UUID) -> None:
+@contextlib.contextmanager
+def stop_on_lost_claim(job_id: uuid.UUID) -> Generator[None]:
+    """End a job body that lost its claim on the job, without writing to the job again.
+
+    Every write of a job body names its claim, and raises ``JobClaimLostError`` once the claim's lease expired and
+    another worker claimed the job, or the job was closed. The job is then someone else's, so the body neither
+    releases, fails nor retries it: the error stops here instead of reaching the runner, whose retry or dead-letter
+    close would write to a job another worker holds.
+
+    Args:
+        job_id: The job the body works on.
+
+    Yields:
+        Nothing; a lost claim inside the block is logged and ends the block.
+    """
+    try:
+        yield
+    except core_exceptions.JobClaimLostError as lost:
+        logger.warning(
+            "An ingestion job was claimed by another worker or closed; this worker stopped without writing to it",
+            exc_info=lost,
+            extra=core_logger.context(job_id=job_id),
+        )
+
+
+def release_ingestion_job(job_id: uuid.UUID, claim_token: uuid.UUID) -> None:
     """Return a failed attempt's job to ``pending`` so the runner's retry can claim it.
 
     Separate session because the caller's may be in a failed transaction. A
-    failure here is logged, not raised: the retry then waits out the lease.
+    database failure here is logged, not raised: the retry then waits out the lease.
 
     Args:
         job_id: The job identifier.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
     try:
         with core_database.SessionLocal() as db:
-            activity_ingestion_crud.release_job(job_id, db)
+            activity_ingestion_crud.release_job(job_id, db, claim_token=claim_token)
             db.commit()
     except SQLAlchemyError as err:
         # An unavailable database passes, and the lease brings the job back; any other database error is a fault.
@@ -787,7 +830,7 @@ def release_ingestion_job(job_id: uuid.UUID) -> None:
             )
 
 
-def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime) -> None:
+def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime, claim_token: uuid.UUID) -> None:
     """Record that a claimed refresh waits for a provider's rate limit to clear.
 
     ``retry_at`` comes from this process's clock, so only the wait it leaves is taken from it; the database counts
@@ -796,10 +839,14 @@ def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime) -> None:
     Args:
         job_id: The job identifier.
         retry_at: When the refresh may run again, by this process's clock.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
     wait = max(retry_at - datetime.now(UTC), timedelta(0))
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_deferred(job_id, wait, db)
+        activity_ingestion_crud.mark_deferred(job_id, wait, db, claim_token=claim_token)
         db.commit()
     logger.info(
         "Provider refresh deferred until the rate limit clears",
@@ -858,6 +905,8 @@ def fail_ingestion_job(
     error_code: activity_ingestion_constants.IngestionJobErrorCode,
     storage: platform_providers.StorageProvider,
     staged_key: str | None = None,
+    *,
+    claim_token: uuid.UUID | None = None,
 ) -> None:
     """Record a terminal failure on a job and drop its staged upload.
 
@@ -871,13 +920,19 @@ def fail_ingestion_job(
         storage: The blob-storage provider the staged upload lives in.
         staged_key: Storage key to discard, when the caller already knows it.
             Omitted by the dead-letter path, which reads it from the row.
+        claim_token: The caller's claim, when a job body fails the job it holds; ``None`` closes a job nobody
+            holds (dead-lettered, turned away by the pool, or never staged).
+
+    Raises:
+        JobClaimLostError: When ``claim_token`` is given and the caller no longer holds the job; nothing is
+            recorded and the staged upload is kept for the worker that does.
     """
     try:
         with core_database.SessionLocal() as db:
             if staged_key is None:
                 work_item = activity_ingestion_crud.get_job_work_item(job_id, db)
                 staged_key = work_item[1] if work_item else None
-            failed = activity_ingestion_crud.mark_failed(job_id, error_code, db)
+            failed = activity_ingestion_crud.mark_failed(job_id, error_code, db, claim_token=claim_token)
             db.commit()
     except SQLAlchemyError as err:
         # Never mask the original failure with a bookkeeping one. An unavailable database passes, and the lease

@@ -27,8 +27,8 @@ def _user(factory) -> uuid.UUID:
     return user_id
 
 
-def _claimed_refresh(factory, user_id: uuid.UUID) -> uuid.UUID:
-    """Store a refresh job and claim it, as a worker does before it runs it."""
+def _claimed_refresh(factory, user_id: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
+    """Store a refresh job and claim it, as a worker does before it runs it; return the job and the claim token."""
     job_id = uuid.uuid4()
     with factory() as db:
         ingestion_crud.create_ingestion_job(
@@ -36,16 +36,17 @@ def _claimed_refresh(factory, user_id: uuid.UUID) -> uuid.UUID:
         )
         db.commit()
     with factory() as db:
-        assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
+        claim_token = ingestion_crud.mark_processing(job_id, db, lease=_LEASE)
         db.commit()
-    return job_id
+    assert claim_token is not None
+    return job_id, claim_token
 
 
 def _deferred_job(factory, user_id: uuid.UUID, *, due_in: timedelta) -> uuid.UUID:
     """Store a refresh that a provider's rate limit deferred until ``due_in`` from now (negative: already due)."""
-    job_id = _claimed_refresh(factory, user_id)
+    job_id, claim_token = _claimed_refresh(factory, user_id)
     with factory() as db:
-        ingestion_crud.mark_deferred(job_id, due_in, db)
+        ingestion_crud.mark_deferred(job_id, due_in, db, claim_token=claim_token)
         db.commit()
     return job_id
 
@@ -59,10 +60,10 @@ def _retry_after(factory, job_id: uuid.UUID) -> datetime | None:
 
 class TestDeferral:
     def test_a_deferral_waits_its_duration_from_the_database_clock(self, committed_sessions):
-        job_id = _claimed_refresh(committed_sessions, _user(committed_sessions))
+        job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
 
         with committed_sessions() as db:
-            ingestion_crud.mark_deferred(job_id, timedelta(minutes=10), db)
+            ingestion_crud.mark_deferred(job_id, timedelta(minutes=10), db, claim_token=claim_token)
             written_at = database_now(db)
             db.commit()
 
@@ -71,7 +72,7 @@ class TestDeferral:
     def test_an_app_clock_ahead_of_the_database_does_not_lengthen_the_wait(self, committed_sessions, monkeypatch):
         # The provider's limit clears five minutes from now by the app's clock, which runs an hour ahead of the
         # database's: the refresh is due five minutes from now by the database clock, not sixty-five.
-        job_id = _claimed_refresh(committed_sessions, _user(committed_sessions))
+        job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
         skew = timedelta(hours=1)
 
         class _AheadClock(datetime):
@@ -80,16 +81,16 @@ class TestDeferral:
                 return datetime.now(tz) + skew
 
         monkeypatch.setattr(ingestion_service, "datetime", _AheadClock)
-        ingestion_service.defer_ingestion_job(job_id, _AheadClock.now(UTC) + timedelta(minutes=5))
+        ingestion_service.defer_ingestion_job(job_id, _AheadClock.now(UTC) + timedelta(minutes=5), claim_token)
 
         with committed_sessions() as db:
             remaining = _retry_after(committed_sessions, job_id) - database_now(db)
         assert timedelta(minutes=4) < remaining <= timedelta(minutes=5)
 
     def test_a_limit_that_already_cleared_is_due_at_once(self, committed_sessions):
-        job_id = _claimed_refresh(committed_sessions, _user(committed_sessions))
+        job_id, claim_token = _claimed_refresh(committed_sessions, _user(committed_sessions))
 
-        ingestion_service.defer_ingestion_job(job_id, datetime.now(UTC) - timedelta(minutes=3))
+        ingestion_service.defer_ingestion_job(job_id, datetime.now(UTC) - timedelta(minutes=3), claim_token)
 
         with committed_sessions() as db:
             assert ingestion_crud.release_due_deferred_jobs(10, db) == [(job_id, _owner(committed_sessions, job_id))]
@@ -205,7 +206,7 @@ class TestClaimingAReleasedJob:
             ingestion_crud.release_due_deferred_jobs(10, db)
             db.commit()
         barrier = threading.Barrier(6)
-        claims: list[bool] = []
+        claims: list[uuid.UUID | None] = []
 
         def claim() -> None:
             with committed_sessions() as db:
@@ -219,7 +220,7 @@ class TestClaimingAReleasedJob:
         for thread in threads:
             thread.join(timeout=30)
 
-        assert claims.count(True) == 1
+        assert len([claim for claim in claims if claim is not None]) == 1
         assert _status(committed_sessions, job_id) == "processing"
 
     def test_a_claim_whose_worker_died_is_recovered_once_its_lease_has_run_out(self, committed_sessions):
@@ -229,11 +230,11 @@ class TestClaimingAReleasedJob:
             ingestion_crud.release_due_deferred_jobs(10, db)
             db.commit()
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is not None
             db.commit()
         # The worker is gone: nothing touches the row again.
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is False
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is None
 
         with committed_sessions() as db:
             db.execute(
@@ -243,10 +244,10 @@ class TestClaimingAReleasedJob:
             db.commit()
 
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is not None
             db.commit()
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is False
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is None
 
     def test_a_claim_just_inside_its_lease_is_not_taken_over(self, committed_sessions):
         user_id = _user(committed_sessions)
@@ -263,21 +264,23 @@ class TestClaimingAReleasedJob:
             db.commit()
 
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is False
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is None
 
     def test_a_released_claim_is_claimable_at_once_and_a_finished_job_never(self, committed_sessions):
         user_id = _user(committed_sessions)
         job_id = _deferred_job(committed_sessions, user_id, due_in=timedelta(minutes=-1))
         with committed_sessions() as db:
             ingestion_crud.release_due_deferred_jobs(10, db)
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
-            ingestion_crud.release_job(job_id, db)
+            claim_token = ingestion_crud.mark_processing(job_id, db, lease=_LEASE)
+            assert claim_token is not None
+            ingestion_crud.release_job(job_id, db, claim_token=claim_token)
             db.commit()
         assert _status(committed_sessions, job_id) == "pending"
 
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
-            ingestion_crud.mark_completed(job_id, [uuid.uuid4()], db)
+            claim_token = ingestion_crud.mark_processing(job_id, db, lease=_LEASE)
+            assert claim_token is not None
+            ingestion_crud.mark_completed(job_id, [uuid.uuid4()], db, claim_token=claim_token)
             db.commit()
         with committed_sessions() as db:
             db.execute(
@@ -287,4 +290,4 @@ class TestClaimingAReleasedJob:
             db.commit()
 
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is False
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is None

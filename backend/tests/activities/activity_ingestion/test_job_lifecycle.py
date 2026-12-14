@@ -87,10 +87,12 @@ class TestWhatACreatedJobRecords:
 
     def test_a_completed_job_lists_the_activities_it_created_and_drops_its_blob_key(self, db):
         user = make_user(db)
-        job = stage_job(db, user.id, status="processing", staged_key="a.gpx")
+        job = stage_job(db, user.id, staged_key="a.gpx")
+        claim_token = ingestion_crud.mark_processing(job.id, db, lease=timedelta(minutes=5))
+        assert claim_token is not None
         created = [uuid.uuid4(), uuid.uuid4()]
 
-        ingestion_crud.mark_completed(job.id, created, db)
+        ingestion_crud.mark_completed(job.id, created, db, claim_token=claim_token)
 
         read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
         assert read is not None
@@ -118,21 +120,24 @@ class TestWhatACreatedJobRecords:
 
     def test_a_late_writer_cannot_overwrite_a_finished_job(self, db):
         user = make_user(db)
-        job = stage_job(db, user.id, status="processing")
+        job = stage_job(db, user.id)
+        claim_token = ingestion_crud.mark_processing(job.id, db, lease=timedelta(minutes=5))
+        assert claim_token is not None
         winner = uuid.uuid4()
-        ingestion_crud.mark_completed(job.id, [winner], db)
+        ingestion_crud.mark_completed(job.id, [winner], db, claim_token=claim_token)
 
-        ingestion_crud.mark_failed(job.id, _ErrorCode.PROCESSING_FAILED, db)
-        ingestion_crud.mark_completed(job.id, [uuid.uuid4()], db)
+        assert ingestion_crud.mark_failed(job.id, _ErrorCode.PROCESSING_FAILED, db) is None
+        with pytest.raises(core_exceptions.JobClaimLostError):
+            ingestion_crud.mark_completed(job.id, [uuid.uuid4()], db, claim_token=claim_token)
 
         read = ingestion_crud.get_ingestion_job(job.id, user.id, db)
         assert read is not None
         assert (read.status, read.activity_ids) == (core_job_status.JobState.SUCCEEDED, [winner])
 
-    def test_transitions_on_a_missing_job_are_no_ops(self, db):
-        ingestion_crud.mark_completed(uuid.uuid4(), [uuid.uuid4()], db)
-
+    def test_a_missing_job_is_not_closed_and_holds_no_claim(self, db):
         assert ingestion_crud.mark_failed(uuid.uuid4(), _ErrorCode.INVALID_FILE, db) is None
+        with pytest.raises(core_exceptions.JobClaimLostError):
+            ingestion_crud.mark_completed(uuid.uuid4(), [uuid.uuid4()], db, claim_token=uuid.uuid4())
 
 
 class TestAskingAboutJobsThatAreNotThere:
@@ -145,8 +150,10 @@ class TestAskingAboutJobsThatAreNotThere:
         assert ingestion_crud.get_bulk_import_state(upload.id, db) is None, "an upload is not a bulk import"
         assert ingestion_crud.get_bulk_import_state(uuid.uuid4(), db) is None
         ingestion_crud.touch_job(uuid.uuid4(), db)
-        ingestion_crud.record_bulk_progress(uuid.uuid4(), "a.gpx", 1, 0, db)
-        ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, db)
+        with pytest.raises(core_exceptions.JobClaimLostError):
+            ingestion_crud.record_bulk_progress(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
+        with pytest.raises(core_exceptions.JobClaimLostError):
+            ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
 
     def test_no_users_and_no_keys_ask_nothing(self, db):
         assert ingestion_crud.get_user_ids_with_active_refresh([], db) == set()
@@ -175,15 +182,15 @@ class TestClaimingAJob:
         lease = timedelta(minutes=5)
 
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job.id, db, lease=lease) is True
+            assert ingestion_crud.mark_processing(job.id, db, lease=lease) is not None
             db.commit()
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(job.id, db, lease=lease) is False
+            assert ingestion_crud.mark_processing(job.id, db, lease=lease) is None
 
         assert read_job(committed_sessions, job.id).status == "processing"
 
     def test_an_unknown_job_is_not_runnable(self, db):
-        assert ingestion_crud.mark_processing(uuid.uuid4(), db, lease=timedelta(0)) is False
+        assert ingestion_crud.mark_processing(uuid.uuid4(), db, lease=timedelta(0)) is None
 
     def test_a_job_that_finished_is_not_reopened(self, committed_sessions, owner):
         with committed_sessions() as db:
@@ -191,19 +198,217 @@ class TestClaimingAJob:
             db.commit()
 
         with committed_sessions() as db:
-            assert ingestion_crud.mark_processing(done.id, db, lease=timedelta(0)) is False
+            assert ingestion_crud.mark_processing(done.id, db, lease=timedelta(0)) is None
 
         assert read_job(committed_sessions, done.id).status == "completed"
 
     def test_a_released_attempt_returns_to_pending_for_the_retry(self, committed_sessions, owner):
         with committed_sessions() as db:
             job = stage_job(db, owner.id, kind=_Kind.REFRESH)
-            ingestion_crud.mark_processing(job.id, db, lease=timedelta(minutes=5))
+            claim_token = ingestion_crud.mark_processing(job.id, db, lease=timedelta(minutes=5))
             db.commit()
+        assert claim_token is not None
 
-        ingestion_service.release_ingestion_job(job.id)
+        ingestion_service.release_ingestion_job(job.id, claim_token)
 
         assert read_job(committed_sessions, job.id).status == "pending"
+
+
+def _take_over(sessions, user_id: uuid.UUID, **job: object) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+    """Claim a new job as one worker, then as a second worker once the first one's lease has expired.
+
+    Returns:
+        The job's id, the first worker's claim token, now stale, and the second worker's.
+    """
+    with sessions() as db:
+        staged = stage_job(db, user_id, **job)
+        stale = ingestion_crud.mark_processing(staged.id, db, lease=timedelta(minutes=5))
+        db.commit()
+    with sessions() as db:
+        current = ingestion_crud.mark_processing(staged.id, db, lease=timedelta(minutes=-5))
+        db.commit()
+    assert stale is not None
+    assert current is not None
+    return staged.id, stale, current
+
+
+def _steal(sessions, job_id: uuid.UUID) -> None:
+    """Claim a running job as a second worker, as if the first one's lease had expired."""
+    with sessions() as db:
+        assert ingestion_crud.mark_processing(job_id, db, lease=timedelta(minutes=-5)) is not None
+        db.commit()
+
+
+_BULK_JOB = {"kind": _Kind.BULK_IMPORT, "staged_key": "bulk-x.zip", "import_source": "generic", "files_total": 5}
+
+_STALE_WRITES = {
+    "progress": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
+        job_id, "e.gpx", 9, 9, db, claim_token=token
+    ),
+    "checkpoint": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
+        job_id, "e.gpx", 9, 9, db, claim_token=token, release=True
+    ),
+    "release": lambda job_id, token, db: ingestion_crud.release_job(job_id, db, claim_token=token),
+    "bulk-complete": lambda job_id, token, db: ingestion_crud.mark_bulk_completed(
+        job_id, "e.gpx", 9, 9, db, claim_token=token
+    ),
+    "complete": lambda job_id, token, db: ingestion_crud.mark_completed(job_id, [uuid.uuid4()], db, claim_token=token),
+    "fail": lambda job_id, token, db: ingestion_crud.mark_failed(
+        job_id, _ErrorCode.PROCESSING_FAILED, db, claim_token=token
+    ),
+    "defer": lambda job_id, token, db: ingestion_crud.mark_deferred(job_id, timedelta(hours=1), db, claim_token=token),
+}
+
+
+class TestAClaimThatWasTakenOver:
+    """A worker whose lease expired and whose job another worker claimed cannot write to that job any more."""
+
+    @pytest.mark.parametrize("write", list(_STALE_WRITES.values()), ids=list(_STALE_WRITES))
+    def test_the_stale_worker_cannot_write_and_the_new_owners_state_is_untouched(
+        self, committed_sessions, owner, write
+    ):
+        job_id, stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
+        with committed_sessions() as db:
+            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, db, claim_token=current)
+            db.commit()
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.JobClaimLostError):
+            write(job_id, stale, db)
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor, row.files_done, row.files_failed) == ("processing", "b.gpx", 2, 0)
+        assert (row.completed_at, row.error_code, row.retry_after, row.staged_key) == (None, None, None, "bulk-x.zip")
+        assert row.claim_token == current
+
+    def test_the_new_owner_records_progress_and_completes(self, committed_sessions, owner):
+        job_id, _stale, current = _take_over(committed_sessions, owner.id, **_BULK_JOB)
+
+        with committed_sessions() as db:
+            ingestion_crud.record_bulk_progress(job_id, "b.gpx", 2, 0, db, claim_token=current)
+            db.commit()
+        with committed_sessions() as db:
+            ingestion_crud.mark_bulk_completed(job_id, "e.gpx", 4, 1, db, claim_token=current)
+            db.commit()
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor, row.files_done, row.files_failed) == ("completed", "e.gpx", 4, 1)
+
+    def test_every_claim_carries_a_fresh_token(self, committed_sessions, owner):
+        _job_id, stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)
+
+        assert stale != current
+
+    def test_a_worker_whose_job_was_closed_meanwhile_has_lost_its_claim(self, committed_sessions, owner, storage):
+        with committed_sessions() as db:
+            job = stage_job(db, owner.id, kind=_Kind.REFRESH)
+            claim_token = ingestion_crud.mark_processing(job.id, db, lease=timedelta(minutes=5))
+            db.commit()
+        assert claim_token is not None
+        ingestion_service.fail_ingestion_job(job.id, _ErrorCode.PROCESSING_FAILED, storage)
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.JobClaimLostError):
+            ingestion_crud.mark_completed(job.id, [uuid.uuid4()], db, claim_token=claim_token)
+
+        assert read_job(committed_sessions, job.id).status == "failed"
+
+
+class TestAJobBodyWhoseClaimWasTakenOver:
+    """A job body whose claim another worker took over stops without writing: the new owner's state stands."""
+
+    def test_an_upload_is_not_completed_keeps_its_blob_and_says_so_once(
+        self, committed_sessions, owner, storage, isolation, hints, app_log, monkeypatch
+    ):
+        stage_blob(storage, "a.gpx", activity_gpx())
+        with committed_sessions() as db:
+            job = stage_job(db, owner.id, staged_key="a.gpx")
+            db.commit()
+        process = ingestion_service.activity_ingestion_upload_entry_service.process_staged_upload
+
+        def taken_over_while_importing(*args, **kwargs):
+            _steal(committed_sessions, job.id)
+            return process(*args, **kwargs)
+
+        monkeypatch.setattr(
+            ingestion_service.activity_ingestion_upload_entry_service,
+            "process_staged_upload",
+            taken_over_while_importing,
+        )
+
+        ingestion_service.run_upload_job(job.id, storage, isolation)
+
+        row = read_job(committed_sessions, job.id)
+        assert (row.status, row.activity_ids, row.staged_key) == ("processing", None, "a.gpx")
+        assert staged_keys(storage) == ["a.gpx"]
+        assert hints == []
+        [record] = [record for record in app_log.records if record.levelno >= logging.WARNING]
+        assert record.levelno == logging.WARNING
+        assert "claimed by another worker" in record.getMessage()
+
+    @pytest.mark.parametrize("durable", [True, False], ids=["release", "fail"])
+    def test_an_upload_that_fails_neither_releases_nor_fails_the_new_owners_claim(
+        self, committed_sessions, owner, storage, isolation, monkeypatch, durable
+    ):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", durable)
+        stage_blob(storage, "a.gpx", activity_gpx())
+        with committed_sessions() as db:
+            job = stage_job(db, owner.id, staged_key="a.gpx")
+            db.commit()
+
+        def taken_over_then_broken(*_args, **_kwargs):
+            _steal(committed_sessions, job.id)
+            raise RuntimeError("worker fault")
+
+        monkeypatch.setattr(
+            ingestion_service.activity_ingestion_upload_entry_service, "process_staged_upload", taken_over_then_broken
+        )
+
+        ingestion_service.run_upload_job(job.id, storage, isolation)
+
+        row = read_job(committed_sessions, job.id)
+        assert (row.status, row.error_code, row.staged_key) == ("processing", None, "a.gpx")
+        assert staged_keys(storage) == ["a.gpx"]
+
+    def test_a_refresh_is_not_completed(self, committed_sessions, owner, storage, hints, monkeypatch):
+        with committed_sessions() as db:
+            job = stage_job(db, owner.id, kind=_Kind.REFRESH)
+            db.commit()
+
+        def taken_over_while_syncing(*_args, **_kwargs):
+            _steal(committed_sessions, job.id)
+            return []
+
+        monkeypatch.setattr(
+            ingestion_service.activity_ingestion_refresh_entry_service,
+            "sync_linked_providers",
+            taken_over_while_syncing,
+        )
+
+        ingestion_service.run_refresh_job(job.id, storage)
+
+        row = read_job(committed_sessions, job.id)
+        assert (row.status, row.completed_at) == ("processing", None)
+        assert hints == []
+
+    def test_a_rate_limited_refresh_is_not_deferred(self, committed_sessions, owner, storage, monkeypatch):
+        with committed_sessions() as db:
+            job = stage_job(db, owner.id, kind=_Kind.REFRESH)
+            db.commit()
+        deferral = ingestion_service.activity_ingestion_refresh_entry_service.RefreshDeferredError(_ago(hours=-1))
+
+        def taken_over_then_limited(*_args, **_kwargs):
+            _steal(committed_sessions, job.id)
+            raise deferral
+
+        monkeypatch.setattr(
+            ingestion_service.activity_ingestion_refresh_entry_service,
+            "sync_linked_providers",
+            taken_over_then_limited,
+        )
+
+        ingestion_service.run_refresh_job(job.id, storage)
+
+        row = read_job(committed_sessions, job.id)
+        assert (row.status, row.retry_after) == ("processing", None)
 
 
 class TestFailingAJob:
@@ -262,7 +467,7 @@ class TestABookkeepingFailureNeverMasksTheFailureBeingHandled:
 
     def test_releasing_a_job_logs_the_error(self, committed_sessions, caplog):
         with caplog.at_level(logging.ERROR, logger=ingestion_service.logger.name):
-            ingestion_service.release_ingestion_job(_NOT_A_JOB)
+            ingestion_service.release_ingestion_job(_NOT_A_JOB, uuid.uuid4())
 
         assert any("Could not release an ingestion job" in record.getMessage() for record in caplog.records)
 
@@ -275,7 +480,7 @@ class TestABookkeepingFailureNeverMasksTheFailureBeingHandled:
         engine.dispose()
 
     def test_releasing_a_job_during_an_outage_is_a_warning(self, database_down, app_log):
-        ingestion_service.release_ingestion_job(uuid.uuid4())
+        ingestion_service.release_ingestion_job(uuid.uuid4(), uuid.uuid4())
 
         [record] = app_log.records
         assert (record.getMessage(), record.levelno) == (

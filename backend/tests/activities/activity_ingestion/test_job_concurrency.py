@@ -85,6 +85,15 @@ def _add_job(
     return job_id
 
 
+def _claim(factory, job_id: uuid.UUID) -> uuid.UUID:
+    """Claim a job as a worker does before it runs it, and return the claim token."""
+    with factory() as db:
+        claim_token = ingestion_crud.mark_processing(job_id, db, lease=_LEASE)
+        db.commit()
+    assert claim_token is not None
+    return claim_token
+
+
 def _state(factory, job_id: uuid.UUID) -> tuple[str, str | None]:
     """Read a job through a fresh session: ``(status, error_code)``."""
     with factory() as db:
@@ -95,10 +104,11 @@ def _state(factory, job_id: uuid.UUID) -> tuple[str, str | None]:
 
 class TestTerminalJobsAreFinal:
     def test_a_late_failure_does_not_overwrite_a_completed_job(self, factory, user):
-        """A worker that lost its lease finishing after the replacement worker did."""
+        """A close by a caller that holds no claim (a dead-letter handler) after the worker completed the job."""
         job_id = _add_job(factory, user)
+        claim_token = _claim(factory, job_id)
         with factory() as db:
-            ingestion_crud.mark_completed(job_id, [_ACTIVITY_ID_1], db)
+            ingestion_crud.mark_completed(job_id, [_ACTIVITY_ID_1], db, claim_token=claim_token)
             db.commit()
 
         with factory() as db:
@@ -109,8 +119,10 @@ class TestTerminalJobsAreFinal:
 
     def test_two_writers_of_one_job_serialize_on_the_row_lock(self, factory, user):
         job_id = _add_job(factory, user)
+        claim_token = _claim(factory, job_id)
         first = factory()
-        ingestion_crud.mark_completed(job_id, [_ACTIVITY_ID_1], first)  # holds the row lock, uncommitted
+        # Holds the row lock, uncommitted.
+        ingestion_crud.mark_completed(job_id, [_ACTIVITY_ID_1], first, claim_token=claim_token)
         second_done = threading.Event()
 
         def second_writer() -> None:
@@ -150,8 +162,18 @@ class TestStaleJobReaper:
     def test_it_skips_a_row_a_worker_is_writing_without_blocking(self, factory, user):
         busy = _add_job(factory, user, idle_hours=48)
         idle = _add_job(factory, user, idle_hours=48)
+        with factory() as db:
+            # The claim refreshes ``updated_at``; it is set back so the reaper still finds the row idle.
+            claim_token = ingestion_crud.mark_processing(busy, db, lease=_LEASE)
+            db.execute(
+                text("UPDATE activity_ingestion_jobs SET updated_at = now() - interval '48 hours' WHERE id = :i"),
+                {"i": busy},
+            )
+            db.commit()
+        assert claim_token is not None
         worker = factory()
-        ingestion_crud.mark_completed(busy, [_ACTIVITY_ID_2], worker)  # the worker's uncommitted outcome
+        # The worker's uncommitted outcome.
+        ingestion_crud.mark_completed(busy, [_ACTIVITY_ID_2], worker, claim_token=claim_token)
         result: dict = {}
 
         def reap() -> None:
@@ -185,7 +207,7 @@ class TestClaiming:
     def test_exactly_one_of_many_concurrent_claimers_owns_the_job(self, factory, user):
         job_id = _add_job(factory, user)
         barrier = threading.Barrier(6)
-        outcomes: list[bool] = []
+        outcomes: list[uuid.UUID | None] = []
 
         def claim() -> None:
             barrier.wait()
@@ -199,17 +221,17 @@ class TestClaiming:
         for thread in threads:
             thread.join(timeout=15)
 
-        assert outcomes.count(True) == 1
+        assert len([outcome for outcome in outcomes if outcome is not None]) == 1
         assert _state(factory, job_id)[0] == "processing"
 
     def test_a_claim_expires_against_the_database_clock_not_the_callers(self, factory, user):
         """The lease age is read from the row's own timestamps, so a replica's clock cannot revive a claim."""
         job_id = _add_job(factory, user)
         with factory() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is not None
             db.commit()
         with factory() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is False
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is None
 
         with factory() as db:
             db.execute(
@@ -218,10 +240,10 @@ class TestClaiming:
             )
             db.commit()
         with factory() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is True
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is not None
             db.commit()
         with factory() as db:
-            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is False
+            assert ingestion_crud.mark_processing(job_id, db, lease=_LEASE) is None
 
     def test_a_second_active_bulk_import_for_one_user_is_refused_by_the_database(self, factory, user):
         kind = ingestion_constants.IngestionJobKind.BULK_IMPORT
