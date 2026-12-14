@@ -17,7 +17,7 @@ router = APIRouter()
 
 
 @router.get("", response_model=server_settings_schema.ServerSettingsReadPublic)
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_public_server_settings(
     request: Request,
     db: core_dependencies.DbSession,
@@ -38,7 +38,7 @@ def read_public_server_settings(
     "/tile-maps-templates",
     response_model=list[server_settings_schema.TileMapsTemplate],
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def list_tile_maps_templates(request: Request) -> list[server_settings_schema.TileMapsTemplate]:
     """Retrieve available tile map templates for server settings (unauthenticated).
 
@@ -64,7 +64,7 @@ _LOGIN_PHOTO_CACHE_MAX_AGE = 300
         404: {"description": "No custom login photo is stored."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_login_photo(
     request: Request,
     storage: core_dependencies.Storage,

@@ -28,12 +28,15 @@ from types import SimpleNamespace
 import limits.storage.memory as limits_memory
 import pytest
 from fastapi import FastAPI, Request
+from fastapi.dependencies.models import Dependant
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from joserfc import jwt
 from limits import parse as parse_limit
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import delete
 
+import api as application_api
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.jwt_keys as core_jwt_keys
@@ -65,6 +68,7 @@ import modules.auth.account_security.public_router as password_change_router
 import modules.auth.account_security.sessions_router as auth_sessions_profile_router
 import modules.auth.authentication.public_router as auth_router
 import modules.auth.authentication.sso_public_router as sso_public_router
+import modules.auth.dependencies as auth_dependencies
 import modules.auth.identity_providers.public_router as idp_public_router
 import modules.auth.identity_providers.router as identity_providers_router
 import modules.auth.onboarding.public_router as onboarding_public_router
@@ -465,6 +469,32 @@ def test_every_decorated_endpoint_is_in_the_manifest():
         "Rate-limited endpoint(s) missing from _TIERED_ENDPOINTS. Add each one "
         "with the tier it must carry, so removing its decorator fails a test."
     )
+
+
+def _authenticates(dependant: Dependant) -> bool:
+    """Return whether a route's dependency tree resolves the caller's credential."""
+    return any(
+        child.call is auth_dependencies.get_principal or _authenticates(child) for child in dependant.dependencies
+    )
+
+
+def test_a_route_that_does_not_authenticate_keys_its_limit_by_the_client_network():
+    """A Bearer token the route never checks must not choose the bucket.
+
+    The limiter's own key names the user of a valid access token. On a route that does not authenticate, such as the
+    sign-in, that would give a caller holding tokens of several accounts a bucket per account.
+    """
+    keyed_by_token = sorted(
+        f"{sorted(context.methods or ())} {context.path}"
+        for context in iter_route_contexts(application_api.router.routes)
+        if isinstance(context.original_route, APIRoute) and not _authenticates(context.dependant)
+        for limit in core_rate_limit.limiter._route_limits.get(
+            f"{context.endpoint.__module__}.{context.endpoint.__name__}", []
+        )
+        if limit.key_func is not core_rate_limit.client_network_key
+    )
+
+    assert keyed_by_token == []
 
 
 @pytest.fixture

@@ -16,7 +16,7 @@ router = APIRouter()
     "/sets",
     response_model=activity_sets_schema.ActivitySetsPage,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def list_public_activity_sets(
     request: Request,
     activity_id: activity_dependencies.ActivityId,

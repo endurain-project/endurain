@@ -20,7 +20,7 @@ router = APIRouter()
     "/{activity_id}",
     response_model=activity_schema.ActivityRead,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_public_activity(
     request: Request,
     activity_id: activity_dependencies.ActivityId,
@@ -39,7 +39,7 @@ def read_public_activity(
     "/{activity_id}/legs",
     response_model=activity_schema.ActivityPage,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def list_public_activity_legs(
     request: Request,
     activity_id: activity_dependencies.ActivityId,

@@ -34,7 +34,7 @@ router = APIRouter()
         },
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def complete_password_change(
     response: Response,
     request: Request,

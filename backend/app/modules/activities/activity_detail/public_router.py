@@ -19,7 +19,7 @@ router = APIRouter()
     "/detail",
     response_model=activity_detail_schema.PublicActivityDetailRead,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_public_activity_detail(
     request: Request,
     activity_id: activity_dependencies.ActivityId,
@@ -39,7 +39,7 @@ def read_public_activity_detail(
     response_class=Response,
     responses=core_openapi_contract.binary_response("image/*", description="The owner's profile photo."),
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_public_activity_owner_photo(
     request: Request,
     activity_id: activity_dependencies.ActivityId,

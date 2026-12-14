@@ -32,7 +32,7 @@ router = APIRouter()
         403: {"description": "The account is no longer active."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def exchange_tokens_for_session(
     session_id: auth_dependencies.AuthSessionId,
     request: Request,

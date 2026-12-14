@@ -55,7 +55,7 @@ def get_enabled_identity_providers(
         502: {"description": "The provider's authorization endpoint could not be resolved."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def initiate_login(
     idp_slug: auth_dependencies.IdentityProviderSlug,
     request: Request,
@@ -112,7 +112,7 @@ def initiate_login(
     response_class=RedirectResponse,
     responses={400: {"description": "The ticket is unknown, expired or already used."}},
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def start_link_in_browser(
     request: Request,
     state: core_dependencies.PlatformState,
@@ -148,7 +148,7 @@ def start_link_in_browser(
         }
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def handle_callback(
     request: Request,
     idp_slug: auth_dependencies.IdentityProviderSlug,
@@ -198,7 +198,7 @@ def handle_callback(
         304: {"description": "Not modified"},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_identity_provider_icon(
     idp_slug: auth_dependencies.IdentityProviderSlug,
     request: Request,
@@ -240,7 +240,7 @@ def read_identity_provider_icon(
         },
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.DEFAULT)
+@core_rate_limit.limiter.limit(core_rate_limit.DEFAULT, key_func=core_rate_limit.client_network_key)
 def backchannel_logout(
     request: Request,
     idp_slug: auth_dependencies.IdentityProviderSlug,
