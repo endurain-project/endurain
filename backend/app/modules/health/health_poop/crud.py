@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_poop.contracts as health_poop_contracts
 import modules.health.health_poop.models as health_poop_models
 import modules.health.health_poop.schema as health_poop_schema
 import modules.health.record_crud as health_record_crud
@@ -144,7 +145,7 @@ def health_poop_exists_at(user_id: uuid.UUID, date_time: datetime, db: Session) 
 
 
 def create_health_poop(
-    user_id: uuid.UUID, health_poop: health_poop_schema.HealthPoopImport, db: Session
+    user_id: uuid.UUID, health_poop: health_poop_contracts.HealthPoopImport, db: Session
 ) -> health_poop_schema.HealthPoopRead:
     """Stage a new poop record for a user.
 

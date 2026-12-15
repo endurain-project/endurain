@@ -14,10 +14,13 @@ import core.database as core_database
 import core.logger as core_logger
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.integration_service as health_sleep_integration
 import modules.health.health_sleep.schema as health_sleep_schema
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.integration_service as health_steps_integration
 import modules.health.health_steps.schema as health_steps_schema
+import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.integration_service as health_weight_integration
 import modules.health.health_weight.schema as health_weight_schema
 
@@ -173,7 +176,7 @@ def fetch_and_process_bc_by_dates(
         if metabolic_age is not None and (metabolic_age < 1 or metabolic_age > 150):
             metabolic_age = None
 
-        health_weight = health_weight_schema.HealthWeightImport(
+        health_weight = health_weight_contracts.HealthWeightImport(
             date=bc["calendarDate"],
             weight_kg=bc["weight"] / 1000,
             bmi=bc["bmi"],
@@ -231,7 +234,7 @@ def fetch_and_process_ds_by_dates(
         if ds["totalSteps"] is None:
             continue
 
-        health_steps = health_steps_schema.HealthStepsImport(
+        health_steps = health_steps_contracts.HealthStepsImport(
             date=ds["calendarDate"],
             steps=ds["totalSteps"],
             source=health_steps_schema.Source.GARMIN,
@@ -247,7 +250,9 @@ def fetch_and_process_ds_by_dates(
     return count_processed
 
 
-def _parse_sleep_stages(sleep_levels: list[dict[str, Any]] | None) -> list[health_sleep_schema.HealthSleepStageImport]:
+def _parse_sleep_stages(
+    sleep_levels: list[dict[str, Any]] | None,
+) -> list[health_sleep_contracts.HealthSleepStageImport]:
     """Build the sleep stages a Garmin Connect ``sleepLevels`` payload names.
 
     Args:
@@ -275,7 +280,7 @@ def _parse_sleep_stages(sleep_levels: list[dict[str, Any]] | None) -> list[healt
         end_gmt = datetime.strptime(end_gmt_str, "%Y-%m-%dT%H:%M:%S.%f").replace(tzinfo=UTC) if end_gmt_str else None
 
         sleep_stages.append(
-            health_sleep_schema.HealthSleepStageImport(
+            health_sleep_contracts.HealthSleepStageImport(
                 stage_type=stage_type,
                 start_time_gmt=start_gmt,
                 end_time_gmt=end_gmt,
@@ -285,7 +290,7 @@ def _parse_sleep_stages(sleep_levels: list[dict[str, Any]] | None) -> list[healt
     return sleep_stages
 
 
-def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_schema.HealthSleepImport:
+def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> health_sleep_contracts.HealthSleepImport:
     """Build the sleep record a day's Garmin Connect sleep payload describes.
 
     Args:
@@ -309,7 +314,7 @@ def _build_sleep(garmin_sleep: dict[str, Any], sleep_dto: dict[str, Any]) -> hea
     sleep_scores = sleep_dto.get("sleepScores", {})
     hrv_status = garmin_sleep.get("hrvStatus")
 
-    return health_sleep_schema.HealthSleepImport(
+    return health_sleep_contracts.HealthSleepImport(
         date=sleep_dto["calendarDate"],
         sleep_start_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepStartTimestampGMT")),
         sleep_end_time_gmt=_epoch_ms_to_utc(sleep_dto.get("sleepEndTimestampGMT")),

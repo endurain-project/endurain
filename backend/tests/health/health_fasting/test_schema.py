@@ -14,13 +14,13 @@ class TestHealthFastingCreateSchema:
         assert not hasattr(data, "source")
 
     def test_an_imported_session_without_a_source_is_manual(self):
-        from modules.health.health_fasting.schema import HealthFastingImport
+        from modules.health.health_fasting.contracts import HealthFastingImport
 
         data = HealthFastingImport(fast_start_time=datetime(2024, 1, 15, 8, 0, 0))
         assert data.source == "manual"
 
     def test_an_import_reads_a_missing_offset_as_utc(self):
-        from modules.health.health_fasting.schema import HealthFastingImport
+        from modules.health.health_fasting.contracts import HealthFastingImport
 
         data = HealthFastingImport(fast_start_time=datetime(2024, 1, 15, 8, 0, 0))
         assert data.fast_start_time == datetime(2024, 1, 15, 8, 0, 0, tzinfo=UTC)

@@ -10,6 +10,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.service as health_sleep_service
@@ -32,7 +33,7 @@ def get_health_sleep_by_date(user_id: uuid.UUID, date: str, db: Session) -> heal
 
 
 def upsert_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepImport, db: Session
+    user_id: uuid.UUID, health_sleep: health_sleep_contracts.HealthSleepImport, db: Session
 ) -> health_sleep_schema.HealthSleepRead:
     """Stage a sleep record for a user, or an update to their record for the same date.
 

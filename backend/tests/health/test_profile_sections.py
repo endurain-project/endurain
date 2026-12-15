@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+import modules.health.health_fasting.contracts as fasting_contracts
 import modules.health.health_fasting.integration_service as fasting_integration
-import modules.health.health_fasting.schema as fasting_schema
 import modules.health.health_fasting.service as fasting_service
 import modules.health.health_poop.integration_service as poop_integration
 import modules.health.health_sleep.integration_service as sleep_integration
@@ -25,7 +25,7 @@ def _fast(db, user_id):
     """Stage a completed fast the way an import does, which derives its duration."""
     fasting_service.stage_import_health_fasting(
         user_id,
-        fasting_schema.HealthFastingImport(
+        fasting_contracts.HealthFastingImport(
             fast_start_time=_START, fast_end_time=_START + timedelta(hours=16), status="completed"
         ),
         db,

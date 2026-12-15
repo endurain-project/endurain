@@ -5,6 +5,7 @@ from datetime import date as datetime_date
 import pytest
 from pydantic import ValidationError
 
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.schema as health_sleep_schema
 
 _USER_ID = uuid.UUID("11111111-1111-4111-8111-111111111111")
@@ -342,7 +343,7 @@ class TestSleepTimeOrdering:
             health_sleep_schema.HealthSleepCreate(sleep_start_time_gmt=self._NAIVE_START)
 
     def test_an_import_reads_a_missing_offset_as_utc(self):
-        record = health_sleep_schema.HealthSleepImport(sleep_start_time_gmt=self._NAIVE_START)
+        record = health_sleep_contracts.HealthSleepImport(sleep_start_time_gmt=self._NAIVE_START)
 
         assert record.sleep_start_time_gmt == self._AWARE_START
 
@@ -417,7 +418,9 @@ class TestSleepStageCount:
 
         assert len(created.sleep_stages or []) == health_sleep_schema.MAX_SLEEP_STAGES
 
-    @pytest.mark.parametrize("schema", [health_sleep_schema.HealthSleepCreate, health_sleep_schema.HealthSleepImport])
+    @pytest.mark.parametrize(
+        "schema", [health_sleep_schema.HealthSleepCreate, health_sleep_contracts.HealthSleepImport]
+    )
     def test_one_more_stage_is_refused(self, schema):
         with pytest.raises(ValidationError, match="sleep_stages"):
             schema(sleep_stages=self._stages(health_sleep_schema.MAX_SLEEP_STAGES + 1))
@@ -426,7 +429,7 @@ class TestSleepStageCount:
         for schema in (
             health_sleep_schema.HealthSleepCreate,
             health_sleep_schema.HealthSleepRead,
-            health_sleep_schema.HealthSleepImport,
+            health_sleep_contracts.HealthSleepImport,
         ):
             options = schema.model_json_schema()["properties"]["sleep_stages"]["anyOf"]
             assert any(option.get("maxItems") == health_sleep_schema.MAX_SLEEP_STAGES for option in options)
