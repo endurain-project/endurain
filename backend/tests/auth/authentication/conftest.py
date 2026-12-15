@@ -21,6 +21,7 @@ import core.dependencies as core_dependencies
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.identity_providers.callback_service as callback_service
 import modules.auth.identity_providers.contracts as identity_provider_contracts
+import modules.auth.identity_providers.link_code_store as link_code_store
 import modules.auth.identity_providers.oidc_client_service as oidc_client_service
 import modules.auth.identity_providers.staged_sign_in_store as staged_sign_in_store
 import modules.auth.identity_providers.step_up_ticket_store as step_up_ticket_store
@@ -202,6 +203,7 @@ def make_sso_session(
         idp_token_service.IdpTokenService(oidc),
         step_up_ticket_store.StepUpTicketStore(state),
         staged_sign_in_store.StagedSignInStore(state),
+        link_code_store.LinkCodeStore(state),
         "https://app.example.com",
     )
     with sessions() as db:

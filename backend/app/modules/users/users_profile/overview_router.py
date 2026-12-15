@@ -1,10 +1,10 @@
 """Routes for signed-in users' views of another user's profile."""
 
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Security
 
+import core.date_range as core_date_range
 import core.dependencies as core_dependencies
 import modules.auth.dependencies as auth_dependencies
 import modules.users.users_profile.schema as profile_schema
@@ -28,7 +28,7 @@ def read_user_profile_overview(
     requester_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     anchor_date: Annotated[
-        date | None,
+        core_date_range.WindowDate | None,
         Query(
             alias="date",
             description="The viewer's local calendar date for current-week and current-month values.",

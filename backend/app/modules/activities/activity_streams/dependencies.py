@@ -9,29 +9,33 @@ import modules.activities.activity_streams.constants as activity_streams_constan
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 
+#: The most samples a client may ask for, and what the authenticated route returns when it does not say: one response
+#: never carries every sample of a long activity.
+MAX_POINTS: Final = 10000
+
 #: The most samples a client wants back; the activity's samples are averaged into that many equal-time buckets.
 MaxPoints = Annotated[
-    int | None,
+    int,
     Query(
         ge=2,
-        le=10000,
+        le=MAX_POINTS,
         description=(
             "The most samples to return. A longer activity is averaged over this many equal-time buckets; "
-            "omitted, every sample is returned"
+            f"omitted, {MAX_POINTS}"
         ),
     ),
 ]
 
-#: The most samples the public route returns when the caller does not say: it is unauthenticated, so an omitted
-#: ``max_points`` does not stream every sample of a long activity.
+#: The most samples the public route returns when the caller does not say: it is unauthenticated, so it serves fewer
+#: than the authenticated route.
 PUBLIC_DEFAULT_MAX_POINTS: Final = 2000
 
-#: The public route's ``max_points``, with a default instead of every sample.
+#: The public route's ``max_points``, with a lower default.
 PublicMaxPoints = Annotated[
     int,
     Query(
         ge=2,
-        le=10000,
+        le=MAX_POINTS,
         description=(
             "The most samples to return. A longer activity is averaged over this many equal-time buckets; "
             f"omitted, {PUBLIC_DEFAULT_MAX_POINTS}"

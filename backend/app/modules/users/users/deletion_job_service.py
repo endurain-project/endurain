@@ -32,6 +32,7 @@ import core.job_status as core_job_status
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.mail as core_mail
+import core.pagination as core_pagination
 import modules.auth.account_security.integration_service as account_security_integration
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.schema as auth_schema
@@ -538,19 +539,18 @@ def requeue_stalled_deletions(
     """
     cutoff = clock.now() - timedelta(seconds=users_constants.DELETION_STALL_AFTER_SECONDS)
     queued = 0
-    after_id = None
-    while True:
+
+    def stalled_page(after_id: uuid.UUID | None) -> list[uuid.UUID]:
         with core_database.SessionLocal() as db:
-            user_ids = users_crud.list_stalled_deletion_ids(
+            return users_crud.list_stalled_deletion_ids(
                 cutoff,
                 users_constants.DELETION_SWEEP_MAX_ATTEMPTS,
                 after_id,
                 users_constants.DELETION_SWEEP_BATCH_SIZE,
                 db,
             )
-        if not user_ids:
-            break
-        after_id = user_ids[-1]
+
+    for user_ids in core_pagination.iter_keyset_pages(stalled_page, lambda user_id: user_id):
         for user_id in user_ids:
             try:
                 queued += _requeue(user_id, states, storage, mail)

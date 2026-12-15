@@ -49,6 +49,7 @@ const editInput: ActivityEditInput = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hideCalories: false,
 }
 
 /** Everything derived from activity rows: an activity write makes these stale. */

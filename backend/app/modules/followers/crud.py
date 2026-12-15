@@ -114,7 +114,7 @@ def _page(
     stmt = (
         _filtered(column, user_id, accepted_only, pending_only)
         .order_by(followers_models.Follower.created_at, followers_models.Follower.id)
-        .offset((page_number - 1) * num_records)
+        .offset(core_pagination.page_offset(page_number, num_records))
         .limit(num_records)
     )
     return [followers_serializers.to_read_schema(follower) for follower in db.scalars(stmt).all()]

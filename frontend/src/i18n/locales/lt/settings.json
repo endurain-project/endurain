@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Importavimas",
-    "subtitle": "Importuokite veiklas ir įrangą iš failų arba Strava masinio eksporto",
+    "subtitle": "Importuokite veiklas ir įrangą iš failų, Strava masinio eksporto arba Garmin duomenų eksporto",
     "beta": "Beta",
     "bulk": {
       "title": "Masinis importavimas",
@@ -1156,6 +1156,10 @@
       "shoesError": "Nepavyko importuoti Strava batų. Bandykite dar kartą.",
       "activitiesUpload": "Importuoti veiklas (įkelti ZIP)",
       "activitiesFolder": "Importuoti veiklas (serverio aplankas)"
+    },
+    "garmin": {
+      "title": "Garmin importavimas",
+      "subtitle": "Importuokite Garmin duomenų eksportą su Garmin Connect pavadinimais: išskleiskite jame esančius UploadedFiles ZIP failus, tada įkelkite ZIP arba naudokite savo aplanką serveryje"
     },
     "job": {
       "preparing": "Ruošiamas importavimas…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Ratai",
       "hideWorkoutSetsSteps": "Treniruotės serijos ir žingsniai",
       "hideGear": "Įranga",
+      "hideCalories": "Kalorijos",
       "discoverable": "Leisti kitiems rasti mane paieškoje",
       "discoverableHint": "Kiti naudotojai gali rasti jus pagal naudotojo vardą ieškodami. Jūsų profilis išlieka pasiekiamas tiesioginiu saitu.",
       "save": "Išsaugoti privatumą",

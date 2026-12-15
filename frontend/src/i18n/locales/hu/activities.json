@@ -105,6 +105,9 @@
     "avgCadence": "Átl. kadencia",
     "maxCadence": "Max. kadencia",
     "calories": "Kalória",
+    "caloriesFromPower": "Teljesítményből becsülve",
+    "caloriesFromHeartRate": "Pulzusból becsülve",
+    "caloriesFromActivity": "A tevékenység típusából és időtartamából becsülve",
     "jumps": "Ugrások"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Szintemelkedés",
     "speed": "Sebesség",
     "pace": "Tempó",
-    "temperature": "Hőmérséklet"
+    "temperature": "Hőmérséklet",
+    "basisLabel": "Diagramok tengelye",
+    "basisDistance": "Táv",
+    "basisTime": "Idő"
   },
   "hrZones": {
     "title": "Pulzuszónák",
@@ -338,6 +344,7 @@
     "hideLaps": "Körök elrejtése",
     "hideWorkoutSetsSteps": "Edzéssorozatok és -lépések elrejtése",
     "hideGear": "Felszerelés elrejtése",
+    "hideCalories": "Kalóriák elrejtése",
     "success": "Tevékenység frissítve",
     "error": "Nem sikerült frissíteni a tevékenységet",
     "staleError": "Ezt a tevékenységet máshol módosították, miközben szerkesztetted. A módosításaid nem lettek mentve. Nyisd meg újra a jelenlegi verzió megtekintéséhez.",

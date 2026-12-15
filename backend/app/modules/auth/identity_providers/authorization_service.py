@@ -95,11 +95,14 @@ class AuthorizationService:
         db: Session,
         *,
         security_generation: int,
+        code_challenge: str | None,
     ) -> identity_provider_contracts.StagedBrowserFlow:
         """Stage the OAuth state of a user linking a provider from the browser; the caller commits.
 
         The state stores only a digest of the browser binding, so the callback can tell the browser that started
-        the link from one that was handed its provider URL, and the row alone cannot reproduce the cookie.
+        the link from one that was handed its provider URL, and the row alone cannot reproduce the cookie. A link
+        that returns to a native app is finished by whichever browser opened its ticket, so its state also stores
+        the app's PKCE challenge: the callback then links nothing, and only the app's verifier completes the link.
 
         Args:
             user_id: The signed-in user linking the provider.
@@ -112,15 +115,18 @@ class AuthorizationService:
             db: Database session.
             security_generation: The account's generation, read before the step-up that justifies the link was
                 verified; the state records it, so a security change before the callback ends the flow.
+            code_challenge: S256 challenge of the verifier a native app keeps; required with a native-app redirect
+                and refused with any other.
 
         Returns:
             The staged flow, for :meth:`authorization_url` once the caller has committed.
 
         Raises:
-            InvalidInputError: If the redirect is not allowed.
+            InvalidInputError: If the redirect is not allowed, or the challenge does not fit it.
             NotFoundError: If the provider does not exist or is disabled.
         """
         identity_provider_utils.validate_redirect_url(redirect, allowed_uris)
+        identity_provider_utils.validate_link_challenge(redirect, code_challenge)
         idp = idp_crud.get_identity_provider(idp_id, db)
         if idp is None or not idp.enabled:
             raise core_exceptions.NotFoundError("Identity provider not found or disabled")
@@ -136,6 +142,7 @@ class AuthorizationService:
             session_id=session_id,
             ends_other_sessions=ends_other_sessions,
             security_generation=security_generation,
+            code_challenge=code_challenge,
         )
         logger.info(
             "User initiated an identity provider link", extra=core_logger.context(user_id=user_id, idp_id=idp_id)
@@ -435,7 +442,7 @@ def _stage_bound_flow(
         security_generation: The account's generation, read by the caller before it verified the step-up.
         ends_other_sessions: Whether a link's callback ends the user's other sessions.
         action: The operation a step-up authorises.
-        code_challenge: S256 challenge of the verifier a step-up's browser keeps.
+        code_challenge: S256 challenge of the verifier a step-up's browser or a native link's app keeps.
 
     Returns:
         The staged flow, with the browser binding the caller sets as a cookie. The state records the account's

@@ -5,6 +5,7 @@ import uuid
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+import core.pagination as core_pagination
 import modules.activities.activity_workout_steps.contracts as activity_workout_steps_contracts
 import modules.activities.activity_workout_steps.models as activity_workout_steps_models
 import modules.activities.activity_workout_steps.schema as activity_workout_steps_schema
@@ -40,7 +41,7 @@ def get_activity_workout_steps(
             activity_workout_steps_models.ActivityWorkoutSteps.message_index,
             activity_workout_steps_models.ActivityWorkoutSteps.id,
         )
-        .offset((page_number - 1) * num_records)
+        .offset(core_pagination.page_offset(page_number, num_records))
         .limit(num_records)
     )
     workout_steps = db.scalars(stmt).all()

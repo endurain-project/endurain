@@ -44,9 +44,6 @@ class ProfileExportState(BaseModel):
     expires_at: datetime | None = None
 
 
-_FINISHED = tuple(core_job_status.TERMINAL_STATES)
-
-
 class ProfileExportStateStore:
     """Profile export state backed by the platform ``StateProvider``.
 
@@ -127,7 +124,7 @@ class ProfileExportStateStore:
                 size_bytes=size_bytes,
                 expires_at=expires_at,
             ),
-            finished=status in _FINISHED,
+            finished=status in core_job_status.TERMINAL_STATES,
         )
 
     def get(self, user_id: uuid.UUID, *, job_id: uuid.UUID | None = None) -> ProfileExportState | None:

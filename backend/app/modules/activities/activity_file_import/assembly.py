@@ -8,6 +8,7 @@ logging, no database and no provider.
 
 import bisect
 import dataclasses
+import itertools
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -291,19 +292,29 @@ def _smoothed_altitude(samples: activity_file_import_recording.Samples, elevatio
 
 
 def _build_samples(
-    session: activity_file_import_recording.Session, streams: _Streams, start: datetime, *, running: bool
+    session: activity_file_import_recording.Session,
+    streams: _Streams,
+    start: datetime,
+    *,
+    step_cadence: bool,
+    distance: float,
+    threshold: float,
 ) -> activity_streams_contracts.ParsedSamples | None:
     """Cut a session's sample table into the columnar samples.
 
-    Elevation is the smoothed series, running cadence is in steps per minute rounded to a whole number, speed is the
+    Elevation is the smoothed series, cadence on foot is in steps per minute rounded to a whole number, speed is the
     device's else the one derived from positions, and a position needs both coordinates. A heart rate the cleaning
-    dropped is ``None``.
+    dropped is ``None``. The distance is the running total of what each sample adds, as the session's laps measure it,
+    so it starts at 0 and ends at the session's distance; a session that covers none, or whose samples cover none,
+    has no distance channel.
 
     Args:
         session: The cleaned session.
         streams: The session's analysis series, which carry the speed to store.
         start: The activity's start, whole seconds, timezone-aware UTC.
-        running: Whether the session's cadence is a single leg's rate, doubled to steps per minute.
+        step_cadence: Whether the session's cadence is a single leg's rate, doubled to steps per minute.
+        distance: The session's distance in metres.
+        threshold: The session's pause threshold in seconds.
 
     Returns:
         The samples, or ``None`` when no sample has a value on any channel.
@@ -316,7 +327,9 @@ def _build_samples(
     longitude = _channel(
         lon if has_position else None for lon, has_position in zip(samples.lon, positioned, strict=True)
     )
-    cadence = _channel(None if value is None else round(value * 2) if running else value for value in samples.cadence)
+    cadence = _channel(
+        None if value is None else round(value * 2) if step_cadence else value for value in samples.cadence
+    )
     parsed = activity_streams_contracts.ParsedSamples(
         offsets_ms=[_millis_since(start, time) for time in samples.time],
         latitude=latitude,
@@ -327,9 +340,32 @@ def _build_samples(
         cadence=cadence,
         speed=_channel(streams.speed_samples),
         temperature=_channel(samples.temperature),
+        distance=_distance_channel(session, streams, distance, threshold),
     )
     has_values = any(getattr(parsed, name) is not None for name in activity_streams_constants.SAMPLE_CHANNELS)
     return parsed if has_values else None
+
+
+def _distance_channel(
+    session: activity_file_import_recording.Session, streams: _Streams, distance: float, threshold: float
+) -> list[float | None] | None:
+    """Return each sample's distance from the session's start, scaled to end at the session's distance.
+
+    Args:
+        session: The cleaned session.
+        streams: The session's analysis series.
+        distance: The session's distance in metres.
+        threshold: The session's pause threshold in seconds.
+
+    Returns:
+        The running total of what each sample adds, or ``None`` when the session or its samples cover no distance.
+    """
+    if not distance or not len(session.samples):
+        return None
+    steps = _scaled_step_distances(session, streams, distance, threshold)
+    if not any(steps):
+        return None
+    return list(itertools.accumulate(steps))
 
 
 def _elapsed(session: activity_file_import_recording.Session) -> float:
@@ -651,7 +687,7 @@ def _power(
 
 
 def _cadence_stat(
-    summary_value: float | None, fraction: float | None, sampled: float | None, running: bool
+    summary_value: float | None, fraction: float | None, sampled: float | None, step_cadence: bool
 ) -> int | None:
     """Return one cadence statistic in the unit the activity stores.
 
@@ -659,16 +695,16 @@ def _cadence_stat(
         summary_value: The device's whole-number value, or ``None``.
         fraction: The device's fractional part.
         sampled: The value computed from the samples, ``None`` when there are none.
-        running: Whether the activity is a running type, stored as steps per minute.
+        step_cadence: Whether the activity is on foot, its cadence stored as steps per minute.
 
     Returns:
-        The device's value when it is not zero, else the sampled one; doubled for running.
+        The device's value when it is not zero, else the sampled one; doubled for an activity on foot.
     """
     value = summary_value
     if not value and sampled is not None:
         value, fraction = sampled, None
-    if running:
-        return activities_computation.double_running_cadence(value, fraction)
+    if step_cadence:
+        return activities_computation.double_step_cadence(value, fraction)
     return round(value) if value is not None else None
 
 
@@ -687,17 +723,17 @@ def _moving_cadence(times: Sequence[datetime], values: Sequence[float | None], t
 
 
 def _cadence(
-    session: activity_file_import_recording.Session, running: bool, threshold: float
+    session: activity_file_import_recording.Session, step_cadence: bool, threshold: float
 ) -> tuple[int | None, int | None]:
     """Return a session's average and maximum cadence.
 
     Args:
         session: The session, its samples in the device's native cadence unit.
-        running: Whether the activity is a running type.
+        step_cadence: Whether the activity is on foot, its cadence stored as steps per minute.
         threshold: The pause threshold in seconds.
 
     Returns:
-        The device's values, with a missing or zero one computed from the samples; steps per minute for running.
+        The device's values, with a missing or zero one computed from the samples; steps per minute on foot.
     """
     summary, samples = session.summary, session.samples
     return (
@@ -705,9 +741,9 @@ def _cadence(
             summary.avg_cadence,
             summary.avg_fractional_cadence,
             _moving_cadence(samples.time, samples.cadence, threshold),
-            running,
+            step_cadence,
         ),
-        _cadence_stat(summary.max_cadence, summary.max_fractional_cadence, _present_max(samples.cadence), running),
+        _cadence_stat(summary.max_cadence, summary.max_fractional_cadence, _present_max(samples.cadence), step_cadence),
     )
 
 
@@ -845,7 +881,7 @@ class _LapSamples:
     Attributes:
         avg_hr: Average heart rate, time-weighted.
         max_hr: Maximum heart rate.
-        avg_cad: Average cadence as stored (steps per minute for running).
+        avg_cad: Average cadence as stored (steps per minute on foot).
         max_cad: Maximum cadence as stored.
         avg_power: Average power.
         max_power: Maximum power.
@@ -890,14 +926,14 @@ def _mean_of_lap(
 
 
 def _sampled_lap(
-    window: activity_file_import_recording.Samples, until: datetime | None, running: bool, threshold: float
+    window: activity_file_import_recording.Samples, until: datetime | None, step_cadence: bool, threshold: float
 ) -> _LapSamples:
     """Compute a lap's statistics from the samples inside it.
 
     Args:
         window: The samples inside the lap.
         until: The time of the first sample after the lap, ``None`` when the lap ends the session.
-        running: Whether the activity is a running type.
+        step_cadence: Whether the activity is on foot, its cadence stored as steps per minute.
         threshold: The pause threshold in seconds.
 
     Returns:
@@ -915,8 +951,8 @@ def _sampled_lap(
     return _LapSamples(
         avg_hr=round(avg_hr) if avg_hr is not None else None,
         max_hr=round(max_hr) if max_hr is not None else None,
-        avg_cad=_cadence_stat(None, None, avg_cad, running),
-        max_cad=_cadence_stat(None, None, max_cad, running),
+        avg_cad=_cadence_stat(None, None, avg_cad, step_cadence),
+        max_cad=_cadence_stat(None, None, max_cad, step_cadence),
         avg_power=round(avg_power) if avg_power is not None else None,
         max_power=round(max_power) if max_power is not None else None,
         normalized_power=round(normalized_power) if normalized_power is not None else None,
@@ -964,7 +1000,7 @@ class _DeviceLapSource:
         streams: The session's streams.
         measured: The session's samples with the speed the maximum speed is read from, as automatic laps read it.
         distance: The session's distance in metres, which a lap's distance from the samples is scaled to.
-        running: Whether the activity is a running type.
+        step_cadence: Whether the activity is on foot, its cadence stored as steps per minute.
         threshold: The session's pause threshold in seconds.
         sampled: What the samples of each window already said, so a window shared by laps is read once.
         distances: The distance each sample adds, scaled to the session's distance; computed for the first lap that
@@ -975,7 +1011,7 @@ class _DeviceLapSource:
     streams: _Streams
     measured: activity_file_import_recording.Samples
     distance: float
-    running: bool
+    step_cadence: bool
     threshold: float
     sampled: dict[tuple[int, int], _LapSamples] = dataclasses.field(default_factory=dict)
     distances: list[float] | None = None
@@ -994,7 +1030,7 @@ class _DeviceLapSource:
             times = self.session.samples.time
             until = times[stop] if stop < len(times) else None
             self.sampled[first, stop] = _sampled_lap(
-                self.measured.rows(first, stop), until, self.running, self.threshold
+                self.measured.rows(first, stop), until, self.step_cadence, self.threshold
             )
         return self.sampled[first, stop]
 
@@ -1057,7 +1093,7 @@ def _device_lap(
 
     Returns:
         The lap row; a statistic, a distance, an ascent or a descent the device left out is computed from the samples
-        inside the lap as an automatic lap computes it, and running cadence is stored as steps per minute with the
+        inside the lap as an automatic lap computes it, and cadence on foot is stored as steps per minute with the
         fractional columns cleared.
     """
     # A sample on the instant one lap ends and the next starts belongs to the later lap; the last lap keeps its end.
@@ -1069,13 +1105,13 @@ def _device_lap(
     first, stop = bisect.bisect_left(times, start), bisect.bisect_left(times, end)
     sampled = source.lap_samples(first, stop)
     elevation = source.streams.elevation.over(first, stop)
-    running = source.running
+    step_cadence = source.step_cadence
     avg_speed, max_speed = _lap_speed(lap)
     max_speed = max_speed or sampled.max_speed or None
     # A device's 0 power or cadence is a sensor that was not there, as at the session level: read from the samples.
-    if running:
-        avg_cadence = activities_computation.double_running_cadence(lap.avg_cadence or None, lap.avg_fractional_cadence)
-        max_cadence = activities_computation.double_running_cadence(lap.max_cadence or None, lap.max_fractional_cadence)
+    if step_cadence:
+        avg_cadence = activities_computation.double_step_cadence(lap.avg_cadence or None, lap.avg_fractional_cadence)
+        max_cadence = activities_computation.double_step_cadence(lap.max_cadence or None, lap.max_fractional_cadence)
         fractions: tuple[float | None, float | None] = (None, None)
     else:
         avg_cadence, max_cadence = lap.avg_cadence or None, lap.max_cadence or None
@@ -1164,7 +1200,7 @@ def _auto_laps(
     session: activity_file_import_recording.Session,
     streams: _Streams,
     distance: float,
-    running: bool,
+    step_cadence: bool,
     lap_distance_km: float,
     threshold: float,
 ) -> list[Mapping[str, object]]:
@@ -1182,7 +1218,7 @@ def _auto_laps(
         session: The session.
         streams: The session's streams.
         distance: The session's distance in metres.
-        running: Whether the activity is a running type.
+        step_cadence: Whether the activity is on foot, its cadence stored as steps per minute.
         lap_distance_km: The distance of a lap.
         threshold: The session's pause threshold in seconds.
 
@@ -1214,7 +1250,7 @@ def _auto_laps(
         end = samples.time[close]
         window = measured.rows(first, close + 1)
         until = samples.time[close + 1] if close + 1 < len(samples) else None
-        sampled = _sampled_lap(window, until, running, threshold)
+        sampled = _sampled_lap(window, until, step_cadence, threshold)
         distance = sum(distances[first : close + 1])
         timer = sum(timers[first : close + 1])
         avg_speed = distance / timer if timer else None
@@ -1256,7 +1292,7 @@ def _laps(
     session: activity_file_import_recording.Session,
     streams: _Streams,
     distance: float,
-    running: bool,
+    step_cadence: bool,
     lap_distance_km: float,
     threshold: float,
 ) -> list[Mapping[str, object]]:
@@ -1266,7 +1302,7 @@ def _laps(
         session: The session.
         streams: The session's streams.
         distance: The session's distance in metres, which generated laps add up to.
-        running: Whether the activity is a running type.
+        step_cadence: Whether the activity is on foot, its cadence stored as steps per minute.
         lap_distance_km: Distance after which a generated lap closes.
         threshold: The session's pause threshold in seconds, for averaging a device lap's samples.
 
@@ -1280,7 +1316,7 @@ def _laps(
             streams=streams,
             measured=dataclasses.replace(session.samples, speed=tuple(streams.peak_speed)),
             distance=distance,
-            running=running,
+            step_cadence=step_cadence,
             threshold=threshold,
         )
         return [
@@ -1293,7 +1329,7 @@ def _laps(
             )
             for i, lap in enumerate(session.laps)
         ]
-    return _auto_laps(session, streams, distance, running, lap_distance_km, threshold)
+    return _auto_laps(session, streams, distance, step_cadence, lap_distance_km, threshold)
 
 
 def _cut(text: str | None, length: int) -> str | None:
@@ -1380,7 +1416,7 @@ def _assemble_session(
     # Only the parent over legs is a multisport activity; one session called that has no legs to sum.
     if activity_type == activity_constants.ActivityType.MULTISPORT.stored:
         activity_type = activity_constants.ActivityType.WORKOUT.stored
-    running = activity_constants.is_running_cadence_type(activity_type)
+    step_cadence = activity_constants.is_step_cadence_type(activity_type)
 
     elapsed = _elapsed(session)
     threshold = activities_computation.pause_threshold_seconds(list(session.samples.time))
@@ -1391,10 +1427,10 @@ def _assemble_session(
     avg_speed, max_speed = _speeds(session, streams, distance, pace, threshold)
     avg_hr, max_hr = _heart_rate(session, threshold)
     avg_power, max_power, normalized_power = _power(session, threshold)
-    avg_cadence, max_cadence = _cadence(session, running, threshold)
+    avg_cadence, max_cadence = _cadence(session, step_cadence, threshold)
     elevation_gain, elevation_loss = _elevation(session, streams)
 
-    laps = _laps(session, streams, distance, running, lap_distance_km, threshold)
+    laps = _laps(session, streams, distance, step_cadence, lap_distance_km, threshold)
     start = core_timezone.to_utc_second(session.start_time)
 
     stored_type = activity_constants.ActivityType.from_stored(activity_type)
@@ -1433,7 +1469,9 @@ def _assemble_session(
     return activity_contracts.ParsedActivity(
         activity=activity,
         components={
-            "samples": _build_samples(session, streams, start, running=running),
+            "samples": _build_samples(
+                session, streams, start, step_cadence=step_cadence, distance=distance, threshold=threshold
+            ),
             "laps": laps,
             "sets": list(session.sets) if session.sets else None,
             "workout_steps": list(session.workout_steps) if session.workout_steps else None,

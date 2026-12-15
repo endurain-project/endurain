@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "İçe aktar",
-    "subtitle": "Etkinlikleri ve ekipmanı dosyalardan veya bir Strava toplu dışa aktarımından içe aktarın",
+    "subtitle": "Etkinlikleri ve ekipmanı dosyalardan, bir Strava toplu dışa aktarımından veya bir Garmin veri dışa aktarımından içe aktarın",
     "beta": "Beta",
     "bulk": {
       "title": "Toplu içe aktarma",
@@ -1156,6 +1156,10 @@
       "shoesError": "Strava ayakkabıları içe aktarılamadı. Lütfen tekrar deneyin.",
       "activitiesUpload": "Etkinlikleri içe aktar (ZIP yükle)",
       "activitiesFolder": "Etkinlikleri içe aktar (sunucu klasörü)"
+    },
+    "garmin": {
+      "title": "Garmin içe aktarma",
+      "subtitle": "Garmin Connect adlarıyla bir Garmin veri dışa aktarımını içe aktarın: içindeki UploadedFiles ZIP dosyalarını çıkarın, ardından bir ZIP yükleyin veya sunucudaki klasörünüzü kullanın"
     },
     "job": {
       "preparing": "İçe aktarma hazırlanıyor…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Turlar",
       "hideWorkoutSetsSteps": "Antrenman setleri ve adımları",
       "hideGear": "Ekipman",
+      "hideCalories": "Kalori",
       "discoverable": "Başkalarının beni aramada bulmasına izin ver",
       "discoverableHint": "Diğer kullanıcılar arama yaparken sizi kullanıcı adınızla bulabilir. Profiliniz doğrudan bağlantıyla erişilebilir kalır.",
       "save": "Gizliliği kaydet",

@@ -25,6 +25,7 @@ from tests._factories.activities import make_activity, make_activity_media, make
 from tests._factories.users import make_user
 
 _EXPECTED_CREATED_SUBSCRIBERS = {
+    "activity_calories.settle_created",
     "activity_thumbnail.generate",
     "activity.notify_created",
     "activity_geocoding.reverse_geocode",
@@ -161,7 +162,7 @@ class TestRuntimeModuleRegistry:
         events = MagicMock()
         runtime_module_registry.register_bus_subscribers(events)
         event_types = [call.args[0] for call in events.subscribe.call_args_list]
-        assert event_types.count(activity_events.ACTIVITY_CREATED) == 3
+        assert event_types.count(activity_events.ACTIVITY_CREATED) == 4
         assert event_types.count(activity_events.ACTIVITY_DELETED) == 3
 
     def test_registers_every_activity_durable_handler(self):
@@ -191,6 +192,7 @@ class TestRuntimeModuleRegistry:
                 assert net.exempt_reason
                 exempt.add(subscriber_id)
         assert healed == {
+            "activity_calories.settle_created",
             "activity_thumbnail.generate",
             "activity_geocoding.reverse_geocode",
         }

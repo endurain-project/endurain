@@ -147,6 +147,21 @@ def _verified_subject(token: str) -> str | None:
     return subject if isinstance(subject, str) else None
 
 
+def client_network_key(request: Request) -> str:
+    """Key a rate limit by the proxy-aware client network, an IPv6 address by its /64.
+
+    A route that does not authenticate its caller passes it as the ``key_func`` of its limit: a Bearer token the route
+    never checks must not choose the bucket, or a caller holding tokens of several accounts gets one per account.
+
+    Args:
+        request: Incoming Starlette/FastAPI request.
+
+    Returns:
+        String key used as the rate-limit bucket.
+    """
+    return core_network.client_network(core_network.get_ip_address(request))
+
+
 def _get_rate_limit_key(request: Request) -> str:
     """Derive a per-caller rate-limit bucket key.
 
@@ -169,7 +184,7 @@ def _get_rate_limit_key(request: Request) -> str:
     auth = request.headers.get("authorization", "")
     if auth.startswith("Bearer ") and len(auth) > 7 and (subject := _verified_subject(auth[7:])):
         return f"user:{subject}"
-    return core_network.client_network(core_network.get_ip_address(request))
+    return client_network_key(request)
 
 
 def build_limiter(*, storage_uri: str, enabled: bool) -> Limiter:

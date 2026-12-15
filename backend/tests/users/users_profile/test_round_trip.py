@@ -269,6 +269,7 @@ def _seed_activities(
                 offsets_ms=[0, 1500, 3000],
                 heart_rate=[120.0 + index, None, 125.0 + index],
                 speed=[2.5, 3.0, 3.5],
+                distance=[0.0, 4.0, 9.5],
                 latitude=[38.7 + index, 38.8 + index, None],
                 longitude=[-9.1 - index, -9.2 - index, None],
             ),

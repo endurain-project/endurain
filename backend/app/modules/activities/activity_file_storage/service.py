@@ -5,7 +5,6 @@ A file row moves ``pending`` (row and blob written, no activity yet) to ``attach
 session open: a short transaction decides, the blob call follows, and a second short transaction records it.
 """
 
-import hashlib
 import time
 import uuid
 from collections.abc import Sequence
@@ -17,7 +16,9 @@ from sqlalchemy.orm import Session
 import core.blob_sweep as core_blob_sweep
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.hashing as core_hashing
 import core.logger as core_logger
+import core.pagination as core_pagination
 import core.sync as core_sync
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_file_storage.constants as activity_file_storage_constants
@@ -377,10 +378,12 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
     """
     batch = activity_file_storage_constants.BATCH_SIZE
     removed = 0
-    after_id: uuid.UUID | None = None
-    while True:
+
+    def deleting_page(after_id: uuid.UUID | None) -> list[activity_file_storage_contracts.ActivityFileRef]:
         with core_database.SessionLocal() as db:
-            page = activity_file_storage_crud.list_deleting(after_id, batch, db)
+            return activity_file_storage_crud.list_deleting(after_id, batch, db)
+
+    for page in core_pagination.iter_keyset_pages(deleting_page, lambda ref: ref.file_id, page_size=batch):
         # A blob the storage cannot delete keeps its row, so the next run retries it.
         removed_keys = set(core_blob_sweep.delete_blobs(storage, _AREA, [ref.storage_key for ref in page]))
         deleted = [ref.file_id for ref in page if ref.storage_key in removed_keys]
@@ -388,12 +391,8 @@ def _delete_deleting_files(storage: platform_providers.StorageProvider) -> int:
             activity_file_storage_crud.delete_files(deleted, db, state=_State.DELETING)
             db.commit()
         removed += len(deleted)
-        if len(page) < batch:
-            logger.debug(
-                "Deleted the retained activity files marked deleting", extra=core_logger.context(removed=removed)
-            )
-            return removed
-        after_id = page[-1].file_id
+    logger.debug("Deleted the retained activity files marked deleting", extra=core_logger.context(removed=removed))
+    return removed
 
 
 def erase_user_files(
@@ -504,7 +503,7 @@ def restore_blob(
     Returns:
         ``True`` when the bytes are the row's and were written, ``False`` when they differ and nothing was written.
     """
-    if hashlib.sha256(data).hexdigest() != ref.sha256:
+    if core_hashing.sha256_hex(data) != ref.sha256:
         return False
     storage.save(_AREA, ref.storage_key, data)
     logger.info("Restored the blob of a retained activity file", extra=core_logger.context(file_id=ref.file_id))

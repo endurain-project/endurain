@@ -39,6 +39,7 @@ import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_streams.samples as stream_samples
 import modules.activities.activity_streams.service as streams_service
+import modules.activities.computation as activities_computation
 from tests._factories.activities import DEFAULT_START, make_activity
 from tests._factories.ingestion import ConnectionProbe, retain_file, retained_file, store_legacy_file
 from tests._factories.reprocess import (
@@ -143,7 +144,7 @@ class TestAdoptingALegacyFile:
         assert file.storage_key == f"processed/{activity_id}.fit"
         assert _keys(storage, "files/") == []
         assert storage.get(_AREA, file.storage_key) == _RUN_BYTES
-        assert row.analysis_version == 1
+        assert row.analysis_version == activities_computation.ANALYSIS_VERSION
 
     def test_a_fit_source_keeps_the_device_file_precedence(self, db, owner, storage, isolation, tmp_path):
         activity_id = _legacy(db, owner.id, RUN, tmp_path, storage)

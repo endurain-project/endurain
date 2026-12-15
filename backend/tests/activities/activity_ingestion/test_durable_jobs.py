@@ -13,14 +13,17 @@ from pathlib import Path
 import jasil.jobs.registry as jobs_registry
 import pytest
 from jasil.events import Event
+from jasil.jobs import DeferJob
 from jasil.jobs.registry import JobHandlerRegistry
 from pydantic import ValidationError
+from sqlalchemy import text
 
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
+import modules.activities.activity_ingestion.crud as ingestion_crud
 import modules.activities.activity_ingestion.events as ingestion_events
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
@@ -176,6 +179,69 @@ class TestAnEventForAJobThatIsGone:
 
         assert stub_provider.calls == []
         assert read_job(committed_sessions, done.id).status == "completed"
+
+
+class TestADeliveryThatFindsTheJobStillClaimed:
+    """jasil can deliver a job again while the claim of its last run is still inside the lease.
+
+    A run that lost the database could not release its claim, and its outage retry comes back sooner than the lease;
+    the reaper requeues a killed worker's job from the worker's last heartbeat, which can precede the claim. Ending
+    that delivery would end the only one, and leave the job ``processing`` until the stale-job sweep fails it.
+    """
+
+    @pytest.mark.parametrize(
+        ("subscriber_id", "event_type", "job"),
+        [
+            (
+                ingestion_subscribers.UPLOADED_FILE_SUBSCRIBER_ID,
+                ingestion_events.ACTIVITY_FILE_UPLOADED,
+                {"kind": _Kind.UPLOAD, "staged_key": "upload-x.gpx"},
+            ),
+            (
+                ingestion_subscribers.REFRESH_REQUESTED_SUBSCRIBER_ID,
+                ingestion_events.ACTIVITY_REFRESH_REQUESTED,
+                {"kind": _Kind.REFRESH},
+            ),
+            (
+                ingestion_subscribers.BULK_IMPORT_SUBSCRIBER_ID,
+                ingestion_events.ACTIVITY_BULK_IMPORT_CONTINUE,
+                {"kind": _Kind.BULK_IMPORT, "staged_key": "bulk-x.zip", "import_source": "generic", "files_total": 1},
+            ),
+        ],
+        ids=["upload", "refresh", "bulk-import"],
+    )
+    def test_is_deferred_until_the_claim_lapses(
+        self, me, registry, stub_provider, committed_sessions, subscriber_id, event_type, job
+    ):
+        with committed_sessions() as db:
+            held = stage_job(db, me.user.id, status="processing", updated_at=database_now(db), **job)
+            db.commit()
+
+        with pytest.raises(DeferJob) as deferred:
+            registry.get(subscriber_id)(_event_for(event_type, held.id))
+
+        row = read_job(committed_sessions, held.id)
+        assert row.status == "processing"
+        assert deferred.value.retry_at == row.updated_at + timedelta(seconds=core_config.settings.JOBS_LEASE_SECONDS)
+        assert stub_provider.calls == []
+
+    def test_runs_once_the_claim_has_lapsed(self, me, registry, committed_sessions):
+        response = _upload(me)
+        job_id = uuid.UUID(response.json()["id"])
+        (event,) = queued_events(committed_sessions)
+        lease = timedelta(seconds=core_config.settings.JOBS_LEASE_SECONDS)
+        with committed_sessions() as db:
+            assert ingestion_crud.mark_processing(job_id, db, lease=lease) is not None
+            db.execute(
+                text("UPDATE activity_ingestion_jobs SET updated_at = now() - :age WHERE id = :i"),
+                {"age": lease + timedelta(seconds=1), "i": job_id},
+            )
+            db.commit()
+
+        registry.get(ingestion_subscribers.UPLOADED_FILE_SUBSCRIBER_ID)(event)
+
+        assert read_job(committed_sessions, job_id).status == "completed"
+        assert len(activities_of(committed_sessions, me.user.id)) == 1
 
 
 class TestAnAcceptedRefresh:

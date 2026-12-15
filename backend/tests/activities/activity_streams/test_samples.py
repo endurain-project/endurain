@@ -342,6 +342,11 @@ class TestDownsample:
         assert result.latitude == [10.0, 40.0]
         assert result.longitude == [1.0, 4.0]
 
+    def test_the_distance_of_a_bucket_is_the_mean_of_its_samples_and_still_rises(self):
+        series = _series(offsets_ms=[0, 1000, 2000, 3000], distance=[0.0, 4.0, 10.0, 20.0])
+
+        assert samples.downsample(series, 2).distance == [2.0, 15.0]
+
     def test_the_result_never_holds_more_than_the_bound(self):
         offsets = list(range(0, 100_000, 7))
         series = _series(offsets_ms=offsets, speed=[float(i % 5) for i in range(len(offsets))])

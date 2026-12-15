@@ -39,6 +39,7 @@ _FIELDS = {
     "total_descent": 10,
     "enhanced_min_altitude": 40.0,
     "enhanced_max_altitude": 52.0,
+    "total_calories": 80,
 }
 
 _FLAG_FIELDS = {
@@ -50,6 +51,7 @@ _FLAG_FIELDS = {
     "hide_speed": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
     "hide_pace": ["enhanced_avg_speed", "enhanced_max_speed", "enhanced_avg_pace", "enhanced_max_pace"],
     "hide_elevation": ["total_ascent", "total_descent", "enhanced_min_altitude", "enhanced_max_altitude"],
+    "hide_calories": ["total_calories"],
 }
 
 

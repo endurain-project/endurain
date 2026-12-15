@@ -65,6 +65,13 @@ def _link_body(state: str, **overrides) -> dict:
 
 
 class TestOAuthState:
+    def test_an_issued_state_is_not_cacheable(self, sign_in, user, with_client):
+        response = sign_in(user).client.post(f"{_API}/strava/state")
+
+        assert response.status_code == 201
+        assert response.headers["Cache-Control"] == "no-store"
+        assert response.headers["Pragma"] == "no-cache"
+
     def test_a_state_is_issued_unguessable_and_different_each_time_and_a_new_one_replaces_the_old(
         self, sign_in, user, with_client, strava
     ):

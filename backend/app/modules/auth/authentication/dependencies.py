@@ -16,6 +16,7 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import modules.auth.access_tokens.integration_service as access_tokens_integration
+import modules.auth.authentication.constants as authentication_constants
 import modules.auth.authentication.pending_password_change_store as pending_password_change_store
 import modules.auth.authentication.principal_service as principal_service
 import modules.auth.authentication.schema as auth_schema
@@ -371,7 +372,24 @@ def get_refresh_token(
     cookie_refresh_token: Annotated[str | None, Depends(cookie_refresh_token_scheme)],
     client_type: Annotated[auth_constants.ClientType, Depends(get_client_type)],
 ) -> str | None:
-    """Resolve the refresh token from the client-appropriate location."""
+    """Resolve the refresh token from the client-appropriate location.
+
+    Args:
+        non_cookie_refresh_token: The token of the request body, for a mobile client.
+        cookie_refresh_token: The token of the refresh cookie, for a web client.
+        client_type: The client type of the request.
+
+    Returns:
+        The token of the client's location.
+
+    Raises:
+        ClearRefreshTokenCookieError: When the cookie holds more than ``REFRESH_TOKEN_MAX_LENGTH`` characters (401).
+    """
+    if (
+        cookie_refresh_token is not None
+        and len(cookie_refresh_token) > authentication_constants.REFRESH_TOKEN_MAX_LENGTH
+    ):
+        raise ClearRefreshTokenCookieError("Refresh token cookie is too long")
     return get_token(
         non_cookie_refresh_token,
         cookie_refresh_token,

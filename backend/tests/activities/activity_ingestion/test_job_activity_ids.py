@@ -1,9 +1,12 @@
 """The ids a job created are kept in a ``jsonb`` column, against real PostgreSQL (other databases use ``json``)."""
 
 import uuid
+from datetime import timedelta
 
+import pytest
 from sqlalchemy import text
 
+import core.exceptions as core_exceptions
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
 from tests._factories.users import make_user
@@ -20,10 +23,14 @@ def _pending_job(factory) -> tuple[uuid.UUID, uuid.UUID]:
     return job_id, user_id
 
 
-def _complete(factory, job_id: uuid.UUID, activity_ids: list[uuid.UUID]) -> None:
+def _complete(factory, job_id: uuid.UUID, activity_ids: list[uuid.UUID]) -> uuid.UUID:
+    """Claim the job and complete it with the given ids; return the claim token."""
     with factory() as db:
-        ingestion_crud.mark_completed(job_id, activity_ids, db)
+        claim_token = ingestion_crud.mark_processing(job_id, db, lease=timedelta(minutes=5))
+        assert claim_token is not None
+        ingestion_crud.mark_completed(job_id, activity_ids, db, claim_token=claim_token)
         db.commit()
+    return claim_token
 
 
 def test_the_column_is_jsonb(committed_sessions):
@@ -81,9 +88,10 @@ def test_the_stored_ids_can_be_searched_as_a_json_array(committed_sessions):
 def test_a_completed_job_does_not_take_a_second_list(committed_sessions):
     job_id, user_id = _pending_job(committed_sessions)
     first = [uuid.uuid4()]
-    _complete(committed_sessions, job_id, first)
+    claim_token = _complete(committed_sessions, job_id, first)
 
-    _complete(committed_sessions, job_id, [uuid.uuid4()])
+    with committed_sessions() as db, pytest.raises(core_exceptions.JobClaimLostError):
+        ingestion_crud.mark_completed(job_id, [uuid.uuid4()], db, claim_token=claim_token)
 
     with committed_sessions() as db:
         assert ingestion_crud.get_ingestion_job(job_id, user_id, db).activity_ids == first

@@ -125,6 +125,16 @@ class TestOneActivity:
         assert (decoded.name, decoded.description) == ("Morning run", "Easy & steady")
         assert list(decoded.sessions[0].samples.temperature) == [21.0, 21.5, None]
 
+    def test_a_walks_cadence_is_written_as_one_legs_rate(self, tmp_path):
+        activity = _activity(_Type.WALK, name="Walk")
+        stored = activity_file_import_contracts.StoredSession(
+            activity=activity, samples=_samples(**{**_POSITIONED, "cadence": [110.0, 112.0, 116.0]}), laps=()
+        )
+
+        decoded = _decode(tmp_path, _Format.GPX, _encode(_Format.GPX, activity, [stored]))
+
+        assert list(decoded.sessions[0].samples.cadence) == [55, 56, 58]
+
     def test_a_ride_keeps_its_cadence_as_stored(self, tmp_path):
         activity = _activity(_Type.RIDE, name="Ride")
         stored = activity_file_import_contracts.StoredSession(

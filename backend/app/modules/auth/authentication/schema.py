@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+import modules.auth.authentication.constants as authentication_constants
 import modules.auth.computation as auth_computation
 import modules.auth.credentials.contracts as credentials_contracts
 
@@ -178,7 +179,11 @@ class RefreshTokenRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    refresh_token: StrictStr = Field(..., description="The refresh token of a mobile client")
+    refresh_token: StrictStr = Field(
+        ...,
+        max_length=authentication_constants.REFRESH_TOKEN_MAX_LENGTH,
+        description="The refresh token of a mobile client",
+    )
 
 
 class TokenExchangeRequest(BaseModel):

@@ -223,7 +223,7 @@ def get_gear_users_with_pagination(
         nickname_contains=nickname_contains,
     )
     stmt = stmt.order_by(gears_models.Gear.nickname, gears_models.Gear.id)
-    stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+    stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
     return [gears_serializers.to_read_schema(gear) for gear in db.execute(stmt).scalars().all()]
 
 

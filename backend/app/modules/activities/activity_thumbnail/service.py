@@ -64,7 +64,7 @@ class _ActivityPageFetcher(Protocol):
 
 def _iter_activity_pages(
     fetch_page: _ActivityPageFetcher, db: Session
-) -> Iterator[list[activity_contracts.ActivityThumbnailRef]]:
+) -> Iterator[Sequence[activity_contracts.ActivityThumbnailRef]]:
     """Yield every non-empty page returned by an activity scan.
 
     Args:
@@ -77,22 +77,15 @@ def _iter_activity_pages(
     Returns:
         Non-empty pages of thumbnail references, ordered by id.
     """
-    after_id: uuid.UUID | None = None
-    while True:
-        page = fetch_page(
-            db,
-            after_id=after_id,
-            limit=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
-        )
-        if not page:
-            return
-        yield page
-        after_id = page[-1].id
+    yield from core_pagination.iter_keyset_pages(
+        lambda after_id: fetch_page(db, after_id=after_id, limit=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE),
+        lambda ref: ref.id,
+    )
 
 
 def _iter_activities_without_thumbnail(
     due_at: datetime, db: Session
-) -> Iterator[list[activity_contracts.ActivityThumbnailRef]]:
+) -> Iterator[Sequence[activity_contracts.ActivityThumbnailRef]]:
     """Yield pages of activities that have no thumbnail key and are due an attempt.
 
     Pages rather than rows: the caller batch-loads each page's routes in one

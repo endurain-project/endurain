@@ -425,3 +425,21 @@ class TestTokenSwapsSurviveRotation:
         assert (
             user_integrations_crud.replace_garminconnect_token_if_token(user_id, other, {"di_token": "n"}, db) is False
         )
+
+
+def test_reencrypt_job_runs_the_reencrypt_in_a_session_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    sessions: list[object] = []
+
+    class _Session:
+        def __enter__(self) -> _Session:
+            sessions.append(self)
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+    monkeypatch.setattr(core_key_rotation.core_database, "SessionLocal", _Session)
+    seen: list[object] = []
+    core_key_rotation.reencrypt_job(seen.append)()
+    assert seen == sessions
+    assert len(seen) == 1

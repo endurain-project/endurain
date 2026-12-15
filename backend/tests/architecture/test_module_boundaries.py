@@ -432,6 +432,10 @@ _SURFACE_UNITS_OF_WORK: dict[str, str] = {
         "deactivated without the job that erases it, nor queued for erasure while still active; without durable "
         "jobs the commit also has to precede the hand-off to the in-process pool."
     ),
+    "users.integration_service.read_user_photo": (
+        "Ends the caller's read transaction before the storage call, so no connection is held across it; the caller "
+        "has only read, so the rollback discards nothing."
+    ),
     "users.integration_service.upload_user_photo": (
         "Writes the blob to storage before recording its key, so the commit is what publishes the photo; "
         "a caller committing later could leave a stored blob nothing references."

@@ -105,6 +105,9 @@
     "avgCadence": "Vid. kadencija",
     "maxCadence": "Maks. kadencija",
     "calories": "Kalorijos",
+    "caloriesFromPower": "Įvertinta pagal galią",
+    "caloriesFromHeartRate": "Įvertinta pagal pulsą",
+    "caloriesFromActivity": "Įvertinta pagal veiklos tipą ir trukmę",
     "jumps": "Šuoliai"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Aukščio pokytis",
     "speed": "Greitis",
     "pace": "Tempas",
-    "temperature": "Temperatūra"
+    "temperature": "Temperatūra",
+    "basisLabel": "Diagramų ašis",
+    "basisDistance": "Atstumas",
+    "basisTime": "Laikas"
   },
   "hrZones": {
     "title": "Pulso zonos",
@@ -338,6 +344,7 @@
     "hideLaps": "Slėpti ratus",
     "hideWorkoutSetsSteps": "Slėpti treniruotės serijas ir žingsnius",
     "hideGear": "Slėpti įrangą",
+    "hideCalories": "Slėpti kalorijas",
     "success": "Veikla atnaujinta",
     "error": "Nepavyko atnaujinti veiklos",
     "staleError": "Ši veikla buvo pakeista kitur, kol ją redagavote. Jūsų pakeitimai neišsaugoti. Atidarykite ją iš naujo, kad pamatytumėte dabartinę versiją.",

@@ -61,6 +61,14 @@ class TestGetRateLimitKey:
 
         assert core_rate_limit._get_rate_limit_key(request) == "10.0.0.4"
 
+    def test_the_client_network_key_ignores_a_verified_token(self):
+        keys = [
+            core_rate_limit.client_network_key(_request(f"Bearer {_token(_claims(sub=sub))}", ip="10.0.0.5"))
+            for sub in ("1", "2")
+        ]
+
+        assert keys == ["10.0.0.5", "10.0.0.5"]
+
     def test_unverified_bearer_token_returns_ip(self):
         assert core_rate_limit._get_rate_limit_key(_request("Bearer random-garbage", ip="10.0.0.3")) == "10.0.0.3"
 

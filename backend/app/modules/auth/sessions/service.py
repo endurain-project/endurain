@@ -56,7 +56,7 @@ def list_user_sessions(
         user_id,
         db,
         limit=page.num_records,
-        offset=(page.page_number - 1) * page.num_records,
+        offset=page.offset,
     )
     total = sessions_crud.count_user_sessions(user_id, db)
     return sessions_schema.UserSessionsPage.build(

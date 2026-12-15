@@ -79,7 +79,7 @@ Environment variable  | How to set it |
 | DB_PASSWORD | Run `openssl rand -hex 32` on a terminal to get a secret, or use the [Secret Generators](../tools.md#secret-generators) tool. Do not keep the value from `.env.example`. |
 | POSTGRES_PASSWORD | Set the same value as DB_PASSWORD.|
 | SECRET_KEY | Run `openssl rand -hex 32` on a terminal to get a secret, or use the [Secret Generators](../tools.md#secret-generators) tool. Do not keep the value from `.env.example`. |
-| FERNET_KEY | Run `openssl rand -base64 32` on a terminal to get a secret, or use the base64 tool in the [Secret Generators](../tools.md#secret-generators). Do not keep the value from `.env.example`. |
+| FERNET_KEY | Run `openssl rand -base64 32 | tr '+/' '-_'` on a terminal to get a secret, or use the URL-safe base64 tool in the [Secret Generators](../tools.md#secret-generators). Do not keep the value from `.env.example`. |
 | TZ | Timezone definition. Insert your timezone. List of available time zones [here](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). Format `Europe/Lisbon` expected |
 | ENDURAIN_HOST | https://endurain.yourdomain.com |
 | BEHIND_PROXY | Change to true if behind reverse proxy. Requires `TRUSTED_PROXIES`. |

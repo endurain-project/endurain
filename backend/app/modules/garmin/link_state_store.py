@@ -40,9 +40,6 @@ class LinkState(BaseModel):
     error_code: garmin_constants.LinkFailure | None = None
 
 
-_FINISHED = tuple(core_job_status.TERMINAL_STATES)
-
-
 class GarminLinkStateStore:
     """Garmin link attempt state backed by the platform ``StateProvider``.
 
@@ -115,7 +112,7 @@ class GarminLinkStateStore:
             str(user_id),
             job_id,
             LinkState(status=status, mfa_required=mfa_required, error_code=error_code),
-            finished=status in _FINISHED,
+            finished=status in core_job_status.TERMINAL_STATES,
         )
 
     def get(self, user_id: uuid.UUID) -> LinkState | None:

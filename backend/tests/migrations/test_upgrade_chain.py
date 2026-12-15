@@ -183,15 +183,19 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activity_comments_user_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
-    # retention setting for them and no workout step name.
+    # retention setting for them, no workout step name and no ingestion job claim token.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
         ("add_column", "activities", "start_latitude"),
         ("add_column", "activities", "start_longitude"),
         ("add_column", "activities", "file_id"),
+        ("add_column", "activities", "calories_method"),
+        ("add_column", "activities", "hide_calories"),
+        ("add_column", "users_privacy_settings", "hide_activity_calories"),
         ("add_column", "activity_deletions", "file_id"),
         ("add_column", "activity_workout_steps", "name"),
+        ("add_column", "activity_ingestion_jobs", "claim_token"),
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
     }
@@ -213,6 +217,8 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
             "Max speed seconds per meter (s/m)",
             "Max speed in meters per second (m/s)",
         ),
+        ("modify_comment", "activities", "average_cad", "Average cadence (rpm)", "Average cadence (rpm; spm on foot)"),
+        ("modify_comment", "activities", "max_cad", "Max cadence (rpm)", "Max cadence (rpm; spm on foot)"),
         (
             "modify_comment",
             "activities",
@@ -290,6 +296,27 @@ def test_each_revision_commits_on_its_own_so_a_failure_rolls_back_only_the_revis
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _BEFORE_START_TIME_INDEX
     assert "parent_activity_id" in {column["name"] for column in sa.inspect(upgrade_db).get_columns("activities")}
     assert _START_TIME_INDEX not in {index["name"] for index in sa.inspect(upgrade_db).get_indexes("activities")}
+
+
+def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves_it_in_place(upgrade_db):
+    # DB_STATEMENT_TIMEOUT_SECONDS reaches every pooled connection as a startup option, the one Alembic runs on too.
+    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=10ms"})
+    alembic_chain.upgrade(engine, alembic_chain.V0_21_HEAD)
+
+    @sa.event.listens_for(engine, "before_cursor_execute")
+    def slow_the_start_time_index(_connection, cursor, statement, *_args):
+        if statement.startswith(f"CREATE INDEX {_START_TIME_INDEX}"):
+            cursor.execute("SELECT pg_sleep(0.05)")
+
+    try:
+        with engine.connect() as connection:
+            alembic_chain.command.upgrade(alembic_chain.alembic_config(connection), "head")
+            timeout = connection.exec_driver_sql("SHOW statement_timeout").scalar_one()
+    finally:
+        engine.dispose()
+
+    assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
+    assert timeout == "10ms"
 
 
 def test_startup_refuses_a_database_at_an_unknown_revision_before_any_revision_runs(upgrade_db, monkeypatch):

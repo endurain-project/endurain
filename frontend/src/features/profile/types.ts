@@ -39,6 +39,7 @@ export type ActivityVisibility = Schemas['ActivityVisibility']
  * @property hideLaps - Hide lap splits.
  * @property hideWorkoutSetsSteps - Hide workout sets and steps.
  * @property hideGear - Hide the gear used.
+ * @property hideCalories - Hide calories, which can reveal body weight.
  * @property discoverable - Appear in other users' username search.
  */
 export interface PrivacySettings {
@@ -57,6 +58,7 @@ export interface PrivacySettings {
   hideLaps: boolean
   hideWorkoutSetsSteps: boolean
   hideGear: boolean
+  hideCalories: boolean
   discoverable: boolean
 }
 

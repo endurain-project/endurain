@@ -38,6 +38,7 @@ const privacy: PrivacySettings = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hideCalories: false,
   discoverable: true,
 }
 

@@ -105,6 +105,9 @@
     "avgCadence": "Priem. kadencia",
     "maxCadence": "Max. kadencia",
     "calories": "Kalórie",
+    "caloriesFromPower": "Odhadnuté z výkonu",
+    "caloriesFromHeartRate": "Odhadnuté zo srdcovej frekvencie",
+    "caloriesFromActivity": "Odhadnuté z typu a trvania aktivity",
     "jumps": "Skoky"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Prevýšenie",
     "speed": "Rýchlosť",
     "pace": "Tempo",
-    "temperature": "Teplota"
+    "temperature": "Teplota",
+    "basisLabel": "Os grafov",
+    "basisDistance": "Vzdialenosť",
+    "basisTime": "Čas"
   },
   "hrZones": {
     "title": "Zóny tepovej frekvencie",
@@ -338,6 +344,7 @@
     "hideLaps": "Skryť okruhy",
     "hideWorkoutSetsSteps": "Skryť série a kroky tréningu",
     "hideGear": "Skryť vybavenie",
+    "hideCalories": "Skryť kalórie",
     "success": "Aktivita aktualizovaná",
     "error": "Aktivitu sa nepodarilo aktualizovať",
     "staleError": "Táto aktivita bola počas úprav zmenená inde. Vaše zmeny neboli uložené. Otvorte ju znova a zobrazte aktuálnu verziu.",

@@ -73,8 +73,11 @@ class TestMFASecretStoreUnavailable:
         with pytest.raises(auth_mfa_setup_store.MFASecretStoreUnavailableError):
             self._failing_store().clear_all()
 
-    def test_delete_secret_swallows_outage(self):
-        self._failing_store().delete_secret(MOCK_USER_ID)
+    def test_delete_secret_logs_an_outage_and_leaves_the_secret_to_expire(self, caplog):
+        with caplog.at_level("WARNING"):
+            self._failing_store().delete_secret(MOCK_USER_ID)
+
+        assert [record.levelname for record in caplog.records] == ["WARNING"]
 
 
 class TestDecryptSecretFailure:

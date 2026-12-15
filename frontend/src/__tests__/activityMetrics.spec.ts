@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ActivityType } from '@/features/activities/types'
+import type { ActivityType, CaloriesMethod } from '@/features/activities/types'
 
 import {
   activityDuration,
   buildActivityMetrics,
   distinctElapsedTime,
+  formatCalories,
 } from '@/features/activities/utils/metrics'
 
 import { makeActivity } from './fixtures/activity'
@@ -108,5 +109,32 @@ describe('buildActivityMetrics elapsed tile', () => {
 
   it('keeps elapsed time off the summary for distance activities', () => {
     expect(keysFor('run', 1200).map((tile) => tile.key)).not.toContain('elapsedTime')
+  })
+})
+
+describe('the calories tile', () => {
+  const caloriesTile = (caloriesMethod: CaloriesMethod) =>
+    buildActivityMetrics(makeActivity({ calories: 520, caloriesMethod }), 'metric', visible).find(
+      (tile) => tile.key === 'calories',
+    )
+
+  it('shows recorded calories as they are, with no note', () => {
+    expect(caloriesTile('recorded')).toMatchObject({ value: '520', hintKey: undefined })
+  })
+
+  it.each([
+    ['power', 'activities.metrics.caloriesFromPower'],
+    ['heart_rate', 'activities.metrics.caloriesFromHeartRate'],
+    ['met', 'activities.metrics.caloriesFromActivity'],
+  ] as const)('marks calories estimated from %s and names the method', (method, hintKey) => {
+    expect(caloriesTile(method)).toMatchObject({ value: '≈ 520', hintKey })
+  })
+})
+
+describe('formatCalories', () => {
+  it('prefixes only an estimate', () => {
+    expect(formatCalories(1200, 'met')).toBe('≈ 1,200')
+    expect(formatCalories(1200, 'recorded')).toBe('1,200')
+    expect(formatCalories(1200, null)).toBe('1,200')
   })
 })

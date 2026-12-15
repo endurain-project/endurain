@@ -18,7 +18,7 @@ COPY frontend ./
 RUN npm run build
 
 # Stage 2: Install requirements
-FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd AS requirements-stage
+FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS requirements-stage
 
 # Optional project extras baked into the image. Empty by default so the image
 # stays lean for `local` deployments. Build with
@@ -38,14 +38,9 @@ COPY backend/pyproject.toml backend/uv.lock ./
 # Export production dependencies to requirements.txt
 RUN uv export --no-emit-project --no-dev ${PYTHON_EXTRAS:+--extra "$PYTHON_EXTRAS"} -o requirements.txt
 
-# Stage 3: Build FastAPI app
-FROM python:3.15-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
+# Stage 3: Build the Python packages, compiling those without a wheel for this platform
+FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS python-build
 
-ARG UID=1000
-ARG GID=1000
-ARG APP_USER=appuser
-
-# Install dependencies (privileged — must run before USER)
 RUN apk add --no-cache \
     build-base \
     pkgconfig \
@@ -53,7 +48,24 @@ RUN apk add --no-cache \
     python3-dev \
     libffi-dev \
     openssl-dev \
-    gcc \
+    gcc
+
+COPY --from=requirements-stage /tmp/backend/requirements.txt /tmp/requirements.txt
+
+# Installed under /install, laid out as /usr/local, so the final stage copies the packages and their scripts
+# without the compilers.
+RUN pip install --no-cache-dir --prefix=/install --require-hashes -r /tmp/requirements.txt
+
+# Stage 4: Build FastAPI app
+FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732
+
+ARG UID=1000
+ARG GID=1000
+ARG APP_USER=appuser
+
+# Install dependencies (privileged — must run before USER). libmagic is what python-magic reads an upload's type with.
+RUN apk add --no-cache \
+    libmagic \
     curl \
     ca-certificates
 
@@ -77,10 +89,10 @@ COPY --from=frontend-build --chown=${UID}:${GID} /tmp/frontend/dist ./dist
 # --- Backend ---
 WORKDIR /app/backend
 
-COPY --from=requirements-stage --chown=${UID}:${GID} /tmp/backend/requirements.txt ./
+COPY --from=python-build /install /usr/local
 
-RUN pip install --no-cache-dir --upgrade pip \
- && pip install --no-cache-dir --require-hashes -r ./requirements.txt
+# Nothing installs packages at runtime, and pip carries vendored libraries of its own.
+RUN python -m pip uninstall --yes pip
 
 COPY --chown=${UID}:${GID} backend/app ./
 

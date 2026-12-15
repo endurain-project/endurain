@@ -27,6 +27,8 @@ _WHOLE = {
     "pace": 300.0,
     "elevation_gain": 100,
     "elevation_loss": 90,
+    "calories": 640,
+    "calories_method": activity_constants.CaloriesMethod.MET,
 }
 
 #: Each hide flag and the fields of the activity it withholds from a reader.
@@ -38,6 +40,7 @@ _COVERED = [
     ("hide_speed", ("average_speed", "max_speed", "pace")),
     ("hide_pace", ("average_speed", "max_speed", "pace")),
     ("hide_elevation", ("elevation_gain", "elevation_loss")),
+    ("hide_calories", ("calories", "calories_method")),
     ("hide_start_time", ("start_time", "end_time", "created_at", "updated_at")),
 ]
 

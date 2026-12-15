@@ -6,13 +6,14 @@ from collections.abc import Callable, Generator, Mapping
 from datetime import datetime
 
 import jasil.orm as jasil_orm
-from sqlalchemy import CursorResult, DateTime, Executable, create_engine, func, text
+from sqlalchemy import Connection, CursorResult, DateTime, Executable, create_engine, event, func, text
 from sqlalchemy.engine.url import URL
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
     Session,
+    SessionTransaction,
     mapped_column,
     sessionmaker,
 )
@@ -50,6 +51,11 @@ _DEFAULT_POOL_TIMEOUT_SECONDS = 30
 # DB_LOCK_TIMEOUT_SECONDS (30 by default) instead of parking a request thread (and its pooled
 # connection) for as long as the holder lives.
 _DEFAULT_LOCK_TIMEOUT_SECONDS = 30
+
+#: Longest a statement of an API request may run: the web client gives up on a request after 30 seconds, so a
+#: statement running past that holds a request thread and a pooled connection for an answer nobody reads. Jobs,
+#: subscribers and migrations open their own sessions and keep the engine's ``DB_STATEMENT_TIMEOUT_SECONDS``.
+_REQUEST_STATEMENT_TIMEOUT_SECONDS = 30
 
 #: Rows a maintenance purge deletes per transaction, so it never holds a long lock.
 PURGE_BATCH_SIZE = 1000
@@ -102,6 +108,19 @@ def _pool_options(env: Mapping[str, str]) -> dict[str, int]:
     }
 
 
+def _request_statement_timeout(env: Mapping[str, str]) -> int:
+    """Return how long a statement of an API request may run, keeping a lower engine-wide timeout.
+
+    Args:
+        env: The environment to read.
+
+    Returns:
+        The request statement timeout, in seconds.
+    """
+    engine_wide = _int_env(env, "DB_STATEMENT_TIMEOUT_SECONDS", 0, minimum=0)
+    return min(engine_wide, _REQUEST_STATEMENT_TIMEOUT_SECONDS) if engine_wide else _REQUEST_STATEMENT_TIMEOUT_SECONDS
+
+
 def _connect_args(env: Mapping[str, str]) -> dict[str, str]:
     """Build the connection arguments.
 
@@ -152,6 +171,8 @@ engine = create_engine(
 
 # Create a session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+_REQUEST_STATEMENT_TIMEOUT = f"SET LOCAL statement_timeout = '{_request_statement_timeout(os.environ)}s'"
 
 
 # Create a base class for declarative models
@@ -371,12 +392,14 @@ def get_db() -> Generator[Session]:
     Rolls back on any unhandled exception so that partial
     writes are never silently committed to the database,
     then closes the session. Intended for use as a
-    dependency in FastAPI routes.
+    dependency in FastAPI routes. Every transaction of the
+    session bounds its statements to the request timeout.
 
     Yields:
         Session: An active SQLAlchemy database session.
     """
     db = SessionLocal()
+    event.listen(db, "after_begin", _bound_request_statements)
     try:
         yield db
     except Exception:
@@ -384,3 +407,14 @@ def get_db() -> Generator[Session]:
         raise
     finally:
         db.close()
+
+
+def _bound_request_statements(_session: Session, _transaction: SessionTransaction, connection: Connection) -> None:
+    """Bound how long each statement of a request's transaction may run; the setting ends with the transaction.
+
+    Args:
+        _session: The request's session.
+        _transaction: The transaction that began.
+        connection: The connection it began on.
+    """
+    connection.exec_driver_sql(_REQUEST_STATEMENT_TIMEOUT)

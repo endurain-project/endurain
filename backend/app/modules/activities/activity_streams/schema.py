@@ -68,10 +68,12 @@ class ActivitySamplesRead(BaseModel):
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in beats per minute.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+        cadence: Cadence per sample, in revolutions per minute (steps per minute on foot).
         speed: Speed per sample, in meters per second.
         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
+            hides its speed or pace, which the distance over time gives away.
         heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
             sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
     """
@@ -87,13 +89,14 @@ class ActivitySamplesRead(BaseModel):
     heart_rate: list[float | None] | None = Field(description="Heart rate per sample in beats per minute")
     power: list[float | None] | None = Field(description="Power per sample in watts")
     cadence: list[float | None] | None = Field(
-        description="Cadence per sample in revolutions per minute (steps per minute for running)"
+        description="Cadence per sample in revolutions per minute (steps per minute on foot)"
     )
     speed: list[float | None] | None = Field(description="Speed per sample in meters per second")
     pace: list[float | None] | None = Field(
         description="Pace per sample in seconds per meter, derived from the speed; null where the speed is not above 0"
     )
     temperature: list[float | None] | None = Field(description="Temperature per sample in degrees Celsius")
+    distance: list[float | None] | None = Field(description="Distance from the activity start per sample in meters")
     heart_rate_zones: activity_streams_hr_zones.HrZoneBreakdown | None = Field(
         description="Time in each heart-rate zone, from the owner's current thresholds; null when there is none"
     )
@@ -110,9 +113,10 @@ class ActivitySamplesArchive(BaseModel):
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in beats per minute.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+        cadence: Cadence per sample, in revolutions per minute (steps per minute on foot).
         speed: Speed per sample, in meters per second.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters.
     """
 
     model_config = ConfigDict(from_attributes=True, extra="forbid", allow_inf_nan=False)
@@ -127,6 +131,7 @@ class ActivitySamplesArchive(BaseModel):
     cadence: list[float | None] | None = None
     speed: list[float | None] | None = None
     temperature: list[float | None] | None = None
+    distance: list[float | None] | None = None
 
     @field_validator("offsets_ms")
     @classmethod

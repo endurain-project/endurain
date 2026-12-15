@@ -15,6 +15,7 @@ import core.job_status as core_job_status
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.integration_service as activity_ingestion_integration
 import modules.garmin.activity_service as garmin_activity_service
+import modules.garmin.bulk_import_service as garmin_bulk_import_service
 import modules.garmin.constants as garmin_constants
 import modules.garmin.link_service as garmin_link_service
 import modules.garmin.link_state_store as garmin_link_state_store
@@ -47,10 +48,11 @@ def _fetch_window(
 
 
 def register_activity_provider() -> None:
-    """Register Garmin Connect on the activities provider registry."""
+    """Register Garmin Connect on the activities provider registry, with the Garmin export's bulk import layout."""
     activity_ingestion_integration.register_activity_provider(
         garmin_constants.PROVIDER_NAME, _fetch_window, garmin_service.linked_user_ids
     )
+    garmin_bulk_import_service.register_bulk_import_format()
 
 
 def shutdown_pools() -> None:

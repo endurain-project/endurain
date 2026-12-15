@@ -217,7 +217,7 @@ def _reject_unsafe_geocoding_host(attributes: server_settings_schema.ServerSetti
         return
     scheme = "https" if attributes.geocoding_use_https else "http"
     host = attributes.geocoding_host or core_geocoding.DEFAULT_HOSTS[service]
-    reason = core_network.url_rejection_reason_bounded(f"{scheme}://{host}/reverse", purpose="reverse_geocoding")
+    reason = core_network.url_rejection_reason(f"{scheme}://{host}/reverse", purpose="reverse_geocoding")
     if reason is not None:
         logger.warning("Refused a geocoding host", extra=core_logger.context(reason=reason))
         raise core_exceptions.InvalidInputError(

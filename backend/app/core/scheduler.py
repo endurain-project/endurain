@@ -12,7 +12,7 @@ import inspect
 from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 
 import jasil.audit as jasil_audit
 import jasil.orm as jasil_orm
@@ -33,6 +33,12 @@ scheduler = AsyncIOScheduler(timezone=UTC)
 #: Each replica's scheduler fires its own interval, so another replica's tick inside the mark skips, and the mark
 #: has expired by the time this replica's own next tick comes round.
 _DUE_MARK_FRACTION = 0.9
+
+#: Minutes after the scheduler starts at which a locked job first runs, or its interval when that is shorter. The
+#: scheduler keeps no record of past runs, so a first run one whole interval after the start would never come for a
+#: process restarted more often than that (a daily sweep on a host that restarts nightly). The delay keeps the first
+#: runs clear of the startup work, and the shared run mark stops a replica repeating a run another one made.
+FIRST_RUN_DELAY_MINUTES = 5
 
 
 @dataclass(frozen=True)
@@ -323,7 +329,8 @@ def start_scheduler(jobs: Sequence[ScheduledJob] = ()) -> None:
             module's ``scheduled_jobs`` declaration.
 
     Every job runs through a wrapper that skips the run while the database is out of reach: a locked job under
-    its lock once per interval across the replicas, any other job on every tick.
+    its lock once per interval across the replicas, any other job on every tick. A locked job first runs
+    :data:`FIRST_RUN_DELAY_MINUTES` after the start, or one interval after it when that is shorter.
 
     Returns:
         None.
@@ -331,16 +338,19 @@ def start_scheduler(jobs: Sequence[ScheduledJob] = ()) -> None:
     if not scheduler.running:
         scheduler.start()
 
+    started = datetime.now(UTC)
     for job in jobs:
         func = job.func
         args: Sequence[object] = job.args
+        first_run: datetime | None = None
         if job.lock_name is not None:
             func = _run_due_async_job if inspect.iscoroutinefunction(job.func) else run_due_job
             args = (job.lock_name, job.minutes, job.func, *job.args)
+            first_run = started + timedelta(minutes=min(job.minutes, FIRST_RUN_DELAY_MINUTES))
         else:
             func = _run_unlocked_async_job if inspect.iscoroutinefunction(job.func) else run_unlocked_job
             args = (job.description, job.func, *job.args)
-        add_scheduler_job(func, "interval", job.minutes, args, job.description)
+        add_scheduler_job(func, "interval", job.minutes, args, job.description, first_run=first_run)
 
     # Clears any backlog promptly, so a frequently-restarted deployment does not
     # starve the daily prune declared in platform_jobs().
@@ -409,6 +419,8 @@ def add_scheduler_job(
     minutes: int,
     args: Sequence[object],
     description: str,
+    *,
+    first_run: datetime | None = None,
 ) -> None:
     """Register or replace a recurring scheduler job.
 
@@ -418,6 +430,7 @@ def add_scheduler_job(
         minutes: Interval length in minutes.
         args: Positional arguments passed to func.
         description: Human-readable job description.
+        first_run: When the job first runs; ``None`` for one interval after it is added.
 
     Returns:
         None.
@@ -433,6 +446,7 @@ def add_scheduler_job(
         args=list(args),
         id=_scheduler_job_id(description),
         replace_existing=True,
+        start_date=first_run,
     )
     logger.info("Added a scheduler job", extra=core_logger.context(description=description, minutes=minutes))
 

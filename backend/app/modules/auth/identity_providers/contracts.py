@@ -165,6 +165,34 @@ class SyncedClaims(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class PendingLink(BaseModel):
+    """What the provider's callback proved for a native app's link, held until the app completes it with its verifier.
+
+    Attributes:
+        user_id: The user who started the link.
+        session_id: The session that started the link; only it completes the link, and the session is kept when the
+            link ends the user's other sessions.
+        idp_id: The provider that signed in.
+        subject: The provider's identifier of the account that signed in.
+        code_challenge: S256 challenge of the verifier the app kept when it started the link.
+        security_generation: The account's security generation the link was started under; a link without one, or
+            whose generation is no longer current, is not completed.
+        ends_other_sessions: Whether completing the link ends the user's other sessions.
+        claims: The claims the profile sync applies when the link is completed.
+    """
+
+    user_id: uuid.UUID
+    session_id: uuid.UUID | None
+    idp_id: uuid.UUID
+    subject: str
+    code_challenge: str
+    security_generation: int | None
+    ends_other_sessions: bool
+    claims: SyncedClaims
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
 class StagedSignIn(BaseModel):
     """What an identity-provider sign-in to an existing account writes to it once the sign-in completes.
 

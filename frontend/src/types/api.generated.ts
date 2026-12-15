@@ -708,10 +708,10 @@ export interface paths {
          * @description Get an activity's streams: its samples on one timeline, a list per channel.
          *
          *     Every list is aligned with `offsets_ms`, the sample times in milliseconds from the activity start. A channel the
-         *     activity does not have, or hides from the caller, is `null`. With `max_points` a longer activity is averaged over
-         *     that many equal-time buckets; the heart-rate zones always count every sample. The activity is `404` when it does
-         *     not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel
-         *     `null`.
+         *     activity does not have, or hides from the caller, is `null`. A longer activity is averaged over `max_points`
+         *     equal-time buckets (10000 when omitted); the heart-rate zones always count every sample. The activity is `404`
+         *     when it does not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and
+         *     every channel `null`.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -2809,10 +2809,39 @@ export interface paths {
          *     response sets a cookie that binds the link to this browser. For a native-app ``redirect`` the app opens
          *     ``authorization_url`` in the system browser, which is not the app's HTTP client: the URL is an Endurain address
          *     with a single-use ticket that lives two minutes, and the browser that opens it receives the binding cookie and is
-         *     redirected to the provider. The callback then returns to ``redirect`` with ``idp_link=success`` or
-         *     ``idp_link=error``.
+         *     redirected to the provider. A native-app link also sends ``code_challenge``, the S256 challenge of a PKCE verifier
+         *     the app keeps; a web link must not send one. A web link is created at the callback, which returns to ``redirect``
+         *     with ``idp_link=success`` or ``idp_link=error``. A native-app link is not: the callback returns to ``redirect``
+         *     with a single-use ``idp_link_code`` (or ``idp_link=error``), and the app creates the link by sending that code and
+         *     its verifier to ``POST /profile/identity-providers/{idp_id}/link/complete`` from the session that started it.
          */
         post: operations["start_idp_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profile/identity-providers/{idp_id}/link/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Idp Link
+         * @description Complete a native app's identity-provider link with the code the provider's callback returned.
+         *
+         *     The app sends the ``idp_link_code`` from its redirect and the PKCE verifier of the ``code_challenge`` it started
+         *     the link with, from the session that started it. The code lives two minutes and is spent by the first request
+         *     that presents it, whatever the outcome. A code that is unknown, expired, spent, issued for another provider, user
+         *     or session, or sent with the wrong verifier is a 400; a password, MFA or session change since the link started is
+         *     a 403; a provider account already linked is a 409.
+         */
+        post: operations["complete_idp_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3312,6 +3341,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/activities/{activity_id}/owner-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Public Activity Owner Photo
+         * @description Serve the owner's photo of a shared activity, the URL the public detail gives as `owner.photo_path`.
+         *
+         *     Answers 404 when the token is invalid, the activity is no longer shared, the server does not share user info
+         *     or the owner has no photo, alike.
+         */
+        get: operations["read_public_activity_owner_photo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/activities/{activity_id}/sets": {
         parameters: {
             query?: never;
@@ -3344,7 +3396,7 @@ export interface paths {
          * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-         *     every sample. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
+         *     10000. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
          *     disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
          */
         get: operations["read_public_activity_streams"];
@@ -3459,7 +3511,8 @@ export interface paths {
          *
          *     Every outcome is an HTTP 307 redirect, so the browser never ends on a JSON error once the state is claimed:
          *
-         *     - Link: back to `/settings` without a new session.
+         *     - Link: back to `/settings` without a new session. A native app's link returns to the app with a single-use
+         *       `idp_link_code` instead, which the app completes at `/profile/identity-providers/{idp_id}/link/complete`.
          *     - Login: to `/login` with a `session_id`; the client exchanges it, with its PKCE verifier, at the `/tokens`
          *       endpoint for the JWT tokens.
          *     - Step-up: to the page that started it, with the ticket or the error in the fragment.
@@ -3489,7 +3542,9 @@ export interface paths {
          *     that holds the binding of the flow, and the app's HTTP client is not that browser. The start request answers with
          *     the URL of this route and a single-use ticket that lives two minutes; the app opens it in the system browser, which
          *     receives the binding cookie here and is redirected to the provider. The ticket is spent by the first request, so
-         *     a second browser that obtains the URL later gets a 400. Rate limit: 10 requests per minute per IP.
+         *     a second browser that obtains the URL later gets a 400. The callback links nothing: it returns a single-use link
+         *     code that only the app, holding the PKCE verifier, can complete from the session that started the link, so a
+         *     browser that opens a ticket it did not start links nothing. Rate limit: 10 requests per minute per IP.
          */
         get: operations["start_link_in_browser"];
         put?: never;
@@ -4203,7 +4258,7 @@ export interface paths {
          *     `activities:read` for activities, `health:read` for health records, `health-targets:read` for the targets and
          *     `gears:read` for gear and components. A type asked for without its scope is `403`. A cursor older than
          *     90 days is `410` with `urn:endurain:error:sync-expired`: discard the local copy and sync from the start.
-         *     Changes appear about two minutes after they happen.
+         *     Changes appear about two minutes after they happen, later while a long write on the server is still running.
          */
         get: operations["read_sync"];
         put?: never;
@@ -5185,6 +5240,7 @@ export interface components {
          *         hide_location: Hide location from others.
          *         hide_map: Hide map from others.
          *         hide_hr: Hide heart rate from others.
+         *         hide_calories: Hide calories from others.
          *         hide_power: Hide power from others.
          *         hide_cadence: Hide cadence from others.
          *         hide_elevation: Hide elevation from others.
@@ -5202,6 +5258,8 @@ export interface components {
             gear_id?: string | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
             /** Hide Elevation */
             hide_elevation?: boolean | null;
             /** Hide Gear */
@@ -5443,7 +5501,7 @@ export interface components {
             activity_id: string;
             /**
              * Avg Cadence
-             * @description Average cadence in revolutions per minute (steps per minute for running)
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
              */
             avg_cadence?: number | null;
             /**
@@ -5532,7 +5590,7 @@ export interface components {
             lap_trigger?: string | null;
             /**
              * Max Cadence
-             * @description Maximum cadence in revolutions per minute (steps per minute for running)
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
              */
             max_cadence?: number | null;
             /**
@@ -5787,7 +5845,7 @@ export interface components {
             activity_type: components["schemas"]["ActivityType"];
             /**
              * Average Cad
-             * @description Average cadence in revolutions per minute (steps per minute for running)
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
              */
             average_cad?: number | null;
             /**
@@ -5807,9 +5865,11 @@ export interface components {
             average_speed?: number | null;
             /**
              * Calories
-             * @description Estimated energy burned in kilocalories
+             * @description Energy burned in kilocalories
              */
             calories?: number | null;
+            /** @description Where calories came from: recorded by the file or provider, or estimated from power, heart rate or the activity type's metabolic equivalent (met); null without calories */
+            calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
             /** Country */
@@ -5843,6 +5903,8 @@ export interface components {
             gear_id?: string | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
             /** Hide Elevation */
             hide_elevation?: boolean | null;
             /** Hide Gear */
@@ -5879,7 +5941,7 @@ export interface components {
             map_thumbnail_url?: string | null;
             /**
              * Max Cad
-             * @description Maximum cadence in revolutions per minute (steps per minute for running)
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
              */
             max_cad?: number | null;
             /**
@@ -5987,19 +6049,26 @@ export interface components {
          *         elevation: Elevation per sample, in meters.
          *         heart_rate: Heart rate per sample, in beats per minute.
          *         power: Power per sample, in watts.
-         *         cadence: Cadence per sample, in revolutions per minute (steps per minute for running).
+         *         cadence: Cadence per sample, in revolutions per minute (steps per minute on foot).
          *         speed: Speed per sample, in meters per second.
          *         pace: Pace per sample, in seconds per meter, derived from the speed; ``null`` where the speed is not above 0.
          *         temperature: Temperature per sample, in degrees Celsius.
+         *         distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
+         *             hides its speed or pace, which the distance over time gives away.
          *         heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
          *             sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
          */
         ActivitySamplesRead: {
             /**
              * Cadence
-             * @description Cadence per sample in revolutions per minute (steps per minute for running)
+             * @description Cadence per sample in revolutions per minute (steps per minute on foot)
              */
             cadence: (number | null)[] | null;
+            /**
+             * Distance
+             * @description Distance from the activity start per sample in meters
+             */
+            distance: (number | null)[] | null;
             /**
              * Elevation
              * @description Elevation per sample in meters
@@ -6271,7 +6340,7 @@ export interface components {
             activity_type: components["schemas"]["ActivityType"];
             /**
              * Average Cad
-             * @description Average cadence in revolutions per minute (steps per minute for running)
+             * @description Average cadence in revolutions per minute (steps per minute on foot)
              */
             average_cad?: number | null;
             /**
@@ -6291,9 +6360,11 @@ export interface components {
             average_speed?: number | null;
             /**
              * Calories
-             * @description Estimated energy burned in kilocalories
+             * @description Energy burned in kilocalories
              */
             calories?: number | null;
+            /** @description Where calories came from: recorded by the file or provider, or estimated from power, heart rate or the activity type's metabolic equivalent (met); null without calories */
+            calories_method?: components["schemas"]["CaloriesMethod"] | null;
             /** City */
             city?: string | null;
             /** Country */
@@ -6327,6 +6398,8 @@ export interface components {
             gear_id?: string | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
+            /** Hide Calories */
+            hide_calories?: boolean | null;
             /** Hide Elevation */
             hide_elevation?: boolean | null;
             /** Hide Gear */
@@ -6363,7 +6436,7 @@ export interface components {
             map_thumbnail_url?: string | null;
             /**
              * Max Cad
-             * @description Maximum cadence in revolutions per minute (steps per minute for running)
+             * @description Maximum cadence in revolutions per minute (steps per minute on foot)
              */
             max_cad?: number | null;
             /**
@@ -6675,6 +6748,21 @@ export interface components {
              */
             authorization_url: string;
         };
+        /**
+         * CaloriesMethod
+         * @description Where an activity's calories came from; ``stored`` is the integer in ``activities.calories_method``.
+         *
+         *     The stored integers rise as the method gets less direct, so the largest of a multisport activity's legs is the
+         *     method of their sum.
+         *
+         *     Attributes:
+         *         RECORDED: The file or the provider the activity came from.
+         *         POWER: Estimated from the average power and the active time.
+         *         HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
+         *         MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
+         * @enum {string}
+         */
+        CaloriesMethod: "recorded" | "power" | "heart_rate" | "met";
         /**
          * ChartBucket
          * @description Calendar span one chart point aggregates.
@@ -10091,6 +10179,26 @@ export interface components {
             readonly version: number;
         };
         /**
+         * IdentityProviderLinkComplete
+         * @description Complete a native app's identity-provider link with the code its callback returned.
+         *
+         *     Attributes:
+         *         code: The single-use link code the callback returned to the app.
+         *         code_verifier: The PKCE verifier of the challenge the app started the link with.
+         */
+        IdentityProviderLinkComplete: {
+            /**
+             * Code
+             * @description Single-use link code
+             */
+            code: string;
+            /**
+             * Code Verifier
+             * @description PKCE verifier the link was started with
+             */
+            code_verifier: string;
+        };
+        /**
          * IdentityProviderLinkRead
          * @description Response schema with enriched identity provider details.
          *
@@ -10172,10 +10280,16 @@ export interface components {
          *
          *     Attributes:
          *         redirect: Frontend return path after linking (a relative path or a configured native-app address).
+         *         code_challenge: S256 challenge of a PKCE verifier a native app keeps until it completes the link.
          *         revoke_other_sessions: Whether to sign out the user's other sessions once the link completes.
          *         step_up: The caller's step-up verification.
          */
         IdentityProviderLinkStart: {
+            /**
+             * Code Challenge
+             * @description PKCE S256 challenge, required with a native-app redirect and refused with any other
+             */
+            code_challenge?: string | null;
             /**
              * Redirect
              * @description Frontend return path after linking (relative path or a configured native-app address)
@@ -14283,6 +14397,7 @@ export interface components {
          *         hide_activity_location: Hide location setting.
          *         hide_activity_map: Hide map setting.
          *         hide_activity_hr: Hide heart rate setting.
+         *         hide_activity_calories: Hide calories setting.
          *         hide_activity_power: Hide power setting.
          *         hide_activity_cadence: Hide cadence setting.
          *         hide_activity_elevation: Hide elevation setting.
@@ -14374,6 +14489,11 @@ export interface components {
              * @description Hide activity cadence
              */
             hide_activity_cadence?: boolean | null;
+            /**
+             * Hide Activity Calories
+             * @description Hide activity calories
+             */
+            hide_activity_calories?: boolean | null;
             /**
              * Hide Activity Elevation
              * @description Hide activity elevation
@@ -14572,6 +14692,12 @@ export interface components {
              */
             hide_activity_cadence: boolean | null;
             /**
+             * Hide Activity Calories
+             * @description Hide activity calories
+             * @default false
+             */
+            hide_activity_calories: boolean | null;
+            /**
              * Hide Activity Elevation
              * @description Hide activity elevation
              * @default false
@@ -14681,6 +14807,12 @@ export interface components {
              * @default false
              */
             hide_activity_cadence: boolean | null;
+            /**
+             * Hide Activity Calories
+             * @description Hide activity calories
+             * @default false
+             */
+            hide_activity_calories: boolean | null;
             /**
              * Hide Activity Elevation
              * @description Hide activity elevation
@@ -15776,7 +15908,7 @@ export interface operations {
     create_bulk_import_from_archive: {
         parameters: {
             query?: {
-                /** @description The archive layout: `generic` for plain activity files, or a provider export such as `strava`. */
+                /** @description The archive layout: `generic` for plain activity files, or a provider export, `strava` or `garmin`. */
                 source?: string;
             };
             header?: {
@@ -15910,7 +16042,7 @@ export interface operations {
     create_bulk_import_from_folder: {
         parameters: {
             query?: {
-                /** @description The folder layout: `generic` for plain activity files, or a provider export such as `strava`. */
+                /** @description The folder layout: `generic` for plain activity files, or a provider export, `strava` or `garmin`. */
                 source?: string;
             };
             header?: never;
@@ -18898,8 +19030,8 @@ export interface operations {
     read_activity_streams: {
         parameters: {
             query?: {
-                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, every sample is returned */
-                max_points?: number | null;
+                /** @description The most samples to return. A longer activity is averaged over this many equal-time buckets; omitted, 10000 */
+                max_points?: number;
             };
             header?: never;
             path: {
@@ -31633,6 +31765,121 @@ export interface operations {
             };
         };
     };
+    complete_idp_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idp_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityProviderLinkComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     start_idp_step_up: {
         parameters: {
             query?: never;
@@ -33719,6 +33966,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_ActivitySummaryRead_"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    read_public_activity_owner_photo: {
+        parameters: {
+            query: {
+                /** @description Signed photo access token */
+                t: string;
+            };
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The owner's profile photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
                 };
             };
             /** @description The resource does not exist, or is concealed from the caller. */
@@ -37257,6 +37582,10 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description `no-store`: no cache may keep the response, which carries a token or a secret. */
+                    "Cache-Control"?: string;
+                    /** @description `no-cache`, for HTTP/1.0 caches. */
+                    Pragma?: string;
                     [name: string]: unknown;
                 };
                 content: {

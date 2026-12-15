@@ -105,6 +105,9 @@
     "avgCadence": "Cadência média",
     "maxCadence": "Cadência máxima",
     "calories": "Calorias",
+    "caloriesFromPower": "Estimadas a partir da potência",
+    "caloriesFromHeartRate": "Estimadas a partir da frequência cardíaca",
+    "caloriesFromActivity": "Estimadas a partir do tipo e da duração da atividade",
     "jumps": "Saltos"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Elevação",
     "speed": "Velocidade",
     "pace": "Ritmo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Eixo dos gráficos",
+    "basisDistance": "Distância",
+    "basisTime": "Tempo"
   },
   "hrZones": {
     "title": "Zonas de frequência cardíaca",
@@ -338,6 +344,7 @@
     "hideLaps": "Ocultar voltas",
     "hideWorkoutSetsSteps": "Ocultar séries e passos do treino",
     "hideGear": "Ocultar equipamento",
+    "hideCalories": "Ocultar calorias",
     "success": "Atividade atualizada",
     "error": "Não foi possível atualizar a atividade",
     "staleError": "Esta atividade foi alterada noutro local enquanto a editavas. As tuas alterações não foram guardadas. Volta a abri-la para ver a versão atual.",

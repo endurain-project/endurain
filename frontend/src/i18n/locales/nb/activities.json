@@ -105,6 +105,9 @@
     "avgCadence": "Gj.snittlig kadens",
     "maxCadence": "Maks kadens",
     "calories": "Kalorier",
+    "caloriesFromPower": "Anslått ut fra watt",
+    "caloriesFromHeartRate": "Anslått ut fra puls",
+    "caloriesFromActivity": "Anslått ut fra aktivitetstype og varighet",
     "jumps": "Hopp"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Stigning",
     "speed": "Fart",
     "pace": "Tempo",
-    "temperature": "Temperatur"
+    "temperature": "Temperatur",
+    "basisLabel": "Grafenes akse",
+    "basisDistance": "Distanse",
+    "basisTime": "Tid"
   },
   "hrZones": {
     "title": "Pulssoner",
@@ -338,6 +344,7 @@
     "hideLaps": "Skjul runder",
     "hideWorkoutSetsSteps": "Skjul treningssett og -trinn",
     "hideGear": "Skjul utstyr",
+    "hideCalories": "Skjul kalorier",
     "success": "Aktivitet oppdatert",
     "error": "Kunne ikke oppdatere aktiviteten",
     "staleError": "Denne aktiviteten ble endret et annet sted mens du redigerte. Endringene dine ble ikke lagret. Åpne den på nytt for å se gjeldende versjon.",

@@ -12,6 +12,7 @@ from jasil.jobs.registry import JobHandlerRegistry
 
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.models as activity_models
+import modules.activities.activity_geocoding.service as geocoding_service
 import modules.activities.activity_geocoding.subscriber_registry as geocoding_subscriber_registry
 import modules.activities.activity_geocoding.subscribers as geocoding_subscribers
 from tests._factories.activities import make_activity
@@ -127,15 +128,20 @@ class TestWaitingForATurn:
         geocoding_subscribers.geocode_activity_for_event(event)
         assert (_country(db, activity), len(geocoding_server.requests)) == ("Portugal", 2)
 
-    def test_the_bus_subscriber_waits_for_its_turn_and_books_nothing(
-        self, db, events, created, paced_geocoder, geocoding_server
+    def test_the_bus_subscriber_neither_waits_for_its_turn_nor_books_one_and_leaves_the_activity_to_the_backfill(
+        self, db, events, created, paced_geocoder, geocoding_server, clock
     ):
         activity, event = created
         _take_the_free_turn(paced_geocoder)
         geocoding_subscribers.register_bus_subscribers(events)
 
+        started = clock.monotonic()
         events.publish(event)
+        waited = clock.monotonic() - started
 
+        assert (waited < 0.5, _country(db, activity), len(geocoding_server.requests)) == (True, None, 1)
+        clock.advance(10)
+        geocoding_service.backfill_missing_activity_locations(paced_geocoder, clock, db)
         assert (_country(db, activity), len(geocoding_server.requests)) == ("Portugal", 2)
 
 

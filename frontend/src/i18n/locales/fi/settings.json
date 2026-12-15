@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Tuonti",
-    "subtitle": "Tuo aktiviteetteja ja varusteita tiedostoista tai Stravan joukkoviennistä",
+    "subtitle": "Tuo aktiviteetteja ja varusteita tiedostoista, Stravan joukkoviennistä tai Garminin tietoviennistä",
     "beta": "Beta",
     "bulk": {
       "title": "Joukkotuonti",
@@ -1156,6 +1156,10 @@
       "shoesError": "Strava-kenkiä ei voitu tuoda. Yritä uudelleen.",
       "activitiesUpload": "Tuo aktiviteetit (lähetä ZIP)",
       "activitiesFolder": "Tuo aktiviteetit (palvelimen kansio)"
+    },
+    "garmin": {
+      "title": "Garmin-tuonti",
+      "subtitle": "Tuo Garminin tietovienti Garmin Connectin nimillä: pura sen sisältämät UploadedFiles-ZIP-tiedostot ja lataa sitten ZIP tai käytä kansiotasi palvelimella"
     },
     "job": {
       "preparing": "Valmistellaan tuontia…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Kierrokset",
       "hideWorkoutSetsSteps": "Harjoitussarjat ja -liikkeet",
       "hideGear": "Varuste",
+      "hideCalories": "Kalorit",
       "discoverable": "Anna muiden löytää minut haussa",
       "discoverableHint": "Muut käyttäjät voivat löytää sinut käyttäjänimellä hakiessaan. Profiilisi on edelleen avattavissa suoralla linkillä.",
       "save": "Tallenna yksityisyys",

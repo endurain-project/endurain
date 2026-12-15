@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "9afd65316723"
+_PREVIOUS_HEAD = "a7d3e91c5b20"
 _REVISION = "3f6b2d8a9c41"
 _TRACK_OVERVIEWS_MIGRATION_ID = 19
 
@@ -43,8 +43,8 @@ def _insert_samples(engine) -> None:
                 "INSERT INTO activities (id, user_id, distance, activity_type, start_time, end_time, created_at, "
                 "visibility, total_elapsed_time, total_timer_time, hide_start_time, hide_location, hide_map, hide_hr, "
                 "hide_power, hide_cadence, hide_elevation, hide_speed, hide_pace, hide_laps, hide_workout_sets_steps, "
-                "hide_gear, is_hidden) VALUES (:id, :user_id, 0, 1, now(), now(), now(), 0, 0, 0, "
-                "false, false, false, false, false, false, false, false, false, false, false, false, false)"
+                "hide_gear, hide_calories, is_hidden) VALUES (:id, :user_id, 0, 1, now(), now(), now(), 0, 0, 0, "
+                "false, false, false, false, false, false, false, false, false, false, false, false, false, false)"
             ),
             {"id": activity_id, "user_id": user_id},
         )

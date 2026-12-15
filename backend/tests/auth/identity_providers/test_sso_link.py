@@ -2,20 +2,25 @@
 
 import uuid
 
+import jasil.runtime as jasil_runtime
+import jasil.testing as jasil_testing
 import pytest
 
 import core.config as core_config
+import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.security_generation.integration_service as security_generation_integration
 import modules.auth.sessions.integration_service as sessions_integration
 import modules.users.users.models as users_models
 from tests._factories.identity_links import make_identity_link
 from tests._factories.users import make_user
 from tests.auth.identity_providers.conftest import API
+from tests.auth.identity_providers.fake_provider import pkce_challenge
 from tests.auth.identity_providers.sso_helpers import audit, links_of
 
 LINK = "auth.identity_link.link"
 REVOKE = "auth.session.revoke"
 NATIVE = "com.endurain.endurain:/auth/sso/callback"
+APP_VERIFIER = "a" * 43
 
 
 @pytest.fixture
@@ -107,7 +112,7 @@ class TestLinking:
         idp_id = make_provider("acme")
         mine = link_browser(user)
 
-        start = mine.start_link(idp_id, redirect=NATIVE)
+        start = mine.start_link(idp_id, redirect=NATIVE, code_challenge=pkce_challenge(APP_VERIFIER))
 
         assert start.response.status_code == 200, start.response.text
         ticket_url = start.response.json()["authorization_url"]
@@ -119,11 +124,6 @@ class TestLinking:
         assert opened.headers["location"].startswith(mine.provider.authorization_endpoint)
         replay = mine.client.get(path, follow_redirects=False)
         assert replay.status_code == 400
-        started = mine.started(opened)
-        finished = mine.finish("acme", started, email="p@example.com", email_verified=True)
-        assert finished.location.startswith(NATIVE)
-        assert finished.query["idp_link"] == "success"
-        assert len(links_of(committed_sessions, idp_id)) == 1
 
     def test_an_unknown_or_missing_ticket_is_refused_without_setting_a_cookie(self, link_browser, user):
         mine = link_browser(user)
@@ -134,6 +134,207 @@ class TestLinking:
         assert unknown.status_code == 400
         assert "set-cookie" not in unknown.headers
         assert missing.status_code == 422
+
+
+def _open_ticket(browser, start):
+    """Open a native link's ticket URL in a browser, as the system browser does, and return what the provider gets."""
+    path = start.response.json()["authorization_url"].removeprefix(core_config.settings.ENDURAIN_HOST)
+    opened = browser.client.get(path, follow_redirects=False)
+    assert opened.status_code == 307, opened.text
+    return browser.started(opened)
+
+
+def _complete(signed_in, idp_id, code, verifier=APP_VERIFIER):
+    return signed_in.client.post(
+        f"{API}/profile/identity-providers/{idp_id}/link/complete", json={"code": code, "code_verifier": verifier}
+    )
+
+
+class TestNativeLink:
+    """A native app's link is finished by whichever browser opened its ticket, so only the app completes it."""
+
+    @pytest.fixture
+    def native(self, user, link_browser, make_provider):
+        """Start a native link as ``user``, open its ticket and sign in at the provider; return the pieces."""
+        idp_id = make_provider("acme")
+        mine = link_browser(user)
+
+        def run(browser=None, **claims):
+            start = mine.start_link(idp_id, redirect=NATIVE, code_challenge=pkce_challenge(APP_VERIFIER))
+            assert start.response.status_code == 200, start.response.text
+            opener = browser or mine
+            finished = opener.finish("acme", _open_ticket(opener, start), email="p@example.com", **claims)
+            return idp_id, mine, finished
+
+        return run
+
+    def test_the_callback_links_nothing_and_hands_the_app_a_code(self, native, committed_sessions):
+        idp_id, _, finished = native()
+
+        assert finished.location.startswith(f"{NATIVE}?")
+        assert set(finished.query) == {"idp_link_code"}
+        assert links_of(committed_sessions, idp_id) == []
+        assert audit(committed_sessions, LINK) == []
+
+    def test_the_app_completes_the_link_with_its_verifier(self, native, user, committed_sessions):
+        idp_id, mine, finished = native()
+
+        response = _complete(mine.signed_in, idp_id, finished.query["idp_link_code"])
+
+        assert response.status_code == 204, response.text
+        assert response.content == b""
+        link = _only(links_of(committed_sessions, idp_id))
+        assert (link.user_id, link.idp_subject) == (user.id, "provider-subject-1")
+        row = _only(audit(committed_sessions, LINK))
+        assert (row.outcome, row.target_id, row.actor_id) == ("success", str(user.id), str(user.id))
+        assert row.details == {"idp_id": str(idp_id), "reason": None}
+
+    def test_completing_ends_the_other_sessions_the_start_asked_to_end(self, native, user, sign_in):
+        idp_id, mine, finished = native()
+        other = sign_in(user)
+
+        assert _complete(mine.signed_in, idp_id, finished.query["idp_link_code"]).status_code == 204
+
+        assert _profile_status(mine.signed_in) == 200
+        assert _profile_status(other) == 401
+
+    def test_a_victim_who_opens_the_ticket_is_not_linked_to_the_starter(self, native, link_browser, committed_sessions):
+        with committed_sessions() as db:
+            victim = make_user(db, email="victim@example.com")
+            db.commit()
+        victims_browser = link_browser(victim)
+
+        idp_id, _, finished = native(browser=victims_browser, sub="victims-subject")
+        refused = _complete(victims_browser.signed_in, idp_id, finished.query["idp_link_code"])
+
+        assert links_of(committed_sessions, idp_id) == []
+        assert refused.status_code == 400
+        row = _only(audit(committed_sessions, LINK))
+        assert (row.outcome, row.target_id, row.details["reason"]) == ("failure", str(victim.id), "invalid_link_code")
+
+    def test_a_wrong_verifier_is_refused_and_spends_the_code(self, native, committed_sessions):
+        idp_id, mine, finished = native()
+        code = finished.query["idp_link_code"]
+
+        wrong = _complete(mine.signed_in, idp_id, code, verifier="w" * 43)
+        right = _complete(mine.signed_in, idp_id, code)
+
+        assert (wrong.status_code, right.status_code) == (400, 400)
+        assert links_of(committed_sessions, idp_id) == []
+        assert [row.details["reason"] for row in audit(committed_sessions, LINK)] == ["invalid_link_code"] * 2
+
+    def test_a_code_completes_one_link(self, native, committed_sessions):
+        idp_id, mine, finished = native()
+        code = finished.query["idp_link_code"]
+
+        assert _complete(mine.signed_in, idp_id, code).status_code == 204
+        assert _complete(mine.signed_in, idp_id, code).status_code == 400
+        assert len(links_of(committed_sessions, idp_id)) == 1
+
+    def test_another_session_of_the_same_user_cannot_complete_it(self, native, user, sign_in, committed_sessions):
+        idp_id, _, finished = native()
+
+        response = _complete(sign_in(user), idp_id, finished.query["idp_link_code"])
+
+        assert response.status_code == 400
+        assert links_of(committed_sessions, idp_id) == []
+
+    def test_a_code_completes_only_the_provider_it_was_issued_for(self, native, make_provider, committed_sessions):
+        _, mine, finished = native()
+        other_idp_id = make_provider(
+            "other",
+            provider_type="oauth2",
+            issuer_url=None,
+            scopes="profile",
+            token_endpoint="https://other.example/token",
+        )
+
+        response = _complete(mine.signed_in, other_idp_id, finished.query["idp_link_code"])
+
+        assert response.status_code == 400
+        assert links_of(committed_sessions) == []
+
+    def test_an_expired_code_is_refused(self, native, committed_sessions):
+        idp_id, mine, finished = native()
+        clock = jasil_runtime.get_active_platform().clock
+        assert isinstance(clock, jasil_testing.FixedClock)
+        clock.advance(identity_providers_constants.LINK_CODE_TTL_SECONDS + 1)
+
+        response = _complete(mine.signed_in, idp_id, finished.query["idp_link_code"])
+
+        assert response.status_code == 400
+        assert links_of(committed_sessions, idp_id) == []
+
+    def test_a_security_change_after_the_callback_creates_no_link(self, native, user, committed_sessions):
+        idp_id, mine, finished = native()
+        with committed_sessions() as db:
+            security_generation_integration.stage_bump(user.id, db)
+            db.commit()
+
+        response = _complete(mine.signed_in, idp_id, finished.query["idp_link_code"])
+
+        assert response.status_code == 403
+        assert links_of(committed_sessions, idp_id) == []
+        row = _only(audit(committed_sessions, LINK))
+        assert (row.outcome, row.details["reason"]) == ("denied", "security_changed")
+
+    def test_a_provider_account_linked_to_another_user_is_a_conflict(self, native, committed_sessions):
+        idp_id, mine, finished = native()
+        with committed_sessions() as db:
+            owner = make_user(db)
+            make_identity_link(db, owner.id, idp_id, "provider-subject-1")
+            db.commit()
+
+        response = _complete(mine.signed_in, idp_id, finished.query["idp_link_code"])
+
+        assert response.status_code == 409
+        assert [link.user_id for link in links_of(committed_sessions, idp_id)] == [owner.id]
+        assert _only(audit(committed_sessions, LINK)).details["reason"] == "linked_to_another_account"
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            {"code": "c" * 43},
+            {"code": "c" * 42, "code_verifier": "v" * 43},
+            {"code": "c" * 65, "code_verifier": "v" * 43},
+            {"code": "c" * 43, "code_verifier": "v" * 129},
+            {"code": "c" * 43, "code_verifier": "v" * 43, "user_id": str(uuid.uuid4())},
+        ],
+        ids=["no-verifier", "short-code", "long-code", "long-verifier", "server-owned-field"],
+    )
+    def test_a_malformed_completion_is_unprocessable(self, body, user, link_browser, make_provider):
+        idp_id = make_provider("acme")
+
+        response = link_browser(user).signed_in.client.post(
+            f"{API}/profile/identity-providers/{idp_id}/link/complete", json=body
+        )
+
+        assert response.status_code == 422
+
+    def test_completing_needs_a_signed_in_caller(self, client, make_provider):
+        idp_id = make_provider("acme")
+
+        response = client.post(
+            f"{API}/profile/identity-providers/{idp_id}/link/complete",
+            json={"code": "c" * 43, "code_verifier": "v" * 43},
+        )
+
+        assert response.status_code == 401
+
+    @pytest.mark.parametrize(
+        ("redirect", "code_challenge"),
+        [(NATIVE, None), (NATIVE, "not base64url!" * 4), ("/settings/security", pkce_challenge(APP_VERIFIER))],
+        ids=["native-without-challenge", "malformed-challenge", "web-with-challenge"],
+    )
+    def test_a_challenge_that_does_not_fit_the_redirect_starts_nothing(
+        self, redirect, code_challenge, user, link_browser, make_provider, provider
+    ):
+        idp_id = make_provider("acme")
+
+        start = link_browser(user).start_link(idp_id, redirect=redirect, code_challenge=code_challenge)
+
+        assert start.response.status_code == 400, start.response.text
+        assert provider.requests == []
 
 
 class TestStartRefusals:

@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Import",
-    "subtitle": "Importujte aktivity a vybavení ze souborů nebo hromadného exportu ze služby Strava",
+    "subtitle": "Importujte aktivity a vybavení ze souborů, hromadného exportu ze služby Strava nebo exportu dat z Garminu",
     "beta": "Beta",
     "bulk": {
       "title": "Hromadný import",
@@ -1156,6 +1156,10 @@
       "shoesError": "Nepodařilo se importovat boty ze služby Strava. Zkuste to prosím znovu.",
       "activitiesUpload": "Importovat aktivity (nahrát ZIP)",
       "activitiesFolder": "Importovat aktivity (složka na serveru)"
+    },
+    "garmin": {
+      "title": "Import z Garminu",
+      "subtitle": "Importujte export dat z Garminu s názvy z Garmin Connect: rozbalte v něm soubory ZIP UploadedFiles, pak nahrajte ZIP nebo použijte svou složku na serveru"
     },
     "job": {
       "preparing": "Příprava importu…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Okruhy",
       "hideWorkoutSetsSteps": "Série a kroky tréninku",
       "hideGear": "Vybavení",
+      "hideCalories": "Kalorie",
       "discoverable": "Nechat ostatní, aby mě našli ve vyhledávání",
       "discoverableHint": "Ostatní uživatelé vás mohou při hledání najít podle uživatelského jména. Váš profil zůstává dostupný přes přímý odkaz.",
       "save": "Uložit soukromí",

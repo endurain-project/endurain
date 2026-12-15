@@ -18,10 +18,13 @@ dead-letters. The outcome a client reads is recorded on the
 ``activity_ingestion_jobs`` row.
 """
 
+import contextlib
+from collections.abc import Generator
+
 import jasil.event_versioning as platform_event_versioning
 import jasil.runtime as platform_runtime
 from jasil.events import Event
-from jasil.jobs import ContinueJob
+from jasil.jobs import ContinueJob, DeferJob
 from jasil.jobs.registry import JobHandlerRegistry
 
 import core.job_queues as core_job_queues
@@ -40,6 +43,23 @@ REFRESH_REQUESTED_SUBSCRIBER_ID = "activity_ingestion.refresh_requested"
 BULK_IMPORT_SUBSCRIBER_ID = "activity_ingestion.bulk_import"
 
 
+@contextlib.contextmanager
+def _defer_while_claimed() -> Generator[None]:
+    """Run the job again once an earlier run's claim on it runs out, instead of ending its only delivery.
+
+    Yields:
+        Nothing; a :class:`~modules.activities.activity_ingestion.service.ClaimHeldError` inside the block becomes
+        a ``DeferJob`` to the instant the claim runs out, which uses no attempt.
+
+    Raises:
+        DeferJob: When the job body found the job claimed by a run whose lease has not run out.
+    """
+    try:
+        yield
+    except activity_ingestion_service.ClaimHeldError as held:
+        raise DeferJob(held.retry_at, reason=str(held)) from held
+
+
 def process_uploaded_file_for_event(event: Event) -> None:
     """Durable handler: import one uploaded file; raises so the runner retries.
 
@@ -48,7 +68,8 @@ def process_uploaded_file_for_event(event: Event) -> None:
     """
     payload = platform_event_versioning.parse_payload(activity_ingestion_events.UploadedFilePayload, event)
     platform = platform_runtime.get_active_platform()
-    activity_ingestion_service.run_upload_job(payload.job_id, platform.storage, platform.isolation)
+    with _defer_while_claimed():
+        activity_ingestion_service.run_upload_job(payload.job_id, platform.storage, platform.isolation)
     logger.debug("Upload job finished", extra=core_logger.context(job_id=payload.job_id))
 
 
@@ -65,7 +86,8 @@ def process_refresh_requested_for_event(event: Event) -> None:
     """
     payload = platform_event_versioning.parse_payload(activity_ingestion_events.RefreshRequestedPayload, event)
     storage = platform_runtime.get_active_platform().storage
-    activity_ingestion_service.run_refresh_job(payload.job_id, storage)
+    with _defer_while_claimed():
+        activity_ingestion_service.run_refresh_job(payload.job_id, storage)
     logger.debug("Refresh job finished", extra=core_logger.context(job_id=payload.job_id))
 
 
@@ -82,7 +104,11 @@ def process_bulk_import_for_event(event: Event) -> None:
     """
     payload = platform_event_versioning.parse_payload(activity_ingestion_events.BulkImportContinuePayload, event)
     platform = platform_runtime.get_active_platform()
-    if activity_ingestion_bulk_import_service.run_bulk_import_job(payload.job_id, platform.storage, platform.isolation):
+    with _defer_while_claimed():
+        files_left = activity_ingestion_bulk_import_service.run_bulk_import_job(
+            payload.job_id, platform.storage, platform.isolation
+        )
+    if files_left:
         raise ContinueJob(reason="bulk import batch finished with files left")
     logger.debug("Bulk import finished", extra=core_logger.context(job_id=payload.job_id))
 

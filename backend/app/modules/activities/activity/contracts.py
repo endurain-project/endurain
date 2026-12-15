@@ -86,6 +86,31 @@ class UserProfileActivitySummary:
 
 
 @dataclass(frozen=True)
+class CaloriesInputs:
+    """What estimating a stand-alone activity's or a leg's calories reads of it.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+        active_seconds: Its active (timer) time, ``None`` when it has none.
+        average_power: Its average power in watts, ``None`` when it recorded none.
+        average_hr: Its average heart rate in bpm, ``None`` when it recorded none.
+        calories: Its calories, ``None`` when it has none.
+        calories_method: Where they came from, ``None`` without calories.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+    active_seconds: float | None
+    average_power: int | None
+    average_hr: int | None
+    calories: int | None
+    calories_method: activity_constants.CaloriesMethod | None
+
+
+@dataclass(frozen=True)
 class ActivityGarminGearRef:
     """Lightweight activity reference for assigning gear from Garmin Connect.
 

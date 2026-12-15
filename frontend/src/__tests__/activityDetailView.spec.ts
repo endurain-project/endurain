@@ -97,6 +97,63 @@ describe('ActivityDetailView', () => {
 
     expect(fetchActivityLegs).not.toHaveBeenCalled()
   })
+  describe('chart axis', () => {
+    /** The streams answer: a heart rate over three samples, with the distance channel given. */
+    function streams(distance: (number | null)[] | null) {
+      return {
+        offsets_ms: [0, 1000, 2000],
+        latitude: null,
+        longitude: null,
+        elevation: null,
+        heart_rate: [120, 130, 140],
+        power: null,
+        cadence: null,
+        speed: null,
+        pace: null,
+        temperature: null,
+        distance,
+        heart_rate_zones: null,
+      }
+    }
+
+    async function mountWithStreams(distance: (number | null)[] | null) {
+      const id = activityUuid(1)
+      vi.mocked(fetchActivityDetail).mockResolvedValue({
+        activity: makeActivity({ id }),
+        laps: [],
+        sets: [],
+        workoutSteps: [],
+        legs: null,
+        owner: null,
+        originalFileFormat: null,
+      })
+      vi.mocked(apiFetch).mockImplementation((async (path: string) =>
+        path.split('?')[0]?.endsWith('/streams') ? streams(distance) : []) as never)
+      route.params = { id }
+      return mountView()
+    }
+
+    beforeEach(() => {
+      localStorage.clear()
+    })
+
+    it('offers distance and time when the streams carry a distance', async () => {
+      const wrapper = await mountWithStreams([0, 5, 10])
+
+      const basis = wrapper.find('[data-testid="chart-basis"]')
+      expect(basis.exists()).toBe(true)
+      expect(basis.text()).toContain(i18n.global.t('activities.streams.basisDistance'))
+      expect(basis.text()).toContain(i18n.global.t('activities.streams.basisTime'))
+    })
+
+    it('charts against time with no switch when the streams carry no distance', async () => {
+      const wrapper = await mountWithStreams(null)
+
+      expect(wrapper.text()).toContain(i18n.global.t('activities.streams.heartRate'))
+      expect(wrapper.find('[data-testid="chart-basis"]').exists()).toBe(false)
+    })
+  })
+
   describe('social', () => {
     const social = {
       likeCount: 1,

@@ -16,7 +16,7 @@ router = APIRouter()
     response_model=None,
     status_code=status.HTTP_204_NO_CONTENT,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def request_password_reset(
     request: Request,
     request_data: password_reset_schema.PasswordResetRequest,
@@ -39,7 +39,7 @@ def request_password_reset(
         }
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def confirm_password_reset(
     request: Request,
     confirm_data: password_reset_schema.PasswordResetConfirm,
@@ -60,7 +60,7 @@ def confirm_password_reset(
         }
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def validate_password_reset_token(
     request: Request,
     validate_data: password_reset_schema.PasswordResetValidate,

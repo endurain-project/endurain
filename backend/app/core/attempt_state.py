@@ -480,9 +480,6 @@ class SyncState(BaseModel):
 #: block the user.
 SYNC_TTL_SECONDS = 30 * 60
 
-_PENDING = (core_job_status.JobState.QUEUED, core_job_status.JobState.RUNNING)
-_FINISHED = tuple(core_job_status.TERMINAL_STATES)
-
 
 class SyncStateStore:
     """The claim and polled state of a feature's queued syncs, one running per user and kind.
@@ -562,7 +559,10 @@ class SyncStateStore:
             job_id: The job the caller is running.
         """
         self._attempts.record(
-            self._subject(user_id, kind), job_id, SyncState(status=status), finished=status in _FINISHED
+            self._subject(user_id, kind),
+            job_id,
+            SyncState(status=status),
+            finished=status in core_job_status.TERMINAL_STATES,
         )
 
     def discard(self, user_id: uuid.UUID, kind: StrEnum) -> None:
@@ -626,7 +626,7 @@ class SyncStateStore:
             StateUnavailableError: When storage is unavailable.
         """
         state = self.get(user_id, kind, job_id=job_id)
-        if state is None or state.status not in _PENDING:
+        if state is None or state.status not in core_job_status.PENDING_STATES:
             return False
         self.set_status(user_id, kind, core_job_status.JobState.FAILED, job_id=job_id)
         return True

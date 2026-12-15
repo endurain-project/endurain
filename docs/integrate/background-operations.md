@@ -109,12 +109,13 @@ Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255
 
 ### Bulk import
 
-`POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export such as `strava`. `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes them from the folder once they are safely staged.
+`POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export: `strava` (a Strava bulk export, named by its `activities.csv`) or `garmin` (a Garmin data export with its `UploadedFiles_*.zip` extracted, named by its `*_summarizedActivities.json`). `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes them from the folder once they are safely staged.
 
 Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `files_total`. A file that cannot be read counts as failed and does not stop the import.
 
 - `409` when you already have a bulk import running. One runs per user. The problem document carries `job_id`, the running import, and the response carries `Content-Location` naming it, so a client that lost the `202` picks the import up again from there.
 - `400` for an unknown `source`, a name that is not `.zip`, an archive with no importable files, or an empty folder.
+- The job fails with `error_code` `invalid_file` when a provider export lacks the file that lists its activities (`activities.csv`, `*_summarizedActivities.json`) or that file cannot be read.
 
 `POST /activities/bulk-import` also takes an `Idempotency-Key` header, with the same rules as the [upload](#upload-an-activity-file): a repeat with the same key, the same archive and the same `source` answers `202` with the original import, in whatever state it has now (including while it is the import that is running), and does not start another. The same key with a different archive or `source` is `422` with `urn:endurain:error:idempotency-key-reused`. A key is released only when its job record is removed. The folder import takes no key, because it has no request body to compare.
 
@@ -191,7 +192,7 @@ Every upload route declares its body limit in the OpenAPI document as `x-max-bod
 | Route | Accepts | Largest file |
 | ----- | ------- | ------------ |
 | `POST /activities/upload` | `.gpx`, `.fit`, `.tcx`, or any of them gzipped and named for it (`.gpx.gz`, `.fit.gz`, `.tcx.gz`; a `.gz` whose name gives no such format is `415`) | 200 MiB |
-| `POST /activities/bulk-import` | A `.zip` of activity files (the same extensions, and `.fit.gz` entries). `source=strava` reads a Strava export | 500 MiB |
+| `POST /activities/bulk-import` | A `.zip` of activity files (the same extensions, and `.fit.gz` entries). `source=strava` reads a Strava export, `source=garmin` a Garmin data export | 500 MiB |
 | `POST /profile/import` | A `.zip` made by `POST /profile/export` | 500 MiB |
 
 A bulk-import archive may also hold at most 2 GiB once unpacked and at most 2000 files of the same type; a profile archive may unpack to at most 8 GiB and hold at most 100000 entries. The upload routes in this table, and `POST /activities/bulk-import/folder`, are limited to 20 requests per minute. See [Supported types](supported-types.md) for the activity types a file can map to.

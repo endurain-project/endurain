@@ -209,7 +209,7 @@ Give each queue workers of its own:
 
 A worker that serves several queues takes a batch from each in turn, so `JOBS_QUEUES: background,enrichment` on one worker still keeps an export or a deletion from waiting behind more than one batch of thumbnails and lookups. A geocoding lookup waits for no turn, so it never holds an enrichment worker back from thumbnails. More enrichment workers make thumbnails faster, but not geocoding, whose rate limit is shared by every process.
 
-A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
+A worker logs the queues it serves when it starts. Jobs on a queue no running worker serves stay pending. The v0.22 upgrade runs on `enrichment` and keeps the API closed until it ends, so while it is pending and no running worker serves that queue, the API logs an error every hour. The API's in-process worker serves every queue, so a single container has no such split, and Endurain refuses to start when `JOBS_QUEUES` is set without `JOBS_RUN_IN_PROCESS_WORKER=false`.
 
 ### Distributed
 
@@ -235,7 +235,7 @@ Every replica must share the same database, Redis and bucket. Run one or more wo
 - Each API process keeps at most five live-update sockets per user (the oldest is closed), so with several replicas a user can hold up to five per replica.
 - After an admin changes the map tile server, the replica that handled the save allows the new tile domain in its content security policy at once; the other replicas pick it up within 30 seconds, so maps from a new tile server can be blocked there for that long.
 - The mail and geocoding settings are cached for five seconds in each process, so an admin change reaches every replica within that time.
-- A database statement that waits longer than `DB_LOCK_TIMEOUT_SECONDS` (30 seconds by default) for a row lock fails instead of waiting, and a request that cannot get a database connection within `DB_POOL_TIMEOUT_SECONDS` (30 seconds by default) fails. `DB_STATEMENT_TIMEOUT_SECONDS` also bounds how long a statement may run; it is off by default.
+- A database statement that waits longer than `DB_LOCK_TIMEOUT_SECONDS` (30 seconds by default) for a row lock fails instead of waiting, and a request that cannot get a database connection within `DB_POOL_TIMEOUT_SECONDS` (30 seconds by default) fails. A statement of an API request may run for at most 30 seconds, as long as the web interface waits for an answer, and then fails with `503` and `Retry-After`. `DB_STATEMENT_TIMEOUT_SECONDS` bounds how long any statement may run, background work included but not the schema migrations at startup; it is off by default, and when it is lower than 30 seconds it also applies to requests.
 
 ## Sizing
 

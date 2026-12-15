@@ -27,6 +27,7 @@ class UserPrivacySettingsBase(BaseModel):
         hide_activity_map: Hide map visualization from
             activities.
         hide_activity_hr: Hide heart rate data from activities.
+        hide_activity_calories: Hide calories from activities.
         hide_activity_power: Hide power data from activities.
         hide_activity_cadence: Hide cadence data from
             activities.
@@ -50,6 +51,7 @@ class UserPrivacySettingsBase(BaseModel):
     hide_activity_location: StrictBool | None = Field(default=False, description="Hide activity location")
     hide_activity_map: StrictBool | None = Field(default=False, description="Hide activity map")
     hide_activity_hr: StrictBool | None = Field(default=False, description="Hide activity heart rate")
+    hide_activity_calories: StrictBool | None = Field(default=False, description="Hide activity calories")
     hide_activity_power: StrictBool | None = Field(default=False, description="Hide activity power")
     hide_activity_cadence: StrictBool | None = Field(default=False, description="Hide activity cadence")
     hide_activity_elevation: StrictBool | None = Field(default=False, description="Hide activity elevation")
@@ -90,6 +92,7 @@ class UserPrivacySettingsUpdate(core_partial_update.NotClearable, UserPrivacySet
         "hide_activity_location",
         "hide_activity_map",
         "hide_activity_hr",
+        "hide_activity_calories",
         "hide_activity_power",
         "hide_activity_cadence",
         "hide_activity_elevation",

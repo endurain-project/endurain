@@ -35,7 +35,7 @@ import modules.users.users.integration_service as users_integration
 #: The parent ``hide_*`` flags that each withhold a served channel from a non-owner; any one set withholds it. A channel
 #: no flag covers has none. A channel missing here is withheld, so a new channel stays owner-only until it is given a
 #: rule. Speed and pace each answer to both flags because pace is the inverse of speed: the one left visible would give
-#: the hidden one away.
+#: the hidden one away. The distance answers to both too, as its change over the offsets is the speed.
 _CHANNEL_HIDE_FLAGS: dict[str, tuple[str, ...]] = {
     "latitude": ("hide_map",),
     "longitude": ("hide_map",),
@@ -47,6 +47,7 @@ _CHANNEL_HIDE_FLAGS: dict[str, tuple[str, ...]] = {
     "pace": ("hide_speed", "hide_pace"),
     # Ambient temperature is none of the data a flag covers.
     "temperature": (),
+    "distance": ("hide_speed", "hide_pace"),
 }
 
 #: Every channel the response carries: the stored ones, and pace derived from speed.

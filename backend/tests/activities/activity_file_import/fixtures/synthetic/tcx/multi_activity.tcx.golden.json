@@ -8,6 +8,7 @@
         "average_power": null,
         "average_speed": 3.0,
         "calories": 30,
+        "calories_method": null,
         "city": null,
         "country": null,
         "created_at": null,
@@ -20,6 +21,7 @@
         "garminconnect_gear_id": null,
         "gear_id": null,
         "hide_cadence": null,
+        "hide_calories": null,
         "hide_elevation": null,
         "hide_gear": null,
         "hide_hr": null,
@@ -98,6 +100,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 60,
+            "max": 177.0,
+            "mean": 88.5,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 60,
             "max": 150,
@@ -125,6 +133,7 @@
         },
         "count": 60,
         "first": {
+          "distance": 0.0,
           "heart_rate": 150,
           "latitude": 38.7,
           "longitude": -9.1,
@@ -132,13 +141,14 @@
           "speed": 3.0
         },
         "last": {
+          "distance": 177.0,
           "heart_rate": 150,
           "latitude": 38.7,
           "longitude": -9.097963,
           "offset_ms": 59000,
           "speed": 3.0
         },
-        "sha256": "63cfb2a6edf4adaca706cdfc6903aed34e7f22dd13593fe1dc1ce2ef5322d4ab"
+        "sha256": "1cea14a922b6de5605d66f9cdfdcdaf628e92ebdf4af7c9ac7e8f1a2a999bb2b"
       },
       "sets": null,
       "workout_steps": null
@@ -151,6 +161,7 @@
         "average_power": null,
         "average_speed": 7.0,
         "calories": 25,
+        "calories_method": null,
         "city": null,
         "country": null,
         "created_at": null,
@@ -163,6 +174,7 @@
         "garminconnect_gear_id": null,
         "gear_id": null,
         "hide_cadence": null,
+        "hide_calories": null,
         "hide_elevation": null,
         "hide_gear": null,
         "hide_hr": null,
@@ -241,6 +253,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 60,
+            "max": 413.0,
+            "mean": 206.5,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 60,
             "max": 130,
@@ -268,6 +286,7 @@
         },
         "count": 60,
         "first": {
+          "distance": 0.0,
           "heart_rate": 130,
           "latitude": 38.7,
           "longitude": -9.1,
@@ -275,13 +294,14 @@
           "speed": 7.0
         },
         "last": {
+          "distance": 413.0,
           "heart_rate": 130,
           "latitude": 38.70371,
           "longitude": -9.1,
           "offset_ms": 59000,
           "speed": 7.0
         },
-        "sha256": "ab1169e0d1b275e38fddafeeeaaaf9c8cf618db2e67a8c2bb50aa915925440fb"
+        "sha256": "2bb1723ac6074ae8da37cf6a54ef711fb10893fd94847ec11c2d3aa16549bf30"
       },
       "sets": null,
       "workout_steps": null

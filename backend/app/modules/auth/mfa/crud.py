@@ -13,7 +13,7 @@ import modules.auth.mfa.models as auth_mfa_models
 import modules.auth.mfa.serializers as mfa_serializers
 
 
-def get_totp_factor(user_id: uuid.UUID, db: Session) -> mfa_contracts.MFAFactorRead | None:
+def get_totp_factor(user_id: uuid.UUID, db: Session) -> mfa_contracts.MFAFactorState | None:
     """Return a user's TOTP factor."""
     stmt = select(auth_mfa_models.MFAFactor).where(
         auth_mfa_models.MFAFactor.user_id == user_id,
@@ -23,7 +23,7 @@ def get_totp_factor(user_id: uuid.UUID, db: Session) -> mfa_contracts.MFAFactorR
     return mfa_serializers.to_read_schema(row) if row is not None else None
 
 
-def get_user_factors(user_id: uuid.UUID, db: Session) -> list[mfa_contracts.MFAFactorRead]:
+def get_user_factors(user_id: uuid.UUID, db: Session) -> list[mfa_contracts.MFAFactorState]:
     """Return every second factor a user has, oldest first."""
     stmt = (
         select(auth_mfa_models.MFAFactor)

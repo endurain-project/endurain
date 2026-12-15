@@ -189,6 +189,24 @@ class TestStartScheduler:
         assert await job.func(*job.args) is None
         assert operation.calls == [(1,)]
 
+    async def test_a_locked_job_first_runs_soon_after_the_start_not_a_whole_interval_later(self, paused):
+        """A process restarted more often than a daily job's interval must still run it."""
+        before = datetime.datetime.now(datetime.UTC)
+        core_scheduler.start_scheduler(
+            [
+                core_scheduler.ScheduledJob(print, 1440, "daily", lock_name="daily_lock"),
+                core_scheduler.ScheduledJob(print, 1, "every minute", lock_name="minute_lock"),
+            ]
+        )
+        after = datetime.datetime.now(datetime.UTC)
+        delay = datetime.timedelta(minutes=core_scheduler.FIRST_RUN_DELAY_MINUTES)
+
+        daily = paused.get_job("endurain_daily")
+        assert before + delay <= daily.next_run_time <= after + delay
+        assert daily.trigger.interval == datetime.timedelta(minutes=1440)
+        every_minute = paused.get_job("endurain_every_minute").next_run_time
+        assert before + datetime.timedelta(minutes=1) <= every_minute <= after + datetime.timedelta(minutes=1)
+
     async def test_a_job_without_a_lock_runs_on_every_tick(self, paused):
         operation = Recorder()
         core_scheduler.start_scheduler([core_scheduler.ScheduledJob(operation, 5, "unlocked", [2])])

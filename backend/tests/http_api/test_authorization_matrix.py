@@ -70,6 +70,9 @@ _UNAUTHENTICATED_ROUTES = {
     "POST /api/v1/public/email-change/cancel": "emailed token in the body",
     "GET /api/v1/public/activities/{activity_id}": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/detail": "readable only when the activity is shared publicly",
+    "GET /api/v1/public/activities/{activity_id}/owner-photo": (
+        "signed ?t= token in the URL, served only while the activity is shared with user info"
+    ),
     "GET /api/v1/public/activities/{activity_id}/laps": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/legs": "readable only when the activity is shared publicly",
     "GET /api/v1/public/activities/{activity_id}/sets": "readable only when the activity is shared publicly",

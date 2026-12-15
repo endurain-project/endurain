@@ -27,6 +27,7 @@ import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.ingestion_service as activity_ingestion_service
 import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.service as activity_service
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.contributors as activities_contributors
@@ -50,6 +51,18 @@ def is_provider_activity_stored(user_id: uuid.UUID, kind: str, external_id: str,
         ``True`` when a source of that provider activity is stored, whichever recording of it.
     """
     return activity_source_crud.provider_source_exists(user_id, kind, external_id, db)
+
+
+def source_session_start(start: datetime) -> datetime:
+    """Return the start a source keeps for one recording of a file or provider activity.
+
+    Args:
+        start: The recording's aware start.
+
+    Returns:
+        The start in whole seconds.
+    """
+    return activity_source_crud.floor_to_second(start)
 
 
 def list_garminconnect_gear_activity_refs(
@@ -1301,7 +1314,9 @@ def with_media(
 
 
 def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:
-    """Return a publicly shared activity, masked as an anonymous viewer may see it.
+    """Return a publicly shared activity, masked as an anonymous viewer may see it apart from its owner's id.
+
+    The owner's id stays for the caller's own checks; answer with :func:`for_anonymous_viewer` of it.
 
     Args:
         activity_id: The activity to read.
@@ -1314,6 +1329,18 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     return activity_service.get_public_activity(activity_id, db)
+
+
+def for_anonymous_viewer(activity: activity_schema.ActivityRead) -> activity_schema.ActivityRead:
+    """Return a copy of a shared activity without the id of the account that owns it.
+
+    Args:
+        activity: The activity, masked for an anonymous viewer.
+
+    Returns:
+        The copy, with ``user_id`` cleared.
+    """
+    return activity_serializers.for_anonymous_viewer(activity)
 
 
 def list_legs_for_activity(
@@ -1419,3 +1446,84 @@ def list_activity_deletions(
         The deletions in ``(deleted_at, id)`` order.
     """
     return activity_crud.get_activity_deletions(user_id, after, until, limit, db)
+
+
+def list_calorie_inputs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    activity_ids: Collection[uuid.UUID] | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+) -> list[activity_contracts.CaloriesInputs]:
+    """Return one id-ordered page of a user's activities whose calories are not recorded, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+        activity_ids: Return only these activities.
+        start_date: Return only activities that started on or after this local date.
+        end_date: Return only activities that started before this local date.
+
+    Returns:
+        What estimating each activity's calories reads of it.
+    """
+    return activity_crud.list_calorie_inputs(
+        user_id,
+        db,
+        after_id=after_id,
+        limit=limit,
+        activity_ids=activity_ids,
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
+def write_calories(
+    user_id: uuid.UUID,
+    values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],
+    db: Session,
+) -> None:
+    """Stage the calories of a user's activities and the method that gave them; recorded calories are kept.
+
+    The caller commits.
+
+    Args:
+        user_id: The owner.
+        values: The calories and their method of each activity, ``(None, None)`` for none.
+        db: Database session.
+    """
+    activity_crud.write_calories(user_id, values, db)
+
+
+def add_up_multisport_calories(
+    user_id: uuid.UUID, db: Session, *, parent_ids: Collection[uuid.UUID] | None = None
+) -> None:
+    """Stage on a user's multisport activities the sum of their legs' calories; the caller commits.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        parent_ids: Add up only these multisport activities, or every one the user has.
+    """
+    activity_crud.add_up_multisport_calories(user_id, db, parent_ids=parent_ids)
+
+
+def list_activity_owner_ids(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[uuid.UUID]:
+    """Return one id-ordered page of the users who have activities.
+
+    Args:
+        db: Database session.
+        after_id: Return only users with an id greater than this.
+        limit: Maximum number of ids to return.
+
+    Returns:
+        The users' ids.
+    """
+    return activity_crud.list_activity_owner_ids(db, after_id=after_id, limit=limit)

@@ -105,6 +105,9 @@
     "avgCadence": "Prosj. kadenca",
     "maxCadence": "Maks. kadenca",
     "calories": "Kalorije",
+    "caloriesFromPower": "Procijenjeno iz snage",
+    "caloriesFromHeartRate": "Procijenjeno iz otkucaja srca",
+    "caloriesFromActivity": "Procijenjeno iz vrste i trajanja aktivnosti",
     "jumps": "Skokovi"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Visinska razlika",
     "speed": "Brzina",
     "pace": "Tempo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Os grafikona",
+    "basisDistance": "Udaljenost",
+    "basisTime": "Vrijeme"
   },
   "hrZones": {
     "title": "Zone otkucaja srca",
@@ -338,6 +344,7 @@
     "hideLaps": "Sakrij krugove",
     "hideWorkoutSetsSteps": "Sakrij serije i korake treninga",
     "hideGear": "Sakrij opremu",
+    "hideCalories": "Sakrij kalorije",
     "success": "Aktivnost je ažurirana",
     "error": "Nije moguće ažurirati aktivnost",
     "staleError": "Ova je aktivnost promijenjena na drugom mjestu dok ste je uređivali. Vaše promjene nisu spremljene. Ponovno je otvorite da vidite trenutnu verziju.",

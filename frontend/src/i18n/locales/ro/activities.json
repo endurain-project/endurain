@@ -105,6 +105,9 @@
     "avgCadence": "Cadență medie",
     "maxCadence": "Cadență maximă",
     "calories": "Calorii",
+    "caloriesFromPower": "Estimate din putere",
+    "caloriesFromHeartRate": "Estimate din ritmul cardiac",
+    "caloriesFromActivity": "Estimate din tipul și durata activității",
     "jumps": "Sărituri"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Altitudine",
     "speed": "Viteză",
     "pace": "Ritm",
-    "temperature": "Temperatură"
+    "temperature": "Temperatură",
+    "basisLabel": "Axa graficelor",
+    "basisDistance": "Distanță",
+    "basisTime": "Timp"
   },
   "hrZones": {
     "title": "Zone de puls",
@@ -338,6 +344,7 @@
     "hideLaps": "Ascunde turele",
     "hideWorkoutSetsSteps": "Ascunde seturile și pașii antrenamentului",
     "hideGear": "Ascunde echipamentul",
+    "hideCalories": "Ascunde caloriile",
     "success": "Activitate actualizată",
     "error": "Nu am putut actualiza activitatea",
     "staleError": "Această activitate a fost modificată în altă parte în timp ce o editai. Modificările tale nu au fost salvate. Redeschide-o pentru a vedea versiunea curentă.",

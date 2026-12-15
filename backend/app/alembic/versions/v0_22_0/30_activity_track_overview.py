@@ -10,7 +10,7 @@ database without any, such as a new install or one upgrading from v0.21, whose s
 The downgrade deletes the migration row and drops the column.
 
 Revision ID: 3f6b2d8a9c41
-Revises: 9afd65316723
+Revises: a7d3e91c5b20
 Create Date: 2026-12-11 00:00:00.000000
 
 """
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "3f6b2d8a9c41"
-down_revision: str | None = "9afd65316723"
+down_revision: str | None = "a7d3e91c5b20"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

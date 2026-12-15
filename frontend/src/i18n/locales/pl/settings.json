@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Import",
-    "subtitle": "Importuj aktywności i sprzęt z plików lub zbiorczego eksportu Strava",
+    "subtitle": "Importuj aktywności i sprzęt z plików, zbiorczego eksportu Strava lub eksportu danych Garmin",
     "beta": "Beta",
     "bulk": {
       "title": "Import zbiorczy",
@@ -1156,6 +1156,10 @@
       "shoesError": "Nie udało się zaimportować butów ze Strava. Spróbuj ponownie.",
       "activitiesUpload": "Importuj aktywności (prześlij ZIP)",
       "activitiesFolder": "Importuj aktywności (folder na serwerze)"
+    },
+    "garmin": {
+      "title": "Import z Garmin",
+      "subtitle": "Importuj eksport danych Garmin z nazwami z Garmin Connect: rozpakuj zawarte w nim pliki ZIP UploadedFiles, a następnie prześlij plik ZIP lub użyj swojego folderu na serwerze"
     },
     "job": {
       "preparing": "Przygotowywanie importu…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Okrążenia",
       "hideWorkoutSetsSteps": "Serie i etapy treningu",
       "hideGear": "Sprzęt",
+      "hideCalories": "Kalorie",
       "discoverable": "Pozwól innym znaleźć mnie w wyszukiwarce",
       "discoverableHint": "Inni użytkownicy mogą znaleźć Cię po nazwie użytkownika podczas wyszukiwania. Twój profil pozostaje dostępny przez bezpośredni link.",
       "save": "Zapisz prywatność",

@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 @router.get("", response_model=onboarding_schema.OnboardingStatusRead)
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_onboarding_status(
     request: Request,
     db: core_dependencies.DbSession,
@@ -33,7 +33,7 @@ def read_onboarding_status(
         400: {"description": "The setup token is unknown, expired or already used."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def complete_onboarding(
     request: Request,
     onboarding: onboarding_schema.OnboardingCreate,

@@ -13,6 +13,7 @@ from tests._factories.server_settings import edit_mail_settings
 _CHANNELS = (
     account_security_events.ACCOUNT_SECURITY_CHANGED,
     users_events.USERS_ADMIN_PROMOTED,
+    users_events.USERS_BODY_PROFILE_CHANGED,
     sign_up_tokens_events.ADMIN_INVITATION_REQUESTED,
     sign_up_tokens_events.EMAIL_CHANGE_REQUESTED,
     sign_up_tokens_events.EMAIL_CHANGE_VERIFICATION_REQUESTED,

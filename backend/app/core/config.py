@@ -39,7 +39,7 @@ import core.redirect_schemes as core_redirect_schemes
 logger = core_logger.get_logger(__name__)
 
 # Pure constants — neither env-driven nor derived from settings.
-API_VERSION = "v0.22.0-beta2"
+API_VERSION = "v0.23.0-beta1"
 LICENSE_NAME = "GNU Affero General Public License v3.0 or later"
 LICENSE_IDENTIFIER = "AGPL-3.0-or-later"
 LICENSE_URL = "https://spdx.org/licenses/AGPL-3.0-or-later.html"
@@ -58,7 +58,10 @@ PUBLISHED_EXAMPLE_SECRETS: dict[str, tuple[frozenset[str], str]] = {
         frozenset({"69b85208190c96821050d4ba980a8a95d928ab7e0ebf1a40b8ef6d09fd8367d3"}),
         "openssl rand -hex 32",
     ),
-    "FERNET_KEY": (frozenset({"7NfMMRSCWcoNDSjqBX8WoYH9nTFk1VdQOdZY13po53Y="}), "openssl rand -base64 32"),
+    "FERNET_KEY": (
+        frozenset({"7NfMMRSCWcoNDSjqBX8WoYH9nTFk1VdQOdZY13po53Y="}),
+        "openssl rand -base64 32 | tr '+/' '-_'",
+    ),
     "DB_PASSWORD": (
         frozenset({"aee5c0d342f5a88dfe657bff3d21ddb31643cdbedd21177e20ec8524b15e3648"}),
         "openssl rand -hex 32",
@@ -1010,6 +1013,9 @@ def _is_safe_path(file_path: Path) -> bool:
         return False
 
 
+_STANDARD_TO_URLSAFE_BASE64 = str.maketrans("+/", "-_")
+
+
 def parse_key_list(raw_keys: str, name: str) -> list[str]:
     """Split a comma-separated key list into its trimmed keys.
 
@@ -1031,6 +1037,24 @@ def parse_key_list(raw_keys: str, name: str) -> list[str]:
     return keys
 
 
+def parse_fernet_keys(raw_keys: str) -> list[str]:
+    """Split a comma-separated Fernet key list into URL-safe base64 keys.
+
+    A key written in standard base64 spells two characters "+" and "/" where URL-safe base64 has "-" and "_";
+    both spellings decode to the same key bytes, so each key is rewritten in URL-safe base64.
+
+    Args:
+        raw_keys: Comma-separated Fernet keys; a single key is a list of one.
+
+    Returns:
+        The keys in order, whitespace removed, in URL-safe base64.
+
+    Raises:
+        ValueError: If an entry is empty.
+    """
+    return [key.translate(_STANDARD_TO_URLSAFE_BASE64) for key in parse_key_list(raw_keys, "FERNET_KEY")]
+
+
 def validate_fernet_key(fernet_key: str | None) -> bool:
     """Validate the Fernet encryption key, or every key of a comma-separated list.
 
@@ -1045,14 +1069,22 @@ def validate_fernet_key(fernet_key: str | None) -> bool:
         return False
 
     try:
-        for key in parse_key_list(fernet_key, "FERNET_KEY"):
+        for key in parse_fernet_keys(fernet_key):
             Fernet(key.encode("utf-8"))
+
+        if "+" in fernet_key or "/" in fernet_key:
+            logger.warning(
+                "FERNET_KEY contains '+' or '/', which a URL-safe base64 key does not use. It works, but generate a "
+                "new key with the Secret Generators (https://docs.endurain.com/tools/#secret-generators) and rotate "
+                "to it (https://docs.endurain.com/getting-started/storage-and-backups/#rotating-the-encryption-key)",
+                extra=core_logger.context(console=True),
+            )
 
         logger.debug("FERNET_KEY validation successful", extra=core_logger.context(console=True))
         return True
     except ValueError as err:
         logger.error(
-            f"FERNET_KEY validation failed: Invalid key format ({type(err).__name__})",
+            f"FERNET_KEY validation failed: {err}",
             extra=core_logger.context(console=True),
         )
         return False

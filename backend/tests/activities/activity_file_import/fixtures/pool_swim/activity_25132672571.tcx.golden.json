@@ -8,6 +8,7 @@
         "average_power": null,
         "average_speed": 0.715631,
         "calories": 291,
+        "calories_method": null,
         "city": null,
         "country": null,
         "created_at": null,
@@ -20,6 +21,7 @@
         "garminconnect_gear_id": null,
         "gear_id": null,
         "hide_cadence": null,
+        "hide_calories": null,
         "hide_elevation": null,
         "hide_gear": null,
         "hide_hr": null,
@@ -455,7 +457,7 @@
           "heart_rate": 125,
           "offset_ms": 2201000
         },
-        "sha256": "36d10f7301b6d9754b12a0c805cc9b9c5c47d83469419e1495991878cb9ba34c"
+        "sha256": "ade59e22b45f0dbc11f9da7197252ab50f21b6eca0c1385ba2ce4a3a7e1d94d5"
       },
       "sets": null,
       "workout_steps": null

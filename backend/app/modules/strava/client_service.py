@@ -586,7 +586,8 @@ def refresh_user_strava_token(
             )
         return
 
-    if not rate_limits.claim_token_refresh(user_id):
+    claim = rate_limits.claim_token_refresh(user_id)
+    if claim is None:
         logger.debug("Another process is refreshing the Strava token", extra=core_logger.context(user_id=user_id))
         if forced or _token_expired(linked):
             raise core_exceptions.TooManyRequestsError(
@@ -599,7 +600,7 @@ def refresh_user_strava_token(
     try:
         _refresh_under_claim(user_id, client_id, rate_limits, rejected_refresh_token)
     finally:
-        rate_limits.release_token_refresh(user_id)
+        rate_limits.release_token_refresh(user_id, claim)
 
 
 def _refresh_wanted(linked: _LinkedToken, rejected_refresh_token: str | None) -> bool:

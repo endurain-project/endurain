@@ -20,7 +20,7 @@ from geopy.distance import geodesic, great_circle
 #: The version of this analysis. Bump it whenever a change alters the values the analysis computes; the reprocess data
 #: migration then recomputes every activity stored below it from its retained file. Ingestion stamps each new activity
 #: with the current version, and a profile restore leaves 0 so a restored row is reprocessed from its restored file.
-ANALYSIS_VERSION = 1
+ANALYSIS_VERSION = 2
 
 _NP_WINDOW_SECONDS = 30
 
@@ -668,11 +668,11 @@ def rolling_max_speed(times: Sequence[float], speeds: Sequence[float | None], ma
     return float(np.max(area[full] / held[full]))
 
 
-def double_running_cadence(cadence: float | None, fractional: float | None = 0.0) -> int | None:
-    """Convert a single-leg running cadence (rpm) to steps per minute (spm).
+def double_step_cadence(cadence: float | None, fractional: float | None = 0.0) -> int | None:
+    """Convert one leg's cadence (rpm) to steps per minute (spm).
 
-    Importers call this for running activity types when the source format
-    reports a per-leg rate (FIT, Strava, TCX, GPX).
+    Importers call this for the activity types on foot (running, walking, hiking, snowshoeing), whose sources
+    report one leg's rate (FIT, Strava, TCX, GPX).
 
     Args:
         cadence: Single-leg cadence, or ``None``.

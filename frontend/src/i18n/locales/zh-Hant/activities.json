@@ -105,6 +105,9 @@
     "avgCadence": "平均踏頻",
     "maxCadence": "最高踏頻",
     "calories": "卡路里",
+    "caloriesFromPower": "根據功率估算",
+    "caloriesFromHeartRate": "根據心率估算",
+    "caloriesFromActivity": "根據活動類型和時長估算",
     "jumps": "跳數"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "海拔",
     "speed": "速度",
     "pace": "配速",
-    "temperature": "溫度"
+    "temperature": "溫度",
+    "basisLabel": "圖表橫軸",
+    "basisDistance": "距離",
+    "basisTime": "時間"
   },
   "hrZones": {
     "title": "心率區間",
@@ -338,6 +344,7 @@
     "hideLaps": "隱藏分圈",
     "hideWorkoutSetsSteps": "隱藏訓練組數與動作",
     "hideGear": "隱藏裝備",
+    "hideCalories": "隱藏卡路里",
     "success": "活動已更新",
     "error": "無法更新活動",
     "staleError": "編輯期間，此活動已在別處被修改。您的變更未儲存。請重新開啟以查看目前版本。",

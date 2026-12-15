@@ -44,9 +44,11 @@ type StravaWaypoint = dict[str, float]
 #: One stream of an activity: whether it is stored, its stream type and its waypoints.
 type StravaStreamEntry = tuple[bool, int, list[StravaWaypoint]]
 
-#: Each stream's waypoints followed by whether Strava sent it: lat/lon, elevation, heart rate, cadence, power and
-#: velocity.
+#: Each stream's waypoints followed by whether Strava sent it: lat/lon, elevation, heart rate, cadence, power,
+#: velocity and distance.
 type StravaStreams = tuple[
+    list[StravaWaypoint],
+    bool,
     list[StravaWaypoint],
     bool,
     list[StravaWaypoint],
@@ -117,12 +119,12 @@ class ParsedStravaActivity(TypedDict):
 
     Attributes:
         activity_to_store: The activity to store.
-        stream_data: Its streams.
+        samples: Its samples, or ``None`` when Strava sent no stream for it.
         laps: Its laps, or ``None`` when Strava has none for it.
     """
 
     activity_to_store: activity_contracts.ActivityCore
-    stream_data: list[StravaStreamEntry]
+    samples: activity_streams_contracts.ParsedSamples | None
     laps: list[StravaLap] | None
 
 
@@ -386,6 +388,8 @@ def parse_activity(
         is_power_set,
         vel_waypoints,
         is_velocity_set,
+        distance_waypoints,
+        _is_distance_set,
     ) = fetch_and_process_activity_streams(
         strava_client,
         strava_activity_id,
@@ -435,9 +439,9 @@ def parse_activity(
             avg_cadence = _mean_without_zeros(cad_waypoints, "cad", _pause_threshold(cad_waypoints))
 
     activity_type = activity_constants.define_activity_type(sport_type)
-    if activity_constants.is_running_cadence_type(activity_type):
-        avg_cadence = activities_computation.double_running_cadence(avg_cadence)
-        max_cadence = activities_computation.double_running_cadence(max_cadence)
+    if activity_constants.is_step_cadence_type(activity_type):
+        avg_cadence = activities_computation.double_step_cadence(avg_cadence)
+        max_cadence = activities_computation.double_step_cadence(max_cadence)
         cad_waypoints = [
             {**point, "cad": round(point["cad"] * 2)} if "cad" in point else point for point in cad_waypoints
         ]
@@ -538,10 +542,10 @@ def parse_activity(
         rate_limits,
     )
 
-    # Return the activity and stream data
+    # Return the activity, its samples and its laps
     return {
         "activity_to_store": activity_to_store,
-        "stream_data": stream_data,
+        "samples": _parsed_samples(stream_data, distance_waypoints),
         "laps": laps,
     }
 
@@ -556,7 +560,9 @@ _SAMPLE_CHANNELS: dict[int, tuple[str, str]] = {
 }
 
 
-def _parsed_samples(stream_data: list[StravaStreamEntry]) -> activity_streams_contracts.ParsedSamples | None:
+def _parsed_samples(
+    stream_data: list[StravaStreamEntry], distance: list[StravaWaypoint]
+) -> activity_streams_contracts.ParsedSamples | None:
     """Merge the set streams onto one timeline of samples, each channel holding the values its stream stores.
 
     Every stream is cut from the same time stream, so the timeline is the seconds any stream has a point at, in
@@ -565,33 +571,35 @@ def _parsed_samples(stream_data: list[StravaStreamEntry]) -> activity_streams_co
 
     Args:
         stream_data: ``(is_set, stream_type, waypoints)`` tuples; only set streams are merged.
+        distance: The distance stream's waypoints, Strava's distance from the start in meters; empty when Strava sent
+            none.
 
     Returns:
         The samples, or ``None`` when no set stream has a point.
     """
     by_type = {stream_type: waypoints for is_set, stream_type, waypoints in stream_data if is_set}
-    seconds = sorted(
-        {
-            point["time"]
+    streams = [
+        *(
+            by_type.get(stream_type, [])
             for stream_type in (*_SAMPLE_CHANNELS, activity_streams_constants.STREAM_TYPE_MAP)
-            for point in by_type.get(stream_type, [])
-        }
-    )
+        ),
+        distance,
+    ]
+    seconds = sorted({point["time"] for points in streams for point in points})
     if not seconds:
         return None
     index = {second: i for i, second in enumerate(seconds)}
 
-    def channel(stream_type: int, key: str) -> list[float | None] | None:
+    def channel(points: list[StravaWaypoint] | None, key: str) -> list[float | None] | None:
         """Lay one stream's values on the timeline.
 
         Args:
-            stream_type: The stream type.
+            points: The stream's waypoints, ``None`` when it is not set.
             key: The waypoint key the stream stores its value under.
 
         Returns:
             The values, or ``None`` when the stream is not set or has no point.
         """
-        points = by_type.get(stream_type)
         if not points:
             return None
         values: list[float | None] = [None] * len(seconds)
@@ -599,19 +607,19 @@ def _parsed_samples(stream_data: list[StravaStreamEntry]) -> activity_streams_co
             values[index[point["time"]]] = point.get(key)
         return values
 
-    latitude = channel(activity_streams_constants.STREAM_TYPE_MAP, "lat")
-    longitude = channel(activity_streams_constants.STREAM_TYPE_MAP, "lon")
+    map_points = by_type.get(activity_streams_constants.STREAM_TYPE_MAP)
     return activity_streams_contracts.ParsedSamples(
         offsets_ms=[round(second * 1000) for second in seconds],
-        latitude=latitude,
-        longitude=longitude,
-        **{name: channel(stream_type, key) for stream_type, (name, key) in _SAMPLE_CHANNELS.items()},
+        latitude=channel(map_points, "lat"),
+        longitude=channel(map_points, "lon"),
+        distance=channel(distance, "dist"),
+        **{name: channel(by_type.get(stream_type), key) for stream_type, (name, key) in _SAMPLE_CHANNELS.items()},
     )
 
 
 def save_activity_streams_laps(
     activity: activity_contracts.ActivityCore,
-    stream_data: list[StravaStreamEntry],
+    samples: activity_streams_contracts.ParsedSamples | None,
     laps: list[StravaLap] | None,
     db: Session,
 ) -> activity_schema.ActivityRead:
@@ -627,8 +635,7 @@ def save_activity_streams_laps(
 
     Args:
         activity: The parsed Strava activity to persist.
-        stream_data: ``(is_set, stream_type, waypoints)`` tuples; only set streams
-            become the stored samples.
+        samples: The activity's samples, or ``None`` when it has none.
         laps: Parsed lap dicts, or ``None`` when the activity has no laps.
         db: Database session.
 
@@ -637,7 +644,7 @@ def save_activity_streams_laps(
     """
     parsed = activity_contracts.ParsedActivity(
         activity=activity,
-        components={"samples": _parsed_samples(stream_data), "laps": laps},
+        components={"samples": samples, "laps": laps},
         source=activity_contracts.ImportSource(
             channel=activity_constants.SOURCE_CHANNEL_STRAVA_SYNC,
             precedence=activity_constants.SOURCE_PRECEDENCE_API,
@@ -738,7 +745,7 @@ def process_activity(
     with core_database.SessionLocal() as db:
         return save_activity_streams_laps(
             parsed_activity["activity_to_store"],
-            parsed_activity["stream_data"],
+            parsed_activity["samples"],
             parsed_activity["laps"],
             db,
         )
@@ -783,6 +790,7 @@ def fetch_and_process_activity_streams(
                     "cadence",
                     "watts",
                     "velocity_smooth",
+                    "distance",
                 ],
             ),
             strava_client,
@@ -801,7 +809,7 @@ def fetch_and_process_activity_streams(
                 "No streams found for Strava activity (no sensor data), continuing without streams",
                 extra=core_logger.context(user_id=user_id, strava_activity_id=strava_activity_id),
             )
-            return ([], False, [], False, [], False, [], False, [], False, [], False)
+            return ([], False, [], False, [], False, [], False, [], False, [], False, [], False)
         raise core_exceptions.DependencyFailedError("Not able to fetch Strava activity streams") from err
 
     def stream_data(name: str) -> list[float]:
@@ -858,6 +866,7 @@ def fetch_and_process_activity_streams(
     cad_waypoints = waypoints("cadence", "cad")
     power_waypoints = waypoints("watts", "power")
     vel_waypoints = waypoints("velocity_smooth", "vel")
+    distance_waypoints = waypoints("distance", "dist")
 
     return (
         lat_lon_waypoints,
@@ -872,6 +881,8 @@ def fetch_and_process_activity_streams(
         bool(power_waypoints),
         vel_waypoints,
         bool(vel_waypoints),
+        distance_waypoints,
+        bool(distance_waypoints),
     )
 
 

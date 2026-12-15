@@ -13,7 +13,7 @@ from geopy.distance import geodesic
 import modules.activities.computation as activities_computation
 from modules.activities.computation import (
     calculate_pace_from_duration,
-    double_running_cadence,
+    double_step_cadence,
     normalized_power,
     time_weighted_mean,
 )
@@ -37,13 +37,13 @@ class TestCalculatePaceFromDuration:
 
 
 class TestRunningCadenceNormalization:
-    def test_double_running_cadence_folds_fractional(self):
+    def test_double_step_cadence_folds_fractional(self):
         # (85 + 0.328125) * 2 = 170.66 -> 171.
-        assert double_running_cadence(85, 0.328125) == 171
-        assert double_running_cadence(93, 0.0) == 186
-        assert double_running_cadence(90) == 180
-        assert double_running_cadence(85, None) == 170
-        assert double_running_cadence(None) is None
+        assert double_step_cadence(85, 0.328125) == 171
+        assert double_step_cadence(93, 0.0) == 186
+        assert double_step_cadence(90) == 180
+        assert double_step_cadence(85, None) == 170
+        assert double_step_cadence(None) is None
 
 
 class TestPauseThresholdSeconds:

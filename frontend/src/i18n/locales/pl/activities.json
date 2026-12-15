@@ -105,6 +105,9 @@
     "avgCadence": "Śr. kadencja",
     "maxCadence": "Maks. kadencja",
     "calories": "Kalorie",
+    "caloriesFromPower": "Oszacowane na podstawie mocy",
+    "caloriesFromHeartRate": "Oszacowane na podstawie tętna",
+    "caloriesFromActivity": "Oszacowane na podstawie rodzaju i czasu trwania aktywności",
     "jumps": "Skoki"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Wysokość",
     "speed": "Prędkość",
     "pace": "Tempo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Oś wykresów",
+    "basisDistance": "Dystans",
+    "basisTime": "Czas"
   },
   "hrZones": {
     "title": "Strefy tętna",
@@ -338,6 +344,7 @@
     "hideLaps": "Ukryj okrążenia",
     "hideWorkoutSetsSteps": "Ukryj serie i etapy treningu",
     "hideGear": "Ukryj sprzęt",
+    "hideCalories": "Ukryj kalorie",
     "success": "Zaktualizowano aktywność",
     "error": "Nie udało się zaktualizować aktywności",
     "staleError": "Ta aktywność została zmieniona w innym miejscu podczas Twojej edycji. Twoje zmiany nie zostały zapisane. Otwórz ją ponownie, aby zobaczyć aktualną wersję.",

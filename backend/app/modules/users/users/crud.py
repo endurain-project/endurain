@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import core.pagination as core_pagination
 import core.sanitization as core_sanitization
 import modules.users.users.models as users_models
 import modules.users.users.schema as users_schema
@@ -181,7 +182,7 @@ def get_users_with_pagination(
     stmt = stmt.order_by(users_models.Users.username)
 
     if page_number is not None and num_records is not None:
-        stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+        stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
 
     return [users_serializers.to_read_schema(user) for user in db.execute(stmt).scalars().all()]
 

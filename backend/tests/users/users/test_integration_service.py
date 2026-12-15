@@ -50,7 +50,7 @@ class TestReads:
         edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True)
 
         assert users_integration.get_public_profile(user.id, db).id == user.id
-        assert users_integration.get_public_user(user.id, db).name == user.name
+        assert users_integration.get_public_user(user.id, db, photo_url="/shared/photo").name == user.name
         assert list(users_integration.list_public_profiles([user.id, hidden.id], db)) == [user.id]
 
     def test_an_inactive_user_is_refused_and_the_administrators_are_listed(self, db, user):
@@ -123,13 +123,6 @@ class TestWrites:
 
         row = _stored(db, user.id)
         assert (row.access_type, row.city) == ("admin", "Faro")
-
-    def test_the_changed_fields_are_named_in_submission_order(self, db, user):
-        after = users_integration.edit_profile(
-            user.id, users_schema.ProfileUpdate(city="Faro", height=180), db, if_match="*"
-        )
-
-        assert users_integration.changed_field_names(user, after, ["height", "name", "city"]) == ["height", "city"]
 
     def test_username_and_email_changes_are_staged_and_report_whether_they_changed(self, db, user):
         assert users_integration.stage_username_change(user.id, "Renamed", db) is True

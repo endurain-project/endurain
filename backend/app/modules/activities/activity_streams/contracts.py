@@ -26,9 +26,10 @@ class ParsedSamples:
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in bpm.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in rpm (spm for running).
+        cadence: Cadence per sample, in rpm (spm on foot).
         speed: Speed per sample, in m/s.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters.
     """
 
     offsets_ms: list[int]
@@ -40,6 +41,7 @@ class ParsedSamples:
     cadence: list[float | None] | None = None
     speed: list[float | None] | None = None
     temperature: list[float | None] | None = None
+    distance: list[float | None] | None = None
 
     def __post_init__(self) -> None:
         """Check that the samples are in time order and that the columns can hold them.

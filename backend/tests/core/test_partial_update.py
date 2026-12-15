@@ -45,3 +45,13 @@ def test_assignment_validation_refuses_clearing_too():
 
     with pytest.raises(ValidationError, match="name cannot be null"):
         edit.name = None
+
+
+def test_changed_field_names_lists_the_submitted_fields_whose_value_differs_in_submission_order():
+    before, after = Edit(name="Ana", age=3, note="a"), Edit(name="Ana", age=4, note="b")
+
+    assert core_partial_update.changed_field_names(before, after, ["note", "name", "age"]) == ["note", "age"]
+
+
+def test_changed_field_names_ignores_a_field_that_was_not_submitted():
+    assert core_partial_update.changed_field_names(Edit(name="Ana"), Edit(name="Bo"), []) == []

@@ -609,6 +609,38 @@ class TestStateAndBrowserBinding:
             assert login.status_code == 404
             assert callback.response.status_code == 404
 
+    def test_an_overlong_code_is_unprocessable_and_leaves_the_state_usable(self, browser, make_provider):
+        make_provider("acme")
+        browser.provider.claims = {"email": "long-code@example.com", "email_verified": True}
+        started = browser.start_login("acme")
+        code, state = browser.provider.authorize(started.authorization_url)
+
+        refused = browser.callback("acme", state=state, code="c" * 2049, binding=started.binding)
+        accepted = browser.callback("acme", state=state, code=code, binding=started.binding)
+
+        assert refused.response.status_code == 422
+        assert accepted.query["sso"] == "success"
+
+    def test_an_overlong_state_is_unprocessable_and_audits_nothing(self, browser, make_provider, committed_sessions):
+        make_provider("acme")
+
+        finished = browser.callback("acme", state="s" * 129, code="c", binding="b")
+
+        assert finished.response.status_code == 422
+        assert audit(committed_sessions, LOGIN) == []
+
+    def test_a_code_and_a_state_at_their_limits_reach_the_callback(self, browser, make_provider, committed_sessions):
+        make_provider("acme")
+        started = browser.start_login("acme")
+        _, state = browser.provider.authorize(started.authorization_url)
+
+        long_code = browser.callback("acme", state=state, code="c" * 2048, binding=started.binding)
+        long_state = browser.callback("acme", state="s" * 128, code="c", binding="b")
+
+        assert _error(long_code)
+        assert long_state.response.status_code == 400
+        assert long_state.response.json()["detail"] == "Invalid or expired OAuth state"
+
     def test_a_state_that_expired_is_refused(self, browser, make_provider, committed_sessions):
         import sqlalchemy as sa
 

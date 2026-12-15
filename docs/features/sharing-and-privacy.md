@@ -16,9 +16,13 @@ Set the default for new activities in **Settings → My profile → Privacy → 
 
 ## Hiding details
 
-For activities that others can see, you can hide individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, and gear. Hiding speed or pace hides both, because either gives the other away. Set your defaults under **Hide from shared activities** in your privacy settings. New activities, including imported ones, get these defaults. Each activity can override them in its edit dialog under **Hide from others**.
+For activities that others can see, you can hide individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear, and calories. Hiding speed or pace hides both, because either gives the other away, and others then see the charts against time instead of distance, since the distance at each moment gives the speed away too. Calories are shown unless you hide them; an estimated figure is worked out from your weight, so it can let others guess it. Set your defaults under **Hide from shared activities** in your privacy settings. New activities, including imported ones, get these defaults. Each activity can override them in its edit dialog under **Hide from others**.
 
 Hidden details are removed from what followers and public viewers receive. Hiding the start time also hides the activity's end time and its created and updated times, which would place the start within minutes. Hiding the location also hides the activity's time zone, so times are then shown in the viewer's own zone. Ids that tie an activity to a provider account (Garmin Connect, Strava) and the record of how it was imported are never shown to others, whatever you hide. You always see your own activities in full.
+
+Hiding speed or pace does not stop others from working them out. Distance and moving time stay visible, and average speed and pace follow from them. The route gives the same figures too, unless you also hide the map.
+
+In the following feed, activities are listed newest first by start time. An activity whose start time is hidden is placed by the time it was added to Endurain instead, so the feed does not show when it started. Activities that share a position are ordered by their id.
 
 An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
 

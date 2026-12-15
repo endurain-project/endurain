@@ -121,7 +121,7 @@ def create_bulk_import_from_archive(
         Query(
             max_length=50,
             description=(
-                "The archive layout: `generic` for plain activity files, or a provider export such as `strava`."
+                "The archive layout: `generic` for plain activity files, or a provider export, `strava` or `garmin`."
             ),
         ),
     ] = activity_ingestion_bulk_import_service.GENERIC_FORMAT_NAME,
@@ -174,7 +174,9 @@ def create_bulk_import_from_folder(
         str,
         Query(
             max_length=50,
-            description="The folder layout: `generic` for plain activity files, or a provider export such as `strava`.",
+            description=(
+                "The folder layout: `generic` for plain activity files, or a provider export, `strava` or `garmin`."
+            ),
         ),
     ] = activity_ingestion_bulk_import_service.GENERIC_FORMAT_NAME,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:

@@ -105,6 +105,9 @@
     "avgCadence": "Ort. kadans",
     "maxCadence": "Maks. kadans",
     "calories": "Kalori",
+    "caloriesFromPower": "Güçten tahmin edildi",
+    "caloriesFromHeartRate": "Kalp atış hızından tahmin edildi",
+    "caloriesFromActivity": "Aktivite türü ve süresinden tahmin edildi",
     "jumps": "Atlamalar"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Yükseklik",
     "speed": "Hız",
     "pace": "Tempo",
-    "temperature": "Sıcaklık"
+    "temperature": "Sıcaklık",
+    "basisLabel": "Grafik ekseni",
+    "basisDistance": "Mesafe",
+    "basisTime": "Süre"
   },
   "hrZones": {
     "title": "Kalp atış hızı bölgeleri",
@@ -338,6 +344,7 @@
     "hideLaps": "Turları gizle",
     "hideWorkoutSetsSteps": "Antrenman setlerini ve adımlarını gizle",
     "hideGear": "Ekipmanı gizle",
+    "hideCalories": "Kalorileri gizle",
     "success": "Etkinlik güncellendi",
     "error": "Etkinlik güncellenemedi",
     "staleError": "Bu etkinlik siz düzenlerken başka bir yerde değiştirildi. Değişiklikleriniz kaydedilmedi. Güncel sürümü görmek için etkinliği yeniden açın.",

@@ -11,7 +11,7 @@ router = APIRouter()
 
 
 @router.get("", response_model=migrations_schema.UpgradeStatus)
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_upgrade_status(request: Request, state: core_dependencies.PlatformState) -> migrations_schema.UpgradeStatus:
     """Report whether the server is upgrading its stored data to this release, the step it is at and what is left.
 

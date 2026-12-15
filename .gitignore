@@ -76,3 +76,7 @@ endurain_data/
 !backend/tests/activities/activity_file_import/fixtures/**/*.tcx
 # generated at docs build time
 docs/integrate/openapi.json
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

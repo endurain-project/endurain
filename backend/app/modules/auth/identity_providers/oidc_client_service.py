@@ -1,6 +1,5 @@
 """Outbound OpenID Connect calls to an identity provider."""
 
-import hashlib
 import json
 import uuid
 from collections.abc import Generator
@@ -13,6 +12,7 @@ from jasil.providers import StateBackendUnavailableError, StateProvider
 
 import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
+import core.hashing as core_hashing
 import core.logger as core_logger
 import core.network as core_network
 import modules.auth.identity_providers.contracts as identity_provider_contracts
@@ -104,12 +104,12 @@ class OidcClientService:
 
     @staticmethod
     def _jwks_key(jwks_uri: str) -> str:
-        uri_hash = hashlib.sha256(jwks_uri.encode()).hexdigest()
+        uri_hash = core_hashing.sha256_hex(jwks_uri)
         return f"endurain:idp:jwks:{uri_hash}"
 
     @staticmethod
     def _jwks_refresh_key(jwks_uri: str) -> str:
-        uri_hash = hashlib.sha256(jwks_uri.encode()).hexdigest()
+        uri_hash = core_hashing.sha256_hex(jwks_uri)
         return f"endurain:idp:jwks-refresh:{uri_hash}"
 
     def _claim_jwks_refresh(self, jwks_uri: str) -> bool:

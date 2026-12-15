@@ -70,6 +70,8 @@ class ActivityIngestionJob(Base):
             the default window ending when the job runs.
         window_end: For a refresh, the end of the window to fetch.
         status: Lifecycle state: pending, processing, deferred, completed, or failed.
+        claim_token: Set to a fresh value by every claim; each later write by the claimant must name it, so a
+            worker whose lease expired and whose job another worker claimed cannot write to the job.
         retry_after: When a deferred refresh runs again; set only while ``status`` is deferred.
         error_code: Stable, sanitized reason when ``status`` is failed.
         activity_ids: UUID strings of the activities created by the import, so the client can refresh
@@ -181,6 +183,10 @@ class ActivityIngestionJob(Base):
         default="pending",
         server_default="pending",
         comment="pending | processing | deferred | completed | failed",
+    )
+    claim_token: Mapped[uuid.UUID | None] = mapped_column(
+        nullable=True,
+        comment="Token of the latest claim; a claimant's writes must name it",
     )
     retry_after: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

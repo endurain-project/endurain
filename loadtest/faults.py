@@ -59,7 +59,7 @@ STUB = os.environ.get("LOADTEST_STUB_ADMIN", "http://localhost:18081")
 DATABASE_URL = invariants.database_url()
 RESULTS = Path(os.environ.get("LOADTEST_RESULTS", HERE / "results"))
 USERS_FILE = HERE / "data" / "users.json"
-COMPOSE = ["docker", "compose", "-p", "endurain-load", "--env-file", ".env.loadtest", "-f", "compose.yaml"]
+COMPOSE = invariants.COMPOSE
 
 #: Virtual users of the background load, and the user classes (locustfile.py) that make it.
 BACKGROUND_USERS = 16
@@ -208,17 +208,6 @@ def jobs_ended(job_ids: list) -> bool:
             conn.execute(
                 "SELECT count(*) FROM jasil_processing_jobs WHERE status IN ('pending', 'claimed') AND id = ANY(%s)",
                 (job_ids,),
-            ).fetchone()[0]
-            == 0
-        )
-
-
-def no_durable_job_open() -> bool:
-    """Whether no durable job, on any queue, is pending or claimed."""
-    with db() as conn:
-        return (
-            conn.execute(
-                "SELECT count(*) FROM jasil_processing_jobs WHERE status IN ('pending', 'claimed')"
             ).fetchone()[0]
             == 0
         )
@@ -495,7 +484,8 @@ def worker_kill(sc: Scenario, ctx: "Context") -> None:
     docker("kill", "-s", "KILL", victim)
     killed_at = time.monotonic()
     # The attempts open at the kill are the dead worker's, whenever it claimed them (some during the warm-up load).
-    attempts = [attempt for attempt, _ in open_attempts("default")]
+    open_at_kill = open_attempts("default")
+    attempts = [attempt for attempt, _ in open_at_kill]
     sc.notes["jobs_claimed_at_the_kill"] = held
     sc.notes["attempts_open_at_the_kill"] = len(attempts)
     print(f"  killed the worker holding {held} claimed jobs", flush=True)
@@ -517,13 +507,14 @@ def worker_kill(sc: Scenario, ctx: "Context") -> None:
     )
 
     # The jobs the worker held (the uploads and their notifications) wait for their lease to run out and for the
-    # reaper, so the fault is over when no durable job is open.
-    drained = wait_for(no_durable_job_open, sc.recovery_bound_s, interval=2.0)
+    # reaper, so the fault is over when they have ended. The background load keeps queueing others meanwhile, and
+    # invariants.py then waits for every queue to drain.
+    drained = wait_for(lambda: jobs_ended([job for _, job in open_at_kill]), sc.recovery_bound_s, interval=2.0)
     sc.recovered_in_s = None if drained is None else time.monotonic() - killed_at
     sc.check(
-        "every durable job ended after the kill",
+        "every job the killed worker held ended",
         drained is not None,
-        f"{sc.recovered_in_s and round(sc.recovered_in_s)} s after the kill"
+        f"{len(open_at_kill)} jobs ended {sc.recovered_in_s and round(sc.recovered_in_s)} s after the kill"
         if drained is not None
         else f"jobs still open after {sc.recovery_bound_s:.0f} s",
     )
@@ -588,15 +579,11 @@ def background_kill(sc: Scenario, ctx: "Context") -> None:
     sc.check("the export's owner signed in", owner.login().status_code == 200)
     body = {"step_up": {"current_password": owner.password}}
     asked = owner.post("/profile/export", json=body)
-    sc.check(
-        "the export was queued (202) or was already queued (409)",
-        asked.status_code in (202, 409),
-        str(asked.status_code),
-    )
-    if asked.status_code not in (202, 409):
+    # Only an export this session asked for can be downloaded by it, so one already running (409) cannot be followed.
+    sc.check("the export was queued (202)", asked.status_code == 202, str(asked.status_code))
+    if asked.status_code != 202:
         return
-    # 202 answers the job's id as ``id``, 409 names the running one as ``job_id`` (locustfile.py, ``_export``).
-    job_id = asked.json()["id"] if asked.status_code == 202 else asked.json()["job_id"]
+    job_id = asked.json()["id"]
     held = wait_claimed("background", 60, job_id)
     sc.check("the worker held the export's job claimed when it was killed", held > 0, f"{held} claimed")
     docker("kill", "-s", "KILL", victim)
@@ -785,10 +772,12 @@ def s3_outage(sc: Scenario, ctx: "Context") -> None:
         f"{states.count('succeeded')} succeeded, {states.count('failed')} failed",
     )
     # A job that meets the outage is deferred (jasil's outage deferral) without spending an attempt; the invariants
-    # then show that none failed or was dead-lettered.
+    # then show that none failed or was dead-lettered. Other deferrals (the geocoding rate gate) are not the outage's.
     with db() as conn:
         deferred = conn.execute(
-            "SELECT count(*) FROM jasil_job_attempts WHERE outcome = 'deferred' AND claimed_at >= %s", (began,)
+            "SELECT count(*) FROM jasil_job_attempts WHERE outcome = 'deferred' AND claimed_at >= %s "
+            "AND error LIKE 'storage unavailable%%'",
+            (began,),
         ).fetchone()[0]
     sc.notes["attempts_deferred_since_the_outage"] = deferred
     sc.check("jobs met the outage and were deferred", deferred > 0, f"{deferred} deferred attempts")
@@ -930,8 +919,9 @@ def postgres_outage(sc: Scenario, ctx: "Context") -> None:
 
 def strava_429(sc: Scenario, ctx: "Context") -> None:
     """The stub answers 429 to every Strava call for a burst while syncs run; they must be deferred, not failed."""
-    # Strava's 15-minute back-off of an earlier burst is kept in Redis; clear it so this burst is the first.
-    keys = compose("exec", "-T", "redis", "redis-cli", "--scan", "--pattern", "*strava*").stdout.split()
+    # Strava's 15-minute back-off of an earlier burst is kept in Redis; clear it so this burst is the first. Only the
+    # back-off flags: the token-refresh claims and the link state belong to syncs in flight.
+    keys = compose("exec", "-T", "redis", "redis-cli", "--scan", "--pattern", "*strava:rate_limited:*").stdout.split()
     if keys:
         compose("exec", "-T", "redis", "redis-cli", "del", *keys)
     requests.post(f"{STUB}/strava/limit", json={"reject_for": 45}, timeout=5).raise_for_status()
@@ -967,7 +957,8 @@ SCENARIOS: dict[str, tuple[Callable, float, int, str, bool]] = {
     # S3 is back after 20 s; a job that met the outage is deferred for at least 30 s (jasil's outage deferral), so the
     # uploads end about a minute after the outage began, and the bound leaves room for the queue behind them.
     "s3_outage": (s3_outage, 120.0, 6, "", False),
-    # The pool replaces its dropped connections on the next checkout; jobs retry with a 1-5 s back-off.
+    # The pool replaces its dropped connections on the next checkout; a job that could not reach the database is
+    # deferred at least 30 s (jasil's outage deferral) without spending an attempt.
     "postgres_faults": (postgres_faults, 90.0, 4, "", True),
     # A job the outage cut off loses its claim: the lease (45 s) and the reaper (every minute) put it back within ~2
     # minutes, as for a killed worker, plus the jobs' own run. The application reconnecting is bounded by RECONNECT_BOUND.
@@ -1015,7 +1006,9 @@ def run_scenario(run: str, name: str) -> dict:
         ledger["uploads"] = ledger.get("uploads", []) + uploads.entries
         ledger_path.write_text(json.dumps(ledger, indent=2))
     print("  invariants", flush=True)
-    report = invariants.check(DATABASE_URL, name, RESULTS / run, STALL_TIMEOUT, fault=fault, since=started_at)
+    report = invariants.check(
+        DATABASE_URL, name, RESULTS / run, STALL_TIMEOUT, fault=fault, since=started_at, allow_stranded_uploads=True
+    )
     report.print()
     (RESULTS / run / name / "invariants.json").write_text(json.dumps(report.rows, indent=2))
     summary = load.summary().get("total", {})

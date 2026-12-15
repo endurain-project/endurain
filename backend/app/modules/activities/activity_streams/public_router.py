@@ -16,7 +16,7 @@ router = APIRouter()
     "/streams",
     response_model=activity_streams_schema.ActivitySamplesRead,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_public_activity_streams(
     request: Request,
     activity_id: activity_dependencies.ActivityId,
@@ -26,7 +26,7 @@ def read_public_activity_streams(
     """Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
 
     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-    every sample. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
+    10000. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
     disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
     """
     return activity_streams_service.get_public_activity_streams(activity_id, db, max_points=max_points)

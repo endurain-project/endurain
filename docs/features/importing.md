@@ -1,16 +1,17 @@
 # Importing data
 
-Endurain lets you upload single files from the web interface. To import many files at once there are two bulk options:
+Endurain lets you upload single files from the web interface. To import many files at once there are three bulk options:
 
 - *Generic bulk import* - activity files such as .fit, .tcx, .gpx and .gz.
 - *Importing from a Strava bulk export* - activities, activity metadata (name, description, gear) and photos from a Strava export, plus bikes and shoes.
+- *Importing from a Garmin data export* - activities from a Garmin account export, with the names they have in Garmin Connect.
 
 Nike Run Club data can be imported with the generic bulk import after converting it, see [Importing data from a Nike Run Club export](#importing-data-from-a-nike-run-club-export).
 
 Each can be started two ways:
 
 - **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The archive is limited to the upload size the server allows (500 MiB) and 20,000 files.
-- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and removed from the folder only once they are safely staged, so a failure leaves them where you left them.
+- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and removed from the folder only once they are safely staged, so a failure leaves them where you left them. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
 
 Both start a background import and show its progress on the page (files imported, files failed, total). You can leave the page; the import continues. Only one bulk import runs per user at a time.
 
@@ -117,6 +118,28 @@ Comments on media are not imported (Endurain does not have comments on media).
 
 If you had several unnamed shoes with the same brand and model in Strava, `activities.csv` names them all the same way, so their activities are all linked to one of them.
 
+## Importing data from a Garmin data export
+
+Garmin lets you request an export of your account data from its website. The export is a ZIP whose activity files sit in further ZIPs, `DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_*.zip`, and whose activity list, with each activity's name and Garmin Connect id, is in `DI_CONNECT/DI-Connect-Fitness/*_summarizedActivities.json` (one or more parts). The files carry generic names such as "Ride Workout"; the list has the names you see in Garmin Connect.
+
+Extract the `UploadedFiles_*.zip` files inside the export first; the import does not open a ZIP inside a ZIP. Then either upload a ZIP of the export, or place it in your folder:
+
+- Folder: `data/activity_files/garmin_import/<your user id>/`
+
+The import:
+
+- reads every .fit, .tcx, .gpx and .gz file, in any folder,
+- finds each activity in the summary by its start time: the entry that starts in the same second, or else the only entry that starts within a minute of it,
+- applies that entry's name and keeps its Garmin Connect id, so a later Garmin Connect sync recognises the activity and does not download it again.
+
+An activity no entry matches, or that two entries could both be, keeps the name in its file and has no Garmin Connect id. A multisport activity is matched as a whole, by its own entry. An export without a `*_summarizedActivities.json` fails the import before anything is imported.
+
+### Limitations
+
+**There is no mechanism to undo an import.**
+
+Only names and Garmin Connect ids are taken from the summary. Activities you already imported, from the files or from an earlier import, keep the names they have.
+
 ## Importing data from a Nike Run Club export
 
 Nike Run Club has no export button in the app, but Nike sends your data on request: sign in at <https://www.nike.com/member/settings/privacy> and click "Request Data" under "Download Your Data". The export is a ZIP with one .tcx file per run. These files can't be imported directly: the values are wrapped in whitespace, heart rate is stored in trackpoints without GPS, and pauses and run names are lost.
@@ -144,3 +167,5 @@ Activity uploads use server-generated filenames and `UploadKind.ACTIVITY` or `Up
 Each activity records where its data came from as sources: an imported file, a Garmin Connect or Strava activity, or an unknown origin. A source says how it arrived (`upload`, `bulk_import`, `strava_sync` or `garmin_sync`) and when. A file from a bulk import has a source that arrived by `bulk_import`.
 
 A Strava export import also keeps the Strava activity id the export lists the file under, as a Strava source of the activity beside its file source. The activity is not linked to Strava as a service: the file keeps it yours, and unlinking Strava keeps it. Its Strava id lets you open it on Strava, and a later Strava sync recognises the activity by that id and does not store it again.
+
+A Garmin export import keeps the Garmin Connect activity id its summary lists the activity under, as a Garmin source of the activity that arrived by `bulk_import`, with the start a Garmin Connect sync stores (the recording's start in whole seconds, none for a multisport activity). A later Garmin Connect sync finds that id and skips the activity. The source brings no data of its own, so it ranks with the imported file, and a better file of the same effort still recomputes the activity.

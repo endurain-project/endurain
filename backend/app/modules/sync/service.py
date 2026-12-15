@@ -4,9 +4,10 @@ Every record type is two sources: its records by ``(updated_at, id)`` and its to
 The walk merges all sources in ``(stamp, rank, id)`` order, where the rank is the source's place in
 :data:`_SOURCES`, so a page continues exactly where the previous one stopped even when many rows share a stamp.
 
-Rows stamped in the last :data:`SETTLE` are held back. Postgres stamps a row when its transaction starts, so a
-transaction still open when a page is read can later commit a row stamped before that page's end; waiting past
-the longest transaction this application runs keeps such a row from being skipped.
+Rows stamped in the last :data:`SETTLE`, on the database clock, are held back, and so is everything stamped after
+the start of a transaction still open elsewhere. Postgres stamps a row when its transaction starts, so such a
+transaction can later commit a row stamped before the page's end; ending the page before its start keeps that row
+from being skipped, however long the transaction runs (:func:`core.sync.settled_until`).
 
 Every record id and every tombstone id is a UUID. Ids are only compared within one rank, as the last tie-break.
 """
@@ -40,7 +41,7 @@ import modules.sync.schema as sync_schema
 
 logger = core_logger.get_logger(__name__)
 
-#: How long a change is held back before a page reports it; longer than any transaction this application runs.
+#: How long a change is held back before a page reports it, even when no transaction is open.
 SETTLE = timedelta(minutes=2)
 
 _Type = sync_schema.SyncType
@@ -281,7 +282,7 @@ def sync(
         cursor: The cursor of the previous page or sync, or None to start from the beginning.
         types: The record types to sync, or None for every type the scopes allow.
         num_records: The most changes to return.
-        now: The current instant.
+        now: The current instant, which dates the cursor this page issues and the one it was sent.
 
     Returns:
         The changes, the cursor to continue from and whether more are waiting.
@@ -305,7 +306,7 @@ def sync(
                 extra=core_logger.context(user_id=user_id, missing=missing),
             )
             raise core_exceptions.PermissionDeniedError(f"Syncing these types needs {', '.join(missing)}")
-    until = now - SETTLE
+    until = core_sync.settled_until(db, SETTLE)
     entries: list[_Entry] = []
     for index, source in enumerate(_TYPES):
         if (types is not None and source.sync_type not in types) or source.scope not in scopes:

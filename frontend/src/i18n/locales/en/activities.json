@@ -105,6 +105,9 @@
     "avgCadence": "Avg cadence",
     "maxCadence": "Max cadence",
     "calories": "Calories",
+    "caloriesFromPower": "Estimated from power",
+    "caloriesFromHeartRate": "Estimated from heart rate",
+    "caloriesFromActivity": "Estimated from activity type and duration",
     "jumps": "Jumps"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "Elevation",
     "speed": "Speed",
     "pace": "Pace",
-    "temperature": "Temperature"
+    "temperature": "Temperature",
+    "basisLabel": "Chart axis",
+    "basisDistance": "Distance",
+    "basisTime": "Time"
   },
   "hrZones": {
     "title": "Heart rate zones",
@@ -338,6 +344,7 @@
     "hideLaps": "Hide laps",
     "hideWorkoutSetsSteps": "Hide workout sets & steps",
     "hideGear": "Hide gear",
+    "hideCalories": "Hide calories",
     "success": "Activity updated",
     "error": "Couldn't update the activity",
     "staleError": "This activity was changed elsewhere while you were editing. Your changes were not saved. Reopen it to see the current version.",

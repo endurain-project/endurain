@@ -304,8 +304,89 @@ def _validate_file(file: BinaryIO, filename: str, *, kind: UploadKind) -> str:
         raise domain_error from err
 
 
+# ---------------------------------------------------------------------------
+# XML activity files start with their declaration
+# ---------------------------------------------------------------------------
+
+_XML_ACTIVITY_EXTENSIONS = frozenset({".gpx", ".tcx"})
+_UTF8_BOM = b"\xef\xbb\xbf"
+_XML_DECLARATION = b"<?xml"
+# No encoding attribute: a document without a declaration is UTF-8 unless a byte order mark says otherwise.
+_XML_ADDED_DECLARATION = b'<?xml version="1.0"?>'
+_XML_WHITESPACE = b" \t\r\n"
+
+
+def _is_xml_activity(kind: UploadKind, filename: str) -> bool:
+    """Whether a file of ``kind`` named ``filename`` is a GPX or TCX activity."""
+    return kind is UploadKind.ACTIVITY and os.path.splitext(filename)[1].lower() in _XML_ACTIVITY_EXTENSIONS
+
+
+def _xml_prefix_fix(file: BinaryIO) -> tuple[int, int, bytes] | None:
+    """Find what to change so an XML activity file starts with its declaration.
+
+    The validator sniffs an XML file as plain text unless it starts with its
+    ``<?xml`` declaration, after an optional UTF-8 byte order mark, and the GPX
+    and TCX parsers refuse a declaration that is not first. Whitespace in front
+    of the declaration goes, and a document without one gets one in front of
+    its first markup. Anything else, and a file over the activity byte cap that
+    the validator rejects anyway, needs no change. The file is left at offset 0.
+
+    Args:
+        file: Seekable binary file opened for reading.
+
+    Returns:
+        ``(start, end, replacement)``: the byte range to replace and what to
+        put there, or ``None`` when the file needs no change.
+    """
+    size = file.seek(0, os.SEEK_END)
+    file.seek(0)
+    if size > _MAX_ACTIVITY_BYTES:
+        return None
+    start = len(_UTF8_BOM) if file.read(len(_UTF8_BOM)) == _UTF8_BOM else 0
+    file.seek(start)
+    end = start
+    while chunk := file.read(_STREAM_CHUNK_BYTES):
+        rest = chunk.lstrip(_XML_WHITESPACE)
+        end += len(chunk) - len(rest)
+        if rest:
+            break
+    file.seek(end)
+    # One byte past ``<?xml`` tells the declaration from a processing instruction such as ``<?xml-stylesheet``.
+    head = file.read(len(_XML_DECLARATION) + 1)
+    file.seek(0)
+    if head[: len(_XML_DECLARATION)] == _XML_DECLARATION and head[len(_XML_DECLARATION) :] in _XML_WHITESPACE:
+        return (start, end, b"") if end > start else None
+    if head.startswith(b"<"):
+        return start, end, _XML_ADDED_DECLARATION
+    return None
+
+
+def _apply_xml_prefix_fix(file: BinaryIO, fix: tuple[int, int, bytes]) -> None:
+    """Replace the byte range :func:`_xml_prefix_fix` found, in place, and rewind.
+
+    Args:
+        file: Seekable binary file opened for reading and writing.
+        fix: ``(start, end, replacement)`` from :func:`_xml_prefix_fix`.
+    """
+    start, end, replacement = fix
+    # The rest of the file moves left or right, so it is copied aside and written back after the replacement.
+    with tempfile.TemporaryFile() as rest:
+        file.seek(end)
+        shutil.copyfileobj(file, rest, _STREAM_CHUNK_BYTES)
+        file.seek(start)
+        file.write(replacement)
+        rest.seek(0)
+        shutil.copyfileobj(rest, file, _STREAM_CHUNK_BYTES)
+    file.truncate()
+    file.seek(0)
+    logger.info("Activity file rewritten to start with its XML declaration")
+
+
 def _validate_upload(file: UploadFile, *, kind: UploadKind) -> None:
     """Validate an upload and replace its filename with the sanitized one.
+
+    A GPX or TCX activity is first rewritten in the request's buffer to start
+    with its XML declaration (see :func:`_xml_prefix_fix`).
 
     Args:
         file: Incoming :class:`fastapi.UploadFile`.
@@ -314,6 +395,8 @@ def _validate_upload(file: UploadFile, *, kind: UploadKind) -> None:
     Raises:
         DomainError: As :func:`_validate_file`.
     """
+    if _is_xml_activity(kind, file.filename or "") and (fix := _xml_prefix_fix(file.file)) is not None:
+        _apply_xml_prefix_fix(file.file, fix)
     file.filename = _validate_file(file.file, file.filename or "", kind=kind)
 
 
@@ -326,7 +409,10 @@ def validate_local_file_sync(
     """Validate a file already on disk.
 
     Used for content that did not arrive as an upload, such as the inner payload
-    after decompressing a ``.gz`` activity.
+    after decompressing a ``.gz`` activity. A GPX or TCX activity is first
+    rewritten in place to start with its XML declaration (see
+    :func:`_xml_prefix_fix`), so call it only on the server's own working copy;
+    a file that needs no change is only read.
 
     Args:
         path: Filesystem path of the file to validate.
@@ -338,6 +424,12 @@ def validate_local_file_sync(
         DomainError: As :func:`_validate_file`.
     """
     actual_filename = filename or os.path.basename(os.fspath(path))
+    if _is_xml_activity(kind, actual_filename):
+        with open(path, "rb") as fh:
+            fix = _xml_prefix_fix(fh)
+        if fix is not None:
+            with open(path, "r+b") as fh:
+                _apply_xml_prefix_fix(fh, fix)
     with open(path, "rb") as fh:
         _validate_file(fh, actual_filename, kind=kind)
 

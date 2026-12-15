@@ -22,6 +22,8 @@ import {
 import {
   cadenceUnitLabel,
   celsiusToFahrenheit,
+  distanceToDisplay,
+  distanceUnitLabel,
   elevationToDisplay,
   formatElevation,
   formatHmsDuration,
@@ -201,47 +203,76 @@ function valueFormatter(
   }
 }
 
-/** Builds evenly-spaced distance labels (in km/mi) aligned to the sample count. */
-function buildDistanceLabels(pointCount: number, totalMeters: number, units: Units): string[] {
-  if (pointCount <= 0 || totalMeters <= 0) {
-    return []
-  }
-  const totalDisplay = units === 'imperial' ? totalMeters / 1609.34 : totalMeters / 1000
-  const labels: string[] = []
-  for (let i = 0; i < pointCount; i += 1) {
-    const fraction = pointCount === 1 ? 0 : i / (pointCount - 1)
-    labels.push(formatFixed(totalDisplay * fraction, 1))
-  }
-  return labels
-}
+/** What the stream charts plot their samples against. */
+export type ChartBasis = 'distance' | 'time'
 
-/** Builds time labels (H:MM:SS) from each sample's real offset from the activity start. */
-function buildTimeLabels(offsetsMs: number[]): string[] {
-  return offsetsMs.map((offset) => formatHmsDuration(Math.round(offset / 1000)))
+/** i18n key naming each basis, on the switch and as the axis title. */
+export const CHART_BASIS_LABEL_KEY: Record<ChartBasis, string> = {
+  distance: 'activities.streams.basisDistance',
+  time: 'activities.streams.basisTime',
 }
 
 /**
- * Builds the x-axis labels and their unit for a chart: distance (km/mi) when the
- * activity covers ground, otherwise each sample's time from the activity start
- * (strength/indoor sessions have no distance).
+ * The bases the activity's charts can use, in the order the switch offers them: distance when the
+ * distance channel covers ground, and always time.
  *
- * @param offsetsMs - Each sample's time in milliseconds from the activity start.
- * @param activity - The activity (distance basis).
+ * @param streams - The activity's samples.
+ * @returns The available bases; the first is the default.
+ */
+export function chartBases(streams: ActivityStreams): ChartBasis[] {
+  const coversGround = streams.distance?.some((meters) => meters !== null && meters > 0) ?? false
+  return coversGround ? ['distance', 'time'] : ['time']
+}
+
+/** Milliseconds per minute: the time axis counts minutes, so Chart.js picks whole-minute ticks. */
+const MS_PER_MINUTE = 60_000
+
+/** The x-axis of a stream chart. */
+interface ChartXAxis {
+  /** Each sample's position on the axis, `NaN` where it has none. */
+  values: number[]
+  /** i18n key of the axis title. */
+  titleKey: string
+  /** Formats an axis value for the ticks and the tooltip. */
+  format: (value: number) => string
+  /** The unit of the values, or `null` for the self-describing time axis. */
+  unit: UnitKey | null
+}
+
+/**
+ * Builds the x-axis of a chart: each sample's distance from the start (km/mi, or m/yd for a swim)
+ * or its time from the start, as H:MM:SS.
+ *
+ * @param streams - The activity's samples.
+ * @param basis - What to plot against; distance needs the distance channel.
+ * @param activityType - The activity type (swims count metres/yards).
  * @param units - The user's unit system.
- * @returns One label per sample and their unit key (`null` for the self-describing time axis).
+ * @returns The axis values, title, formatter and unit.
  */
 function buildChartXAxis(
-  offsetsMs: number[],
-  activity: Activity,
+  streams: ActivityStreams,
+  basis: ChartBasis,
+  activityType: ActivityType,
   units: Units,
-): { labels: string[]; unit: UnitKey | null } {
-  if (activity.distance > 0) {
+): ChartXAxis {
+  if (basis === 'distance' && streams.distance) {
+    const swim = activityTypeIsSwimming(activityType)
     return {
-      labels: buildDistanceLabels(offsetsMs.length, activity.distance, units),
-      unit: units === 'imperial' ? 'mi' : 'km',
+      values: streams.distance.map((meters) =>
+        meters === null ? Number.NaN : distanceToDisplay(meters, activityType, units),
+      ),
+      titleKey: CHART_BASIS_LABEL_KEY.distance,
+      format: (value) =>
+        formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: swim ? 0 : 2 }),
+      unit: distanceUnitLabel(activityType, units),
     }
   }
-  return { labels: buildTimeLabels(offsetsMs), unit: null }
+  return {
+    values: streams.offsetsMs.map((offset) => offset / MS_PER_MINUTE),
+    titleKey: CHART_BASIS_LABEL_KEY.time,
+    format: (minutes) => formatHmsDuration(Math.round(minutes * 60)),
+    unit: null,
+  }
 }
 
 /** A single stat shown beneath a stream chart (e.g. avg/max for that metric). */
@@ -383,9 +414,10 @@ export interface StreamChart {
  *
  * @param streams - The activity's samples.
  * @param metric - The metric to plot.
- * @param activity - The activity domain model (type, distance, aggregate stats).
+ * @param activity - The activity domain model (type and aggregate stats).
  * @param units - The user's unit system.
  * @param unitLabel - Resolves a unit key to its localized symbol for the chart ticks and tooltips.
+ * @param basis - What the chart plots against (see {@link chartBases}).
  * @returns The chart model, or `null`.
  */
 export function buildStreamChart(
@@ -394,6 +426,7 @@ export function buildStreamChart(
   activity: Activity,
   units: Units,
   unitLabel: (unit: UnitKey) => string,
+  basis: ChartBasis,
 ): StreamChart | null {
   const channel: StreamChannel | null = streams[METRIC_CHANNEL[metric]]
   if (!channel) {
@@ -406,7 +439,7 @@ export function buildStreamChart(
     return null
   }
 
-  const xAxis = buildChartXAxis(streams.offsetsMs, activity, units)
+  const xAxis = buildChartXAxis(streams, basis, type, units)
 
   return {
     metric,
@@ -417,7 +450,9 @@ export function buildStreamChart(
       // other metric; the y-tick/tooltip formatter renders it as M:SS.
       kind: 'line',
       series: [{ label: METRIC_TITLE_KEY[metric], data, color: METRIC_COLOR[metric] }],
-      labels: xAxis.labels,
+      xValues: xAxis.values,
+      xTitle: xAxis.titleKey,
+      xFormat: xAxis.format,
       xUnit: xAxis.unit ? unitLabel(xAxis.unit) : '',
       valueFormat: valueFormatter(metric, type, units, unitLabel),
       zoom: true,
@@ -437,6 +472,7 @@ export function buildStreamChart(
  * @param unitLabel - Resolves a unit key to its localized symbol for the chart ticks and tooltips.
  * @param isMetricVisible - Predicate deciding whether a metric is visible to
  *   the current viewer (owner vs. privacy flags).
+ * @param basis - What the charts plot against (see {@link chartBases}).
  * @returns The ordered, visible, type-relevant chart models.
  */
 export function buildStreamCharts(
@@ -445,12 +481,13 @@ export function buildStreamCharts(
   units: Units,
   unitLabel: (unit: UnitKey) => string,
   isMetricVisible: (metric: StreamMetric) => boolean,
+  basis: ChartBasis,
 ): StreamChart[] {
   return STREAM_METRIC_ORDER.flatMap((metric) => {
     if (!isMetricVisible(metric) || !isMetricRelevantForType(metric, activity.activityType)) {
       return []
     }
-    const chart = buildStreamChart(streams, metric, activity, units, unitLabel)
+    const chart = buildStreamChart(streams, metric, activity, units, unitLabel, basis)
     return chart ? [chart] : []
   })
 }

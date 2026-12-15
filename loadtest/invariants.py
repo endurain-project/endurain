@@ -13,11 +13,19 @@ or one that records nothing created, is a violation: the counts would then match
 A dead-lettered job is a violation: the stub providers answer thumbnails, geocoding and Strava, so nothing should
 give up. ``--fault`` is for a run that injected a fault on purpose; it reports dead-letters and failed refresh
 attempts instead of failing on them.
+
+``--since`` is the database time the run started: a stack that several runs share (the ``scale`` profile's steps, the
+fault scenarios) keeps the earlier runs' rows, so every check of what was done looks at the work since then only.
+
+What a foreign key or a unique index already guarantees is not checked again: the checks look at what the database
+cannot enforce, the answers the clients saw and the blobs in storage.
 """
 
 import argparse
 import json
+import math
 import os
+import subprocess
 import sys
 import time
 from datetime import UTC, datetime
@@ -52,23 +60,14 @@ STUCK_GRACE_SECONDS = 180
 #: It is also the look-ahead: a job that becomes available within it is waited for, a later one is only reported.
 STALL_SECONDS = 180.0
 
-#: (child table, parent table, child column, parent column): rows whose parent is gone.
-ORPHAN_PAIRS = (
-    ("activity_samples", "activities", "activity_id", "id"),
-    ("activity_laps", "activities", "activity_id", "id"),
-    ("activity_sets", "activities", "activity_id", "id"),
-    ("activity_workout_steps", "activities", "activity_id", "id"),
-    ("activity_media", "activities", "activity_id", "id"),
-    ("activities", "users", "user_id", "id"),
-    ("gear", "users", "user_id", "id"),
-    ("gear_components", "gear", "gear_id", "id"),
-    ("health_weight", "users", "user_id", "id"),
-    ("health_steps", "users", "user_id", "id"),
-    ("health_sleep", "users", "user_id", "id"),
-    ("health_water", "users", "user_id", "id"),
-    ("notifications", "users", "user_id", "id"),
-    ("activity_ingestion_jobs", "users", "user_id", "id"),
-)
+#: The stack's compose command, for what the database does not show (the S3 container's files).
+COMPOSE = ["docker", "compose", "-p", "endurain-load", "--env-file", ".env.loadtest", "-f", "compose.yaml"]
+#: Where the S3 gateway keeps the activity-files storage area: the bucket and prefix of ``STORAGE_URI``
+#: (``.env.loadtest``), then the area. A retained file is at ``files/<file id><ext>`` and its ``activity_files`` row
+#: names that key; a staged upload is at ``upload_staging/<key>`` and an open ingestion job names ``<key>``.
+ACTIVITY_FILES_DIR = "/data/endurain-loadtest/files/activity_files"
+RETAINED_PREFIX = "files/"
+STAGED_PREFIX = "upload_staging/"
 
 
 #: The durable events of the jobs the lifecycle scenario starts: a profile export, a gear deletion, an account deletion.
@@ -104,15 +103,67 @@ def scalar(cur: psycopg.Cursor, sql: str, *params):
     return cur.fetchone()[0]
 
 
-def referencing_columns(cur: psycopg.Cursor, table: str) -> list[tuple[str, str]]:
-    """Return ``(table, column)`` of every foreign key that points at ``table``, from the catalog."""
-    cur.execute(
-        "SELECT (SELECT relname FROM pg_class WHERE oid = c.conrelid), a.attname FROM pg_constraint c "
-        "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey) "
-        "WHERE c.contype = 'f' AND c.confrelid = %s::regclass ORDER BY 1, 2",
-        (table,),
+def activity_file_blobs(minutes: int | None) -> list[str] | None:
+    """Return the keys of the blobs in the activity-files area, from the S3 container's directory.
+
+    Args:
+        minutes: Only blobs written within this many minutes; None for all.
+
+    Returns:
+        The keys relative to the area, or None when the container could not be listed.
+    """
+    command = ["find", ACTIVITY_FILES_DIR, "-type", "f"] + (["-mmin", f"-{minutes}"] if minutes else [])
+    listed = subprocess.run([*COMPOSE, "exec", "-T", "s3", *command], cwd=HERE, capture_output=True, text=True)
+    if listed.returncode != 0:
+        return None
+    root = ACTIVITY_FILES_DIR + "/"
+    return [line.removeprefix(root) for line in listed.stdout.splitlines() if line.startswith(root)]
+
+
+def check_storage(cur: psycopg.Cursor, report: Report, since: datetime | None, allow_stranded_uploads: bool) -> None:
+    """Check that the run left no activity file in storage that nothing in the database names.
+
+    A deleted account, activity or gear removes its retained file's blob first and its row second, so a retained
+    blob without its ``activity_files`` row is a leak. A staged upload is removed once its job has committed its
+    outcome; a crash in between leaves the blob to the staged-upload sweep, so with ``allow_stranded_uploads`` a
+    staged blob with no open job is reported, not failed.
+
+    Args:
+        cur: A cursor on the stack's database.
+        report: Where the check goes.
+        since: The run's start, so blobs of earlier runs are not counted; None for all.
+        allow_stranded_uploads: Whether the run killed processes or stopped dependencies, so a crash may have struck.
+    """
+    minutes = None
+    if since is not None:
+        minutes = math.ceil((scalar(cur, "SELECT now()") - since).total_seconds() / 60) + 1
+    blobs = activity_file_blobs(minutes)
+    if blobs is None:
+        report.add("no activity file blob left without its row or job", False, "the S3 container could not be listed")
+        return
+    retained = [key for key in blobs if key.startswith(RETAINED_PREFIX)]
+    staged = [key.removeprefix(STAGED_PREFIX) for key in blobs if key.startswith(STAGED_PREFIX)]
+    named = {
+        row[0]
+        for row in cur.execute("SELECT storage_key FROM activity_files WHERE storage_key = ANY(%s)", (retained,))
+    }
+    open_jobs = {
+        row[0]
+        for row in cur.execute(
+            "SELECT staged_key FROM activity_ingestion_jobs WHERE staged_key = ANY(%s) AND completed_at IS NULL",
+            (staged,),
+        )
+    }
+    leaked = sorted(set(retained) - named)
+    stranded = sorted(set(staged) - open_jobs)
+    report.add(
+        "no activity file blob left without its row or job",
+        not leaked and (allow_stranded_uploads or not stranded),
+        f"{len(retained)} retained files, {len(leaked)} without a row; {len(staged)} staged uploads, "
+        f"{len(stranded)} without an open job"
+        + (" (a crash may have struck: reported)" if allow_stranded_uploads and stranded else "")
+        + (f"; e.g. {(leaked + stranded)[0]}" if leaked or stranded else ""),
     )
-    return cur.fetchall()
 
 
 def rows_naming(cur: psycopg.Cursor, table: str, column: str, ids: list[str]) -> int:
@@ -125,16 +176,18 @@ def rows_naming(cur: psycopg.Cursor, table: str, column: str, ids: list[str]) ->
     return scalar(cur, query, ids)
 
 
-def check_lifecycles(cur: psycopg.Cursor, report: Report, cycles: list[dict]) -> None:
+def check_lifecycles(cur: psycopg.Cursor, report: Report, cycles: list[dict], floor: datetime) -> None:
     """Check what the lifecycle scenario's accounts left in the database: exports, gear deletions, account deletions.
 
     The ledger says which jobs were accepted; the database says whether the work was done, whatever the client saw
-    (a cycle cut off by the end of the run asked for its jobs all the same).
+    (a cycle cut off by the end of the run asked for its jobs all the same). What a deleted account leaves in storage
+    is checked with every other blob (:func:`check_storage`).
 
     Args:
         cur: A cursor on the stack's database.
         report: Where the checks go.
         cycles: ``ledger["lifecycles"]``.
+        floor: The run's start: jobs before it are an earlier run's.
     """
     user_ids = [c["user_id"] for c in cycles]
     alive = {row[0] for row in cur.execute("SELECT id::text FROM users WHERE id = ANY(%s::uuid[])", (user_ids,))}
@@ -200,7 +253,9 @@ def check_lifecycles(cur: psycopg.Cursor, report: Report, cycles: list[dict]) ->
     leftover_activities = (
         scalar(
             cur,
-            "SELECT count(*) FROM activity_sources WHERE user_id = ANY(%s::uuid[]) AND kind = 'strava'",
+            # A Strava export import records its sources as the user's own files, which an unlink keeps.
+            "SELECT count(*) FROM activity_sources WHERE user_id = ANY(%s::uuid[]) AND kind = 'strava' "
+            "AND channel IS DISTINCT FROM 'bulk_import'",
             ids,
         )
         if ids
@@ -235,32 +290,23 @@ def check_lifecycles(cur: psycopg.Cursor, report: Report, cycles: list[dict]) ->
     )
 
     # -- account deletions -----------------------------------------------------------------------------------------
+    # Every row an account owns references it by a foreign key, so the account's row being gone is the whole of the
+    # database's side; its files are the storage check's.
     deleted = [c for c in cycles if c["deletion"] and c["deletion"]["job_id"]]
     left = [c["user_id"] for c in deleted if c["user_id"] in alive]
-    targets = (
-        ("users", [c["user_id"] for c in deleted]),
-        ("activities", [a for c in deleted for a in c["activity_ids"]]),
-        ("gear", [c["gear"]["id"] for c in deleted if c["gear"]]),
-    )
-    leftovers = []
-    tables = set()
-    for table, ids_ in targets:
-        for child, column in referencing_columns(cur, table):
-            tables.add(child)
-            if count := rows_naming(cur, child, column, ids_):
-                leftovers.append(f"{child}.{column}: {count}")
+    failed_deletions = sum(1 for c in deleted if c["deletion"]["status"] == "failed")
     report.add(
-        "deleted accounts leave no row behind in the tables that reference them",
-        not left and not leftovers and not any(c["deletion"]["status"] == "failed" for c in deleted),
+        "every account deletion succeeded and the account is gone",
+        not left and not failed_deletions,
         f"{len(deleted)} deletions accepted ({sum(1 for c in deleted if c['deletion']['by'] == 'self')} by the user), "
-        f"{len(left)} users left; {len(tables)} tables checked; " + ("; ".join(leftovers[:5]) or "no leftover rows"),
+        f"{failed_deletions} failed, {len(left)} accounts still exist",
     )
 
     # -- the jobs --------------------------------------------------------------------------------------------------
     cur.execute(
-        "SELECT event_type, status, count(*) FROM jasil_processing_jobs WHERE event_type = ANY(%s) GROUP BY 1, 2 "
-        "ORDER BY 1, 2",
-        (list(LIFECYCLE_EVENTS),),
+        "SELECT event_type, status, count(*) FROM jasil_processing_jobs WHERE event_type = ANY(%s) "
+        "AND created_at >= %s GROUP BY 1, 2 ORDER BY 1, 2",
+        (list(LIFECYCLE_EVENTS), floor),
     )
     jobs = cur.fetchall()
     unfinished = sum(n for _, status, n in jobs if status in ("pending", "claimed", "dead_letter"))
@@ -341,8 +387,10 @@ def check(
     fault: bool = False,
     since: datetime | None = None,
     require_ledger: bool = False,
+    allow_stranded_uploads: bool = False,
 ) -> Report:
     report = Report()
+    floor = since or datetime.fromtimestamp(0, UTC)
     ledger_file = results / run / "ledger.json"
     ledger = json.loads(ledger_file.read_text()) if ledger_file.exists() else {}
     if require_ledger:
@@ -358,41 +406,26 @@ def check(
             wait_for_drain(cur, report, stall_timeout)
             conn.rollback()
 
-            # -- duplicates ------------------------------------------------------------------------------------------------
-            cur.execute(
-                "SELECT user_id, kind, external_id, count(*) FROM activity_sources WHERE external_id IS NOT NULL "
-                "GROUP BY user_id, kind, external_id, session_start HAVING count(*) > 1 "
-                "UNION ALL SELECT user_id, 'file', file_sha256, count(*) FROM activity_sources "
-                "WHERE file_sha256 IS NOT NULL GROUP BY user_id, file_sha256, session_start HAVING count(*) > 1 LIMIT 5"
-            )
-            duplicates = cur.fetchall()
-            report.add(
-                "no duplicate activity per (user, provider id / file hash)",
-                not duplicates,
-                f"{len(duplicates)} duplicated",
-            )
-
             # -- idempotency -----------------------------------------------------------------------------------------------
+            # The nickname is unique per user, so a second create under one key cannot store a second gear: it is
+            # refused with a 409 that is not the key's in-flight answer. Every request of a key must instead be
+            # answered the first one's gear (201), or that the first one is still running.
             bad_keys = []
             created_keys = 0
             for entry in ledger.get("gears", []):
-                found = scalar(
-                    cur,
-                    "SELECT count(*) FROM gear WHERE user_id = %s AND nickname = %s",
-                    entry["user_id"],
-                    entry["nickname"],
-                )
-                if any(status == 201 for status in entry["statuses"]):
-                    created_keys += 1
-                    if found != 1:
-                        bad_keys.append(f"{entry['key']}: {found} gears, statuses {entry['statuses']}")
-                elif found > 1:
-                    bad_keys.append(f"{entry['key']}: {found} gears, statuses {entry['statuses']}")
+                ids = set(entry["ids"])
+                created_keys += bool(ids)
+                stored = scalar(cur, "SELECT count(*) FROM gear WHERE id = ANY(%s::uuid[])", list(ids)) if ids else 0
+                if len(ids) > 1 or entry["conflicts"] or stored != len(ids):
+                    bad_keys.append(
+                        f"{entry['key']}: answered {len(ids)} gears ({stored} stored), conflicts {entry['conflicts']}, "
+                        f"statuses {entry['statuses']}"
+                    )
             report.add(
                 "one gear per Idempotency-Key (concurrent same-key creates)",
                 not bad_keys,
                 f"{len(ledger.get('gears', []))} keys fired, {created_keys} created; "
-                + ("; ".join(bad_keys[:3]) or "all exactly 1"),
+                + ("; ".join(bad_keys[:3]) or "every answer named the one gear"),
             )
             upload_key_problems = []
             for entry in ledger.get("uploads", []):
@@ -424,18 +457,22 @@ def check(
             )
 
             # -- upload cap ------------------------------------------------------------------------------------------------
+            # The uploads open at some moment since the run started: those created since, and those still open then.
             cur.execute(
                 """
-                WITH ev AS (
-                    SELECT user_id, created_at AS t, 1 AS d FROM activity_ingestion_jobs WHERE kind = 'upload'
+                WITH jobs AS (
+                    SELECT user_id, created_at, completed_at FROM activity_ingestion_jobs
+                    WHERE kind = 'upload' AND (completed_at IS NULL OR completed_at >= %(floor)s)
+                ), ev AS (
+                    SELECT user_id, created_at AS t, 1 AS d FROM jobs
                     UNION ALL
-                    SELECT user_id, completed_at, -1 FROM activity_ingestion_jobs
-                    WHERE kind = 'upload' AND completed_at IS NOT NULL
+                    SELECT user_id, completed_at, -1 FROM jobs WHERE completed_at IS NOT NULL
                 ), running AS (
                     SELECT user_id, sum(d) OVER (PARTITION BY user_id ORDER BY t, d) AS open_uploads FROM ev
                 )
                 SELECT coalesce(max(open_uploads), 0), count(DISTINCT user_id) FROM running
-                """
+                """,
+                {"floor": floor},
             )
             # The timeline of every upload job is the cap itself; counting a burst's acceptances is not, since uploads
             # of a slow burst complete before its last ones arrive.
@@ -449,9 +486,10 @@ def check(
             # -- jobs ------------------------------------------------------------------------------------------------------
             stuck = scalar(
                 cur,
-                "SELECT count(*) FROM jasil_processing_jobs WHERE "
+                "SELECT count(*) FROM jasil_processing_jobs WHERE created_at >= %s AND ("
                 "(status = 'claimed' AND lease_expires_at < now() - make_interval(secs => %s)) "
-                "OR (status = 'pending' AND available_at < now() - make_interval(secs => %s))",
+                "OR (status = 'pending' AND available_at < now() - make_interval(secs => %s)))",
+                floor,
                 STUCK_GRACE_SECONDS,
                 STUCK_GRACE_SECONDS,
             )
@@ -459,23 +497,27 @@ def check(
             report.add("no durable job stuck past its lease", stuck == 0, f"{stuck} stuck, {open_jobs} still open")
             stuck_ingestion = scalar(
                 cur,
-                "SELECT count(*) FROM activity_ingestion_jobs WHERE status IN ('pending', 'processing') "
-                "AND updated_at < now() - make_interval(secs => %s)",
+                "SELECT count(*) FROM activity_ingestion_jobs WHERE created_at >= %s "
+                "AND status IN ('pending', 'processing') AND updated_at < now() - make_interval(secs => %s)",
+                floor,
                 STUCK_GRACE_SECONDS,
             )
             report.add("no ingestion job stuck pending/processing", stuck_ingestion == 0, f"{stuck_ingestion} stuck")
+            # The attempts of the run's jobs: a job queued before the run belongs to an earlier one.
+            run_attempts = (
+                "FROM jasil_job_attempts a JOIN jasil_processing_jobs j ON j.id = a.job_id WHERE j.created_at >= %s"
+            )
             cur.execute(
-                "SELECT job_id, count(*) FILTER (WHERE outcome = 'completed') AS done, "
-                "count(*) FILTER (WHERE outcome = 'superseded') AS superseded FROM jasil_job_attempts "
-                "GROUP BY job_id HAVING count(*) FILTER (WHERE outcome = 'completed') > 1 "
-                "OR count(*) FILTER (WHERE outcome = 'superseded') > 0 LIMIT 5"
+                "SELECT a.job_id, count(*) FILTER (WHERE a.outcome = 'completed') AS done, "
+                f"count(*) FILTER (WHERE a.outcome = 'superseded') AS superseded {run_attempts} "
+                "GROUP BY a.job_id HAVING count(*) FILTER (WHERE a.outcome = 'completed') > 1 "
+                "OR count(*) FILTER (WHERE a.outcome = 'superseded') > 0 LIMIT 5",
+                (floor,),
             )
             twice = cur.fetchall()
             report.add("no job run twice (two completions or a superseded attempt)", not twice, f"{len(twice)} jobs")
-            cur.execute("SELECT outcome, count(*) FROM jasil_job_attempts GROUP BY 1 ORDER BY 2 DESC")
+            cur.execute(f"SELECT a.outcome, count(*) {run_attempts} GROUP BY 1 ORDER BY 2 DESC", (floor,))
             report.add("attempt outcomes", None, ", ".join(f"{o or 'open'}={n}" for o, n in cur.fetchall()) or "none")
-            # Dead-letters since the run started: a stack that several runs share keeps the earlier ones' rows.
-            floor = since or datetime.fromtimestamp(0, UTC)
             cur.execute(
                 "SELECT subscriber_id, count(*) FROM jasil_processing_jobs "
                 "WHERE status = 'dead_letter' AND created_at >= %s GROUP BY 1",
@@ -514,7 +556,9 @@ def check(
                 )
                 unset = scalar(
                     cur,
-                    "SELECT count(*) FROM activity_ingestion_jobs WHERE status = 'deferred' AND retry_after IS NULL",
+                    "SELECT count(*) FROM activity_ingestion_jobs WHERE created_at >= %s "
+                    "AND status = 'deferred' AND retry_after IS NULL",
+                    floor,
                 )
                 report.add(
                     "every deferred refresh says when it runs again (retry_after)", unset == 0, f"{unset} without"
@@ -525,7 +569,7 @@ def check(
                     "SELECT j.event_type, count(DISTINCT j.id), count(*) FILTER (WHERE a.outcome = 'failed'), "
                     "count(DISTINCT j.id) FILTER (WHERE j.status = 'dead_letter') "
                     "FROM jasil_processing_jobs j LEFT JOIN jasil_job_attempts a ON a.job_id = j.id "
-                    "WHERE j.event_type LIKE '%%refresh%%' AND j.created_at >= %s GROUP BY 1",
+                    "WHERE j.event_type = 'activity.refresh_requested' AND j.created_at >= %s GROUP BY 1",
                     (floor,),
                 )
                 durable = cur.fetchall()
@@ -554,27 +598,18 @@ def check(
                 )
             strava_activities = scalar(cur, "SELECT count(*) FROM activity_sources WHERE kind = 'strava'")
             report.add(
-                "activities stored from strava (no duplicate per strava id: checked above)",
-                None,
-                f"{strava_activities}",
+                "activities stored from strava (one per strava id: a unique index)", None, f"{strava_activities}"
             )
 
             # -- outbox ----------------------------------------------------------------------------------------------------
-            unrelayed = scalar(cur, "SELECT count(*) FROM jasil_event_outbox WHERE relayed_at IS NULL")
-            total = scalar(cur, "SELECT count(*) FROM jasil_event_outbox")
+            unrelayed = scalar(
+                cur, "SELECT count(*) FROM jasil_event_outbox WHERE relayed_at IS NULL AND created_at >= %s", floor
+            )
+            total = scalar(cur, "SELECT count(*) FROM jasil_event_outbox WHERE created_at >= %s", floor)
             report.add("outbox drained", unrelayed == 0, f"{unrelayed} of {total} events not relayed")
 
-            # -- orphans ---------------------------------------------------------------------------------------------------
-            orphans = []
-            for child, parent, child_col, parent_col in ORPHAN_PAIRS:
-                count = scalar(
-                    cur,
-                    f"SELECT count(*) FROM {child} c WHERE c.{child_col} IS NOT NULL AND NOT EXISTS "
-                    f"(SELECT 1 FROM {parent} p WHERE p.{parent_col} = c.{child_col})",
-                )
-                if count:
-                    orphans.append(f"{child}->{parent}: {count}")
-            report.add("no orphan rows", not orphans, "; ".join(orphans) or f"{len(ORPHAN_PAIRS)} parent links checked")
+            # -- storage ---------------------------------------------------------------------------------------------------
+            check_storage(cur, report, since, allow_stranded_uploads)
 
             # -- counts match the run --------------------------------------------------------------------------------------
             steps = ledger.get("steps", [])
@@ -638,7 +673,7 @@ def check(
 
             # -- lifecycle: exports and deletions --------------------------------------------------------------
             if cycles := ledger.get("lifecycles"):
-                check_lifecycles(cur, report, cycles)
+                check_lifecycles(cur, report, cycles, floor)
     return report
 
 
@@ -656,9 +691,21 @@ def main() -> int:
     parser.add_argument(
         "--fault", action="store_true", help="a fault was injected: report dead-letters, do not fail on them"
     )
+    parser.add_argument(
+        "--since",
+        type=datetime.fromisoformat,
+        default=None,
+        help="the database time the run started (ISO 8601 with offset); by default the whole history is checked",
+    )
     args = parser.parse_args()
     report = check(
-        args.url or database_url(), args.run, args.results, args.stall_timeout, fault=args.fault, require_ledger=True
+        args.url or database_url(),
+        args.run,
+        args.results,
+        args.stall_timeout,
+        fault=args.fault,
+        since=args.since,
+        require_ledger=True,
     )
     report.print()
     (args.results / args.run).mkdir(parents=True, exist_ok=True)

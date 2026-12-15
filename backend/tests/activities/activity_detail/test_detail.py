@@ -1,11 +1,13 @@
 """An activity with its laps, sets and steps: what an owner, a follower and an anonymous viewer each receive."""
 
+import jasil.runtime as platform_runtime
 import pytest
 
 import core.config as core_config
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_detail.service as detail_service
+import modules.users.users.photo_service as users_photo_service
 from tests._factories.activities import (
     DEFAULT_START,
     make_activity,
@@ -19,6 +21,7 @@ from tests._factories.followers import make_follow
 from tests._factories.ingestion import retain_file
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
+from tests._helpers import images
 
 _Visibility = activity_constants.ActivityVisibility
 _URL = f"{core_config.ROOT_PATH}/activities"
@@ -343,3 +346,49 @@ class TestOriginalFileFormat:
         body = sign_in(author).client.get(f"{_URL}/{public.id}/detail").json()
 
         assert body["original_file_format"] is None
+
+
+class TestTheSharedLinkNeverNamesTheOwnersAccount:
+    """``docs/features/sharing-and-privacy.md``: a public link shows the owner's name and photo, never their id."""
+
+    @pytest.fixture
+    def shared(self, arrange, owner):
+        def build(db):
+            edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True)
+            users_photo_service.store_photo(
+                owner.id, ".png", images.png_with_text(), platform_runtime.get_active_platform().storage, db
+            )
+            return make_multisport(db, owner.id, visibility=_Visibility.PUBLIC)[0]
+
+        return arrange(build)
+
+    def test_no_public_answer_carries_the_owners_id(self, client, owner, shared):
+        answers = [
+            client.get(f"{_PUBLIC_URL}/{shared.id}"),
+            client.get(f"{_PUBLIC_URL}/{shared.id}/legs"),
+            client.get(f"{_PUBLIC_URL}/{shared.id}/detail"),
+        ]
+
+        assert [answer.status_code for answer in answers] == [200, 200, 200]
+        for answer in answers:
+            assert str(owner.id) not in answer.text
+        assert answers[0].json()["user_id"] is None
+        assert {leg["user_id"] for leg in answers[1].json()["items"]} == {None}
+
+    def test_the_owners_photo_is_served_by_the_shared_activity_while_it_is_shared(self, arrange, client, shared):
+        photo = client.get(f"{_PUBLIC_URL}/{shared.id}/detail").json()["owner"]["photo_path"]
+
+        assert photo.startswith(f"{_PUBLIC_URL}/{shared.id}/owner-photo?t=")
+        served = client.get(photo)
+        assert (served.status_code, served.headers["content-type"]) == (200, "image/png")
+
+        arrange(lambda db: edit_server_settings(db, public_shareable_links_user_info=False))
+        assert client.get(photo).status_code == 404
+
+    def test_a_forged_or_another_activitys_token_is_not_found(self, arrange, client, owner, shared):
+        other = arrange(lambda db: make_activity(db, owner.id, visibility=_Visibility.PUBLIC))
+        photo = client.get(f"{_PUBLIC_URL}/{shared.id}/detail").json()["owner"]["photo_path"]
+        token = photo.split("?t=")[1]
+
+        assert client.get(f"{_PUBLIC_URL}/{shared.id}/owner-photo?t=forged").status_code == 404
+        assert client.get(f"{_PUBLIC_URL}/{other.id}/owner-photo?t={token}").status_code == 404

@@ -162,7 +162,7 @@ Every route that takes a file has its own limit on the request body: the largest
 
 ## Rate limits
 
-Limits are counted per caller. A request with a valid, unexpired access token is counted per user (the token's `sub`), so users behind the same network address do not share a bucket and a token refresh does not reset it. Any other request, including one with a refresh token, a malformed or expired token or an API key, is counted per client network, and an IPv6 address by its `/64` network, so a client cannot get a fresh bucket by changing address within its block.
+Limits are counted per caller. A request with a valid, unexpired access token is counted per user (the token's `sub`), so users behind the same network address do not share a bucket and a token refresh does not reset it. Any other request, including one with a refresh token, a malformed or expired token or an API key, is counted per client network, and an IPv6 address by its `/64` network, so a client cannot get a fresh bucket by changing address within its block. The limit of a route that does not take an access token, such as the sign-in, the password reset, the public share links and the signed file URLs, is always counted per client network, even when the request carries one.
 
 <!-- generated:rate-limits -->
 

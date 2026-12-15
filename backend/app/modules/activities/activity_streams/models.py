@@ -67,9 +67,10 @@ class ActivitySamples(Base):
         elevation: Elevation per sample, in meters.
         heart_rate: Heart rate per sample, in bpm.
         power: Power per sample, in watts.
-        cadence: Cadence per sample, in rpm (spm for running).
+        cadence: Cadence per sample, in rpm (spm on foot).
         speed: Speed per sample, in m/s.
         temperature: Temperature per sample, in degrees Celsius.
+        distance: Distance from the activity start per sample, in meters.
         track_overview: The positions simplified for the global map; ``None`` until computed.
     """
 
@@ -113,7 +114,7 @@ class ActivitySamples(Base):
     cadence: Mapped[list[float | None] | None] = mapped_column(
         ARRAY(REAL),
         nullable=True,
-        comment="Cadence per sample, in rpm (spm for running); NULL when the activity has none",
+        comment="Cadence per sample, in rpm (spm on foot); NULL when the activity has none",
     )
     speed: Mapped[list[float | None] | None] = mapped_column(
         ARRAY(REAL), nullable=True, comment="Speed per sample, in m/s; NULL when the activity has none"
@@ -122,6 +123,11 @@ class ActivitySamples(Base):
         ARRAY(REAL),
         nullable=True,
         comment="Temperature per sample, in degrees Celsius; NULL when the activity has none",
+    )
+    distance: Mapped[list[float | None] | None] = mapped_column(
+        ARRAY(REAL),
+        nullable=True,
+        comment="Distance from the activity start per sample, in meters; NULL when the activity covers none",
     )
     track_overview: Mapped[str | None] = mapped_column(
         Text,

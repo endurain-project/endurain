@@ -38,10 +38,15 @@ def test_the_head_is_the_v0_22_activity_track_overview_revision() -> None:
     assert alembic_chain.script_directory().get_heads() == ["3f6b2d8a9c41"]
 
 
-def test_the_history_is_the_baseline_and_the_twenty_five_v0_22_revisions() -> None:
+def test_the_history_is_the_baseline_and_the_thirty_v0_22_revisions() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
         "3f6b2d8a9c41",
+        "a7d3e91c5b20",
+        "f2a6c9d41b37",
+        "8e4a1d6c2f95",
+        "5d2f8b7a1c64",
+        "c04c1a80a2ee",
         "9afd65316723",
         "4dd2f2f9eaa0",
         "c3d8f1a6b2e9",
@@ -96,7 +101,12 @@ def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
     assert script.get_revision("c3d8f1a6b2e9").down_revision == "e6b3f9a1c4d7"
     assert script.get_revision("4dd2f2f9eaa0").down_revision == "c3d8f1a6b2e9"
     assert script.get_revision("9afd65316723").down_revision == "4dd2f2f9eaa0"
-    assert script.get_revision("3f6b2d8a9c41").down_revision == "9afd65316723"
+    assert script.get_revision("c04c1a80a2ee").down_revision == "9afd65316723"
+    assert script.get_revision("5d2f8b7a1c64").down_revision == "c04c1a80a2ee"
+    assert script.get_revision("8e4a1d6c2f95").down_revision == "5d2f8b7a1c64"
+    assert script.get_revision("f2a6c9d41b37").down_revision == "8e4a1d6c2f95"
+    assert script.get_revision("a7d3e91c5b20").down_revision == "f2a6c9d41b37"
+    assert script.get_revision("3f6b2d8a9c41").down_revision == "a7d3e91c5b20"
 
 
 def test_every_revision_since_the_baseline_is_in_the_v0_22_directory() -> None:

@@ -3,7 +3,7 @@
 import uuid
 
 import pytest
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 
 import core.database as core_database
 import modules.users.users.models as users_models
@@ -97,6 +97,29 @@ class TestPoolOptions:
         options = core_database._pool_options({name: value})
 
         assert options == {"pool_size": 20, "max_overflow": 40, "pool_timeout": 30}
+
+
+class TestRequestStatementTimeout:
+    """A request's statements may run only as long as its client waits; other sessions keep the engine's setting."""
+
+    def test_every_transaction_of_a_request_bounds_its_statements_and_the_bound_ends_with_the_request(
+        self, committed_sessions
+    ):
+        gen = core_database.get_db()
+        session = next(gen)
+        assert session.execute(text("SHOW statement_timeout")).scalar_one() == "30s"
+        session.commit()
+        assert session.execute(text("SHOW statement_timeout")).scalar_one() == "30s"
+        gen.close()
+
+        with committed_sessions() as other:
+            assert other.execute(text("SHOW statement_timeout")).scalar_one() == "0"
+
+    @pytest.mark.parametrize(("value", "expected"), [(None, 30), ("0", 30), ("120", 30), ("10", 10), ("soon", 30)])
+    def test_a_lower_engine_wide_timeout_is_kept(self, value, expected):
+        env = {} if value is None else {"DB_STATEMENT_TIMEOUT_SECONDS": value}
+
+        assert core_database._request_statement_timeout(env) == expected
 
 
 class TestConnectOptions:

@@ -6,6 +6,7 @@ import type { UnitKey } from '@/i18n'
 import {
   buildStreamChart,
   buildStreamCharts,
+  chartBases,
   extractTrackPoints,
   isMetricRelevantForType,
   METRIC_PRIVACY_FIELD,
@@ -32,6 +33,7 @@ function samples(channels: Partial<ActivityStreams>): ActivityStreams {
     speed: null,
     pace: null,
     temperature: null,
+    distance: null,
     hrZones: null,
     ...channels,
   }
@@ -45,6 +47,7 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', distance: 10000 }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(chart).not.toBeNull()
     expect(chart?.metric).toBe('hr')
@@ -54,9 +57,6 @@ describe('buildStreamChart', () => {
     expect(chart?.render.zoom).toBe(true)
     expect(chart?.render.series[0]?.data).toEqual([120, 130])
     expect(chart?.render.valueFormat?.(120.6)).toBe('121 bpm')
-    // Distance labels are evenly spaced across the total distance (10 km).
-    expect(chart?.render.labels).toEqual(['0.0', '10.0'])
-    expect(chart?.render.xUnit).toBe('km')
     // Aggregate stats are shown beneath the chart.
     expect(chart?.stats).toEqual([
       { labelKey: 'activities.metrics.avgHr', value: '150', unit: 'bpm' },
@@ -72,37 +72,18 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', distance: 10000 }),
       'imperial',
       resolve,
+      'time',
     )
     expect(chart?.render.valueFormat?.(120)).toBe('120 <bpm>')
-    expect(chart?.render.xUnit).toBe('<mi>')
     const temperature = buildStreamChart(
       samples({ temperature: [20] }),
       'temperature',
       makeActivity({ activityType: 'run', distance: 1000 }),
       'metric',
       resolve,
+      'time',
     )
     expect(temperature?.render.valueFormat?.(21.5)).toBe('21.5 <celsius>')
-  })
-
-  it('falls back to time labels when the activity has no distance (e.g. strength)', () => {
-    const chart = buildStreamChart(
-      { ...samples({ heartRate: [120, 140, 130] }), offsetsMs: [0, 300_000, 600_000] },
-      'hr',
-      makeActivity({
-        activityType: 'strength_training',
-        distance: 0,
-        totalTimerTime: null,
-        totalElapsedTime: 600,
-      }),
-      'metric',
-      unitLabel,
-    )
-    // Without distance the x-axis shows each sample's offset; labels must be
-    // non-empty and aligned to the sample count or the line never draws.
-    expect(chart?.render.labels).toEqual(['00:00', '05:00', '10:00'])
-    expect(chart?.render.xUnit).toBe('')
-    expect(chart?.render.series[0]?.data).toEqual([120, 140, 130])
   })
 
   it('adds elapsed time to the pace stats only when it differs from the timer time', () => {
@@ -113,6 +94,7 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', totalTimerTime: 3500, totalElapsedTime: 3600 }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(withStops?.stats.map((stat) => stat.labelKey)).toEqual([
       'activities.metrics.avgPace',
@@ -126,6 +108,7 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', totalTimerTime: 3600, totalElapsedTime: 3600 }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(noStops?.stats.map((stat) => stat.labelKey)).toEqual(['activities.metrics.avgPace'])
   })
@@ -142,27 +125,12 @@ describe('buildStreamChart', () => {
       }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(chart?.stats.map((stat) => stat.labelKey)).toEqual([
       'activities.metrics.avgSpeed',
       'activities.metrics.elapsedTime',
     ])
-  })
-
-  it('labels the samples by their offsets even when the activity has neither distance nor time', () => {
-    const chart = buildStreamChart(
-      samples({ heartRate: [120, 130] }),
-      'hr',
-      makeActivity({
-        activityType: 'strength_training',
-        distance: 0,
-        totalElapsedTime: null,
-        totalTimerTime: null,
-      }),
-      'metric',
-      unitLabel,
-    )
-    expect(chart?.render.labels).toEqual(['00:00', '00:01'])
   })
 
   it('renders elevation as a line (consistent fill) and converts to feet', () => {
@@ -172,6 +140,7 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', distance: 1000 }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(metric?.render.kind).toBe('line')
     expect(metric?.render.series[0]?.data).toEqual([100, 200])
@@ -182,6 +151,7 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', distance: 1000 }),
       'imperial',
       unitLabel,
+      'time',
     )
     expect(imperial?.render.series[0]?.data[0]).toBeCloseTo(328.084)
   })
@@ -194,6 +164,7 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', distance: 1000 }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(chart?.metric).toBe('pace')
     expect(chart?.render.invertY).toBeFalsy()
@@ -210,15 +181,25 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run' }),
       'metric',
       unitLabel,
+      'time',
     )
     expect(chart?.render.series[0]?.data).toEqual([170])
     expect(chart?.render.valueFormat?.(170)).toBe('170 spm')
   })
 
   it('returns null for a null, empty or all-missing channel', () => {
-    expect(buildStreamChart(samples({}), 'hr', makeActivity(), 'metric', unitLabel)).toBeNull()
     expect(
-      buildStreamChart(samples({ heartRate: [] }), 'hr', makeActivity(), 'metric', unitLabel),
+      buildStreamChart(samples({}), 'hr', makeActivity(), 'metric', unitLabel, 'time'),
+    ).toBeNull()
+    expect(
+      buildStreamChart(
+        samples({ heartRate: [] }),
+        'hr',
+        makeActivity(),
+        'metric',
+        unitLabel,
+        'time',
+      ),
     ).toBeNull()
     expect(
       buildStreamChart(
@@ -227,6 +208,7 @@ describe('buildStreamChart', () => {
         makeActivity(),
         'metric',
         unitLabel,
+        'time',
       ),
     ).toBeNull()
   })
@@ -238,27 +220,87 @@ describe('buildStreamChart', () => {
       makeActivity({ activityType: 'run', distance: 1000 }),
       'metric',
       unitLabel,
+      'time',
     )
     const data = chart?.render.series[0]?.data ?? []
     expect([data[0], data[2]]).toEqual([120, 130])
     expect(Number.isNaN(data[1])).toBe(true)
   })
+})
 
-  it('builds the time axis from the real sample offsets when there is no distance', () => {
+describe('the stream chart x-axis', () => {
+  it('plots the distance channel in kilometres, titled and formatted, with a gap where it has no value', () => {
     const chart = buildStreamChart(
-      { ...samples({ heartRate: [120, 140, 130] }), offsetsMs: [0, 1000, 3_600_000] },
+      samples({ heartRate: [120, 130, 125], distance: [0, 1500, null] }),
       'hr',
-      makeActivity({
-        activityType: 'strength_training',
-        distance: 0,
-        totalTimerTime: 3600,
-        totalElapsedTime: 3600,
-      }),
+      makeActivity({ activityType: 'run' }),
       'metric',
       unitLabel,
+      'distance',
     )
-    // Evenly spaced fractions of the duration would give 0:00, 30:00 and 1:00:00.
-    expect(chart?.render.labels).toEqual(['00:00', '00:01', '1:00:00'])
+    const xValues = chart?.render.xValues ?? []
+    expect(xValues.slice(0, 2)).toEqual([0, 1.5])
+    expect(Number.isNaN(xValues[2])).toBe(true)
+    expect(chart?.render.xUnit).toBe('km')
+    expect(chart?.render.xTitle).toBe('activities.streams.basisDistance')
+    expect(chart?.render.xFormat?.(1.5)).toBe('1.5')
+    expect(chart?.render.xFormat?.(2.345)).toBe('2.35')
+  })
+
+  it('plots the distance in miles for imperial units and in metres for a swim', () => {
+    const resolve = (unit: UnitKey): string => `<${unit}>`
+    const imperial = buildStreamChart(
+      samples({ heartRate: [120, 130], distance: [0, 1609.34] }),
+      'hr',
+      makeActivity({ activityType: 'run' }),
+      'imperial',
+      resolve,
+      'distance',
+    )
+    expect(imperial?.render.xValues?.[1]).toBeCloseTo(1)
+    expect(imperial?.render.xUnit).toBe('<mi>')
+
+    const swim = buildStreamChart(
+      samples({ heartRate: [120, 130], distance: [0, 25] }),
+      'hr',
+      makeActivity({ activityType: 'lap_swimming' }),
+      'metric',
+      resolve,
+      'distance',
+    )
+    expect(swim?.render.xValues).toEqual([0, 25])
+    expect(swim?.render.xUnit).toBe('<m>')
+    expect(swim?.render.xFormat?.(25)).toBe('25')
+  })
+
+  it('plots time in minutes from each sample offset and formats it as a duration', () => {
+    const chart = buildStreamChart(
+      { ...samples({ heartRate: [120, 140, 130] }), offsetsMs: [0, 90_000, 3_600_000] },
+      'hr',
+      makeActivity({ activityType: 'strength_training', distance: 0 }),
+      'metric',
+      unitLabel,
+      'time',
+    )
+    expect(chart?.render.xValues).toEqual([0, 1.5, 60])
+    expect(chart?.render.xUnit).toBe('')
+    expect(chart?.render.xTitle).toBe('activities.streams.basisTime')
+    expect(chart?.render.xFormat?.(1.5)).toBe('01:30')
+    expect(chart?.render.xFormat?.(60)).toBe('1:00:00')
+  })
+})
+
+describe('chartBases', () => {
+  it('offers distance and time when the distance channel covers ground', () => {
+    expect(chartBases(samples({ heartRate: [120, 130], distance: [0, 10] }))).toEqual([
+      'distance',
+      'time',
+    ])
+  })
+
+  it('offers only time without a distance channel or when it covers none', () => {
+    expect(chartBases(samples({ heartRate: [120, 130] }))).toEqual(['time'])
+    expect(chartBases(samples({ heartRate: [120, 130], distance: [0, null] }))).toEqual(['time'])
   })
 })
 
@@ -293,6 +335,7 @@ describe('buildStreamCharts', () => {
       'metric',
       unitLabel,
       (metric) => metric !== 'hr',
+      'time',
     )
     expect(charts.map((chart) => chart.metric)).toEqual(['pace', 'elevation'])
   })
@@ -304,6 +347,7 @@ describe('buildStreamCharts', () => {
       'metric',
       unitLabel,
       () => true,
+      'time',
     )
     expect(charts.map((chart) => chart.metric)).toEqual(['velocity'])
   })
@@ -315,6 +359,7 @@ describe('buildStreamCharts', () => {
       'metric',
       unitLabel,
       () => true,
+      'time',
     )
     expect(charts.map((chart) => chart.metric)).toEqual(['hr'])
   })

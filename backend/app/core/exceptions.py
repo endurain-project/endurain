@@ -402,6 +402,16 @@ class JobAlreadyRunningError(ConflictError):
             self.extensions = {"job_id": str(job_id)}
 
 
+class JobClaimLostError(ConflictError):
+    """A worker wrote to a job it no longer holds: its lease expired and another worker claimed the job, or it closed.
+
+    Raised by a write fenced by the claim token, which then changed nothing. Only a job body holds a claim, so this
+    never reaches a client; the worker stops the job without writing to it again.
+    """
+
+    default_detail = "The job is claimed by another worker"
+
+
 #: The page of the client documentation that describes ``Idempotency-Key``.
 IDEMPOTENCY_DOCS_URL = "https://docs.endurain.com/integrate/idempotency/"
 _IDEMPOTENCY_LINK = f'<{IDEMPOTENCY_DOCS_URL}>; rel="describedby"'

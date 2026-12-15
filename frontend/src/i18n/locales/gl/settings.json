@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Importar",
-    "subtitle": "Importa actividades e equipamento dende ficheiros ou unha exportación masiva de Strava",
+    "subtitle": "Importa actividades e equipamento dende ficheiros, unha exportación masiva de Strava ou unha exportación de datos de Garmin",
     "beta": "Beta",
     "bulk": {
       "title": "Importación masiva",
@@ -1156,6 +1156,10 @@
       "shoesError": "Non se puideron importar as zapatillas de Strava. Por favor, téntao de novo.",
       "activitiesUpload": "Importar actividades (subir ZIP)",
       "activitiesFolder": "Importar actividades (cartafol do servidor)"
+    },
+    "garmin": {
+      "title": "Importación de Garmin",
+      "subtitle": "Importa unha exportación de datos de Garmin cos nomes de Garmin Connect: extrae os ZIP UploadedFiles que contén e despois sube un ZIP ou usa a túa carpeta no servidor"
     },
     "job": {
       "preparing": "Preparando a importación…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Voltas",
       "hideWorkoutSetsSteps": "Series e pasos do adestramento",
       "hideGear": "Equipamento",
+      "hideCalories": "Calorías",
       "discoverable": "Permitir que outros me atopen na busca",
       "discoverableHint": "Outros usuarios poden atoparte polo nome de usuario cando buscan. O teu perfil segue accesible desde unha ligazón directa.",
       "save": "Gardar privacidade",

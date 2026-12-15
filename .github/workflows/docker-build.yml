@@ -1,0 +1,46 @@
+name: Docker Build
+
+on:
+  pull_request:
+    branches:
+      - master
+      - release/**
+    paths:
+      - backend/**
+      - frontend/**
+      - docker/**
+      - .dockerignore
+      - .github/workflows/docker-build.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  build-and-scan:
+    name: Build the image and scan it (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: endurain:pr-${{ github.event.pull_request.number }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      # The release build pushes both architectures; this one proves the image builds and is kept local.
+      - name: Build the image
+        run: docker build --file docker/Dockerfile --tag "$IMAGE" .
+
+      # Only findings with a fixed version fail the build, so an advisory nobody can act on yet does not block it.
+      - name: Scan the image
+        run: >-
+          docker run --rm
+          --volume /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+          image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress "$IMAGE"

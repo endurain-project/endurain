@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
+import core.pagination as core_pagination
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_media.contracts as activity_media_contracts
 import modules.activities.activity_media.models as activity_media_models
@@ -121,7 +122,11 @@ def get_media_for_activity(
     Returns:
         The page of media records (empty when the activity has none).
     """
-    stmt = _media_for_activity_query(activity_id).offset((page_number - 1) * num_records).limit(num_records)
+    stmt = (
+        _media_for_activity_query(activity_id)
+        .offset(core_pagination.page_offset(page_number, num_records))
+        .limit(num_records)
+    )
     return [activity_media_serializers.to_read_schema(media) for media in db.scalars(stmt).all()]
 
 

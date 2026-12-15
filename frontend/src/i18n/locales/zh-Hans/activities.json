@@ -105,6 +105,9 @@
     "avgCadence": "平均踏频",
     "maxCadence": "最高踏频",
     "calories": "卡路里",
+    "caloriesFromPower": "根据功率估算",
+    "caloriesFromHeartRate": "根据心率估算",
+    "caloriesFromActivity": "根据活动类型和时长估算",
     "jumps": "跳数"
   },
   "streams": {
@@ -114,7 +117,10 @@
     "elevation": "海拔",
     "speed": "速度",
     "pace": "配速",
-    "temperature": "温度"
+    "temperature": "温度",
+    "basisLabel": "图表横轴",
+    "basisDistance": "距离",
+    "basisTime": "时间"
   },
   "hrZones": {
     "title": "心率区间",
@@ -338,6 +344,7 @@
     "hideLaps": "隐藏圈数",
     "hideWorkoutSetsSteps": "隐藏训练组数和步骤",
     "hideGear": "隐藏装备",
+    "hideCalories": "隐藏卡路里",
     "success": "活动已更新",
     "error": "无法更新活动",
     "staleError": "编辑期间，此活动已在别处被修改。您的更改未保存。请重新打开以查看当前版本。",

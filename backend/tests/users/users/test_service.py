@@ -1,7 +1,7 @@
 """The users' account rules, on the real database: creation, sign-up, administrative edits, approval and timezones."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import jasil.runtime as jasil_runtime
 import pytest
@@ -155,13 +155,21 @@ class TestPublicProjection:
         edit_server_settings(db, public_shareable_links=shared, public_shareable_links_user_info=user_info)
 
         if visible:
-            assert users_service.get_public_user(subject.id, db).model_dump() == {
+            assert users_service.get_public_user(subject.id, db, photo_url="/shared/photo").model_dump() == {
                 "name": subject.name,
-                "photo_path": subject.photo_path,
+                "photo_path": None,
             }
         else:
             with pytest.raises(core_exceptions.NotFoundError):
-                users_service.get_public_user(subject.id, db)
+                users_service.get_public_user(subject.id, db, photo_url="/shared/photo")
+
+    def test_an_anonymous_viewer_gets_the_photo_at_the_address_the_caller_gives_never_the_users_own(self, db, subject):
+        edit_server_settings(db, public_shareable_links=True, public_shareable_links_user_info=True)
+        users_crud.replace_photo_key(subject.id, f"{subject.id}.png", db)
+
+        shared = users_service.get_public_user(subject.id, db, photo_url="/shared/photo")
+
+        assert shared.photo_path == "/shared/photo"
 
     def test_the_public_list_is_a_page_that_leaves_out_inactive_pending_and_undiscoverable_users(self, db):
         found = [make_user(db, username=name) for name in ("anna", "bruno", "carla")]
@@ -740,6 +748,19 @@ class TestAdministrativeEdit:
 
         assert float(db.get(health_weight_models.HealthWeight, record.id).bmi) == pytest.approx(22.86, abs=0.01)
 
+    def test_a_birthdate_change_tells_what_is_derived_from_it(self, db, step_up_store, actor, subject, published):
+        _edit(db, step_up_store, actor, subject, birthdate=date(1990, 4, 2))
+
+        changed = [event for event in published if event.event_type == users_events.USERS_BODY_PROFILE_CHANGED]
+        assert [event.payload["user_id"] for event in changed] == [str(subject.id)]
+
+    def test_an_edit_that_keeps_the_birthdate_and_gender_tells_nothing_derived_from_them(
+        self, db, step_up_store, actor, subject, published
+    ):
+        _edit(db, step_up_store, actor, subject, city="Faro", gender=subject.gender, birthdate=subject.birthdate)
+
+        assert users_events.USERS_BODY_PROFILE_CHANGED not in {event.event_type for event in published}
+
     def test_an_edit_of_the_weight_units_override_is_stored_and_can_be_cleared(self, db, step_up_store, actor, subject):
         _edit(db, step_up_store, actor, subject, weight_units="imperial")
         assert _stored(db, subject.id).weight_units == "imperial"
@@ -1101,6 +1122,17 @@ class TestProfileEdit:
 
         db.refresh(db.get(health_weight_models.HealthWeight, record.id))
         assert float(db.get(health_weight_models.HealthWeight, record.id).bmi) == pytest.approx(20.0, abs=0.01)
+
+    def test_a_gender_change_tells_what_is_derived_from_it_and_another_edit_does_not(self, db, subject, published):
+        users_service.stage_profile_edit(subject.id, users_schema.ProfileUpdate(city="Faro"), db, if_match="*")
+        db.commit()
+        users_service.stage_profile_edit(
+            subject.id, users_schema.ProfileUpdate(gender=users_schema.Gender.FEMALE), db, if_match="*"
+        )
+        db.commit()
+
+        changed = [event for event in published if event.event_type == users_events.USERS_BODY_PROFILE_CHANGED]
+        assert [event.payload["user_id"] for event in changed] == [str(subject.id)]
 
     def test_a_missing_user_is_not_found_and_a_stale_version_is_refused(self, db, subject):
         with pytest.raises(core_exceptions.NotFoundError):

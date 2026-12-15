@@ -6,6 +6,18 @@ import core.job_status as core_job_status
 
 PROVIDER_NAME = "garminconnect"
 
+#: The name the Garmin export layout registers under with bulk import.
+BULK_IMPORT_FORMAT_NAME = "garmin"
+
+#: How the members of a Garmin export that list its activities end; the export splits the list over numbered parts.
+BULK_IMPORT_SUMMARY_SUFFIX = "_summarizedActivities.json"
+
+#: The directory under ``FILES_DIR`` each user's Garmin export is dropped in, one subdirectory per user.
+BULK_IMPORT_DIR_NAME = "garmin_import"
+
+#: Seconds an activity file's start may differ from its summary entry's start and still be that entry.
+BULK_IMPORT_START_TOLERANCE_SECONDS = 60
+
 #: The job kind of a link attempt.
 LINK_JOB = "garmin_link"
 

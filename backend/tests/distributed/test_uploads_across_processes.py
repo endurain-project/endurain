@@ -13,6 +13,7 @@ _GEOCODING_SUBSCRIBER = "activity_geocoding.reverse_geocode"
 _DERIVED_SUBSCRIBERS = {
     _GEOCODING_SUBSCRIBER,
     "activity.notify_created",
+    "activity_calories.settle_created",
     "activity_thumbnail.generate",
 }
 #: The derived work a dedicated enrichment worker takes.

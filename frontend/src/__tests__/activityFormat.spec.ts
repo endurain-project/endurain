@@ -120,8 +120,11 @@ describe('formatElevation', () => {
 })
 
 describe('cadenceUnitLabel', () => {
-  it('labels cadence as spm for running and rpm otherwise', () => {
+  it('labels cadence as spm for running and walking and rpm otherwise', () => {
     expect(cadenceUnitLabel(RUN)).toBe('spm')
+    for (const type of ['walk', 'hike', 'indoor_walk', 'snow_shoeing'] as const) {
+      expect(cadenceUnitLabel(type)).toBe('spm')
+    }
     expect(cadenceUnitLabel(CYCLE)).toBe('rpm')
   })
 })

@@ -337,7 +337,9 @@ class TestAnIdempotencyKey:
         assert len(staged_keys(storage)) == 1
 
     def test_the_same_archive_read_as_another_source_is_another_request(self, me, committed_sessions, providers):
-        ingestion_integration.register_bulk_import_format(_acme_format(lambda user_id, _read: _plain_source(user_id)))
+        ingestion_integration.register_bulk_import_format(
+            _acme_format(lambda user_id, _read, _names: _plain_source(user_id))
+        )
         _import(me, {"a.gpx": _ride(1)}, key="k-5")
 
         other_source = _import(me, {"a.gpx": _ride(1)}, source="acme", key="k-5")
@@ -562,6 +564,69 @@ class TestInBatches:
         assert failure.exc_info is not None
 
 
+class TestABatchWhoseClaimWasTakenOver:
+    """A batch whose lease expired and whose job another worker claimed stops without writing to the job."""
+
+    @pytest.fixture(autouse=True)
+    def _durable(self, durable_jobs):
+        """A worker runs these, as the handler does."""
+
+    @staticmethod
+    def _taken_over_at_the_first_file(monkeypatch, sessions, job_id: uuid.UUID, import_member=None) -> list[str]:
+        """Let another worker claim the job while the batch imports its first file; return the files reached."""
+        reached: list[str] = []
+        imported = import_member or bulk._import_member
+
+        def import_after_losing_the_claim(archive, member, *args, **kwargs):
+            if not reached:
+                with sessions() as db:
+                    assert bulk.activity_ingestion_crud.mark_processing(job_id, db, lease=timedelta(minutes=-5))
+                    db.commit()
+            reached.append(member.name)
+            return imported(archive, member, *args, **kwargs)
+
+        monkeypatch.setattr(bulk, "_import_member", import_after_losing_the_claim)
+        return reached
+
+    @pytest.mark.parametrize(
+        ("members", "budget"),
+        [
+            pytest.param({"a.gpx": _ride(1), "b.gpx": _ride(2)}, {"_PROGRESS_EVERY_FILES": 1}, id="progress"),
+            pytest.param({"a.gpx": _ride(1), "b.gpx": _ride(2)}, {"_BATCH_MAX_FILES": 1}, id="checkpoint"),
+            pytest.param({"a.gpx": _ride(1)}, {}, id="complete"),
+        ],
+    )
+    def test_the_stale_batch_stops_and_leaves_the_new_owners_state_and_archive(
+        self, me, committed_sessions, storage, isolation, hints, monkeypatch, members, budget
+    ):
+        job_id = uuid.UUID(_import(me, members).json()["id"])
+        for name, value in budget.items():
+            monkeypatch.setattr(bulk, name, value)
+        reached = self._taken_over_at_the_first_file(monkeypatch, committed_sessions, job_id)
+
+        assert bulk.run_bulk_import_job(job_id, storage, isolation) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert reached == ["a.gpx"]
+        assert (row.status, row.cursor, row.files_done, row.files_failed) == ("processing", None, 0, 0)
+        assert len(staged_keys(storage)) == 1
+        assert hints == []
+
+    def test_a_stale_batch_that_fails_does_not_release_the_new_owners_claim(
+        self, me, committed_sessions, storage, isolation, monkeypatch
+    ):
+        job_id = uuid.UUID(_import(me, {"a.gpx": _ride(1)}).json()["id"])
+
+        def outage(*_args, **_kwargs):
+            raise StorageBackendUnavailableError("storage is down")
+
+        self._taken_over_at_the_first_file(monkeypatch, committed_sessions, job_id, import_member=outage)
+
+        assert bulk.run_bulk_import_job(job_id, storage, isolation) is False
+
+        assert read_job(committed_sessions, job_id).status == "processing"
+
+
 class TestAProviderFormat:
     def _import(self, me, committed_sessions, members, build_source):
         ingestion_integration.register_bulk_import_format(_acme_format(build_source))
@@ -570,11 +635,12 @@ class TestAProviderFormat:
     def test_only_the_formats_activity_members_are_imported_and_it_can_read_the_rest(
         self, me, providers, pool, committed_sessions
     ):
-        read: dict[str, bytes | None] = {}
+        read: dict[str, object] = {}
 
-        def build_source(user_id, read_member):
+        def build_source(user_id, read_member, member_names):
             read["manifest"] = read_member("manifest.csv")
             read["missing"] = read_member("nope")
+            read["names"] = sorted(member_names)
             return _plain_source(user_id)
 
         response = self._import(
@@ -587,7 +653,11 @@ class TestAProviderFormat:
 
         assert response.json()["files_total"] == 1
         assert len(activities_of(committed_sessions, me.user.id)) == 1
-        assert read == {"manifest": b"m", "missing": None}
+        assert read == {
+            "manifest": b"m",
+            "missing": None,
+            "names": ["activities/a.gpx", "b.gpx", "manifest.csv", "media/p.jpg"],
+        }
 
     def test_an_archive_that_is_not_a_valid_export_fails_the_job_with_a_specific_code(
         self, me, providers, pool, committed_sessions, storage
@@ -673,6 +743,27 @@ class TestAFolderImport:
         row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
         assert (row.status, row.error_code) == ("failed", "processing_failed")
         assert (folder / "a.gpx").exists()
+
+    def test_a_folder_that_is_not_a_valid_export_fails_and_leaves_the_users_files_where_they_were(
+        self, me, providers, pool, committed_sessions, storage
+    ):
+        def build_source(*_args):
+            raise core_exceptions.InvalidInputError("The export has no manifest")
+
+        acme = _acme_format(build_source)
+        ingestion_integration.register_bulk_import_format(acme)
+        folder = Path(acme.drop_directory(me.user.id))
+        (folder / "activities").mkdir(parents=True)
+        (folder / "activities" / "a.gpx").write_bytes(_ride(1))
+
+        response = me.client.post(f"{_BULK}/folder", params={"source": "acme"})
+        pool.drain()
+
+        row = read_job(committed_sessions, uuid.UUID(response.json()["id"]))
+        assert (row.status, row.error_code, row.staged_key) == ("failed", "invalid_file", None)
+        assert (folder / "activities" / "a.gpx").read_bytes() == _ride(1)
+        assert activities_of(committed_sessions, me.user.id) == []
+        assert staged_keys(storage) == []
 
     def test_a_second_import_while_one_is_running_is_a_conflict(self, me, committed_sessions):
         _drop_folder(me.user.id, {"a.gpx": _ride(1)})
@@ -832,7 +923,7 @@ class TestASourceThatSkipsDuplicates:
                 return False
 
         ingestion_integration.register_bulk_import_format(
-            _acme_format(lambda user_id, _read: _SkipsAll(user_id=user_id))
+            _acme_format(lambda user_id, _read, _names: _SkipsAll(user_id=user_id))
         )
 
         response = _import(me, {"activities/a.gpx": _ride(1)}, source="acme")
@@ -849,7 +940,7 @@ class TestAFormatThatReadsTooMuch:
     ):
         monkeypatch.setattr(bulk.core_file_uploads, "MAX_READ_MEMBER_BYTES", 10)
 
-        def build_source(user_id, read_member):
+        def build_source(user_id, read_member, _member_names):
             read_member("manifest.csv")
             return _plain_source(user_id)
 
@@ -878,7 +969,9 @@ class TestRunningAJobThatCannotRun:
         assert bulk.run_bulk_import_job(packing.id, storage, isolation) is False
         assert read_job(committed_sessions, packing.id).status == "pending"
 
-    def test_a_batch_another_worker_holds_is_not_run_twice(self, me, committed_sessions, storage, isolation):
+    def test_a_batch_another_worker_holds_is_not_run_twice_but_waits_for_its_claim(
+        self, me, committed_sessions, storage, isolation
+    ):
         with committed_sessions() as db:
             held = stage_job(
                 db,
@@ -891,8 +984,10 @@ class TestRunningAJobThatCannotRun:
             )
             db.commit()
 
-        assert bulk.run_bulk_import_job(held.id, storage, isolation) is False
-        assert read_job(committed_sessions, held.id).status == "processing"
+        with pytest.raises(ingestion_service.ClaimHeldError):
+            bulk.run_bulk_import_job(held.id, storage, isolation)
+        row = read_job(committed_sessions, held.id)
+        assert (row.status, row.files_done) == ("processing", 0)
 
     def test_a_format_this_process_does_not_know_fails_the_job_and_drops_its_archive(
         self, me, providers, committed_sessions, storage, isolation
@@ -967,7 +1062,7 @@ class TestAFolderOfAProviderExport:
                 is_activity_member=lambda name: name.startswith("activities/") and name.endswith(".gpx"),
                 is_export_member=lambda name: not name.startswith("ignored/"),
                 drop_directory=lambda user_id: core_config.bulk_import_dir_for(user_id),
-                build_source=lambda user_id, _read: _plain_source(user_id),
+                build_source=lambda user_id, _read, _names: _plain_source(user_id),
             )
         )
         folder = _drop_folder(

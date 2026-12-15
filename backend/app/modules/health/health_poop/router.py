@@ -72,7 +72,9 @@ def read_health_poop_all_pagination(
     response_model=health_schema.HealthChartSeries,
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["health:read"])],
 )
+@core_rate_limit.limiter.limit(core_rate_limit.EXPENSIVE_READ)
 def read_health_poop_chart(
+    request: Request,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     date_range: core_date_range.DateRangeQuery,

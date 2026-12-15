@@ -23,6 +23,9 @@ export type ActivityTrackPageDto = Schemas['TrackOverviewPage']
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
 
+/** Where an activity's calories came from: the recording, or an estimate from power, heart rate or MET. */
+export type CaloriesMethod = Schemas['CaloriesMethod']
+
 /** A format the server writes an activity as for download. */
 export type ActivityExportFormat = Schemas['ExportFormat']
 
@@ -79,7 +82,7 @@ export interface ActivityStreams {
   heartRate: StreamChannel | null
   /** Power in watts. */
   power: StreamChannel | null
-  /** Cadence (rpm; steps per minute for running). */
+  /** Cadence (rpm; steps per minute on foot: running, walking, hiking, snowshoeing). */
   cadence: StreamChannel | null
   /** Speed in metres per second. */
   speed: StreamChannel | null
@@ -87,6 +90,8 @@ export interface ActivityStreams {
   pace: StreamChannel | null
   /** Temperature in degrees Celsius. */
   temperature: StreamChannel | null
+  /** Distance from the activity start in metres. */
+  distance: StreamChannel | null
   /** Heart-rate zone buckets, or `null` when none are available. */
   hrZones: HrZoneBucket[] | null
 }
@@ -187,6 +192,7 @@ export interface ActivityPrivacy {
   hideLaps: boolean
   hideWorkoutSetsSteps: boolean
   hideGear: boolean
+  hideCalories: boolean
 }
 
 /**
@@ -274,6 +280,8 @@ export interface ActivitySummary {
   /** Moving time in seconds. */
   totalTimerTime: number | null
   calories: number | null
+  /** Where the calories came from, or `null` when there are none. */
+  caloriesMethod: CaloriesMethod | null
   /** Total cycles (e.g. jump-rope jumps, strides, pedal revolutions, or strokes). */
   totalCycles: number | null
 
@@ -358,6 +366,7 @@ export interface ActivityEditInput {
   hideLaps?: boolean
   hideWorkoutSetsSteps?: boolean
   hideGear?: boolean
+  hideCalories?: boolean
 }
 
 /**

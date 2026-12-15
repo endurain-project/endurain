@@ -155,7 +155,7 @@ class TestRefreshUserStravaToken:
         stored = _stored(user.id)
         assert (_plain(stored.strava_token), _plain(stored.strava_refresh_token)) == ("new-access", "new-refresh")
         assert stored.strava_token_expires_at > datetime.now(UTC) + timedelta(hours=1)
-        assert rate_limits.claim_token_refresh(user.id) is True, "the claim is released once the refresh is over"
+        assert rate_limits.claim_token_refresh(user.id) is not None, "the claim is released once the refresh is over"
 
     def test_no_database_session_is_open_while_strava_is_called(self, committed_sessions, strava, rate_limits):
         with committed_sessions() as db:
@@ -218,7 +218,7 @@ class TestRefreshUserStravaToken:
         strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
         assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
-        assert rate_limits.claim_token_refresh(user.id) is True, "a failed refresh still releases the claim"
+        assert rate_limits.claim_token_refresh(user.id) is not None, "a failed refresh still releases the claim"
 
     def test_an_expired_token_that_could_not_be_refreshed_is_never_handed_to_the_sync(self, db, strava, rate_limits):
         user = _linked(db, expires_in=timedelta(minutes=-5))

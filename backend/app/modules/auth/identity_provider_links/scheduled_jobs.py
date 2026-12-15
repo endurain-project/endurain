@@ -1,15 +1,8 @@
 """Scheduled re-encryption of identity-provider refresh tokens after the FERNET_KEY list changes."""
 
-import core.database as core_database
+import core.key_rotation as core_key_rotation
 import modules.auth.identity_provider_links.service as identity_links_service
 
 REENCRYPT_LOCK_NAME = "auth_identity_provider_links_reencrypt"
 
-
-def reencrypt_stored_secrets() -> None:
-    """Re-encrypt identity-provider refresh tokens under the first FERNET_KEY.
-
-    Does nothing while one key is configured.
-    """
-    with core_database.SessionLocal() as db:
-        identity_links_service.reencrypt_stored_secrets(db)
+reencrypt_stored_secrets = core_key_rotation.reencrypt_job(identity_links_service.reencrypt_stored_secrets)

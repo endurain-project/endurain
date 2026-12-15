@@ -6,6 +6,7 @@ from collections.abc import Mapping, Sequence
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+import core.pagination as core_pagination
 import modules.activities.activity_laps.models as activity_laps_models
 import modules.activities.activity_laps.schema as activity_laps_schema
 import modules.activities.activity_laps.serializers as activity_laps_serializers
@@ -40,7 +41,7 @@ def get_activity_laps(
         .order_by(activity_laps_models.ActivityLaps.start_time, activity_laps_models.ActivityLaps.id)
     )
     if num_records is not None:
-        stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+        stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
     activity_laps = db.scalars(stmt).all()
 
     return [activity_laps_serializers.to_read_schema(lap) for lap in activity_laps]

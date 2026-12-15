@@ -114,6 +114,30 @@ class TestPinnedAddressTransport:
         with _answers("8.8.8.8", "8.8.4.4"), _allowlist(), pytest.raises(httpx2.ConnectError):
             _client(inner).get("https://idp.example.com/jwks")
 
+    def test_refuses_without_dialing_when_the_lookup_does_not_answer_in_time(self):
+        """A stalled resolver must not hold the calling thread, which may be a request's."""
+        inner = _RecordingTransport()
+        release = threading.Event()
+
+        def stalled(host, port, *args, **kwargs):
+            release.wait(5)
+            return [(socket.AF_INET, socket.SOCK_STREAM, 0, "", ("8.8.8.8", port or 0))]
+
+        with (
+            patch("core.network.socket.getaddrinfo", side_effect=stalled),
+            _allowlist(),
+            patch.object(core_network, "_ssrf_dns_executor", None),
+            patch.object(core_network, "_SSRF_DNS_RESOLUTION_TIMEOUT_SECONDS", 0.05),
+        ):
+            try:
+                with pytest.raises(httpx2.ConnectError, match="URL hostname resolution timed out"):
+                    _client(inner).get("https://idp.example.com/jwks")
+            finally:
+                release.set()
+                core_network.shutdown_ssrf_dns_executor()
+
+        assert inner.dialed == []
+
 
 @contextmanager
 def _local_server() -> Iterator[tuple[int, list[bytes]]]:

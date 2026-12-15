@@ -26,6 +26,7 @@ import {
   formatPace,
   formatSpeed,
 } from '@/features/activities/utils/format'
+import { formatCalories } from '@/features/activities/utils/metrics'
 import { formatNumber } from '@/utils/formatNumber'
 
 /**
@@ -83,7 +84,7 @@ const elevationMetric = computed(() => formatElevation(props.activity.elevationG
 const caloriesMetric = computed<FormattedMetric>(() => {
   const calories = props.activity.calories
   return calories !== null && calories !== undefined && Number.isFinite(calories)
-    ? { value: formatNumber(calories), unit: 'kcal' }
+    ? { value: formatCalories(calories, props.activity.caloriesMethod), unit: 'kcal' }
     : NA_METRIC
 })
 const avgHrMetric = computed<FormattedMetric>(() => {

@@ -4,6 +4,7 @@ leaves behind."""
 import io
 
 import pytest
+from jasil.audit.models import AuditLog
 from PIL import Image
 from sqlalchemy import select
 
@@ -14,6 +15,7 @@ import modules.users.users_default_gear.integration_service as default_gear_inte
 import modules.users.users_goals.crud as goals_crud
 import modules.users.users_integrations.integration_service as integrations_integration
 import modules.users.users_privacy_settings.integration_service as privacy_integration
+import modules.users.users_profile.audit_actions as profile_audit_actions
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.import_service as import_service
 from tests._factories.gears import make_gear
@@ -49,6 +51,13 @@ def storage(_publish_local_platform):
     return _publish_local_platform.storage
 
 
+def _audited(committed_sessions, action) -> list[tuple[str, dict]]:
+    """Return the target and the details of each audit row of an action."""
+    with committed_sessions() as db:
+        rows = db.scalars(select(AuditLog).where(AuditLog.action_id == action.id)).all()
+    return [(row.target_id, row.details) for row in rows]
+
+
 class TestWhatTheArchiveWrites:
     def test_the_profile_fields_are_applied_and_the_account_keeps_its_name(self, committed_sessions, storage, owner):
         row = {
@@ -68,6 +77,15 @@ class TestWhatTheArchiveWrites:
         assert (stored.city, stored.height, stored.max_heart_rate) == ("Lisbon", 181, 190)
         assert stored.weight_units == "imperial"
         assert (stored.username, stored.email) == (owner.username, owner.email)
+
+    def test_profile_fields_the_archive_changes_are_audited_by_name_only(self, committed_sessions, storage, owner):
+        row = {"username": owner.username, "city": "Lisbon", "height": 170}
+
+        _import(committed_sessions, storage, owner.id, archive_of({"data/user.json": [row]}))
+
+        assert _audited(committed_sessions, profile_audit_actions.PROFILE_UPDATE) == [
+            (str(owner.id), {"changed_fields": ["city"]})
+        ]
 
     def test_privileged_fields_in_a_crafted_archive_are_dropped(self, committed_sessions, storage, owner):
         row = {
@@ -156,6 +174,15 @@ class TestWhatTheArchiveWrites:
             "followers",
             False,
         )
+
+    def test_privacy_settings_the_archive_changes_are_audited_by_name_only(self, committed_sessions, storage, owner):
+        settings = [{"hide_activity_hr": True, "discoverable": True}]
+
+        _import(committed_sessions, storage, owner.id, profile_archive(owner, user_privacy_settings=settings))
+
+        assert _audited(committed_sessions, profile_audit_actions.PRIVACY_UPDATE) == [
+            (str(owner.id), {"changed_fields": ["hide_activity_hr"]})
+        ]
 
     def test_the_discoverable_choice_is_imported(self, committed_sessions, storage, owner):
         _import(

@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Importera",
-    "subtitle": "Importera aktiviteter och utrustning från filer eller en Strava-massexport",
+    "subtitle": "Importera aktiviteter och utrustning från filer, en Strava-massexport eller en Garmin-dataexport",
     "beta": "Beta",
     "bulk": {
       "title": "Massimport",
@@ -1156,6 +1156,10 @@
       "shoesError": "Kunde inte importera Strava-skor. Försök igen.",
       "activitiesUpload": "Importera aktiviteter (ladda upp ZIP)",
       "activitiesFolder": "Importera aktiviteter (servermapp)"
+    },
+    "garmin": {
+      "title": "Garmin-import",
+      "subtitle": "Importera en Garmin-dataexport med namnen från Garmin Connect: packa upp UploadedFiles-ZIP-filerna i den och ladda sedan upp en ZIP eller använd din mapp på servern"
     },
     "job": {
       "preparing": "Förbereder importen…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Varv",
       "hideWorkoutSetsSteps": "Träningsset och steg",
       "hideGear": "Utrustning",
+      "hideCalories": "Kalorier",
       "discoverable": "Låt andra hitta mig i sökningen",
       "discoverableHint": "Andra användare kan hitta dig via användarnamn när de söker. Din profil är fortfarande nåbar via en direktlänk.",
       "save": "Spara sekretess",

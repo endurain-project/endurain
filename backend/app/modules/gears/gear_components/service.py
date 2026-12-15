@@ -112,7 +112,7 @@ def list_gear_components(
     """
     total = gear_components_crud.get_gear_components_number(user_id, db)
     records = gear_components_crud.get_gear_components_user(
-        user_id, db, limit=num_records, offset=(page_number - 1) * num_records
+        user_id, db, limit=num_records, offset=core_pagination.page_offset(page_number, num_records)
     )
     return core_pagination.Page.build(records, total, page_number, num_records)
 

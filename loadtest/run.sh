@@ -104,6 +104,9 @@ run_once() {
   bring_up_and_seed "$apis"
 
   "${PSQL[@]}" -c "SELECT pg_stat_statements_reset()" >/dev/null
+  # The invariants look at the work since now: the scale profile's steps share one database.
+  local since
+  since=$("${PSQL[@]}" -At -c "SELECT to_json(now()) #>> '{}'")
   # Sample for the whole run, so growth and contention show over time (resources.py sums them up): every 5 s the
   # connections, the sessions waiting on a lock and the open jobs per queue; every 15 s each container's CPU and
   # memory, and Redis's keys and memory.
@@ -150,7 +153,7 @@ run_once() {
   local inv_status=0
   # The enrichment queue drains at the geocoding rate limit (one lookup a second), so a run that uploads faster ends
   # with a backlog: wait while jobs keep finishing, and give up only when none finishes for the stall window.
-  uv run python invariants.py --run "$run" --stall-timeout 180 || inv_status=$?
+  uv run python invariants.py --run "$run" --stall-timeout 180 --since "$since" || inv_status=$?
 
   echo "== database and container dumps"
   "${PSQL[@]}" -c "SELECT calls, round(total_exec_time::numeric, 1) AS total_ms, round(mean_exec_time::numeric, 2) AS mean_ms, \

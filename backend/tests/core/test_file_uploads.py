@@ -1212,6 +1212,91 @@ def test_validate_local_file_sync_rejects_garbage(tmp_path: Path):
     assert exc.value.status_code in {400, 413, 415}
 
 
+# ---------------------------------------------------------------------------
+# XML activity files start with their declaration
+# ---------------------------------------------------------------------------
+
+_UTF8_BOM = b"\xef\xbb\xbf"
+_DECLARATION = b'<?xml version="1.0" encoding="UTF-8"?>\n'
+_ADDED_DECLARATION = b'<?xml version="1.0"?>'
+_GPX_ROOT = _make_gpx_bytes().removeprefix(_DECLARATION)
+_TCX_ROOT = (
+    b'<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">'
+    b"<Activities/></TrainingCenterDatabase>\n"
+)
+
+#: (received bytes, bytes kept): whitespace in front of the declaration goes, a missing declaration is added, and a
+#: UTF-8 byte order mark stays first.
+_XML_PREFIX_CASES = [
+    pytest.param(b"\r\n \t" + _DECLARATION + _GPX_ROOT, _DECLARATION + _GPX_ROOT, id="whitespace"),
+    pytest.param(_UTF8_BOM + b"\n" + _DECLARATION + _GPX_ROOT, _UTF8_BOM + _DECLARATION + _GPX_ROOT, id="bom"),
+    pytest.param(_GPX_ROOT, _ADDED_DECLARATION + _GPX_ROOT, id="no-declaration"),
+    pytest.param(b"\n  " + _GPX_ROOT, _ADDED_DECLARATION + _GPX_ROOT, id="whitespace-no-declaration"),
+    pytest.param(_UTF8_BOM + _GPX_ROOT, _UTF8_BOM + _ADDED_DECLARATION + _GPX_ROOT, id="bom-no-declaration"),
+]
+
+
+@pytest.mark.parametrize("received,kept", _XML_PREFIX_CASES)
+def test_an_xml_activity_upload_is_saved_starting_with_its_declaration(tmp_path: Path, received: bytes, kept: bytes):
+    path = save_validated_upload_sync(
+        _upload("ride.gpx", received), kind=UploadKind.ACTIVITY, upload_dir=str(tmp_path), filename="server.gpx"
+    )
+
+    assert Path(path).read_bytes() == kept
+
+
+def test_a_tcx_upload_with_whitespace_before_its_declaration_is_accepted(tmp_path: Path):
+    path = save_validated_upload_sync(
+        _upload("ride.tcx", b"\n\n" + _DECLARATION + _TCX_ROOT),
+        kind=UploadKind.ACTIVITY,
+        upload_dir=str(tmp_path),
+        filename="server.tcx",
+    )
+
+    assert Path(path).read_bytes() == _DECLARATION + _TCX_ROOT
+
+
+@pytest.mark.parametrize("received,kept", _XML_PREFIX_CASES)
+def test_an_xml_activity_file_on_disk_is_rewritten_to_start_with_its_declaration(
+    tmp_path: Path, received: bytes, kept: bytes
+):
+    path = tmp_path / "ride.gpx"
+    path.write_bytes(received)
+
+    validate_local_file_sync(str(path), kind=UploadKind.ACTIVITY)
+
+    assert path.read_bytes() == kept
+
+
+def test_whitespace_longer_than_a_read_chunk_is_removed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(core_file_uploads, "_STREAM_CHUNK_BYTES", 4)
+    path = tmp_path / "ride.gpx"
+    path.write_bytes(b" " * 10 + _DECLARATION + _GPX_ROOT)
+
+    validate_local_file_sync(str(path), kind=UploadKind.ACTIVITY)
+
+    assert path.read_bytes() == _DECLARATION + _GPX_ROOT
+
+
+def test_an_activity_file_that_starts_with_its_declaration_is_only_read(tmp_path: Path):
+    path = tmp_path / "ride.gpx"
+    path.write_bytes(_make_gpx_bytes())
+    path.chmod(0o444)
+
+    validate_local_file_sync(str(path), kind=UploadKind.ACTIVITY)
+
+    assert path.read_bytes() == _make_gpx_bytes()
+
+
+def test_an_archive_entry_with_whitespace_before_its_declaration_is_kept(tmp_path: Path):
+    zip_path = tmp_path / "garmin.zip"
+    zip_path.write_bytes(_build_zip_with_entries([("ride.tcx", b"\n" + _DECLARATION + _TCX_ROOT)]))
+
+    extracted = extract_validated_zip_sync(zip_path, dest_dir=tmp_path / "out", per_entry_kind=UploadKind.ACTIVITY)
+
+    assert [entry.read_bytes() for entry in extracted] == [_DECLARATION + _TCX_ROOT]
+
+
 def test_the_synchronous_forms_start_no_event_loop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Every synchronous entry point validates on the calling thread, without an event loop."""
 

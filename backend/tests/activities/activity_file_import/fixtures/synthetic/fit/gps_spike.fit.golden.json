@@ -8,6 +8,7 @@
         "average_power": null,
         "average_speed": 2.941846,
         "calories": null,
+        "calories_method": null,
         "city": null,
         "country": null,
         "created_at": null,
@@ -20,6 +21,7 @@
         "garminconnect_gear_id": null,
         "gear_id": null,
         "hide_cadence": null,
+        "hide_calories": null,
         "hide_elevation": null,
         "hide_gear": null,
         "hide_hr": null,
@@ -98,6 +100,12 @@
       ],
       "samples": {
         "channels": {
+          "distance": {
+            "count": 60,
+            "max": 176.510769,
+            "mean": 88.206375,
+            "min": 0.0
+          },
           "heart_rate": {
             "count": 60,
             "max": 145,
@@ -125,6 +133,7 @@
         },
         "count": 60,
         "first": {
+          "distance": 0.0,
           "heart_rate": 140,
           "latitude": 38.7,
           "longitude": -9.1,
@@ -132,13 +141,14 @@
           "speed": 0
         },
         "last": {
+          "distance": 176.510769,
           "heart_rate": 145,
           "latitude": 38.70159,
           "longitude": -9.1,
           "offset_ms": 59000,
           "speed": 2.996124
         },
-        "sha256": "9174681e95303af2c55d7aedbed79b680900f8caa9f5f296dfb6f7332c71fa25"
+        "sha256": "ebc3ef2713cb7d960fd4139472316131dd431ad8dd82f443d0d126cc600d9b43"
       },
       "sets": null,
       "workout_steps": null

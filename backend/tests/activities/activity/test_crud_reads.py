@@ -91,7 +91,7 @@ class TestWhoSeesWhat:
             strava_gear_id="g1",
         )
 
-        [item] = activity_crud.get_user_activities(owner.id, db, user_is_owner=False)
+        [item] = activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=False)
 
         assert (item.city, item.country, item.timezone, item.average_hr) == (None, None, None, None)
         assert (item.private_notes, item.strava_gear_id, item.sources) == (None, None, [])
@@ -99,7 +99,7 @@ class TestWhoSeesWhat:
     def test_the_owner_reads_the_activity_whole(self, db, owner):
         make_activity(db, owner.id, private_notes="for me", city="Porto", average_hr=150, hide_location=True)
 
-        [item] = activity_crud.get_user_activities(owner.id, db, user_is_owner=True)
+        [item] = activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=True)
 
         assert (item.private_notes, item.city, item.average_hr) == ("for me", "Porto", 150)
 
@@ -118,7 +118,7 @@ class TestHiddenStartTime:
     def test_without_a_window_a_reader_still_lists_it_with_the_times_cleared(self, db, owner):
         make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, hide_start_time=True)
 
-        [item] = activity_crud.get_user_activities(owner.id, db, user_is_owner=False)
+        [item] = activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=False)
 
         assert (item.start_time, item.end_time, item.created_at, item.updated_at) == (None, None, None, None)
 
@@ -184,7 +184,9 @@ class TestFilters:
         old = make_activity_at(db, owner.id, _DAY)
         new = make_activity_at(db, owner.id, _DAY + timedelta(days=1))
 
-        assert [item.id for item in activity_crud.get_user_activities(owner.id, db, user_is_owner=True)] == [
+        assert [
+            item.id for item in activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=True)
+        ] == [
             new.id,
             old.id,
         ]
@@ -277,6 +279,22 @@ class TestOrderAndPaging:
         )
         as_owner = activity_crud.get_user_activities_with_pagination(
             owner.id, db, sort_by="elevation", sort_order="desc", user_is_owner=True
+        )
+
+        assert [item.id for item in as_reader] == [shown.id, hidden.id]
+        assert [item.id for item in as_owner] == [hidden.id, shown.id]
+
+    def test_a_reader_cannot_learn_hidden_calories_from_the_order(self, db, owner):
+        shown = make_activity_at(db, owner.id, _DAY, visibility=_Visibility.PUBLIC, calories=100)
+        hidden = make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), visibility=_Visibility.PUBLIC, calories=5000, hide_calories=True
+        )
+
+        as_reader = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="calories", sort_order="desc", user_is_owner=False
+        )
+        as_owner = activity_crud.get_user_activities_with_pagination(
+            owner.id, db, sort_by="calories", sort_order="desc", user_is_owner=True
         )
 
         assert [item.id for item in as_reader] == [shown.id, hidden.id]

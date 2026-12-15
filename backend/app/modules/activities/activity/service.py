@@ -28,6 +28,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.partial_update as core_partial_update
 import core.sync as core_sync
 import core.timezone as core_timezone
 import modules.activities.activity.child_access_service as activity_child_access_service
@@ -38,6 +39,7 @@ import modules.activities.activity.event_publishers as activity_event_publishers
 import modules.activities.activity.ingestion_service as activity_ingestion_service
 import modules.activities.activity.privacy_service as activity_privacy_service
 import modules.activities.activity.schema as activity_schema
+import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.activity.stats as activity_stats
 import modules.activities.computation as activities_computation
@@ -767,7 +769,23 @@ def _require_public_activity(activity_id: uuid.UUID, db: Session) -> activity_sc
 
 
 def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:
-    """Return a publicly shared activity.
+    """Return a publicly shared activity, still naming its owner for the checks of the code that answers for it.
+
+    Args:
+        activity_id: The activity to read.
+        db: Database session.
+
+    Returns:
+        The activity, masked for an anonymous viewer apart from its ``user_id``.
+
+    Raises:
+        NotFoundError: When the activity does not exist or is not public.
+    """
+    return _with_thumbnail_urls([_require_public_activity(activity_id, db)])[0]
+
+
+def get_shared_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead:
+    """Return a publicly shared activity as a viewer of its link sees it, without its owner's account id.
 
     Args:
         activity_id: The activity to read.
@@ -779,7 +797,7 @@ def get_public_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.
     Raises:
         NotFoundError: When the activity does not exist or is not public.
     """
-    return _with_thumbnail_urls([_require_public_activity(activity_id, db)])[0]
+    return activity_serializers.for_anonymous_viewer(get_public_activity(activity_id, db))
 
 
 def list_legs_for_activity(
@@ -801,7 +819,8 @@ def list_legs_for_activity(
 
     Returns:
         The page envelope: list rows masked as for the viewer, without a leg that is live Strava API data unless the
-        viewer owns it; empty for an activity with no legs.
+        viewer owns it, and without the owner's account id for an anonymous viewer; empty for an activity with no
+        legs.
     """
     user_is_owner = requester_user_id is not None and requester_user_id == activity.user_id
     legs = _with_thumbnail_urls(
@@ -816,6 +835,8 @@ def list_legs_for_activity(
     )
     if requester_user_id is not None:
         legs = with_media(legs, requester_user_id, db)
+    else:
+        legs = [activity_serializers.for_anonymous_viewer(leg) for leg in legs]
     return activity_schema.ActivityPage.build(
         _to_summaries(legs),
         activity_crud.count_legs(activity.id, db, user_is_owner=user_is_owner),
@@ -1017,9 +1038,7 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
         user_id, [*restored, *adopted_ids], parent_id, privacy, db
     ):
         if after.id in adopted_ids:
-            changed = [
-                field for field in activity_constants.PRIVACY_FIELDS if getattr(before, field) != getattr(after, field)
-            ]
+            changed = core_partial_update.changed_field_names(before, after, activity_constants.PRIVACY_FIELDS)
             activity_event_publishers.publish_activity_updated(
                 after.id,
                 user_id,

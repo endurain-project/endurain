@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "Import",
-    "subtitle": "Import activities and gear from files or a Strava bulk export",
+    "subtitle": "Import activities and gear from files, a Strava bulk export or a Garmin data export",
     "beta": "Beta",
     "bulk": {
       "title": "Bulk import",
@@ -1156,6 +1156,10 @@
       "shoesError": "Couldn't import Strava shoes. Please try again.",
       "activitiesUpload": "Import activities (upload ZIP)",
       "activitiesFolder": "Import activities (server folder)"
+    },
+    "garmin": {
+      "title": "Garmin import",
+      "subtitle": "Import a Garmin data export with its Garmin Connect names: extract the UploadedFiles ZIPs inside it, then upload a ZIP or use the files in your folder on the server"
     },
     "job": {
       "preparing": "Preparing the import…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "Laps",
       "hideWorkoutSetsSteps": "Workout sets and steps",
       "hideGear": "Gear",
+      "hideCalories": "Calories",
       "discoverable": "Let others find me in search",
       "discoverableHint": "Other users can find you by username when they search. Your profile stays reachable from a direct link.",
       "save": "Save privacy",

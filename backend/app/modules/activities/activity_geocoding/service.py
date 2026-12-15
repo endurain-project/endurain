@@ -34,7 +34,7 @@ LOOKUP_RETRY_DELAY = timedelta(days=1)
 #: rate limit, which every process sharing the platform state shares. A longer wait sends
 #: nothing and the backfill ends its pass, so a worker is not held queueing behind the
 #: limit. A lookup with a reservation key (the durable handler's) waits for no turn: it
-#: books the next one and the job is deferred to it.
+#: books the next one and the job is deferred to it. The event-bus subscriber waits for none.
 LOOKUP_MAX_WAIT_SECONDS = 5.0
 
 
@@ -44,6 +44,7 @@ def reverse_geocode(
     longitude: float | None,
     *,
     reservation_key: str | None = None,
+    max_wait_seconds: float = LOOKUP_MAX_WAIT_SECONDS,
 ) -> GeocodingOutcome:
     """Reverse-geocode a ``(lat, lon)`` pair through the platform provider.
 
@@ -54,7 +55,9 @@ def reverse_geocode(
         reservation_key: Names a caller that can be deferred. The lookup then waits for no
             turn: when none is free it books the next one under this key, returns it as
             ``retry_at``, and runs at it when called again with the same key. Without a
-            key the lookup waits up to :data:`LOOKUP_MAX_WAIT_SECONDS` for its turn.
+            key the lookup waits up to ``max_wait_seconds`` for its turn.
+        max_wait_seconds: The longest a lookup without a reservation key waits for its turn;
+            0 never waits, so a caller on a shared pool leaves a held-back lookup to the backfill.
 
     Returns:
         The provider's outcome: the resolved place (any field may be ``None``);
@@ -65,12 +68,17 @@ def reverse_geocode(
     """
     if latitude is None or longitude is None:
         return GeocodingOutcome()
-    max_wait_seconds = 0 if reservation_key is not None else LOOKUP_MAX_WAIT_SECONDS
-    return geocoding.lookup(latitude, longitude, max_wait_seconds=max_wait_seconds, reservation_key=reservation_key)
+    wait = 0 if reservation_key is not None else max_wait_seconds
+    return geocoding.lookup(latitude, longitude, max_wait_seconds=wait, reservation_key=reservation_key)
 
 
 def geocode_and_store_activity_location(
-    activity_id: uuid.UUID, geocoding: GeocodingProvider, db: Session, *, reservation_key: str | None = None
+    activity_id: uuid.UUID,
+    geocoding: GeocodingProvider,
+    db: Session,
+    *,
+    reservation_key: str | None = None,
+    max_wait_seconds: float = LOOKUP_MAX_WAIT_SECONDS,
 ) -> datetime | None:
     """Resolve and persist a created activity's location from its start point.
 
@@ -84,6 +92,7 @@ def geocode_and_store_activity_location(
         db: Database session.
         reservation_key: Passed to :func:`reverse_geocode`; set by a caller that defers a
             held-back lookup and comes back for it.
+        max_wait_seconds: Passed to :func:`reverse_geocode`.
 
     Returns:
         When to look the location up again if the rate limit or an upstream
@@ -97,7 +106,9 @@ def geocode_and_store_activity_location(
     # End the read transaction before the network call so no connection is held
     # while the geocoder answers.
     db.commit()
-    outcome = reverse_geocode(geocoding, *start_point, reservation_key=reservation_key)
+    outcome = reverse_geocode(
+        geocoding, *start_point, reservation_key=reservation_key, max_wait_seconds=max_wait_seconds
+    )
     location = outcome.place
     if location is None:
         return outcome.retry_at
@@ -154,13 +165,10 @@ def backfill_missing_activity_locations(
     lookups = 0
     deferred = 0
     held_back = False
-    after_id: uuid.UUID | None = None
-    while lookups < max_lookups and not held_back:
-        candidates = activity_integration.list_activities_missing_location(db, due_at=now, after_id=after_id)
-        if not candidates:
-            break
-        after_id = candidates[-1].id
-
+    for candidates in core_pagination.iter_keyset_pages(
+        lambda after_id: activity_integration.list_activities_missing_location(db, due_at=now, after_id=after_id),
+        lambda ref: ref.id,
+    ):
         unresolved: list[uuid.UUID] = []
         # The lookups below are network calls; do not hold the read transaction.
         db.commit()
@@ -192,6 +200,8 @@ def backfill_missing_activity_locations(
             activity_integration.defer_location_lookups(unresolved, retry_at, db)
             db.commit()
             deferred += len(unresolved)
+        if lookups >= max_lookups or held_back:
+            break
 
     extra = core_logger.context(stored=stored, lookups=lookups, deferred=deferred, held_back=held_back)
     if stored:

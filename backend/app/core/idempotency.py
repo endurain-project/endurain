@@ -44,6 +44,7 @@ import core.attempt_state as core_attempt_state
 import core.cryptography as core_cryptography
 import core.dependencies as core_dependencies
 import core.exceptions as core_exceptions
+import core.hashing as core_hashing
 import core.key_derivation as core_key_derivation
 import core.logger as core_logger
 import core.openapi_contract as core_openapi_contract
@@ -202,7 +203,7 @@ def request_fingerprint(method: str, path: str, query_string: str, body: bytes) 
         method.upper(),
         path,
         sorted(parse_qsl(query_string, keep_blank_values=True)),
-        hashlib.sha256(canonical).hexdigest(),
+        core_hashing.sha256_hex(canonical),
     ]
     message = json.dumps(parts).encode()
     return tuple(hmac.new(key.encode(), message, hashlib.sha256).hexdigest() for key in keys)
@@ -210,7 +211,7 @@ def request_fingerprint(method: str, path: str, query_string: str, body: bytes) 
 
 def _keys(user_id: uuid.UUID, key: str) -> tuple[str, str]:
     """Return the state keys of a user's claim and result for a key."""
-    subject = f"{user_id}:{hashlib.sha256(key.encode()).hexdigest()}"
+    subject = f"{user_id}:{core_hashing.sha256_hex(key)}"
     return core_attempt_state.key(_NAMESPACE, "claim", subject), core_attempt_state.key(_NAMESPACE, "result", subject)
 
 

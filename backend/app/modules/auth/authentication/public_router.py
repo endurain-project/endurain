@@ -44,7 +44,7 @@ router = APIRouter()
         401: {"description": "The username or password is wrong, or the account may not sign in."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def login_for_access_token(
     response: Response,
     request: Request,
@@ -121,7 +121,7 @@ def login_for_access_token(
         403: {"description": "The account is no longer active."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def verify_mfa_and_login(
     response: Response,
     request: Request,
@@ -179,7 +179,7 @@ def verify_mfa_and_login(
     response_model=(auth_schema.TokenWebRead | auth_schema.TokenMobileRead),
     responses={200: {"headers": core_openapi_contract.NO_STORE_RESPONSE_HEADERS}},
 )
-@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE, key_func=core_rate_limit.client_network_key)
 def refresh_token(
     response: Response,
     request: Request,
@@ -238,7 +238,7 @@ def refresh_token(
     # The refresh token is optional: without a usable one there is no session to end, and the answer is the same.
     openapi_extra=core_openapi_contract.OPTIONAL_CREDENTIAL,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
+@core_rate_limit.limiter.limit(core_rate_limit.WRITE, key_func=core_rate_limit.client_network_key)
 def logout(
     response: Response,
     request: Request,

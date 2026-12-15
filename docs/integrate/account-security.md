@@ -16,6 +16,7 @@ Certain sensitive account operations require the user to re-prove possession of 
 | Regenerate MFA backup codes | `POST /profile/mfa/backup-codes` |
 | Create API key | `POST /profile/api-keys` |
 | Start IdP link | `POST /profile/identity-providers/{idp_id}/link` |
+| Complete a native app's IdP link | `POST /profile/identity-providers/{idp_id}/link/complete` |
 | Remove IdP link | `POST /profile/identity-providers/{idp_id}/unlink` |
 | Delete own account | `POST /profile/delete-account` |
 | Export own profile data | `POST /profile/export` |
@@ -475,7 +476,7 @@ X-Client-Type: web|mobile
 
 ## Responses that carry a secret
 
-A response that carries a secret is sent with `Cache-Control: no-store` and `Pragma: no-cache`, so no browser or proxy cache keeps it. These are the token responses, `POST /profile/api-keys`, `POST /profile/mfa/setup`, `POST /profile/mfa/enable`, `POST /profile/mfa/backup-codes`, `POST /auth/logout` (it answers the ID token hint), `POST /ws/ticket` and the profile export download, `GET /profile/export/download`.
+A response that carries a secret is sent with `Cache-Control: no-store` and `Pragma: no-cache`, so no browser or proxy cache keeps it. These are the token responses, `POST /profile/api-keys`, `POST /profile/mfa/setup`, `POST /profile/mfa/enable`, `POST /profile/mfa/backup-codes`, `POST /auth/logout` (it answers the ID token hint), `POST /ws/ticket`, `POST /strava/state` and the profile export download, `GET /profile/export/download`.
 
 ## Profile export
 

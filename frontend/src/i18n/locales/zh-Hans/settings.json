@@ -1130,7 +1130,7 @@
   },
   "import": {
     "title": "导入",
-    "subtitle": "从文件或 Strava 批量导出导入活动和装备",
+    "subtitle": "从文件、Strava 批量导出或 Garmin 数据导出导入活动和装备",
     "beta": "测试版",
     "bulk": {
       "title": "批量导入",
@@ -1156,6 +1156,10 @@
       "shoesError": "无法导入 Strava 跑鞋，请重试。",
       "activitiesUpload": "导入活动（上传 ZIP）",
       "activitiesFolder": "导入活动（服务器文件夹）"
+    },
+    "garmin": {
+      "title": "Garmin 导入",
+      "subtitle": "导入 Garmin 数据导出并使用 Garmin Connect 中的名称：先解压其中的 UploadedFiles ZIP 文件，然后上传 ZIP 或使用你在服务器上的文件夹"
     },
     "job": {
       "preparing": "正在准备导入…",
@@ -1235,6 +1239,7 @@
       "hideLaps": "圈数",
       "hideWorkoutSetsSteps": "锻炼组数和步骤",
       "hideGear": "装备",
+      "hideCalories": "卡路里",
       "discoverable": "允许他人通过搜索找到我",
       "discoverableHint": "其他用户搜索时可以通过用户名找到你。你的个人资料仍可通过直接链接访问。",
       "save": "保存隐私设置",

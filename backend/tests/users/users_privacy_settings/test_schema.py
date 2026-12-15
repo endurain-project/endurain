@@ -62,6 +62,7 @@ class TestUsersPrivacySettingsBaseSchema:
         assert settings.hide_activity_laps is False
         assert settings.hide_activity_workout_sets_steps is False
         assert settings.hide_activity_gear is False
+        assert settings.hide_activity_calories is False
 
     def test_base_schema_with_all_true(self):
         """
@@ -82,6 +83,7 @@ class TestUsersPrivacySettingsBaseSchema:
             hide_activity_laps=True,
             hide_activity_workout_sets_steps=True,
             hide_activity_gear=True,
+            hide_activity_calories=True,
         )
 
         # Assert
@@ -98,6 +100,7 @@ class TestUsersPrivacySettingsBaseSchema:
         assert settings.hide_activity_laps is True
         assert settings.hide_activity_workout_sets_steps is True
         assert settings.hide_activity_gear is True
+        assert settings.hide_activity_calories is True
 
     def test_base_schema_forbid_extra_fields(self):
         """
@@ -146,6 +149,7 @@ class TestUsersPrivacySettingsBaseSchema:
             hide_activity_laps = False
             hide_activity_workout_sets_steps = False
             hide_activity_gear = False
+            hide_activity_calories = False
 
         # Act
         settings = user_privacy_settings_schema.UserPrivacySettingsBase.model_validate(MockORMModel())

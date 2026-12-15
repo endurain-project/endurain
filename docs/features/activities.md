@@ -24,7 +24,7 @@ Whatever the source, an activity goes through the same steps, so duplicates are 
 | Header | Name, type, start time, location, owner and, for you, the actions menu |
 | Map | The route, when the activity has GPS and its map is not hidden |
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
-| Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature |
+| Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
 | Heart-rate zones | Time spent in each zone |
 | Laps | A table of laps |
 | Workout sets and steps | Sets, and the steps of a structured workout |
@@ -43,9 +43,10 @@ What the device recorded wins: distance, timer time, ascent and descent, average
 - **Maximum speed** is the fastest 5 seconds, not the fastest single sample.
 - **Normalized power** is the standard 30-second rolling average of power; an activity or lap with less than 30 seconds of power has none.
 - **Elevation.** The elevation chart shows the recorded elevation smoothed over 10 seconds (at least ten samples on a sparse recording), and Endurain's gain and loss count only climbs and descents of at least 3 m on that series, so a flat route gains nothing from barometer or GPS noise. A device's own totals are kept and can differ from the chart.
+- **Calories.** The calories the device or Strava recorded are kept. When there are none, Endurain estimates them from the active time, by the first of these the activity has what it needs for: average power, for a ride (the work done at a cyclist's 24% efficiency); average heart rate, with your weight, age and sex (the Keytel equations, which need male or female); or the activity type's metabolic equivalent and your weight. Your weight is the latest you logged on or before the activity's day, else the earliest after it, and your birthdate and sex come from your profile. An activity without enough for any of them has no calories. An estimate is marked **≈** and names its method under the value. Changing your birthdate or sex, or adding, editing or deleting a weight, estimates the affected activities again; recorded calories never change. A multisport activity's calories are the sum of its legs.
 - **Laps.** The device's laps when it recorded any; otherwise one lap per kilometre (per mile when you use imperial units) of moving distance, over the whole activity, so the laps add up to the activity.
 
-Activities imported before v0.22 are recomputed from their original file after the upgrade; see [Changes from v0.21 to v0.22](../integrate/changes-v0.21-to-v0.22.md#before-you-upgrade). An activity whose original file was removed by the [retention setting](server-settings.md#data-retention) keeps its values and is not recomputed by later versions.
+Activities that recorded no calories, including those imported before v0.22, get their estimate in the background after startup and are checked again once a day. Activities imported before v0.22 are recomputed from their original file after the upgrade; see [Changes from v0.21 to v0.22](../integrate/changes-v0.21-to-v0.22.md#before-you-upgrade). An activity whose original file was removed by the [retention setting](server-settings.md#data-retention) keeps its values and is not recomputed by later versions.
 
 ### Workout step and set names
 
@@ -86,7 +87,7 @@ Open the actions menu on your own activity.
 | Gear | The [gear](gear.md) used |
 | Visibility | Public, followers or private |
 | Hide this activity from everyone | Removes it from lists, feeds and goals |
-| Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear |
+| Hide from others | Hides individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear, calories |
 
 You can also **add a photo** (images only) and **delete** the activity. Deleting removes its laps, streams, photos, thumbnail, stored source file, likes and comments as well. Who can like and comment is described in [Likes and comments](sharing-and-privacy.md#likes-and-comments).
 

@@ -222,6 +222,20 @@ class TestCadence:
         assert activity.average_cad is None
         assert activity.max_cad == 186
 
+    @pytest.mark.parametrize("sport", ["walking", "hiking", "indoor_walking", "snowshoeing"])
+    def test_walking_cadence_is_doubled_like_running(self, sport):
+        lap = recording.Lap(start_time=_START, total_elapsed_time=20.0, avg_cadence=56, max_cadence=60)
+        payload = _assemble(
+            _rows(2, cadence=[55, 58]), sport=sport, summary=_summary(avg_cadence=56, max_cadence=60), laps=(lap,)
+        )
+
+        assert (payload.activity.average_cad, payload.activity.max_cad) == (112, 120)
+        assert assembled.values(payload, "cadence") == [110, 116]
+        assert (payload.components["laps"][0]["avg_cadence"], payload.components["laps"][0]["max_cadence"]) == (
+            112,
+            120,
+        )
+
     def test_stream_fallback_cadence_is_rounded_to_integers(self):
         activity = _activity(_rows(4, cadence=[80, 85, 86, 86]), sport="cycling")
 

@@ -28,12 +28,15 @@ from types import SimpleNamespace
 import limits.storage.memory as limits_memory
 import pytest
 from fastapi import FastAPI, Request
+from fastapi.dependencies.models import Dependant
+from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 from joserfc import jwt
 from limits import parse as parse_limit
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import delete
 
+import api as application_api
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.jwt_keys as core_jwt_keys
@@ -65,6 +68,7 @@ import modules.auth.account_security.public_router as password_change_router
 import modules.auth.account_security.sessions_router as auth_sessions_profile_router
 import modules.auth.authentication.public_router as auth_router
 import modules.auth.authentication.sso_public_router as sso_public_router
+import modules.auth.dependencies as auth_dependencies
 import modules.auth.identity_providers.public_router as idp_public_router
 import modules.auth.identity_providers.router as identity_providers_router
 import modules.auth.onboarding.public_router as onboarding_public_router
@@ -178,6 +182,11 @@ _TIERED_ENDPOINTS = [
         auth_idp_profile_router.start_idp_link,
         core_rate_limit.SENSITIVE,
         id="sso-link-start",
+    ),
+    pytest.param(
+        auth_idp_profile_router.complete_idp_link,
+        core_rate_limit.SENSITIVE,
+        id="sso-link-complete",
     ),
     pytest.param(
         auth_mfa_profile_router.generate_mfa_backup_codes,
@@ -373,6 +382,19 @@ _TIERED_ENDPOINTS = [
     pytest.param(
         health_dashboard_router.read_health_daily_stats, core_rate_limit.EXPENSIVE_READ, id="health-dashboard"
     ),
+    pytest.param(health_fasting_router.read_fasting_stats, core_rate_limit.EXPENSIVE_READ, id="health-fasting-stats"),
+    pytest.param(health_poop_router.read_health_poop_chart, core_rate_limit.EXPENSIVE_READ, id="health-poop-chart"),
+    pytest.param(health_sleep_router.read_health_sleep_chart, core_rate_limit.EXPENSIVE_READ, id="health-sleep-chart"),
+    pytest.param(
+        health_sleep_router.read_health_sleep_resting_heart_rate_chart,
+        core_rate_limit.EXPENSIVE_READ,
+        id="health-sleep-resting-heart-rate-chart",
+    ),
+    pytest.param(health_steps_router.read_health_steps_chart, core_rate_limit.EXPENSIVE_READ, id="health-steps-chart"),
+    pytest.param(health_water_router.read_health_water_chart, core_rate_limit.EXPENSIVE_READ, id="health-water-chart"),
+    pytest.param(
+        health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
+    ),
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
@@ -396,6 +418,11 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(onboarding_public_router.read_onboarding_status, core_rate_limit.PUBLIC_READ, id="onboarding-status"),
     pytest.param(users_photo_router.read_user_photo, core_rate_limit.PUBLIC_READ, id="user-photo"),
+    pytest.param(
+        activity_detail_public_router.read_public_activity_owner_photo,
+        core_rate_limit.PUBLIC_READ,
+        id="public-owner-photo",
+    ),
     pytest.param(
         server_settings_public_router.read_public_server_settings,
         core_rate_limit.PUBLIC_READ,
@@ -460,6 +487,32 @@ def test_every_decorated_endpoint_is_in_the_manifest():
         "Rate-limited endpoint(s) missing from _TIERED_ENDPOINTS. Add each one "
         "with the tier it must carry, so removing its decorator fails a test."
     )
+
+
+def _authenticates(dependant: Dependant) -> bool:
+    """Return whether a route's dependency tree resolves the caller's credential."""
+    return any(
+        child.call is auth_dependencies.get_principal or _authenticates(child) for child in dependant.dependencies
+    )
+
+
+def test_a_route_that_does_not_authenticate_keys_its_limit_by_the_client_network():
+    """A Bearer token the route never checks must not choose the bucket.
+
+    The limiter's own key names the user of a valid access token. On a route that does not authenticate, such as the
+    sign-in, that would give a caller holding tokens of several accounts a bucket per account.
+    """
+    keyed_by_token = sorted(
+        f"{sorted(context.methods or ())} {context.path}"
+        for context in iter_route_contexts(application_api.router.routes)
+        if isinstance(context.original_route, APIRoute) and not _authenticates(context.dependant)
+        for limit in core_rate_limit.limiter._route_limits.get(
+            f"{context.endpoint.__module__}.{context.endpoint.__name__}", []
+        )
+        if limit.key_func is not core_rate_limit.client_network_key
+    )
+
+    assert keyed_by_token == []
 
 
 @pytest.fixture

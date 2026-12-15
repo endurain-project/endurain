@@ -9,7 +9,18 @@ import modules.activities.activity.constants as activity_constants
 from tests._factories.activities import make_samples
 
 _VISIBILITY = activity_constants.ActivityVisibility
-_CHANNELS = ("latitude", "longitude", "elevation", "heart_rate", "power", "cadence", "speed", "pace", "temperature")
+_CHANNELS = (
+    "latitude",
+    "longitude",
+    "elevation",
+    "heart_rate",
+    "power",
+    "cadence",
+    "speed",
+    "pace",
+    "temperature",
+    "distance",
+)
 
 
 def _url(activity_id: uuid.UUID | str) -> str:

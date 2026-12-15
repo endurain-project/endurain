@@ -129,10 +129,12 @@ def test_the_cursor_of_a_finished_walk_reports_only_later_changes(db, user):
 
 
 def test_a_change_inside_the_settle_window_waits_for_a_later_sync(db, user):
-    fresh = _weight(db, user, 1, NOW - timedelta(seconds=30))
+    """The window is measured on the database clock, whatever instant the caller passes."""
+    fresh = _weight(db, user, 1, datetime.now(UTC) - timedelta(seconds=30))
 
-    assert _sync(db, user).changes == []
-    assert _keys(_sync(db, user, now=NOW + sync_service.SETTLE)) == [("health_weight", fresh, False)]
+    assert _sync(db, user, now=datetime.now(UTC) + timedelta(days=1)).changes == []
+    restamp(db, weight_models.HealthWeight, [fresh], datetime.now(UTC) - sync_service.SETTLE - timedelta(seconds=30))
+    assert _keys(_sync(db, user)) == [("health_weight", fresh, False)]
 
 
 def test_an_empty_page_keeps_the_position_and_renews_the_cursor(db, user):

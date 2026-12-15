@@ -85,20 +85,21 @@ class TestTokenRefreshClaim:
     def test_only_one_process_holds_the_claim(self, tracker):
         user_id = uuid.uuid4()
 
-        assert tracker.claim_token_refresh(user_id) is True
-        assert _another_process().claim_token_refresh(user_id) is False
+        assert tracker.claim_token_refresh(user_id) is not None
+        assert _another_process().claim_token_refresh(user_id) is None
 
     def test_claims_are_per_user(self, tracker):
-        assert tracker.claim_token_refresh(uuid.uuid4()) is True
-        assert tracker.claim_token_refresh(uuid.uuid4()) is True
+        assert tracker.claim_token_refresh(uuid.uuid4()) is not None
+        assert tracker.claim_token_refresh(uuid.uuid4()) is not None
 
     def test_a_released_claim_can_be_taken_again(self, tracker):
         user_id = uuid.uuid4()
-        tracker.claim_token_refresh(user_id)
+        token = tracker.claim_token_refresh(user_id)
+        assert token is not None
 
-        tracker.release_token_refresh(user_id)
+        tracker.release_token_refresh(user_id, token)
 
-        assert tracker.claim_token_refresh(user_id) is True
+        assert tracker.claim_token_refresh(user_id) is not None
 
     def test_a_claim_expires_on_its_own(self, tracker, advance_state_clock):
         user_id = uuid.uuid4()
@@ -106,11 +107,23 @@ class TestTokenRefreshClaim:
 
         advance_state_clock(3600)
 
-        assert tracker.claim_token_refresh(user_id) is True
+        assert tracker.claim_token_refresh(user_id) is not None
+
+    def test_a_release_after_the_claim_expired_leaves_the_new_owners_claim(self, tracker, advance_state_clock):
+        user_id = uuid.uuid4()
+        expired = tracker.claim_token_refresh(user_id)
+        assert expired is not None
+        advance_state_clock(3600)
+        assert _another_process().claim_token_refresh(user_id) is not None
+
+        tracker.release_token_refresh(user_id, expired)
+
+        assert tracker.claim_token_refresh(user_id) is None, "the new owner still holds the claim"
 
     def test_an_unreachable_state_does_not_stop_the_refresh_or_fail_the_release(self):
         down = strava_rate_limit_store.StravaRateLimitStore(UnavailableState())
         user_id = uuid.uuid4()
 
-        assert down.claim_token_refresh(user_id) is True
-        down.release_token_refresh(user_id)
+        token = down.claim_token_refresh(user_id)
+        assert token is not None
+        down.release_token_refresh(user_id, token)
