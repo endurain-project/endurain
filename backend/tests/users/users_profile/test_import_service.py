@@ -2,6 +2,7 @@
 leaves behind."""
 
 import io
+import logging
 
 import pytest
 from jasil.audit.models import AuditLog
@@ -270,6 +271,21 @@ class TestWhatTheArchiveWrites:
 
         strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
         assert (strava.sync_gear, garmin.sync_gear) == (False, False)
+
+    def test_an_archive_without_either_entry_reports_each_provider_entry_missing(
+        self, committed_sessions, storage, owner, caplog
+    ):
+        with caplog.at_level(logging.WARNING):
+            counts = _import(committed_sessions, storage, owner.id, profile_archive(owner))
+
+        missing = {
+            record.ctx_filename
+            for record in caplog.records
+            if record.getMessage() == "Expected data file not found in ZIP archive"
+        }
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (0, 0)
+        assert {"data/strava_integration.json", "data/garmin_integration.json"} <= missing
+        assert "data/user_integrations.json" not in missing
 
     @pytest.mark.parametrize(
         "sections",

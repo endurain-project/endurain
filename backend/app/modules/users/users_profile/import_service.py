@@ -140,7 +140,7 @@ class ImportPerformanceConfig(profile_utils.BasePerformanceConfig):
 def _section_records(
     archive: profile_utils.ZipArchiveReader, section: users_profile_contracts.ProfileRecordsSection
 ) -> list[dict[str, Any]]:
-    """Load a records section's rows from its entry, or from its legacy entry in an archive without one.
+    """Load a records section's rows from its entry, or from its legacy entry when only that one is in the archive.
 
     Args:
         archive: The archive being imported.
@@ -151,7 +151,7 @@ def _section_records(
     """
     entry = f"data/{section.key}.json"
     legacy = section.legacy
-    if legacy is None or entry in archive.names:
+    if legacy is None or entry in archive.names or legacy.entry not in archive.names:
         return archive.load_json(entry)
     return [
         {field: row[legacy_field] for field, legacy_field in legacy.fields.items() if legacy_field in row}
