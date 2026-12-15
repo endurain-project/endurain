@@ -1,7 +1,7 @@
-"""Strava data shapes that are never a request or response body.
+"""Strava data shapes that are never serialized.
 
-They are what the module exchanges with Strava's token endpoint, its profile archive section and composition, and the
-shape its services read a user's Strava rows as.
+They are what the module exchanges with Strava's token endpoint, what it hands the profile reader, and the shape its
+services read a user's Strava rows as.
 """
 
 from dataclasses import dataclass
@@ -68,15 +68,3 @@ class StravaIntegration(BaseModel):
     token_expires_at: datetime | None = None
     revoked_at: datetime | None = None
     sync_gear: StrictBool = False
-
-
-class StravaProfileSettings(BaseModel):
-    """The Strava settings a profile archive carries: never a token or a credential.
-
-    Attributes:
-        sync_gear: Whether Strava gear is synchronised.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    sync_gear: StrictBool

@@ -1,7 +1,4 @@
-"""The shape the Garmin Connect services read a user's link as, and the settings its profile archive section carries.
-
-Neither is a request or response body.
-"""
+"""The shape the Garmin Connect services read a user's link as: never serialized, since it holds the token."""
 
 from typing import Any
 
@@ -20,15 +17,3 @@ class GarminLink(BaseModel):
 
     token: dict[str, Any] | None = None
     sync_gear: StrictBool = False
-
-
-class GarminProfileSettings(BaseModel):
-    """The Garmin Connect settings a profile archive carries: never a token.
-
-    Attributes:
-        sync_gear: Whether Garmin Connect gear is synchronised.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    sync_gear: StrictBool
