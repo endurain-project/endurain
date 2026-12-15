@@ -689,8 +689,8 @@ class TestClientConstruction:
         environment = {k: v for k, v in os.environ.items() if k != "SILENCE_TOKEN_WARNINGS"}
         script = (
             "import modules.strava.client_service as client_service\n"
-            "import modules.strava.schema as schema\n"
-            "integration = schema.StravaIntegrationRead(client_version=1)\n"
+            "import modules.strava.contracts as contracts\n"
+            "integration = contracts.StravaIntegration(client_version=1)\n"
             "client_service.create_strava_client(integration)\n"
         )
 

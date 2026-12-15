@@ -23,9 +23,9 @@ import modules.gears.gear.schema as gears_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
-import modules.strava.schema as strava_schema
 
 logger = core_logger.get_logger(__name__)
 
@@ -48,7 +48,7 @@ def _call_strava[ResultT](
     description: str,
     client_id: str,
     user_id: uuid.UUID,
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> ResultT:
     """Make one Strava call, turning its failures into domain errors.

@@ -22,9 +22,9 @@ import core.logger as core_logger
 import modules.notifications.integration_service as notifications_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
-import modules.strava.schema as strava_schema
 
 if TYPE_CHECKING:
     from requests.cookies import RequestsCookieJar
@@ -55,7 +55,7 @@ class StravaTokenRejectedError(core_exceptions.DependencyFailedError):
     """Raised when Strava rejected the user's token and the account was unlinked, so a sync must stop."""
 
 
-def get_client_id(integration: strava_schema.StravaIntegrationRead) -> str:
+def get_client_id(integration: strava_contracts.StravaIntegration) -> str:
     """Get the Strava application (client ID) a user's link belongs to.
 
     It is the scope of Strava's rate limits, so every call that checks or records
@@ -77,7 +77,7 @@ def get_client_id(integration: strava_schema.StravaIntegrationRead) -> str:
     return core_cryptography.decrypt_token_fernet(integration.client_id)
 
 
-def get_client_secret(integration: strava_schema.StravaIntegrationRead) -> str:
+def get_client_secret(integration: strava_contracts.StravaIntegration) -> str:
     """Get the secret of the Strava application a user's link belongs to.
 
     Args:
@@ -258,7 +258,7 @@ def call_strava[T](
     call: Callable[[StravaClient], T],
     strava_client: StravaClient,
     user_id: uuid.UUID,
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> T:
     """Make one Strava call, confirming a 401 with the token endpoint instead of trusting it.
@@ -467,12 +467,12 @@ class _LinkedToken(NamedTuple):
         expires_at: When the access token expires.
     """
 
-    integration: strava_schema.StravaIntegrationRead
+    integration: strava_contracts.StravaIntegration
     refresh_token: str
     expires_at: datetime
 
 
-def _linked_token(integration: strava_schema.StravaIntegrationRead | None) -> _LinkedToken | None:
+def _linked_token(integration: strava_contracts.StravaIntegration | None) -> _LinkedToken | None:
     """Return a user's Strava token when it is linked.
 
     Args:
@@ -691,7 +691,7 @@ def _refresh_under_claim(
     logger.debug("Strava tokens refreshed", extra=core_logger.context(user_id=user_id))
 
 
-def fetch_integration_and_validate_token(user_id: uuid.UUID, db: Session) -> strava_schema.StravaIntegrationRead | None:
+def fetch_integration_and_validate_token(user_id: uuid.UUID, db: Session) -> strava_contracts.StravaIntegration | None:
     """Return a user's Strava application and link when Strava is linked.
 
     Args:
@@ -711,7 +711,7 @@ def fetch_integration_and_validate_token(user_id: uuid.UUID, db: Session) -> str
 
 
 def create_strava_client(
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
 ) -> StravaClient:
     """Build a Strava client from a user's stored tokens.
 

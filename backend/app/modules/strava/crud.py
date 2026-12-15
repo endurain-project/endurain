@@ -13,7 +13,6 @@ import core.exceptions as core_exceptions
 import core.key_rotation as core_key_rotation
 import modules.strava.contracts as strava_contracts
 import modules.strava.models as strava_models
-import modules.strava.schema as strava_schema
 import modules.strava.serializers as strava_serializers
 
 _NOT_FOUND = "Strava integration not found"
@@ -105,7 +104,7 @@ def create_strava_rows(user_id: uuid.UUID, db: Session) -> None:
         raise core_exceptions.ConflictError("Strava integration already exists for this user") from err
 
 
-def get_strava_integration(user_id: uuid.UUID, db: Session) -> strava_schema.StravaIntegrationRead | None:
+def get_strava_integration(user_id: uuid.UUID, db: Session) -> strava_contracts.StravaIntegration | None:
     """Read a user's Strava application and link.
 
     Args:
@@ -121,10 +120,10 @@ def get_strava_integration(user_id: uuid.UUID, db: Session) -> strava_schema.Str
         .where(strava_models.StravaClients.user_id == user_id)
     )
     row = db.execute(stmt).one_or_none()
-    return strava_serializers.to_integration_read(row[0], row[1]) if row is not None else None
+    return strava_serializers.to_integration(row[0], row[1]) if row is not None else None
 
 
-def require_strava_integration(user_id: uuid.UUID, db: Session) -> strava_schema.StravaIntegrationRead:
+def require_strava_integration(user_id: uuid.UUID, db: Session) -> strava_contracts.StravaIntegration:
     """Read a user's Strava application and link.
 
     Args:

@@ -28,9 +28,9 @@ import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.schema as auth_schema
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
+import modules.garmin.contracts as garmin_contracts
 import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
-import modules.garmin.schema as garmin_schema
 import modules.garmin.token_utils as garmin_token_utils
 import modules.notifications.integration_service as notifications_integration
 import modules.users.users_profile.contracts as users_profile_contracts
@@ -73,7 +73,7 @@ def unlink_account(
     )
 
 
-def get_linked_garmin_link(user_id: uuid.UUID, db: Session) -> garmin_schema.GarminLinkRead | None:
+def get_linked_garmin_link(user_id: uuid.UUID, db: Session) -> garmin_contracts.GarminLink | None:
     """Return a user's Garmin Connect link when Garmin Connect is linked.
 
     Args:
@@ -433,7 +433,7 @@ def reencrypt_stored_secrets(db: Session) -> None:
     )
 
 
-def export_profile_records(user_id: uuid.UUID, db: Session) -> list[garmin_schema.GarminProfileSettings]:
+def export_profile_records(user_id: uuid.UUID, db: Session) -> list[garmin_contracts.GarminProfileSettings]:
     """List the user's Garmin Connect settings for a profile export: the gear sync setting, never the token.
 
     Args:
@@ -444,7 +444,7 @@ def export_profile_records(user_id: uuid.UUID, db: Session) -> list[garmin_schem
         The one settings record, or none when the user has no Garmin Connect rows.
     """
     link = garmin_crud.get_garmin_link(user_id, db)
-    return [garmin_schema.GarminProfileSettings(sync_gear=link.sync_gear)] if link is not None else []
+    return [garmin_contracts.GarminProfileSettings(sync_gear=link.sync_gear)] if link is not None else []
 
 
 def restore_profile_records(
@@ -471,7 +471,7 @@ def restore_profile_records(
     if value is None:
         return 0
     try:
-        settings = garmin_schema.GarminProfileSettings(sync_gear=value)
+        settings = garmin_contracts.GarminProfileSettings(sync_gear=value)
     except ValidationError:
         logger.warning("Skipped invalid Garmin Connect settings in a profile import")
         return 0

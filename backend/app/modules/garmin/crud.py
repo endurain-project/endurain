@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
 import core.key_rotation as core_key_rotation
+import modules.garmin.contracts as garmin_contracts
 import modules.garmin.models as garmin_models
-import modules.garmin.schema as garmin_schema
 import modules.garmin.serializers as garmin_serializers
 
 #: The encrypted values inside the stored token; the rest of its keys are kept as Garmin Connect issued them.
@@ -74,7 +74,7 @@ def create_garmin_link(user_id: uuid.UUID, db: Session) -> None:
         raise core_exceptions.ConflictError("Garmin Connect link already exists for this user") from err
 
 
-def get_garmin_link(user_id: uuid.UUID, db: Session) -> garmin_schema.GarminLinkRead | None:
+def get_garmin_link(user_id: uuid.UUID, db: Session) -> garmin_contracts.GarminLink | None:
     """Read a user's Garmin Connect link.
 
     Args:
@@ -86,7 +86,7 @@ def get_garmin_link(user_id: uuid.UUID, db: Session) -> garmin_schema.GarminLink
     """
     stmt = select(garmin_models.GarminLinks).where(garmin_models.GarminLinks.user_id == user_id)
     link = db.execute(stmt).scalar_one_or_none()
-    return garmin_serializers.to_link_read(link) if link is not None else None
+    return garmin_serializers.to_link(link) if link is not None else None
 
 
 def list_user_ids_with_garminconnect_linked(after_id: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:

@@ -779,9 +779,10 @@ one pattern. Recorded here so a review does not reopen them.
   private helpers are named for that (`_persist_ingestion_component`,
   `_restore_profile_records`). A package has a `contracts.py` only when it defines a
   shape its `schema.py` does not: an input fed by a parser or an archive (`activity_sets`,
-  `activity_streams`, `activity_media`, `activity_workout_steps`), an ingestion seam
-  (`activity_ingestion`), or what its surface takes from or hands to other modules (`activity`,
-  `activity_file_import`, `activity_file_storage`, `activity_social`); laps hand their contributor
+  `activity_streams`, `activity_media`, `activity_workout_steps`, the `strava` and `garmin` profile settings), an
+  ingestion seam (`activity_ingestion`), what its surface takes from or hands to other modules (`activity`,
+  `activity_file_import`, `activity_file_storage`, `activity_social`), or the shape its services read its rows as
+  when that shape holds secrets and is never serialized (`strava`, `garmin`); laps hand their contributor
   plain dicts, so they have none.
 - **`activity_file_storage` owns the `activity_files` table.** One row per retained original file (owner, SHA-256,
   storage key, size, `pending`/`attached`/`deleting`), one live row per user and SHA-256, so every activity imported

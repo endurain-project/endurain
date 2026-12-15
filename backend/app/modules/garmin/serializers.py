@@ -1,19 +1,19 @@
-"""ORM↔schema transformation for the Garmin Connect link.
+"""ORM-to-contract transformation for the Garmin Connect link.
 
 ``crud`` calls these at its edges so ORM rows never leave the persistence layer.
 """
 
+import modules.garmin.contracts as garmin_contracts
 import modules.garmin.models as garmin_models
-import modules.garmin.schema as garmin_schema
 
 
-def to_link_read(link: garmin_models.GarminLinks) -> garmin_schema.GarminLinkRead:
-    """Transform a Garmin Connect link row into its read schema.
+def to_link(link: garmin_models.GarminLinks) -> garmin_contracts.GarminLink:
+    """Transform a Garmin Connect link row into the shape the services read it as.
 
     Args:
         link: The link row.
 
     Returns:
-        The link as a schema.
+        The link, its secrets still encrypted.
     """
-    return garmin_schema.GarminLinkRead(token=link.token, sync_gear=link.sync_gear)
+    return garmin_contracts.GarminLink(token=link.token, sync_gear=link.sync_gear)

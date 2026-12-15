@@ -25,6 +25,7 @@ import modules.notifications.schema as notifications_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.strava.oauth_state_store as strava_oauth_state_store
 import modules.strava.rate_limit_store as strava_rate_limit_store
@@ -296,7 +297,7 @@ def reencrypt_stored_secrets(db: Session) -> None:
     )
 
 
-def export_profile_records(user_id: uuid.UUID, db: Session) -> list[strava_schema.StravaProfileSettings]:
+def export_profile_records(user_id: uuid.UUID, db: Session) -> list[strava_contracts.StravaProfileSettings]:
     """List the user's Strava settings for a profile export: the gear sync setting, never a token or credential.
 
     Args:
@@ -307,7 +308,7 @@ def export_profile_records(user_id: uuid.UUID, db: Session) -> list[strava_schem
         The one settings record, or none when the user has no Strava rows.
     """
     integration = strava_crud.get_strava_integration(user_id, db)
-    return [strava_schema.StravaProfileSettings(sync_gear=integration.sync_gear)] if integration is not None else []
+    return [strava_contracts.StravaProfileSettings(sync_gear=integration.sync_gear)] if integration is not None else []
 
 
 def restore_profile_records(
@@ -334,7 +335,7 @@ def restore_profile_records(
     if value is None:
         return 0
     try:
-        settings = strava_schema.StravaProfileSettings(sync_gear=value)
+        settings = strava_contracts.StravaProfileSettings(sync_gear=value)
     except ValidationError:
         logger.warning("Skipped invalid Strava settings in a profile import")
         return 0

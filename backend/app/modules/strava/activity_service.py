@@ -24,8 +24,8 @@ import modules.activities.computation as activities_computation
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.rate_limit_store as strava_rate_limit_store
-import modules.strava.schema as strava_schema
 import modules.users.users.integration_service as users_integration
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
@@ -133,7 +133,7 @@ def fetch_and_process_activities_by_dates(
     start_date: datetime,
     end_date: datetime,
     user_id: uuid.UUID,
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch a user's Strava activities in a window and store the new ones.
@@ -281,7 +281,7 @@ def parse_activity(
     user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
     timezone: str,
     strava_client: Client,
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> ParsedStravaActivity:
     """Fetch one Strava activity in detail and convert it for storage.
@@ -685,7 +685,7 @@ def process_activity(
     user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
     timezone: str,
     strava_client: Client,
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> activity_schema.ActivityRead | None:
     """Parse one Strava activity and store it, unless it is already stored.
@@ -755,7 +755,7 @@ def fetch_and_process_activity_streams(
     strava_client: Client,
     strava_activity_id: int,
     user_id: uuid.UUID,
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> StravaStreams:
     """Fetch an activity's streams from Strava and convert them to waypoint lists.
@@ -896,7 +896,7 @@ def fetch_and_process_activity_laps(
     strava_activity_id: int,
     user_id: uuid.UUID,
     stream_data: list[StravaStreamEntry],
-    integration: strava_schema.StravaIntegrationRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> list[StravaLap] | None:
     """Fetch an activity's laps from Strava and derive each lap's metrics.
