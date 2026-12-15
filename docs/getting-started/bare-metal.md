@@ -65,7 +65,7 @@ The `DB_PASSWORD`, `SECRET_KEY` and `FERNET_KEY` values in `.env.example` are pu
 ```bash
 openssl rand -hex 32 # DB_PASSWORD
 openssl rand -hex 32 # SECRET_KEY
-openssl rand -base64 32 # FERNET_KEY
+openssl rand -base64 32 | tr '+/' '-_' # FERNET_KEY
 ```
 
 Edit `.env` file.
