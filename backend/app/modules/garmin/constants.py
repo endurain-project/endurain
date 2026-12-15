@@ -21,10 +21,8 @@ BULK_IMPORT_START_TOLERANCE_SECONDS = 60
 #: The key of Garmin Connect's section of a profile archive, which holds the gear sync setting as ``data/<key>.json``.
 PROFILE_ARCHIVE_KEY = "garmin_integration"
 
-#: The profile archive entry that held every provider's settings before each provider had its own section.
-LEGACY_PROFILE_ARCHIVE_ENTRY = "data/user_integrations.json"
-
-#: The field of :data:`LEGACY_PROFILE_ARCHIVE_ENTRY` that holds Garmin Connect's gear sync setting.
+#: The field of the profile archive's shared integrations entry, from before Garmin Connect had its own section, that
+#: holds Garmin Connect's gear sync setting.
 LEGACY_PROFILE_SYNC_GEAR_FIELD = "garminconnect_sync_gear"
 
 #: The job kind of a link attempt.

@@ -37,9 +37,6 @@ import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
 
-#: The profile archive entry that holds the Garmin Connect settings.
-_PROFILE_ARCHIVE_ENTRY = f"data/{garmin_constants.PROFILE_ARCHIVE_KEY}.json"
-
 
 def unlink_account(
     user_id: uuid.UUID,
@@ -436,43 +433,47 @@ def reencrypt_stored_secrets(db: Session) -> None:
     )
 
 
-def export_profile(ctx: users_profile_contracts.ProfileExportContext) -> None:
-    """Write the user's Garmin Connect settings to a profile export: the gear sync setting, never the token.
+def export_profile_records(user_id: uuid.UUID, db: Session) -> list[garmin_schema.GarminProfileSettings]:
+    """List the user's Garmin Connect settings for a profile export: the gear sync setting, never the token.
 
     Args:
-        ctx: The export's user, session and archive.
+        user_id: The exporting user.
+        db: Database session.
+
+    Returns:
+        The one settings record, or none when the user has no Garmin Connect rows.
     """
-    link = garmin_crud.get_garmin_link(ctx.user_id, ctx.db)
-    records = [garmin_schema.GarminProfileSettings(sync_gear=link.sync_gear)] if link else []
-    ctx.archive.write_json(_PROFILE_ARCHIVE_ENTRY, records)
+    link = garmin_crud.get_garmin_link(user_id, db)
+    return [garmin_schema.GarminProfileSettings(sync_gear=link.sync_gear)] if link is not None else []
 
 
-def restore_profile(ctx: users_profile_contracts.ProfileImportContext) -> None:
+def restore_profile_records(
+    records: list[dict[str, Any]], user_id: uuid.UUID, ids: users_profile_contracts.ProfileIdMaps, db: Session
+) -> int:
     """Stage the Garmin Connect gear sync setting a profile archive carries for the importing user.
 
     Only the setting is read: the token belongs to the account that linked it, so a crafted archive cannot plant it
-    on the importing account. An archive written before Garmin Connect had its own entry holds the setting in the
-    legacy entry every provider shared.
+    on the importing account.
 
     Args:
-        ctx: The import's user, session, archive and counts.
+        records: The archived settings records.
+        user_id: The importing user.
+        ids: The ids restored by earlier sections; the settings read none.
+        db: Database session.
+
+    Returns:
+        1 when the setting was staged, 0 when the archive holds none or an invalid one.
 
     Raises:
         NotFoundError: If the user has no Garmin Connect link row.
     """
-    if _PROFILE_ARCHIVE_ENTRY in ctx.archive.names:
-        rows = ctx.archive.load_json(_PROFILE_ARCHIVE_ENTRY)
-        value = rows[0].get("sync_gear") if rows else None
-    else:
-        rows = ctx.archive.load_json(garmin_constants.LEGACY_PROFILE_ARCHIVE_ENTRY)
-        value = rows[0].get(garmin_constants.LEGACY_PROFILE_SYNC_GEAR_FIELD) if rows else None
+    value = records[0].get("sync_gear") if records else None
     if value is None:
-        return
+        return 0
     try:
         settings = garmin_schema.GarminProfileSettings(sync_gear=value)
     except ValidationError:
         logger.warning("Skipped invalid Garmin Connect settings in a profile import")
-        return
-    garmin_crud.set_user_garminconnect_sync_gear(ctx.user_id, settings.sync_gear, ctx.db)
-    key = garmin_constants.PROFILE_ARCHIVE_KEY
-    ctx.counts[key] = ctx.counts.get(key, 0) + 1
+        return 0
+    garmin_crud.set_user_garminconnect_sync_gear(user_id, settings.sync_gear, db)
+    return 1

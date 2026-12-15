@@ -618,7 +618,7 @@ when it goes stale, not an exemption in the rule.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one
    `data/<key>.json` of plain rows (leave `restore` unset for an export-only section, whose rows point at other
-   users' data, so an import never reads its entry), a `ProfileArchiveSection` when it writes its own entries or files.
+   users' data, so an import never reads its entry; set `legacy` when archives from an earlier release hold the rows in another entry, which an import then reads when `data/<key>.json` is missing), a `ProfileArchiveSection` when it writes its own entries or files.
    `users_profile` is forbidden from importing the module (`users-profile-owns-no-sections`).
 9. Add a new top-level bounded context to `MODULES` in
    `backend/tests/_helpers/module_roles.py`; the architecture and logging tests

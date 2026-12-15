@@ -49,10 +49,8 @@ REVOKED_DATA_GRACE_DAYS = 7
 #: The key of Strava's section of a profile archive, which holds the gear sync setting as ``data/<key>.json``.
 PROFILE_ARCHIVE_KEY = "strava_integration"
 
-#: The profile archive entry that held every provider's settings before each provider had its own section.
-LEGACY_PROFILE_ARCHIVE_ENTRY = "data/user_integrations.json"
-
-#: The field of :data:`LEGACY_PROFILE_ARCHIVE_ENTRY` that holds Strava's gear sync setting.
+#: The field of the profile archive's shared integrations entry, from before Strava had its own section, that holds
+#: Strava's gear sync setting.
 LEGACY_PROFILE_SYNC_GEAR_FIELD = "strava_sync_gear"
 
 #: Event source recorded on a queued sync.

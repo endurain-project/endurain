@@ -210,7 +210,7 @@ class TestWhatTheArchiveWrites:
         counts = _import(committed_sessions, storage, owner.id, archive)
 
         assert (counts["user_privacy_settings"], counts["user_goals"]) == (0, 1)
-        assert "strava_integration" not in counts and "garmin_integration" not in counts
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (0, 0)
 
     def _stored_gear_sync(self, committed_sessions, user_id):
         with committed_sessions() as db:
@@ -291,7 +291,7 @@ class TestWhatTheArchiveWrites:
         counts = _import(committed_sessions, storage, owner.id, archive)
 
         assert counts["user_goals"] == 1
-        assert "strava_integration" not in counts and "garmin_integration" not in counts
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (0, 0)
 
     def test_a_crafted_archive_cannot_recreate_identity_provider_links(self, committed_sessions, storage, owner):
         archive = archive_of(

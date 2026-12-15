@@ -137,6 +137,28 @@ class ImportPerformanceConfig(profile_utils.BasePerformanceConfig):
         }
 
 
+def _section_records(
+    archive: profile_utils.ZipArchiveReader, section: users_profile_contracts.ProfileRecordsSection
+) -> list[dict[str, Any]]:
+    """Load a records section's rows from its entry, or from its legacy entry in an archive without one.
+
+    Args:
+        archive: The archive being imported.
+        section: The section whose rows are loaded.
+
+    Returns:
+        The section's rows; a row of the legacy entry carries only the fields the section maps.
+    """
+    entry = f"data/{section.key}.json"
+    legacy = section.legacy
+    if legacy is None or entry in archive.names:
+        return archive.load_json(entry)
+    return [
+        {field: row[legacy_field] for field, legacy_field in legacy.fields.items() if legacy_field in row}
+        for row in archive.load_json(legacy.entry)
+    ]
+
+
 class ImportService:
     """Service for importing user profile data from ZIP archive.
 
@@ -454,7 +476,7 @@ class ImportService:
             if isinstance(section, users_profile_contracts.ProfileRecordsSection):
                 if section.restore is None:
                     continue
-                records = archive.load_json(f"data/{section.key}.json")
+                records = _section_records(archive, section)
                 self.counts[section.key] = self.counts.get(section.key, 0) + section.restore(
                     records, self.user_id, ids, self.db
                 )
