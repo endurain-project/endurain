@@ -177,7 +177,7 @@ function onKeydown(event: KeyboardEvent): void {
         @keydown="onKeydown"
       >
         <span
-          class="pointer-events-none absolute inset-y-0 min-w-1.5 -translate-x-1/2 rounded-sm bg-primary/15"
+          class="pointer-events-none absolute inset-y-0 min-w-1.5 -translate-x-1/2 rounded-input bg-primary/15"
           :style="{ left: `${position}%`, width: `${100 / periods.length}%` }"
           aria-hidden="true"
         />
