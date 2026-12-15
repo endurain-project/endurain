@@ -43,6 +43,18 @@ UNLINK_DELETE_BATCH_SIZE = 500
 #: Users whose Strava data is deleted per pass of the revoked-access job.
 REVOKED_DELETE_PAGE_SIZE = 50
 
+#: Days after Strava refuses a user's refresh token before their Strava API data is deleted, unless they relink.
+REVOKED_DATA_GRACE_DAYS = 7
+
+#: The key of Strava's section of a profile archive, which holds the gear sync setting as ``data/<key>.json``.
+PROFILE_ARCHIVE_KEY = "strava_integration"
+
+#: The profile archive entry that held every provider's settings before each provider had its own section.
+LEGACY_PROFILE_ARCHIVE_ENTRY = "data/user_integrations.json"
+
+#: The field of :data:`LEGACY_PROFILE_ARCHIVE_ENTRY` that holds Strava's gear sync setting.
+LEGACY_PROFILE_SYNC_GEAR_FIELD = "strava_sync_gear"
+
 #: Event source recorded on a queued sync.
 SYNC_SOURCE_API = "api:strava_sync"
 

@@ -20,8 +20,8 @@ import modules.gears.gear.schema as gears_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.gear_service as strava_gear_service
-import modules.users.users_integrations.integration_service as user_integrations_integration
 from tests._factories import strava as strava_factories
 from tests._factories.activities import DEFAULT_START, make_activity
 from tests._factories.gears import gear_payload
@@ -46,7 +46,7 @@ def _gear_of(user_id):
 
 def _integrations(user_id):
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.require_user_integrations(user_id, db)
+        return strava_crud.require_strava_integration(user_id, db)
 
 
 def _csv_saver(content: bytes, seen: list[str] | None = None):
@@ -101,7 +101,7 @@ class TestGetUserGear:
             SHOES,
             True,
         )
-        assert _integrations(user.id).strava_sync_gear is True
+        assert _integrations(user.id).sync_gear is True
         with core_database.SessionLocal() as session:
             assigned = {
                 row.id: row.gear_id
@@ -129,7 +129,7 @@ class TestGetUserGear:
 
         assert strava_gear_service.get_user_gear(user.id, rate_limits) is True
 
-        assert (_gear_of(user.id), _integrations(user.id).strava_sync_gear) == ([], True)
+        assert (_gear_of(user.id), _integrations(user.id).sync_gear) == ([], True)
 
     def test_a_user_who_is_not_linked_is_reported_not_crashed(self, db, strava, rate_limits):
         user = make_user(db)
@@ -171,7 +171,7 @@ class TestGetUserGear:
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_gear_service.get_user_gear(user.id, rate_limits)
 
-        assert (_gear_of(user.id), _integrations(user.id).strava_sync_gear) == ([], False)
+        assert (_gear_of(user.id), _integrations(user.id).sync_gear) == ([], False)
 
     def test_a_failed_athlete_fetch_is_a_failed_dependency(self, db, strava, rate_limits):
         user = _linked(db)
@@ -201,7 +201,7 @@ class TestGetUserGear:
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_gear_service.get_user_gear(user.id, rate_limits)
 
-        assert (_gear_of(user.id), _integrations(user.id).strava_sync_gear) == ([], False)
+        assert (_gear_of(user.id), _integrations(user.id).sync_gear) == ([], False)
 
     def test_a_token_strava_rejects_unlinks_the_account_and_stores_nothing(self, db, strava, rate_limits):
         user = _linked(db)
@@ -212,7 +212,7 @@ class TestGetUserGear:
             strava_gear_service.get_user_gear(user.id, rate_limits)
 
         stored = _integrations(user.id)
-        assert (stored.strava_token, stored.strava_revoked_at is not None, _gear_of(user.id)) == (None, True, [])
+        assert (stored.access_token, stored.revoked_at is not None, _gear_of(user.id)) == (None, True, [])
 
     def test_an_active_rate_limit_stops_the_sync_before_strava_is_called(self, db, strava, rate_limits):
         user = _linked(db)

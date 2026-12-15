@@ -53,8 +53,8 @@ const props = defineProps<{
   revokedAt: string | null
   /** When Strava-synced activities and gear are deleted unless Strava is reconnected, or `null`. */
   dataDeletionAt: string | null
-  /** The integrations row version the profile was read at, sent as `If-Match` with the client. */
-  integrationsVersion: number
+  /** The Strava client version the profile was read at, sent as `If-Match` with the client. */
+  stravaClientVersion: number
   /** The identity-provider sign-in the browser just returned from, if any. */
   resume: IdpStepUpResume | null
 }>()
@@ -114,12 +114,12 @@ async function connectStrava(input: StravaClientInput, stepUp: StepUpInput): Pro
   isConnecting.value = true
   try {
     const state = await beginStravaState()
-    await setStravaClient(input, stepUp, props.integrationsVersion)
+    await setStravaClient(input, stepUp, props.stravaClientVersion)
     window.location.assign(buildStravaAuthUrl(state, input.clientId))
   } catch (error) {
     isConnecting.value = false
     if (isStaleWrite(error)) {
-      // The integrations row changed since the profile was read; reload it and close the dialog so
+      // The Strava client changed since the profile was read; reload it and close the dialog so
       // the retry starts from the current version.
       void queryClient.invalidateQueries({ queryKey: queryKeys.profile.all() })
       isConnectOpen.value = false

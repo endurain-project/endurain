@@ -20,9 +20,9 @@ import jasil.runtime as jasil_runtime
 import pytest
 from sqlalchemy.orm import Session
 
+import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.token_utils as garmin_token_utils
-import modules.users.users_integrations.integration_service as user_integrations_integration
 
 #: The tokens of an account linked without any.
 ACCESS_TOKEN = "access-1"
@@ -485,9 +485,9 @@ def link_garmin(
     client.di_refresh_token = di_refresh_token
     client.di_client_id = "client-1"
     token = garmin_token_utils.serialize_garmin_token(client, is_cn)
-    user_integrations_integration.link_garminconnect_account(user_id, token, db)
+    garmin_crud.link_garminconnect_account(user_id, token, db)
     if sync_gear:
-        user_integrations_integration.set_garminconnect_sync_gear(user_id, True, db)
+        garmin_crud.set_user_garminconnect_sync_gear(user_id, True, db)
     db.flush()
     return token
 

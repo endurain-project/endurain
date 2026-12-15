@@ -161,7 +161,7 @@ def strava_set_user_client(
     """Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
 
     Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-    session: an API key cannot step up. Send the `integrations_version` the client read in `If-Match`.
+    session: an API key cannot step up. Send the `strava_client_version` read from `GET /profile` in `If-Match`.
     """
     version = strava_service.set_client(token_user_id, client, verify_step_up, db, if_match=if_match)
     core_etag.set_etag(response, version)

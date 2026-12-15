@@ -19,8 +19,9 @@ import core.exceptions as core_exceptions
 import modules.notifications.constants as notifications_constants
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
+import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
-import modules.users.users_integrations.integration_service as user_integrations_integration
 from tests._factories import strava as strava_factories
 from tests._factories.users import make_user
 
@@ -38,7 +39,7 @@ def _linked(db, **link):
 def _stored(user_id):
     """Read a user's integrations in a session of its own, so no cached row hides what the code under test wrote."""
     with core_database.SessionLocal() as session:
-        return user_integrations_integration.require_user_integrations(user_id, session)
+        return strava_crud.require_strava_integration(user_id, session)
 
 
 def _plain(stored: str | None) -> str | None:
@@ -110,16 +111,16 @@ class TestStoredCredentials:
             strava_factories.ACCESS_TOKEN,
             strava_factories.REFRESH_TOKEN,
         )
-        assert client.token_expires == int(integrations.strava_token_expires_at.timestamp())
+        assert client.token_expires == int(integrations.token_expires_at.timestamp())
 
     def test_a_user_who_is_not_linked_has_no_integrations_to_validate(self, db):
         user = make_user(db)
 
-        assert strava_client_service.fetch_user_integrations_and_validate_token(user.id, db) is None
+        assert strava_client_service.fetch_integration_and_validate_token(user.id, db) is None
 
     def test_a_user_without_an_integrations_row_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
-            strava_client_service.fetch_user_integrations_and_validate_token(uuid.uuid4(), db)
+            strava_client_service.fetch_integration_and_validate_token(uuid.uuid4(), db)
 
 
 class TestRefreshUserStravaToken:
@@ -153,8 +154,8 @@ class TestRefreshUserStravaToken:
             "grant_type": "refresh_token",
         }
         stored = _stored(user.id)
-        assert (_plain(stored.strava_token), _plain(stored.strava_refresh_token)) == ("new-access", "new-refresh")
-        assert stored.strava_token_expires_at > datetime.now(UTC) + timedelta(hours=1)
+        assert (_plain(stored.access_token), _plain(stored.refresh_token)) == ("new-access", "new-refresh")
+        assert stored.token_expires_at > datetime.now(UTC) + timedelta(hours=1)
         assert rate_limits.claim_token_refresh(user.id) is not None, "the claim is released once the refresh is over"
 
     def test_no_database_session_is_open_while_strava_is_called(self, committed_sessions, strava, rate_limits):
@@ -178,7 +179,7 @@ class TestRefreshUserStravaToken:
 
         def relinked_meanwhile(_call):
             with core_database.SessionLocal() as session:
-                user_integrations_integration.link_strava_account(
+                strava_crud.link_strava_account(
                     user.id, strava_factories.token_payload("relinked-access", "relinked-refresh"), session
                 )
                 session.commit()
@@ -188,7 +189,7 @@ class TestRefreshUserStravaToken:
 
         strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == "relinked-refresh"
+        assert _plain(_stored(user.id).refresh_token) == "relinked-refresh"
 
     def test_a_rate_limited_refresh_marks_the_limit_and_leaves_the_tokens(self, db, strava, rate_limits):
         user = _linked(db, expires_in=timedelta(minutes=30))
@@ -197,7 +198,7 @@ class TestRefreshUserStravaToken:
         strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
         assert rate_limits.is_rate_limited(strava_factories.CLIENT_ID) is True
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
 
     def test_a_limited_application_skips_the_refresh_but_another_application_does_not(self, db, strava, rate_limits):
         limited = _linked(db, expires_in=timedelta(minutes=30))
@@ -217,7 +218,7 @@ class TestRefreshUserStravaToken:
 
         strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
         assert rate_limits.claim_token_refresh(user.id) is not None, "a failed refresh still releases the claim"
 
     def test_an_expired_token_that_could_not_be_refreshed_is_never_handed_to_the_sync(self, db, strava, rate_limits):
@@ -265,7 +266,7 @@ class TestRefreshUserStravaToken:
 
         strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
-        assert _plain(_stored(user.id).strava_token) == strava_factories.ACCESS_TOKEN
+        assert _plain(_stored(user.id).access_token) == strava_factories.ACCESS_TOKEN
 
 
 class TestRefreshRefused:
@@ -283,9 +284,9 @@ class TestRefreshRefused:
             strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
         stored = _stored(user.id)
-        assert (stored.strava_token, stored.strava_refresh_token) == (None, None)
-        assert stored.strava_revoked_at is not None
-        assert stored.strava_client_id is not None, "the client stays so relinking is one step"
+        assert (stored.access_token, stored.refresh_token) == (None, None)
+        assert stored.revoked_at is not None
+        assert stored.client_id is not None, "the client stays so relinking is one step"
         assert len(strava_factories.notifications_of(db, user.id, _UNLINKED)) == 1
         assert [row.target_owner_id for row in strava_factories.audit_rows(db, _REVOKE)] == [str(user.id)]
 
@@ -295,7 +296,7 @@ class TestRefreshRefused:
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
         assert strava_factories.audit_rows(db, _REVOKE) == []
 
 
@@ -319,7 +320,7 @@ class TestRefusalBodies:
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
 
     def test_a_refusal_naming_the_refresh_token_among_unreadable_entries_is_still_a_revocation(
         self, db, strava, rate_limits
@@ -344,7 +345,7 @@ class TestAConnectionThatFails:
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
 
 
 class _RefreshedByAnotherProcess(strava_rate_limit_store.StravaRateLimitStore):
@@ -356,7 +357,7 @@ class _RefreshedByAnotherProcess(strava_rate_limit_store.StravaRateLimitStore):
 
     def claim_token_refresh(self, user_id):
         with core_database.SessionLocal() as session:
-            user_integrations_integration.link_strava_account(
+            strava_crud.link_strava_account(
                 self._user_id, strava_factories.token_payload("theirs", "their-refresh"), session
             )
             session.commit()
@@ -371,7 +372,7 @@ class TestAnotherProcessRefreshedFirst:
         strava_client_service.refresh_user_strava_token(user.id, rate_limits)
 
         assert strava.calls == []
-        assert _plain(_stored(user.id).strava_refresh_token) == "their-refresh"
+        assert _plain(_stored(user.id).refresh_token) == "their-refresh"
 
 
 class TestForcedRefresh:
@@ -386,10 +387,10 @@ class TestForcedRefresh:
 
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_client_service.refresh_user_strava_token(
-                user.id, rate_limits, rejected_refresh_token=stored.strava_refresh_token
+                user.id, rate_limits, rejected_refresh_token=stored.refresh_token
             )
 
-        assert _plain(_stored(user.id).strava_token) == strava_factories.ACCESS_TOKEN
+        assert _plain(_stored(user.id).access_token) == strava_factories.ACCESS_TOKEN
 
 
 class TestHandleRejectedToken:
@@ -397,10 +398,10 @@ class TestHandleRejectedToken:
         user = _linked(db)
         stored = _stored(user.id)
 
-        strava_client_service.handle_rejected_token(user.id, stored.strava_refresh_token, AccessUnauthorized())
+        strava_client_service.handle_rejected_token(user.id, stored.refresh_token, AccessUnauthorized())
 
         after = _stored(user.id)
-        assert (after.strava_token, after.strava_refresh_token, after.strava_revoked_at) == (None, None, None)
+        assert (after.access_token, after.refresh_token, after.revoked_at) == (None, None, None)
         (notice,) = strava_factories.notifications_of(db, user.id, _UNLINKED)
         assert notice.options == {}
         assert len(strava_factories.audit_rows(db, _REVOKE)) == 1
@@ -409,26 +410,24 @@ class TestHandleRejectedToken:
         user = _linked(db)
 
         strava_client_service.handle_rejected_token(
-            user.id, _stored(user.id).strava_refresh_token, AccessUnauthorized(), revoked=True
+            user.id, _stored(user.id).refresh_token, AccessUnauthorized(), revoked=True
         )
 
-        revoked_at = _stored(user.id).strava_revoked_at
+        revoked_at = _stored(user.id).revoked_at
         (notice,) = strava_factories.notifications_of(db, user.id, _UNLINKED)
         assert revoked_at is not None
         assert notice.options == {"delete_on": (revoked_at + timedelta(days=_grace_days())).date().isoformat()}
 
     def test_a_token_linked_since_is_left_alone_and_nobody_is_told(self, db):
         user = _linked(db)
-        stale = _stored(user.id).strava_refresh_token
+        stale = _stored(user.id).refresh_token
         with core_database.SessionLocal() as session:
-            user_integrations_integration.link_strava_account(
-                user.id, strava_factories.token_payload("a", "relinked"), session
-            )
+            strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "relinked"), session)
             session.commit()
 
         strava_client_service.handle_rejected_token(user.id, stale, AccessUnauthorized())
 
-        assert _plain(_stored(user.id).strava_refresh_token) == "relinked"
+        assert _plain(_stored(user.id).refresh_token) == "relinked"
         assert strava_factories.notifications_of(db, user.id, _UNLINKED) == []
         assert strava_factories.audit_rows(db, _REVOKE) == []
 
@@ -441,9 +440,7 @@ class TestHandleRejectedToken:
 
 
 def _grace_days() -> int:
-    import modules.users.users_integrations.constants as user_integrations_constants
-
-    return user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS
+    return strava_constants.REVOKED_DATA_GRACE_DAYS
 
 
 class TestCallStrava:
@@ -475,7 +472,7 @@ class TestCallStrava:
         with pytest.raises(StravaFault):
             self._call(user, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
 
     def test_a_401_is_confirmed_with_a_refresh_and_the_call_made_again_with_the_new_token(
         self, user, strava, rate_limits
@@ -494,7 +491,7 @@ class TestCallStrava:
         first, second = strava.made("GET", "/athlete")
         assert first.headers["Authorization"] == f"Bearer {strava_factories.ACCESS_TOKEN}"
         assert second.headers["Authorization"] == "Bearer new-access"
-        assert _plain(_stored(user.id).strava_refresh_token) == "new-refresh"
+        assert _plain(_stored(user.id).refresh_token) == "new-refresh"
 
     def test_a_401_whose_refresh_token_is_refused_is_a_revocation(self, user, db, strava, rate_limits):
         strava.on("GET", "/athlete", strava_factories.refused(401))
@@ -503,7 +500,7 @@ class TestCallStrava:
         with pytest.raises(strava_client_service.StravaTokenRejectedError):
             self._call(user, rate_limits)
 
-        assert _stored(user.id).strava_revoked_at is not None
+        assert _stored(user.id).revoked_at is not None
 
     def test_a_401_again_on_the_new_token_is_a_revocation(self, user, db, strava, rate_limits):
         strava.on("GET", "/athlete", strava_factories.refused(401))
@@ -513,7 +510,7 @@ class TestCallStrava:
             self._call(user, rate_limits)
 
         stored = _stored(user.id)
-        assert (stored.strava_token, stored.strava_revoked_at is not None) == (None, True)
+        assert (stored.access_token, stored.revoked_at is not None) == (None, True)
         assert len(strava_factories.audit_rows(db, _REVOKE)) == 1
 
     def test_a_refresh_that_fails_transiently_keeps_the_tokens_and_stops_the_sync(self, user, strava, rate_limits):
@@ -524,8 +521,8 @@ class TestCallStrava:
             self._call(user, rate_limits)
 
         stored = _stored(user.id)
-        assert _plain(stored.strava_refresh_token) == strava_factories.REFRESH_TOKEN
-        assert stored.strava_revoked_at is None
+        assert _plain(stored.refresh_token) == strava_factories.REFRESH_TOKEN
+        assert stored.revoked_at is None
 
     def test_an_error_other_than_a_401_on_the_retry_passes_through_and_clears_nothing(self, user, strava, rate_limits):
         strava.on("GET", "/athlete", strava_factories.refused(401), strava_factories.refused(500))
@@ -534,7 +531,7 @@ class TestCallStrava:
         with pytest.raises(StravaFault):
             self._call(user, rate_limits)
 
-        assert _plain(_stored(user.id).strava_refresh_token) == "new-refresh"
+        assert _plain(_stored(user.id).refresh_token) == "new-refresh"
 
     def test_a_rate_limit_while_confirming_a_401_defers_the_sync_with_when_it_clears(self, user, strava, rate_limits):
         strava.on("GET", "/athlete", strava_factories.refused(401))
@@ -544,7 +541,7 @@ class TestCallStrava:
             self._call(user, rate_limits)
 
         assert raised.value.retry_at == rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
-        assert _plain(_stored(user.id).strava_refresh_token) == strava_factories.REFRESH_TOKEN
+        assert _plain(_stored(user.id).refresh_token) == strava_factories.REFRESH_TOKEN
 
     def test_a_limited_application_defers_the_confirmation_without_calling_strava_again(
         self, user, strava, rate_limits
@@ -569,9 +566,7 @@ class TestCallStrava:
     def test_a_refresh_token_another_process_already_replaced_is_not_refreshed_again(self, user, strava, rate_limits):
         stale = _stored(user.id)
         with core_database.SessionLocal() as session:
-            user_integrations_integration.link_strava_account(
-                user.id, strava_factories.token_payload("a", "relinked"), session
-            )
+            strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "relinked"), session)
             session.commit()
         strava.on(
             "GET", "/athlete", strava_factories.refused(401), strava_factories.ok(strava_factories.athlete_payload())
@@ -585,7 +580,7 @@ class TestCallStrava:
     def test_an_account_unlinked_meanwhile_stops_the_sync(self, user, db, strava, rate_limits):
         stale = _stored(user.id)
         with core_database.SessionLocal() as session:
-            user_integrations_integration.unlink_strava_account(user.id, session)
+            strava_crud.unlink_strava_account(user.id, session)
             session.commit()
         strava.on("GET", "/athlete", strava_factories.refused(401))
 
@@ -594,7 +589,7 @@ class TestCallStrava:
 
     def test_a_client_without_a_refresh_token_cannot_confirm_a_401(self, user, strava, rate_limits):
         strava.on("GET", "/athlete", strava_factories.refused(401))
-        integrations = _stored(user.id).model_copy(update={"strava_refresh_token": None})
+        integrations = _stored(user.id).model_copy(update={"refresh_token": None})
 
         with pytest.raises(strava_client_service.StravaTokenRejectedError):
             self._call(user, rate_limits, integrations=integrations)
@@ -694,10 +689,9 @@ class TestClientConstruction:
         environment = {k: v for k, v in os.environ.items() if k != "SILENCE_TOKEN_WARNINGS"}
         script = (
             "import modules.strava.client_service as client_service\n"
-            "import modules.users.users_integrations.schema as schema\n"
-            "integrations = schema.UserIntegrationsRead.model_construct("
-            "strava_token=None, strava_refresh_token=None, strava_token_expires_at=None)\n"
-            "client_service.create_strava_client(integrations)\n"
+            "import modules.strava.schema as schema\n"
+            "integration = schema.StravaIntegrationRead(client_version=1)\n"
+            "client_service.create_strava_client(integration)\n"
         )
 
         async def run() -> tuple[int | None, str]:

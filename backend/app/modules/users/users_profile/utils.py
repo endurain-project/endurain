@@ -518,7 +518,6 @@ def initialize_operation_counts(include_user_count: bool = False) -> dict[str, i
         "user_default_gear": 0,
         "user_goals": 0,
         "user_identity_providers": 0,
-        "user_integrations": 0,
         "user_privacy_settings": 0,
     }
 

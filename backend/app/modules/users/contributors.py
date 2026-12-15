@@ -8,6 +8,7 @@ users surface), so users states what it needs and ``app/module_registry.py`` ins
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 
 import jasil.providers as platform_providers
@@ -59,6 +60,37 @@ class FollowCounts(Protocol):
 FollowCountsReader = Callable[[uuid.UUID, uuid.UUID, Session], FollowCounts | None]
 
 
+class StravaStatus(Protocol):
+    """What the profile shows of the user's Strava link."""
+
+    @property
+    def is_linked(self) -> bool:
+        """Whether Strava is linked."""
+        ...
+
+    @property
+    def revoked_at(self) -> datetime | None:
+        """When Strava refused the refresh token, ``None`` while access is intact."""
+        ...
+
+    @property
+    def data_deletion_at(self) -> datetime | None:
+        """When the Strava data is deleted unless the user relinks, ``None`` while access is intact."""
+        ...
+
+    @property
+    def client_version(self) -> int:
+        """The Strava application's version, which setting it echoes in ``If-Match``."""
+        ...
+
+
+#: ``(user_id, db)`` -> the user's Strava status for the profile.
+StravaStatusReader = Callable[[uuid.UUID, Session], StravaStatus]
+
+#: ``(user_id, db)`` -> whether the user has linked a provider.
+LinkedReader = Callable[[uuid.UUID, Session], bool]
+
+
 @dataclass(frozen=True, kw_only=True)
 class UserErasers:
     """The erasures composition installs for the users namespace.
@@ -83,11 +115,11 @@ class UserLifecycleHooks:
     """The staging composition installs for a user's creation and edits.
 
     Attributes:
-        stage_new_user: Stages the per-user rows other modules keep for a new user.
+        new_user_stagers: Each stages the per-user rows one module keeps for a new user.
         stage_height_change: Stages the recalculation of values derived from the user's height.
     """
 
-    stage_new_user: NewUserStager
+    new_user_stagers: tuple[NewUserStager, ...]
     stage_height_change: HeightChangeStager
 
 
@@ -97,6 +129,10 @@ class ProfileReaders:
 
     Attributes:
         follow_counts: Reads the profile owner's accepted follower and following counts.
+        strava_status: Reads the profile owner's Strava link status and Strava application version.
+        is_garminconnect_linked: Reads whether the profile owner has linked Garmin Connect.
     """
 
     follow_counts: FollowCountsReader
+    strava_status: StravaStatusReader
+    is_garminconnect_linked: LinkedReader

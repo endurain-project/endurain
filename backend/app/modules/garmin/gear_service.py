@@ -12,11 +12,11 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.schema as gears_schema
-import modules.users.users_integrations.integration_service as user_integrations_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -136,8 +136,8 @@ def resolve_synced_gear_id(
     """
     if not garminconnect_gear:
         return None
-    user_integrations = garmin_service.get_linked_user_integrations(user_id, db)
-    if user_integrations is None or not user_integrations.garminconnect_sync_gear:
+    link = garmin_service.get_linked_garmin_link(user_id, db)
+    if link is None or not link.sync_gear:
         return None
     gear = gears_integration.get_gear_by_garminconnect_id(garminconnect_gear[0]["uuid"], user_id, db)
     return gear.id if gear is not None else None
@@ -209,10 +209,10 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.Garmi
 
     with core_database.SessionLocal() as db:
         # The account may have been unlinked while the gear was being fetched
-        if garmin_service.get_linked_user_integrations(user_id, db) is None:
+        if garmin_service.get_linked_garmin_link(user_id, db) is None:
             logger.info("Garmin Connect unlinked during the gear sync", extra=core_logger.context(user_id=user_id))
             return False
-        user_integrations_integration.set_garminconnect_sync_gear(user_id, True, db)
+        garmin_crud.set_user_garminconnect_sync_gear(user_id, True, db)
         db.commit()
         logger.info(
             "Will parse current activities and set gear if applicable",

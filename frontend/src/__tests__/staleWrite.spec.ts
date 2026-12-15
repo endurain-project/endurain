@@ -118,7 +118,7 @@ describe('a stale versioned write', () => {
         linked: false,
         revokedAt: null,
         dataDeletionAt: null,
-        integrationsVersion: 1,
+        stravaClientVersion: 1,
         resume: null,
       },
       global: {

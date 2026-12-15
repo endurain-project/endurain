@@ -13,11 +13,12 @@ import core.exceptions as core_exceptions
 import modules.auth.account_security.integration_service as account_security_integration
 import modules.auth.credentials.integration_service as credentials_integration
 import modules.auth.schema as auth_schema
+import modules.garmin.crud as garmin_crud
+import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.users.users.deletion_job_service as users_deletion_job_service
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
-import modules.users.users_integrations.constants as integrations_constants
-import modules.users.users_integrations.integration_service as integrations_integration
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
 import modules.users.users_profile.constants as profile_constants
@@ -57,8 +58,8 @@ def _version(committed_sessions, user_id):
 class TestGetProfile:
     def test_the_profile_assembles_the_account_its_links_and_its_privacy_settings(self, db):
         user = make_user(db, name="Ada")
-        integrations_integration.link_strava_account(user.id, _TOKENS, db)
-        integrations_integration.link_garminconnect_account(user.id, {"di_token": "x"}, db)
+        strava_crud.link_strava_account(user.id, _TOKENS, db)
+        garmin_crud.link_garminconnect_account(user.id, {"di_token": "x"}, db)
         privacy_integration.edit_privacy_settings(
             user.id,
             privacy_schema.UserPrivacySettingsUpdate(hide_activity_map=True, discoverable=False),
@@ -75,21 +76,21 @@ class TestGetProfile:
         assert profile.default_activity_visibility == "private"
         assert (profile.has_local_password, profile.mfa_enabled) == (True, False)
         assert profile.pending_email is None
-        assert profile.integrations_version >= 1 and profile.privacy_settings_version >= 1
+        assert profile.strava_client_version >= 1 and profile.privacy_settings_version >= 1
 
     def test_a_revoked_strava_link_names_when_its_data_will_be_deleted(self, db):
         user = make_user(db)
-        integrations_integration.link_strava_account(user.id, _TOKENS, db)
-        refresh = integrations_integration.require_user_integrations(user.id, db).strava_refresh_token
+        strava_crud.link_strava_account(user.id, _TOKENS, db)
+        refresh = strava_crud.require_strava_integration(user.id, db).refresh_token
         revoked_at = datetime(2025, 3, 1, tzinfo=UTC)
-        integrations_integration.unlink_strava_tokens_if_refresh_token(user.id, refresh, db, revoked_at=revoked_at)
+        strava_crud.unlink_strava_tokens_if_refresh_token(user.id, refresh, db, revoked_at=revoked_at)
         db.flush()
 
         profile = profile_service.get_profile(user.id, db)
 
         assert profile.is_strava_linked is False
         assert profile.strava_revoked_at == revoked_at
-        grace = timedelta(days=integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
+        grace = timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
         assert profile.strava_data_deletion_at == revoked_at + grace
 
     def test_an_account_without_a_password_says_so(self, db):
@@ -97,7 +98,7 @@ class TestGetProfile:
 
         assert profile_service.get_profile(user.id, db).has_local_password is False
 
-    @pytest.mark.parametrize("table", ["users_integrations", "users_privacy_settings"])
+    @pytest.mark.parametrize("table", ["strava_clients", "strava_links", "garmin_links", "users_privacy_settings"])
     def test_a_missing_part_is_not_found(self, db, table):
         from sqlalchemy import column, delete
         from sqlalchemy import table as sa_table

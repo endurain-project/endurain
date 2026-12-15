@@ -10,10 +10,11 @@ from sqlalchemy import select
 
 import core.file_uploads as core_file_uploads
 import modules.auth.identity_provider_links.models as identity_link_models
+import modules.garmin.crud as garmin_crud
+import modules.strava.crud as strava_crud
 import modules.users.users.integration_service as users_integration
 import modules.users.users_default_gear.integration_service as default_gear_integration
 import modules.users.users_goals.crud as goals_crud
-import modules.users.users_integrations.integration_service as integrations_integration
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_profile.audit_actions as profile_audit_actions
 import modules.users.users_profile.exceptions as profile_exceptions
@@ -110,13 +111,13 @@ class TestWhatTheArchiveWrites:
         archive = archive_of(
             {
                 "data/user_privacy_settings.json": [{"hide_activity_map": True}],
-                "data/user_integrations.json": [{"strava_sync_gear": True}],
+                "data/strava_integration.json": [{"sync_gear": True}],
             }
         )
 
         counts = _import(committed_sessions, storage, owner.id, archive)
 
-        assert (counts["user"], counts["user_privacy_settings"], counts["user_integrations"]) == (0, 1, 1)
+        assert (counts["user"], counts["user_privacy_settings"], counts["strava_integration"]) == (0, 1, 1)
 
     def test_goals_keep_their_archive_order_and_skip_invalid_and_existing_ones(
         self, committed_sessions, storage, owner
@@ -201,15 +202,43 @@ class TestWhatTheArchiveWrites:
         archive = profile_archive(
             owner,
             user_privacy_settings=[{"hide_activity_map": "not a boolean"}],
-            user_integrations=[{"strava_sync_gear": "not a boolean"}],
+            strava_integration=[{"sync_gear": "not a boolean"}],
+            garmin_integration=[{"sync_gear": "not a boolean"}],
             user_goals=[{"interval": "weekly", "activity_type": "run", "goal_type": "distance", "goal_distance": 100}],
         )
 
         counts = _import(committed_sessions, storage, owner.id, archive)
 
-        assert (counts["user_privacy_settings"], counts["user_integrations"], counts["user_goals"]) == (0, 0, 1)
+        assert (counts["user_privacy_settings"], counts["user_goals"]) == (0, 1)
+        assert "strava_integration" not in counts and "garmin_integration" not in counts
 
-    def test_only_the_sync_preferences_of_the_integrations_are_imported(self, committed_sessions, storage, owner):
+    def _stored_gear_sync(self, committed_sessions, user_id):
+        with committed_sessions() as db:
+            strava = strava_crud.require_strava_integration(user_id, db)
+            garmin = garmin_crud.get_garmin_link(user_id, db)
+        assert garmin is not None
+        return strava, garmin
+
+    def test_only_the_gear_sync_settings_of_the_providers_are_imported(self, committed_sessions, storage, owner):
+        archive = profile_archive(
+            owner,
+            strava_integration=[
+                {"sync_gear": True, "access_token": "planted", "refresh_token": "planted", "client_id": "planted"}
+            ],
+            garmin_integration=[{"sync_gear": True, "token": {"di_token": "planted"}}],
+        )
+
+        counts = _import(committed_sessions, storage, owner.id, archive)
+
+        strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
+        assert (strava.sync_gear, garmin.sync_gear) == (True, True)
+        assert (strava.access_token, strava.refresh_token, strava.client_id) == (None, None, None)
+        assert garmin.token is None
+
+    def test_an_archive_from_before_the_provider_entries_imports_the_gear_sync_settings_alone(
+        self, committed_sessions, storage, owner
+    ):
         integrations = [
             {
                 "strava_sync_gear": True,
@@ -223,25 +252,46 @@ class TestWhatTheArchiveWrites:
 
         counts = _import(committed_sessions, storage, owner.id, profile_archive(owner, user_integrations=integrations))
 
-        with committed_sessions() as db:
-            stored = integrations_integration.require_user_integrations(owner.id, db)
-        assert counts["user_integrations"] == 1
-        assert (stored.strava_sync_gear, stored.garminconnect_sync_gear) == (True, True)
-        assert (stored.strava_token, stored.strava_refresh_token, stored.strava_client_id) == (None, None, None)
-        assert stored.garminconnect_token is None
+        strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
+        assert (strava.sync_gear, garmin.sync_gear) == (True, True)
+        assert (strava.access_token, strava.refresh_token, strava.client_id) == (None, None, None)
+        assert garmin.token is None
 
-    def test_credentials_alone_import_nothing(self, committed_sessions, storage, owner):
+    def test_a_provider_entry_wins_over_the_legacy_entry(self, committed_sessions, storage, owner):
         archive = profile_archive(
             owner,
-            user_integrations=[{"strava_token": "planted"}],
+            strava_integration=[{"sync_gear": False}],
+            garmin_integration=[{"sync_gear": False}],
+            user_integrations=[{"strava_sync_gear": True, "garminconnect_sync_gear": True}],
+        )
+
+        _import(committed_sessions, storage, owner.id, archive)
+
+        strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
+        assert (strava.sync_gear, garmin.sync_gear) == (False, False)
+
+    @pytest.mark.parametrize(
+        "sections",
+        [
+            {"strava_integration": [{"access_token": "planted"}], "garmin_integration": [{"token": "planted"}]},
+            {"user_integrations": [{"strava_token": "planted", "garminconnect_token": {"di_token": "planted"}}]},
+        ],
+        ids=["provider_entries", "legacy_entry"],
+    )
+    def test_credentials_alone_import_nothing(self, committed_sessions, storage, owner, sections):
+        archive = profile_archive(
+            owner,
             user_goals=[
                 {"interval": "daily", "activity_type": "run", "goal_type": "activities", "goal_activities_number": 1}
             ],
+            **sections,
         )
 
         counts = _import(committed_sessions, storage, owner.id, archive)
 
-        assert counts["user_integrations"] == 0
+        assert counts["user_goals"] == 1
+        assert "strava_integration" not in counts and "garmin_integration" not in counts
 
     def test_a_crafted_archive_cannot_recreate_identity_provider_links(self, committed_sessions, storage, owner):
         archive = archive_of(

@@ -20,8 +20,8 @@ Without this a `PATCH` is last-writer-wins: the app open on a phone and a laptop
 
 The version travels as an HTTP entity tag, the standard mechanism for this, so no bespoke field is needed in every payload. The tag is the version in quotes (`"3"`), a *strong* tag.
 
-The Strava client credentials are versioned with the rest of the user's integrations: `GET /profile` carries
-`integrations_version`, and `PUT /strava/client` requires it in `If-Match`. Ending a fast with
+The Strava client credentials are versioned on their own, apart from the Strava link and its tokens: `GET /profile`
+carries `strava_client_version`, and `PUT /strava/client` requires it in `If-Match`. Ending a fast with
 `POST /health/fasting/{id}/complete` changes the session, so it requires the session's version too.
 
 The identity-provider administration form edits a stored provider with `PATCH /identity-providers/{idp_id}`. Its list items carry the

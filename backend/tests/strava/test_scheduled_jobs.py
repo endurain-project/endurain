@@ -7,14 +7,13 @@ from sqlalchemy import select, text
 import core.database as core_database
 import modules.activities.activity.models as activity_models
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
 from tests._factories import strava as strava_factories
 from tests._factories.activities import make_activity
 from tests._factories.users import make_user
 
-_PAST_GRACE = timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS + 1)
+_PAST_GRACE = timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS + 1)
 
 
 def _revoked_user_with_an_import(db, *, revoked_ago=_PAST_GRACE):
@@ -34,7 +33,7 @@ def _has_activities(user_id) -> bool:
 
 def _revoked_at(user_id):
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.require_user_integrations(user_id, db).strava_revoked_at
+        return strava_crud.require_strava_integration(user_id, db).revoked_at
 
 
 def test_the_job_is_registered_under_its_own_lock():

@@ -39,6 +39,7 @@ import modules.activities.activity_streams.contracts as streams_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
+import modules.garmin.crud as garmin_crud
 import modules.gears.gear.crud as gear_crud
 import modules.gears.gear.integration_service as gear_integration
 import modules.gears.gear.schema as gear_schema
@@ -58,6 +59,7 @@ import modules.health.health_water.schema as water_schema
 import modules.health.health_water.service as water_service
 import modules.health.health_weight.integration_service as weight_integration
 import modules.health.health_weight.schema as weight_schema
+import modules.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.crud as users_crud
 import modules.users.users.integration_service as users_integration
@@ -67,8 +69,6 @@ import modules.users.users_default_gear.schema as default_gear_schema
 import modules.users.users_default_gear.service as default_gear_service
 import modules.users.users_goals.integration_service as goals_integration
 import modules.users.users_goals.schema as goals_schema
-import modules.users.users_integrations.integration_service as integrations_integration
-import modules.users.users_integrations.schema as integrations_schema
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
 import modules.users.users_profile.constants as profile_constants
@@ -379,11 +379,8 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
                 goals_schema.UserGoalCreate(interval="weekly", activity_type="run", goal_type=goal_type, **goal),
                 db,
             )
-        integrations_integration.edit_integrations(
-            integrations_schema.UserIntegrationsUpdate(strava_sync_gear=True, garminconnect_sync_gear=True),
-            user_id,
-            db,
-        )
+        strava_crud.set_user_strava_sync_gear(user_id, True, db)
+        garmin_crud.set_user_garminconnect_sync_gear(user_id, True, db)
         privacy_integration.edit_privacy_settings(
             user_id,
             privacy_schema.UserPrivacySettingsUpdate(hide_activity_map=True, hide_activity_hr=True),
@@ -603,8 +600,9 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
     imported = _import(committed_sessions, storage, user_id, _archive_of(document))
 
     exported = document["counts.json"]["json"][0]
-    # The archive predates the samples, so it counts none of them.
-    assert imported == {key: exported.get(key, 0) for key in imported}
+    # The archive predates the samples, so it counts none of them; its one integrations row holds both providers.
+    legacy = {"strava_integration": exported["user_integrations"], "garmin_integration": exported["user_integrations"]}
+    assert imported == {key: legacy.get(key, exported.get(key, 0)) for key in imported}
     assert imported["gears"] == 2
     assert imported["gear_components"] == 2
     assert imported["activities"] == 3
@@ -641,6 +639,9 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
         ).one()
         assert (float(targets.weight_kg), targets.sleep_seconds) == (68.0, 28800)
         assert users_integration.require_user(user_id, db).city == "Lisbon"
+        assert strava_crud.require_strava_integration(user_id, db).sync_gear is True
+        garmin = garmin_crud.get_garmin_link(user_id, db)
+        assert garmin is not None and garmin.sync_gear is True
         # The streams of the old archive are stored as samples, and no old stream row is written.
         owned = "FROM {table} t JOIN activities a ON a.id = t.activity_id WHERE a.user_id = :u"
         assert (

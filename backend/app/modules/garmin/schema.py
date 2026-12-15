@@ -1,8 +1,8 @@
 """Garmin Connect request and response shapes."""
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool, field_validator
 
 import core.job_status as core_job_status
 import modules.garmin.constants as garmin_constants
@@ -57,3 +57,29 @@ class GarminSyncStatus(core_job_status.JobStatusOpenFailure):
     """
 
     kind: Literal["garmin_sync_gear", "garmin_sync_health", "garmin_sync_activity_file"]
+
+
+class GarminLinkRead(BaseModel):
+    """A user's Garmin Connect link, as the Garmin services read it.
+
+    Attributes:
+        token: The stored token, its secrets encrypted; ``None`` while Garmin Connect is not linked.
+        sync_gear: Whether Garmin Connect gear is synchronised.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    token: dict[str, Any] | None = None
+    sync_gear: StrictBool = False
+
+
+class GarminProfileSettings(BaseModel):
+    """The Garmin Connect settings a profile archive carries: never a token.
+
+    Attributes:
+        sync_gear: Whether Garmin Connect gear is synchronised.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    sync_gear: StrictBool

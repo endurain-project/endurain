@@ -11,10 +11,10 @@ import core.sync_runner as core_sync_runner
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.oauth_state_store as strava_oauth_state_store
 import modules.strava.schema as strava_schema
 import modules.strava.sync_state_store as strava_sync_state_store
-import modules.users.users_integrations.integration_service as user_integrations_integration
 
 logger = core_logger.get_logger(__name__)
 
@@ -78,12 +78,8 @@ def start_link(
         logger.warning("Strava link refused: unknown or expired state", extra=core_logger.context(user_id=user_id))
         raise core_exceptions.InvalidInputError("The Strava link state is invalid or has expired")
     with core_database.SessionLocal() as db:
-        user_integrations = user_integrations_integration.get_user_integrations(user_id, db)
-    if (
-        user_integrations is None
-        or user_integrations.strava_client_id is None
-        or user_integrations.strava_client_secret is None
-    ):
+        integration = strava_crud.get_strava_integration(user_id, db)
+    if integration is None or integration.client_id is None or integration.client_secret is None:
         raise core_exceptions.InvalidInputError("Strava client ID and secret not set")
     job = core_sync_runner.start_claimed(
         lambda: states.begin(user_id, strava_constants.SyncKind.LINK, conflict="A Strava link is already in progress"),
@@ -154,17 +150,17 @@ def run_link(
     states.set_status(user_id, kind, strava_constants.SyncStatus.RUNNING, job_id=job_id)
     try:
         with core_database.SessionLocal() as db:
-            user_integrations = user_integrations_integration.require_user_integrations(user_id, db)
-        answer = strava_client_service.create_strava_client(user_integrations).exchange_code_for_token(
+            integration = strava_crud.require_strava_integration(user_id, db)
+        answer = strava_client_service.create_strava_client(integration).exchange_code_for_token(
             # Stored from the positive integer the credentials form accepts.
-            client_id=int(strava_client_service.get_client_id(user_integrations)),
-            client_secret=strava_client_service.get_client_secret(user_integrations),
+            client_id=int(strava_client_service.get_client_id(integration)),
+            client_secret=strava_client_service.get_client_secret(integration),
             code=code,
         )
         # stravalib also types the answer to a request for the athlete; this one asks only for the tokens.
         tokens = answer[0] if isinstance(answer, tuple) else answer
         with core_database.SessionLocal() as db:
-            user_integrations_integration.link_strava_account(user_id, tokens, db)
+            strava_crud.link_strava_account(user_id, tokens, db)
             jasil_audit.stage(
                 db,
                 strava_audit_actions.ACCOUNT_LINK,

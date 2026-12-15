@@ -36,9 +36,6 @@ import modules.users.users.schema as users_schema
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 import modules.users.users_goals.integration_service as users_goals_integration
 import modules.users.users_goals.schema as user_goals_schema
-import modules.users.users_integrations.constants as users_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
-import modules.users.users_integrations.schema as users_integrations_schema
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.audit_actions as profile_audit_actions
@@ -256,13 +253,10 @@ class ImportService:
                 check_import_timeout()
                 user_data = archive.load_json("data/user.json")
                 user_goals_data = archive.load_json("data/user_goals.json")
-                user_integrations_data = archive.load_json("data/user_integrations.json")
                 user_privacy_settings_data = archive.load_json("data/user_privacy_settings.json")
 
-                self.collect_and_import_user_data(
-                    user_data, user_goals_data, user_integrations_data, user_privacy_settings_data
-                )
-                del user_data, user_integrations_data
+                self.collect_and_import_user_data(user_data, user_goals_data, user_privacy_settings_data)
+                del user_data
                 del user_goals_data, user_privacy_settings_data
 
                 # The registered sections, in order; a section reads only the ids of those before it.
@@ -365,7 +359,6 @@ class ImportService:
         self,
         user_data: list[dict[str, Any]],
         user_goals_data: list[dict[str, Any]],
-        user_integrations_data: list[dict[str, Any]],
         user_privacy_settings_data: list[dict[str, Any]],
     ) -> None:
         """Import user profile and related settings.
@@ -373,7 +366,6 @@ class ImportService:
         Args:
             user_data: User profile data.
             user_goals_data: User goals data.
-            user_integrations_data: Integration settings.
             user_privacy_settings_data: Privacy settings.
         """
         if user_data:
@@ -409,7 +401,6 @@ class ImportService:
         # user_data was empty, so that sub-setting data loaded from
         # the ZIP is not silently discarded.
         self.collect_and_import_user_goals(user_goals_data)
-        self.collect_and_import_user_integrations(user_integrations_data)
         self.collect_and_import_user_privacy_settings(user_privacy_settings_data)
 
     def import_user_default_gear(
@@ -500,37 +491,6 @@ class ImportService:
             raise ActivityLimitError(
                 f"Too many activities ({count}). Maximum allowed: {self.performance_config.max_activities}"
             )
-
-    def collect_and_import_user_integrations(self, user_integrations_data: list[dict[str, Any]]) -> None:
-        """Import user integration settings.
-
-        Args:
-            user_integrations_data: Integration data.
-        """
-        if not user_integrations_data:
-            logger.debug("No user integrations data to import")
-            return
-
-        # Strict allow-list: an archive may carry the sync preferences only. Tokens, client
-        # credentials and OAuth state belong to the account that linked them; a crafted ZIP
-        # must not be able to plant them on the importing account.
-        integrations_data = {
-            key: value
-            for key, value in user_integrations_data[0].items()
-            if key in users_integrations_constants.PORTABLE_INTEGRATION_FIELDS
-        }
-        if not integrations_data:
-            logger.debug("No importable user integrations data")
-            return
-
-        try:
-            user_integrations = users_integrations_schema.UserIntegrationsUpdate(**integrations_data)
-        except ValidationError:
-            logger.warning("Skipped invalid user integrations")
-            return
-        user_integrations_integration.edit_integrations(user_integrations, self.user_id, self.db)
-        logger.debug("Imported user integrations")
-        self.counts["user_integrations"] += 1
 
     def collect_and_import_user_goals(self, user_goals_data: list[dict[str, Any]]) -> None:
         """Import user goals data.

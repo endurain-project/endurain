@@ -5,3 +5,9 @@ What changed between v0.22 and v0.23 for the clients that call the Endurain API.
 ## API changes
 
 - **The tracks of your own activities.** `GET /activities/tracks` lists your activities' GPS routes, newest first, each simplified to within 10 metres as an encoded polyline, with its type, name, distance, moving time and the instants and local dates it started and ended, for drawing and listing them all on one map. It is a cursor list: follow `next_cursor` until it is `null`. A multisport activity is one item drawn by its legs. See [Activity tracks](health-and-streams.md#activity-tracks).
+
+- **`integrations_version` is now `strava_client_version`.** `GET /profile` carries `strava_client_version` in place of `integrations_version`, and `PUT /strava/client` requires it in `If-Match`. A client that read `integrations_version` must read `strava_client_version`. The version now moves only when the Strava client credentials change, by `PUT /strava/client` or by unlinking Strava, which removes them: a Strava or Garmin Connect token refresh, linking an account and a gear sync setting no longer move it, so a `PUT /strava/client` sent with the version read before one of them is not refused with `412`. See [Concurrent edits](errors-and-limits.md#concurrent-edits-with-etag-and-if-match).
+
+## Profile archive
+
+- **Each provider writes its own entry.** A profile export writes `data/strava_integration.json` and `data/garmin_integration.json`, each `[{"sync_gear": true}]` or `[]`, counted in `counts.json` as `strava_integration` and `garmin_integration`, instead of `data/user_integrations.json`. An import reads only `sync_gear` from them, never a token or credential. An archive from an earlier release still imports: when a provider's entry is missing, its gear sync setting is read from `data/user_integrations.json`.

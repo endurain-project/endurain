@@ -16,7 +16,7 @@ import modules.activities.activity_streams.models as activity_streams_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.activity_service as strava_activity_service
 import modules.strava.client_service as strava_client_service
-import modules.users.users_integrations.integration_service as user_integrations_integration
+import modules.strava.crud as strava_crud
 import modules.users.users_privacy_settings.models as privacy_models
 from tests._factories import strava as strava_factories
 from tests._factories.activities import make_activity
@@ -519,8 +519,8 @@ class TestRefusalsEndTheWindow:
             _sync(user, rate_limits)
 
         with core_database.SessionLocal() as session:
-            stored = user_integrations_integration.require_user_integrations(user.id, session)
-        assert (stored.strava_token, stored.strava_revoked_at is not None) == (None, True)
+            stored = strava_crud.require_strava_integration(user.id, session)
+        assert (stored.access_token, stored.revoked_at is not None) == (None, True)
         assert strava.made("GET", "/activities/1002") == []
         assert _stored(user.id) == []
 
@@ -530,7 +530,7 @@ class TestStreamConversion:
     def context(self, db, strava, rate_limits):
         user = _linked(db)
         with core_database.SessionLocal() as session:
-            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+            integrations = strava_crud.require_strava_integration(user.id, session)
         return user, integrations, strava_client_service.create_strava_client(integrations)
 
     def _streams(self, context, rate_limits, strava, **streams):
@@ -619,7 +619,7 @@ class TestLaps:
     def context(self, db, strava, rate_limits):
         user = _linked(db)
         with core_database.SessionLocal() as session:
-            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+            integrations = strava_crud.require_strava_integration(user.id, session)
         return user, integrations, strava_client_service.create_strava_client(integrations)
 
     def _laps(self, context, rate_limits, strava, stream_data, *laps):
@@ -899,7 +899,7 @@ class TestLapsThroughTheSharedAnalysis:
     def context(self, db, strava, rate_limits):
         user = _linked(db)
         with core_database.SessionLocal() as session:
-            integrations = user_integrations_integration.require_user_integrations(user.id, session)
+            integrations = strava_crud.require_strava_integration(user.id, session)
         return user, integrations, strava_client_service.create_strava_client(integrations)
 
     def _lap(self, context, rate_limits, strava, stream_data, **lap):

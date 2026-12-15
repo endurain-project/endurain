@@ -7,11 +7,13 @@ from datetime import UTC, datetime, timedelta
 
 import jasil.audit as jasil_audit
 import requests
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import core.key_rotation as core_key_rotation
 import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.auth.identity_providers.constants as identity_providers_constants
@@ -22,13 +24,16 @@ import modules.notifications.schema as notifications_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.oauth_state_store as strava_oauth_state_store
 import modules.strava.rate_limit_store as strava_rate_limit_store
 import modules.strava.schema as strava_schema
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
+import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
+
+#: The profile archive entry that holds the Strava settings.
+_PROFILE_ARCHIVE_ENTRY = f"data/{strava_constants.PROFILE_ARCHIVE_KEY}.json"
 
 
 def set_client(
@@ -51,22 +56,22 @@ def set_client(
         if_match: The ``If-Match`` precondition.
 
     Returns:
-        The integrations' new version, which a later write echoes in ``If-Match``.
+        The Strava application's new version, which a later write echoes in ``If-Match``.
 
     Raises:
         StepUpFailedError: If the step-up does not verify.
-        NotFoundError: If the user has no integrations.
-        PreconditionFailedError: If the integrations changed since the client read them.
+        NotFoundError: If the user has no Strava application.
+        PreconditionFailedError: If the Strava application changed since the client read it.
     """
     verify_step_up(credentials.step_up, identity_providers_constants.StepUpAction.STRAVA_CLIENT_SET)
     db.commit()
     with core_etag.refuse_stale_write(
         db,
         "Strava client",
-        lambda: user_integrations_integration.get_user_integrations(user_id, db) is not None,
-        "User integrations not found",
+        lambda: strava_crud.get_strava_integration(user_id, db) is not None,
+        "Strava integration not found",
     ):
-        user_integrations_integration.set_strava_client(
+        strava_crud.set_user_strava_client(
             user_id, str(credentials.client_id), credentials.client_secret.get_secret_value(), db, if_match=if_match
         )
         jasil_audit.stage(
@@ -78,8 +83,7 @@ def set_client(
         )
         db.commit()
     logger.info("Strava client stored", extra=core_logger.context(user_id=user_id))
-    integrations = user_integrations_integration.get_user_integrations(user_id, db)
-    return integrations.version if integrations is not None else 1
+    return strava_crud.require_strava_integration(user_id, db).client_version
 
 
 def begin_state(user_id: uuid.UUID, oauth_states: strava_oauth_state_store.StravaOAuthStateStore) -> str:
@@ -119,21 +123,21 @@ def unlink_account(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Stra
         True once unlinked, False when Strava was not linked.
 
     Raises:
-        NotFoundError: When the user has no integrations row.
+        NotFoundError: When the user has no Strava rows.
         TooManyRequestsError: When Strava's rate limit is active, or another process is refreshing the
             token, so the unlink is deferred.
     """
     with core_database.SessionLocal() as db:
-        user_integrations = strava_client_service.fetch_user_integrations_and_validate_token(user_id, db)
+        integration = strava_client_service.fetch_integration_and_validate_token(user_id, db)
 
-    if user_integrations is None:
+    if integration is None:
         logger.debug("Strava not linked, nothing to unlink", extra=core_logger.context(user_id=user_id))
         return False
 
     try:
         strava_client_service.refresh_user_strava_token(user_id, rate_limits)
         with core_database.SessionLocal() as db:
-            refreshed = strava_client_service.fetch_user_integrations_and_validate_token(user_id, db)
+            refreshed = strava_client_service.fetch_integration_and_validate_token(user_id, db)
         if refreshed is not None:
             strava_client_service.create_strava_client(refreshed).deauthorize()
     except strava_client_service.StravaTokenRejectedError:
@@ -147,9 +151,7 @@ def unlink_account(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Stra
             exc_info=err,
         )
 
-    deleted, _ = _delete_strava_data(
-        user_id, lambda _deleted, db: user_integrations_integration.unlink_strava_account(user_id, db)
-    )
+    deleted, _ = _delete_strava_data(user_id, lambda _deleted, db: strava_crud.unlink_strava_account(user_id, db))
     logger.info("Strava unlinked", extra=core_logger.context(user_id=user_id, deleted_activities=deleted))
     return True
 
@@ -190,20 +192,20 @@ def delete_revoked_data(user_id: uuid.UUID) -> bool:
     Returns:
         True when the data was deleted, False when the user relinked or the grace period has not passed.
     """
-    cutoff = datetime.now(UTC) - timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
+    cutoff = datetime.now(UTC) - timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
     with core_database.SessionLocal() as db:
-        user_integrations = user_integrations_integration.get_user_integrations(user_id, db)
+        integration = strava_crud.get_strava_integration(user_id, db)
     if (
-        user_integrations is None
-        or user_integrations.strava_revoked_at is None
-        or user_integrations.strava_revoked_at >= cutoff
-        or user_integrations.strava_token is not None
+        integration is None
+        or integration.revoked_at is None
+        or integration.revoked_at >= cutoff
+        or integration.access_token is not None
     ):
         logger.debug("Strava data not due for deletion", extra=core_logger.context(user_id=user_id))
         return False
 
     def finish(deleted_activities: int, db: Session) -> tuple[notifications_schema.NotificationRead, str]:
-        user_integrations_integration.clear_strava_revoked_at(user_id, db)
+        strava_crud.clear_strava_revoked_at(user_id, db)
         jasil_audit.stage(
             db,
             strava_audit_actions.DATA_DELETE,
@@ -256,9 +258,9 @@ def revoked_user_ids_due(after_id: uuid.UUID | None, limit: int) -> list[uuid.UU
     Returns:
         The user ids whose access was revoked longer ago than the grace period, ascending.
     """
-    cutoff = datetime.now(UTC) - timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
+    cutoff = datetime.now(UTC) - timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.list_user_ids_with_strava_revoked_before(cutoff, after_id, limit, db)
+        return strava_crud.list_user_ids_with_strava_revoked_before(cutoff, after_id, limit, db)
 
 
 def linked_user_ids(after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
@@ -272,4 +274,64 @@ def linked_user_ids(after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
         The linked user ids, ascending.
     """
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.list_user_ids_with_strava_linked(after_id, limit, db)
+        return strava_crud.list_user_ids_with_strava_linked(after_id, limit, db)
+
+
+def reencrypt_stored_secrets(db: Session) -> None:
+    """Re-encrypt the Strava applications and tokens under the first FERNET_KEY; does nothing while one key is set.
+
+    Args:
+        db: SQLAlchemy database session.
+    """
+    core_key_rotation.reencrypt_in_batches(
+        "strava_clients",
+        lambda after_id, limit: strava_crud.stage_reencrypt_batch_strava_clients(after_id, limit, db),
+        db,
+    )
+    core_key_rotation.reencrypt_in_batches(
+        "strava_links",
+        lambda after_id, limit: strava_crud.stage_reencrypt_batch_strava_links(after_id, limit, db),
+        db,
+    )
+
+
+def export_profile(ctx: users_profile_contracts.ProfileExportContext) -> None:
+    """Write the user's Strava settings to a profile export: the gear sync setting, never a token or credential.
+
+    Args:
+        ctx: The export's user, session and archive.
+    """
+    integration = strava_crud.get_strava_integration(ctx.user_id, ctx.db)
+    records = [strava_schema.StravaProfileSettings(sync_gear=integration.sync_gear)] if integration else []
+    ctx.archive.write_json(_PROFILE_ARCHIVE_ENTRY, records)
+
+
+def restore_profile(ctx: users_profile_contracts.ProfileImportContext) -> None:
+    """Stage the Strava gear sync setting a profile archive carries for the importing user.
+
+    Only the setting is read: tokens and the application belong to the account that linked them, so a crafted
+    archive cannot plant them on the importing account. An archive written before Strava had its own entry holds the
+    setting in the legacy entry every provider shared.
+
+    Args:
+        ctx: The import's user, session, archive and counts.
+
+    Raises:
+        NotFoundError: If the user has no Strava link row.
+    """
+    if _PROFILE_ARCHIVE_ENTRY in ctx.archive.names:
+        rows = ctx.archive.load_json(_PROFILE_ARCHIVE_ENTRY)
+        value = rows[0].get("sync_gear") if rows else None
+    else:
+        rows = ctx.archive.load_json(strava_constants.LEGACY_PROFILE_ARCHIVE_ENTRY)
+        value = rows[0].get(strava_constants.LEGACY_PROFILE_SYNC_GEAR_FIELD) if rows else None
+    if value is None:
+        return
+    try:
+        settings = strava_schema.StravaProfileSettings(sync_gear=value)
+    except ValidationError:
+        logger.warning("Skipped invalid Strava settings in a profile import")
+        return
+    strava_crud.set_user_strava_sync_gear(ctx.user_id, settings.sync_gear, ctx.db)
+    key = strava_constants.PROFILE_ARCHIVE_KEY
+    ctx.counts[key] = ctx.counts.get(key, 0) + 1

@@ -434,7 +434,7 @@ class UserMe(UserRead):
 
     Attributes:
         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-        integrations_version: Version of the integrations, for ``If-Match`` when the Strava client is set.
+        strava_client_version: Version of the Strava client, for ``If-Match`` when it is set.
         is_strava_linked: Strava integration status.
         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
@@ -463,9 +463,9 @@ class UserMe(UserRead):
     privacy_settings_version: StrictInt | None = Field(
         default=None, description="Version of the privacy settings, sent back in If-Match when they are edited"
     )
-    integrations_version: StrictInt | None = Field(
+    strava_client_version: StrictInt | None = Field(
         default=None,
-        description="Version of the integrations, sent back in If-Match when the Strava client is set",
+        description="Version of the Strava client, sent back in If-Match when it is set",
     )
     is_strava_linked: StrictBool | None = Field(default=None, description="Whether Strava is linked")
     strava_revoked_at: datetime | None = Field(

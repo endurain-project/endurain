@@ -4115,7 +4115,7 @@ export interface paths {
          * @description Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
          *
          *     Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-         *     session: an API key cannot step up. Send the `integrations_version` the client read in `If-Match`.
+         *     session: an API key cannot step up. Send the `strava_client_version` read from `GET /profile` in `If-Match`.
          */
         put: operations["strava_set_user_client"];
         post?: never;
@@ -14401,7 +14401,7 @@ export interface components {
          *
          *     Attributes:
          *         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-         *         integrations_version: Version of the integrations, for ``If-Match`` when the Strava client is set.
+         *         strava_client_version: Version of the Strava client, for ``If-Match`` when it is set.
          *         is_strava_linked: Strava integration status.
          *         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
          *         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
@@ -14571,11 +14571,6 @@ export interface components {
              */
             readonly id: string;
             /**
-             * Integrations Version
-             * @description Version of the integrations, sent back in If-Match when the Strava client is set
-             */
-            integrations_version?: number | null;
-            /**
              * Is Garminconnect Linked
              * @description Whether Garmin Connect is linked
              */
@@ -14632,6 +14627,11 @@ export interface components {
              * @description Version of the privacy settings, sent back in If-Match when they are edited
              */
             privacy_settings_version?: number | null;
+            /**
+             * Strava Client Version
+             * @description Version of the Strava client, sent back in If-Match when it is set
+             */
+            strava_client_version?: number | null;
             /**
              * Strava Data Deletion At
              * @description When Strava-synced activities and gear are deleted unless Strava is relinked

@@ -10,11 +10,14 @@ from sqlalchemy import select
 
 import core.config as core_config
 import core.cryptography as core_cryptography
+import core.etag as core_etag
+import modules.garmin.crud as garmin_crud
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.link_service as strava_link_service
-import modules.users.users_integrations.integration_service as user_integrations_integration
+from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
 from tests._factories.users import PASSWORD, make_user
 
@@ -37,7 +40,7 @@ def user(committed_sessions):
 def with_client(committed_sessions, user):
     """The user has stored a Strava application, as the link needs."""
     with committed_sessions() as db:
-        user_integrations_integration.set_strava_client(
+        strava_crud.set_user_strava_client(
             user.id, strava_factories.CLIENT_ID, strava_factories.CLIENT_SECRET, db, if_match="*"
         )
         db.commit()
@@ -46,7 +49,7 @@ def with_client(committed_sessions, user):
 
 def _integrations(committed_sessions, user_id):
     with committed_sessions() as db:
-        return user_integrations_integration.require_user_integrations(user_id, db)
+        return strava_crud.require_strava_integration(user_id, db)
 
 
 def _audit(committed_sessions, action_id):
@@ -94,24 +97,28 @@ class TestOAuthState:
         assert refused.status_code == 400, refused.text
 
 
+def _client_etag(client) -> str:
+    """Read the Strava client's version from the profile, as the ``If-Match`` a client sends to set it."""
+    return core_etag.format_etag(client.get(f"{_API}/profile").json()["strava_client_version"])
+
+
 class TestClientCredentials:
-    def _put(self, client, **body):
-        etag = client.get(f"{_API}/profile").headers["ETag"]
+    def _put(self, client, etag=None, **body):
         payload = {"client_id": 4242, "client_secret": "the-secret", **_STEP_UP, **body}
-        return client.put(f"{_API}/strava/client", json=payload, headers={"If-Match": etag})
+        return client.put(f"{_API}/strava/client", json=payload, headers={"If-Match": etag or _client_etag(client)})
 
     def test_the_client_is_stored_encrypted_and_the_new_version_returned(self, sign_in, user, committed_sessions):
         client = sign_in(user).client
-        before = client.get(f"{_API}/profile").headers["ETag"]
+        before = _client_etag(client)
 
         response = self._put(client)
 
         assert response.status_code == 204, response.text
         assert response.headers["ETag"] != before
         stored = _integrations(committed_sessions, user.id)
-        assert stored.strava_client_id != "4242"
-        assert core_cryptography.decrypt_token_fernet(stored.strava_client_id) == "4242"
-        assert core_cryptography.decrypt_token_fernet(stored.strava_client_secret) == "the-secret"
+        assert stored.client_id != "4242"
+        assert core_cryptography.decrypt_token_fernet(stored.client_id) == "4242"
+        assert core_cryptography.decrypt_token_fernet(stored.client_secret) == "the-secret"
         assert "the-secret" not in response.text
 
     def test_storing_the_client_is_audited_without_the_id_or_secret(self, sign_in, user, committed_sessions):
@@ -124,12 +131,12 @@ class TestClientCredentials:
         response = self._put(sign_in(user).client, step_up={"current_password": "wrong"})
 
         assert response.status_code in (401, 403), response.text
-        assert _integrations(committed_sessions, user.id).strava_client_id is None
+        assert _integrations(committed_sessions, user.id).client_id is None
         assert _audit(committed_sessions, _CLIENT_AUDIT) == []
 
     def test_a_stale_version_is_refused_and_not_audited(self, sign_in, user, committed_sessions):
         client = sign_in(user).client
-        stale = client.get(f"{_API}/profile").headers["ETag"]
+        stale = _client_etag(client)
         assert self._put(client).status_code == 204
 
         response = client.put(
@@ -141,7 +148,54 @@ class TestClientCredentials:
         assert response.status_code == 412, response.text
         assert len(_audit(committed_sessions, _CLIENT_AUDIT)) == 1
         stored = _integrations(committed_sessions, user.id)
-        assert core_cryptography.decrypt_token_fernet(stored.strava_client_id) == "4242"
+        assert core_cryptography.decrypt_token_fernet(stored.client_id) == "4242"
+
+    def test_a_strava_token_refresh_leaves_the_client_version_good(self, sign_in, user, committed_sessions):
+        with committed_sessions() as db:
+            strava_factories.link_strava(db, user.id)
+            db.commit()
+        client = sign_in(user).client
+        etag = _client_etag(client)
+        with committed_sessions() as db:
+            stored = strava_crud.require_strava_integration(user.id, db)
+            assert strava_crud.replace_strava_tokens_if_refresh_token(
+                user.id, stored.refresh_token, strava_factories.token_payload("new-access", "new-refresh"), db
+            )
+            db.commit()
+
+        assert self._put(client, etag).status_code == 204
+
+    def test_turning_on_strava_gear_sync_leaves_the_client_version_good(self, sign_in, user, committed_sessions):
+        client = sign_in(user).client
+        etag = _client_etag(client)
+        with committed_sessions() as db:
+            strava_crud.set_user_strava_sync_gear(user.id, True, db)
+            db.commit()
+
+        assert self._put(client, etag).status_code == 204
+
+    def test_a_garmin_token_refresh_leaves_the_client_version_good(self, sign_in, user, committed_sessions):
+        with committed_sessions() as db:
+            token = garmin_factories.link_garmin(db, user.id)
+            db.commit()
+        client = sign_in(user).client
+        etag = _client_etag(client)
+        with committed_sessions() as db:
+            assert garmin_crud.replace_garminconnect_token_if_token(
+                user.id, token, {**token, "di_token": "refreshed"}, db
+            )
+            db.commit()
+
+        assert self._put(client, etag).status_code == 204
+
+    def test_turning_on_garmin_gear_sync_leaves_the_client_version_good(self, sign_in, user, committed_sessions):
+        client = sign_in(user).client
+        etag = _client_etag(client)
+        with committed_sessions() as db:
+            garmin_crud.set_user_garminconnect_sync_gear(user.id, True, db)
+            db.commit()
+
+        assert self._put(client, etag).status_code == 204
 
     @pytest.mark.parametrize(
         "body",
@@ -281,8 +335,8 @@ class TestLinkExchange:
             "grant_type": "authorization_code",
         }
         stored = _integrations(committed_sessions, user.id)
-        assert core_cryptography.decrypt_token_fernet(stored.strava_token) == "linked"
-        assert core_cryptography.decrypt_token_fernet(stored.strava_refresh_token) == "linked-refresh"
+        assert core_cryptography.decrypt_token_fernet(stored.access_token) == "linked"
+        assert core_cryptography.decrypt_token_fernet(stored.refresh_token) == "linked-refresh"
         (row,) = _audit(committed_sessions, _LINK_AUDIT)
         assert (row.outcome, row.actor_id, (row.details or {}).get("reason")) == ("success", None, None)
         job = client.get(response.headers["Content-Location"])
@@ -307,7 +361,7 @@ class TestLinkExchange:
         link_pool.drain()
 
         stored = _integrations(committed_sessions, user.id)
-        assert (stored.strava_token, stored.strava_client_id is not None) == (None, True)
+        assert (stored.access_token, stored.client_id is not None) == (None, True)
         (row,) = _audit(committed_sessions, _LINK_AUDIT)
         assert (row.outcome, row.details) == ("failure", {"reason": reason})
         assert client.get(response.headers["Content-Location"]).json()["status"] == "failed"

@@ -21,11 +21,13 @@ import modules.auth.mfa.models as mfa_models
 import modules.auth.mfa.service as mfa_service
 import modules.auth.rotated_refresh_tokens.models as rotated_token_models
 import modules.auth.rotated_refresh_tokens.service as rotated_token_service
+import modules.garmin.crud as garmin_crud
+import modules.garmin.models as garmin_models
+import modules.garmin.service as garmin_service
 import modules.server_settings.models as server_settings_models
 import modules.server_settings.service as server_settings_service
-import modules.users.users_integrations.crud as user_integrations_crud
-import modules.users.users_integrations.models as user_integrations_models
-import modules.users.users_integrations.service as user_integrations_service
+import modules.strava.crud as strava_crud
+import modules.strava.models as strava_models
 from tests._factories.identity_links import make_identity_provider
 from tests._factories.stored_secrets import make_session_row
 from tests._factories.users import make_user
@@ -68,13 +70,9 @@ def _provider_with_old_secrets(db, slug: str) -> uuid.UUID:
     return provider_id
 
 
-def _set_integrations(db, user_id, **values) -> None:
-    """Set columns of the user's integrations row, which account creation stages."""
-    db.execute(
-        update(user_integrations_models.UsersIntegrations)
-        .where(user_integrations_models.UsersIntegrations.user_id == user_id)
-        .values(**values)
-    )
+def _set_row(db, model, user_id, **values) -> None:
+    """Set columns of a user's provider row, which account creation stages."""
+    db.execute(update(model).where(model.user_id == user_id).values(**values))
     db.commit()
 
 
@@ -275,47 +273,6 @@ class TestModuleWiring:
         assert _plain(stored) == "replacement"
         Fernet(NEW_KEY.encode()).decrypt(stored.encode())
 
-    def test_users_integrations(self, db, user_id, rotating_keys):
-        stranger = _token(STRANGER_KEY, "stranger")
-        _set_integrations(
-            db,
-            user_id,
-            strava_client_id=_token(OLD_KEY, "client-id"),
-            strava_client_secret=_token(OLD_KEY, "client-secret"),
-            strava_token=_token(OLD_KEY, "access"),
-            strava_refresh_token=_token(NEW_KEY, "refresh"),
-            garminconnect_token={
-                "di_token": _token(OLD_KEY, "di"),
-                "di_refresh_token": stranger,
-                "di_client_id": "plain-client",
-                "is_cn": False,
-            },
-        )
-        refresh = db.execute(select(user_integrations_models.UsersIntegrations.strava_refresh_token)).scalar_one()
-
-        user_integrations_service.reencrypt_stored_secrets(db)
-
-        row = db.execute(select(user_integrations_models.UsersIntegrations)).scalar_one()
-        assert [_plain(row.strava_client_id), _plain(row.strava_client_secret), _plain(row.strava_token)] == [
-            "client-id",
-            "client-secret",
-            "access",
-        ]
-        Fernet(NEW_KEY.encode()).decrypt(row.strava_token.encode())
-        assert row.strava_refresh_token == refresh
-        garmin = row.garminconnect_token
-        assert _plain(garmin["di_token"]) == "di"
-        Fernet(NEW_KEY.encode()).decrypt(garmin["di_token"].encode())
-        assert garmin["di_refresh_token"] == stranger
-        assert garmin["di_client_id"] == "plain-client"
-        assert garmin["is_cn"] is False
-
-    def test_users_integrations_without_garmin_token_is_skipped(self, db, user_id, rotating_keys):
-        user_integrations_service.reencrypt_stored_secrets(db)
-
-        row = db.execute(select(user_integrations_models.UsersIntegrations)).scalar_one()
-        assert not row.garminconnect_token
-
 
 class TestTokenSwapsSurviveRotation:
     """A refresh-token swap succeeds when the stored token was re-encrypted after the caller read it."""
@@ -327,7 +284,7 @@ class TestTokenSwapsSurviveRotation:
     }
 
     def _strava_row(self, db, user_id, stored):
-        _set_integrations(db, user_id, strava_refresh_token=stored)
+        _set_row(db, strava_models.StravaLinks, user_id, refresh_token=stored)
 
     def _link_row(self, db, user_id, stored) -> uuid.UUID:
         return _add_link_row(db, user_id, refresh_token=stored)
@@ -341,15 +298,13 @@ class TestTokenSwapsSurviveRotation:
         read = _token(OLD_KEY, "refresh")
         self._strava_row(db, user_id, self._rotate(read))
 
-        assert user_integrations_crud.replace_strava_tokens_if_refresh_token(user_id, read, self._TOKENS, db) is True
+        assert strava_crud.replace_strava_tokens_if_refresh_token(user_id, read, self._TOKENS, db) is True
 
     def test_strava_replace_with_other_token_fails(self, db, user_id, rotating_keys):
         self._strava_row(db, user_id, _token(NEW_KEY, "refresh"))
 
         assert (
-            user_integrations_crud.replace_strava_tokens_if_refresh_token(
-                user_id, _token(OLD_KEY, "other"), self._TOKENS, db
-            )
+            strava_crud.replace_strava_tokens_if_refresh_token(user_id, _token(OLD_KEY, "other"), self._TOKENS, db)
             is False
         )
 
@@ -357,14 +312,12 @@ class TestTokenSwapsSurviveRotation:
         read = _token(OLD_KEY, "refresh")
         self._strava_row(db, user_id, self._rotate(read))
 
-        assert user_integrations_crud.unlink_strava_tokens_if_refresh_token(user_id, read, db) is True
+        assert strava_crud.unlink_strava_tokens_if_refresh_token(user_id, read, db) is True
 
     def test_strava_clear_with_other_token_fails(self, db, user_id, rotating_keys):
         self._strava_row(db, user_id, _token(NEW_KEY, "refresh"))
 
-        assert (
-            user_integrations_crud.unlink_strava_tokens_if_refresh_token(user_id, _token(OLD_KEY, "other"), db) is False
-        )
+        assert strava_crud.unlink_strava_tokens_if_refresh_token(user_id, _token(OLD_KEY, "other"), db) is False
 
     def test_idp_replace_after_rotation(self, db, user_id, rotating_keys):
         read = _token(OLD_KEY, "refresh")
@@ -400,31 +353,27 @@ class TestTokenSwapsSurviveRotation:
         assert db.execute(select(identity_link_models.IdpSessionToken.refresh_token)).scalar_one() == stored
 
     def _garmin_row(self, db, user_id, stored):
-        _set_integrations(db, user_id, garminconnect_token=stored)
+        _set_row(db, garmin_models.GarminLinks, user_id, token=stored)
 
     def test_garmin_swaps_after_rotation(self, db, user_id, rotating_keys):
         read = {"di_token": _token(OLD_KEY, "di"), "di_refresh_token": _token(OLD_KEY, "r"), "di_client_id": "c"}
         self._garmin_row(db, user_id, read)
-        user_integrations_service.reencrypt_stored_secrets(db)
+        garmin_service.reencrypt_stored_secrets(db)
 
-        assert (
-            user_integrations_crud.replace_garminconnect_token_if_token(user_id, read, {"di_token": "new"}, db) is True
-        )
+        assert garmin_crud.replace_garminconnect_token_if_token(user_id, read, {"di_token": "new"}, db) is True
 
     def test_garmin_unlink_after_rotation(self, db, user_id, rotating_keys):
         read = {"di_token": _token(OLD_KEY, "di"), "di_refresh_token": None, "di_client_id": "c"}
         self._garmin_row(db, user_id, read)
-        user_integrations_service.reencrypt_stored_secrets(db)
+        garmin_service.reencrypt_stored_secrets(db)
 
-        assert user_integrations_crud.unlink_garminconnect_account_if_token(user_id, read, db) is True
+        assert garmin_crud.unlink_garminconnect_account_if_token(user_id, read, db) is True
 
     def test_garmin_swap_with_other_token_fails(self, db, user_id, rotating_keys):
         self._garmin_row(db, user_id, {"di_token": _token(NEW_KEY, "di"), "di_client_id": "c"})
         other = {"di_token": _token(OLD_KEY, "other"), "di_client_id": "c"}
 
-        assert (
-            user_integrations_crud.replace_garminconnect_token_if_token(user_id, other, {"di_token": "n"}, db) is False
-        )
+        assert garmin_crud.replace_garminconnect_token_if_token(user_id, other, {"di_token": "n"}, db) is False
 
 
 def test_reencrypt_job_runs_the_reencrypt_in_a_session_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:

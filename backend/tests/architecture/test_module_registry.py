@@ -266,6 +266,8 @@ class TestConfigureApplication:
             "health_water",
             "health_fasting",
             "health_poop",
+            "strava_integration",
+            "garmin_integration",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
@@ -297,10 +299,16 @@ class TestConfigureUserContributors:
 
         assert users_contributor_registry.erasers() is not None
         hooks = users_contributor_registry.lifecycle_hooks()
-        assert hooks.stage_new_user is runtime_module_registry.health_targets_integration.create_health_targets
+        assert hooks.new_user_stagers == (
+            runtime_module_registry.health_targets_integration.create_health_targets,
+            runtime_module_registry.strava_integration.create_strava_rows,
+            runtime_module_registry.garmin_integration.create_garmin_link,
+        )
         assert hooks.stage_height_change is runtime_module_registry.health_weight_integration.recalculate_bmi_for_user
         readers = users_contributor_registry.profile_readers()
         assert readers.follow_counts is runtime_module_registry.followers_integration.get_profile_follow_counts
+        assert readers.strava_status is runtime_module_registry.strava_integration.get_profile_status
+        assert readers.is_garminconnect_linked is runtime_module_registry.garmin_integration.is_linked
 
     def test_registers_the_profile_sections_in_import_order(self):
         import modules.users.contributor_registry as users_contributor_registry
@@ -322,6 +330,8 @@ class TestConfigureUserContributors:
             "health_water",
             "health_fasting",
             "health_poop",
+            "strava_integration",
+            "garmin_integration",
         ]
         assert len({section.key for section in sections}) == len(sections)
 

@@ -13,16 +13,15 @@ import modules.gears.gear.integration_service as gears_integration
 import modules.notifications.constants as notifications_constants
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.service as strava_service
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
 from tests._factories import strava as strava_factories
 from tests._factories.activities import DEFAULT_START, make_activity
 from tests._factories.gears import gear_payload
 from tests._factories.users import make_user
 
 _DATA_DELETED = notifications_constants.NotificationType.STRAVA_DATA_DELETED.stored
-_GRACE = timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
+_GRACE = timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
 
 
 def _linked(db, **link):
@@ -34,7 +33,7 @@ def _linked(db, **link):
 
 def _integrations(user_id):
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.require_user_integrations(user_id, db)
+        return strava_crud.require_strava_integration(user_id, db)
 
 
 def _activity_ids(user_id) -> set[uuid.UUID]:
@@ -74,7 +73,7 @@ class TestUnlinkAccount:
         (call,) = strava.made("POST", "/oauth/deauthorize")
         assert call.headers["Authorization"] == f"Bearer {strava_factories.ACCESS_TOKEN}"
         stored = _integrations(user.id)
-        assert (stored.strava_token, stored.strava_client_id, stored.strava_sync_gear) == (None, None, False)
+        assert (stored.access_token, stored.client_id, stored.sync_gear) == (None, None, False)
         assert _activity_ids(user.id) == {own.id}
         assert _gear_names(user.id) == {"Mine"}
 
@@ -85,7 +84,7 @@ class TestUnlinkAccount:
 
         assert strava_service.unlink_account(user.id, rate_limits) is True
 
-        assert _integrations(user.id).strava_token is None
+        assert _integrations(user.id).access_token is None
         assert _activity_ids(user.id) == {own.id}
 
     def test_an_expired_token_is_refreshed_before_deauthorizing_with_the_new_token(self, db, strava, rate_limits):
@@ -108,7 +107,7 @@ class TestUnlinkAccount:
         assert strava_service.unlink_account(user.id, rate_limits) is True
 
         assert strava.made("POST", "/oauth/deauthorize") == []
-        assert _integrations(user.id).strava_revoked_at is None, "an unlink clears the revocation mark"
+        assert _integrations(user.id).revoked_at is None, "an unlink clears the revocation mark"
         assert _activity_ids(user.id) == {own.id}
 
     def test_a_refresh_that_fails_otherwise_still_unlinks_locally(self, db, strava, rate_limits):
@@ -118,7 +117,7 @@ class TestUnlinkAccount:
         assert strava_service.unlink_account(user.id, rate_limits) is True
 
         assert strava.made("POST", "/oauth/deauthorize") == []
-        assert _integrations(user.id).strava_token is None
+        assert _integrations(user.id).access_token is None
 
     def test_a_rate_limited_refresh_leaves_the_account_linked_so_a_later_attempt_can_still_revoke_it(
         self, db, strava, rate_limits
@@ -131,7 +130,7 @@ class TestUnlinkAccount:
             strava_service.unlink_account(user.id, rate_limits)
 
         assert raised.value.retry_at == rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
-        assert _integrations(user.id).strava_token is not None
+        assert _integrations(user.id).access_token is not None
         assert _activity_ids(user.id) == {imported.id, own.id}
         assert _gear_names(user.id) == {"From Strava", "Mine"}
 
@@ -184,7 +183,7 @@ class TestUnlinkAccount:
         strava_service.unlink_account(user.id, rate_limits)
 
         assert _activity_ids(user.id) == set()
-        assert _integrations(user.id).strava_token is None
+        assert _integrations(user.id).access_token is None
 
 
 class TestDeleteRevokedData:
@@ -200,11 +199,11 @@ class TestDeleteRevokedData:
         assert strava_service.delete_revoked_data(user.id) is True
 
         stored = _integrations(user.id)
-        assert (stored.strava_revoked_at, stored.strava_client_id) == (
+        assert (stored.revoked_at, stored.client_id) == (
             None,
-            strava_factories.CLIENT_ID and stored.strava_client_id,
+            strava_factories.CLIENT_ID and stored.client_id,
         )
-        assert stored.strava_client_id is not None, "the client id and secret stay"
+        assert stored.client_id is not None, "the client id and secret stay"
         assert _activity_ids(user.id) == {own.id}
         assert _gear_names(user.id) == {"Mine"}
         assert len(strava_factories.notifications_of(db, user.id, _DATA_DELETED)) == 1
@@ -218,13 +217,13 @@ class TestDeleteRevokedData:
         assert strava_service.delete_revoked_data(user.id) is False
 
         assert _activity_ids(user.id) == {imported.id, own.id}
-        assert _integrations(user.id).strava_revoked_at is not None
+        assert _integrations(user.id).revoked_at is not None
         assert strava_factories.notifications_of(db, user.id, _DATA_DELETED) == []
 
     def test_a_user_who_relinked_is_left_alone(self, db):
         user = self._revoked(db, _GRACE + timedelta(days=1))
         imported, own = _with_imported_data(db, user)
-        user_integrations_integration.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
+        strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
 
         assert strava_service.delete_revoked_data(user.id) is False
 

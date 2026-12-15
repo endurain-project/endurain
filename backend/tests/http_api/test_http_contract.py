@@ -381,7 +381,7 @@ def _resource_of(path: str) -> str:
 
 
 #: Versioned resources whose route is exercised by a dedicated test below instead of the table.
-_ELSEWHERE = {"/strava/client": "it has no item of its own; its version is the profile's integrations_version"}
+_ELSEWHERE = {"/strava/client": "it has no item of its own; its version is the profile's strava_client_version"}
 
 
 class TestEveryVersionedRouteIsCovered:
@@ -401,11 +401,11 @@ class TestEveryVersionedRouteIsCovered:
 _STRAVA_CLIENT = {"client_id": 4242, "client_secret": "secret-value", **_STEP_UP}
 
 
-class TestVersionedWritesToTheProfilesIntegrations:
-    """``PUT /strava/client`` is versioned by the ``integrations_version`` of ``GET /profile``."""
+class TestVersionedWritesToTheStravaClient:
+    """``PUT /strava/client`` is versioned by the ``strava_client_version`` of ``GET /profile``."""
 
-    def _integrations_version(self, ctx) -> int:
-        return ctx.client.get(f"{_API}/profile").json()["integrations_version"]
+    def _strava_client_version(self, ctx) -> int:
+        return ctx.client.get(f"{_API}/profile").json()["strava_client_version"]
 
     @pytest.mark.parametrize(
         ("header", "status"),
@@ -418,14 +418,14 @@ class TestVersionedWritesToTheProfilesIntegrations:
         )
 
         assert response.status_code == status, response.text
-        assert self._integrations_version(ctx) == 1
+        assert self._strava_client_version(ctx) == 1
 
     def test_an_accepted_write_moves_the_version_on_and_answers_the_new_etag(self, ctx):
         response = ctx.client.put(f"{_API}/strava/client", json=_STRAVA_CLIENT, headers={"If-Match": '"1"'})
 
         assert response.status_code == 204, response.text
         assert response.headers["ETag"] == '"2"'
-        assert self._integrations_version(ctx) == 2
+        assert self._strava_client_version(ctx) == 2
 
 
 _ACTIONS = {

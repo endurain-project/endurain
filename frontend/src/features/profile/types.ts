@@ -87,7 +87,7 @@ export interface PrivacySettings {
  * @property timezone - IANA timezone the athlete lives in, or `null` when unset.
  * @property accessType - Authorization tier (read-only here).
  * @property hasLocalPassword - Whether the account has a local password (false for SSO-only).
- * @property integrationsVersion - The integrations row version, sent back in `If-Match` when the Strava client is set.
+ * @property stravaClientVersion - The Strava client version, sent back in `If-Match` when the Strava client is set.
  * @property stravaLinked - Whether a Strava account is connected.
  * @property stravaRevokedAt - When Strava access ended because it was revoked on Strava, or `null`.
  * @property stravaDataDeletionAt - When Strava-synced activities and gear are deleted unless Strava is
@@ -120,7 +120,7 @@ export interface ProfileDetails {
   accessType: Schemas['UserAccessType']
   hasLocalPassword: boolean
   mfaEnabled: boolean
-  integrationsVersion: number
+  stravaClientVersion: number
   stravaLinked: boolean
   stravaRevokedAt: string | null
   stravaDataDeletionAt: string | null

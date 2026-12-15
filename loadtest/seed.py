@@ -59,11 +59,11 @@ import modules.health.health_weight.schema as weight_schema
 import modules.notifications.constants as notifications_constants
 import modules.notifications.crud as notifications_crud
 import modules.notifications.schema as notifications_schema
+import modules.strava.crud as strava_crud
 import modules.users.users.crud as users_crud
 import modules.users.users.models as users_models
 import modules.users.users.schema as users_schema
 import modules.users.users.service as users_service
-import modules.users.users_integrations.integration_service as integrations_service
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -130,8 +130,8 @@ def _link_strava(db: Session, user_id: uuid.UUID, index: int) -> None:
     """
     client_id = str(STRAVA_CLIENT_BASE + index)
     expires_in = timedelta(minutes=20) if index % 2 else timedelta(hours=6)
-    integrations_service.set_strava_client(user_id, client_id, f"lt-secret-{client_id}", db, if_match="*")
-    integrations_service.link_strava_account(
+    strava_crud.set_user_strava_client(user_id, client_id, f"lt-secret-{client_id}", db, if_match="*")
+    strava_crud.link_strava_account(
         user_id,
         {
             "access_token": f"lt-{client_id}-access-0",
@@ -527,7 +527,7 @@ def main() -> int:
     thumbnails = _render_thumbnails([row.id for row in rows], started)
     users = []
     with core_database.SessionLocal() as db:
-        strava_ids = set(integrations_service.list_user_ids_with_strava_linked(None, 100_000, db))
+        strava_ids = set(strava_crud.list_user_ids_with_strava_linked(None, 100_000, db))
         for row in rows:
             # A sample of the user's activities, with whether each has streams and laps, for the Locust users to read.
             sample = db.execute(

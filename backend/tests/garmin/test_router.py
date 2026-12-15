@@ -12,8 +12,8 @@ import core.config as core_config
 import core.timezone as core_timezone
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
+import modules.garmin.models as garmin_models
 import modules.garmin.sync_service as garmin_sync_service
-import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.auth import SignedIn
 from tests._factories.tokens import audit_rows
@@ -207,8 +207,8 @@ class TestUnlink:
         assert response.content == b""
         assert stored_token(committed_sessions, user.id) is None
         with committed_sessions() as db:
-            row = db.scalars(select(user_integrations_models.UsersIntegrations).filter_by(user_id=user.id)).one()
-            assert row.garminconnect_sync_gear is False
+            row = db.scalars(select(garmin_models.GarminLinks).filter_by(user_id=user.id)).one()
+            assert row.sync_gear is False
         [audited] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_UNLINK)
         assert (audited.target_id, audited.target_owner_id) == (str(user.id), str(user.id))
 

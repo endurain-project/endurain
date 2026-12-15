@@ -22,8 +22,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import modules.notifications.models as notifications_models
-import modules.users.users_integrations.contracts as user_integrations_contracts
-import modules.users.users_integrations.integration_service as user_integrations_integration
+import modules.strava.contracts as strava_contracts
+import modules.strava.crud as strava_crud
 
 #: The Strava application id and secret a linked user is given.
 CLIENT_ID = "424242"
@@ -218,12 +218,10 @@ def link_strava(
         sync_gear: Whether the user syncs Strava gear.
     """
     if client_id is not None:
-        user_integrations_integration.set_strava_client(user_id, client_id, CLIENT_SECRET, db, if_match="*")
-    user_integrations_integration.link_strava_account(
-        user_id, token_payload(access_token, refresh_token, expires_in), db
-    )
+        strava_crud.set_user_strava_client(user_id, client_id, CLIENT_SECRET, db, if_match="*")
+    strava_crud.link_strava_account(user_id, token_payload(access_token, refresh_token, expires_in), db)
     if sync_gear:
-        user_integrations_integration.set_strava_sync_gear(user_id, True, db)
+        strava_crud.set_user_strava_sync_gear(user_id, True, db)
 
 
 def audit_rows(db: Session, *action_ids: str) -> list[AuditLog]:
@@ -262,7 +260,7 @@ def notifications_of(
 
 def token_payload(
     access_token: str, refresh_token: str, expires_in: timedelta = timedelta(hours=6)
-) -> user_integrations_contracts.StravaTokens:
+) -> strava_contracts.StravaTokens:
     """Build the tokens Strava's token endpoint returns.
 
     Args:
@@ -446,9 +444,9 @@ def revoke_strava_access(db: Session, user_id: uuid.UUID, *, revoked_ago: timede
         user_id: The user whose access Strava revoked; their Strava must be linked.
         revoked_ago: How long before now the access was revoked.
     """
-    stored = user_integrations_integration.require_user_integrations(user_id, db)
-    assert stored.strava_refresh_token is not None
-    user_integrations_integration.unlink_strava_tokens_if_refresh_token(
-        user_id, stored.strava_refresh_token, db, revoked_at=datetime.now(UTC) - revoked_ago
+    stored = strava_crud.require_strava_integration(user_id, db)
+    assert stored.refresh_token is not None
+    strava_crud.unlink_strava_tokens_if_refresh_token(
+        user_id, stored.refresh_token, db, revoked_at=datetime.now(UTC) - revoked_ago
     )
     db.flush()

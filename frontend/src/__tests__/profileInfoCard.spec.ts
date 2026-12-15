@@ -55,7 +55,7 @@ function makeProfile(overrides: Partial<ProfileDetails> = {}): ProfileDetails {
     accessType: 'regular',
     hasLocalPassword: true,
     mfaEnabled: false,
-    integrationsVersion: 1,
+    stravaClientVersion: 1,
     stravaLinked: false,
     stravaRevokedAt: null,
     stravaDataDeletionAt: null,
