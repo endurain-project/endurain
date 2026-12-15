@@ -45,7 +45,7 @@ def state():
 
 
 def _stored_before_the_overview(db: Session) -> dict[uuid.UUID, str]:
-    """Store an outdoor and an indoor activity's samples without an overview, as a v0.22 beta left them.
+    """Store an outdoor and an indoor activity's samples without an overview, as v0.22 left them.
 
     The migration is set pending, as its revision registers it on such a database.
 

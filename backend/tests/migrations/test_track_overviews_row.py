@@ -25,7 +25,7 @@ def _track_overviews_row(engine) -> dict | None:
 
 
 def _insert_samples(engine) -> None:
-    """Store one activity with samples, as a v0.22 beta did before the column existed."""
+    """Store one activity with samples, as v0.22 did before the column existed."""
     user_id = uuid.uuid4()
     activity_id = uuid.uuid4()
     with engine.begin() as connection:

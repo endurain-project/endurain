@@ -2,7 +2,7 @@
 
 The data migration the ``migrations`` table tracks as row 19, walked in bounded passes (:mod:`migrations.walk`). The
 global map draws each activity's samples through their track overview, which samples get when they are stored; the
-samples a v0.22 beta stored before the overview existed have none.
+samples v0.22 stored before the overview existed have none.
 
 The walk visits the activities whose samples have no overview in id order, one at a time, each in its own transaction,
 so a pass holds the positions of one activity at most and checks its time budget after each. It keeps the last activity

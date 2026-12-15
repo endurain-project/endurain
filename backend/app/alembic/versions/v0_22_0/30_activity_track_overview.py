@@ -4,7 +4,7 @@ The global map draws every track of a user at once, which the full-resolution sa
 ``activity_samples.track_overview`` holds a simplified copy of the positions as an encoded polyline, empty when there is
 no line to draw. The column starts NULL: samples stored from now on fill it when they are stored, the v0.22 reprocess
 included, and a data migration (id 19) fills it for the rows stored before, so the upgrade does not wait on every
-stored track. The migration is registered pending when there are samples, as a v0.22 beta stored, and executed on a
+stored track. The migration is registered pending when there are samples, as v0.22 stored, and executed on a
 database without any, such as a new install or one upgrading from v0.21, whose samples the reprocess stores later.
 
 The downgrade deletes the migration row and drops the column.
