@@ -83,7 +83,7 @@ class TestProfileStatus:
 
     def test_a_linked_user_shows_linked_and_the_version_moves_only_with_the_client(self, db, user):
         crud.link_strava_account(user.id, _tokens(), db)
-        crud.set_user_strava_sync_gear(user.id, True, db)
+        crud.set_strava_sync_gear_if_linked(user.id, True, db)
         crud.replace_strava_tokens_if_refresh_token(user.id, _read(db, user.id).refresh_token, _tokens("b"), db)
         db.flush()
         assert strava_integration.get_profile_status(user.id, db).client_version == 1
@@ -142,21 +142,28 @@ class TestStravaLink:
             crud.set_user_strava_client(uuid.uuid4(), "c", "s", db, if_match="*")
 
     @pytest.mark.parametrize("sync_gear", [True, False])
-    def test_the_gear_sync_preference_is_stored(self, db, user, sync_gear):
-        crud.set_user_strava_sync_gear(user.id, sync_gear, db)
+    def test_the_gear_sync_preference_of_a_linked_account_is_stored(self, db, user, sync_gear):
+        crud.link_strava_account(user.id, _tokens(), db)
+
+        assert crud.set_strava_sync_gear_if_linked(user.id, sync_gear, db) is True
 
         assert _read(db, user.id).sync_gear is sync_gear
 
+    def test_an_account_that_is_not_linked_takes_no_gear_sync_preference(self, db, user):
+        assert crud.set_strava_sync_gear_if_linked(user.id, True, db) is False
+
+        assert _read(db, user.id).sync_gear is False
+
     def test_the_gear_sync_preference_of_a_missing_user_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
-            crud.set_user_strava_sync_gear(uuid.uuid4(), True, db)
+            crud.set_strava_sync_gear_if_linked(uuid.uuid4(), True, db)
 
 
 class TestStravaUnlink:
     def test_an_unlink_clears_everything_including_the_client(self, db, user):
         crud.link_strava_account(user.id, _tokens(), db)
         crud.set_user_strava_client(user.id, "client", "secret", db, if_match="*")
-        crud.set_user_strava_sync_gear(user.id, True, db)
+        crud.set_strava_sync_gear_if_linked(user.id, True, db)
 
         crud.unlink_strava_account(user.id, db)
 
@@ -171,7 +178,7 @@ class TestStravaUnlink:
     def test_a_rejected_refresh_token_clears_the_tokens_and_keeps_the_client(self, db, user):
         crud.link_strava_account(user.id, _tokens(), db)
         crud.set_user_strava_client(user.id, "client", "secret", db, if_match="*")
-        crud.set_user_strava_sync_gear(user.id, True, db)
+        crud.set_strava_sync_gear_if_linked(user.id, True, db)
         refresh = _read(db, user.id).refresh_token
 
         cleared = crud.unlink_strava_tokens_if_refresh_token(user.id, refresh, db)

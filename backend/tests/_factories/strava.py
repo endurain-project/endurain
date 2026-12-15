@@ -221,7 +221,7 @@ def link_strava(
         strava_crud.set_user_strava_client(user_id, client_id, CLIENT_SECRET, db, if_match="*")
     strava_crud.link_strava_account(user_id, token_payload(access_token, refresh_token, expires_in), db)
     if sync_gear:
-        strava_crud.set_user_strava_sync_gear(user_id, True, db)
+        strava_crud.set_strava_sync_gear_if_linked(user_id, True, db)
 
 
 def audit_rows(db: Session, *action_ids: str) -> list[AuditLog]:

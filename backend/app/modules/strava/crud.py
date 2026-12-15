@@ -369,34 +369,20 @@ def set_user_strava_client(
     db.flush()
 
 
-def set_user_strava_sync_gear(user_id: uuid.UUID, sync_gear: bool, db: Session) -> None:
-    """Set whether a user's Strava gear is synchronised (flushed, not committed).
+def set_strava_sync_gear_if_linked(user_id: uuid.UUID, sync_gear: bool, db: Session) -> bool:
+    """Set whether a user's Strava gear is synchronised, only while Strava is linked (flushed, not committed).
+
+    The setting lives with the link: an unlink clears it. The link stays locked until the transaction ends, so the
+    gear the caller stores in it cannot outlive an unlink that commits meanwhile: the unlink waits for the lock and
+    then deletes it.
 
     Args:
         user_id: The user.
         sync_gear: Whether to sync gear from Strava.
         db: SQLAlchemy database session.
 
-    Raises:
-        NotFoundError: If the user has no Strava link row.
-    """
-    link = _lock_link_or_404(user_id, db)
-    link.sync_gear = sync_gear
-    db.flush()
-
-
-def turn_on_strava_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -> bool:
-    """Turn on Strava gear sync only while Strava is linked (flushed, not committed).
-
-    The link stays locked until the transaction ends, so the gear the caller stores in it cannot outlive an unlink
-    that commits meanwhile: the unlink waits for the lock and then deletes it.
-
-    Args:
-        user_id: The user.
-        db: SQLAlchemy database session.
-
     Returns:
-        True when gear sync was turned on, False when Strava is not linked.
+        True when the setting was stored, False when Strava is not linked.
 
     Raises:
         NotFoundError: If the user has no Strava link row.
@@ -404,7 +390,7 @@ def turn_on_strava_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -> bool:
     link = _lock_link_or_404(user_id, db)
     if link.access_token is None:
         return False
-    link.sync_gear = True
+    link.sync_gear = sync_gear
     db.flush()
     return True
 

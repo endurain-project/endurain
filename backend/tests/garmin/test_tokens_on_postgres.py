@@ -291,7 +291,7 @@ class TestGearSyncTurnsOnOnlyWhileLinked:
                 garmin_crud.unlink_garminconnect_account(user_id, other)
                 other.commit()
 
-            assert garmin_crud.turn_on_garminconnect_sync_gear_if_linked(user_id, reader) is False
+            assert garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, reader) is False
             reader.commit()
 
         with committed_sessions() as db:
@@ -301,7 +301,7 @@ class TestGearSyncTurnsOnOnlyWhileLinked:
     def test_gear_sync_turns_on_while_the_account_is_linked(self, committed_sessions):
         user_id = _user(committed_sessions, _garmin_token("old"))
         with committed_sessions() as db:
-            assert garmin_crud.turn_on_garminconnect_sync_gear_if_linked(user_id, db) is True
+            assert garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db) is True
             db.commit()
 
         with committed_sessions() as db:

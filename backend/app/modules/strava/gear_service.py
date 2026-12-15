@@ -249,7 +249,7 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
 
     with core_database.SessionLocal() as db:
         # The account may have been unlinked while the gear was being fetched
-        if not strava_crud.turn_on_strava_sync_gear_if_linked(user_id, db):
+        if not strava_crud.set_strava_sync_gear_if_linked(user_id, True, db):
             logger.info("Strava unlinked during the gear sync", extra=core_logger.context(user_id=user_id))
             return False
         gears_integration.create_multiple_gears(new_gear, user_id, db)

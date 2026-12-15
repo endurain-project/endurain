@@ -147,34 +147,19 @@ def link_garminconnect_account(user_id: uuid.UUID, token: dict[str, Any], db: Se
     db.flush()
 
 
-def set_user_garminconnect_sync_gear(user_id: uuid.UUID, sync_gear: bool, db: Session) -> None:
-    """Set whether a user's Garmin Connect gear is synchronised (flushed, not committed).
+def set_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, sync_gear: bool, db: Session) -> bool:
+    """Set whether a user's Garmin Connect gear is synchronised, only while it is linked (flushed, not committed).
+
+    The setting lives with the link: an unlink clears it. The row is locked while the token is checked, so an unlink
+    committed after the caller last read the link is never overwritten.
 
     Args:
         user_id: The user.
         sync_gear: Whether to sync gear from Garmin Connect.
         db: SQLAlchemy database session.
 
-    Raises:
-        NotFoundError: If the user has no Garmin Connect link row.
-    """
-    link = _lock_link_or_404(user_id, db)
-    link.sync_gear = sync_gear
-    db.flush()
-
-
-def turn_on_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -> bool:
-    """Turn on Garmin Connect gear sync only while the account is linked (flushed, not committed).
-
-    The row is locked while the token is checked, so an unlink committed after the caller last read the link is
-    never overwritten by a gear sync that started before it.
-
-    Args:
-        user_id: The user.
-        db: SQLAlchemy database session.
-
     Returns:
-        True when gear sync was turned on, False when Garmin Connect is not linked.
+        True when the setting was stored, False when Garmin Connect is not linked.
 
     Raises:
         NotFoundError: If the user has no Garmin Connect link row.
@@ -182,7 +167,7 @@ def turn_on_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -
     link = _lock_link_or_404(user_id, db)
     if link.token is None:
         return False
-    link.sync_gear = True
+    link.sync_gear = sync_gear
     db.flush()
     return True
 

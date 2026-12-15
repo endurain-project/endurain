@@ -166,10 +166,13 @@ class TestClientCredentials:
         assert self._put(client, etag).status_code == 204
 
     def test_turning_on_strava_gear_sync_leaves_the_client_version_good(self, sign_in, user, committed_sessions):
+        with committed_sessions() as db:
+            strava_factories.link_strava(db, user.id)
+            db.commit()
         client = sign_in(user).client
         etag = _client_etag(client)
         with committed_sessions() as db:
-            strava_crud.set_user_strava_sync_gear(user.id, True, db)
+            assert strava_crud.set_strava_sync_gear_if_linked(user.id, True, db)
             db.commit()
 
         assert self._put(client, etag).status_code == 204
@@ -189,10 +192,13 @@ class TestClientCredentials:
         assert self._put(client, etag).status_code == 204
 
     def test_turning_on_garmin_gear_sync_leaves_the_client_version_good(self, sign_in, user, committed_sessions):
+        with committed_sessions() as db:
+            garmin_factories.link_garmin(db, user.id)
+            db.commit()
         client = sign_in(user).client
         etag = _client_etag(client)
         with committed_sessions() as db:
-            garmin_crud.set_user_garminconnect_sync_gear(user.id, True, db)
+            assert garmin_crud.set_garminconnect_sync_gear_if_linked(user.id, True, db)
             db.commit()
 
         assert self._put(client, etag).status_code == 204

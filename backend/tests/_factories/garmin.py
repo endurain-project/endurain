@@ -487,7 +487,7 @@ def link_garmin(
     token = garmin_token_utils.serialize_garmin_token(client, is_cn)
     garmin_crud.link_garminconnect_account(user_id, token, db)
     if sync_gear:
-        garmin_crud.set_user_garminconnect_sync_gear(user_id, True, db)
+        garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db)
     db.flush()
     return token
 

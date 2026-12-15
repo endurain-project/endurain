@@ -74,7 +74,7 @@ class TestArchiveContents:
                 owner.id, {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000}, db
             )
             garmin_crud.link_garminconnect_account(owner.id, {"di_token": "secret"}, db)
-            strava_crud.set_user_strava_sync_gear(owner.id, True, db)
+            strava_crud.set_strava_sync_gear_if_linked(owner.id, True, db)
             db.commit()
 
         entries = _build(committed_sessions, storage, owner.id)

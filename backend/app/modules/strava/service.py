@@ -336,6 +336,7 @@ def restore_profile_records(
 
     Only the setting is read: tokens and the application belong to the account that linked them, so a crafted
     archive cannot plant them on the importing account.
+    The setting lives with the link, which an unlink clears with it, so an account that is not linked takes none.
 
     Args:
         records: The archived settings records.
@@ -344,7 +345,7 @@ def restore_profile_records(
         db: Database session.
 
     Returns:
-        1 when the setting was staged, 0 when the archive holds none or an invalid one.
+        1 when the setting was staged, 0 when the archive holds none or an invalid one, or Strava is not linked.
 
     Raises:
         NotFoundError: If the user has no Strava link row.
@@ -357,5 +358,7 @@ def restore_profile_records(
     except ValidationError:
         logger.warning("Skipped invalid Strava settings in a profile import")
         return 0
-    strava_crud.set_user_strava_sync_gear(user_id, settings.sync_gear, db)
+    if not strava_crud.set_strava_sync_gear_if_linked(user_id, settings.sync_gear, db):
+        logger.info("Skipped the Strava gear sync setting of a profile import: Strava is not linked")
+        return 0
     return 1

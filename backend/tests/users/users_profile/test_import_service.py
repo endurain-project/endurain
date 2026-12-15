@@ -20,6 +20,8 @@ import modules.users.users_privacy_settings.integration_service as privacy_integ
 import modules.users.users_profile.audit_actions as profile_audit_actions
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.import_service as import_service
+from tests._factories import garmin as garmin_factories
+from tests._factories import strava as strava_factories
 from tests._factories.gears import make_gear
 from tests._factories.goals import make_goal
 from tests._factories.profile import archive_of, png, profile_archive
@@ -34,6 +36,17 @@ def owner(committed_sessions):
     """A committed user the archives are imported into."""
     with committed_sessions() as db:
         created = make_user(db, name="Before", city="Porto", height=170)
+        db.commit()
+    return created
+
+
+@pytest.fixture
+def linked_owner(committed_sessions):
+    """A committed user with Strava and Garmin Connect linked and gear sync off, the archives are imported into."""
+    with committed_sessions() as db:
+        created = make_user(db, name="Before", city="Porto", height=170)
+        strava_factories.link_strava(db, created.id)
+        garmin_factories.link_garmin(db, created.id)
         db.commit()
     return created
 
@@ -108,7 +121,7 @@ class TestWhatTheArchiveWrites:
         assert (stored.access_type, stored.active, stored.email_verified) == ("regular", True, True)
         assert stored.pending_admin_approval is False
 
-    def test_the_settings_import_even_without_a_profile_row(self, committed_sessions, storage, owner):
+    def test_the_settings_import_even_without_a_profile_row(self, committed_sessions, storage, linked_owner):
         archive = archive_of(
             {
                 "data/user_privacy_settings.json": [{"hide_activity_map": True}],
@@ -116,7 +129,7 @@ class TestWhatTheArchiveWrites:
             }
         )
 
-        counts = _import(committed_sessions, storage, owner.id, archive)
+        counts = _import(committed_sessions, storage, linked_owner.id, archive)
 
         assert (counts["user"], counts["user_privacy_settings"], counts["strava_integration"]) == (0, 1, 1)
 
@@ -220,26 +233,44 @@ class TestWhatTheArchiveWrites:
         assert garmin is not None
         return strava, garmin
 
-    def test_only_the_gear_sync_settings_of_the_providers_are_imported(self, committed_sessions, storage, owner):
+    def test_only_the_gear_sync_settings_of_the_providers_are_imported(self, committed_sessions, storage, linked_owner):
+        before = self._stored_gear_sync(committed_sessions, linked_owner.id)
         archive = profile_archive(
-            owner,
+            linked_owner,
             strava_integration=[
                 {"sync_gear": True, "access_token": "planted", "refresh_token": "planted", "client_id": "planted"}
             ],
             garmin_integration=[{"sync_gear": True, "token": {"di_token": "planted"}}],
         )
 
+        counts = _import(committed_sessions, storage, linked_owner.id, archive)
+
+        strava, garmin = self._stored_gear_sync(committed_sessions, linked_owner.id)
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
+        assert (strava.sync_gear, garmin.sync_gear) == (True, True)
+        assert (strava.access_token, strava.refresh_token, strava.client_id, garmin.token) == (
+            before[0].access_token,
+            before[0].refresh_token,
+            before[0].client_id,
+            before[1].token,
+        )
+
+    def test_an_unlinked_account_takes_no_gear_sync_setting(self, committed_sessions, storage, owner):
+        archive = profile_archive(
+            owner, strava_integration=[{"sync_gear": True}], garmin_integration=[{"sync_gear": True}]
+        )
+
         counts = _import(committed_sessions, storage, owner.id, archive)
 
         strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
-        assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
-        assert (strava.sync_gear, garmin.sync_gear) == (True, True)
-        assert (strava.access_token, strava.refresh_token, strava.client_id) == (None, None, None)
-        assert garmin.token is None
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (0, 0)
+        assert (strava.sync_gear, garmin.sync_gear) == (False, False)
 
     def test_an_archive_from_before_the_provider_entries_imports_the_gear_sync_settings_alone(
-        self, committed_sessions, storage, owner
+        self, committed_sessions, storage, linked_owner
     ):
+        owner = linked_owner
+        before = self._stored_gear_sync(committed_sessions, owner.id)
         integrations = [
             {
                 "strava_sync_gear": True,
@@ -256,10 +287,15 @@ class TestWhatTheArchiveWrites:
         strava, garmin = self._stored_gear_sync(committed_sessions, owner.id)
         assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
         assert (strava.sync_gear, garmin.sync_gear) == (True, True)
-        assert (strava.access_token, strava.refresh_token, strava.client_id) == (None, None, None)
-        assert garmin.token is None
+        assert (strava.access_token, strava.refresh_token, strava.client_id, garmin.token) == (
+            before[0].access_token,
+            before[0].refresh_token,
+            before[0].client_id,
+            before[1].token,
+        )
 
-    def test_a_provider_entry_wins_over_the_legacy_entry(self, committed_sessions, storage, owner):
+    def test_a_provider_entry_wins_over_the_legacy_entry(self, committed_sessions, storage, linked_owner):
+        owner = linked_owner
         archive = profile_archive(
             owner,
             strava_integration=[{"sync_gear": False}],

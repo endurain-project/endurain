@@ -77,6 +77,8 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
+from tests._factories import garmin as garmin_factories
+from tests._factories import strava as strava_factories
 from tests._factories.ingestion import retain_file
 from tests._factories.users import make_user
 
@@ -158,9 +160,15 @@ def _png(width: int = 2, height: int = 2, shade: int = 200) -> bytes:
 
 
 def _create_account(factory: sessionmaker[Session]) -> uuid.UUID:
-    """Create the account the archive is exported from and imported into, with its default rows."""
+    """Create the account the archive is exported from and imported into, with its default rows.
+
+    Strava and Garmin Connect are linked, so their gear sync settings, which live with the link, are exported and
+    imported.
+    """
     with factory() as db:
         created = make_user(db, name="Round Trip", username=_USERNAME, email=_EMAIL)
+        strava_factories.link_strava(db, created.id)
+        garmin_factories.link_garmin(db, created.id)
         db.commit()
         return created.id
 
@@ -380,8 +388,8 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
                 goals_schema.UserGoalCreate(interval="weekly", activity_type="run", goal_type=goal_type, **goal),
                 db,
             )
-        strava_crud.set_user_strava_sync_gear(user_id, True, db)
-        garmin_crud.set_user_garminconnect_sync_gear(user_id, True, db)
+        strava_crud.set_strava_sync_gear_if_linked(user_id, True, db)
+        garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db)
         privacy_integration.edit_privacy_settings(
             user_id,
             privacy_schema.UserPrivacySettingsUpdate(hide_activity_map=True, hide_activity_hr=True),

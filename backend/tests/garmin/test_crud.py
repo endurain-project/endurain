@@ -73,20 +73,27 @@ class TestLink:
             crud.link_garminconnect_account(uuid.uuid4(), _garmin(), db)
 
     @pytest.mark.parametrize("sync_gear", [True, False])
-    def test_the_gear_sync_preference_is_stored(self, db, user, sync_gear):
-        crud.set_user_garminconnect_sync_gear(user.id, sync_gear, db)
+    def test_the_gear_sync_preference_of_a_linked_account_is_stored(self, db, user, sync_gear):
+        crud.link_garminconnect_account(user.id, _garmin(), db)
+
+        assert crud.set_garminconnect_sync_gear_if_linked(user.id, sync_gear, db) is True
 
         assert _read(db, user.id).sync_gear is sync_gear
 
+    def test_an_account_that_is_not_linked_takes_no_gear_sync_preference(self, db, user):
+        assert crud.set_garminconnect_sync_gear_if_linked(user.id, True, db) is False
+
+        assert _read(db, user.id).sync_gear is False
+
     def test_the_gear_sync_preference_of_a_missing_user_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
-            crud.set_user_garminconnect_sync_gear(uuid.uuid4(), True, db)
+            crud.set_garminconnect_sync_gear_if_linked(uuid.uuid4(), True, db)
 
 
 class TestUnlink:
     def test_an_unlink_clears_the_token_as_sql_null_and_the_gear_sync(self, db, user):
         crud.link_garminconnect_account(user.id, _garmin(), db)
-        crud.set_user_garminconnect_sync_gear(user.id, True, db)
+        crud.set_garminconnect_sync_gear_if_linked(user.id, True, db)
 
         crud.unlink_garminconnect_account(user.id, db)
 
@@ -104,7 +111,7 @@ class TestUnlink:
     def test_a_rejected_token_unlinks_while_it_is_the_stored_one(self, db, user):
         token = _garmin()
         crud.link_garminconnect_account(user.id, token, db)
-        crud.set_user_garminconnect_sync_gear(user.id, True, db)
+        crud.set_garminconnect_sync_gear_if_linked(user.id, True, db)
 
         assert crud.unlink_garminconnect_account_if_token(user.id, token, db) is True
 
