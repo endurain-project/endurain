@@ -182,7 +182,7 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
-        True once synced, False when Strava is not linked.
+        True once synced, False when Strava is not linked or was unlinked while the gear was fetched.
 
     Raises:
         TooManyRequestsError: When Strava's rate limit is active or was just hit.
@@ -248,8 +248,11 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
         )
 
     with core_database.SessionLocal() as db:
+        # The account may have been unlinked while the gear was being fetched
+        if not strava_crud.turn_on_strava_sync_gear_if_linked(user_id, db):
+            logger.info("Strava unlinked during the gear sync", extra=core_logger.context(user_id=user_id))
+            return False
         gears_integration.create_multiple_gears(new_gear, user_id, db)
-        strava_crud.set_user_strava_sync_gear(user_id, True, db)
         assigned = set_activities_gear(user_id, db)
         db.commit()
 

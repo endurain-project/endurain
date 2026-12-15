@@ -201,6 +201,23 @@ def replace_strava_tokens_if_refresh_token(
     return True
 
 
+def lock_strava_rows(user_id: uuid.UUID, db: Session) -> None:
+    """Lock a user's Strava application and link until the transaction ends, the application first.
+
+    A gear sync stores the gear under the link's lock, so a deletion of the Strava data that takes this lock first
+    waits for it and then deletes the gear it stored.
+
+    Args:
+        user_id: The user whose rows to lock.
+        db: SQLAlchemy database session.
+
+    Raises:
+        NotFoundError: If the user has no Strava rows.
+    """
+    _lock_client_or_404(user_id, db)
+    _lock_link_or_404(user_id, db)
+
+
 def unlink_strava_account(user_id: uuid.UUID, db: Session) -> None:
     """Unlink a Strava account by clearing its tokens, its gear sync setting and its application (flushed).
 
@@ -336,6 +353,30 @@ def set_user_strava_sync_gear(user_id: uuid.UUID, sync_gear: bool, db: Session) 
     link = _lock_link_or_404(user_id, db)
     link.sync_gear = sync_gear
     db.flush()
+
+
+def turn_on_strava_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -> bool:
+    """Turn on Strava gear sync only while Strava is linked (flushed, not committed).
+
+    The link stays locked until the transaction ends, so the gear the caller stores in it cannot outlive an unlink
+    that commits meanwhile: the unlink waits for the lock and then deletes it.
+
+    Args:
+        user_id: The user.
+        db: SQLAlchemy database session.
+
+    Returns:
+        True when gear sync was turned on, False when Strava is not linked.
+
+    Raises:
+        NotFoundError: If the user has no Strava link row.
+    """
+    link = _lock_link_or_404(user_id, db)
+    if link.access_token is None:
+        return False
+    link.sync_gear = True
+    db.flush()
+    return True
 
 
 def stage_reencrypt_batch_strava_clients(
