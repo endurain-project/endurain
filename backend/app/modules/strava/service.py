@@ -149,30 +149,41 @@ def unlink_account(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Stra
             exc_info=err,
         )
 
-    deleted, _ = _delete_strava_data(user_id, lambda _deleted, db: strava_crud.unlink_strava_account(user_id, db))
+    deleted, _ = _delete_strava_data(
+        user_id, lambda _db: True, lambda _deleted, db: strava_crud.unlink_strava_account(user_id, db)
+    )
     logger.info("Strava unlinked", extra=core_logger.context(user_id=user_id, deleted_activities=deleted))
     return True
 
 
-def _delete_strava_data[T](user_id: uuid.UUID, finish: Callable[[int, Session], T]) -> tuple[int, T]:
+def _delete_strava_data[T](
+    user_id: uuid.UUID, still_wanted: Callable[[Session], bool], finish: Callable[[int, Session], T]
+) -> tuple[int, T | None]:
     """Delete the activities and gear imported from Strava, then run ``finish`` in the last transaction.
 
     The activities go in batches, one transaction each. The gear and what ``finish`` stages commit together
     last, under the lock of the user's Strava rows, so an interrupted deletion still finds its marker and finishes
-    when it runs again, and gear a sync stores meanwhile is deleted with the rest.
+    when it runs again, and gear a sync stores meanwhile is deleted with the rest. Every transaction asks
+    ``still_wanted`` before it deletes anything, and the deletion stops at the first no.
 
     Args:
         user_id: The user whose Strava data to delete.
+        still_wanted: Tells, on the transaction's session, whether the deletion is still wanted; it locks what it
+            reads, so the answer holds until that transaction commits.
         finish: Stages the closing changes, given the count of deleted activities, on the session that deletes the
             gear; it must not commit.
 
     Returns:
-        The number of activities deleted, and what ``finish`` returned.
+        The number of activities deleted, and what ``finish`` returned, or ``None`` when the deletion stopped.
     """
-    deleted = _delete_imported_activities(user_id)
+    deleted, completed = _delete_imported_activities(user_id, still_wanted)
+    if not completed:
+        return deleted, None
     with core_database.SessionLocal() as db:
         # Locked before the gear is read, so a gear sync storing gear meanwhile commits first and its gear goes too
         strava_crud.lock_strava_rows(user_id, db)
+        if not still_wanted(db):
+            return deleted, None
         gears_integration.delete_all_strava_gear_for_user(user_id, db)
         result = finish(deleted, db)
         db.commit()
@@ -185,7 +196,9 @@ def delete_revoked_data(user_id: uuid.UUID) -> bool:
 
     Runs on a worker. Nothing is asked of Strava: the access is already gone. The user's own Strava export
     uploads, which carry no Strava activity id, stay, and so do the client id and secret. The revocation mark is
-    cleared, the user told and the deletion audited in the transaction that deletes the gear.
+    cleared, the user told and the deletion audited in the transaction that deletes the gear. Every transaction
+    first checks, under the lock of the Strava link, that the access is still revoked, so a relink stops the
+    deletion and nothing the relinked account imports is deleted.
 
     Args:
         user_id: The user whose access was revoked.
@@ -194,16 +207,10 @@ def delete_revoked_data(user_id: uuid.UUID) -> bool:
         True when the data was deleted, False when the user relinked or the grace period has not passed.
     """
     cutoff = datetime.now(UTC) - timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
-    with core_database.SessionLocal() as db:
-        integration = strava_crud.get_strava_integration(user_id, db)
-    if (
-        integration is None
-        or integration.revoked_at is None
-        or integration.revoked_at >= cutoff
-        or integration.access_token is not None
-    ):
-        logger.debug("Strava data not due for deletion", extra=core_logger.context(user_id=user_id))
-        return False
+
+    def still_revoked(db: Session) -> bool:
+        # A relink clears the revocation, so nothing it imports is deleted and the user is not told
+        return strava_crud.lock_strava_link_if_revoked_before(user_id, cutoff, db)
 
     def finish(deleted_activities: int, db: Session) -> tuple[notifications_schema.NotificationRead, str]:
         strava_crud.clear_strava_revoked_at(user_id, db)
@@ -217,26 +224,38 @@ def delete_revoked_data(user_id: uuid.UUID) -> bool:
         )
         return notifications_integration.create_strava_data_deleted_notification(user_id, db)
 
-    deleted, (notification, ws_message) = _delete_strava_data(user_id, finish)
-    notifications_integration.push_notification(user_id, notification, ws_message)
+    deleted, told = _delete_strava_data(user_id, still_revoked, finish)
+    if told is None and deleted == 0:
+        logger.debug("Strava data not due for deletion", extra=core_logger.context(user_id=user_id))
+        return False
+    if told is None:
+        logger.info(
+            "Strava relinked while its revoked data was deleted",
+            extra=core_logger.context(user_id=user_id, deleted_activities=deleted),
+        )
+        return False
+    notifications_integration.push_notification(user_id, *told)
     logger.info(
         "Strava data deleted after revocation", extra=core_logger.context(user_id=user_id, deleted_activities=deleted)
     )
     return True
 
 
-def _delete_imported_activities(user_id: uuid.UUID) -> int:
+def _delete_imported_activities(user_id: uuid.UUID, still_wanted: Callable[[Session], bool]) -> tuple[int, bool]:
     """Delete the activities imported from Strava, one batch per transaction.
 
     Args:
         user_id: The user to clear.
+        still_wanted: Asked first in every batch's transaction; a no stops the deletion before that batch.
 
     Returns:
-        The number of activities deleted.
+        The number of activities deleted, and whether every one went.
     """
     total = 0
     while True:
         with core_database.SessionLocal() as db:
+            if not still_wanted(db):
+                return total, False
             deleted = activity_integration.delete_all_strava_activities(
                 user_id, db, limit=strava_constants.UNLINK_DELETE_BATCH_SIZE
             )
@@ -246,7 +265,7 @@ def _delete_imported_activities(user_id: uuid.UUID) -> int:
             "Strava activities deleted in a batch", extra=core_logger.context(user_id=user_id, deleted=deleted)
         )
         if deleted < strava_constants.UNLINK_DELETE_BATCH_SIZE:
-            return total
+            return total, True
 
 
 def revoked_user_ids_due(after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:

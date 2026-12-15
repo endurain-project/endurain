@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.notifications.constants as notifications_constants
@@ -19,6 +20,7 @@ from tests._factories import strava as strava_factories
 from tests._factories.activities import DEFAULT_START, make_activity
 from tests._factories.gears import gear_payload
 from tests._factories.users import make_user
+from tests._helpers.concurrency import run_while_held
 
 _DATA_DELETED = notifications_constants.NotificationType.STRAVA_DATA_DELETED.stored
 _GRACE = timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
@@ -44,6 +46,11 @@ def _activity_ids(user_id) -> set[uuid.UUID]:
 def _gear_names(user_id) -> set[str]:
     with core_database.SessionLocal() as db:
         return {gear.nickname for gear in gears_integration.get_gear_user(user_id, db)}
+
+
+def _day(days, hours=0):
+    """The default activity start moved on by whole days, and optionally hours, so activities do not overlap."""
+    return DEFAULT_START + timedelta(days=days, hours=hours)
 
 
 def _with_imported_data(db, user):
@@ -228,6 +235,44 @@ class TestDeleteRevokedData:
         assert strava_service.delete_revoked_data(user.id) is False
 
         assert _activity_ids(user.id) == {imported.id, own.id}
+
+    def test_a_relink_while_the_activities_are_deleted_stops_the_deletion_and_keeps_what_the_account_imports(
+        self, committed_sessions, monkeypatch
+    ):
+        with committed_sessions() as db:
+            user = self._revoked(db, _GRACE + timedelta(days=1))
+            make_activity(db, user.id, strava_activity_id=1001)
+            make_activity(db, user.id, strava_activity_id=1002, start_time=_day(1), end_time=_day(1, hours=1))
+            db.commit()
+        monkeypatch.setattr(strava_constants, "UNLINK_DELETE_BATCH_SIZE", 1)
+
+        def relink_and_import(db):
+            strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
+            db.commit()
+            imported = make_activity(
+                db, user.id, strava_activity_id=1003, start_time=_day(2), end_time=_day(2, hours=1)
+            )
+            db.commit()
+            return imported.id
+
+        deletion, relink = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            activity_integration,
+            "delete_all_strava_activities",
+            lambda _db: strava_service.delete_revoked_data(user.id),
+            relink_and_import,
+        )
+
+        assert (deletion.error, relink.error) == (None, None)
+        assert deletion.result is False
+        remaining = _activity_ids(user.id)
+        assert relink.result in remaining
+        assert len(remaining) == 2, "one batch went before the relink, the rest stays"
+        with committed_sessions() as db:
+            assert strava_factories.notifications_of(db, user.id, _DATA_DELETED) == []
+            assert strava_factories.audit_rows(db, strava_audit_actions.DATA_DELETE.id) == []
+        assert _integrations(user.id).access_token is not None
 
     def test_a_user_who_never_revoked_is_left_alone(self, db):
         user = _linked(db)

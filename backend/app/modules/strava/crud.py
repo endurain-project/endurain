@@ -312,6 +312,24 @@ def list_user_ids_with_strava_revoked_before(
     return list(db.scalars(stmt).all())
 
 
+def lock_strava_link_if_revoked_before(user_id: uuid.UUID, cutoff: datetime, db: Session) -> bool:
+    """Lock a user's Strava link and tell whether its access was revoked before ``cutoff`` and not relinked since.
+
+    A relink stores its tokens and clears the revocation under this lock, so the answer holds until the transaction
+    ends.
+
+    Args:
+        user_id: The user.
+        cutoff: The revocation must be older than this.
+        db: SQLAlchemy database session.
+
+    Returns:
+        True when the link is still revoked, since before ``cutoff``; False otherwise, or when the user has no link.
+    """
+    link = _lock_link(user_id, db)
+    return link is not None and link.access_token is None and link.revoked_at is not None and link.revoked_at < cutoff
+
+
 def clear_strava_revoked_at(user_id: uuid.UUID, db: Session) -> None:
     """Clear the Strava revocation mark once the user's Strava data was deleted (flushed, not committed).
 
