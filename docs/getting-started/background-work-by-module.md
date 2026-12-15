@@ -342,7 +342,7 @@ A revoked session (sign-out, revocation, password change or reset, a deactivated
 
 Every durable job is one subscriber reacting to one event. The **subscriber id** is what you see in `jasil_processing_jobs.subscriber_id` and `jasil_event_log.handler_name`, and it is stable across refactors, so you can filter on it. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only) for the queries, and [Events and subscribers](../developer-guide/events-and-subscribers.md#register-it) for how an id is chosen.
 
-"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess and merge pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
+"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess, merge and track overview pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
 
 Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_geocoding.reverse_geocode`, `migrations.activity_reprocess`, `migrations.activity_merge`, `migrations.activity_heatmap_tracks` and `migrations.track_overviews` are on `enrichment`: nobody waits on them, the first four call outside servers at their pace, and the reprocess and merge after the v0.22 upgrade and the backfills of the heatmap tracks a v0.22 beta left out and of the track overviews v0.22 left out walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
@@ -409,6 +409,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `users.deletion_requested` | `users.deletion_requested` | Account deletion pool | The hourly stalled-deletion sweep | Deletion state marked failed |
 | `migrations.activity_reprocess` | `migrations.activity_reprocess_requested` | Reprocess pool | [Hourly reprocess request](#scheduled-jobs) | Net fills the gap |
 | `migrations.activity_merge` | `migrations.activity_merge_requested` | Merge pool | [Hourly merge request](#scheduled-jobs) | Net fills the gap |
+| `migrations.track_overviews` | `migrations.track_overviews_requested` | Track overview pool | [Hourly track overviews request](#scheduled-jobs) | Net fills the gap |
 
 Three things follow from the table:
 
