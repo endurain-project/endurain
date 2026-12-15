@@ -206,7 +206,7 @@ def link_strava(
     client_id: str | None = CLIENT_ID,
     sync_gear: bool = False,
 ) -> None:
-    """Store a user's Strava client and tokens through the integrations module (flushed, not committed).
+    """Store a user's Strava client and tokens through the Strava crud (flushed, not committed).
 
     Args:
         db: Database session.

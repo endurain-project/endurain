@@ -32,8 +32,8 @@ StagedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider], No
 #: left. Runs before the user row is deleted, so a failure propagates and the deletion runs again.
 OwnedFilesEraser = Callable[[uuid.UUID, platform_providers.StorageProvider, float | None], bool]
 
-#: ``(user_id, db)`` -> stages the per-user rows other modules keep for a newly created user and returns what
-#: it staged; never commits, so the rows land in the creating transaction.
+#: ``(user_id, db)`` -> stages the per-user rows another module keeps for a newly created user; never commits, so the
+#: rows land in the creating transaction. What it returns is ignored.
 NewUserStager = Callable[[uuid.UUID, Session], object]
 
 #: ``(user_id, height_cm, db)`` -> stages the recalculation of what other modules derive from the user's

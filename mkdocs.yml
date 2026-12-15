@@ -76,6 +76,7 @@ plugins:
         reference/users/users_profile.md: reference/users.md
         reference/users/users_goals.md: reference/users.md
         reference/users/users_default_gear.md: reference/users.md
+        reference/users/users_integrations.md: reference/users.md
         reference/users/users_privacy_settings.md: reference/users.md
   - mkdocstrings:
       handlers:
