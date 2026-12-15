@@ -1,6 +1,8 @@
 """The sleep records the server writes itself, with the provenance (``source``) a client never sets.
 
 Every server-side writer of ``source`` takes one of these shapes; none is a request or response body.
+``HealthSleepNew`` and ``HealthSleepChange`` name what the service and crud accept from either writer: a client's
+request body or one of these shapes.
 """
 
 from collections.abc import Sequence

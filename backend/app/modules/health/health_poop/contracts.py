@@ -13,8 +13,7 @@ class HealthPoopImport(health_poop_schema.HealthPoopCreate):
     """Poop record written by the server itself: a profile import, or a client's record with its assigned source.
 
     Unlike :class:`HealthPoopCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``. A record
-    without a source is a manual one.
+    server-side writer of ``source`` takes this shape. A record without a source is a manual one.
 
     Attributes:
         source: The source the record came from; ``manual`` when none is given.

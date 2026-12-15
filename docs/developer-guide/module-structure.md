@@ -697,7 +697,7 @@ one pattern. Recorded here so a review does not reopen them.
   key (`FollowRelationshipRead`: follower and followee) has no `id` and needs none. A shape that is written
   before it has an id (parsed, archived or restored data) is `<Thing>Create` in
   `contracts.py`, and both derive from a shared `<Thing>Base` in `schema.py`
-  (`activity_sets`, `activity_workout_steps`). An
+  (`activity_sets`, `activity_workout_steps`); a health record is the exception named under request bodies. An
   optional `id` on a read model is the symptom of one class doing both jobs.
 - **Status vocabularies.** A closed set a column stores (`FollowStatus`,
   `IngestionJobStatus`) is a `StrEnum` in `constants.py`, imported by `models`,
@@ -743,8 +743,9 @@ one pattern. Recorded here so a review does not reopen them.
   raises either refusal logs at WARNING in that same function.
 - **Request bodies.** A shape a client sends is named for what it does (`<Thing>Edit`,
   `<Thing>Create`, `FollowRequestAccept`) and lives in `schema.py`; the same shape fed by
-  a parser or an archive rather than a client is `<Thing>Create` in `contracts.py`. A
-  `<Thing>Read` is never accepted as input (`TestReadModelsAreStoredRows`).
+  a parser or an archive rather than a client is `<Thing>Create` in `contracts.py`. A health record the server
+  writes is `Health<Kind>Import` in `contracts.py` instead, a subclass of the client's `Health<Kind>Create` that
+  adds the `source` a client never sets. A `<Thing>Read` is never accepted as input (`TestReadModelsAreStoredRows`).
 - **Collections.** A list a client receives is a `core.pagination.Page`; a
   collection that is absent is `[]`, never `None`. The exceptions are fixed
   catalogues built into the code, which a client reads whole: the identity-provider

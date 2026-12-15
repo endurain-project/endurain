@@ -69,8 +69,8 @@ export async function beginStravaState(): Promise<string> {
  *
  * @param input - The Strava application's client id and secret.
  * @param stepUp - The step-up credentials.
- * @param version - The integrations version the profile was read at, for `If-Match`.
- * @throws {HttpError} When the request fails, including 403 step-up and 412 when the integrations changed meanwhile.
+ * @param version - The Strava client version the profile was read at, for `If-Match`.
+ * @throws {HttpError} When the request fails, including 403 step-up and 412 when the Strava client changed meanwhile.
  */
 export async function setStravaClient(
   input: StravaClientInput,

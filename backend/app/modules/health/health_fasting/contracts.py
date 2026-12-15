@@ -13,8 +13,7 @@ class HealthFastingImport(health_fasting_schema.HealthFastingCreate):
     """Fasting session written by the server itself: a profile import, or a client's session with its source.
 
     Unlike :class:`HealthFastingCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``. A
-    session without a source is a manual one.
+    server-side writer of ``source`` takes this shape. A session without a source is a manual one.
 
     Attributes:
         source: The source the session came from; ``manual`` when none is given.

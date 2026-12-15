@@ -112,7 +112,7 @@ def get_strava_integration(user_id: uuid.UUID, db: Session) -> strava_contracts.
         db: SQLAlchemy database session.
 
     Returns:
-        The application and link, or ``None`` when the user has no Strava rows.
+        The application and link, or ``None`` when the user lacks either Strava row.
     """
     stmt = (
         select(strava_models.StravaClients, strava_models.StravaLinks)
