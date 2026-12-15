@@ -1211,7 +1211,7 @@ class LifecycleUser(UploadMixin, ApiUser):
                 "client_secret": f"lt-secret-{strava['client_id']}",
                 "step_up": step_up,
             },
-            headers={"If-Match": f'"{profile.json()["integrations_version"]}"'},
+            headers={"If-Match": f'"{profile.json()["strava_client_version"]}"'},
         )
         state = (
             self.api("POST", "/strava/state", "lifecycle POST /strava/state", ok=(201,))
