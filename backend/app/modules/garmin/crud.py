@@ -156,6 +156,30 @@ def set_user_garminconnect_sync_gear(user_id: uuid.UUID, sync_gear: bool, db: Se
     db.flush()
 
 
+def turn_on_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -> bool:
+    """Turn on Garmin Connect gear sync only while the account is linked (flushed, not committed).
+
+    The row is locked while the token is checked, so an unlink committed after the caller last read the link is
+    never overwritten by a gear sync that started before it.
+
+    Args:
+        user_id: The user.
+        db: SQLAlchemy database session.
+
+    Returns:
+        True when gear sync was turned on, False when Garmin Connect is not linked.
+
+    Raises:
+        NotFoundError: If the user has no Garmin Connect link row.
+    """
+    link = _lock_link_or_404(user_id, db)
+    if link.token is None:
+        return False
+    link.sync_gear = True
+    db.flush()
+    return True
+
+
 def unlink_garminconnect_account(user_id: uuid.UUID, db: Session) -> None:
     """Unlink a Garmin Connect account by clearing its token and gear sync setting. The caller commits.
 

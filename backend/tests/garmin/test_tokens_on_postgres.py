@@ -278,3 +278,32 @@ class TestReencryptionBatch:
         assert workers[0].error is None
         assert workers[0].result is True
         assert _stored_token(committed_sessions, user_id) == refreshed
+
+
+class TestGearSyncTurnsOnOnlyWhileLinked:
+    """Gear sync is turned on under the row lock, so an unlink committed after the caller's check wins."""
+
+    def test_gear_sync_stays_off_when_the_account_was_unlinked_after_the_read(self, committed_sessions):
+        user_id = _user(committed_sessions, _garmin_token("old"))
+        with committed_sessions() as reader:
+            assert garmin_crud.get_garmin_link(user_id, reader) is not None
+            with committed_sessions() as other:
+                garmin_crud.unlink_garminconnect_account(user_id, other)
+                other.commit()
+
+            assert garmin_crud.turn_on_garminconnect_sync_gear_if_linked(user_id, reader) is False
+            reader.commit()
+
+        with committed_sessions() as db:
+            link = garmin_crud.get_garmin_link(user_id, db)
+        assert link is not None and (link.token, link.sync_gear) == (None, False)
+
+    def test_gear_sync_turns_on_while_the_account_is_linked(self, committed_sessions):
+        user_id = _user(committed_sessions, _garmin_token("old"))
+        with committed_sessions() as db:
+            assert garmin_crud.turn_on_garminconnect_sync_gear_if_linked(user_id, db) is True
+            db.commit()
+
+        with committed_sessions() as db:
+            link = garmin_crud.get_garmin_link(user_id, db)
+        assert link is not None and link.sync_gear is True

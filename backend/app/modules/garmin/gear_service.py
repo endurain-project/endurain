@@ -209,10 +209,9 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.Garmi
 
     with core_database.SessionLocal() as db:
         # The account may have been unlinked while the gear was being fetched
-        if garmin_service.get_linked_garmin_link(user_id, db) is None:
+        if not garmin_crud.turn_on_garminconnect_sync_gear_if_linked(user_id, db):
             logger.info("Garmin Connect unlinked during the gear sync", extra=core_logger.context(user_id=user_id))
             return False
-        garmin_crud.set_user_garminconnect_sync_gear(user_id, True, db)
         db.commit()
         logger.info(
             "Will parse current activities and set gear if applicable",
