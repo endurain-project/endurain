@@ -14,9 +14,10 @@ from typing import Any
 
 import pytest
 from cryptography.fernet import Fernet
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 import core.cryptography as core_cryptography
+import core.exceptions as core_exceptions
 import modules.strava.crud as strava_crud
 import modules.strava.models as strava_models
 from tests._factories.strava import CLIENT_ID, link_strava
@@ -212,3 +213,44 @@ class TestReencryptionBatches:
 
         assert batch.counts.rotated == 0
         assert _stored(committed_sessions, user_id).access_token == written
+
+
+class TestLocksReadTheCommittedRow:
+    """A write locks the row as committed, even in a session that still holds the copy it read before."""
+
+    def test_a_refresh_compares_the_refresh_token_another_session_committed(self, committed_sessions, strava_user):
+        old_refresh_token = _stored(committed_sessions, strava_user).refresh_token
+        tokens: Any = {"access_token": "access-late", "refresh_token": "refresh-late", "expires_at": 2_000_000_000}
+        with committed_sessions() as reader:
+            held = reader.scalars(select(strava_models.StravaLinks).filter_by(user_id=strava_user)).one()
+            with committed_sessions() as other:
+                refreshed = {**tokens, "access_token": "access-new", "refresh_token": "refresh-new"}
+                assert strava_crud.replace_strava_tokens_if_refresh_token(
+                    strava_user, old_refresh_token, refreshed, other
+                )
+                other.commit()
+
+            replaced = strava_crud.replace_strava_tokens_if_refresh_token(
+                strava_user, old_refresh_token, tokens, reader
+            )
+            seen = held.refresh_token
+            reader.commit()
+
+        assert (replaced, seen) == (False, _stored(committed_sessions, strava_user).refresh_token)
+        stored = core_cryptography.decrypt_token_fernet(_stored(committed_sessions, strava_user).refresh_token)
+        assert stored == "refresh-new"
+
+    def test_a_client_write_is_refused_for_the_version_another_session_committed(self, committed_sessions, strava_user):
+        version = _stored(committed_sessions, strava_user).client_version
+        with committed_sessions() as reader:
+            held = reader.scalars(select(strava_models.StravaClients).filter_by(user_id=strava_user)).one()
+            with committed_sessions() as other:
+                strava_crud.set_user_strava_client(strava_user, "111", "secret-a", other, if_match=f'"{version}"')
+                other.commit()
+
+            with pytest.raises(core_exceptions.PreconditionFailedError):
+                strava_crud.set_user_strava_client(strava_user, "222", "secret-b", reader, if_match=f'"{version}"')
+            assert held.version == version + 1
+
+        stored = _stored(committed_sessions, strava_user)
+        assert (core_cryptography.decrypt_token_fernet(stored.client_id), stored.client_version) == ("111", version + 1)

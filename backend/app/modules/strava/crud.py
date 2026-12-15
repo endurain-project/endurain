@@ -31,12 +31,17 @@ def _lock_client_or_404(user_id: uuid.UUID, db: Session) -> strava_models.Strava
         db: SQLAlchemy database session.
 
     Returns:
-        The row, locked until the transaction ends.
+        The row as committed, re-read even when the session holds it, locked until the transaction ends.
 
     Raises:
         NotFoundError: If the user has no Strava application row.
     """
-    stmt = select(strava_models.StravaClients).where(strava_models.StravaClients.user_id == user_id).with_for_update()
+    stmt = (
+        select(strava_models.StravaClients)
+        .where(strava_models.StravaClients.user_id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     client = db.execute(stmt).scalar_one_or_none()
     if client is None:
         raise core_exceptions.NotFoundError(_NOT_FOUND)
@@ -51,9 +56,15 @@ def _lock_link(user_id: uuid.UUID, db: Session) -> strava_models.StravaLinks | N
         db: SQLAlchemy database session.
 
     Returns:
-        The row, locked until the transaction ends, or ``None`` when the user has none.
+        The row as committed, re-read even when the session holds it, locked until the transaction ends, or ``None``
+        when the user has none.
     """
-    stmt = select(strava_models.StravaLinks).where(strava_models.StravaLinks.user_id == user_id).with_for_update()
+    stmt = (
+        select(strava_models.StravaLinks)
+        .where(strava_models.StravaLinks.user_id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     return db.execute(stmt).scalar_one_or_none()
 
 
@@ -65,7 +76,7 @@ def _lock_link_or_404(user_id: uuid.UUID, db: Session) -> strava_models.StravaLi
         db: SQLAlchemy database session.
 
     Returns:
-        The row, locked until the transaction ends.
+        The row as committed, re-read even when the session holds it, locked until the transaction ends.
 
     Raises:
         NotFoundError: If the user has no Strava link row.
@@ -180,7 +191,7 @@ def replace_strava_tokens_if_refresh_token(
 
     Strava rotates the refresh token on every refresh. The row is locked while the token is compared (by what it
     decrypts to, so a re-encryption under a new key is not a change), so a refresh that raced another, or a relink
-    made in the meantime, is never overwritten. The caller commits.
+    made in the meantime, is never overwritten. The write is flushed; the caller commits.
 
     Args:
         user_id: The user.
@@ -198,6 +209,7 @@ def replace_strava_tokens_if_refresh_token(
     link.access_token = core_cryptography.encrypt_token_fernet(tokens["access_token"])
     link.refresh_token = core_cryptography.encrypt_token_fernet(tokens["refresh_token"])
     link.token_expires_at = datetime.fromtimestamp(tokens["expires_at"], tz=UTC)
+    db.flush()
     return True
 
 
@@ -251,7 +263,7 @@ def unlink_strava_tokens_if_refresh_token(
     The application is kept, so the user relinks without entering it again. When ``revoked_at`` is given it is
     stored in the same update, marking the tokens as revoked on Strava. The row is locked while the token is compared
     (by what it decrypts to, so a re-encryption under a new key is not a change), so a link or refresh made in the
-    meantime is never cleared by a caller that holds the previous token. The caller commits.
+    meantime is never cleared by a caller that holds the previous token. The write is flushed; the caller commits.
 
     Args:
         user_id: The user to unlink.
@@ -272,6 +284,7 @@ def unlink_strava_tokens_if_refresh_token(
     link.sync_gear = False
     if revoked_at is not None:
         link.revoked_at = revoked_at
+    db.flush()
     return True
 
 

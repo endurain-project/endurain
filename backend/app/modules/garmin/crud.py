@@ -26,9 +26,15 @@ def _lock_link(user_id: uuid.UUID, db: Session) -> garmin_models.GarminLinks | N
         db: SQLAlchemy database session.
 
     Returns:
-        The row, locked until the transaction ends, or ``None`` when the user has none.
+        The row as committed, re-read even when the session holds it, locked until the transaction ends, or ``None``
+        when the user has none.
     """
-    stmt = select(garmin_models.GarminLinks).where(garmin_models.GarminLinks.user_id == user_id).with_for_update()
+    stmt = (
+        select(garmin_models.GarminLinks)
+        .where(garmin_models.GarminLinks.user_id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     return db.execute(stmt).scalar_one_or_none()
 
 
@@ -40,7 +46,7 @@ def _lock_link_or_404(user_id: uuid.UUID, db: Session) -> garmin_models.GarminLi
         db: SQLAlchemy database session.
 
     Returns:
-        The row, locked until the transaction ends.
+        The row as committed, re-read even when the session holds it, locked until the transaction ends.
 
     Raises:
         NotFoundError: If the user has no Garmin Connect link row.
@@ -126,7 +132,7 @@ def _same_garmin_token(stored: dict[str, Any] | None, expected: dict[str, Any]) 
 
 
 def link_garminconnect_account(user_id: uuid.UUID, token: dict[str, Any], db: Session) -> None:
-    """Link a Garmin Connect account by storing its token. The caller commits.
+    """Link a Garmin Connect account by storing its token (flushed, not committed).
 
     Args:
         user_id: The user.
@@ -138,6 +144,7 @@ def link_garminconnect_account(user_id: uuid.UUID, token: dict[str, Any], db: Se
     """
     link = _lock_link_or_404(user_id, db)
     link.token = token
+    db.flush()
 
 
 def set_user_garminconnect_sync_gear(user_id: uuid.UUID, sync_gear: bool, db: Session) -> None:
@@ -181,7 +188,7 @@ def turn_on_garminconnect_sync_gear_if_linked(user_id: uuid.UUID, db: Session) -
 
 
 def unlink_garminconnect_account(user_id: uuid.UUID, db: Session) -> None:
-    """Unlink a Garmin Connect account by clearing its token and gear sync setting. The caller commits.
+    """Unlink a Garmin Connect account by clearing its token and gear sync setting (flushed, not committed).
 
     Args:
         user_id: The user to unlink.
@@ -193,13 +200,14 @@ def unlink_garminconnect_account(user_id: uuid.UUID, db: Session) -> None:
     link = _lock_link_or_404(user_id, db)
     link.token = None
     link.sync_gear = False
+    db.flush()
 
 
 def unlink_garminconnect_account_if_token(user_id: uuid.UUID, token: dict[str, Any], db: Session) -> bool:
     """Unlink a Garmin Connect account only while it still holds the given token.
 
     The row is locked while the token is compared, so a link made in the meantime is never cleared by a caller
-    that holds the previous token. The caller commits.
+    that holds the previous token. The write is flushed; the caller commits.
 
     Args:
         user_id: The user to unlink.
@@ -215,6 +223,7 @@ def unlink_garminconnect_account_if_token(user_id: uuid.UUID, token: dict[str, A
 
     link.token = None
     link.sync_gear = False
+    db.flush()
     return True
 
 
@@ -224,7 +233,7 @@ def replace_garminconnect_token_if_token(
     """Replace a Garmin Connect token only while it is still the given one.
 
     The row is locked while the token is compared, so a token refreshed by a finished sync never overwrites one
-    linked in the meantime. The caller commits.
+    linked in the meantime. The write is flushed; the caller commits.
 
     Args:
         user_id: The user.
@@ -240,6 +249,7 @@ def replace_garminconnect_token_if_token(
         return False
 
     link.token = new_token
+    db.flush()
     return True
 
 
@@ -263,7 +273,7 @@ def stage_reencrypt_batch_garmin(
     query = select(model)
     if after_id is not None:
         query = query.where(model.id > after_id)
-    rows = db.execute(query.order_by(model.id).limit(limit).with_for_update())
+    rows = db.execute(query.order_by(model.id).limit(limit).with_for_update().execution_options(populate_existing=True))
     rotated = undecryptable = 0
     last_id = None
     for row in rows.scalars():

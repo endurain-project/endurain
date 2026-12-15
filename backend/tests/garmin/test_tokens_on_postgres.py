@@ -307,3 +307,23 @@ class TestGearSyncTurnsOnOnlyWhileLinked:
         with committed_sessions() as db:
             link = garmin_crud.get_garmin_link(user_id, db)
         assert link is not None and link.sync_gear is True
+
+
+class TestLocksReadTheCommittedRow:
+    """A write locks the row as committed, even in a session that still holds the copy it read before."""
+
+    def test_a_refresh_compares_the_token_another_session_committed(self, committed_sessions):
+        old, new, late = _garmin_token("old"), _garmin_token("new"), _garmin_token("late")
+        user_id = _user(committed_sessions, old)
+        with committed_sessions() as reader:
+            held = reader.scalars(select(garmin_models.GarminLinks).filter_by(user_id=user_id)).one()
+            with committed_sessions() as other:
+                assert garmin_crud.replace_garminconnect_token_if_token(user_id, old, new, other)
+                other.commit()
+
+            replaced = garmin_crud.replace_garminconnect_token_if_token(user_id, old, late, reader)
+            seen = held.token
+            reader.commit()
+
+        assert (replaced, seen) == (False, new)
+        assert _stored_token(committed_sessions, user_id) == new
