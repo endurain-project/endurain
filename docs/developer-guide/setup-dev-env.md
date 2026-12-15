@@ -81,7 +81,7 @@ cat > .env << EOF
 LOCAL_PATH=./endurain_data
 DB_PASSWORD=$(openssl rand -hex 32)
 SECRET_KEY=$(openssl rand -hex 32)
-FERNET_KEY=$(openssl rand -base64 32)
+FERNET_KEY=$(openssl rand -base64 32 | tr '+/' '-_')
 EOF
 ```
 

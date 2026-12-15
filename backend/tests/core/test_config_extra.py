@@ -1,5 +1,6 @@
 """Extra tests for core configuration module."""
 
+import base64
 import os
 import uuid
 from pathlib import Path
@@ -625,6 +626,10 @@ class TestIsSafePath:
         assert _is_safe_path(_EvilPath()) is False
 
 
+# A key in standard base64, which spells two of its characters "+" and "/" where URL-safe base64 has "-" and "_".
+_STANDARD_BASE64_FERNET_KEY = base64.b64encode(bytes(30) + b"\xfb\xff").decode()
+
+
 class TestValidateFernetKey:
     """validate_fernet_key: Fernet format validation."""
 
@@ -664,6 +669,38 @@ class TestValidateFernetKey:
         from core.config import validate_fernet_key
 
         assert validate_fernet_key(f"{Fernet.generate_key().decode()},") is False
+
+    def test_standard_base64_key(self):
+        from core.config import validate_fernet_key
+
+        assert validate_fernet_key(_STANDARD_BASE64_FERNET_KEY) is True
+
+    def test_standard_base64_key_warns_to_rotate(self):
+        from core.config import validate_fernet_key
+
+        with _config_log() as log:
+            validate_fernet_key(f"{Fernet.generate_key().decode()},{_STANDARD_BASE64_FERNET_KEY}")
+
+        assert "https://docs.endurain.com/tools/#secret-generators" in log.warning_text
+        assert "https://docs.endurain.com/getting-started/storage-and-backups/#rotating-the-encryption-key" in (
+            log.warning_text
+        )
+
+    def test_url_safe_key_does_not_warn(self):
+        from core.config import validate_fernet_key
+
+        with _config_log() as log:
+            validate_fernet_key(Fernet.generate_key().decode())
+
+        assert log.warnings == []
+
+    def test_invalid_format_logs_the_reason(self):
+        from core.config import validate_fernet_key
+
+        with _config_log() as log:
+            validate_fernet_key("not-a-valid-fernet-key")
+
+        assert "Fernet key must be 32 url-safe base64-encoded bytes" in log.text
 
 
 class TestValidateLogLevel:
@@ -833,7 +870,7 @@ class TestModuleLevelConstants:
     def test_api_version(self):
         from core.config import API_VERSION
 
-        assert API_VERSION == "v0.22.0-beta3"
+        assert API_VERSION == "v0.22.0-beta4"
 
     def test_license_constants(self):
         from core.config import LICENSE_IDENTIFIER, LICENSE_NAME, LICENSE_URL
@@ -1177,8 +1214,8 @@ class TestPublishedExampleSecrets:
         [
             ("SECRET_KEY", _SECRET_KEY, "openssl rand -hex 32"),
             ("SECRET_KEY", f"{'x' * 32}, {_SECRET_KEY}", "openssl rand -hex 32"),
-            ("FERNET_KEY", _FERNET_KEY, "openssl rand -base64 32"),
-            ("FERNET_KEY", f"{_OTHER_FERNET_KEY},{_FERNET_KEY}", "openssl rand -base64 32"),
+            ("FERNET_KEY", _FERNET_KEY, "openssl rand -base64 32 | tr '+/' '-_'"),
+            ("FERNET_KEY", f"{_OTHER_FERNET_KEY},{_FERNET_KEY}", "openssl rand -base64 32 | tr '+/' '-_'"),
             ("DB_PASSWORD", _DB_PASSWORD, "openssl rand -hex 32"),
         ],
     )

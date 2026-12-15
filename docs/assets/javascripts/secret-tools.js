@@ -57,7 +57,7 @@ function initializeSecretTools() {
 /**
  * Generates a random secret using cryptographically secure random bytes.
  *
- * @param {string | null} format - Output format: "hex" or "base64".
+ * @param {string | null} format - Output format: "hex" or "base64url".
  * @param {number} bytes - Number of random bytes to generate.
  * @returns {string}
  * @throws {Error} Never throws intentionally.
@@ -74,13 +74,13 @@ function generateSecret(format, bytes) {
     return Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
-  if (format === "base64") {
+  if (format === "base64url") {
     let binary = "";
     randomBytes.forEach((byte) => {
       binary += String.fromCharCode(byte);
     });
 
-    return window.btoa(binary);
+    return window.btoa(binary).replace(/\+/g, "-").replace(/\//g, "_");
   }
 
   return "";
