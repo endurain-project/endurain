@@ -48,11 +48,12 @@ function categoriesOf(track: ActivityTrack): ActivityBadgeType[] {
  * to the period it was made in, so a change of period clears it.
  *
  * The viewer can turn sports off, and show only the activities of journeys while they have any. The periods, their
- * counts and the tracks drawn take only the activities shown, and the selection keeps only those. A sport turned off
- * also takes the legs of that sport off a multisport activity, which leaves the map whole once multisport is off. The
- * number of activities in the period takes every sport turned on, journey or not, and the number of journeys those with
- * such an activity. Each sport keeps its own count, of journeys' activities alone while only journeys are shown, a
- * multisport activity counting as multisport and each of its legs in its own sport, as the summary counts them.
+ * counts and the tracks drawn take only the activities shown, and the selection keeps only those. Each sport draws what
+ * its chip counts: multisport turned on draws a multisport activity whole, and otherwise only the legs of the sports
+ * turned on are drawn, the activity leaving the map once none is left. The number of activities in the period takes
+ * every sport turned on, journey or not, and the number of journeys those with such an activity. Each sport keeps its
+ * own count, of journeys' activities alone while only journeys are shown, a multisport activity counting as multisport
+ * and each of its legs in its own sport, as the summary counts them.
  *
  * @param tracks - Every track of the viewer.
  * @param firstDayOfWeek - The viewer's first weekday, for weekly periods.
@@ -93,11 +94,15 @@ export function useGlobalMap(
   const typeShown = (type: ActivityType): boolean =>
     !hiddenCategories.value.has(activityBadgeCategory(type))
   /**
-   * A track as the sports turned on leave it: with the lines of those sports alone, and `null` when its own sport is
-   * off or no line is left, so a multisport activity loses the legs of a sport turned off.
+   * A track as the sports turned on leave it, each sport drawing what its chip counts. An activity whose sport is on
+   * is drawn whole, a multisport activity included. A multisport activity is otherwise drawn by the legs of the sports
+   * turned on, and is `null` once none is left; any other activity is `null` while its sport is off.
    */
   const withSportsShown = (track: ActivityTrack): ActivityTrack | null => {
-    if (!typeShown(track.activityType)) {
+    if (typeShown(track.activityType)) {
+      return track
+    }
+    if (track.legTypes.length === 0) {
       return null
     }
     const lines = track.lines.filter((line) => typeShown(line.activityType))

@@ -529,12 +529,12 @@ describe('useGlobalMap', () => {
     expect(map.journeyOutings.value).toEqual([])
   })
 
-  it('leaves out the legs of a sport turned off, and a multisport activity whole when multisport is', async () => {
+  it('leaves out the legs of a sport turned off while multisport is, and the activity once no leg is left', async () => {
     const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
     const map = useGlobalMap(ref([race]), ref('monday'))
     map.selectedIds.value = [race.activityId]
 
-    map.hiddenCategories.value = new Set(['cycling'])
+    map.hiddenCategories.value = new Set(['multisport', 'cycling'])
     await nextTick()
 
     expect(
@@ -544,12 +544,36 @@ describe('useGlobalMap', () => {
     expect(map.categoryCounts.value).toMatchObject({ cycling: 1, multisport: 1 })
     expect(map.selectedIds.value).toEqual([race.activityId])
 
-    map.hiddenCategories.value = new Set(['multisport'])
+    map.hiddenCategories.value = new Set(['multisport', 'swimming', 'cycling', 'running'])
     await nextTick()
 
     expect(map.visibleTracks.value).toEqual([])
     expect(map.activityCount.value).toBe(0)
     expect(map.selectedIds.value).toEqual([])
+  })
+
+  it('draws a multisport activity whole, with every leg, while only multisport is on', async () => {
+    const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
+    const map = useGlobalMap(ref([race]), ref('monday'))
+
+    map.hiddenCategories.value = new Set(['swimming', 'cycling', 'running'])
+    await nextTick()
+
+    expect(map.visibleTracks.value).toEqual([race])
+    expect(map.activityCount.value).toBe(1)
+  })
+
+  it('draws only the bike leg of a multisport activity while only cycling is on', async () => {
+    const race = triathlon(north(0), north(20), '2026-07-18T07:00:00Z', '2026-07-18T11:00:00Z')
+    const map = useGlobalMap(ref([race]), ref('monday'))
+
+    map.hiddenCategories.value = new Set(['swimming', 'running', 'multisport'])
+    await nextTick()
+
+    expect(
+      map.visibleTracks.value.map((shown) => shown.lines.map((line) => line.activityType)),
+    ).toEqual([['ride']])
+    expect(map.activityCount.value).toBe(1)
   })
 
   it('shows every activity again once the viewer has no journey left', async () => {
