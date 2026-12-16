@@ -243,4 +243,20 @@
     -webkit-appearance: none;
     appearance: none;
   }
+
+  /*
+   * iOS WebKit draws date and time inputs as native controls that ignore the width and height set
+   * on them, so a full-width field overflows its container. Without the native appearance they size
+   * like every other field; WebKit then centres the value and collapses an empty one, so the value
+   * keeps the field's alignment and one line of height.
+   */
+  input:is([type='date'], [type='datetime-local'], [type='month'], [type='time'], [type='week']) {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  ::-webkit-date-and-time-value {
+    min-height: 1lh;
+    text-align: inherit;
+  }
 }
