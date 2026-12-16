@@ -42,7 +42,7 @@ watch(
     v-if="src && !failed"
     :src="src"
     :alt="alt"
-    :class="cn('rounded-full object-cover', sizeClass)"
+    :class="cn('shrink-0 rounded-full object-cover', sizeClass)"
     @error="failed = true"
   />
   <User v-else :class="iconClass" />
