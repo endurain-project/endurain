@@ -35,9 +35,36 @@ const gearTypes = computed(() => activityTypeGearTypes(props.activity.activityTy
 const gearIds = computed(() => props.activity.gearIds)
 
 const options = useActivityGearOptionsQuery(gearTypes)
+const gearsByType = computed(() => options.value.gearsByType)
+/** Whether every gear list the picker needs has loaded; until then nothing can be seeded or saved. */
+const optionsReady = computed(() => !options.value.isPending && !options.value.isError)
 const hasOptions = computed(() =>
-  gearTypes.value.some((type) => (options.value[type] ?? []).length > 0),
+  gearTypes.value.some((type) => (gearsByType.value[type] ?? []).length > 0),
 )
+
+/** The gear type of each carried gear the options know; gear of a type the activity does not take is missing. */
+const carriedGearTypes = computed(
+  () =>
+    new Map(
+      gearTypes.value.flatMap((type) =>
+        (gearsByType.value[type] ?? [])
+          .filter((gear) => gearIds.value.includes(gear.id))
+          .map((gear) => [gear.id, type] as const),
+      ),
+    ),
+)
+/** Whether the activity carries gear of a type it no longer takes, which saving the picker drops. */
+const carriesUnfitGear = computed(
+  () => optionsReady.value && gearIds.value.some((id) => !carriedGearTypes.value.has(id)),
+)
+/** The carried gear in the order of the gear types the activity takes; any other gear last. */
+const orderedGearIds = computed(() => {
+  const rank = (id: string) => {
+    const type = carriedGearTypes.value.get(id)
+    return type === undefined ? gearTypes.value.length : gearTypes.value.indexOf(type)
+  }
+  return [...gearIds.value].sort((a, b) => rank(a) - rank(b))
+})
 
 const setGearMutation = useSetActivityGearMutation()
 const isSaving = computed(() => setGearMutation.isPending.value)
@@ -56,17 +83,18 @@ const selectedGearIds = computed(() =>
 const showCard = computed(() => gearTypes.value.length > 0 || gearIds.value.length > 0)
 const canSubmit = computed(
   () =>
-    selectedGearIds.value.length !== gearIds.value.length ||
-    selectedGearIds.value.some((id) => !gearIds.value.includes(id)),
+    optionsReady.value &&
+    (selectedGearIds.value.length !== gearIds.value.length ||
+      selectedGearIds.value.some((id) => !gearIds.value.includes(id))),
 )
 
-// Re-seed the picker with the activity's current gear of each type each time it opens.
-watch(isPickerOpen, (open) => {
-  if (open) {
+// Seed the picker with the activity's current gear of each type once it is open and every gear list has loaded.
+watch([isPickerOpen, optionsReady], ([open, ready]) => {
+  if (open && ready) {
     selected.value = Object.fromEntries(
       gearTypes.value.map((type) => [
         type,
-        (options.value[type] ?? []).find((gear) => gearIds.value.includes(gear.id))?.id ?? null,
+        (gearsByType.value[type] ?? []).find((gear) => gearIds.value.includes(gear.id))?.id ?? null,
       ]),
     )
   }
@@ -127,7 +155,7 @@ async function removeGear(): Promise<void> {
     </div>
 
     <div v-if="gearIds.length > 0" class="flex flex-col gap-2">
-      <ActivityGearLink v-for="id in gearIds" :key="id" :gear-id="id" />
+      <ActivityGearLink v-for="id in orderedGearIds" :key="id" :gear-id="id" />
     </div>
 
     <div v-else class="flex flex-col items-start gap-3">
@@ -149,22 +177,32 @@ async function removeGear(): Promise<void> {
       :can-submit="canSubmit"
       @submit="submitGear"
     >
-      <FormField v-for="type in gearTypes" :key="type" :label="t(presentGearType(type).labelKey)">
-        <template #default="{ fieldId }">
-          <Select
-            :id="fieldId"
-            :model-value="selected[type] ?? null"
-            :disabled="isSaving"
-            @update:model-value="(gearId: string | null) => (selected[type] = gearId)"
-          >
-            <option :value="null">{{ t('activities.gear.notSet') }}</option>
-            <option v-for="gear in options[type] ?? []" :key="gear.id" :value="gear.id">
-              {{ gear.nickname }}
-            </option>
-          </Select>
-        </template>
-      </FormField>
-      <p v-if="!hasOptions" class="text-hint">{{ t('activities.gear.noGears') }}</p>
+      <p v-if="options.isPending" class="text-hint">{{ t('activities.gear.loading') }}</p>
+      <div v-else-if="options.isError" class="flex flex-col items-start gap-2">
+        <p class="text-hint">{{ t('activities.gear.optionsError') }}</p>
+        <Button type="button" variant="outline" size="sm" @click="options.refetch()">
+          {{ t('activities.gear.retry') }}
+        </Button>
+      </div>
+      <template v-else>
+        <FormField v-for="type in gearTypes" :key="type" :label="t(presentGearType(type).labelKey)">
+          <template #default="{ fieldId }">
+            <Select
+              :id="fieldId"
+              :model-value="selected[type] ?? null"
+              :disabled="isSaving"
+              @update:model-value="(gearId: string | null) => (selected[type] = gearId)"
+            >
+              <option :value="null">{{ t('activities.gear.notSet') }}</option>
+              <option v-for="gear in gearsByType[type] ?? []" :key="gear.id" :value="gear.id">
+                {{ gear.nickname }}
+              </option>
+            </Select>
+          </template>
+        </FormField>
+        <p v-if="!hasOptions" class="text-hint">{{ t('activities.gear.noGears') }}</p>
+        <p v-if="carriesUnfitGear" class="text-hint">{{ t('activities.gear.unfitDropped') }}</p>
+      </template>
     </FormDialog>
 
     <!-- Remove gear -->

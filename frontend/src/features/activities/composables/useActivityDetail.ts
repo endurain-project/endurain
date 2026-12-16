@@ -317,12 +317,24 @@ export function useActivitySetsQuery(
   })
 }
 
+/** The gear the activity gear picker offers, and whether every list it needs has loaded. */
+export interface ActivityGearOptions {
+  /** Each gear type's gears; a type is missing until its gears have loaded. */
+  gearsByType: Partial<Record<GearType, Gear[]>>
+  /** Whether a list is still loading. */
+  isPending: boolean
+  /** Whether a list failed to load. */
+  isError: boolean
+  /** Refetches every list. */
+  refetch: () => void
+}
+
 /**
  * The gears that can be associated with an activity, per gear type it takes, for the activity gear picker. Each type
  * is read through the same query (and key) as any other list of gears of that type. Gated on authentication.
  *
  * @param gearTypes - Reactive gear types the activity takes; empty when it takes none.
- * @returns A reactive map of each gear type to its gears; a type is missing until its gears have loaded.
+ * @returns A reactive {@link ActivityGearOptions}.
  */
 export function useActivityGearOptionsQuery(gearTypes: MaybeRefOrGetter<readonly GearType[]>) {
   const auth = useAuthStore()
@@ -336,13 +348,21 @@ export function useActivityGearOptionsQuery(gearTypes: MaybeRefOrGetter<readonly
         staleTime: 5 * 60_000,
       })),
     ),
-    combine: (results): Partial<Record<GearType, Gear[]>> =>
-      Object.fromEntries(
+    combine: (results): ActivityGearOptions => ({
+      gearsByType: Object.fromEntries(
         toValue(gearTypes).flatMap((gearType, index) => {
           const gears = results[index]?.data
           return gears ? [[gearType, gears]] : []
         }),
       ),
+      isPending: results.some((result) => result.isPending),
+      isError: results.some((result) => result.isError),
+      refetch: () => {
+        for (const result of results) {
+          void result.refetch()
+        }
+      },
+    }),
   })
 }
 

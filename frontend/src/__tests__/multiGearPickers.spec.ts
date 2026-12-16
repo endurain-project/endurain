@@ -10,6 +10,7 @@ import type { setActivityGear } from '@/features/activities/services/activities'
 import type { updateDefaultGear } from '@/features/profile/services/defaultGear'
 
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
+import ActivityGearLink from '@/features/activities/components/ActivityGearLink.vue'
 import DefaultGearForm from '@/features/profile/components/DefaultGearForm.vue'
 import i18n from '@/i18n'
 import { FormDialog } from '@/components/ui/form-dialog'
@@ -56,9 +57,21 @@ vi.mock('@/features/profile/services/defaultGear', async (importOriginal) => ({
   updateDefaultGear: vi.fn<typeof updateDefaultGear>(),
 }))
 
+const { gearOptions } = await vi.hoisted(async () => {
+  const { ref: vueRef } = await import('vue')
+  return {
+    gearOptions: vueRef<{
+      gearsByType: Partial<Record<string, unknown[]>>
+      isPending: boolean
+      isError: boolean
+      refetch: () => void
+    }>({ gearsByType: {}, isPending: false, isError: false, refetch: () => undefined }),
+  }
+})
+
 vi.mock('@/features/activities/composables/useActivityDetail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/composables/useActivityDetail')>()),
-  useActivityGearOptionsQuery: () => ref(OPTIONS),
+  useActivityGearOptionsQuery: () => gearOptions,
 }))
 
 vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
@@ -80,6 +93,12 @@ const stubs = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  gearOptions.value = {
+    gearsByType: OPTIONS,
+    isPending: false,
+    isError: false,
+    refetch: vi.fn<() => void>(),
+  }
 })
 
 describe('ActivityGearCard', () => {
@@ -126,6 +145,90 @@ describe('ActivityGearCard', () => {
     await flushPromises()
 
     expect(setActivityGearMock).toHaveBeenCalledWith(activity, [SHOES, TREADMILL])
+  })
+
+  it('keeps the save disabled until the gear options load, then seeds the pickers with the carried gear', async () => {
+    gearOptions.value = { ...gearOptions.value, gearsByType: {}, isPending: true }
+    const wrapper = mountCard(
+      makeActivity({
+        id: activityUuid(5),
+        activityType: 'treadmill_run',
+        gearIds: [SHOES, TREADMILL],
+      }),
+    )
+    const picker = wrapper.findComponent(FormDialog)
+    picker.vm.$emit('update:open', true)
+    await flushPromises()
+
+    expect(picker.props('canSubmit')).toBe(false)
+    expect(wrapper.findAll('select')).toHaveLength(0)
+
+    gearOptions.value = { ...gearOptions.value, gearsByType: OPTIONS, isPending: false }
+    await flushPromises()
+
+    const values = wrapper
+      .findAll('select')
+      .map((select) => (select.element as HTMLSelectElement).value)
+    expect(values).toEqual([SHOES, TREADMILL])
+    expect(picker.props('canSubmit')).toBe(false)
+  })
+
+  it('offers a retry instead of the pickers when the gear options fail to load', async () => {
+    const refetch = vi.fn<() => void>()
+    gearOptions.value = { gearsByType: {}, isPending: false, isError: true, refetch }
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'treadmill_run', gearIds: [SHOES] }),
+    )
+    const picker = wrapper.findComponent(FormDialog)
+    picker.vm.$emit('update:open', true)
+    await flushPromises()
+
+    expect(picker.props('canSubmit')).toBe(false)
+    expect(wrapper.findAll('select')).toHaveLength(0)
+    expect(wrapper.text()).toContain(i18n.global.t('activities.gear.optionsError'))
+    const retry = wrapper
+      .findAll('button')
+      .find((button) => button.text() === i18n.global.t('activities.gear.retry'))
+    await retry?.trigger('click')
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('warns that saving drops the gear the activity type no longer takes', async () => {
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'run', gearIds: [SHOES, TREADMILL] }),
+    )
+    wrapper.findComponent(FormDialog).vm.$emit('update:open', true)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(i18n.global.t('activities.gear.unfitDropped'))
+  })
+
+  it('does not warn when every carried gear fits the activity type', async () => {
+    const wrapper = mountCard(
+      makeActivity({
+        id: activityUuid(5),
+        activityType: 'treadmill_run',
+        gearIds: [SHOES, TREADMILL],
+      }),
+    )
+    wrapper.findComponent(FormDialog).vm.$emit('update:open', true)
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain(i18n.global.t('activities.gear.unfitDropped'))
+  })
+
+  it('lists the carried gear in the order of the gear types the activity takes', () => {
+    const wrapper = mountCard(
+      makeActivity({
+        id: activityUuid(5),
+        activityType: 'treadmill_run',
+        gearIds: [TREADMILL, SHOES],
+      }),
+    )
+
+    expect(wrapper.findAllComponents(ActivityGearLink).map((link) => link.props('gearId'))).toEqual(
+      [SHOES, TREADMILL],
+    )
   })
 
   it('lists the gear of an activity whose type no longer takes any, without offering to change it', () => {

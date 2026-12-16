@@ -47,7 +47,8 @@ vi.mock('@/features/activities/services/activities', async (importOriginal) => (
 
 vi.mock('@/features/activities/composables/useActivityDetail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/composables/useActivityDetail')>()),
-  useActivityGearOptionsQuery: () => ref({}),
+  useActivityGearOptionsQuery: () =>
+    ref({ gearsByType: {}, isPending: false, isError: false, refetch: () => undefined }),
 }))
 
 vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
