@@ -310,6 +310,31 @@ class TestWhatIsNotMerged:
         assert counts.conflicts == 1
         assert len(_activities(db, owner)) == 2
 
+    def test_the_same_gears_on_both_are_no_conflict(self, db, owner, storage):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        treadmill_run = activity_constants.ActivityType.TREADMILL_RUN.stored
+        _run(db, owner, _garmin(), activity_type=treadmill_run, gear_ids=[shoes.id, treadmill.id])
+        _run(db, owner, _gpx(), activity_type=treadmill_run, gear_ids=[treadmill.id, shoes.id])
+
+        counts = _merge(owner, storage)
+
+        assert counts.merged == 1
+        [row] = _activities(db, owner).values()
+        assert row.gear_ids == sorted([shoes.id, treadmill.id])
+
+    def test_gears_of_which_one_holds_more_leave_the_pair_apart(self, db, owner, storage):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        treadmill_run = activity_constants.ActivityType.TREADMILL_RUN.stored
+        _run(db, owner, _garmin(), activity_type=treadmill_run, gear_ids=[shoes.id])
+        _run(db, owner, _gpx(), activity_type=treadmill_run, gear_ids=[shoes.id, treadmill.id])
+
+        counts = _merge(owner, storage)
+
+        assert counts.conflicts == 1
+        assert len(_activities(db, owner)) == 2
+
     def test_the_same_text_on_both_is_no_conflict(self, db, owner, storage):
         _run(db, owner, _garmin(), description="Race day")
         _run(db, owner, _gpx(), description="Race day")

@@ -308,7 +308,9 @@ class TestRestoreActivities:
         shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
         treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
         archived_treadmill = uuid.uuid4()
-        row = _activity_row(gear_ids=[str(_ARCHIVED_GEAR), str(archived_treadmill), str(uuid.uuid4())])
+        row = _activity_row(
+            activity_type=40, gear_ids=[str(_ARCHIVED_GEAR), str(archived_treadmill), str(uuid.uuid4())]
+        )
 
         support.import_activities(
             db,

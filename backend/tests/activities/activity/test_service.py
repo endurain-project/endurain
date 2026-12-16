@@ -441,6 +441,17 @@ class TestEdit:
         [event] = published[activity_events.ACTIVITY_UPDATED]
         assert event.payload["changed_fields"] == ["gear_ids"]
 
+    def test_sending_the_gear_the_activity_already_carries_keeps_the_version(self, db, owner):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        activity = make_activity(
+            db, owner.id, activity_type=_Type.TREADMILL_RUN.stored, gear_ids=[shoes.id, treadmill.id]
+        )
+
+        edited = self._edit(db, owner, activity, gear_ids=[treadmill.id, shoes.id])
+
+        assert edited.version == activity.version
+
     def test_a_gear_whose_type_the_activity_type_does_not_take_is_refused(self, db, owner, published):
         treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
         activity = make_activity(db, owner.id, activity_type=_Type.RUN.stored)
@@ -566,7 +577,13 @@ class TestWritesFromOtherModules:
         new_shoes = make_gear(db, owner.id, nickname="New shoes", gear_type="shoes")
         treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
         mine = [
-            make_activity_at(db, owner.id, _DAY + timedelta(days=n), gear_ids=[old_shoes.id, treadmill.id])
+            make_activity_at(
+                db,
+                owner.id,
+                _DAY + timedelta(days=n),
+                activity_type=_Type.TREADMILL_RUN.stored,
+                gear_ids=[old_shoes.id, treadmill.id],
+            )
             for n in range(2)
         ]
         theirs = make_activity(db, viewer.id)

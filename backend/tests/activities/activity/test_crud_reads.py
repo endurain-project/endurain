@@ -151,7 +151,9 @@ class TestFilters:
     def test_a_gear_filter_finds_an_activity_whatever_other_gear_it_carries(self, db, owner):
         shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
         treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
-        both = make_activity_at(db, owner.id, _DAY, gear_ids=[shoes.id, treadmill.id])
+        both = make_activity_at(
+            db, owner.id, _DAY, activity_type=_Type.TREADMILL_RUN.stored, gear_ids=[shoes.id, treadmill.id]
+        )
 
         assert _listed(db, owner.id, is_owner=True, gear_id=treadmill.id) == [both.id]
         assert _listed(db, owner.id, is_owner=True, gear_id=shoes.id) == [both.id]

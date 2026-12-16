@@ -424,7 +424,13 @@ class TestBulkWrites:
         old_shoes = make_gear(db, owner.id, nickname="Old shoes", gear_type="shoes")
         new_shoes = make_gear(db, owner.id, nickname="New shoes", gear_type="shoes")
         treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
-        first = make_activity_at(db, owner.id, _NOW, gear_ids=[old_shoes.id, treadmill.id])
+        first = make_activity_at(
+            db,
+            owner.id,
+            _NOW,
+            activity_type=activity_constants.ActivityType.TREADMILL_RUN.stored,
+            gear_ids=[old_shoes.id, treadmill.id],
+        )
         second = make_activity_at(db, owner.id, _NOW + timedelta(days=1))
         theirs = make_activity_at(db, other.id, _NOW)
 

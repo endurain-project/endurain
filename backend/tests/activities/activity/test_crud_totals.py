@@ -164,7 +164,15 @@ class TestGearUsage:
     def test_an_activity_on_two_gears_counts_in_full_for_each(self, db, owner):
         shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
         treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
-        make_activity_at(db, owner.id, _DAY, gear_ids=[shoes.id, treadmill.id], distance=5000, total_timer_time=1500.0)
+        make_activity_at(
+            db,
+            owner.id,
+            _DAY,
+            activity_type=_Type.TREADMILL_RUN.stored,
+            gear_ids=[shoes.id, treadmill.id],
+            distance=5000,
+            total_timer_time=1500.0,
+        )
 
         usage = activity_crud.sum_gear_usage([shoes.id, treadmill.id], owner.id, db)
         by_window = activity_crud.sum_gear_usage_by_window(

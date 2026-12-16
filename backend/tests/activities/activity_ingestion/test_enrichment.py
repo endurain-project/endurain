@@ -6,6 +6,7 @@ import pytest
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_calories.subscribers as calories_subscribers
+import modules.activities.activity_ingestion.enrichment_service as enrichment_service
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 from tests._factories.garmin import activity_gpx
 from tests._factories.gears import make_gear
@@ -251,3 +252,17 @@ class TestAGarminFile:
         assert created is not None
         (activity,) = activities_of(committed_sessions, owner.user.id)
         assert activity.garminconnect_activity_id == 777
+
+
+class TestTheResolvedGear:
+    def test_a_treadmill_run_takes_both_its_default_shoes_and_treadmill(self, db):
+        user = make_user(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        set_default_gear(db, user.id, treadmill_run=[shoes.id, treadmill.id])
+
+        gear_ids = enrichment_service.resolve_gear_ids(
+            activity_constants.ActivityType.TREADMILL_RUN.stored, user.id, db
+        )
+
+        assert sorted(gear_ids) == sorted([shoes.id, treadmill.id])
