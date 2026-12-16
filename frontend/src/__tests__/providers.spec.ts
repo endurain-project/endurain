@@ -61,6 +61,7 @@ describe('useMapProvider', () => {
       name: 'fake-map',
       mount: () => ({ update: () => {}, recenter: () => {}, destroy: () => {} }),
       mountHeatmap: () => ({ setPoints: () => {}, fitBounds: () => {}, destroy: () => {} }),
+      mountOverview: () => ({ update: () => {}, recenter: () => {}, destroy: () => {} }),
     }
     setMapProvider(fake)
     const { provider, isAvailable } = useMapProvider()

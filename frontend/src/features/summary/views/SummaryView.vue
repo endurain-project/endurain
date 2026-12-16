@@ -65,6 +65,8 @@ import {
   currentWeekAnchor,
   currentYear,
   formatPeriodDate,
+} from '@/features/summary/utils/period'
+import {
   monthEnd,
   monthLabel,
   monthStart,
@@ -73,7 +75,7 @@ import {
   weekEnd,
   weekStart,
   yearRange,
-} from '@/features/summary/utils/period'
+} from '@/utils/datetime'
 
 const { t, locale } = useI18n()
 const { data: currentUser } = useCurrentUser()

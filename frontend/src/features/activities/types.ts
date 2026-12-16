@@ -1,5 +1,7 @@
+import type { GeoPoint } from '@/composables/useMapProvider'
 import type { PublicUser } from '@/features/users/types'
 import type { Schemas } from '@/types'
+import type { PeriodRange } from '@/utils/datetime'
 
 /**
  * Wire shapes from the generated OpenAPI schema. Kept as the boundary types so a
@@ -15,6 +17,8 @@ export type ActivityEditDto = Schemas['ActivityEdit']
 export type ActivityMediaDto = Schemas['ActivityMediaRead']
 export type ActivityWorkoutStepDto = Schemas['ActivityWorkoutStepsRead']
 export type ActivitySetDto = Schemas['ActivitySetsRead']
+export type ActivityTrackDto = Schemas['TrackOverviewRead']
+export type ActivityTrackPageDto = Schemas['TrackOverviewPage']
 
 /** The sport an activity records, as the backend names it. */
 export type ActivityType = Schemas['ActivityType']
@@ -414,4 +418,80 @@ export interface ActivityFeedSlice {
   items: ActivitySummary[]
   nextCursor: string | null
   owners: Map<string, ActivityOwner | null>
+}
+
+/**
+ * One line of a track on the global map, drawn in the sport of the activity it was recorded on.
+ *
+ * @property activityType - The type of the activity the line was recorded on: the track's own, or a leg's.
+ * @property points - The simplified route.
+ */
+export interface TrackLine {
+  activityType: ActivityType
+  points: GeoPoint[]
+}
+
+/**
+ * One of the viewer's own activities as the global map draws and lists it, its track simplified.
+ *
+ * @property activityId - The activity.
+ * @property activityType - The activity's type.
+ * @property name - The activity's name.
+ * @property distance - The activity's distance in metres.
+ * @property totalTimerTime - The activity's moving time in seconds.
+ * @property startTime - When the activity started (ISO 8601 instant).
+ * @property endTime - When the activity ended (ISO 8601 instant).
+ * @property startDate - The local date it started on (`YYYY-MM-DD`).
+ * @property endDate - The local date it ended on (`YYYY-MM-DD`).
+ * @property lines - Its own line, or one per leg of a multisport activity that has a track, in start order.
+ * @property legTypes - The type of every leg of a multisport activity, with or without a track, in start order;
+ *   empty for any other activity.
+ */
+export interface ActivityTrack extends PeriodRange {
+  activityId: string
+  activityType: ActivityType
+  name: string
+  distance: number
+  totalTimerTime: number
+  startTime: string
+  endTime: string
+  lines: TrackLine[]
+  legTypes: ActivityType[]
+}
+
+/**
+ * One slice of the viewer's tracks for the global map.
+ *
+ * @property tracks - The slice's tracks, newest first; none when no activity it covers has a track.
+ * @property nextCursor - The cursor of the next slice, or `null` on the last one.
+ */
+export interface ActivityTrackSlice {
+  tracks: ActivityTrack[]
+  nextCursor: string | null
+}
+
+/**
+ * Consecutive activities where each starts near where the previous one ended, seen as one outing.
+ *
+ * @property id - Stable identifier (the first activity's id).
+ * @property activityIds - Its activities, in order.
+ * @property startDate - The local date its first activity started on.
+ * @property endDate - The local date its last activity ended on.
+ */
+export interface Journey extends PeriodRange {
+  id: string
+  activityIds: string[]
+}
+
+/**
+ * One outing on the global map: a journey with its activities, or a single activity.
+ *
+ * @property id - Stable key (the journey id, or the activity id).
+ * @property journey - The journey, or `null` for a single activity.
+ * @property activities - The activities to list, in order.
+ */
+export interface Outing {
+  id: string
+  journey: Journey | null
+  activities: ActivityTrack[]
 }

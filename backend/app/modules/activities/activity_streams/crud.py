@@ -3,14 +3,16 @@
 import uuid
 from dataclasses import asdict
 
-from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true
+from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true, update
 from sqlalchemy.orm import Session
 
+import core.database as core_database
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.serializers as activity_streams_serializers
+import modules.activities.activity_streams.track_overview as activity_streams_track_overview
 
 
 def get_activity_streams(
@@ -57,7 +59,7 @@ def create_activity_samples(
     samples: activity_streams_contracts.ParsedSamples,
     db: Session,
 ) -> activity_streams_models.ActivitySamples:
-    """Stage the columnar samples of an activity and flush; the caller commits.
+    """Stage the columnar samples of an activity and their track overview, and flush; the caller commits.
 
     Args:
         activity_id: The activity the samples belong to.
@@ -72,7 +74,11 @@ def create_activity_samples(
     for name in activity_streams_constants.SAMPLE_CHANNELS:
         if values[name] is not None:
             values[name] = [None if value is None else float(value) for value in values[name]]
-    row = activity_streams_models.ActivitySamples(activity_id=activity_id, **values)
+    row = activity_streams_models.ActivitySamples(
+        activity_id=activity_id,
+        track_overview=activity_streams_track_overview.overview_of(samples.latitude, samples.longitude),
+        **values,
+    )
     db.add(row)
     db.flush()
     return row
@@ -334,3 +340,109 @@ def get_heatmap_extent(activity_ids: list[uuid.UUID], db: Session) -> tuple[int,
     if min_x is None or max_x is None or min_y is None or max_y is None:
         return None
     return min_x, max_x, min_y, max_y
+
+
+def get_track_overviews(activity_ids: list[uuid.UUID], db: Session) -> list[activity_streams_contracts.TrackOverview]:
+    """Return the drawable track overviews of the given activities.
+
+    Performs no access check: which activities the caller may read is decided before this is reached. An activity
+    without samples, or whose overview is not computed yet or has no line to draw, is left out.
+
+    Args:
+        activity_ids: The activities to read, one slice already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        One overview per activity that has one, in no particular order.
+    """
+    if not activity_ids:
+        return []
+    model = activity_streams_models.ActivitySamples
+    stmt = select(model.activity_id, model.track_overview).where(
+        model.activity_id.in_(activity_ids),
+        model.track_overview.is_not(None),
+        model.track_overview != "",
+    )
+    return [
+        activity_streams_contracts.TrackOverview(activity_id=activity_id, track=track)
+        for activity_id, track in db.execute(stmt).all()
+        if track
+    ]
+
+
+def list_activity_ids_without_overview_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities whose samples have no track overview yet, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
+        db: Database session.
+
+    Returns:
+        The activity ids.
+    """
+    model = activity_streams_models.ActivitySamples
+    stmt = select(model.activity_id).where(*_without_overview_after(after)).order_by(model.activity_id).limit(limit)
+    return list(db.scalars(stmt))
+
+
+def count_samples_without_overview_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the samples without a track overview yet, after a position in activity order.
+
+    Args:
+        after: Count the samples of the activities after this id; ``None`` counts them all.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    stmt = (
+        select(func.count()).select_from(activity_streams_models.ActivitySamples).where(*_without_overview_after(after))
+    )
+    return db.scalar(stmt) or 0
+
+
+def _without_overview_after(after: uuid.UUID | None) -> list[ColumnElement[bool]]:
+    """Return the conditions of the samples without a track overview yet, after a position in activity order.
+
+    Args:
+        after: Keep the samples of the activities after this id; ``None`` keeps them all.
+
+    Returns:
+        The conditions, to combine with ``AND``.
+    """
+    model = activity_streams_models.ActivitySamples
+    conditions: list[ColumnElement[bool]] = [model.track_overview.is_(None)]
+    if after is not None:
+        conditions.append(model.activity_id > after)
+    return conditions
+
+
+def set_missing_track_overview(activity_id: uuid.UUID, db: Session) -> bool:
+    """Compute and stage the track overview of an activity's samples if they have none yet (flushed, not committed).
+
+    The overview is computed as :func:`create_activity_samples` computes it for new samples, so samples it finds no line
+    in get the empty overview and are not read again. Samples stored again since their positions were read already have
+    the overview of their new positions and are left alone.
+
+    Args:
+        activity_id: The activity whose samples to fill.
+        db: Database session.
+
+    Returns:
+        Whether the samples got an overview; False when they have one or are gone.
+    """
+    model = activity_streams_models.ActivitySamples
+    positions = db.execute(
+        select(model.latitude, model.longitude).where(model.activity_id == activity_id, model.track_overview.is_(None))
+    ).one_or_none()
+    if positions is None:
+        return False
+    filled = core_database.rowcount(
+        db,
+        update(model)
+        .where(model.activity_id == activity_id, model.track_overview.is_(None))
+        .values(track_overview=activity_streams_track_overview.overview_of(positions.latitude, positions.longitude)),
+    )
+    db.flush()
+    return filled == 1

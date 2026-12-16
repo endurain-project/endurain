@@ -1,10 +1,22 @@
 """Pydantic schemas for activity stream data."""
 
 import uuid
+from datetime import date
 from typing import Any, Self
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
+import core.pagination as core_pagination
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
@@ -239,3 +251,56 @@ class HeatmapRead(BaseModel):
         description="The box holding every matching activity's route, whatever the viewport; null when none has one"
     )
     cells: list[HeatmapCell] = Field(description="The cells of the viewport with at least one activity through them")
+
+
+class TrackOverviewLeg(BaseModel):
+    """One leg of a multisport activity on the global map: its sport, and its simplified track when it has one.
+
+    Attributes:
+        activity_type: The leg's type.
+        track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
+            ``None`` for a leg without GPS.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_type: activity_schema.StoredActivityType
+    track: str | None
+
+
+class TrackOverviewRead(BaseModel):
+    """One of the caller's activities as the global map draws and lists it: its simplified tracks and when it happened.
+
+    Attributes:
+        activity_id: The activity.
+        activity_type: The activity's type.
+        name: The activity's name.
+        distance: The activity's distance in metres.
+        total_timer_time: The activity's moving time in seconds.
+        started_at: When the activity started, in UTC.
+        ended_at: When the activity ended, in UTC.
+        start_date: The local date the activity started on, in its own timezone.
+        end_date: The local date the activity ended on, in its own timezone.
+        track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
+            decimals); ``None`` for an activity drawn by its legs alone.
+        legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
+            empty for any other activity.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    activity_id: uuid.UUID
+    activity_type: activity_schema.StoredActivityType
+    name: str = Field(max_length=250)
+    distance: int = Field(ge=0, description="Distance in meters")
+    total_timer_time: float = Field(ge=0, description="Moving time in seconds")
+    started_at: AwareDatetime
+    ended_at: AwareDatetime
+    start_date: date
+    end_date: date
+    track: str | None
+    legs: list[TrackOverviewLeg]
+
+
+class TrackOverviewPage(core_pagination.CursorPage[TrackOverviewRead]):
+    """A keyset slice of the caller's activity tracks, newest first."""

@@ -22,6 +22,7 @@ import core.scheduler as core_scheduler
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.track_overviews as migrations_track_overviews
 import migrations.upgrade_service as migrations_upgrade_service
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
@@ -609,6 +610,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_heatmap_tracks.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_track_overviews",
+        register_durable=migrations_track_overviews.register_durable_handlers,
+        nets=migrations_track_overviews.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_track_overviews.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_track_overviews",
+                "Requesting the track overviews of the samples stored before them",
+                migrations_track_overviews.request_track_overviews,
+            ),
+        ),
+        shutdown=migrations_track_overviews.shutdown_pool,
     ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(

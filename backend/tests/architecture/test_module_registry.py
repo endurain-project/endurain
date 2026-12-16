@@ -54,6 +54,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.activity_reprocess",
     "migrations.activity_merge",
     "migrations.activity_heatmap_tracks",
+    "migrations.track_overviews",
 }
 
 

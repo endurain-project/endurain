@@ -137,6 +137,51 @@ class ActivityThumbnailRef:
 
 
 @dataclass(frozen=True)
+class ActivityTrackLeg:
+    """A leg of a multisport activity on the global map, whose track is drawn in its own sport.
+
+    Attributes:
+        id: The leg's activity id.
+        activity_type: The leg's activity type code.
+    """
+
+    id: uuid.UUID
+    activity_type: int
+
+
+@dataclass(frozen=True)
+class ActivityTrackRef:
+    """Lightweight activity reference for the global map.
+
+    Carries what the map needs besides the track itself: the type for colouring, the name, distance and moving time
+    for listing, the instants for ordering activities into journeys and the local dates for bucketing.
+
+    Attributes:
+        id: The activity id.
+        activity_type: The activity type code.
+        name: The activity name.
+        distance: The distance in metres.
+        total_timer_time: The moving time in seconds.
+        start_time: When the activity started, in UTC.
+        end_time: When the activity ended, in UTC.
+        start_date: The local date the activity started on, in its own timezone.
+        end_date: The local date the activity ended on, in its own timezone.
+        legs: The legs of a multisport activity, which hold its tracks, in start order; empty for any other activity.
+    """
+
+    id: uuid.UUID
+    activity_type: int
+    name: str
+    distance: int
+    total_timer_time: float
+    start_time: datetime
+    end_time: datetime
+    start_date: date
+    end_date: date
+    legs: tuple[ActivityTrackLeg, ...] = ()
+
+
+@dataclass(frozen=True)
 class ActivityLocationRef:
     """Lightweight activity reference for the reverse-geocoding backfill.
 
