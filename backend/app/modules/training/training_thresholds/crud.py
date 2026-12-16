@@ -1,9 +1,8 @@
 """CRUD operations for training thresholds."""
 
 import uuid
-from datetime import date
 
-from sqlalchemy import Select, case, func, or_, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -247,50 +246,3 @@ def threshold_exists(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session) -
     """
     stmt = select(select(_Model.id).where(_Model.user_id == user_id, _Model.id == threshold_id).exists())
     return bool(db.execute(stmt).scalar())
-
-
-def resolve_entered(
-    user_id: uuid.UUID,
-    metric: training_thresholds_constants.ThresholdMetric,
-    sport: training_thresholds_constants.TrainingSport | None,
-    on_date: date,
-    db: Session,
-) -> training_thresholds_schema.TrainingThresholdRead | None:
-    """Return the recorded value of a threshold in force on a date.
-
-    The first of these that has a value wins:
-
-    1. the latest value for the sport that took effect on or before the date;
-    2. the latest value for all sports that took effect on or before the date;
-    3. the earliest value for the sport;
-    4. the earliest value for all sports.
-
-    A value for a sport therefore never changes the value in force on dates before it. A date earlier than every
-    value takes the earliest one, so a value recorded today still covers older activities. For ``None`` only the
-    values for all sports count.
-
-    Args:
-        user_id: The athlete.
-        metric: The threshold.
-        sport: The sport, or ``None`` for the value for all sports.
-        on_date: The local date.
-        db: Database session.
-
-    Returns:
-        The value in force, or ``None`` when the athlete recorded none in scope.
-    """
-    in_force = _Model.effective_from <= on_date
-    scope = _Model.sport.is_(None) if sport is None else or_(_Model.sport.is_(None), _Model.sport == sport)
-    stmt = (
-        select(_Model)
-        .where(_Model.user_id == user_id, _Model.metric == metric, scope)
-        .order_by(
-            case((in_force, 0), else_=1),
-            case((_Model.sport.is_(None), 1), else_=0),
-            case((in_force, _Model.effective_from)).desc().nulls_last(),
-            _Model.effective_from,
-        )
-        .limit(1)
-    )
-    row = db.execute(stmt).scalar_one_or_none()
-    return training_thresholds_serializers.to_read_schema(row) if row else None

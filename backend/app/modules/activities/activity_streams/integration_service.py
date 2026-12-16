@@ -8,10 +8,12 @@ from typing import Any
 from pydantic import InstanceOf, TypeAdapter
 from sqlalchemy.orm import Session
 
+import core.pagination as core_pagination
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
+import modules.activities.activity_streams.effort as activity_streams_effort
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
@@ -404,3 +406,52 @@ def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity
         The samples, or ``None`` when the activity has none.
     """
     return activity_streams_service.stored_samples_of(activity, db)
+
+
+def training_effort_of(
+    activity: activity_schema.ActivityRead, db: Session
+) -> activity_streams_contracts.TrainingEffort | None:
+    """Return what an activity's samples say about how hard it was, whatever the athlete's thresholds.
+
+    An activity stored before v0.22 that the reprocess has not converted yet has its old waypoint streams converted,
+    without persisting the result.
+
+    Args:
+        activity: The activity.
+        db: Database session.
+
+    Returns:
+        The effort, empty when the samples hold no heart-rate time or moving speed; ``None`` when the activity has no
+        samples.
+    """
+    samples = activity_streams_service.stored_samples_of(activity, db)
+    return None if samples is None else activity_streams_effort.effort_of(samples)
+
+
+def list_activity_ids_with_samples(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[uuid.UUID]:
+    """Return one id-ordered page of the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of ids to return.
+
+    Returns:
+        The activity ids.
+    """
+    return activity_streams_crud.list_activity_ids_with_samples(db, after_id=after_id, limit=limit)
+
+
+def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = None) -> int:
+    """Count the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Count only activities with an id greater than this.
+
+    Returns:
+        How many there are.
+    """
+    return activity_streams_crud.count_activities_with_samples(db, after_id=after_id)

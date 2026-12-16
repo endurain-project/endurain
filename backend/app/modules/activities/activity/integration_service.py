@@ -1596,6 +1596,33 @@ def list_calorie_inputs(
     )
 
 
+def list_training_load_inputs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    activity_ids: Collection[uuid.UUID] | None = None,
+    end_date: date | None = None,
+) -> list[activity_contracts.TrainingLoadInputs]:
+    """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+        activity_ids: Return only these activities.
+        end_date: Return only activities that started on or before this local date.
+
+    Returns:
+        What each activity's training load reads of it.
+    """
+    return activity_crud.list_training_load_inputs(
+        user_id, db, after_id=after_id, limit=limit, activity_ids=activity_ids, end_date=end_date
+    )
+
+
 def write_calories(
     user_id: uuid.UUID,
     values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],

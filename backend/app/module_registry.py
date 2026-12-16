@@ -24,6 +24,7 @@ import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
 import migrations.thumbnail_colors as migrations_thumbnail_colors
 import migrations.track_overviews as migrations_track_overviews
+import migrations.training_efforts as migrations_training_efforts
 import migrations.upgrade_service as migrations_upgrade_service
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
@@ -125,6 +126,8 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_load.scheduled_jobs as training_load_scheduled_jobs
+import modules.training.training_load.subscriber_registry as training_load_subscriber_registry
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.contributors as users_contributors
@@ -327,6 +330,13 @@ MODULES: tuple[RuntimeModule, ...] = (
                 activity_calories_scheduled_jobs.schedule_calorie_sweep,
             ),
         ),
+    ),
+    RuntimeModule(
+        name="training_load",
+        register_bus=training_load_subscriber_registry.register_bus_subscribers,
+        register_durable=training_load_subscriber_registry.register_durable_handlers,
+        nets=training_load_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=training_load_scheduled_jobs.recurring_jobs,
     ),
     RuntimeModule(name="activity_export", audit_actions=activity_export_audit_actions.ACTIONS),
     RuntimeModule(
@@ -642,6 +652,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_thumbnail_colors.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_training_efforts",
+        register_durable=migrations_training_efforts.register_durable_handlers,
+        nets=migrations_training_efforts.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_training_efforts.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_training_efforts",
+                "Requesting the computation of the training efforts of the stored activities",
+                migrations_training_efforts.request_training_efforts,
+            ),
+        ),
+        shutdown=migrations_training_efforts.shutdown_pool,
     ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(

@@ -51,22 +51,21 @@ def upsert_health_sleep(
     return health_sleep_service.stage_upsert_health_sleep(user_id, health_sleep, db)
 
 
-def get_resting_heart_rate_stats(
-    user_id: uuid.UUID, start_date: date, end_date: date, db: Session
-) -> health_sleep_contracts.RestingHeartRateStats | None:
-    """Summarize the resting heart rate of a user's nights in a date range, for the training thresholds.
+def list_resting_heart_rates(
+    user_id: uuid.UUID, start_date: date | None, end_date: date, db: Session
+) -> list[tuple[date, float]]:
+    """List the resting heart rate of a user's nights in a date range, oldest first, for the training thresholds.
 
     Args:
         user_id: The records' owner.
-        start_date: The first night counted.
-        end_date: The last night counted.
+        start_date: The first night listed, or ``None`` for no lower bound.
+        end_date: The last night listed.
         db: Database session.
 
     Returns:
-        The median, the number of nights and the latest night's date, or ``None`` when no night in the range
-        has a resting heart rate.
+        One ``(date, resting heart rate)`` pair per night in the range that has a resting heart rate.
     """
-    return health_sleep_crud.get_resting_heart_rate_stats(user_id, start_date, end_date, db)
+    return health_sleep_crud.list_resting_heart_rates(user_id, start_date, end_date, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:

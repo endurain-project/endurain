@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "ec063b789c97"
+_HEAD_REVISION = "932afd5768c9"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -35,8 +35,9 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
 #: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
 #: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
 #: Strava id, the heatmap track backfill and the track overview backfill executed, with no samples to walk, and the
-#: thumbnail recolouring executed, with no thumbnail to draw again.
-_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True, 19: True, 20: True}
+#: thumbnail recolouring executed, with no thumbnail to draw again, and the training efforts backfill executed, with no
+#: samples to walk.
+_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True, 19: True, 20: True, 21: True}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 
@@ -214,6 +215,8 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_training_thresholds_user_id"),
         ("add_index", "uq_training_thresholds_sport"),
         ("add_index", "uq_training_thresholds_all_sports"),
+        # v0.23 adds the training efforts of activities.
+        ("add_index", "ix_training_activity_efforts_user_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name, no ingestion job claim token and no list of Garmin gear ids.

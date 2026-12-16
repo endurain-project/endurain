@@ -3101,6 +3101,60 @@ def list_calorie_inputs(
     ]
 
 
+def list_training_load_inputs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    activity_ids: Collection[uuid.UUID] | None = None,
+    end_date: date | None = None,
+) -> list[activity_contracts.TrainingLoadInputs]:
+    """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+        activity_ids: Return only these activities.
+        end_date: Return only activities that started on or before this local date.
+
+    Returns:
+        What each activity's training load reads of it.
+    """
+    activity = activity_models.Activity
+    stmt = select(
+        activity.id,
+        activity.activity_type,
+        func.date(activity_query.local_start_time_expression()),
+        activity.total_timer_time,
+        activity.distance,
+        activity.normalized_power,
+        activity.average_hr,
+    ).where(
+        activity.user_id == user_id,
+        activity_query.is_leaf(),
+        *activity_query.local_date_range_conditions(None, end_date, end_exclusive=False),
+    )
+    if after_id is not None:
+        stmt = stmt.where(activity.id > after_id)
+    if activity_ids is not None:
+        stmt = stmt.where(activity.id.in_(activity_ids))
+    return [
+        activity_contracts.TrainingLoadInputs(
+            id=row[0],
+            activity_type=activity_constants.ActivityType.from_stored(row[1]),
+            local_date=row[2],
+            active_seconds=float(row[3]) if row[3] is not None else None,
+            distance=row[4],
+            normalized_power=row[5],
+            average_hr=row[6],
+        )
+        for row in db.execute(stmt.order_by(activity.id).limit(limit))
+    ]
+
+
 def write_calories(
     user_id: uuid.UUID,
     values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],

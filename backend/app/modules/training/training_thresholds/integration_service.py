@@ -39,6 +39,23 @@ def effective_threshold(
     )
 
 
+def threshold_timeline(
+    user_id: uuid.UUID, first_day: date | None, last_day: date, db: Session
+) -> training_thresholds_contracts.ThresholdTimeline:
+    """Load the athlete's thresholds once, to resolve them on many dates and sports without further queries.
+
+    Args:
+        user_id: The athlete.
+        first_day: The first date that will be resolved, or ``None`` for every date up to ``last_day``.
+        last_day: The last date that will be resolved.
+        db: Database session.
+
+    Returns:
+        The timeline; its ``resolve`` answers as ``effective_threshold`` does for any date in the range.
+    """
+    return training_thresholds_service.load_timeline(user_id, first_day, last_day, db)
+
+
 def profile_section() -> users_profile_contracts.ProfileArchiveSection:
     """Return the training thresholds' section of a profile export and import.
 

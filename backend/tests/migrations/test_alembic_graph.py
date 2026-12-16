@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_thumbnail_sport_colors_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["ec063b789c97"]
+def test_the_head_is_the_v0_23_training_activity_efforts_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["932afd5768c9"]
 
 
-def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_five_v0_23_ones() -> None:
+def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_six_v0_23_ones() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "932afd5768c9",
         "ec063b789c97",
         "565e01f0f74e",
         "5e8b2c7d1f40",
@@ -129,6 +130,11 @@ def test_the_thumbnail_sport_colors_revision_follows_the_training_thresholds_rev
     assert script.get_revision("ec063b789c97").down_revision == "565e01f0f74e"
 
 
+def test_the_training_activity_efforts_revision_follows_the_thumbnail_sport_colors_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("932afd5768c9").down_revision == "ec063b789c97"
+
+
 def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {
@@ -138,6 +144,7 @@ def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None
     }
     assert set(directories.values()) == {"v0_22_0", "v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "932afd5768c9",
         "ec063b789c97",
         "565e01f0f74e",
         "5e8b2c7d1f40",

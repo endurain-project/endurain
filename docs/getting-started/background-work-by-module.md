@@ -184,6 +184,8 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Request the activity merge | 60 min | yes | Net for the merge after the v0.22 upgrade, which the reprocess requests when its walk ends: while no activity is below the current analysis version and the merge is not executed, requests a pass, which merges the activities of one effort stored apart before v0.22. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Request the track overviews | 60 min | yes | Net for the track overviews of the samples v0.22 stored before the global map: while that data migration is not executed, requests a pass, which computes the overview of the samples that have none, one activity at a time, each committed on its own. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Request the thumbnail colours | 60 min | yes | Net for drawing the thumbnails stored before v0.23 again in the colours of their sports: while that data migration is not executed, requests a pass, which draws the thumbnail of each activity that has one again, one activity at a time, each replacing the stored image in place. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
+| Request the training efforts | 60 min | yes | Net for the training efforts of the activities stored before v0.23: while that data migration is not executed, requests a pass, which computes the effort of each activity with samples that has none, one activity at a time, each committed on its own. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
+| Settle training efforts | 24 h | yes | Net for the training effort of new activities: settles every activity with samples whose effort is missing or was computed by an older version of the algorithm |
 | Report an upgrade no worker can finish | 60 min | yes | With dedicated workers, while a walk that closes the API is pending and no running worker serves the `enrichment` queue its passes run on, logs an error naming the queue |
 | Remove retained activity files nothing references, and those past the retention | 24 h | yes | Net for file cleanup, and the retention of original files. When an administrator keeps original files for a number of days, or not at all, a database query first clears the file of every activity whose file is older than that, and moves those files to `deleting`; a file an activity below the current analysis version references is never expired. A database query moves crashed uploads (`pending` over a day), files no activity references and failed deletions to `deleting`, then deletes each blob and row; it lists no storage. A second pass lists the `processed/` files stored before v0.22 and deletes those no file row names whose activity is gone or already has a file row of its own |
 | Remove orphaned activity photos | 24 h | yes | Net for photo cleanup |
@@ -232,6 +234,17 @@ Each section says what triggers the work, what happens locally and when distribu
 | Local | The handler runs on the 2-thread subscriber pool, after the request has returned. A map needs tiles, so a slow tile server delays only thumbnails |
 | Distributed | One durable job per subscriber on a worker, with retries. Thumbnails are written to the bucket |
 | If dropped | The hourly net asks for a backfill pass, which renders up to 200 activities that still have no thumbnail, and the next hour's pass takes the rest. The pass runs on the subscriber pool, or on an enrichment worker when durable jobs are on, never on the scheduler. The daily sweep removes thumbnails whose activity is gone, and clears the reference of an activity whose thumbnail file is lost, so the next hourly pass renders it again (within a day, not within the hour). The tile-change re-render has no net: it is an admin command, so repeat the settings save. A lost re-render after a sport change has no net either: the previous thumbnail stays, correct apart from the colour of the line, until the next sport change or tile re-render |
+
+### Training load
+
+| | |
+| --- | --- |
+| Triggers | `activity.created` (settle the activity's effort), and `activity.updated` when `analysis_version` is among its changed fields, which a reprocess or a recompute from a better source writes (settle it again). Other updates leave the samples as they were and are ignored |
+| Local | The handler runs on the 2-thread subscriber pool, after the request has returned. It reads the activity's samples and stores the effort: the seconds held at each heart rate and the grade-adjusted speed. A load, fitness, fatigue and form are not stored: they are computed when read |
+| Distributed | One durable job per subscriber on a worker, with retries |
+| If dropped | The daily sweep settles every activity with samples whose effort is missing or from an older version of the algorithm, so a lost job is filled within a day. Until then the activity's load comes from its summary alone: the heart-rate method uses its average heart rate and the pace method its distance over time |
+
+After the v0.23 upgrade, data migration 21 settles the effort of the activities stored before it, in bounded passes on the `enrichment` queue, with the API open. It does not close the API: an activity it has not reached has a load computed from its summary, which the walk then refines. It resumes where it stopped after a restart, and the hourly request is its net.
 
 ### Reverse geocoding
 
@@ -331,7 +344,7 @@ A change to the tile server publishes `server_settings.tile_settings_changed` in
 
 ### Followers and activities
 
-These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, and the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes; nothing subscribes to `activity.updated`.
+These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, and the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes, and the training load module consumes `activity.updated` when an update applies a new analysis of the samples.
 
 ### Realtime hints
 
@@ -343,9 +356,9 @@ A revoked session (sign-out, revocation, password change or reset, a deactivated
 
 Every durable job is one subscriber reacting to one event. The **subscriber id** is what you see in `jasil_processing_jobs.subscriber_id` and `jasil_event_log.handler_name`, and it is stable across refactors, so you can filter on it. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only) for the queries, and [Events and subscribers](../developer-guide/events-and-subscribers.md#register-it) for how an id is chosen.
 
-"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess, merge, track overview and thumbnail colour pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
+"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess, merge, track overview, thumbnail colour and training effort pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
 
-Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_thumbnail.sport_changed`, `activity_geocoding.reverse_geocode`, `migrations.activity_reprocess`, `migrations.activity_merge`, `migrations.activity_heatmap_tracks`, `migrations.track_overviews` and `migrations.thumbnail_colors` are on `enrichment`: nobody waits on them, the first five call outside servers at their pace, and the reprocess and merge after the v0.22 upgrade, the backfills of the heatmap tracks a v0.22 beta left out and of the track overviews v0.22 left out, and the recolouring of the thumbnails stored before v0.23 walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
+Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_thumbnail.sport_changed`, `activity_geocoding.reverse_geocode`, `migrations.activity_reprocess`, `migrations.activity_merge`, `migrations.activity_heatmap_tracks`, `migrations.track_overviews`, `migrations.thumbnail_colors` and `migrations.training_efforts` are on `enrichment`: nobody waits on them, the first five call outside servers at their pace, and the reprocess and merge after the v0.22 upgrade, the backfills of the heatmap tracks a v0.22 beta left out and of the track overviews v0.22 left out, the recolouring of the thumbnails stored before v0.23 and the training efforts of the activities stored before it walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
 | Subscriber id | Event | Runs without durable jobs | Repaired by | On dead-letter |
 | ------------- | ----- | ------------------------- | ----------- | -------------- |
@@ -354,6 +367,8 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_thumbnail.settings_changed` | `server_settings.tile_settings_changed` | Bus | Nothing: repeat the settings save | Nothing |
 | `activity_thumbnail.backfill` | `activity_thumbnail.backfill_requested` | Bus | Nothing: the scheduler requests a new pass every hour | Nothing |
 | `activity_thumbnail.sport_changed` | `activity.sport_changed` | Bus | Nothing: the previous thumbnail stays | Nothing |
+| `training_load.settle_effort_created` | `activity.created` | Bus | Daily training effort sweep | Net fills the gap |
+| `training_load.settle_effort_updated` | `activity.updated` | Bus | Daily training effort sweep | Net fills the gap |
 | `activity_geocoding.reverse_geocode` | `activity.created` | Bus | Hourly location backfill | Net fills the gap |
 | `activity_file_storage.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_media.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
@@ -413,6 +428,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `migrations.activity_merge` | `migrations.activity_merge_requested` | Merge pool | [Hourly merge request](#scheduled-jobs) | Net fills the gap |
 | `migrations.track_overviews` | `migrations.track_overviews_requested` | Track overview pool | [Hourly track overviews request](#scheduled-jobs) | Net fills the gap |
 | `migrations.thumbnail_colors` | `migrations.thumbnail_colors_requested` | Thumbnail colour pool | [Hourly thumbnail colours request](#scheduled-jobs) | Net fills the gap |
+| `migrations.training_efforts` | `migrations.training_efforts_requested` | Training effort pool | [Hourly training efforts request](#scheduled-jobs) | Net fills the gap |
 
 Three things follow from the table:
 

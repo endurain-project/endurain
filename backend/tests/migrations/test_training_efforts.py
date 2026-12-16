@@ -1,0 +1,263 @@
+"""The training efforts data migration: the walk that computes the effort of the activities stored before it."""
+
+import dataclasses
+import uuid
+
+import jasil.jobs.registry as jobs_registry
+import jasil.runtime as platform_runtime
+import pytest
+import sqlalchemy as sa
+from jasil.events import new_event
+from sqlalchemy.orm import Session
+
+import core.config as core_config
+import core.job_queues as core_job_queues
+import core.local_pool as core_local_pool
+import migrations.events as migrations_events
+import migrations.models as migrations_models
+import migrations.training_efforts as efforts_job
+import migrations.walk as migrations_walk
+import module_registry
+import modules.training.training_load.crud as training_load_crud
+import modules.training.training_load.migration_service as training_load_migration
+from tests._factories.activities import make_activity, make_samples
+from tests._factories.training import make_effort
+from tests._factories.users import make_user
+from tests._helpers.pools import DrainedPool
+
+
+@pytest.fixture
+def storage():
+    return platform_runtime.get_active_platform().storage
+
+
+@pytest.fixture
+def isolation():
+    return platform_runtime.get_active_platform().isolation
+
+
+@pytest.fixture
+def state():
+    return platform_runtime.get_active_platform().state
+
+
+def _with_samples(db: Session) -> uuid.UUID:
+    activity = make_activity(db, make_user(db).id)
+    make_samples(db, activity, [0, 1000, 2000, 3000, 4000], heart_rate=[150.0] * 5)
+    return activity.id
+
+
+def _stored_without_efforts(db: Session) -> list[uuid.UUID]:
+    """Store two activities with samples and no effort, and one without samples.
+
+    The migration is set pending, as its revision registers it on such a database.
+
+    Returns:
+        The ids of the activities with samples, in id order.
+    """
+    activity_ids = sorted(_with_samples(db) for _ in range(2))
+    make_activity(db, make_user(db).id)
+    db.get(migrations_models.Migration, efforts_job.MIGRATION_ID).executed = False
+    db.commit()
+    return activity_ids
+
+
+def _filled(db: Session, activity_ids: list[uuid.UUID]) -> list[bool]:
+    efforts = training_load_crud.get_efforts(activity_ids, db)
+    return [activity_id in efforts for activity_id in activity_ids]
+
+
+def _executed(db: Session) -> bool:
+    db.expire_all()
+    return db.get(migrations_models.Migration, efforts_job.MIGRATION_ID).executed
+
+
+class TestRunningABatch:
+    def test_fills_every_effort_and_marks_the_migration_executed(self, db, storage, isolation, state):
+        activity_ids = _stored_without_efforts(db)
+
+        assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert _filled(db, activity_ids) == [True, True]
+        assert _executed(db)
+
+    def test_walks_more_than_one_listed_batch(self, db, storage, isolation, state, monkeypatch):
+        monkeypatch.setattr(efforts_job, "_BATCH_SIZE", 1)
+        activity_ids = _stored_without_efforts(db)
+
+        assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert _filled(db, activity_ids) == [True, True]
+
+    def test_a_pass_that_spends_its_budget_fills_one_effort_and_the_next_resumes_after_it(
+        self, db, storage, isolation, state
+    ):
+        first, second = _stored_without_efforts(db)
+
+        assert efforts_job.run_batch(storage, isolation, state, 0) is True
+        assert _filled(db, [first, second]) == [True, False]
+        assert efforts_job.run_batch(storage, isolation, state, 0) is True
+        assert _filled(db, [first, second]) == [True, True]
+        assert not _executed(db)
+
+        assert efforts_job.run_batch(storage, isolation, state, 0) is False
+        assert _executed(db)
+
+    def test_a_current_effort_is_kept_and_counted_as_skipped(self, db, storage, isolation, state, caplog):
+        activity_ids = _stored_without_efforts(db)
+        kept = make_activity(db, make_user(db).id)
+        make_samples(db, kept, [0, 1000], heart_rate=[120.0, 120.0])
+        make_effort(db, kept, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+        db.commit()
+
+        with caplog.at_level("INFO"):
+            assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert training_load_crud.get_efforts([kept.id], db)[kept.id].hr_min_bpm == 90
+        [finished] = [r for r in caplog.records if r.getMessage() == "Training effort computation finished"]
+        assert (finished.filled, finished.skipped, finished.failed) == (len(activity_ids), 1, 0)
+
+    def test_an_activity_that_fails_is_logged_and_counted_and_the_walk_goes_on(
+        self, db, storage, isolation, state, monkeypatch, caplog
+    ):
+        failing, other = _stored_without_efforts(db)
+        real = training_load_migration.settle_effort_if_missing
+
+        def flaky(activity_id):
+            if activity_id == failing:
+                raise ValueError("unexpected")
+            return real(activity_id)
+
+        monkeypatch.setattr(training_load_migration, "settle_effort_if_missing", flaky)
+
+        with caplog.at_level("INFO"):
+            assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert _filled(db, [failing, other]) == [False, True]
+        assert _executed(db)
+        [finished] = [r for r in caplog.records if r.getMessage() == "Training effort computation finished"]
+        assert (finished.filled, finished.failed) == (1, 1)
+
+    def test_the_operator_sees_the_walk_start_progress_and_finish_on_the_console(
+        self, db, storage, isolation, state, caplog
+    ):
+        activity_ids = _stored_without_efforts(db)
+
+        with caplog.at_level("INFO"):
+            results = [efforts_job.run_batch(storage, isolation, state, 0) for _ in range(len(activity_ids) + 1)]
+
+        assert results[-1] is False
+        walk = [r for r in caplog.records if r.getMessage().startswith("Training effort computation")]
+        [started] = [r for r in walk if r.getMessage() == "Training effort computation started"]
+        progress = [r for r in walk if r.getMessage() == "Training effort computation in progress"]
+        [finished] = [r for r in walk if r.getMessage() == "Training effort computation finished"]
+        assert started.activities == len(activity_ids)
+        # A zero budget visits one activity a pass; the pass after the last one finds none left and finishes.
+        assert [r.left for r in progress] == [1, 0], "one line per pass, with what is left"
+        assert [r.filled for r in progress] == [1, 2], "the walk's totals so far"
+        assert (finished.filled, finished.skipped, finished.failed) == (len(activity_ids), 0, 0)
+        assert all(r.levelname == "INFO" and r.console is True for r in (started, *progress, finished))
+        assert list(state.iter_keys(migrations_walk.state_key(efforts_job.WALK, ""))) == [], (
+            "the position and totals are cleared once reported"
+        )
+
+
+@pytest.fixture
+def pool(monkeypatch):
+    recorded = DrainedPool("test-training-efforts", workers=1, max_pending=2)
+    monkeypatch.setattr(efforts_job, "WALK", dataclasses.replace(efforts_job.WALK, pool=recorded))
+    yield recorded
+    recorded.shutdown(wait=True)
+
+
+def _requests(db: Session) -> list[str]:
+    return list(
+        db.scalars(
+            sa.text("SELECT event_id FROM jasil_event_outbox WHERE event_type = :t ORDER BY created_at"),
+            {"t": migrations_events.TRAINING_EFFORTS_REQUESTED},
+        )
+    )
+
+
+class TestRequestingTheWalk:
+    def test_without_durable_jobs_a_request_fills_the_efforts_on_the_pool(self, committed_sessions, pool, monkeypatch):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", False)
+        with committed_sessions() as db:
+            activity_ids = _stored_without_efforts(db)
+
+        efforts_job.request_training_efforts()
+        pool.drain()
+
+        with committed_sessions() as db:
+            assert _filled(db, activity_ids) == [True, True]
+            assert _executed(db)
+            assert _requests(db) == []
+
+    @pytest.mark.parametrize("durable", [True, False])
+    def test_once_the_migration_is_executed_it_does_nothing(self, db, pool, monkeypatch, durable):
+        monkeypatch.setattr(core_config.settings, "JOBS_ENABLED", durable)
+        submitted: list[object] = []
+        monkeypatch.setattr(pool, "submit", lambda *args, **kwargs: submitted.append(args))
+
+        efforts_job.request_training_efforts()
+
+        assert submitted == []
+        assert _requests(db) == []
+
+    def test_runs_at_startup_and_every_hour_under_a_lock_of_its_own(self):
+        [job] = efforts_job.recurring_jobs()
+
+        assert (job.func, job.minutes) == (efforts_job.request_training_efforts, 60)
+        assert job.lock_name not in (None, efforts_job.LOCK_NAME)
+        assert job in module_registry.recurring_jobs()
+        tasks = {task.name: task for task in module_registry.startup_tasks()}
+        assert (tasks["request_training_efforts"].func, tasks["request_training_efforts"].lock_name) == (
+            efforts_job.request_training_efforts,
+            None,
+        )
+
+
+def _event():
+    return new_event(migrations_events.TRAINING_EFFORTS_REQUESTED, {}, source="test")
+
+
+def _module() -> module_registry.RuntimeModule:
+    [module] = [module for module in module_registry.MODULES if module.name == "migrations_training_efforts"]
+    return module
+
+
+class TestTheDurableHandler:
+    def test_the_job_of_a_request_fills_the_efforts(self, db):
+        activity_ids = _stored_without_efforts(db)
+
+        efforts_job.handle_training_efforts_requested(_event())
+
+        assert _filled(db, activity_ids) == [True, True]
+        assert _executed(db)
+
+    def test_is_registered_on_the_enrichment_queue_with_an_exempt_net(self):
+        registry = jobs_registry.JobHandlerRegistry()
+
+        efforts_job.register_durable_handlers(registry)
+
+        assert registry.subscribers_for(migrations_events.TRAINING_EFFORTS_REQUESTED) == (
+            efforts_job.EFFORTS_SUBSCRIBER_ID,
+        )
+        assert registry.queue_for(efforts_job.EFFORTS_SUBSCRIBER_ID) == core_job_queues.ENRICHMENT
+        [net] = efforts_job.DURABLE_SUBSCRIBER_NETS
+        assert (net.subscriber_id, net.backfill) == (efforts_job.EFFORTS_SUBSCRIBER_ID, None)
+        assert net.exempt_reason
+        assert (_module().register_durable, _module().nets) == (
+            efforts_job.register_durable_handlers,
+            efforts_job.DURABLE_SUBSCRIBER_NETS,
+        )
+
+
+class TestShutdown:
+    def test_stops_the_walks_pool(self, monkeypatch):
+        pool = core_local_pool.BoundedPool("test-training-efforts", workers=1, max_pending=2)
+        monkeypatch.setattr(efforts_job, "WALK", dataclasses.replace(efforts_job.WALK, pool=pool))
+
+        _module().shutdown()
+
+        assert pool.submit_if_running(lambda: None) is None

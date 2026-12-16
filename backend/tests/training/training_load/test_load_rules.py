@@ -1,0 +1,354 @@
+"""The rules that pick an activity's training load method, from in-memory inputs, efforts and thresholds."""
+
+import uuid
+from datetime import date
+
+import pytest
+
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.contracts as activity_contracts
+import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.training.training_load.constants as constants
+import modules.training.training_load.contracts as contracts
+import modules.training.training_load.service as service
+import modules.training.training_thresholds.constants as thresholds_constants
+import modules.training.training_thresholds.contracts as thresholds_contracts
+import modules.training.training_thresholds.schema as thresholds_schema
+
+_METRIC = thresholds_constants.ThresholdMetric
+_METHOD = constants.TrainingLoadMethod
+_TYPE = activity_constants.ActivityType
+_SPORT = thresholds_constants.TrainingSport
+_DAY = date(2025, 3, 10)
+_USER = uuid.uuid4()
+_K = constants.HRSS_K_MALE
+
+
+def _row(metric: _METRIC, value: int, sport: _SPORT | None = None, effective_from: date = date(2024, 1, 1)):
+    return thresholds_schema.TrainingThresholdRead(
+        id=uuid.uuid4(), user_id=_USER, metric=metric, sport=sport, value=value, effective_from=effective_from
+    )
+
+
+def _timeline(*rows, birthdate: date | None = None) -> thresholds_contracts.ThresholdTimeline:
+    return thresholds_contracts.ThresholdTimeline(entered=tuple(rows), birthdate=birthdate, resting_nights=())
+
+
+def _inputs(
+    activity_type: _TYPE = _TYPE.RUN,
+    *,
+    seconds: float | None = 3600.0,
+    distance: int = 0,
+    normalized_power: int | None = None,
+    average_hr: int | None = None,
+) -> activity_contracts.TrainingLoadInputs:
+    return activity_contracts.TrainingLoadInputs(
+        id=uuid.uuid4(),
+        activity_type=activity_type,
+        local_date=_DAY,
+        active_seconds=seconds,
+        distance=distance,
+        normalized_power=normalized_power,
+        average_hr=average_hr,
+    )
+
+
+def _effort(*, hr_min_bpm=None, hr_seconds=None, graded_speed=None):
+    return activity_streams_contracts.TrainingEffort(
+        hr_min_bpm=hr_min_bpm, hr_seconds=hr_seconds, graded_speed=graded_speed
+    )
+
+
+#: Rest 50, max 190 and threshold 170 bpm: an hour at 170 bpm is a load of 100.
+_HR_ROWS = (_row(_METRIC.RESTING_HR, 50), _row(_METRIC.MAX_HR, 190), _row(_METRIC.THRESHOLD_HR, 170))
+_HOUR_AT_170 = _effort(hr_min_bpm=170, hr_seconds=(3600.0,))
+
+
+class TestPriority:
+    def test_power_is_used_first(self):
+        timeline = _timeline(
+            _row(_METRIC.FTP, 250, _SPORT.RUN), _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN), *_HR_ROWS
+        )
+        inputs = _inputs(distance=15000, normalized_power=250, average_hr=170)
+
+        result = service._load_of(inputs, _HOUR_AT_170, timeline, _K)
+
+        assert result.method is _METHOD.POWER
+        assert result.load == pytest.approx(100.0)
+        assert result.intensity == pytest.approx(1.0)
+        assert (result.threshold_metric, result.threshold_value) == (_METRIC.FTP, 250.0)
+        assert result.threshold_source is thresholds_constants.ThresholdSource.ENTERED
+        assert result.missing == ()
+
+    def test_pace_is_used_when_there_is_no_ftp(self):
+        timeline = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN), *_HR_ROWS)
+        inputs = _inputs(distance=15000, normalized_power=250, average_hr=170)
+
+        result = service._load_of(inputs, _HOUR_AT_170, timeline, _K)
+
+        assert result.method is _METHOD.PACE
+        assert (result.threshold_metric, result.threshold_value) == (_METRIC.THRESHOLD_PACE, 240.0)
+        assert result.missing == ()
+
+    def test_heart_rate_is_used_when_nothing_else_applies(self):
+        inputs = _inputs(distance=15000, normalized_power=250, average_hr=170)
+
+        result = service._load_of(inputs, _HOUR_AT_170, _timeline(*_HR_ROWS), _K)
+
+        assert result.method is _METHOD.HEART_RATE
+        assert result.load == pytest.approx(100.0)
+        assert result.intensity is None
+        assert (result.threshold_metric, result.threshold_value) == (_METRIC.THRESHOLD_HR, 170.0)
+        assert result.missing == ()
+
+    def test_a_sport_specific_ftp_beats_an_all_sports_one(self):
+        timeline = _timeline(
+            _row(_METRIC.FTP, 500), _row(_METRIC.FTP, 250, _SPORT.BIKE), _row(_METRIC.FTP, 100, _SPORT.RUN)
+        )
+        inputs = _inputs(_TYPE.RIDE, normalized_power=250)
+
+        result = service._load_of(inputs, None, timeline, _K)
+
+        assert (result.threshold_value, result.load) == (250.0, pytest.approx(100.0))
+
+    def test_a_sport_specific_threshold_heart_rate_beats_an_all_sports_one(self):
+        rows = (_row(_METRIC.RESTING_HR, 50), _row(_METRIC.MAX_HR, 190), _row(_METRIC.THRESHOLD_HR, 150))
+        timeline = _timeline(*rows, _row(_METRIC.THRESHOLD_HR, 170, _SPORT.RUN))
+
+        result = service._load_of(_inputs(), _HOUR_AT_170, timeline, _K)
+
+        assert (result.threshold_value, result.load) == (170.0, pytest.approx(100.0))
+
+    def test_the_threshold_in_force_on_the_activity_date_is_used(self):
+        timeline = _timeline(
+            _row(_METRIC.FTP, 200, _SPORT.BIKE, date(2025, 1, 1)), _row(_METRIC.FTP, 250, _SPORT.BIKE, date(2025, 6, 1))
+        )
+
+        result = service._load_of(_inputs(_TYPE.RIDE, normalized_power=200), None, timeline, _K)
+
+        assert result.threshold_value == 200.0
+
+
+class TestSwim:
+    def test_a_swim_is_measured_against_css(self):
+        timeline = _timeline(_row(_METRIC.CSS, 100, _SPORT.SWIM))
+
+        result = service._load_of(_inputs(_TYPE.OPEN_WATER_SWIMMING, distance=3600), None, timeline, _K)
+
+        assert result.method is _METHOD.SWIM
+        assert result.load == pytest.approx(100.0)
+        assert result.intensity == pytest.approx(1.0)
+        assert (result.threshold_metric, result.threshold_value) == (_METRIC.CSS, 100.0)
+
+    def test_css_is_not_used_for_another_sport(self):
+        timeline = _timeline(_row(_METRIC.CSS, 100, _SPORT.SWIM))
+
+        result = service._load_of(_inputs(_TYPE.RUN, distance=3600), None, timeline, _K)
+
+        assert (result.load, result.method, result.missing) == (None, None, (_METRIC.THRESHOLD_PACE,))
+
+    def test_a_swim_has_no_pace_load(self):
+        timeline = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.SWIM))
+
+        result = service._load_of(_inputs(_TYPE.OPEN_WATER_SWIMMING, distance=3600), None, timeline, _K)
+
+        assert (result.load, result.method, result.missing) == (None, None, (_METRIC.CSS,))
+
+
+class TestPaceSpeed:
+    _TIMELINE = _timeline(
+        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN),
+        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.WALK),
+        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.HIKE),
+        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.BIKE),
+    )
+    _AT_THRESHOLD = 1000 / 240
+
+    @pytest.mark.parametrize("activity_type", [_TYPE.RUN, _TYPE.WALK, _TYPE.HIKE])
+    def test_graded_speed_is_used_for_run_walk_and_hike(self, activity_type):
+        result = service._load_of(
+            _inputs(activity_type, distance=1000), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K
+        )
+
+        assert (result.method, result.load) == (_METHOD.PACE, pytest.approx(100.0))
+
+    def test_graded_speed_is_not_used_for_another_sport(self):
+        # 3 m/s over the hour is slower than the threshold pace, whatever the graded speed says.
+        result = service._load_of(
+            _inputs(_TYPE.RIDE, distance=10800), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K
+        )
+
+        assert result.intensity == pytest.approx(3.0 / self._AT_THRESHOLD)
+
+    def test_a_run_without_a_graded_speed_uses_distance_over_time(self):
+        for effort in (None, _effort(hr_min_bpm=100, hr_seconds=(1.0,))):
+            result = service._load_of(_inputs(distance=10800), effort, self._TIMELINE, _K)
+
+            assert result.intensity == pytest.approx(3.0 / self._AT_THRESHOLD)
+
+    def test_an_empty_effort_gives_the_same_load_as_none(self):
+        inputs = _inputs(distance=10800, average_hr=170)
+        timeline = _timeline(*_HR_ROWS)
+
+        assert service._load_of(inputs, _effort(), timeline, _K) == service._load_of(inputs, None, timeline, _K)
+
+    def test_pace_needs_a_speed(self):
+        result = service._load_of(_inputs(distance=0), None, self._TIMELINE, _K)
+
+        assert (result.load, result.method, result.missing) == (None, None, ())
+
+    def test_a_graded_speed_gives_a_speed_even_without_distance(self):
+        result = service._load_of(_inputs(distance=0), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K)
+
+        assert result.method is _METHOD.PACE
+
+
+class TestHeartRate:
+    def test_the_histogram_beats_the_average(self):
+        low_average = _inputs(average_hr=100)
+
+        result = service._load_of(low_average, _HOUR_AT_170, _timeline(*_HR_ROWS), _K)
+
+        assert result.load == pytest.approx(100.0)
+
+    def test_the_average_is_used_without_a_histogram(self):
+        result = service._load_of(_inputs(average_hr=170), None, _timeline(*_HR_ROWS), _K)
+
+        assert result.load == pytest.approx(100.0)
+
+    def test_a_histogram_alone_is_enough(self):
+        result = service._load_of(_inputs(seconds=None), _HOUR_AT_170, _timeline(*_HR_ROWS), _K)
+
+        assert result.load == pytest.approx(100.0)
+
+    def test_the_exponent_follows_the_sex(self):
+        timeline = _timeline(*_HR_ROWS)
+        inputs = _inputs(average_hr=150)
+
+        male = service._load_of(inputs, None, timeline, constants.HRSS_K_MALE)
+        female = service._load_of(inputs, None, timeline, constants.HRSS_K_FEMALE)
+
+        assert male.load != pytest.approx(female.load)
+
+    def test_the_estimated_max_heart_rate_is_used_without_an_entered_one(self):
+        timeline = _timeline(_row(_METRIC.RESTING_HR, 50), _row(_METRIC.THRESHOLD_HR, 170), birthdate=date(1995, 3, 10))
+
+        result = service._load_of(_inputs(average_hr=150), None, timeline, _K)
+
+        assert result.load is not None
+        assert result.missing == ()
+
+    def test_thresholds_that_resolve_but_cannot_be_used_are_not_missing(self):
+        rows = (_row(_METRIC.RESTING_HR, 100), _row(_METRIC.MAX_HR, 190), _row(_METRIC.THRESHOLD_HR, 90))
+
+        result = service._load_of(_inputs(average_hr=150), None, _timeline(*rows), _K)
+
+        assert (result.load, result.method, result.threshold_metric, result.missing) == (None, None, None, ())
+
+    def test_a_max_heart_rate_below_the_resting_one_is_not_missing(self):
+        rows = (_row(_METRIC.RESTING_HR, 100), _row(_METRIC.MAX_HR, 90), _row(_METRIC.THRESHOLD_HR, 150))
+
+        result = service._load_of(_inputs(average_hr=150), None, _timeline(*rows), _K)
+
+        assert (result.load, result.missing) == (None, ())
+
+
+class TestSport:
+    def test_a_load_carries_the_sport_of_its_type(self):
+        result = service._load_of(
+            _inputs(_TYPE.RIDE, normalized_power=200), None, _timeline(_row(_METRIC.FTP, 250)), _K
+        )
+
+        assert result.sport is _SPORT.BIKE
+
+    def test_an_activity_without_a_load_still_carries_its_sport(self):
+        assert service._load_of(_inputs(_TYPE.ROWING), None, _timeline(), _K).sport is _SPORT.ROWING
+
+    def test_a_type_without_a_sport_has_none(self):
+        assert service._load_of(_inputs(_TYPE.TRANSITION), None, _timeline(), _K).sport is None
+
+
+class TestMissingThresholds:
+    def test_no_data_is_missing_nothing(self):
+        result = service._load_of(_inputs(), None, _timeline(), _K)
+
+        assert result == contracts.ActivityLoad(None, None, None, None, None, None, (), _SPORT.RUN)
+
+    def test_power_data_names_the_ftp_then_the_pace(self):
+        result = service._load_of(_inputs(distance=10000, normalized_power=200), None, _timeline(), _K)
+
+        assert result.missing == (_METRIC.FTP, _METRIC.THRESHOLD_PACE)
+
+    def test_every_method_with_data_names_what_it_lacks_in_method_order(self):
+        inputs = _inputs(distance=10000, normalized_power=200, average_hr=150)
+
+        result = service._load_of(inputs, None, _timeline(), _K)
+
+        assert result.missing == (
+            _METRIC.FTP,
+            _METRIC.THRESHOLD_PACE,
+            _METRIC.THRESHOLD_HR,
+            _METRIC.RESTING_HR,
+            _METRIC.MAX_HR,
+        )
+
+    def test_a_swim_names_css_then_the_heart_rates(self):
+        inputs = _inputs(_TYPE.OPEN_WATER_SWIMMING, distance=1500, average_hr=140)
+
+        result = service._load_of(inputs, None, _timeline(), _K)
+
+        assert result.missing == (_METRIC.CSS, _METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+    def test_a_sport_without_a_sport_names_only_what_its_data_asks_for(self):
+        inputs = _inputs(_TYPE.STRENGTH_TRAINING, distance=1000, average_hr=120)
+
+        result = service._load_of(inputs, None, _timeline(), _K)
+
+        assert result.missing == (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+    def test_power_without_a_sport_names_no_ftp(self):
+        inputs = _inputs(_TYPE.STRENGTH_TRAINING, normalized_power=250, average_hr=120)
+
+        result = service._load_of(inputs, None, _timeline(), _K)
+
+        assert result.missing == (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+    def test_a_sport_without_a_sport_gets_heart_rate_only(self):
+        timeline = _timeline(
+            _row(_METRIC.FTP, 250, _SPORT.BIKE), _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN), *_HR_ROWS
+        )
+        inputs = _inputs(_TYPE.STRENGTH_TRAINING, distance=1000, normalized_power=250, average_hr=170)
+
+        result = service._load_of(inputs, None, timeline, _K)
+
+        assert (result.method, result.load) == (_METHOD.HEART_RATE, pytest.approx(100.0))
+
+    def test_only_the_heart_rates_that_are_lacking_are_named(self):
+        timeline = _timeline(_row(_METRIC.THRESHOLD_HR, 170), _row(_METRIC.MAX_HR, 190))
+
+        result = service._load_of(_inputs(average_hr=150), None, timeline, _K)
+
+        assert result.missing == (_METRIC.RESTING_HR,)
+
+    def test_power_data_without_time_names_no_ftp(self):
+        result = service._load_of(_inputs(seconds=None, normalized_power=200), None, _timeline(), _K)
+
+        assert result.missing == ()
+
+    def test_average_heart_rate_without_time_names_no_heart_rates(self):
+        result = service._load_of(_inputs(seconds=0.0, average_hr=150), None, _timeline(), _K)
+
+        assert result.missing == ()
+
+    def test_a_histogram_without_time_still_names_the_heart_rates(self):
+        result = service._load_of(_inputs(seconds=None), _HOUR_AT_170, _timeline(), _K)
+
+        assert result.missing == (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+    def test_a_load_that_applies_leaves_nothing_missing(self):
+        timeline = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN))
+        inputs = _inputs(distance=10000, normalized_power=200, average_hr=150)
+
+        result = service._load_of(inputs, None, timeline, _K)
+
+        assert (result.method, result.missing) == (_METHOD.PACE, ())

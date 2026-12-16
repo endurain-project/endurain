@@ -1,8 +1,10 @@
-# Training thresholds
+# Training
 
-How to read and write an athlete's training thresholds, and how Endurain picks the value in force on a day. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
+How to read and write an athlete's training thresholds, how Endurain picks the value in force on a day, and how to read the athlete's training load. [Training load](#training-load) is further down. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
 
-## What a threshold is
+## Training thresholds
+
+### What a threshold is
 
 A threshold is a physiological value that marks a limit of the athlete's effort, recorded per sport and dated. Endurain keeps six.
 
@@ -29,7 +31,7 @@ A threshold is a physiological value that marks a limit of the athlete's effort,
 | `threshold_pace` | 60 (1:00 per km) | 1800 (30:00 per km) |
 | `css` | 30 (0:30 per 100 m) | 600 (10:00 per 100 m) |
 
-## Routes
+### Routes
 
 All routes act on the signed-in athlete's own values. They need `training:read` to read and `training:write` to change; see [Scopes](#scopes).
 
@@ -44,7 +46,7 @@ All routes act on the signed-in athlete's own values. They need `training:read` 
 
 Another athlete's value is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
 
-### List
+#### List
 
 `GET /training/thresholds?metric=ftp` answers a page, as other collections do (see [Data conventions](data-conventions.md)). The values are ordered by metric, then by sport with all sports first, then newest `effective_from` first. An unknown `metric` is `422`.
 
@@ -68,7 +70,7 @@ Another athlete's value is `404`. A body field the server owns (`id`, `user_id`,
 }
 ```
 
-### Create
+#### Create
 
 ```http
 POST /api/v1/training/thresholds
@@ -90,7 +92,7 @@ The answer is `201` with the value as in the list, a `Location` header and an `E
 - **A date in the future is `400`.**
 - **A value already recorded** for the same `metric`, `sport` and `effective_from` is `409`. Change that one with `PATCH`.
 
-### Change
+#### Change
 
 `PATCH` changes `value`, `effective_from` or both. The metric and the sport cannot change, because that is a different threshold: delete the value and record a new one. Send the `ETag` you read as `If-Match`.
 
@@ -113,7 +115,7 @@ The answer is `200` with the value, its new `version` and the new `ETag`.
 
 `DELETE` also needs `If-Match`: missing is `428` and stale is `412`.
 
-### Effective values
+#### Effective values
 
 `GET /training/thresholds/effective` answers the value in force for every metric on a date and sport. It takes two optional query parameters.
 
@@ -137,7 +139,7 @@ The answer is `200` with the value, its new `version` and the new `ETag`.
 
 A metric with no known value is `null`. `value` is a number that can have a fraction, because a measured resting heart rate can end in `.5`. This route has a rate limit of its own; see [Errors, concurrency and rate limits](errors-and-limits.md).
 
-## How the value in force is chosen
+### How the value in force is chosen
 
 Endurain tries three steps in order and returns the first value it finds.
 
@@ -147,7 +149,7 @@ Endurain tries three steps in order and returns the first value it finds.
 
 `threshold_hr`, `ftp`, `threshold_pace` and `css` stop after step 1. An entered value always wins. To go back to the measured or estimated value, delete the entered rows.
 
-### Which entered value applies
+#### Which entered value applies
 
 For a metric, sport and date, the first of these that has a value applies. When no sport is given, only the values for all sports count, so only steps 2 and 4 apply.
 
@@ -158,15 +160,93 @@ For a metric, sport and date, the first of these that has a value applies. When 
 
 A value for a sport never changes the value that was in force on dates before it. If there is no entered value at all, the measured or estimated value above follows.
 
-## Scopes
+### Scopes
 
 | Scope | Allows |
 | ----- | ------ |
-| `training:read` | Read the thresholds and the effective values |
+| `training:read` | Read the thresholds, the effective values and the training load |
 | `training:write` | Create, change and delete thresholds |
 
 Every user holds both. An [API key](api-keys.md) holds them only when it was created with them.
 
-## Where thresholds are used
+### Where thresholds are used
 
-The maximum heart rate in force on an activity's day and sport sets the boundaries of its heart-rate zones; see [Health data and activity streams](health-and-streams.md#activity-streams). A [profile export](../features/export-import.md) carries the thresholds.
+The maximum heart rate in force on an activity's day and sport sets the boundaries of its heart-rate zones; see [Health data and activity streams](health-and-streams.md#activity-streams). The thresholds in force on an activity's day set its training load; see [Training load](#training-load). A [profile export](../features/export-import.md) carries the thresholds.
+
+## Training load
+
+Training load measures how hard an activity was against the athlete's thresholds, with 100 for one hour at threshold, and builds the daily load, fitness, fatigue and form from it. Both routes act on the signed-in athlete only, need `training:read`, are limited like other expensive reads (see [Errors, concurrency and rate limits](errors-and-limits.md)) and set no `ETag`: they are computed from the stored activities and the thresholds when asked, so back-dating a threshold changes the answers.
+
+| Method and path | Purpose | Success |
+| --------------- | ------- | ------- |
+| `GET /training/load` | The daily load, fitness, fatigue and form of a window. | `200` |
+| `GET /training/load/activities/{activity_id}` | The load of one activity and how it was computed. | `200` |
+
+### Daily series
+
+`GET /training/load?start_date=2026-03-01&end_date=2026-03-03` answers one entry per local day of the window, oldest first, including days with no activity.
+
+| Parameter | Meaning |
+| --------- | ------- |
+| `end_date` | Last day, `YYYY-MM-DD`. Without it, the athlete's today. |
+| `start_date` | First day. Without it, 89 days before the end, which is a window of 90 days. |
+
+- **The window is refused with `400`** when `end_date` is after the athlete's own today, when it spans more than 1096 days, or when `start_date` alone is after the athlete's today. Given both dates, a `start_date` after the `end_date` is `422`, as on other date ranges (see [Data conventions](data-conventions.md)).
+
+```json
+{
+  "start_date": "2026-03-01",
+  "end_date": "2026-03-03",
+  "days": [
+    { "date": "2026-03-01", "load": 0.0, "fitness": 41.2, "fatigue": 35.0, "form": 6.5 },
+    { "date": "2026-03-02", "load": 84.3, "fitness": 42.1, "fatigue": 41.9, "form": 6.2 },
+    { "date": "2026-03-03", "load": 55.0, "fitness": 42.4, "fatigue": 43.6, "form": 0.2 }
+  ]
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `load` | The sum of the loads of the day's activities, by local date. 0 when there are none. |
+| `fitness` | At the end of the day, an exponentially weighted average of the daily load with a 42-day time constant. |
+| `fatigue` | At the end of the day, the same with a 7-day time constant. |
+| `form` | The previous day's fitness minus its fatigue. |
+
+All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the day before the athlete's first activity with a load and run over the whole history, not from the start of the window, so a window carries the values of the full series.
+
+### One activity
+
+`GET /training/load/activities/{activity_id}` answers how the load of one activity was computed.
+
+```json
+{
+  "activity_id": "2f6c1c0e-5a0b-4f56-a3c4-6d3c0a1f7d10",
+  "load": 84.3,
+  "intensity_factor": 0.92,
+  "method": "power",
+  "threshold_metric": "ftp",
+  "threshold_value": 250.0,
+  "threshold_source": "entered",
+  "missing_thresholds": [],
+  "sport": "bike"
+}
+```
+
+| Field | Meaning |
+| ----- | ------- |
+| `load` | The load, rounded to one decimal; `null` when no method applies. |
+| `intensity_factor` | Intensity as a fraction of the threshold, rounded to two decimals; `null` for the heart-rate method and when there is no load. |
+| `method` | `power`, `swim`, `pace` or `heart_rate`; `null` when there is no load. |
+| `threshold_metric` | The threshold the load was measured against: `ftp`, `css`, `threshold_pace` or `threshold_hr`; `null` when there is no load. |
+| `threshold_value` | That threshold's value on the activity's day, in the unit of its metric (watts, seconds per 100 meters, seconds per kilometer or bpm). |
+| `threshold_source` | `entered`, `measured` or `estimated`, as in the [effective values](#effective-values). |
+| `missing_thresholds` | When `load` is `null`, the thresholds that would give it one, in method order, for the methods the activity has data for. Empty otherwise. |
+| `sport` | The activity's training sport, which sets the unit of a pace threshold (seconds per 500 meters for rowing and stand-up paddling); `null` for a type without a sport and for a multisport activity. Set also when there is no load. |
+
+The method is the first of power, swim, pace and heart rate whose data the activity has and whose thresholds resolve. Power needs `normalized_power` and an activity with a sport; swim needs a swimming activity with a distance; pace needs a sport other than swimming and a speed; heart rate needs a heart-rate histogram or an average heart rate. A threshold that resolves but cannot be used, such as a threshold heart rate not above the resting one, is not listed as missing, and the next method is tried. Every method except heart rate from samples needs the activity's timer time.
+
+A multisport activity answers the sum of the loads of its legs as `load`, with every other member, `sport` included, `null` and `missing_thresholds` empty. A leg answers as any activity.
+
+- **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
+
+The load of an activity stored before v0.23 is computed from its summary until a background step stores the detail of its samples: its heart-rate load then uses the average heart rate and its pace load uses distance over time, without the slope adjustment. See [Training](../features/training.md#activities-stored-before-v023).

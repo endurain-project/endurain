@@ -1,0 +1,168 @@
+"""Tests for the pure training load maths."""
+
+import itertools
+import math
+from datetime import date, timedelta
+
+import pytest
+
+from modules.training.training_load import constants, maths
+
+_DAY0 = date(2026, 1, 1)
+
+
+def _day(n: int) -> date:
+    return _DAY0 + timedelta(days=n)
+
+
+class TestPowerLoad:
+    def test_one_hour_at_ftp(self) -> None:
+        assert maths.power_load(3600, 250, 250) == pytest.approx((100.0, 1.0))
+
+    def test_two_hours_at_eighty_percent(self) -> None:
+        assert maths.power_load(7200, 200, 250) == pytest.approx((128.0, 0.8))
+
+    @pytest.mark.parametrize(("seconds", "power", "ftp"), [(0, 250, 250), (3600, 0, 250), (3600, 250, 0), (-1, 1, 1)])
+    def test_none_when_a_precondition_fails(self, seconds: float, power: float, ftp: float) -> None:
+        assert maths.power_load(seconds, power, ftp) is None
+
+
+class TestSwimLoad:
+    def test_one_hour_at_css(self) -> None:
+        assert maths.swim_load(3600, 3600, 100) == pytest.approx((100.0, 1.0))
+
+    def test_ninety_percent(self) -> None:
+        load, intensity = maths.swim_load(3600, 3240, 100) or (0.0, 0.0)
+        assert load == pytest.approx(72.9)
+        assert intensity == pytest.approx(0.9)
+
+    @pytest.mark.parametrize(("seconds", "distance", "css"), [(0, 100, 100), (3600, 0, 100), (3600, 100, 0)])
+    def test_none_when_a_precondition_fails(self, seconds: float, distance: float, css: float) -> None:
+        assert maths.swim_load(seconds, distance, css) is None
+
+
+class TestPaceLoad:
+    def test_one_hour_at_threshold(self) -> None:
+        assert maths.pace_load(3600, 1000 / 240, 240) == pytest.approx((100.0, 1.0))
+
+    def test_slower_than_threshold(self) -> None:
+        load, intensity = maths.pace_load(3600, 0.9 * 1000 / 240, 240) or (0.0, 0.0)
+        assert intensity == pytest.approx(0.9)
+        assert load == pytest.approx(81.0)
+
+    @pytest.mark.parametrize(("seconds", "speed", "pace"), [(0, 4, 240), (3600, 0, 240), (3600, 4, 0)])
+    def test_none_when_a_precondition_fails(self, seconds: float, speed: float, pace: float) -> None:
+        assert maths.pace_load(seconds, speed, pace) is None
+
+
+class TestHrss:
+    @pytest.mark.parametrize("k", [constants.HRSS_K_MALE, constants.HRSS_K_FEMALE])
+    def test_histogram_hour_at_lthr_is_100(self, k: float) -> None:
+        result = maths.hrss_from_histogram(170, [3600.0], 50, 190, 170, k)
+        assert result == pytest.approx((100.0, None))
+
+    @pytest.mark.parametrize("k", [constants.HRSS_K_MALE, constants.HRSS_K_FEMALE])
+    def test_average_hour_at_lthr_is_100(self, k: float) -> None:
+        assert maths.hrss_from_average(3600, 170, 50, 190, 170, k) == pytest.approx((100.0, None))
+
+    def test_histogram_sums_each_bpm(self) -> None:
+        k = constants.HRSS_K_MALE
+        half = maths.hrss_from_histogram(168, [1800.0, 0.0, 1800.0], 50, 190, 170, k)
+        assert half is not None
+        first = maths.hrss_from_average(1800, 168, 50, 190, 170, k)
+        second = maths.hrss_from_average(1800, 170, 50, 190, 170, k)
+        assert first is not None
+        assert second is not None
+        assert half[0] == pytest.approx(first[0] + second[0])
+
+    def test_below_rest_clamps_to_zero_load(self) -> None:
+        assert maths.hrss_from_average(3600, 40, 50, 190, 170, 1.92) == pytest.approx((0.0, None))
+
+    def test_above_max_clamps_to_one(self) -> None:
+        k = 1.92
+        above = maths.hrss_from_average(3600, 220, 50, 190, 170, k)
+        at_max = maths.hrss_from_average(3600, 190, 50, 190, 170, k)
+        assert above is not None
+        assert above == pytest.approx(at_max)
+        expected = 100 * math.exp(k) / (((170 - 50) / 140) * math.exp(k * (170 - 50) / 140))
+        assert above[0] == pytest.approx(expected)
+
+    def test_histogram_clamps_each_bin(self) -> None:
+        result = maths.hrss_from_histogram(30, [3600.0], 50, 190, 170, 1.92)
+        assert result == pytest.approx((0.0, None))
+
+    def test_female_k_differs(self) -> None:
+        male = maths.hrss_from_average(3600, 150, 50, 190, 170, constants.HRSS_K_MALE)
+        female = maths.hrss_from_average(3600, 150, 50, 190, 170, constants.HRSS_K_FEMALE)
+        assert male is not None
+        assert female is not None
+        assert male[0] != pytest.approx(female[0])
+
+    @pytest.mark.parametrize(("rest", "max_hr", "lthr"), [(60, 60, 55), (60, 50, 55), (50, 190, 50), (50, 190, 40)])
+    def test_none_when_thresholds_are_inconsistent(self, rest: float, max_hr: float, lthr: float) -> None:
+        assert maths.hrss_from_average(3600, 150, rest, max_hr, lthr, 1.92) is None
+        assert maths.hrss_from_histogram(150, [3600.0], rest, max_hr, lthr, 1.92) is None
+
+    def test_average_none_without_time(self) -> None:
+        assert maths.hrss_from_average(0, 150, 50, 190, 170, 1.92) is None
+
+    def test_histogram_none_when_empty(self) -> None:
+        assert maths.hrss_from_histogram(150, [], 50, 190, 170, 1.92) is None
+
+
+class TestDailySeries:
+    def test_constant_load_converges(self) -> None:
+        loads = {_day(n): 100.0 for n in range(100)}
+        series = maths.daily_series(loads, _DAY0, _DAY0, _day(99))
+        assert len(series) == 100
+        assert series[41].fitness == pytest.approx(100 * (1 - math.exp(-42 / 42)))
+        assert series[41].fitness == pytest.approx(63.212, abs=1e-3)
+        assert series[9].fatigue == pytest.approx(100 * (1 - math.exp(-10 / 7)))
+
+    def test_single_activity(self) -> None:
+        series = maths.daily_series({_DAY0: 100.0}, _DAY0, _DAY0, _day(1))
+        assert series[0].date == _DAY0
+        assert series[0].load == 100.0
+        assert series[0].fitness == pytest.approx(2.3528, abs=1e-4)
+        assert series[0].fatigue == pytest.approx(13.3122, abs=1e-4)
+        assert series[0].form == 0.0
+        assert series[1].form == pytest.approx(-10.9594, abs=1e-4)
+        assert series[1].fitness == pytest.approx(series[0].fitness * math.exp(-1 / 42))
+        assert series[1].load == 0.0
+
+    def test_rest_days_decay(self) -> None:
+        series = maths.daily_series({_DAY0: 100.0}, _DAY0, _DAY0, _day(30))
+        assert all(day.load == 0.0 for day in series[1:])
+        assert all(a.fitness > b.fitness for a, b in itertools.pairwise(series))
+        assert all(a.fatigue > b.fatigue for a, b in itertools.pairwise(series))
+
+    def test_form_uses_previous_day(self) -> None:
+        loads = {_day(0): 50.0, _day(1): 80.0, _day(3): 120.0}
+        series = maths.daily_series(loads, _DAY0, _DAY0, _day(5))
+        for prev, day in itertools.pairwise(series):
+            assert day.form == pytest.approx(prev.fitness - prev.fatigue)
+
+    def test_window_mid_series_matches_full_slice(self) -> None:
+        loads = {_day(n): float(10 + (n * 7) % 40) for n in range(0, 120, 2)}
+        full = maths.daily_series(loads, _DAY0, _DAY0, _day(119))
+        window = maths.daily_series(loads, _DAY0, _day(50), _day(80))
+        assert window == full[50:81]
+
+    def test_window_before_first_day_is_zeros(self) -> None:
+        first = _day(10)
+        series = maths.daily_series({first: 100.0}, first, _day(5), _day(12))
+        assert [day.date for day in series] == [_day(n) for n in range(5, 13)]
+        for day in series[:5]:
+            assert (day.load, day.fitness, day.fatigue, day.form) == (0.0, 0.0, 0.0, 0.0)
+        assert series[5].fitness == pytest.approx(2.3528, abs=1e-4)
+        assert series[5].form == 0.0
+        assert series[6].form == pytest.approx(-10.9594, abs=1e-4)
+
+    def test_start_equals_end(self) -> None:
+        loads = {_day(0): 100.0, _day(1): 100.0}
+        series = maths.daily_series(loads, _DAY0, _day(1), _day(1))
+        full = maths.daily_series(loads, _DAY0, _DAY0, _day(1))
+        assert series == [full[1]]
+
+    def test_end_before_start_is_empty(self) -> None:
+        assert maths.daily_series({}, _DAY0, _day(5), _day(4)) == []

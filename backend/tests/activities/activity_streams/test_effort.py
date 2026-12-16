@@ -1,0 +1,144 @@
+"""Training-effort maths."""
+
+import pytest
+
+import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.activities.activity_streams.effort as effort
+import modules.activities.activity_streams.hr_zones as hr_zones
+
+
+def _samples(seconds: list[float], **channels) -> activity_streams_contracts.ParsedSamples:
+    return activity_streams_contracts.ParsedSamples(offsets_ms=[round(s * 1000) for s in seconds], **channels)
+
+
+def _run(count: int, speed: float, slope: float | None) -> activity_streams_contracts.ParsedSamples:
+    """Return ``count`` one-second samples at a constant speed, up a constant slope when one is given."""
+    seconds = list(range(count))
+    distance = [speed * s for s in seconds]
+    elevation = None if slope is None else [slope * d for d in distance]
+    return _samples(seconds, speed=[speed] * count, distance=distance, elevation=elevation)
+
+
+class TestMinettiRatio:
+    @pytest.mark.parametrize(
+        ("grade", "expected"),
+        [(0.0, 1.0), (0.1, 1.6578), (-0.1, 0.5977), (-0.2, 0.5000), (-0.4, 1.0027)],
+    )
+    def test_reference_values(self, grade, expected):
+        assert effort.minetti_ratio(grade) == pytest.approx(expected, abs=1e-4)
+
+    @pytest.mark.parametrize("limit", [0.45, -0.45])
+    def test_a_grade_beyond_the_model_counts_as_its_limit(self, limit):
+        assert effort.minetti_ratio(limit * 2) == effort.minetti_ratio(limit)
+
+
+class TestHeartRateHistogram:
+    def test_it_counts_the_seconds_held_at_each_rounded_bpm_from_the_lowest(self):
+        samples = _samples([0, 1, 2, 3, 4], heart_rate=[100, 100.4, 102, 102, 102])
+
+        assert effort.heart_rate_histogram(samples) == (100, [2.0, 0.0, 2.0])
+
+    def test_it_matches_the_time_the_zones_hold(self):
+        heart_rate = [100, 130, 150, 170, 190, 190, 130]
+        samples = _samples(list(range(7)), heart_rate=heart_rate)
+        zones = hr_zones.compute_hr_zone_breakdown_sync(samples.offsets_ms, heart_rate, 200)
+
+        histogram = effort.heart_rate_histogram(samples)
+
+        assert histogram is not None
+        low, seconds = histogram
+        assert sum(seconds) == pytest.approx(sum(zone["time_seconds"] for zone in zones.values()))
+        assert seconds[130 - low] == 1.0
+        assert seconds[190 - low] == 2.0
+
+    def test_a_dropout_keeps_its_own_time_and_the_sample_before_it_gains_none(self):
+        samples = _samples([0, 1, 2, 3], heart_rate=[120, 0, None, 120])
+
+        assert effort.heart_rate_histogram(samples) == (120, [1.0])
+
+    def test_there_is_none_without_heart_rate(self):
+        assert effort.heart_rate_histogram(_samples([0, 1, 2])) is None
+
+    def test_there_is_none_when_the_samples_hold_no_time(self):
+        assert effort.heart_rate_histogram(_samples([5, 5], heart_rate=[120, 121])) is None
+
+    def test_a_pause_adds_no_more_than_the_threshold(self):
+        samples = _samples([0, 1, 2, 3, 1000], heart_rate=[150] * 5)
+
+        histogram = effort.heart_rate_histogram(samples)
+
+        assert histogram == (150, [3.0 + 15.0])
+
+
+class TestGradedSpeed:
+    def test_flat_speed_is_the_plain_moving_speed(self):
+        assert effort.graded_speed(_run(60, 3.0, 0.0)) == pytest.approx(3.0)
+
+    def test_without_elevation_the_grade_is_zero(self):
+        assert effort.graded_speed(_run(60, 3.0, None)) == pytest.approx(3.0)
+
+    def test_a_constant_ten_percent_climb_scales_the_speed_by_the_climbing_cost(self):
+        assert effort.graded_speed(_run(120, 3.0, 0.1)) == pytest.approx(3.0 * 1.6578, rel=1e-3)
+
+    def test_a_constant_descent_counts_for_less(self):
+        assert effort.graded_speed(_run(120, 3.0, -0.1)) == pytest.approx(3.0 * 0.5977, rel=1e-3)
+
+    def test_samples_below_the_moving_speed_are_ignored(self):
+        speeds = [4.0] * 30 + [0.1] * 30
+        samples = _samples(list(range(60)), speed=speeds)
+
+        assert effort.graded_speed(samples) == pytest.approx(4.0)
+
+    def test_there_is_none_when_nothing_moves(self):
+        assert effort.graded_speed(_samples([0, 1, 2], speed=[0.0, 0.2, None])) is None
+
+    def test_there_is_none_without_a_speed_channel(self):
+        assert effort.graded_speed(_samples([0, 1, 2], heart_rate=[100, 100, 100])) is None
+
+    def test_a_pause_adds_no_more_than_the_threshold(self):
+        seconds = [*range(10), 1000, 1001]
+        samples = _samples(seconds, speed=[2.0] * 10 + [6.0, 6.0])
+
+        # The 991 s gap after the ninth sample holds 15 s of 2 m/s, the 2 m/s samples before it 1 s each, and the
+        # sample after the pause holds 1 s.
+        expected = (2.0 * (9 + 15) + 6.0 * 1) / (9 + 15 + 1)
+        assert effort.graded_speed(samples) == pytest.approx(expected)
+
+    def test_samples_without_a_distance_are_flat(self):
+        seconds = list(range(60))
+        distance: list[float | None] = [None] * 60
+        samples = _samples(seconds, speed=[3.0] * 60, distance=distance, elevation=[float(s) for s in seconds])
+
+        assert effort.graded_speed(samples) == pytest.approx(3.0)
+
+
+class TestEffortOf:
+    def test_it_combines_both_values(self):
+        samples = _samples(
+            list(range(60)), speed=[3.0] * 60, heart_rate=[150] * 60, distance=[3.0 * s for s in range(60)]
+        )
+
+        result = effort.effort_of(samples)
+
+        assert result is not None
+        assert result.hr_min_bpm == 150
+        assert result.hr_seconds == (59.0,)
+        assert result.graded_speed == pytest.approx(3.0)
+
+    def test_heart_rate_alone_has_no_speed(self):
+        result = effort.effort_of(_samples([0, 1, 2], heart_rate=[100, 100, 100]))
+
+        assert result is not None
+        assert result.graded_speed is None
+        assert result.hr_seconds == (2.0,)
+
+    def test_speed_alone_has_no_histogram(self):
+        result = effort.effort_of(_samples([0, 1, 2], speed=[3.0, 3.0, 3.0]))
+
+        assert result is not None
+        assert (result.hr_min_bpm, result.hr_seconds) == (None, None)
+
+    def test_the_effort_is_empty_when_the_samples_hold_neither(self):
+        result = effort.effort_of(_samples([0, 1, 2], power=[100, 100, 100]))
+
+        assert (result.hr_min_bpm, result.hr_seconds, result.graded_speed) == (None, None, None)

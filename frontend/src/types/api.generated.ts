@@ -4249,6 +4249,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Training Load Series
+         * @description Retrieve the authenticated user's daily training load, fitness, fatigue and form.
+         *
+         *     The window is a range of local dates; the last 90 days when no window is given.
+         */
+        get: operations["get_training_load_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/load/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Activity Training Load
+         * @description Retrieve the training load of one of the authenticated user's activities and how it was computed.
+         *
+         *     The thresholds that are missing are listed when the activity has no load.
+         */
+        get: operations["get_activity_training_load"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/thresholds": {
         parameters: {
             query?: never;
@@ -6591,6 +6635,57 @@ export interface components {
              * @description Rate of perceived exertion score from 10 to 100
              */
             workout_rpe?: number | null;
+        };
+        /**
+         * ActivityTrainingLoadRead
+         * @description The training load of one activity and how it was computed.
+         *
+         *     Attributes:
+         *         activity_id: The activity.
+         *         load: Training load, or ``None`` when no method applies.
+         *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate or when there is no load.
+         *         method: The method that gave the load.
+         *         threshold_metric: The threshold the load was measured against.
+         *         threshold_value: The value of that threshold.
+         *         threshold_source: Where that threshold came from.
+         *         missing_thresholds: Thresholds that would give the activity a load, in method order.
+         *         sport: Training sport of the activity.
+         */
+        ActivityTrainingLoadRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             * @description Unique identifier of the activity
+             */
+            activity_id: string;
+            /**
+             * Intensity Factor
+             * @description Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate or no load
+             */
+            intensity_factor?: number | null;
+            /**
+             * Load
+             * @description Training load of the activity, 100 = one hour at threshold; null when it has none
+             */
+            load?: number | null;
+            /** @description Method that gave the load; null when it has none */
+            method?: components["schemas"]["TrainingLoadMethod"] | null;
+            /**
+             * Missing Thresholds
+             * @description Thresholds that would give the activity a load, in method order
+             */
+            missing_thresholds: components["schemas"]["ThresholdMetric"][];
+            /** @description Training sport of the activity, which sets the unit of a pace threshold; null for a type without a sport or for a multisport activity */
+            sport?: components["schemas"]["TrainingSport"] | null;
+            /** @description Threshold the load was measured against; null when it has none */
+            threshold_metric?: components["schemas"]["ThresholdMetric"] | null;
+            /** @description Where that threshold came from */
+            threshold_source?: components["schemas"]["ThresholdSource"] | null;
+            /**
+             * Threshold Value
+             * @description Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m
+             */
+            threshold_value?: number | null;
         };
         /**
          * ActivityType
@@ -13571,6 +13666,85 @@ export interface components {
             total_timer_time: number;
             /** Track */
             track: string | null;
+        };
+        /**
+         * TrainingLoadDayRead
+         * @description The training load numbers of one local day.
+         *
+         *     Attributes:
+         *         date: The local date.
+         *         load: Training load of the day's activities.
+         *         fitness: Fitness at the end of the day.
+         *         fatigue: Fatigue at the end of the day.
+         *         form: Form of the day.
+         */
+        TrainingLoadDayRead: {
+            /**
+             * Date
+             * Format: date
+             * @description Local date
+             */
+            date: string;
+            /**
+             * Fatigue
+             * @description Fatigue (acute training load): 7-day exponentially weighted average of the daily load
+             */
+            fatigue: number;
+            /**
+             * Fitness
+             * @description Fitness (chronic training load): 42-day exponentially weighted average of the daily load
+             */
+            fitness: number;
+            /**
+             * Form
+             * @description Form (training stress balance): the previous day's fitness minus its fatigue
+             */
+            form: number;
+            /**
+             * Load
+             * @description Training load of the day's activities, 100 = one hour at threshold
+             */
+            load: number;
+        };
+        /**
+         * TrainingLoadMethod
+         * @description The method that gave an activity's load, in priority order.
+         *
+         *     Attributes:
+         *         POWER: Normalized power against functional threshold power.
+         *         SWIM: Swim speed against critical swim speed.
+         *         PACE: Speed against threshold pace.
+         *         HEART_RATE: Heart rate stress score against threshold heart rate.
+         * @enum {string}
+         */
+        TrainingLoadMethod: "power" | "swim" | "pace" | "heart_rate";
+        /**
+         * TrainingLoadSeriesRead
+         * @description The daily training load numbers of a window.
+         *
+         *     Attributes:
+         *         start_date: First day of the window.
+         *         end_date: Last day of the window.
+         *         days: One entry per day, oldest first.
+         */
+        TrainingLoadSeriesRead: {
+            /**
+             * Days
+             * @description One entry per day of the window, oldest first
+             */
+            days: components["schemas"]["TrainingLoadDayRead"][];
+            /**
+             * End Date
+             * Format: date
+             * @description Last day of the window (local date)
+             */
+            end_date: string;
+            /**
+             * Start Date
+             * Format: date
+             * @description First day of the window (local date)
+             */
+            start_date: string;
         };
         /**
          * TrainingSport
@@ -37837,6 +38011,190 @@ export interface operations {
             };
             /** @description The caller is signed in but not allowed, for example a scope is missing. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_training_load_series: {
+        parameters: {
+            query?: {
+                /** @description First day to include (inclusive, `YYYY-MM-DD`). */
+                start_date?: string | null;
+                /** @description Last day to include (inclusive, `YYYY-MM-DD`). Defaults to no upper bound. */
+                end_date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingLoadSeriesRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_activity_training_load: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityTrainingLoadRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

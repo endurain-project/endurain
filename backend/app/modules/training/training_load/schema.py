@@ -1,0 +1,130 @@
+"""Pydantic response shapes for training load."""
+
+import datetime
+import uuid
+
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
+
+import modules.training.training_load.constants as training_load_constants
+import modules.training.training_thresholds.constants as training_thresholds_constants
+
+
+class TrainingLoadDayRead(BaseModel):
+    """The training load numbers of one local day.
+
+    Attributes:
+        date: The local date.
+        load: Training load of the day's activities.
+        fitness: Fitness at the end of the day.
+        fatigue: Fatigue at the end of the day.
+        form: Form of the day.
+    """
+
+    date: datetime.date = Field(..., description="Local date")
+    load: float = Field(..., description="Training load of the day's activities, 100 = one hour at threshold")
+    fitness: float = Field(
+        ..., description="Fitness (chronic training load): 42-day exponentially weighted average of the daily load"
+    )
+    fatigue: float = Field(
+        ..., description="Fatigue (acute training load): 7-day exponentially weighted average of the daily load"
+    )
+    form: float = Field(..., description="Form (training stress balance): the previous day's fitness minus its fatigue")
+
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_serializer("load", "fitness", "fatigue", "form")
+    def _round_to_a_tenth(self, value: float) -> float:
+        """Round a load number to one decimal on output.
+
+        Args:
+            value: The unrounded number.
+
+        Returns:
+            The number to one decimal.
+        """
+        return round(value, 1)
+
+
+class TrainingLoadSeriesRead(BaseModel):
+    """The daily training load numbers of a window.
+
+    Attributes:
+        start_date: First day of the window.
+        end_date: Last day of the window.
+        days: One entry per day, oldest first.
+    """
+
+    start_date: datetime.date = Field(..., description="First day of the window (local date)")
+    end_date: datetime.date = Field(..., description="Last day of the window (local date)")
+    days: list[TrainingLoadDayRead] = Field(..., description="One entry per day of the window, oldest first")
+
+
+class ActivityTrainingLoadRead(BaseModel):
+    """The training load of one activity and how it was computed.
+
+    Attributes:
+        activity_id: The activity.
+        load: Training load, or ``None`` when no method applies.
+        intensity_factor: Intensity factor of the method, or ``None`` for heart rate or when there is no load.
+        method: The method that gave the load.
+        threshold_metric: The threshold the load was measured against.
+        threshold_value: The value of that threshold.
+        threshold_source: Where that threshold came from.
+        missing_thresholds: Thresholds that would give the activity a load, in method order.
+        sport: Training sport of the activity.
+    """
+
+    activity_id: uuid.UUID = Field(..., description="Unique identifier of the activity")
+    load: float | None = Field(
+        default=None, description="Training load of the activity, 100 = one hour at threshold; null when it has none"
+    )
+    intensity_factor: float | None = Field(
+        default=None,
+        description="Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate or no load",
+    )
+    method: training_load_constants.TrainingLoadMethod | None = Field(
+        default=None, description="Method that gave the load; null when it has none"
+    )
+    threshold_metric: training_thresholds_constants.ThresholdMetric | None = Field(
+        default=None, description="Threshold the load was measured against; null when it has none"
+    )
+    threshold_value: float | None = Field(
+        default=None, description="Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m"
+    )
+    threshold_source: training_thresholds_constants.ThresholdSource | None = Field(
+        default=None, description="Where that threshold came from"
+    )
+    missing_thresholds: list[training_thresholds_constants.ThresholdMetric] = Field(
+        ..., description="Thresholds that would give the activity a load, in method order"
+    )
+    sport: training_thresholds_constants.TrainingSport | None = Field(
+        default=None,
+        description=(
+            "Training sport of the activity, which sets the unit of a pace threshold; "
+            "null for a type without a sport or for a multisport activity"
+        ),
+    )
+
+    @field_serializer("load")
+    def _round_load(self, value: float | None) -> float | None:
+        """Round the load to one decimal on output.
+
+        Args:
+            value: The unrounded load, or ``None``.
+
+        Returns:
+            The load to one decimal, or ``None``.
+        """
+        return None if value is None else round(value, 1)
+
+    @field_serializer("intensity_factor")
+    def _round_intensity(self, value: float | None) -> float | None:
+        """Round the intensity factor to two decimals on output.
+
+        Args:
+            value: The unrounded factor, or ``None``.
+
+        Returns:
+            The factor to two decimals, or ``None``.
+        """
+        return None if value is None else round(value, 2)

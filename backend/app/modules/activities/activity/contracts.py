@@ -111,6 +111,29 @@ class CaloriesInputs:
 
 
 @dataclass(frozen=True)
+class TrainingLoadInputs:
+    """What the training load of a stand-alone activity or a leg reads of it.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+        active_seconds: Its active (timer) time, ``None`` when it has none.
+        distance: Its distance in meters.
+        normalized_power: Its normalized power in watts, ``None`` when it recorded none.
+        average_hr: Its average heart rate in bpm, ``None`` when it recorded none.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+    active_seconds: float | None
+    distance: int
+    normalized_power: int | None
+    average_hr: int | None
+
+
+@dataclass(frozen=True)
 class ActivityGarminGearRef:
     """Lightweight activity reference for assigning gear from Garmin Connect.
 

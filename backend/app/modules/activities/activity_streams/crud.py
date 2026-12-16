@@ -7,6 +7,7 @@ from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, sel
 from sqlalchemy.orm import Session
 
 import core.database as core_database
+import core.pagination as core_pagination
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
@@ -251,6 +252,43 @@ def list_activity_ids_missing_heatmap_track(after: uuid.UUID | None, limit: int,
     if after is not None:
         stmt = stmt.where(samples.activity_id > after)
     return list(db.scalars(stmt.order_by(samples.activity_id).limit(limit)))
+
+
+def list_activity_ids_with_samples(
+    db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+) -> list[uuid.UUID]:
+    """Return one id-ordered page of the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of ids to return.
+
+    Returns:
+        The activity ids.
+    """
+    samples = activity_streams_models.ActivitySamples
+    stmt = select(samples.activity_id)
+    if after_id is not None:
+        stmt = stmt.where(samples.activity_id > after_id)
+    return list(db.scalars(stmt.order_by(samples.activity_id).limit(limit)))
+
+
+def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = None) -> int:
+    """Count the activities that have a samples row.
+
+    Args:
+        db: Database session.
+        after_id: Count only activities with an id greater than this.
+
+    Returns:
+        How many there are.
+    """
+    samples = activity_streams_models.ActivitySamples
+    stmt = select(func.count()).select_from(samples)
+    if after_id is not None:
+        stmt = stmt.where(samples.activity_id > after_id)
+    return db.scalar(stmt) or 0
 
 
 def aggregate_heatmap_cells(

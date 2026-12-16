@@ -96,6 +96,7 @@ import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
+import modules.training.training_load.router as training_load_router
 import modules.training.training_thresholds.router as training_thresholds_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
@@ -409,6 +410,12 @@ _TIERED_ENDPOINTS = [
         training_thresholds_router.get_effective_training_thresholds,
         core_rate_limit.EXPENSIVE_READ,
         id="training-thresholds-effective",
+    ),
+    pytest.param(
+        training_load_router.get_training_load_series, core_rate_limit.EXPENSIVE_READ, id="training-load-series"
+    ),
+    pytest.param(
+        training_load_router.get_activity_training_load, core_rate_limit.EXPENSIVE_READ, id="training-load-activity"
     ),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),

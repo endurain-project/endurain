@@ -1,10 +1,13 @@
-"""Training thresholds as the application stores them, for tests on the real database."""
+"""Training thresholds and efforts as the application stores them, for tests on the real database."""
 
 import uuid
 from datetime import date
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.schema as activity_schema
+import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.training.training_load.crud as training_load_crud
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.schema as training_thresholds_schema
 
@@ -28,3 +31,31 @@ def make_threshold(
     return training_thresholds_crud.create_threshold(
         user_id, training_thresholds_schema.TrainingThresholdCreate.model_validate(values), db
     )
+
+
+def make_effort(
+    db: Session,
+    activity: activity_schema.ActivityRead,
+    *,
+    hr_min_bpm: int | None = 150,
+    hr_seconds: tuple[float, ...] | None = (3600.0,),
+    graded_speed: float | None = 3.0,
+) -> activity_streams_contracts.TrainingEffort:
+    """Stage the training effort of an activity through the module's upsert function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        activity: The activity the effort belongs to.
+        hr_min_bpm: The lowest bpm of the histogram; the default histogram is an hour at 150 bpm.
+        hr_seconds: The seconds held at each bpm from ``hr_min_bpm`` up.
+        graded_speed: The grade-adjusted moving speed in m/s.
+
+    Returns:
+        The staged effort.
+    """
+    effort = activity_streams_contracts.TrainingEffort(
+        hr_min_bpm=hr_min_bpm, hr_seconds=hr_seconds, graded_speed=graded_speed
+    )
+    training_load_crud.upsert_effort(activity.id, activity.user_id, effort, db)
+    db.flush()
+    return effort

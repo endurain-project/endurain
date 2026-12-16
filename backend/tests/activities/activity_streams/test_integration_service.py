@@ -354,3 +354,67 @@ class TestHeatmapTrackIsStoredWithTheSamples:
         db.expire_all()
 
         assert _track(db, activity.id) is None
+
+
+class TestTrainingEffort:
+    def test_it_reads_the_effort_of_the_activitys_samples(self, db, activity):
+        make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0, 150.0, 150.0], speed=[3.0, 3.0, 3.0])
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert (effort.hr_min_bpm, effort.hr_seconds) == (150, (2.0,))
+        assert effort.graded_speed == pytest.approx(3.0)
+
+    def test_there_is_none_without_samples(self, db, activity):
+        assert streams_integration.training_effort_of(activity, db) is None
+
+    def test_the_effort_is_empty_when_the_samples_hold_neither_heart_rate_time_nor_speed(self, db, activity):
+        make_samples(db, activity, [0, 1000], power=[100.0, 100.0])
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert (effort.hr_min_bpm, effort.hr_seconds, effort.graded_speed) == (None, None, None)
+
+    def test_the_old_streams_of_an_unconverted_activity_are_read(self, db, activity):
+        make_stream(
+            db,
+            activity,
+            _HR,
+            [{"time": "2025-03-10T08:00:00", "hr": 120}, {"time": "2025-03-10T08:00:03", "hr": 121}],
+        )
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert effort.hr_min_bpm == 120
+
+
+class TestActivitiesWithSamples:
+    def _stored(self, db, count):
+        user = make_user(db)
+        activities = [make_activity(db, user.id) for _ in range(count)]
+        for activity in activities[1:]:
+            make_samples(db, activity, [0], heart_rate=[100.0])
+        db.flush()
+        return sorted(activity.id for activity in activities[1:])
+
+    def test_it_lists_the_activities_that_have_samples_in_id_order(self, db):
+        ids = self._stored(db, 4)
+
+        assert streams_integration.list_activity_ids_with_samples(db) == ids
+
+    def test_it_pages_after_an_id(self, db):
+        ids = self._stored(db, 4)
+
+        assert streams_integration.list_activity_ids_with_samples(db, limit=2) == ids[:2]
+        assert streams_integration.list_activity_ids_with_samples(db, after_id=ids[0], limit=2) == ids[1:]
+        assert streams_integration.list_activity_ids_with_samples(db, after_id=ids[-1]) == []
+
+    def test_it_counts_them_after_an_id(self, db):
+        ids = self._stored(db, 4)
+
+        assert streams_integration.count_activities_with_samples(db) == 3
+        assert streams_integration.count_activities_with_samples(db, after_id=ids[0]) == 2
+        assert streams_integration.count_activities_with_samples(db, after_id=ids[-1]) == 0

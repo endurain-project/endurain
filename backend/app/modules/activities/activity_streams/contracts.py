@@ -159,3 +159,20 @@ class RouteLine:
 
     activity_type: activity_constants.ActivityType
     points: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class TrainingEffort:
+    """What an activity's samples say about how hard it was, independent of any threshold.
+
+    An effort whose fields are all ``None`` is an activity whose samples hold no heart-rate time or moving speed.
+
+    Attributes:
+        hr_min_bpm: The lowest heart rate of ``hr_seconds``, in bpm; ``None`` without heart-rate time.
+        hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
+        graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
+    """
+
+    hr_min_bpm: int | None
+    hr_seconds: tuple[float, ...] | None
+    graded_speed: float | None
