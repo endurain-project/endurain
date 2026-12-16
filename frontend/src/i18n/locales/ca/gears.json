@@ -36,6 +36,7 @@
     "nicknameTooLong": "El sobrenom ha de tenir 250 caràcters o menys",
     "nicknameTaken": "Ja tens equipament amb aquest sobrenom",
     "componentsOutsideType": "Elimina primer els components que no encaixen amb el nou tipus d'equipament.",
+    "gearTypeInUse": "Hi ha activitats o material per defecte amb aquest material que no admeten el nou tipus, o que ja tenen material d'aquest tipus.",
     "gearType": "Tipus",
     "brand": "Marca",
     "brandTooLong": "La marca ha de tenir 250 caràcters o menys",

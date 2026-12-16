@@ -36,6 +36,7 @@
     "nicknameTooLong": "Vzdevek mora biti 250 znakov ali manj",
     "nicknameTaken": "Oprema s tem vzdevkom že obstaja",
     "componentsOutsideType": "Najprej odstranite komponente, ki ne ustrezajo novi vrsti opreme.",
+    "gearTypeInUse": "Dejavnosti ali privzeta oprema s to opremo ne sprejemajo nove vrste ali že imajo opremo te vrste.",
     "gearType": "Vrsta",
     "brand": "Znamka",
     "brandTooLong": "Znamka mora biti 250 znakov ali manj",

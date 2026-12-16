@@ -36,6 +36,7 @@
     "nicknameTooLong": "A becenév legfeljebb 250 karakter lehet",
     "nicknameTaken": "Már van ilyen becenevű felszerelésed",
     "componentsOutsideType": "Előbb távolítsa el azokat az alkatrészeket, amelyek nem illenek az új felszerelés-típushoz.",
+    "gearTypeInUse": "Az ezt a felszerelést használó tevékenységek vagy alapértelmezett felszerelések nem fogadják el az új típust, vagy már van ilyen típusú felszerelésük.",
     "gearType": "Típus",
     "brand": "Márka",
     "brandTooLong": "A márka legfeljebb 250 karakter lehet",

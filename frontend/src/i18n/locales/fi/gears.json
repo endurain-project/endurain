@@ -36,6 +36,7 @@
     "nicknameTooLong": "Lempinimi saa olla enintään 250 merkkiä",
     "nicknameTaken": "Sinulla on jo varuste tällä lempinimellä",
     "componentsOutsideType": "Poista ensin osat, jotka eivät sovi uuteen varustetyyppiin.",
+    "gearTypeInUse": "Tätä varustetta käyttävät suoritukset tai oletusvarusteet eivät hyväksy uutta tyyppiä tai niillä on jo sen tyyppinen varuste.",
     "gearType": "Tyyppi",
     "brand": "Merkki",
     "brandTooLong": "Merkki saa olla enintään 250 merkkiä",

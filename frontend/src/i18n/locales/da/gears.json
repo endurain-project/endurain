@@ -36,6 +36,7 @@
     "nicknameTooLong": "Kælenavn må højst være 250 tegn",
     "nicknameTaken": "Du har allerede udstyr med det kælenavn",
     "componentsOutsideType": "Fjern først de komponenter, der ikke passer til den nye udstyrstype.",
+    "gearTypeInUse": "Aktiviteter eller standardudstyr med dette udstyr tager ikke den nye udstyrstype eller har allerede udstyr af den type.",
     "gearType": "Type",
     "brand": "Mærke",
     "brandTooLong": "Mærke må højst være 250 tegn",

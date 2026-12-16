@@ -36,6 +36,7 @@
     "nicknameTooLong": "Takma ad en fazla 250 karakter olmalı",
     "nicknameTaken": "Bu takma ada sahip bir ekipmanınız zaten var",
     "componentsOutsideType": "Önce yeni ekipman türüne uymayan bileşenleri kaldırın.",
+    "gearTypeInUse": "Bu ekipmanı kullanan aktiviteler veya varsayılan ekipmanlar yeni türü kabul etmiyor ya da zaten o türde ekipmana sahip.",
     "gearType": "Tür",
     "brand": "Marka",
     "brandTooLong": "Marka en fazla 250 karakter olmalı",

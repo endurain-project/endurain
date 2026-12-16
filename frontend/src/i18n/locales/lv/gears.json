@@ -36,6 +36,7 @@
     "nicknameTooLong": "Iesaukai jābūt 250 rakstzīmju vai īsākai",
     "nicknameTaken": "Jums jau ir inventārs ar šādu iesauku",
     "componentsOutsideType": "Vispirms noņemiet komponentes, kas neder jaunajam aprīkojuma veidam.",
+    "gearTypeInUse": "Aktivitātes vai noklusējuma aprīkojums ar šo aprīkojumu nepieņem jauno tipu vai jau satur šāda tipa aprīkojumu.",
     "gearType": "Veids",
     "brand": "Zīmols",
     "brandTooLong": "Zīmolam jābūt 250 rakstzīmju vai īsākam",

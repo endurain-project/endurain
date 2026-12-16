@@ -36,6 +36,7 @@
     "nicknameTooLong": "Nadimak mora imati najviše 250 znakova",
     "nicknameTaken": "Već imate opremu sa tim nadimkom",
     "componentsOutsideType": "Prvo uklonite komponente koje ne odgovaraju novoj vrsti opreme.",
+    "gearTypeInUse": "Активности или подразумевана опрема са овом опремом не прихватају нову врсту или већ имају опрему те врсте.",
     "gearType": "Tip",
     "brand": "Marka",
     "brandTooLong": "Marka mora imati najviše 250 znakova",

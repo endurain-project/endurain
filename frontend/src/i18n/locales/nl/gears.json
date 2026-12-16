@@ -36,6 +36,7 @@
     "nicknameTooLong": "Bijnaam mag maximaal 250 tekens zijn",
     "nicknameTaken": "Je hebt al uitrusting met die bijnaam",
     "componentsOutsideType": "Verwijder eerst de onderdelen die niet passen bij het nieuwe uitrustingstype.",
+    "gearTypeInUse": "Activiteiten of standaarduitrusting met deze uitrusting accepteren het nieuwe type niet, of hebben al uitrusting van dat type.",
     "gearType": "Type",
     "brand": "Merk",
     "brandTooLong": "Merk mag maximaal 250 tekens zijn",

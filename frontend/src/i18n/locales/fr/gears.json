@@ -36,6 +36,7 @@
     "nicknameTooLong": "Le surnom doit contenir 250 caractères ou moins",
     "nicknameTaken": "Vous avez déjà un équipement avec ce surnom",
     "componentsOutsideType": "Supprimez d'abord les composants qui ne conviennent pas au nouveau type d'équipement.",
+    "gearTypeInUse": "Des activités ou du matériel par défaut utilisant ce matériel n'acceptent pas le nouveau type, ou ont déjà du matériel de ce type.",
     "gearType": "Type",
     "brand": "Marque",
     "brandTooLong": "La marque doit contenir 250 caractères ou moins",

@@ -151,6 +151,8 @@ async function submitForm(values: GearFormValues): Promise<void> {
       emit('error', t('app.staleError'))
     } else if (isProblem(error, 'components-outside-gear-type')) {
       emit('error', t('gears.form.componentsOutsideType'))
+    } else if (isProblem(error, 'gear-type-in-use')) {
+      emit('error', t('gears.form.gearTypeInUse'))
     } else if (isProblem(error, 'conflict')) {
       emit('error', t('gears.form.nicknameTaken'))
     } else {
