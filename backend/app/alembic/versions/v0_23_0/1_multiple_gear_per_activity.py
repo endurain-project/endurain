@@ -179,9 +179,10 @@ def downgrade() -> None:
                     column: sa.select(_ASSIGNMENTS.c.gear_id)
                     .where(
                         _ASSIGNMENTS.c.default_gear_id == _DEFAULT_GEAR.c.id,
-                        _ASSIGNMENTS.c.activity_type == activity_types[0],
+                        _ASSIGNMENTS.c.activity_type.in_(activity_types),
                     )
-                    .order_by(_ASSIGNMENTS.c.gear_id)
+                    # The column's first activity type wins, then the gear with the lowest id.
+                    .order_by(_ASSIGNMENTS.c.activity_type != activity_types[0], _ASSIGNMENTS.c.gear_id)
                     .limit(1)
                     .scalar_subquery()
                 }
