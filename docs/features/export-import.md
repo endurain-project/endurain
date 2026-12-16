@@ -30,7 +30,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An arch
 - creates new gear and activities, and relinks activities to the imported gear.
 - adds health records. Weight, sleep, steps and water replace your record for the same date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
-- adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. An archive made before v0.23 held your maximum heart rate in the profile; it comes in as a maximum heart rate for all sports.
+- adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. An archive made before v0.23 held your maximum heart rate in the profile; it comes in as a maximum heart rate for all sports, starting on the day your account was created.
 - skips your comments and likes: they point at other people's activities and users, so they stay in the archive as a record only and an import never recreates them.
 - finishes with a count of what was imported. An archive with nothing importable is rejected with an error.
 

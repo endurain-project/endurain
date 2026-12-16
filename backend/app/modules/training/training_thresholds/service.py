@@ -318,8 +318,9 @@ def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -
     """Stage the threshold values of a profile archive.
 
     An archive from before v0.23 has no thresholds entry; its user entry may carry the max heart rate the
-    profile held then, which becomes a value for all sports. A record the API would refuse (invalid, dated after the
-    user's local today, or a duplicate of a value the account has) is skipped.
+    profile held then, which becomes a value for all sports dated at the account's creation, as the v0.23
+    migration dated it. A record the API would refuse (invalid, dated after the user's local today, or a
+    duplicate of a value the account has) is skipped.
 
     Args:
         ctx: The import context.
@@ -359,7 +360,8 @@ def _legacy_max_hr_records(ctx: users_profile_contracts.ProfileImportContext) ->
         ctx: The import context.
 
     Returns:
-        One max heart rate record for all sports, effective today, or none when the archive has no max heart rate.
+        One max heart rate record for all sports, effective from the account's creation date, or none when the
+        archive has no max heart rate.
     """
     users = ctx.archive.load_json(training_thresholds_constants.LEGACY_PROFILE_USER_PATH)
     max_heart_rate = users[0].get("max_heart_rate") if users else None
@@ -370,6 +372,6 @@ def _legacy_max_hr_records(ctx: users_profile_contracts.ProfileImportContext) ->
             "metric": training_thresholds_constants.ThresholdMetric.MAX_HR.value,
             "sport": None,
             "value": max_heart_rate,
-            "effective_from": users_integration.local_today(ctx.user_id, ctx.db).isoformat(),
+            "effective_from": users_integration.get_created_date(ctx.user_id, ctx.db).isoformat(),
         }
     ]

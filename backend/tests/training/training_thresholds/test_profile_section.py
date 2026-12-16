@@ -129,11 +129,25 @@ class TestRoundTrip:
 
 
 class TestLegacyMaxHeartRate:
-    def test_an_archive_from_before_v0_23_gives_its_max_heart_rate_as_a_value_for_all_sports(self, db, target, storage):
-        counts = _import(db, target.id, storage, {_USER_PATH: [{"max_heart_rate": 190}]})
+    def test_an_archive_from_before_v0_23_gives_its_max_heart_rate_as_a_value_for_all_sports_from_the_account_creation(
+        self, db, storage
+    ):
+        member = make_user(db, timezone="UTC", created_at=datetime(2023, 3, 4, 23, 30, tzinfo=UTC))
+
+        counts = _import(db, member.id, storage, {_USER_PATH: [{"max_heart_rate": 190}]})
 
         assert counts["training_thresholds"] == 1
-        assert _rows(db, target.id) == [("max_hr", "", 190, datetime.now(UTC).date())]
+        assert _rows(db, member.id) == [("max_hr", "", 190, date(2023, 3, 4))]
+
+    def test_importing_the_same_legacy_archive_twice_stages_it_once(self, db, storage):
+        member = make_user(db, timezone="UTC", created_at=datetime(2023, 3, 4, 12, 0, tzinfo=UTC))
+        entries = {_USER_PATH: [{"max_heart_rate": 190}]}
+
+        first = _import(db, member.id, storage, entries)
+        second = _import(db, member.id, storage, entries)
+
+        assert (first["training_thresholds"], second["training_thresholds"]) == (1, 0)
+        assert _rows(db, member.id) == [("max_hr", "", 190, date(2023, 3, 4))]
 
     @pytest.mark.parametrize(
         "user",
