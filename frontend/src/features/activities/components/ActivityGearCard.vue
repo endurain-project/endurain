@@ -88,9 +88,15 @@ const canSubmit = computed(
       selectedGearIds.value.some((id) => !gearIds.value.includes(id))),
 )
 
-// Seed the picker with the activity's current gear of each type once it is open and every gear list has loaded.
+/** Whether the open picker was seeded; a retried gear list then keeps what was picked. */
+const isSeeded = ref(false)
+
+// Seed the picker with the activity's current gear of each type once per opening, when every gear list has loaded.
 watch([isPickerOpen, optionsReady], ([open, ready]) => {
-  if (open && ready) {
+  if (!open) {
+    isSeeded.value = false
+  } else if (ready && !isSeeded.value) {
+    isSeeded.value = true
     selected.value = Object.fromEntries(
       gearTypes.value.map((type) => [
         type,

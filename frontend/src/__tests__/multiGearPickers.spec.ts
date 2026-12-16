@@ -173,6 +173,26 @@ describe('ActivityGearCard', () => {
     expect(picker.props('canSubmit')).toBe(false)
   })
 
+  it('keeps the picked gear when a failed refetch of the gear options is retried', async () => {
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'treadmill_run', gearIds: [SHOES] }),
+    )
+    const picker = wrapper.findComponent(FormDialog)
+    picker.vm.$emit('update:open', true)
+    await flushPromises()
+    await wrapper.findAll('select')[1]?.setValue(TREADMILL)
+
+    gearOptions.value = { ...gearOptions.value, isError: true }
+    await flushPromises()
+    gearOptions.value = { ...gearOptions.value, isError: false }
+    await flushPromises()
+
+    const values = wrapper
+      .findAll('select')
+      .map((select) => (select.element as HTMLSelectElement).value)
+    expect(values).toEqual([SHOES, TREADMILL])
+  })
+
   it('offers a retry instead of the pickers when the gear options fail to load', async () => {
     const refetch = vi.fn<() => void>()
     gearOptions.value = { gearsByType: {}, isPending: false, isError: true, refetch }
