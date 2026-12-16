@@ -69,7 +69,6 @@ function pendingUser(emailVerified: boolean): ManagedUser {
     city: null,
     birthdate: null,
     height: null,
-    maxHeartRate: null,
     photoPath: null,
     avatarUrl: null,
   }

@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Pund (lb)",
       "height": "Højde",
       "heightInvalid": "Højden skal være mellem 50 og 272 cm",
-      "maxHeartRateInvalid": "Maksimal puls skal være mellem 30 og 250 slag/min",
       "feetInvalid": "Fod skal være mellem 0 og 10",
       "inchesInvalid": "Tommer skal være mellem 0 og 11",
-      "maxHeartRate": "Maks. puls",
       "currency": "Valuta",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Udstyr",
         "health": "Sundhed",
         "healthTargets": "Sundhedsmål",
+        "training": "Træning",
         "notifications": "Notifikationer",
         "users": "Brugere"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Skrive sundhedsdata",
         "healthTargetsRead": "Læse sundhedsmål",
         "healthTargetsWrite": "Ændre sundhedsmål",
+        "trainingRead": "Læse træningstærskler",
+        "trainingWrite": "Ændre træningstærskler",
         "notificationsRead": "Læse notifikationer",
         "notificationsWrite": "Administrere notifikationer",
         "usersRead": "Slå andre brugeres offentlige profiler op"

@@ -1,0 +1,106 @@
+{
+  "title": "Pragovi treninga",
+  "subtitle": "Vrednosti, ki jih Endurain uporablja za cone srčnega utripa in pozneje za obremenitev treninga.",
+  "buttonAdd": "Dodaj vrednost",
+  "allSports": "Vsi športi",
+  "metric": {
+    "max_hr": {
+      "name": "Najvišji srčni utrip",
+      "description": "Najvišji srčni utrip, ki ga lahko dosežeš. Cone srčnega utripa temeljijo nanj."
+    },
+    "resting_hr": {
+      "name": "Srčni utrip v mirovanju",
+      "description": "Tvoj srčni utrip v mirovanju, najnižji, na katerega se umiri čez noč."
+    },
+    "threshold_hr": {
+      "name": "Srčni utrip na pragu",
+      "description": "Srčni utrip, ki ga lahko zdržiš približno eno uro pri svojem najzahtevnejšem enakomernem naporu."
+    },
+    "ftp": {
+      "name": "Funkcionalna moč na pragu",
+      "description": "Moč, ki jo lahko zdržiš približno eno uro, v vatih."
+    },
+    "threshold_pace": {
+      "name": "Tempo na pragu",
+      "description": "Tempo, ki ga lahko zdržiš približno eno uro pri svojem najzahtevnejšem enakomernem naporu."
+    },
+    "css": {
+      "name": "Kritična hitrost plavanja",
+      "description": "Tempo plavanja, ki ga lahko držiš, ne da bi se hitro utrudil, na 100 m ali 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Tek",
+    "bike": "Kolo",
+    "swim": "Plavanje",
+    "walk": "Hoja",
+    "hike": "Pohod",
+    "rowing": "Veslanje",
+    "snow_ski": "Smučanje",
+    "snowboard": "Deskanje na snegu",
+    "windsurf": "Jadralna deska",
+    "stand_up_paddling": "Veslanje stoje",
+    "surf": "Deskanje na valovih",
+    "kayaking": "Kajakaštvo",
+    "sailing": "Jadranje",
+    "snow_shoeing": "Pohod s krpljami",
+    "inline_skating": "Rolkanje"
+  },
+  "source": {
+    "entered": "Vneseno",
+    "measured": "Izmerjeno iz spanja",
+    "estimated": "Ocenjeno glede na tvojo starost"
+  },
+  "card": {
+    "inUse": "Danes v uporabi",
+    "notSet": "Ni nastavljeno",
+    "enteredSince": "Od {date}",
+    "measuredOn": "Dne {date}",
+    "maxHrHint": "V profil dodaj datum rojstva, da dobiš oceno.",
+    "restingHrHint": "Zapisi spanja s srčnim utripom v mirovanju v 3 od zadnjih 14 noči dajo izmerjeno vrednost.",
+    "recorded": "Zabeležene vrednosti",
+    "noValues": "Še ni zabeleženih vrednosti",
+    "since": "Od {date}",
+    "showHistory": "Pokaži zgodovino za {scope}",
+    "hideHistory": "Skrij zgodovino za {scope}",
+    "add": "Dodaj",
+    "addFor": "Dodaj vrednost za {metric}",
+    "edit": "Uredi vrednost z dne {date}",
+    "delete": "Izbriši vrednost z dne {date}"
+  },
+  "error": {
+    "title": "Pragov ni bilo mogoče naložiti",
+    "description": "Pri nalaganju tvojih pragov treninga je prišlo do napake. Poskusiš lahko znova.",
+    "retry": "Poskusi znova"
+  },
+  "delete": {
+    "title": "Izbriši vrednost",
+    "body": "Ali res želiš izbrisati to vrednost? Tega dejanja ni mogoče razveljaviti.",
+    "confirm": "Izbriši",
+    "cancel": "Prekliči",
+    "close": "Zapri",
+    "success": "Vrednost izbrisana",
+    "error": "Vrednosti ni bilo mogoče izbrisati. Poskusi znova."
+  },
+  "form": {
+    "addTitle": "Dodaj vrednost",
+    "editTitle": "Uredi vrednost",
+    "description": "Vrednost velja od svojega datuma, dokler je ne nadomesti poznejša.",
+    "create": "Dodaj vrednost",
+    "save": "Shrani spremembe",
+    "cancel": "Prekliči",
+    "close": "Zapri",
+    "metric": "Prag",
+    "sport": "Šport",
+    "value": "Vrednost",
+    "effectiveFrom": "Velja od",
+    "paceFormat": "Uporabi minute in sekunde, na primer 4:05.",
+    "valueInvalid": "Vnesi vrednost med {min} in {max}.",
+    "paceInvalid": "Vnesi tempo med {min} in {max}, na primer 4:05.",
+    "dateInvalid": "Vnesi datum, ki ni v prihodnosti.",
+    "createSuccess": "Vrednost dodana",
+    "updateSuccess": "Vrednost posodobljena",
+    "saveError": "Vrednosti ni bilo mogoče shraniti. Poskusi znova.",
+    "duplicate": "Za ta prag in šport že imaš vrednost na ta dan."
+  }
+}

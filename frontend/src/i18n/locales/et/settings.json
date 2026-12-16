@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Naelad (lb)",
       "height": "Pikkus",
       "heightInvalid": "Pikkus peab olema vahemikus 1–300 cm",
-      "maxHeartRateInvalid": "Maksimaalne pulss peab olema vahemikus 30–250 lööki/min",
       "feetInvalid": "Jalad peavad olema vahemikus 0 kuni 10",
       "inchesInvalid": "Tollid peavad olema vahemikus 0 kuni 11",
-      "maxHeartRate": "Maksimaalne pulss",
       "currency": "Valuuta",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Varustus",
         "health": "Tervis",
         "healthTargets": "Tervise eesmärgid",
+        "training": "Treening",
         "notifications": "Teavitused",
         "users": "Kasutajad"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Terviseandmete kirjutamine",
         "healthTargetsRead": "Tervise eesmärkide lugemine",
         "healthTargetsWrite": "Tervise eesmärkide muutmine",
+        "trainingRead": "Treeningulävede lugemine",
+        "trainingWrite": "Treeningulävede muutmine",
         "notificationsRead": "Teavituste lugemine",
         "notificationsWrite": "Teavituste haldamine",
         "usersRead": "Teiste kasutajate avalike profiilide vaatamine"

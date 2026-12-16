@@ -505,6 +505,19 @@ export const queryKeys = {
   },
 
   /**
+   * The authenticated user's training thresholds (Training page). `all()` is the broad prefix every threshold
+   * mutation invalidates, so the history and the effective values both refetch.
+   */
+  training: {
+    /** Broad prefix; invalidating this cascades to every training query. */
+    all: () => ['training'] as const,
+    /** Every recorded threshold value. */
+    thresholds: () => ['training', 'thresholds'] as const,
+    /** The values in force today, with their source. */
+    effective: () => ['training', 'effective'] as const,
+  },
+
+  /**
    * Core application metadata fetched from the backend and external sources.
    */
   core: {

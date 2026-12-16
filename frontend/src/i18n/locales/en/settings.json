@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Pounds (lb)",
       "height": "Height",
       "heightInvalid": "Height must be between 50 and 272 cm",
-      "maxHeartRateInvalid": "Maximum heart rate must be between 30 and 250 bpm",
       "feetInvalid": "Feet must be between 0 and 10",
       "inchesInvalid": "Inches must be between 0 and 11",
-      "maxHeartRate": "Max heart rate",
       "currency": "Currency",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Gear",
         "health": "Health",
         "healthTargets": "Health targets",
+        "training": "Training",
         "notifications": "Notifications",
         "users": "Users"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Write health data",
         "healthTargetsRead": "Read health targets",
         "healthTargetsWrite": "Change health targets",
+        "trainingRead": "Read training thresholds",
+        "trainingWrite": "Change training thresholds",
         "notificationsRead": "Read notifications",
         "notificationsWrite": "Manage notifications",
         "usersRead": "Look up other users' public profiles"

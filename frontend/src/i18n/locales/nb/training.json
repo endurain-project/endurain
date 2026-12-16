@@ -1,0 +1,106 @@
+{
+  "title": "Treningsterskler",
+  "subtitle": "Verdiene Endurain bruker til pulssoner og, senere, treningsbelastning.",
+  "buttonAdd": "Legg til verdi",
+  "allSports": "Alle idretter",
+  "metric": {
+    "max_hr": {
+      "name": "Makspuls",
+      "description": "Den høyeste pulsen du kan nå. Pulssonene bygger på den."
+    },
+    "resting_hr": {
+      "name": "Hvilepuls",
+      "description": "Pulsen din i hvile, den laveste den havner på over natten."
+    },
+    "threshold_hr": {
+      "name": "Terskelpuls",
+      "description": "Pulsen du kan holde i omtrent en time ved din hardeste jevne innsats."
+    },
+    "ftp": {
+      "name": "Funksjonell terskeleffekt",
+      "description": "Effekten du kan holde i omtrent en time, i watt."
+    },
+    "threshold_pace": {
+      "name": "Terskeltempo",
+      "description": "Tempoet du kan holde i omtrent en time ved din hardeste jevne innsats."
+    },
+    "css": {
+      "name": "Kritisk svømmefart",
+      "description": "Svømmetempoet du kan holde uten å bli raskt sliten, per 100 m eller 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Løping",
+    "bike": "Sykkeltur",
+    "swim": "Svømming",
+    "walk": "Gåing",
+    "hike": "Fottur",
+    "rowing": "Roing",
+    "snow_ski": "Ski",
+    "snowboard": "Snowboard",
+    "windsurf": "Brettseiling",
+    "stand_up_paddling": "SUP-padling",
+    "surf": "Surfing",
+    "kayaking": "Kajakkpadling",
+    "sailing": "Seiling",
+    "snow_shoeing": "Truging",
+    "inline_skating": "Rulleskøyter"
+  },
+  "source": {
+    "entered": "Lagt inn",
+    "measured": "Målt ut fra søvn",
+    "estimated": "Anslått ut fra alderen din"
+  },
+  "card": {
+    "inUse": "I bruk i dag",
+    "notSet": "Ikke angitt",
+    "enteredSince": "Fra {date}",
+    "measuredOn": "Den {date}",
+    "maxHrHint": "Legg til fødselsdatoen din i profilen for å få et anslag.",
+    "restingHrHint": "Søvnregistreringer med hvilepuls på 3 av de siste 14 nettene gir en målt verdi.",
+    "recorded": "Registrerte verdier",
+    "noValues": "Ingen verdier registrert ennå",
+    "since": "Fra {date}",
+    "showHistory": "Vis historikk for {scope}",
+    "hideHistory": "Skjul historikk for {scope}",
+    "add": "Legg til",
+    "addFor": "Legg til en verdi for {metric}",
+    "edit": "Rediger verdien fra {date}",
+    "delete": "Slett verdien fra {date}"
+  },
+  "error": {
+    "title": "Kunne ikke laste terskelverdiene dine",
+    "description": "Noe gikk galt under lasting av treningsterskelene dine. Du kan prøve igjen.",
+    "retry": "Prøv igjen"
+  },
+  "delete": {
+    "title": "Slett verdi",
+    "body": "Er du sikker på at du vil slette denne verdien? Denne handlingen kan ikke angres.",
+    "confirm": "Slett",
+    "cancel": "Avbryt",
+    "close": "Lukk",
+    "success": "Verdi slettet",
+    "error": "Kunne ikke slette verdien. Vennligst prøv igjen."
+  },
+  "form": {
+    "addTitle": "Legg til verdi",
+    "editTitle": "Rediger verdi",
+    "description": "En verdi gjelder fra datoen sin til en senere verdi erstatter den.",
+    "create": "Legg til verdi",
+    "save": "Lagre endringer",
+    "cancel": "Avbryt",
+    "close": "Lukk",
+    "metric": "Terskel",
+    "sport": "Idrett",
+    "value": "Verdi",
+    "effectiveFrom": "Gjelder fra",
+    "paceFormat": "Bruk minutter og sekunder, for eksempel 4:05.",
+    "valueInvalid": "Skriv inn en verdi mellom {min} og {max}.",
+    "paceInvalid": "Skriv inn et tempo mellom {min} og {max}, for eksempel 4:05.",
+    "dateInvalid": "Skriv inn en dato som ikke er i fremtiden.",
+    "createSuccess": "Verdi lagt til",
+    "updateSuccess": "Verdi oppdatert",
+    "saveError": "Kunne ikke lagre verdien. Vennligst prøv igjen.",
+    "duplicate": "Du har allerede en verdi for denne terskelen og idretten på den datoen."
+  }
+}

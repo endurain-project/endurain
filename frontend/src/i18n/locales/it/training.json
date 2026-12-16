@@ -1,0 +1,106 @@
+{
+  "title": "Soglie di allenamento",
+  "subtitle": "I valori che Endurain usa per le zone di frequenza cardiaca e, in seguito, per il carico di allenamento.",
+  "buttonAdd": "Aggiungi valore",
+  "allSports": "Tutti gli sport",
+  "metric": {
+    "max_hr": {
+      "name": "FC massima",
+      "description": "La frequenza cardiaca più alta che puoi raggiungere. Le zone di frequenza cardiaca si basano su di essa."
+    },
+    "resting_hr": {
+      "name": "FC a riposo",
+      "description": "La tua frequenza cardiaca a riposo, la più bassa che raggiungi durante la notte."
+    },
+    "threshold_hr": {
+      "name": "FC di soglia",
+      "description": "La frequenza cardiaca che puoi mantenere per circa un'ora al tuo massimo sforzo costante."
+    },
+    "ftp": {
+      "name": "Potenza funzionale di soglia",
+      "description": "La potenza che puoi mantenere per circa un'ora, in watt."
+    },
+    "threshold_pace": {
+      "name": "Ritmo di soglia",
+      "description": "Il ritmo che puoi mantenere per circa un'ora al tuo massimo sforzo costante."
+    },
+    "css": {
+      "name": "Velocità critica di nuoto",
+      "description": "Il ritmo di nuoto che puoi mantenere senza affaticarti rapidamente, ogni 100 m o 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Corsa",
+    "bike": "Bicicletta",
+    "swim": "Nuoto",
+    "walk": "Camminata",
+    "hike": "Escursionismo",
+    "rowing": "Canottaggio",
+    "snow_ski": "Sci",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Paddle",
+    "surf": "Surf",
+    "kayaking": "Kayak",
+    "sailing": "Vela",
+    "snow_shoeing": "Ciaspolata",
+    "inline_skating": "Pattinaggio in linea"
+  },
+  "source": {
+    "entered": "Inserito",
+    "measured": "Misurato dal sonno",
+    "estimated": "Stimato in base alla tua età"
+  },
+  "card": {
+    "inUse": "In uso oggi",
+    "notSet": "Non impostato",
+    "enteredSince": "Dal {date}",
+    "measuredOn": "Il {date}",
+    "maxHrHint": "Aggiungi la tua data di nascita nel profilo per ottenere una stima.",
+    "restingHrHint": "I record del sonno con una FC a riposo in 3 delle ultime 14 notti forniscono un valore misurato.",
+    "recorded": "Valori registrati",
+    "noValues": "Nessun valore registrato",
+    "since": "Dal {date}",
+    "showHistory": "Mostra la cronologia di {scope}",
+    "hideHistory": "Nascondi la cronologia di {scope}",
+    "add": "Aggiungi",
+    "addFor": "Aggiungi un valore per {metric}",
+    "edit": "Modifica il valore del {date}",
+    "delete": "Elimina il valore del {date}"
+  },
+  "error": {
+    "title": "Impossibile caricare le tue soglie",
+    "description": "Si è verificato un errore durante il caricamento delle tue soglie di allenamento. Puoi riprovare.",
+    "retry": "Riprova"
+  },
+  "delete": {
+    "title": "Elimina valore",
+    "body": "Vuoi davvero eliminare questo valore? Non sarà possibile annullare l'operazione.",
+    "confirm": "Elimina",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "success": "Valore eliminato",
+    "error": "Impossibile eliminare il valore. Riprova."
+  },
+  "form": {
+    "addTitle": "Aggiungi valore",
+    "editTitle": "Modifica valore",
+    "description": "Un valore si applica dalla sua data finché non viene sostituito da uno successivo.",
+    "create": "Aggiungi valore",
+    "save": "Salva modifiche",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "metric": "Soglia",
+    "sport": "Sport",
+    "value": "Valore",
+    "effectiveFrom": "In vigore dal",
+    "paceFormat": "Usa minuti e secondi, ad esempio 4:05.",
+    "valueInvalid": "Inserisci un valore compreso tra {min} e {max}.",
+    "paceInvalid": "Inserisci un ritmo compreso tra {min} e {max}, ad esempio 4:05.",
+    "dateInvalid": "Inserisci una data che non sia nel futuro.",
+    "createSuccess": "Valore aggiunto",
+    "updateSuccess": "Valore aggiornato",
+    "saveError": "Impossibile salvare il valore. Riprova.",
+    "duplicate": "Hai già un valore per questa soglia e questo sport in quella data."
+  }
+}

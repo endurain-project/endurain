@@ -1,0 +1,106 @@
+{
+  "title": "Tréningové prahy",
+  "subtitle": "Hodnoty, ktoré Endurain používa pre zóny tepovej frekvencie a neskôr aj pre tréningovú záťaž.",
+  "buttonAdd": "Pridať hodnotu",
+  "allSports": "Všetky športy",
+  "metric": {
+    "max_hr": {
+      "name": "Maximálna tepová frekvencia",
+      "description": "Najvyššia tepová frekvencia, ktorú dokážete dosiahnuť. Zóny tepovej frekvencie sa zakladajú na nej."
+    },
+    "resting_hr": {
+      "name": "Pokojová tepová frekvencia",
+      "description": "Vaša tepová frekvencia v pokoji, najnižšia hodnota počas noci."
+    },
+    "threshold_hr": {
+      "name": "Prahová tepová frekvencia",
+      "description": "Tepová frekvencia, ktorú dokážete udržať približne hodinu pri najvyššej rovnomernej námahe."
+    },
+    "ftp": {
+      "name": "Funkčný prahový výkon",
+      "description": "Výkon, ktorý dokážete udržať približne hodinu, vo wattoch."
+    },
+    "threshold_pace": {
+      "name": "Prahové tempo",
+      "description": "Tempo, ktoré dokážete udržať približne hodinu pri najvyššej rovnomernej námahe."
+    },
+    "css": {
+      "name": "Kritická plavecká rýchlosť",
+      "description": "Plavecké tempo, ktoré dokážete udržať bez rýchlej únavy, na 100 m alebo 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Beh",
+    "bike": "Bicykel",
+    "swim": "Plávanie",
+    "walk": "Chôdza",
+    "hike": "Turistika",
+    "rowing": "Veslovanie",
+    "snow_ski": "Lyžovanie",
+    "snowboard": "Snowboarding",
+    "windsurf": "Windsurfing",
+    "stand_up_paddling": "Paddleboarding",
+    "surf": "Surfovanie",
+    "kayaking": "Kajakárstvo",
+    "sailing": "Plachtenie",
+    "snow_shoeing": "Chôdza na snežniciach",
+    "inline_skating": "Inline korčuľovanie"
+  },
+  "source": {
+    "entered": "Zadané",
+    "measured": "Zmerané zo spánku",
+    "estimated": "Odhadnuté podľa vášho veku"
+  },
+  "card": {
+    "inUse": "Používa sa dnes",
+    "notSet": "Nenastavené",
+    "enteredSince": "Od {date}",
+    "measuredOn": "Dňa {date}",
+    "maxHrHint": "Pridajte do profilu dátum narodenia, aby ste získali odhad.",
+    "restingHrHint": "Záznamy spánku s pokojovou tepovou frekvenciou v 3 z posledných 14 nocí poskytnú nameranú hodnotu.",
+    "recorded": "Zaznamenané hodnoty",
+    "noValues": "Zatiaľ nie sú zaznamenané žiadne hodnoty",
+    "since": "Od {date}",
+    "showHistory": "Zobraziť históriu pre {scope}",
+    "hideHistory": "Skryť históriu pre {scope}",
+    "add": "Pridať",
+    "addFor": "Pridať hodnotu pre {metric}",
+    "edit": "Upraviť hodnotu z {date}",
+    "delete": "Odstrániť hodnotu z {date}"
+  },
+  "error": {
+    "title": "Prahy sa nepodarilo načítať",
+    "description": "Pri načítavaní vašich tréningových prahov sa niečo pokazilo. Môžete to skúsiť znova.",
+    "retry": "Skúsiť znova"
+  },
+  "delete": {
+    "title": "Odstrániť hodnotu",
+    "body": "Naozaj chcete odstrániť túto hodnotu? Túto akciu nie je možné vrátiť späť.",
+    "confirm": "Odstrániť",
+    "cancel": "Zrušiť",
+    "close": "Zavrieť",
+    "success": "Hodnota bola odstránená",
+    "error": "Hodnotu sa nepodarilo odstrániť. Skúste to prosím znova."
+  },
+  "form": {
+    "addTitle": "Pridať hodnotu",
+    "editTitle": "Upraviť hodnotu",
+    "description": "Hodnota platí od svojho dátumu, kým ju nenahradí novšia.",
+    "create": "Pridať hodnotu",
+    "save": "Uložiť zmeny",
+    "cancel": "Zrušiť",
+    "close": "Zavrieť",
+    "metric": "Prah",
+    "sport": "Šport",
+    "value": "Hodnota",
+    "effectiveFrom": "Platí od",
+    "paceFormat": "Použite minúty a sekundy, napríklad 4:05.",
+    "valueInvalid": "Zadajte hodnotu medzi {min} a {max}.",
+    "paceInvalid": "Zadajte tempo medzi {min} a {max}, napríklad 4:05.",
+    "dateInvalid": "Zadajte dátum, ktorý nie je v budúcnosti.",
+    "createSuccess": "Hodnota bola pridaná",
+    "updateSuccess": "Hodnota bola aktualizovaná",
+    "saveError": "Hodnotu sa nepodarilo uložiť. Skúste to prosím znova.",
+    "duplicate": "Pre tento prah a šport už na daný deň máte hodnotu."
+  }
+}

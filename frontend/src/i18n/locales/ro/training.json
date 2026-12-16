@@ -1,0 +1,106 @@
+{
+  "title": "Praguri de antrenament",
+  "subtitle": "Valorile pe care Endurain le folosește pentru zonele de puls și, mai târziu, pentru încărcarea de antrenament.",
+  "buttonAdd": "Adaugă valoare",
+  "allSports": "Toate sporturile",
+  "metric": {
+    "max_hr": {
+      "name": "Puls maxim",
+      "description": "Cel mai mare puls pe care îl poți atinge. Zonele de puls se bazează pe el."
+    },
+    "resting_hr": {
+      "name": "Puls în repaus",
+      "description": "Pulsul tău în repaus, cel mai scăzut nivel la care ajunge peste noapte."
+    },
+    "threshold_hr": {
+      "name": "Puls la prag",
+      "description": "Pulsul pe care îl poți menține aproximativ o oră la cel mai intens efort constant."
+    },
+    "ftp": {
+      "name": "Putere funcțională la prag",
+      "description": "Puterea pe care o poți menține aproximativ o oră, în wați."
+    },
+    "threshold_pace": {
+      "name": "Ritm la prag",
+      "description": "Ritmul pe care îl poți menține aproximativ o oră la cel mai intens efort constant."
+    },
+    "css": {
+      "name": "Viteză critică de înot",
+      "description": "Ritmul de înot pe care îl poți menține fără să obosești repede, pe 100 m sau 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Alergare",
+    "bike": "Bicicletă",
+    "swim": "Înot",
+    "walk": "Mers",
+    "hike": "Drumeție",
+    "rowing": "Canotaj",
+    "snow_ski": "Schi",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Stand-up paddling",
+    "surf": "Surf",
+    "kayaking": "Caiac",
+    "sailing": "Navigație cu vele",
+    "snow_shoeing": "Mers cu rachete de zăpadă",
+    "inline_skating": "Role"
+  },
+  "source": {
+    "entered": "Introdusă",
+    "measured": "Măsurată din somn",
+    "estimated": "Estimată după vârsta ta"
+  },
+  "card": {
+    "inUse": "Folosită azi",
+    "notSet": "Nesetată",
+    "enteredSince": "Din {date}",
+    "measuredOn": "La {date}",
+    "maxHrHint": "Adaugă data nașterii în profil pentru a obține o estimare.",
+    "restingHrHint": "Înregistrările de somn cu puls în repaus în 3 din ultimele 14 nopți oferă o valoare măsurată.",
+    "recorded": "Valori înregistrate",
+    "noValues": "Nicio valoare înregistrată încă",
+    "since": "Din {date}",
+    "showHistory": "Arată istoricul pentru {scope}",
+    "hideHistory": "Ascunde istoricul pentru {scope}",
+    "add": "Adaugă",
+    "addFor": "Adaugă o valoare pentru {metric}",
+    "edit": "Editează valoarea din {date}",
+    "delete": "Șterge valoarea din {date}"
+  },
+  "error": {
+    "title": "Nu am putut încărca pragurile",
+    "description": "Ceva nu a mers bine la încărcarea pragurilor tale de antrenament. Poți încerca din nou.",
+    "retry": "Încearcă din nou"
+  },
+  "delete": {
+    "title": "Șterge valoarea",
+    "body": "Sigur vrei să ștergi această valoare? Această acțiune nu poate fi anulată.",
+    "confirm": "Șterge",
+    "cancel": "Anulează",
+    "close": "Închide",
+    "success": "Valoare ștearsă",
+    "error": "Nu am putut șterge valoarea. Încearcă din nou."
+  },
+  "form": {
+    "addTitle": "Adaugă valoare",
+    "editTitle": "Editează valoarea",
+    "description": "O valoare se aplică de la data ei până când o înlocuiește una mai nouă.",
+    "create": "Adaugă valoarea",
+    "save": "Salvează modificările",
+    "cancel": "Anulează",
+    "close": "Închide",
+    "metric": "Prag",
+    "sport": "Sport",
+    "value": "Valoare",
+    "effectiveFrom": "Valabilă din",
+    "paceFormat": "Folosește minute și secunde, de exemplu 4:05.",
+    "valueInvalid": "Introdu o valoare între {min} și {max}.",
+    "paceInvalid": "Introdu un ritm între {min} și {max}, de exemplu 4:05.",
+    "dateInvalid": "Introdu o dată care nu este în viitor.",
+    "createSuccess": "Valoare adăugată",
+    "updateSuccess": "Valoare actualizată",
+    "saveError": "Nu am putut salva valoarea. Încearcă din nou.",
+    "duplicate": "Ai deja o valoare pentru acest prag și sport la acea dată."
+  }
+}

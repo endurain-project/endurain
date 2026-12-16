@@ -30,7 +30,6 @@ const profileInput: ProfileEditInput = {
   weightUnits: null,
   currency: 'euro',
   height: null,
-  maxHeartRate: null,
   preferredLanguage: 'en',
   firstDayOfWeek: 'sunday',
   timezone: 'Europe/Lisbon',

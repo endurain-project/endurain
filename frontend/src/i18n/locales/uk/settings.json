@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Фунти (lb)",
       "height": "Зріст",
       "heightInvalid": "Зріст має бути від 50 до 272 см",
-      "maxHeartRateInvalid": "Максимальний пульс має бути від 30 до 250 уд/хв",
       "feetInvalid": "Фути мають бути від 0 до 10",
       "inchesInvalid": "Дюйми мають бути від 0 до 11",
-      "maxHeartRate": "Макс. пульс",
       "currency": "Валюта",
       "currencies": {
         "euro": "Євро",
@@ -964,6 +962,7 @@
         "gears": "Спорядження",
         "health": "Здоров'я",
         "healthTargets": "Цілі щодо здоров'я",
+        "training": "Тренування",
         "notifications": "Сповіщення",
         "users": "Користувачі"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Запис даних про здоров'я",
         "healthTargetsRead": "Читання цілей щодо здоров'я",
         "healthTargetsWrite": "Зміна цілей щодо здоров'я",
+        "trainingRead": "Читання тренувальних порогів",
+        "trainingWrite": "Зміна тренувальних порогів",
         "notificationsRead": "Читання сповіщень",
         "notificationsWrite": "Керування сповіщеннями",
         "usersRead": "Перегляд публічних профілів інших користувачів"

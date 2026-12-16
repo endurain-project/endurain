@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Libry (lb)",
       "height": "Výška",
       "heightInvalid": "Výška musí být mezi 50 a 272 cm",
-      "maxHeartRateInvalid": "Maximální tepová frekvence musí být mezi 30 a 250 tepy za minutu",
       "feetInvalid": "Stopy musí být mezi 0 a 10",
       "inchesInvalid": "Palce musí být mezi 0 a 11",
-      "maxHeartRate": "Maximální tepová frekvence",
       "currency": "Měna",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Vybavení",
         "health": "Zdraví",
         "healthTargets": "Zdravotní cíle",
+        "training": "Trénink",
         "notifications": "Oznámení",
         "users": "Uživatelé"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Zapisovat zdravotní údaje",
         "healthTargetsRead": "Číst zdravotní cíle",
         "healthTargetsWrite": "Měnit zdravotní cíle",
+        "trainingRead": "Číst tréninkové prahy",
+        "trainingWrite": "Měnit tréninkové prahy",
         "notificationsRead": "Číst oznámení",
         "notificationsWrite": "Spravovat oznámení",
         "usersRead": "Vyhledávat veřejné profily ostatních uživatelů"

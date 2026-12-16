@@ -1,0 +1,106 @@
+{
+  "title": "Pragovi treninga",
+  "subtitle": "Vrijednosti koje Endurain koristi za zone otkucaja srca i, kasnije, trenažno opterećenje.",
+  "buttonAdd": "Dodaj vrijednost",
+  "allSports": "Svi sportovi",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimalni broj otkucaja",
+      "description": "Najveći broj otkucaja srca koji možete postići. Na njemu se temelje zone otkucaja srca."
+    },
+    "resting_hr": {
+      "name": "Otkucaji u mirovanju",
+      "description": "Vaš broj otkucaja srca u mirovanju, najniži na koji se spusti tijekom noći."
+    },
+    "threshold_hr": {
+      "name": "Otkucaji na pragu",
+      "description": "Broj otkucaja srca koji možete održati otprilike sat vremena pri najtežem stabilnom naporu."
+    },
+    "ftp": {
+      "name": "Funkcionalna snaga na pragu",
+      "description": "Snaga koju možete održati otprilike sat vremena, u vatima."
+    },
+    "threshold_pace": {
+      "name": "Tempo na pragu",
+      "description": "Tempo koji možete održati otprilike sat vremena pri najtežem stabilnom naporu."
+    },
+    "css": {
+      "name": "Kritična brzina plivanja",
+      "description": "Tempo plivanja koji možete održati bez brzog umora, po 100 m ili 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Trčanje",
+    "bike": "Vožnja",
+    "swim": "Plivanje",
+    "walk": "Hodanje",
+    "hike": "Planinarenje",
+    "rowing": "Veslanje",
+    "snow_ski": "Skijanje",
+    "snowboard": "Snowboarding",
+    "windsurf": "Jedrenje na dasci",
+    "stand_up_paddling": "Veslanje na dasci stojeći",
+    "surf": "Surfanje",
+    "kayaking": "Kajakarenje",
+    "sailing": "Jedrenje",
+    "snow_shoeing": "Hodanje s krpljama",
+    "inline_skating": "Rolanje"
+  },
+  "source": {
+    "entered": "Uneseno",
+    "measured": "Izmjereno iz sna",
+    "estimated": "Procijenjeno prema vašoj dobi"
+  },
+  "card": {
+    "inUse": "Trenutno u uporabi",
+    "notSet": "Nije postavljeno",
+    "enteredSince": "Od {date}",
+    "measuredOn": "Na dan {date}",
+    "maxHrHint": "Dodajte datum rođenja u profil kako biste dobili procjenu.",
+    "restingHrHint": "Zapisi sna s otkucajima u mirovanju u 3 od posljednjih 14 noći daju izmjerenu vrijednost.",
+    "recorded": "Zabilježene vrijednosti",
+    "noValues": "Još nema zabilježenih vrijednosti",
+    "since": "Od {date}",
+    "showHistory": "Prikaži povijest za {scope}",
+    "hideHistory": "Sakrij povijest za {scope}",
+    "add": "Dodaj",
+    "addFor": "Dodaj vrijednost za {metric}",
+    "edit": "Uredi vrijednost od {date}",
+    "delete": "Izbriši vrijednost od {date}"
+  },
+  "error": {
+    "title": "Vaši se pragovi nisu mogli učitati",
+    "description": "Nešto je pošlo po zlu prilikom učitavanja vaših pragova treninga. Možete pokušati ponovno.",
+    "retry": "Pokušaj ponovno"
+  },
+  "delete": {
+    "title": "Izbriši vrijednost",
+    "body": "Jeste li sigurni da želite izbrisati ovu vrijednost? Ova se radnja ne može poništiti.",
+    "confirm": "Izbriši",
+    "cancel": "Odustani",
+    "close": "Zatvori",
+    "success": "Vrijednost je izbrisana",
+    "error": "Nije moguće izbrisati vrijednost. Pokušajte ponovno."
+  },
+  "form": {
+    "addTitle": "Dodaj vrijednost",
+    "editTitle": "Uredi vrijednost",
+    "description": "Vrijednost vrijedi od svog datuma sve dok je ne zamijeni kasnija.",
+    "create": "Dodaj vrijednost",
+    "save": "Spremi promjene",
+    "cancel": "Odustani",
+    "close": "Zatvori",
+    "metric": "Prag",
+    "sport": "Sport",
+    "value": "Vrijednost",
+    "effectiveFrom": "Vrijedi od",
+    "paceFormat": "Koristite minute i sekunde, na primjer 4:05.",
+    "valueInvalid": "Unesite vrijednost između {min} i {max}.",
+    "paceInvalid": "Unesite tempo između {min} i {max}, na primjer 4:05.",
+    "dateInvalid": "Unesite datum koji nije u budućnosti.",
+    "createSuccess": "Vrijednost je dodana",
+    "updateSuccess": "Vrijednost je ažurirana",
+    "saveError": "Nije moguće spremiti vrijednost. Pokušajte ponovno.",
+    "duplicate": "Već imate vrijednost za ovaj prag i sport na taj datum."
+  }
+}

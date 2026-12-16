@@ -1,0 +1,106 @@
+{
+  "title": "Treniruočių ribos",
+  "subtitle": "Reikšmės, kurias Endurain naudoja pulso zonoms ir vėliau treniruočių apkrovai.",
+  "buttonAdd": "Pridėti reikšmę",
+  "allSports": "Visos sporto šakos",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimalus pulsas",
+      "description": "Didžiausias pulsas, kurį galite pasiekti. Pulso zonos remiasi juo."
+    },
+    "resting_hr": {
+      "name": "Ramybės pulsas",
+      "description": "Jūsų pulsas ramybės būsenoje, žemiausias, iki kurio nusileidžia naktį."
+    },
+    "threshold_hr": {
+      "name": "Slenksčio pulsas",
+      "description": "Pulsas, kurį galite išlaikyti apie valandą sunkiausio tolygaus krūvio metu."
+    },
+    "ftp": {
+      "name": "Funkcinė slenksčio galia",
+      "description": "Galia vatais, kurią galite išlaikyti apie valandą."
+    },
+    "threshold_pace": {
+      "name": "Slenksčio tempas",
+      "description": "Tempas, kurį galite išlaikyti apie valandą sunkiausio tolygaus krūvio metu."
+    },
+    "css": {
+      "name": "Kritinis plaukimo greitis",
+      "description": "Plaukimo tempas, kurį galite išlaikyti greitai nepavargdami, 100 m arba 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Bėgimas",
+    "bike": "Važiavimas dviračiu",
+    "swim": "Plaukimas",
+    "walk": "Ėjimas",
+    "hike": "Žygis",
+    "rowing": "Irklavimas",
+    "snow_ski": "Slidinėjimas",
+    "snowboard": "Snieglentės",
+    "windsurf": "Burlentės",
+    "stand_up_paddling": "Irklavimas stovint (SUP)",
+    "surf": "Banglentės",
+    "kayaking": "Baidarių sportas",
+    "sailing": "Buriavimas",
+    "snow_shoeing": "Žygis sniego bateliais",
+    "inline_skating": "Riedučių čiuožimas"
+  },
+  "source": {
+    "entered": "Įvesta",
+    "measured": "Išmatuota pagal miegą",
+    "estimated": "Įvertinta pagal jūsų amžių"
+  },
+  "card": {
+    "inUse": "Šiuo metu naudojama",
+    "notSet": "Nenustatyta",
+    "enteredSince": "Nuo {date}",
+    "measuredOn": "{date}",
+    "maxHrHint": "Pridėkite gimimo datą savo profilyje, kad gautumėte įvertį.",
+    "restingHrHint": "Miego įrašai su ramybės pulsu per 3 iš paskutinių 14 naktų suteikia išmatuotą reikšmę.",
+    "recorded": "Įrašytos reikšmės",
+    "noValues": "Dar nėra įrašytų reikšmių",
+    "since": "Nuo {date}",
+    "showHistory": "Rodyti istoriją: {scope}",
+    "hideHistory": "Slėpti istoriją: {scope}",
+    "add": "Pridėti",
+    "addFor": "Pridėti reikšmę: {metric}",
+    "edit": "Redaguoti {date} reikšmę",
+    "delete": "Ištrinti {date} reikšmę"
+  },
+  "error": {
+    "title": "Nepavyko įkelti jūsų ribų",
+    "description": "Įkeliant jūsų treniruočių ribas kažkas nepavyko. Galite bandyti dar kartą.",
+    "retry": "Bandyti dar kartą"
+  },
+  "delete": {
+    "title": "Ištrinti reikšmę",
+    "body": "Ar tikrai norite ištrinti šią reikšmę? Šio veiksmo atšaukti negalima.",
+    "confirm": "Ištrinti",
+    "cancel": "Atšaukti",
+    "close": "Uždaryti",
+    "success": "Reikšmė ištrinta",
+    "error": "Nepavyko ištrinti reikšmės. Bandykite dar kartą."
+  },
+  "form": {
+    "addTitle": "Pridėti reikšmę",
+    "editTitle": "Redaguoti reikšmę",
+    "description": "Reikšmė galioja nuo savo datos, kol ją pakeičia vėlesnė.",
+    "create": "Pridėti reikšmę",
+    "save": "Išsaugoti pakeitimus",
+    "cancel": "Atšaukti",
+    "close": "Uždaryti",
+    "metric": "Riba",
+    "sport": "Sporto šaka",
+    "value": "Reikšmė",
+    "effectiveFrom": "Galioja nuo",
+    "paceFormat": "Naudokite minutes ir sekundes, pvz., 4:05.",
+    "valueInvalid": "Įveskite reikšmę nuo {min} iki {max}.",
+    "paceInvalid": "Įveskite tempą nuo {min} iki {max}, pvz., 4:05.",
+    "dateInvalid": "Įveskite datą, kuri nėra ateityje.",
+    "createSuccess": "Reikšmė pridėta",
+    "updateSuccess": "Reikšmė atnaujinta",
+    "saveError": "Nepavyko išsaugoti reikšmės. Bandykite dar kartą.",
+    "duplicate": "Šią ribą ir sporto šaką tą dieną jau turite reikšmę."
+  }
+}

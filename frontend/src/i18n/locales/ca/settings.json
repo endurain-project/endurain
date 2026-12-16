@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Lliures (lb)",
       "height": "Alçada",
       "heightInvalid": "L'alçada ha d'estar entre 50 i 272 cm",
-      "maxHeartRateInvalid": "La freqüència cardíaca màxima ha d'estar entre 30 i 250 bpm",
       "feetInvalid": "Els peus han d'estar entre 0 i 10",
       "inchesInvalid": "Les polzades han d'estar entre 0 i 11",
-      "maxHeartRate": "FC màxima",
       "currency": "Moneda",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Equipament",
         "health": "Salut",
         "healthTargets": "Objectius de salut",
+        "training": "Entrenament",
         "notifications": "Notificacions",
         "users": "Usuaris"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Escriure dades de salut",
         "healthTargetsRead": "Llegir objectius de salut",
         "healthTargetsWrite": "Canviar objectius de salut",
+        "trainingRead": "Llegir llindars d'entrenament",
+        "trainingWrite": "Canviar llindars d'entrenament",
         "notificationsRead": "Llegir notificacions",
         "notificationsWrite": "Gestionar notificacions",
         "usersRead": "Consultar els perfils públics d'altres usuaris"

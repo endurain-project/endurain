@@ -52,7 +52,6 @@ const user: ManagedUser = {
   city: null,
   birthdate: null,
   height: null,
-  maxHeartRate: null,
   photoPath: null,
   avatarUrl: null,
 }
@@ -356,23 +355,6 @@ describe('UserFormDialog height', () => {
     await height.trigger('blur')
 
     expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.heightInvalid'))
-    await wrapper.find('form').trigger('submit')
-    await flushPromises()
-    expect(apiFetch).not.toHaveBeenCalledWith(
-      '/users/00000000-0000-4000-8000-000000000001',
-      expect.objectContaining({ method: 'PATCH' }),
-    )
-  })
-
-  it.each(['10', '300'])('rejects a max heart rate of %s bpm and does not submit', async (bpm) => {
-    vi.mocked(apiFetch).mockClear()
-    const wrapper = await mountDialog(false)
-
-    const maxHeartRate = wrapper.find('input[name="maxHeartRate"]')
-    await maxHeartRate.setValue(bpm)
-    await maxHeartRate.trigger('blur')
-
-    expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.maxHeartRateInvalid'))
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(apiFetch).not.toHaveBeenCalledWith(

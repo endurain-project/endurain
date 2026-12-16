@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Paunat (lb)",
       "height": "Pituus",
       "heightInvalid": "Pituuden on oltava 50–272 cm",
-      "maxHeartRateInvalid": "Maksimisykkeen on oltava 30–250 lyöntiä/min",
       "feetInvalid": "Jalkojen on oltava välillä 0–10",
       "inchesInvalid": "Tuumien on oltava välillä 0–11",
-      "maxHeartRate": "Maksimisyke",
       "currency": "Valuutta",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Varusteet",
         "health": "Terveys",
         "healthTargets": "Terveystavoitteet",
+        "training": "Harjoittelu",
         "notifications": "Ilmoitukset",
         "users": "Käyttäjät"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Kirjoita terveystietoja",
         "healthTargetsRead": "Lue terveystavoitteita",
         "healthTargetsWrite": "Muuta terveystavoitteita",
+        "trainingRead": "Lue harjoittelun kynnysarvoja",
+        "trainingWrite": "Muuta harjoittelun kynnysarvoja",
         "notificationsRead": "Lue ilmoituksia",
         "notificationsWrite": "Hallitse ilmoituksia",
         "usersRead": "Hae muiden käyttäjien julkisia profiileja"

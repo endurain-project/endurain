@@ -1,0 +1,106 @@
+{
+  "title": "Treeningulävid",
+  "subtitle": "Väärtused, mida Endurain kasutab pulsitsoonide ja hiljem treeningkoormuse jaoks.",
+  "buttonAdd": "Lisa väärtus",
+  "allSports": "Kõik spordialad",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimaalne pulss",
+      "description": "Kõrgeim pulss, milleni sa jõuda saad. Pulsitsoonid põhinevad sellel."
+    },
+    "resting_hr": {
+      "name": "Puhkeoleku pulss",
+      "description": "Sinu pulss puhkeolekus, madalaim väärtus, milleni see öö jooksul langeb."
+    },
+    "threshold_hr": {
+      "name": "Lävepulss",
+      "description": "Pulss, mida suudad hoida umbes tunni aja jooksul oma raskeima ühtlase pingutuse juures."
+    },
+    "ftp": {
+      "name": "Funktsionaalne läviv võimsus (FTP)",
+      "description": "Võimsus, mida suudad hoida umbes tunni aja jooksul, vattides."
+    },
+    "threshold_pace": {
+      "name": "Läve tempo",
+      "description": "Tempo, mida suudad hoida umbes tunni aja jooksul oma raskeima ühtlase pingutuse juures."
+    },
+    "css": {
+      "name": "Kriitiline ujumiskiirus (CSS)",
+      "description": "Ujumistempo, mida suudad hoida kiiresti väsimata, 100 m või 100 yd kohta."
+    }
+  },
+  "sports": {
+    "run": "Jooks",
+    "bike": "Rattasõit",
+    "swim": "Ujumine",
+    "walk": "Jalutuskäik",
+    "hike": "Matk",
+    "rowing": "Sõudmine",
+    "snow_ski": "Suusatamine",
+    "snowboard": "Lumelauasõit",
+    "windsurf": "Purjelauasõit",
+    "stand_up_paddling": "SUP-lauasõit",
+    "surf": "Surf",
+    "kayaking": "Süstasõit",
+    "sailing": "Purjetamine",
+    "snow_shoeing": "Lumeräätsadega kõndimine",
+    "inline_skating": "Rulluisutamine"
+  },
+  "source": {
+    "entered": "Sisestatud",
+    "measured": "Mõõdetud une põhjal",
+    "estimated": "Hinnatud sinu vanuse põhjal"
+  },
+  "card": {
+    "inUse": "Kasutusel täna",
+    "notSet": "Määramata",
+    "enteredSince": "Alates {date}",
+    "measuredOn": "Kuupäeval {date}",
+    "maxHrHint": "Hinnangu saamiseks lisa oma profiili sünnikuupäev.",
+    "restingHrHint": "Unekirjed puhkeoleku pulsiga 3 viimasest 14 ööst annavad mõõdetud väärtuse.",
+    "recorded": "Salvestatud väärtused",
+    "noValues": "Väärtusi pole veel salvestatud",
+    "since": "Alates {date}",
+    "showHistory": "Kuva ajalugu: {scope}",
+    "hideHistory": "Peida ajalugu: {scope}",
+    "add": "Lisa",
+    "addFor": "Lisa väärtus: {metric}",
+    "edit": "Muuda väärtust kuupäevast {date}",
+    "delete": "Kustuta väärtus kuupäevast {date}"
+  },
+  "error": {
+    "title": "Sinu lävesid ei õnnestunud laadida",
+    "description": "Treeningulävede laadimisel läks midagi valesti. Võid uuesti proovida.",
+    "retry": "Proovi uuesti"
+  },
+  "delete": {
+    "title": "Kustuta väärtus",
+    "body": "Kas oled kindel, et soovid selle väärtuse kustutada? Seda ei saa tagasi võtta.",
+    "confirm": "Kustuta",
+    "cancel": "Tühista",
+    "close": "Sulge",
+    "success": "Väärtus kustutatud",
+    "error": "Väärtuse kustutamine ebaõnnestus. Palun proovi uuesti."
+  },
+  "form": {
+    "addTitle": "Lisa väärtus",
+    "editTitle": "Muuda väärtust",
+    "description": "Väärtus kehtib oma kuupäevast alates, kuni hilisem selle asendab.",
+    "create": "Lisa väärtus",
+    "save": "Salvesta muudatused",
+    "cancel": "Tühista",
+    "close": "Sulge",
+    "metric": "Lävi",
+    "sport": "Spordiala",
+    "value": "Väärtus",
+    "effectiveFrom": "Kehtib alates",
+    "paceFormat": "Kasuta minuteid ja sekundeid, näiteks 4:05.",
+    "valueInvalid": "Sisesta väärtus vahemikus {min} kuni {max}.",
+    "paceInvalid": "Sisesta tempo vahemikus {min} kuni {max}, näiteks 4:05.",
+    "dateInvalid": "Sisesta kuupäev, mis ei ole tulevikus.",
+    "createSuccess": "Väärtus lisatud",
+    "updateSuccess": "Väärtus uuendatud",
+    "saveError": "Väärtuse salvestamine ebaõnnestus. Palun proovi uuesti.",
+    "duplicate": "Sul on sellel kuupäeval selle läve ja spordiala jaoks juba väärtus."
+  }
+}

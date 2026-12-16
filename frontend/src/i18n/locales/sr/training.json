@@ -1,0 +1,106 @@
+{
+  "title": "Pragovi treninga",
+  "subtitle": "Vrednosti koje Endurain koristi za zone pulsa i, kasnije, za opterećenje treninga.",
+  "buttonAdd": "Dodaj vrednost",
+  "allSports": "Svi sportovi",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimalni puls",
+      "description": "Najviši puls koji možete da dostignete. Zone pulsa se zasnivaju na njemu."
+    },
+    "resting_hr": {
+      "name": "Puls u mirovanju",
+      "description": "Vaš puls u mirovanju, najniži na koji se spusti tokom noći."
+    },
+    "threshold_hr": {
+      "name": "Puls na pragu",
+      "description": "Puls koji možete da održavate otprilike sat vremena pri najtežem ravnomernom naporu."
+    },
+    "ftp": {
+      "name": "Funkcionalna snaga na pragu",
+      "description": "Snaga koju možete da održavate otprilike sat vremena, u vatima."
+    },
+    "threshold_pace": {
+      "name": "Tempo na pragu",
+      "description": "Tempo koji možete da održavate otprilike sat vremena pri najtežem ravnomernom naporu."
+    },
+    "css": {
+      "name": "Kritična brzina plivanja",
+      "description": "Tempo plivanja koji možete da održavate bez brzog umaranja, na 100 m ili 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Trčanje",
+    "bike": "Bicikl",
+    "swim": "Plivanje",
+    "walk": "Hodanje",
+    "hike": "Planinarenje",
+    "rowing": "Veslanje",
+    "snow_ski": "Skijanje",
+    "snowboard": "Snoubord",
+    "windsurf": "Vindsurf",
+    "stand_up_paddling": "Veslanje na dasci",
+    "surf": "Surfovanje",
+    "kayaking": "Kajak",
+    "sailing": "Jedrenje",
+    "snow_shoeing": "Hodanje na krpljama",
+    "inline_skating": "Rolanje"
+  },
+  "source": {
+    "entered": "Uneto",
+    "measured": "Izmereno na osnovu sna",
+    "estimated": "Procenjeno na osnovu vaše starosti"
+  },
+  "card": {
+    "inUse": "Trenutno u upotrebi",
+    "notSet": "Nije postavljeno",
+    "enteredSince": "Od {date}",
+    "measuredOn": "Dana {date}",
+    "maxHrHint": "Dodajte datum rođenja u profil da biste dobili procenu.",
+    "restingHrHint": "Zapisi sna sa pulsom u mirovanju u 3 od poslednjih 14 noći daju izmerenu vrednost.",
+    "recorded": "Zabeležene vrednosti",
+    "noValues": "Još nema zabeleženih vrednosti",
+    "since": "Od {date}",
+    "showHistory": "Prikaži istoriju za {scope}",
+    "hideHistory": "Sakrij istoriju za {scope}",
+    "add": "Dodaj",
+    "addFor": "Dodaj vrednost za {metric}",
+    "edit": "Izmeni vrednost od {date}",
+    "delete": "Obriši vrednost od {date}"
+  },
+  "error": {
+    "title": "Nije moguće učitati pragove",
+    "description": "Došlo je do greške pri učitavanju vaših pragova treninga. Možete pokušati ponovo.",
+    "retry": "Pokušaj ponovo"
+  },
+  "delete": {
+    "title": "Obriši vrednost",
+    "body": "Da li ste sigurni da želite da obrišete ovu vrednost? Ova radnja se ne može poništiti.",
+    "confirm": "Obriši",
+    "cancel": "Otkaži",
+    "close": "Zatvori",
+    "success": "Vrednost je obrisana",
+    "error": "Nije moguće obrisati vrednost. Pokušajte ponovo."
+  },
+  "form": {
+    "addTitle": "Dodaj vrednost",
+    "editTitle": "Izmeni vrednost",
+    "description": "Vrednost važi od svog datuma dok je ne zameni novija.",
+    "create": "Dodaj vrednost",
+    "save": "Sačuvaj izmene",
+    "cancel": "Otkaži",
+    "close": "Zatvori",
+    "metric": "Prag",
+    "sport": "Sport",
+    "value": "Vrednost",
+    "effectiveFrom": "Važi od",
+    "paceFormat": "Koristite minute i sekunde, na primer 4:05.",
+    "valueInvalid": "Unesite vrednost između {min} i {max}.",
+    "paceInvalid": "Unesite tempo između {min} i {max}, na primer 4:05.",
+    "dateInvalid": "Unesite datum koji nije u budućnosti.",
+    "createSuccess": "Vrednost je dodata",
+    "updateSuccess": "Vrednost je ažurirana",
+    "saveError": "Nije moguće sačuvati vrednost. Pokušajte ponovo.",
+    "duplicate": "Već imate vrednost za ovaj prag i sport na taj dan."
+  }
+}

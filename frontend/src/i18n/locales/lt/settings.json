@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Svarai (lb)",
       "height": "Ūgis",
       "heightInvalid": "Ūgis turi būti nuo 50 iki 272 cm",
-      "maxHeartRateInvalid": "Maksimalus pulsas turi būti nuo 30 iki 250 dūžių/min.",
       "feetInvalid": "Pėdos turi būti nuo 0 iki 10",
       "inchesInvalid": "Coliai turi būti nuo 0 iki 11",
-      "maxHeartRate": "Maks. pulsas",
       "currency": "Valiuta",
       "currencies": {
         "euro": "Euras",
@@ -964,6 +962,7 @@
         "gears": "Įranga",
         "health": "Sveikata",
         "healthTargets": "Sveikatos tikslai",
+        "training": "Treniruotės",
         "notifications": "Pranešimai",
         "users": "Naudotojai"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Rašyti sveikatos duomenis",
         "healthTargetsRead": "Skaityti sveikatos tikslus",
         "healthTargetsWrite": "Keisti sveikatos tikslus",
+        "trainingRead": "Skaityti treniruočių ribas",
+        "trainingWrite": "Keisti treniruočių ribas",
         "notificationsRead": "Skaityti pranešimus",
         "notificationsWrite": "Tvarkyti pranešimus",
         "usersRead": "Peržiūrėti kitų naudotojų viešus profilius"

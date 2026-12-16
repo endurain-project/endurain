@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Funte (lb)",
       "height": "Visina",
       "heightInvalid": "Visina mora biti između 50 i 272 cm",
-      "maxHeartRateInvalid": "Maksimalni broj otkucaja srca mora biti između 30 i 250 otk/min",
       "feetInvalid": "Stope moraju biti između 0 i 10",
       "inchesInvalid": "Inči moraju biti između 0 i 11",
-      "maxHeartRate": "Maks. broj otkucaja srca",
       "currency": "Valuta",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Oprema",
         "health": "Zdravlje",
         "healthTargets": "Zdravstveni ciljevi",
+        "training": "Trening",
         "notifications": "Obavijesti",
         "users": "Korisnici"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Pisanje zdravstvenih podataka",
         "healthTargetsRead": "Čitanje zdravstvenih ciljeva",
         "healthTargetsWrite": "Promjena zdravstvenih ciljeva",
+        "trainingRead": "Čitanje pragova treninga",
+        "trainingWrite": "Promjena pragova treninga",
         "notificationsRead": "Čitanje obavijesti",
         "notificationsWrite": "Upravljanje obavijestima",
         "usersRead": "Pregled javnih profila drugih korisnika"

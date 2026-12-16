@@ -1,0 +1,265 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ChevronDown, Pencil, Plus, Trash2 } from '@lucide/vue'
+
+import type {
+  EffectiveThreshold,
+  Threshold,
+  ThresholdMetric,
+  ThresholdSource,
+  TrainingSport,
+} from '@/features/training/types'
+import type { Schemas } from '@/types'
+
+import { Badge, type BadgeVariants } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { useUnitFormat } from '@/composables/useUnitFormat'
+import { formatMediumDate, todayIsoDate } from '@/utils/datetime'
+import { cn } from '@/lib/utils'
+import { ALLOWED_SPORTS, TRAINING_SPORTS } from '@/features/training/constants'
+import { currentThreshold, formatThresholdValue } from '@/features/training/utils/thresholdFormat'
+
+const props = defineProps<{
+  /** The metric this card shows. */
+  metric: ThresholdMetric
+  /** This metric's recorded values, in any order. */
+  rows: Threshold[]
+  /** The value in use today, or `null` when none is known. */
+  effective: EffectiveThreshold | null
+  /** The viewer's measurement system, used for the pace display. */
+  units: Schemas['Units']
+}>()
+
+const emit = defineEmits<{
+  add: [metric: ThresholdMetric]
+  edit: [threshold: Threshold]
+  delete: [threshold: Threshold]
+}>()
+
+const { t, locale } = useI18n()
+const { withUnit, formatMetric } = useUnitFormat()
+
+/** The badge style of each value source. */
+const SOURCE_VARIANTS: Record<ThresholdSource, NonNullable<BadgeVariants['variant']>> = {
+  entered: 'secondary',
+  measured: 'info',
+  estimated: 'outline',
+}
+
+/** One scope of recorded values: all sports, or a single sport. */
+interface Scope {
+  key: string
+  sport: TrainingSport | null
+  label: string
+  current: Threshold
+  /** Every row of the scope, newest first. */
+  history: Threshold[]
+}
+
+const today = todayIsoDate()
+
+/** The scopes that have rows: "All sports" first, then each sport in display order. */
+const scopes = computed<Scope[]>(() => {
+  const sports: (TrainingSport | null)[] = [null, ...TRAINING_SPORTS]
+  const found: Scope[] = []
+  for (const sport of sports) {
+    const scopeRows = props.rows.filter((row) => row.sport === sport)
+    const current = currentThreshold(scopeRows, today)
+    if (current) {
+      found.push({
+        key: sport ?? 'all',
+        sport,
+        label: sport ? t(`training.sports.${sport}`) : t('training.allSports'),
+        current,
+        history: [...scopeRows].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom)),
+      })
+    }
+  }
+  return found
+})
+
+const metricName = computed(() => t(`training.metric.${props.metric}.name`))
+
+/**
+ * Whether the metric can hold a value for all sports. The value in use today is read for all sports, so a metric
+ * recorded only per sport (FTP, threshold pace, CSS) has none: each sport's current value below is its value in use.
+ */
+const hasAllSportsValue = computed(() => ALLOWED_SPORTS[props.metric].includes(null))
+
+/** The effective value formatted for the viewer, or `null` when none is known. */
+const effectiveText = computed(() =>
+  props.effective
+    ? formatMetric(formatThresholdValue(props.metric, props.effective.value, null, props.units))
+    : null,
+)
+
+/** The line under the effective value: when it applies from, or the night it was measured on. */
+const effectiveHint = computed(() => {
+  if (!props.effective) {
+    return null
+  }
+  const date = formatMediumDate(props.effective.asOf, locale.value)
+  if (props.effective.source === 'entered') {
+    return t('training.card.enteredSince', { date })
+  }
+  return props.effective.source === 'measured' ? t('training.card.measuredOn', { date }) : null
+})
+
+/** The hint explaining how to get a value when none is known. */
+const emptyHint = computed(() => {
+  if (props.metric === 'max_hr') {
+    return t('training.card.maxHrHint')
+  }
+  return props.metric === 'resting_hr' ? t('training.card.restingHrHint') : null
+})
+
+/** Formats one stored value for its scope's sport. */
+function valueText(row: Threshold): string {
+  const { value, unit } = formatThresholdValue(row.metric, row.value, row.sport, props.units)
+  return withUnit(value, unit)
+}
+
+const expanded = ref<ReadonlySet<string>>(new Set())
+
+/** Shows or hides the history of one scope. */
+function toggle(key: string): void {
+  const next = new Set(expanded.value)
+  if (!next.delete(key)) {
+    next.add(key)
+  }
+  expanded.value = next
+}
+
+const actionButtonClass =
+  'inline-flex size-8 items-center justify-center rounded-input text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-3'
+</script>
+
+<template>
+  <Card as="section" class="flex flex-col gap-3" :aria-label="metricName">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="text-card-heading">{{ metricName }}</h2>
+        <p class="text-hint">{{ t(`training.metric.${metric}.description`) }}</p>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        :aria-label="t('training.card.addFor', { metric: metricName })"
+        @click="emit('add', metric)"
+      >
+        <Plus class="size-4" aria-hidden="true" />
+        {{ t('training.card.add') }}
+      </Button>
+    </div>
+
+    <div v-if="hasAllSportsValue" class="flex flex-col gap-1 border-t border-border pt-3">
+      <p class="text-caption">{{ t('training.card.inUse') }}</p>
+      <template v-if="effective && effectiveText">
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="text-metric text-foreground">{{ effectiveText }}</p>
+          <Badge :variant="SOURCE_VARIANTS[effective.source]">
+            {{ t(`training.source.${effective.source}`) }}
+          </Badge>
+        </div>
+        <p v-if="effectiveHint" class="text-hint">{{ effectiveHint }}</p>
+      </template>
+      <template v-else>
+        <p class="text-metric text-muted-foreground">{{ t('training.card.notSet') }}</p>
+        <p v-if="emptyHint" class="text-hint">{{ emptyHint }}</p>
+      </template>
+    </div>
+
+    <div class="flex flex-col gap-2 border-t border-border pt-3">
+      <p class="text-caption">{{ t('training.card.recorded') }}</p>
+      <p v-if="scopes.length === 0" class="text-hint">{{ t('training.card.noValues') }}</p>
+      <ul v-else class="flex flex-col divide-y divide-border">
+        <li v-for="scope in scopes" :key="scope.key" class="py-2 first:pt-0 last:pb-0">
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-item-title">{{ scope.label }}</p>
+              <p class="text-hint">
+                {{ valueText(scope.current) }} ·
+                {{
+                  t('training.card.since', {
+                    date: formatMediumDate(scope.current.effectiveFrom, locale),
+                  })
+                }}
+              </p>
+            </div>
+            <button
+              type="button"
+              :class="
+                cn(
+                  actionButtonClass,
+                  'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/30',
+                )
+              "
+              :aria-expanded="expanded.has(scope.key)"
+              :aria-label="
+                t(
+                  expanded.has(scope.key)
+                    ? 'training.card.hideHistory'
+                    : 'training.card.showHistory',
+                  { scope: scope.label },
+                )
+              "
+              @click="toggle(scope.key)"
+            >
+              <ChevronDown
+                :class="cn('size-4 transition-transform', expanded.has(scope.key) && 'rotate-180')"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+
+          <ul v-if="expanded.has(scope.key)" class="mt-2 flex flex-col">
+            <li
+              v-for="row in scope.history"
+              :key="row.id"
+              class="flex items-center justify-between gap-3 py-1"
+            >
+              <p class="min-w-0 truncate text-body">
+                {{ formatMediumDate(row.effectiveFrom, locale) }} ·
+                <span class="text-foreground">{{ valueText(row) }}</span>
+              </p>
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  :class="
+                    cn(
+                      actionButtonClass,
+                      'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/30',
+                    )
+                  "
+                  :aria-label="
+                    t('training.card.edit', { date: formatMediumDate(row.effectiveFrom, locale) })
+                  "
+                  @click="emit('edit', row)"
+                >
+                  <Pencil class="size-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  :class="
+                    cn(
+                      actionButtonClass,
+                      'hover:bg-destructive/10 hover:text-destructive focus-visible:ring-destructive/30',
+                    )
+                  "
+                  :aria-label="
+                    t('training.card.delete', { date: formatMediumDate(row.effectiveFrom, locale) })
+                  "
+                  @click="emit('delete', row)"
+                >
+                  <Trash2 class="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </Card>
+</template>

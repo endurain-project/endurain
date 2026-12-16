@@ -1,0 +1,106 @@
+{
+  "title": "Treniņu sliekšņi",
+  "subtitle": "Vērtības, ko Endurain izmanto sirdsdarbības zonām un vēlāk treniņu slodzei.",
+  "buttonAdd": "Pievienot vērtību",
+  "allSports": "Visi sporta veidi",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimālā sirdsdarbība",
+      "description": "Augstākā sirdsdarbība, ko varat sasniegt. Sirdsdarbības zonas balstās uz to."
+    },
+    "resting_hr": {
+      "name": "Miera sirdsdarbība",
+      "description": "Jūsu sirdsdarbība miera stāvoklī, zemākā, līdz kādai tā noslīd naktī."
+    },
+    "threshold_hr": {
+      "name": "Sliekšņa sirdsdarbība",
+      "description": "Sirdsdarbība, ko varat noturēt apmēram stundu smagākajā vienmērīgajā slodzē."
+    },
+    "ftp": {
+      "name": "Funkcionālā sliekšņa jauda",
+      "description": "Jauda vatos, ko varat noturēt apmēram stundu."
+    },
+    "threshold_pace": {
+      "name": "Sliekšņa temps",
+      "description": "Temps, ko varat noturēt apmēram stundu smagākajā vienmērīgajā slodzē."
+    },
+    "css": {
+      "name": "Kritiskais peldēšanas ātrums",
+      "description": "Peldēšanas temps, ko varat noturēt, ātri nenogurstot, uz 100 m vai 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Skriešana",
+    "bike": "Brauciens",
+    "swim": "Peldēšana",
+    "walk": "Pastaiga",
+    "hike": "Pārgājiens",
+    "rowing": "Airēšana",
+    "snow_ski": "Slēpošana",
+    "snowboard": "Snovbords",
+    "windsurf": "Vindsērfings",
+    "stand_up_paddling": "SUP airēšana",
+    "surf": "Sērfošana",
+    "kayaking": "Kajakošana",
+    "sailing": "Burāšana",
+    "snow_shoeing": "Pastaiga ar sniega kurpēm",
+    "inline_skating": "Skrituļslīdošana"
+  },
+  "source": {
+    "entered": "Ievadīts",
+    "measured": "Izmērīts no miega",
+    "estimated": "Aprēķināts pēc jūsu vecuma"
+  },
+  "card": {
+    "inUse": "Šodien izmanto",
+    "notSet": "Nav iestatīts",
+    "enteredSince": "No {date}",
+    "measuredOn": "{date}",
+    "maxHrHint": "Pievienojiet savu dzimšanas datumu profilā, lai iegūtu aprēķinu.",
+    "restingHrHint": "Miega ieraksti ar miera sirdsdarbību 3 no pēdējām 14 naktīm dod izmērītu vērtību.",
+    "recorded": "Ierakstītās vērtības",
+    "noValues": "Vēl nav ierakstītu vērtību",
+    "since": "No {date}",
+    "showHistory": "Rādīt vēsturi: {scope}",
+    "hideHistory": "Slēpt vēsturi: {scope}",
+    "add": "Pievienot",
+    "addFor": "Pievienot vērtību: {metric}",
+    "edit": "Rediģēt vērtību no {date}",
+    "delete": "Dzēst vērtību no {date}"
+  },
+  "error": {
+    "title": "Neizdevās ielādēt jūsu sliekšņus",
+    "description": "Ielādējot jūsu treniņu sliekšņus, kaut kas nogāja greizi. Varat mēģināt vēlreiz.",
+    "retry": "Mēģināt vēlreiz"
+  },
+  "delete": {
+    "title": "Dzēst vērtību",
+    "body": "Vai tiešām vēlaties dzēst šo vērtību? Šo darbību nevar atsaukt.",
+    "confirm": "Dzēst",
+    "cancel": "Atcelt",
+    "close": "Aizvērt",
+    "success": "Vērtība dzēsta",
+    "error": "Neizdevās dzēst vērtību. Lūdzu, mēģiniet vēlreiz."
+  },
+  "form": {
+    "addTitle": "Pievienot vērtību",
+    "editTitle": "Rediģēt vērtību",
+    "description": "Vērtība ir spēkā no sava datuma, līdz to aizstāj vēlāka.",
+    "create": "Pievienot vērtību",
+    "save": "Saglabāt izmaiņas",
+    "cancel": "Atcelt",
+    "close": "Aizvērt",
+    "metric": "Slieksnis",
+    "sport": "Sporta veids",
+    "value": "Vērtība",
+    "effectiveFrom": "Spēkā no",
+    "paceFormat": "Izmantojiet minūtes un sekundes, piemēram, 4:05.",
+    "valueInvalid": "Ievadiet vērtību no {min} līdz {max}.",
+    "paceInvalid": "Ievadiet tempu no {min} līdz {max}, piemēram, 4:05.",
+    "dateInvalid": "Ievadiet datumu, kas nav nākotnē.",
+    "createSuccess": "Vērtība pievienota",
+    "updateSuccess": "Vērtība atjaunināta",
+    "saveError": "Neizdevās saglabāt vērtību. Lūdzu, mēģiniet vēlreiz.",
+    "duplicate": "Jums jau ir vērtība šim slieksnim un sporta veidam šajā datumā."
+  }
+}
