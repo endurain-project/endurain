@@ -14,6 +14,7 @@ from sqlalchemy import select
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.schema as gears_schema
@@ -29,6 +30,7 @@ from tests._factories.users import make_user
 
 BIKE = gears_schema.GearType.BIKE
 SHOES = gears_schema.GearType.SHOES
+_RIDE = activity_constants.ActivityType.RIDE.stored
 _GEAR_IMPORT = strava_audit_actions.GEAR_IMPORT.id
 
 
@@ -76,7 +78,7 @@ class TestGetUserGear:
         self, db, strava, rate_limits
     ):
         user = _linked(db)
-        activity = make_activity(db, user.id, strava_gear_id="b1")
+        activity = make_activity(db, user.id, strava_gear_id="b1", activity_type=_RIDE)
         other_activity = make_activity(
             db, user.id, strava_gear_id="elsewhere", start_time=activity.start_time.replace(hour=12)
         )
@@ -145,6 +147,7 @@ class TestGetUserGear:
                 db,
                 user.id,
                 strava_gear_id="b1",
+                activity_type=_RIDE,
                 start_time=DEFAULT_START + timedelta(minutes=minute),
                 end_time=DEFAULT_START + timedelta(minutes=minute, hours=1),
             )

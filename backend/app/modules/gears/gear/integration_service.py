@@ -137,6 +137,22 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
     gears_service.delete_all_strava_gear_for_user(user_id, db)
 
 
+def get_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each of a user's gears among some ids.
+
+    Args:
+        user_id: Owner user ID.
+        gear_ids: The gear IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each gear the user owns, by gear id; an id the user does not own is left out.
+    """
+    return gears_crud.get_gear_types(user_id, gear_ids, db)
+
+
 def get_owned_gear_types(
     user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, gears_schema.GearType]:

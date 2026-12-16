@@ -122,8 +122,7 @@ def resolve_synced_gear_ids(
 
     Resolved here, before the file reaches ingestion, so the ingestion seam never
     has to ask a provider module whether gear sync is on or which local gear a
-    Garmin UUID maps to. An activity takes one gear of each type, so a later Garmin gear of a type already taken is
-    left out.
+    Garmin UUID maps to. Ingestion keeps the first gear of each type the activity type takes.
 
     Args:
         user_id: Owner user ID.
@@ -140,12 +139,11 @@ def resolve_synced_gear_ids(
     user_integrations = garmin_service.get_linked_user_integrations(user_id, db)
     if user_integrations is None or not user_integrations.garminconnect_sync_gear:
         return ()
-    gear_by_type: dict[gears_schema.GearType, uuid.UUID] = {}
-    for garmin_gear in garminconnect_gear:
-        gear = gears_integration.get_gear_by_garminconnect_id(garmin_gear["uuid"], user_id, db)
-        if gear is not None:
-            gear_by_type.setdefault(gear.gear_type, gear.id)
-    return tuple(gear_by_type.values())
+    gears = (
+        gears_integration.get_gear_by_garminconnect_id(garmin_gear["uuid"], user_id, db)
+        for garmin_gear in garminconnect_gear
+    )
+    return tuple(gear.id for gear in gears if gear is not None)
 
 
 def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:

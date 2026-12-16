@@ -26,6 +26,7 @@ import modules.activities.activity_profile_transfer.constants as constants
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.activities.contributors as activities_contributors
 import modules.gears.gear.constants as gear_constants
+import modules.gears.gear.integration_service as gears_integration
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -128,6 +129,8 @@ def _restore_activities(
     sources_contributor = _sources_contributor()
     sources = _load_archived_sources(ctx, sources_contributor, activities_data)
 
+    restored_gear_types = gears_integration.get_gear_types(ctx.user_id, list(gears_id_mapping.values()), ctx.db)
+
     batch_size = ctx.batch_size
     for batch_start in range(0, len(activities_data), batch_size):
         ctx.check_timeout()
@@ -153,6 +156,10 @@ def _restore_activities(
             source_records = sources.get(original_activity_id, []) if original_activity_id is not None else []
 
             activity = activity_contracts.ActivityCore(**fields, user_id=ctx.user_id)
+            # The gear the activity type does not take is not restored, as an ingested activity drops it.
+            activity.gear_ids = activity_integration.fitting_gear_ids(
+                activity.activity_type, activity.gear_ids, restored_gear_types
+            )
             parent = parents.get(archived_parent_id) if archived_parent_id else None
             held = None
             if archived_parent_id not in skipped:

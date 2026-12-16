@@ -20,7 +20,8 @@ import modules.users.users_integrations.integration_service as user_integrations
 import modules.users.users_privacy_settings.models as privacy_models
 from tests._factories import strava as strava_factories
 from tests._factories.activities import make_activity
-from tests._factories.gears import gear_payload
+from tests._factories.gears import gear_payload, make_gear
+from tests._factories.ingestion import set_default_gear
 from tests._factories.users import make_user
 
 _START = datetime(2025, 3, 1, tzinfo=UTC)
@@ -424,16 +425,47 @@ class TestGearAndTimezone:
     def test_an_activity_gets_the_gear_the_user_synced_from_strava(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)
         gears_integration.create_multiple_gears(
-            [gear_payload("Strava bike", user_id=user.id, strava_gear_id="b1")], user.id, db
+            [gear_payload("Strava shoes", user_id=user.id, strava_gear_id="g1", gear_type="shoes")], user.id, db
         )
-        gear = gears_integration.get_gear_by_strava_id("b1", user.id, db)
+        gear = gears_integration.get_gear_by_strava_id("g1", user.id, db)
         _list(strava, 1001)
-        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="b1"))
+        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="g1"))
 
         _sync(user, rate_limits)
 
         (activity,) = _stored(user.id)
-        assert (activity.gear_ids, activity.strava_gear_id) == ([gear.id], "b1")
+        assert (activity.gear_ids, activity.strava_gear_id) == ([gear.id], "g1")
+
+    def test_the_synced_gear_is_joined_by_the_default_gear_of_the_other_gear_types(self, db, strava, rate_limits):
+        user = _linked(db, sync_gear=True)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Strava shoes", user_id=user.id, strava_gear_id="g1", gear_type="shoes")], user.id, db
+        )
+        shoes = gears_integration.get_gear_by_strava_id("g1", user.id, db)
+        default_shoes = make_gear(db, user.id, nickname="Default shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        set_default_gear(db, user.id, virtual_run=[default_shoes.id, treadmill.id])
+        db.commit()
+        _list(strava, 1001)
+        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="g1", sport_type="VirtualRun"))
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert sorted(activity.gear_ids) == sorted([shoes.id, treadmill.id])
+
+    def test_a_synced_gear_the_activity_type_does_not_take_is_dropped(self, db, strava, rate_limits):
+        user = _linked(db, sync_gear=True)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Strava shoes", user_id=user.id, strava_gear_id="g1", gear_type="shoes")], user.id, db
+        )
+        _list(strava, 1001)
+        _activity(strava, 1001, detail=strava_factories.detailed_activity(1001, gear_id="g1", sport_type="Ride"))
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert (activity.gear_ids, activity.strava_gear_id) == ([], "g1")
 
     def test_an_activity_on_gear_the_user_does_not_have_is_stored_without_gear(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)

@@ -33,6 +33,7 @@ import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.contributors as activities_contributors
 import modules.gears.contracts as gears_contracts
 import modules.gears.gear.constants as gears_constants
+import modules.gears.gear.schema as gears_schema
 import modules.users.users_profile.contracts as users_profile_contracts
 
 ChildCollection = activity_child_collection_service.ChildCollection
@@ -105,6 +106,47 @@ def assign_activities_gear(
         The number of activities updated.
     """
     return activity_service.assign_gear(user_id, gear_assignments, db, source="api:assign_activities_gear")
+
+
+def fitting_gear_ids(
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    gear_types: Mapping[uuid.UUID, gears_schema.GearType],
+) -> list[uuid.UUID]:
+    """Keep the gear an activity of a type takes, the first of each gear type, from gear whose types are known.
+
+    Args:
+        activity_type: The activity's type, or ``None`` when it has none.
+        gear_ids: The gear, in order of preference.
+        gear_types: The type of each gear; a gear left out is dropped.
+
+    Returns:
+        The gear ids kept, in the order given.
+    """
+    return activity_service.fitting_gear_ids(activity_type, gear_ids, gear_types)
+
+
+def resolve_fitting_gear_ids(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    db: Session,
+) -> list[uuid.UUID]:
+    """Return the gear an activity of a type can carry, out of a user's gear offered in order of preference.
+
+    A gear is kept when it is the user's, its type is one the activity type takes, and no gear before it is of its
+    type: a provider's gear listed before the default gear wins over the default of its type.
+
+    Args:
+        user_id: The user whose gear is offered; another user's gear is dropped.
+        activity_type: The type of the activity.
+        gear_ids: The gear offered, the preferred first.
+        db: Database session.
+
+    Returns:
+        The gear kept, in the order offered.
+    """
+    return activity_service.resolve_fitting_gear_ids(user_id, activity_type, gear_ids, db)
 
 
 def require_gear_fits(

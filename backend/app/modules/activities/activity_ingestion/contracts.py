@@ -56,14 +56,15 @@ def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
     activity_metadata: dict[str, Any],
 ) -> None:
-    """Apply a bulk import's supplemental metadata to a parsed activity, in place.
+    """Apply a bulk import's supplemental name and description to a parsed activity, in place.
 
     The metadata dict is the contract between a source's ``metadata_for`` and
     this function, so a provider subclass supplies richer values without needing
     its own applier. Anything the manifest supplies wins over what the file
-    itself parsed to: an export's manifest generally carries the name and gear the
-    athlete actually curated, while the file holds whatever the device wrote. A
-    multisport activity takes no gear.
+    itself parsed to: an export's manifest generally carries the name the
+    athlete actually curated, while the file holds whatever the device wrote. The
+    manifest's gear is the import's own gear for the activity
+    (:func:`bulk_import_gear_ids`), which ingestion resolves with the default gear.
 
     Args:
         activity: The parsed activity to enrich (mutated in place).
@@ -73,9 +74,19 @@ def apply_bulk_import_metadata(
         activity.name = activity_metadata["name"]
     if activity_metadata.get("description"):
         activity.description = activity_metadata["description"]
-    # A multisport activity has no gear of its own; its legs carry it.
-    if activity_metadata.get("gear_id") and activity.activity_type is not activity_constants.ActivityType.MULTISPORT:
-        activity.gear_ids = [activity_metadata["gear_id"]]
+
+
+def bulk_import_gear_ids(activity_metadata: dict[str, Any]) -> tuple[uuid.UUID, ...]:
+    """Return the gear a bulk import's supplemental metadata names for an activity.
+
+    Args:
+        activity_metadata: Metadata from the source's ``metadata_for``.
+
+    Returns:
+        The gear the manifest names; empty when it names none.
+    """
+    gear_id = activity_metadata.get("gear_id")
+    return (gear_id,) if gear_id else ()
 
 
 @dataclass(frozen=True)

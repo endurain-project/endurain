@@ -441,6 +441,37 @@ class TestEdit:
         [event] = published[activity_events.ACTIVITY_UPDATED]
         assert event.payload["changed_fields"] == ["gear_ids"]
 
+    def test_a_type_change_drops_the_gear_the_new_type_does_not_take(self, db, owner, published):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        activity = make_activity(
+            db, owner.id, activity_type=_Type.TREADMILL_RUN.stored, gear_ids=[shoes.id, treadmill.id]
+        )
+
+        edited = self._edit(db, owner, activity, activity_type=_Type.RUN)
+
+        assert edited.gear_ids == [shoes.id]
+        [event] = published[activity_events.ACTIVITY_UPDATED]
+        assert event.payload["changed_fields"] == ["activity_type", "gear_ids"]
+
+    def test_a_type_change_to_a_type_that_takes_no_gear_drops_it_all(self, db, owner):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        activity = make_activity(db, owner.id, gear_ids=[shoes.id])
+
+        edited = self._edit(db, owner, activity, activity_type=_Type.YOGA)
+
+        assert edited.gear_ids == []
+
+    def test_a_type_change_keeps_the_gear_the_new_type_takes(self, db, owner, published):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        activity = make_activity(db, owner.id, gear_ids=[shoes.id])
+
+        edited = self._edit(db, owner, activity, activity_type=_Type.TREADMILL_RUN)
+
+        assert edited.gear_ids == [shoes.id]
+        [event] = published[activity_events.ACTIVITY_UPDATED]
+        assert event.payload["changed_fields"] == ["activity_type"]
+
     def test_sending_the_gear_the_activity_already_carries_keeps_the_version(self, db, owner):
         shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
         treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
@@ -601,6 +632,20 @@ class TestWritesFromOtherModules:
         assert sorted(e.payload["activity_id"] for e in events) == sorted(str(a.id) for a in mine)
         assert {e.source for e in events} == {"test:gear"}
         assert {tuple(e.payload["changed_fields"]) for e in events} == {("gear_ids",)}
+
+    def test_a_gear_assignment_leaves_out_an_activity_whose_type_does_not_take_the_gear(self, db, owner, published):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        run = make_activity(db, owner.id)
+        ride = make_activity(db, owner.id, activity_type=_Type.RIDE.stored)
+
+        count = activity_service.assign_gear(owner.id, {run.id: shoes.id, ride.id: shoes.id}, db, source="test:gear")
+        db.commit()
+
+        assert count == 1
+        assert db.get(activity_models.Activity, run.id).gear_ids == [shoes.id]
+        assert db.get(activity_models.Activity, ride.id).gear_ids == []
+        [event] = published[activity_events.ACTIVITY_UPDATED]
+        assert event.payload["activity_id"] == str(run.id)
 
     def test_no_assignment_changes_and_publishes_nothing(self, db, owner, published):
         assert activity_service.assign_gear(owner.id, {}, db, source="test:gear") == 0

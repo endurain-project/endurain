@@ -327,7 +327,7 @@ class TestRestoreActivities:
         self, db: Session, storage
     ) -> None:
         user = make_user(db)
-        gear = make_gear(db, user.id)
+        gear = make_gear(db, user.id, gear_type="shoes")
 
         support.import_activities(
             db,
@@ -339,6 +339,23 @@ class TestRestoreActivities:
 
         [activity] = _restored(db, user.id)
         assert activity.gear_ids == [gear.id]
+
+    def test_a_restored_gear_the_activity_type_does_not_take_is_dropped(self, db: Session, storage) -> None:
+        user = make_user(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        bike = make_gear(db, user.id, nickname="Bike", gear_type="bike")
+        archived_bike = uuid.uuid4()
+
+        support.import_activities(
+            db,
+            user.id,
+            storage,
+            {"data/activities.json": [_activity_row(gear_ids=[str(archived_bike), str(_ARCHIVED_GEAR)])]},
+            ids={"gears": {_ARCHIVED_GEAR: shoes.id, archived_bike: bike.id}},
+        )
+
+        [activity] = _restored(db, user.id)
+        assert activity.gear_ids == [shoes.id]
 
     def test_a_gear_that_was_not_restored_leaves_the_activity_without_gear(self, db: Session, storage) -> None:
         user = make_user(db)

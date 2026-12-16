@@ -15,6 +15,7 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_ingestion.bulk_import_service as ingestion_bulk_import
+import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.provider_registry as provider_registry
 import modules.activities.activity_media.models as activity_media_models
 import modules.gears.gear.integration_service as gears_integration
@@ -94,7 +95,9 @@ class TestAStravaExportImport:
         start = datetime(2023, 10, 21, 7, 41, 47, tzinfo=UTC)
         with committed_sessions() as db:
             user = make_user(db)
-            gears_integration.create_multiple_gears([gear_payload("Pegasus", user_id=user.id)], user.id, db)
+            gears_integration.create_multiple_gears(
+                [gear_payload("Pegasus", user_id=user.id, gear_type="shoes")], user.id, db
+            )
             db.commit()
         archive = _zip(
             {
@@ -423,9 +426,11 @@ class TestMetadata:
             end_time="2023-10-21T08:41:47",
         )
 
-        source.apply_metadata(activity, source.metadata_for("f.fit", activity))
+        metadata = source.metadata_for("f.fit", activity)
+        source.apply_metadata(activity, metadata)
 
-        assert (activity.name, activity.gear_ids) == ("Morning Ride", [gear])
+        assert activity.name == "Morning Ride"
+        assert activity_ingestion_contracts.bulk_import_gear_ids(metadata) == (gear,)
 
     def test_a_source_without_a_manifest_has_no_metadata(self):
         source = strava_bulk.StravaBulkImportSource()

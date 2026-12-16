@@ -254,18 +254,21 @@ class GarminAccount:
         """
         self.failures.append((method, key, error))
 
-    def add_activity(self, activity_id: int, *, name: str = "Morning Run", start: datetime | None = None) -> None:
+    def add_activity(
+        self, activity_id: int, *, name: str = "Morning Run", start: datetime | None = None, sport: str | None = None
+    ) -> None:
         """Hold an activity: its summary in the listing and its archive for download.
 
         Args:
             activity_id: The Garmin Connect activity id.
             name: The activity's name.
             start: When it started; :data:`DEFAULT_ACTIVITY_START` by default.
+            sport: The track's GPX ``<type>``, or ``None`` for a track that names no sport.
         """
         started = start or DEFAULT_ACTIVITY_START
         assert self.activities is not None
         self.activities.append(activity_summary(activity_id, name=name, start=started))
-        self.archives[activity_id] = activity_archive(activity_id, start=started, name=name)
+        self.archives[activity_id] = activity_archive(activity_id, start=started, name=name, sport=sport)
 
     def add_multisport_activity(
         self,
@@ -314,7 +317,9 @@ def activity_summary(activity_id: int, *, name: str = "Morning Run", start: date
     }
 
 
-def activity_archive(activity_id: int, *, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run") -> bytes:
+def activity_archive(
+    activity_id: int, *, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run", sport: str | None = None
+) -> bytes:
     """Build the archive Garmin Connect serves for an activity: a ZIP holding the original GPX file.
 
     Garmin names the file after the activity id, which is where the module reads the id from.
@@ -323,19 +328,23 @@ def activity_archive(activity_id: int, *, start: datetime = DEFAULT_ACTIVITY_STA
         activity_id: The Garmin Connect activity id.
         start: When the track starts.
         name: The track's name.
+        sport: The track's GPX ``<type>``, or ``None`` for a track that names no sport.
 
     Returns:
         The ZIP's bytes.
     """
-    return zip_of({f"{activity_id}_ACTIVITY.gpx": activity_gpx(start=start, name=name)})
+    return zip_of({f"{activity_id}_ACTIVITY.gpx": activity_gpx(start=start, name=name, sport=sport)})
 
 
-def activity_gpx(*, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run") -> bytes:
+def activity_gpx(
+    *, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morning Run", sport: str | None = None
+) -> bytes:
     """Build a small, valid GPX track.
 
     Args:
         start: When the track starts.
         name: The track's name.
+        sport: The track's ``<type>``, or ``None`` for a track that names no sport.
 
     Returns:
         The GPX file's bytes.
@@ -347,7 +356,7 @@ def activity_gpx(*, start: datetime = DEFAULT_ACTIVITY_START, name: str = "Morni
     )
     gpx = (
         '<?xml version="1.0"?><gpx version="1.1" creator="garmin-test" xmlns="http://www.topografix.com/GPX/1/1">'
-        f"<trk><name>{name}</name><trkseg>{points}</trkseg></trk></gpx>"
+        f"<trk><name>{name}</name>{f'<type>{sport}</type>' if sport else ''}<trkseg>{points}</trkseg></trk></gpx>"
     )
     return gpx.encode()
 

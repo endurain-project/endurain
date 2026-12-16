@@ -384,8 +384,6 @@ def store_activities_from_file(
     ) -> None:
         """Re-attach owner privacy defaults, gear, and Garmin ids to one parsed activity, in place.
 
-        Done before the bulk-import metadata can override the gear.
-
         Args:
             parsed: The parsed activity, a multisport parent or leg included.
             gear: The gear the source resolved for it.
@@ -449,17 +447,20 @@ def store_activities_from_file(
             else activity_ingestion_contracts.LegGear()
         )
         for parsed in parsed_file.activities:
-            enrich(parsed, activity_gear)
-
             # Supplemental metadata from a bulk import's manifest, when there is one.
             activity_metadata = bulk_source.metadata_for(file_base_name, parsed.activity) if bulk_source else {}
+            if bulk_source is not None and not bulk_source.should_import(
+                parsed.activity,
+                activity_metadata,
+                activities_in_file=len(parsed_file.activities),
+            ):
+                continue
+            # The gear a manifest names is the import's own gear for the activity, as a provider's is.
+            manifest_gear_ids = activity_ingestion_contracts.bulk_import_gear_ids(activity_metadata)
+            enrich(
+                parsed, activity_ingestion_contracts.LegGear(manifest_gear_ids) if manifest_gear_ids else activity_gear
+            )
             if bulk_source is not None:
-                if not bulk_source.should_import(
-                    parsed.activity,
-                    activity_metadata,
-                    activities_in_file=len(parsed_file.activities),
-                ):
-                    continue
                 bulk_source.apply_metadata(parsed.activity, activity_metadata)
 
             linked_sources = _linked_sources(

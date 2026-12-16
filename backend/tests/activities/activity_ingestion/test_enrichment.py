@@ -221,8 +221,8 @@ class TestAGarminFile:
         with committed_sessions() as db:
             synced_gear = make_gear(db, owner.user.id, nickname="Synced shoes", gear_type="shoes")
             db.commit()
-        path = tmp_path / "555_ACTIVITY.gpx"
-        path.write_bytes(activity_gpx())
+        path = tmp_path / "555_ACTIVITY.fit"
+        path.write_bytes(fit_file())
 
         with committed_sessions() as db:
             created = ingestion_integration.ingest_activity_file(
@@ -261,8 +261,30 @@ class TestTheResolvedGear:
         treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
         set_default_gear(db, user.id, treadmill_run=[shoes.id, treadmill.id])
 
-        gear_ids = enrichment_service.resolve_gear_ids(
-            activity_constants.ActivityType.TREADMILL_RUN.stored, user.id, db
-        )
+        gear_ids = enrichment_service.resolve_gear_ids(activity_constants.ActivityType.TREADMILL_RUN, user.id, db)
 
         assert sorted(gear_ids) == sorted([shoes.id, treadmill.id])
+
+    def test_a_providers_gear_wins_over_the_default_of_its_type_and_the_other_defaults_fill_in(self, db):
+        user = make_user(db)
+        default_shoes = make_gear(db, user.id, nickname="Default shoes", gear_type="shoes")
+        synced_shoes = make_gear(db, user.id, nickname="Synced shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        set_default_gear(db, user.id, treadmill_run=[default_shoes.id, treadmill.id])
+
+        gear_ids = enrichment_service.resolve_gear_ids(
+            activity_constants.ActivityType.TREADMILL_RUN, user.id, db, provider_gear_ids=[synced_shoes.id]
+        )
+
+        assert gear_ids == [synced_shoes.id, treadmill.id]
+
+    def test_a_providers_gear_the_activity_type_does_not_take_is_dropped(self, db):
+        user = make_user(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        bike = make_gear(db, user.id, nickname="Bike", gear_type="bike")
+
+        gear_ids = enrichment_service.resolve_gear_ids(
+            activity_constants.ActivityType.RUN, user.id, db, provider_gear_ids=[bike.id, shoes.id]
+        )
+
+        assert gear_ids == [shoes.id]

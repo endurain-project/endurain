@@ -8,7 +8,7 @@ the source types they need to describe where a file came from, including the
 
 import os
 import uuid
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
 from datetime import UTC, date, datetime
 
 import jasil.providers as platform_providers
@@ -117,6 +117,32 @@ def apply_privacy_defaults(
         user_privacy_settings: The activity owner's privacy-settings DTO.
     """
     activity_ingestion_enrichment_service.apply_privacy_defaults(activity, user_privacy_settings)
+
+
+def resolve_gear_ids(
+    activity_type: activity_constants.ActivityType,
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    provider_gear_ids: Sequence[uuid.UUID] = (),
+) -> list[uuid.UUID]:
+    """Resolve the gear of an activity a provider built itself, as ingestion resolves a parsed file's.
+
+    The provider's gear comes first, the default gear fills in each gear type it gave none of, and gear the activity
+    type does not take is dropped.
+
+    Args:
+        activity_type: The activity's type.
+        user_id: Owner user id.
+        db: Database session.
+        provider_gear_ids: The gear the provider resolved, when it had any.
+
+    Returns:
+        The resolved gear ids; empty when no gear applies.
+    """
+    return activity_ingestion_enrichment_service.resolve_gear_ids(
+        activity_type, user_id, db, provider_gear_ids=provider_gear_ids
+    )
 
 
 def ingest_activity_file(

@@ -26,7 +26,6 @@ import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
 import modules.strava.rate_limit_store as strava_rate_limit_store
 import modules.users.users.integration_service as users_integration
-import modules.users.users_default_gear.integration_service as users_default_gear_integration
 import modules.users.users_integrations.schema as user_integrations_schema
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
@@ -475,19 +474,18 @@ def parse_activity(
         (is_map_set, activity_streams_constants.STREAM_TYPE_MAP, lat_lon_waypoints),
     ]
 
-    gear_ids: list[uuid.UUID] = []
-
-    if user_integrations.strava_sync_gear and detailed_activity.gear_id is not None:
-        # set the gear id for the activity
-        with core_database.SessionLocal() as db:
+    with core_database.SessionLocal() as db:
+        provider_gear_ids: list[uuid.UUID] = []
+        if user_integrations.strava_sync_gear and detailed_activity.gear_id is not None:
             gear = gears_integration.get_gear_by_strava_id(detailed_activity.gear_id, user_id, db)
-
-        if gear is not None:
-            gear_ids = [gear.id]
-
-    if not gear_ids:
-        with core_database.SessionLocal() as db:
-            gear_ids = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
+            if gear is not None:
+                provider_gear_ids = [gear.id]
+        gear_ids = activity_ingestion_integration.resolve_gear_ids(
+            activity_constants.ActivityType.from_stored(activity_type),
+            user_id,
+            db,
+            provider_gear_ids=provider_gear_ids,
+        )
 
     if activity_type != 3 and activity_type != 7 and first_position:
         timezone = core_timezone.from_lat_lon(

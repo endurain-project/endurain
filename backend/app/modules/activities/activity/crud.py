@@ -421,6 +421,30 @@ def get_user_activities_with_pagination(
     )
 
 
+def get_activity_types(
+    user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Return the type of each of a user's activities among some ids.
+
+    Args:
+        user_id: Owner user ID.
+        activity_ids: The activity IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each activity the user owns, by activity id; an id the user does not own is left out.
+    """
+    if not activity_ids:
+        return {}
+    stmt = select(activity_models.Activity.id, activity_models.Activity.activity_type).where(
+        activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(activity_ids)
+    )
+    return {
+        activity_id: activity_constants.ActivityType.from_stored(activity_type)
+        for activity_id, activity_type in db.execute(stmt)
+    }
+
+
 def get_distinct_activity_types_for_user(user_id: uuid.UUID, db: Session) -> list[activity_constants.ActivityType]:
     """List the distinct activity types of a user's listed activities, which leave out the legs of a multisport one.
 

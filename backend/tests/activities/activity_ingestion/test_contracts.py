@@ -12,7 +12,6 @@ activities importing a provider.
 
 import uuid
 
-import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity_ingestion.contracts as sources
 from tests._factories.activities import make_parsed_activity
@@ -61,8 +60,17 @@ class TestShouldImport:
         assert sources.BulkImportSource().should_import("activity", {}, activities_in_file=5) is True
 
 
+class TestBulkImportGearIds:
+    def test_is_the_gear_the_manifest_names(self):
+        assert sources.bulk_import_gear_ids({"gear_id": _GEAR_ID}) == (_GEAR_ID,)
+
+    def test_is_empty_when_the_manifest_names_none(self):
+        assert sources.bulk_import_gear_ids({"gear_id": None}) == ()
+        assert sources.bulk_import_gear_ids({}) == ()
+
+
 class TestApplyBulkImportMetadata:
-    def test_manifest_values_take_precedence_over_the_parsed_file(self):
+    def test_manifest_values_take_precedence_over_the_parsed_file_and_leave_the_gear_to_ingestion(self):
         activity = _activity()
 
         sources.apply_bulk_import_metadata(
@@ -70,23 +78,13 @@ class TestApplyBulkImportMetadata:
             {
                 "name": "Morning Ride",
                 "description": "Felt good",
-                "gear_id": str(_GEAR_ID),
+                "gear_id": _GEAR_ID,
             },
         )
 
         assert activity.name == "Morning Ride"
         assert activity.description == "Felt good"
-        assert activity.gear_ids == [str(_GEAR_ID)]
-
-    def test_a_multisport_activity_takes_the_manifests_name_and_description_but_never_its_gear(self):
-        activity = _activity()
-        activity.activity_type = activity_constants.ActivityType.MULTISPORT
-
-        sources.apply_bulk_import_metadata(
-            activity, {"name": "Race day", "description": "Felt good", "gear_id": str(_GEAR_ID)}
-        )
-
-        assert (activity.name, activity.description, activity.gear_ids) == ("Race day", "Felt good", [])
+        assert activity.gear_ids == []
 
     def test_absent_metadata_leaves_the_parsed_values_alone(self):
         activity = _activity()

@@ -70,7 +70,7 @@ class TestProviderLookups:
 
 class TestGearWrites:
     def test_an_assignment_changes_the_gear_and_publishes_from_its_own_source(self, db, owner, published):
-        gear = make_gear(db, owner.id)
+        gear = make_gear(db, owner.id, gear_type="shoes")
         activity = make_activity(db, owner.id)
 
         assert activity_integration.assign_activities_gear(owner.id, {activity.id: gear.id}, db) == 1

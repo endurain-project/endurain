@@ -6,13 +6,13 @@ settings or gear. This adapter seam re-attaches the domain context the file
 cannot carry:
 
 * the owner's **privacy defaults** (visibility + ``hide_*`` flags),
-* the **gear ids** — whatever the source already resolved, else the user's
-  default gear for the activity type,
+* the **gear ids** — whatever the source already resolved, with the user's
+  default gear for the activity type filling in the gear types it gave none of,
 * the **provider ids** on a provider sync.
 
 It resolves no *provider* gear itself: the provider knows it is a provider, so
-it resolves its own gear and hands ingestion the ids. This seam only answers
-"and if not, what is the default?".
+it resolves its own gear and hands ingestion the ids. This seam only adds the
+defaults and drops the gear the activity type does not take.
 """
 
 import uuid
@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 import core.logger as core_logger
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
+import modules.activities.activity.integration_service as activity_integration
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
@@ -58,7 +59,7 @@ def apply_privacy_defaults(
 
 
 def resolve_gear_ids(
-    activity_type: int | None,
+    activity_type: activity_constants.ActivityType,
     user_id: uuid.UUID,
     db: Session,
     *,
@@ -66,12 +67,12 @@ def resolve_gear_ids(
 ) -> list[uuid.UUID]:
     """Resolve the gear to associate with a parsed activity.
 
-    Prefers the gear the source already resolved (a provider sync matching its
-    own synced gear), otherwise falls back to the user's default gear for the
-    activity type.
+    The gear the source resolved (a provider sync matching its own synced gear, or a bulk import's manifest) comes
+    first, then the user's default gear for the activity type fills in each gear type the source gave none of. Gear
+    the activity type does not take is dropped, and only the first gear of each type is kept.
 
     Args:
-        activity_type: The parsed activity's sport-type code (may be ``None``).
+        activity_type: The parsed activity's type.
         user_id: Owner user id.
         db: Database session.
         provider_gear_ids: Gear ids the source resolved, when it had any.
@@ -79,14 +80,17 @@ def resolve_gear_ids(
     Returns:
         The resolved gear ids; empty when no gear applies.
     """
-    gear_ids = list(provider_gear_ids)
-    if not gear_ids and activity_type is not None:
-        gear_ids = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
+    default_gear_ids = users_default_gear_integration.get_default_gear_for_activity_type(
+        user_id, activity_type.stored, db
+    )
+    gear_ids = activity_integration.resolve_fitting_gear_ids(
+        user_id, activity_type, [*provider_gear_ids, *default_gear_ids], db
+    )
     logger.debug(
         "Resolved gear for a parsed activity",
         extra=core_logger.context(
             user_id=user_id,
-            activity_type=activity_type,
+            activity_type=activity_type.stored,
             gear_ids=gear_ids,
             from_provider=bool(provider_gear_ids),
         ),
@@ -129,7 +133,7 @@ def enrich_parsed_activity(
     has_gear = activity.activity_type is not activity_constants.ActivityType.MULTISPORT
     activity.gear_ids = (
         resolve_gear_ids(
-            activity.activity_type.stored,
+            activity.activity_type,
             user_id,
             db,
             provider_gear_ids=provider_gear_ids,
