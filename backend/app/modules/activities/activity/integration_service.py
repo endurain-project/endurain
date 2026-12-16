@@ -917,6 +917,21 @@ def get_leg_ids_by_parent(
     return activity_crud.get_leg_ids_by_parent(parent_ids, db, without_live_strava=without_live_strava)
 
 
+def get_types_of_activities(
+    activity_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Return the sport of several activities, with one query that reads only the id and type.
+
+    Args:
+        activity_ids: IDs of the activities.
+        db: Database session.
+
+    Returns:
+        The type by activity ID; an activity that does not exist is absent.
+    """
+    return activity_crud.get_types_of_activities(activity_ids, db)
+
+
 def get_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
     """Return an activity without a permission check, for a system-level caller that has no requester.
 

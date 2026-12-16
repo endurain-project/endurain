@@ -152,6 +152,15 @@ class TestReadsForOtherModules:
 
         assert (by_default.count, with_hidden.count) == (1, 2)
 
+    def test_the_types_of_several_activities_of_any_owner_are_read_together(self, db, owner, other):
+        run = make_activity(db, owner.id)
+        ride = make_activity(db, other.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+
+        types = activity_integration.get_types_of_activities([run.id, ride.id, uuid.uuid4()], db)
+
+        assert types == {run.id: activity_constants.ActivityType.RUN, ride.id: activity_constants.ActivityType.RIDE}
+        assert activity_integration.get_types_of_activities([], db) == {}
+
     def test_the_profile_summary_is_the_services(self, db, owner):
         make_activity_at(db, owner.id, _DAY)
 

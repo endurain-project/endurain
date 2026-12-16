@@ -6,9 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 from PIL import Image
+from staticmap import StaticMap
 
 import core.route_map as core_route_map
-from core.route_map import RouteMapRenderRequest, UnsafeTileServerError, _GuardedStaticMap, render
+from core.route_map import RouteMapLine, RouteMapRenderRequest, UnsafeTileServerError, _GuardedStaticMap, render
 
 _TILE_HOST = "tiles.example.com"
 _PUBLIC_ADDRESS = "93.184.216.34"
@@ -70,15 +71,14 @@ def tile_server(monkeypatch):
     return server
 
 
-def _request() -> RouteMapRenderRequest:
+def _request(*lines: RouteMapLine) -> RouteMapRenderRequest:
     return RouteMapRenderRequest(
-        coordinates=((-9.0, 38.0), (-9.1, 38.1)),
+        lines=lines or (RouteMapLine(coordinates=((-9.0, 38.0), (-9.1, 38.1)), color="#00aa00"),),
         tile_url="https://tiles.example.com/{z}/{x}/{y}.png",
         background_color="#ffffff",
         headers={"User-Agent": "Endurain"},
         width=1200,
         height=400,
-        line_color="#00aa00",
         line_width=4,
         marker_outer_color="#ffffff",
         marker_outer_radius=20,
@@ -132,12 +132,48 @@ class TestRenderRouteMap:
 
         assert caplog.records[-1].host == _TILE_HOST
 
-    def test_fewer_than_two_coordinates_is_refused(self):
-        request = _request()
-        short = RouteMapRenderRequest(**{**request.__dict__, "coordinates": ((-9.0, 38.0),)})
+    def test_fewer_than_two_coordinates_in_all_is_refused(self):
+        short = _request(RouteMapLine(coordinates=((-9.0, 38.0),), color="#00aa00"))
 
         with pytest.raises(ValueError, match="two route coordinates"):
             render(short)
+
+    def test_a_line_without_coordinates_is_refused(self):
+        empty = RouteMapLine(coordinates=(), color="#00aa00")
+
+        with pytest.raises(ValueError, match="no coordinates"):
+            render(_request(empty, *_request().lines))
+
+    def test_no_lines_are_refused(self):
+        with pytest.raises(ValueError, match="two route coordinates"):
+            render(RouteMapRenderRequest(**{**_request().__dict__, "lines": ()}))
+
+    def test_each_line_is_drawn_in_its_colour_and_the_markers_sit_at_the_route_ends(
+        self, dns, tile_server, monkeypatch
+    ):
+        dns(_PUBLIC_ADDRESS)
+        drawn_lines, drawn_markers = [], []
+        add_line, add_marker = StaticMap.add_line, StaticMap.add_marker
+        monkeypatch.setattr(StaticMap, "add_line", lambda map_, line: (drawn_lines.append(line), add_line(map_, line)))
+        monkeypatch.setattr(
+            StaticMap, "add_marker", lambda map_, marker: (drawn_markers.append(marker), add_marker(map_, marker))
+        )
+        swim = RouteMapLine(coordinates=((-9.0, 38.0), (-9.1, 38.1)), color="#185fa5")
+        transition = RouteMapLine(coordinates=((-9.1, 38.1),), color="#5f5e5a")
+        ride = RouteMapLine(coordinates=((-9.2, 38.2), (-9.3, 38.3)), color="#466e15")
+
+        render(_request(swim, transition, ride))
+
+        assert [(line.coords, line.color, line.width) for line in drawn_lines] == [
+            ([(-9.0, 38.0), (-9.1, 38.1)], "#185fa5", 4),
+            ([(-9.2, 38.2), (-9.3, 38.3)], "#466e15", 4),
+        ]
+        assert [(marker.coord, marker.color) for marker in drawn_markers] == [
+            ((-9.0, 38.0), "#ffffff"),
+            ((-9.0, 38.0), "#00ff00"),
+            ((-9.3, 38.3), "#ffffff"),
+            ((-9.3, 38.3), "#ff0000"),
+        ]
 
 
 class TestGuardedStaticMap:

@@ -26,16 +26,23 @@ _DEFAULT_TILE_REQUEST_TIMEOUT_SECONDS = 10.0
 
 
 @dataclass(frozen=True)
-class RouteMapRenderRequest:
-    """Renderer-neutral request to render a route over map tiles."""
+class RouteMapLine:
+    """One line of a route map, in its own colour."""
 
     coordinates: tuple[tuple[float, float], ...]
+    color: str
+
+
+@dataclass(frozen=True)
+class RouteMapRenderRequest:
+    """Renderer-neutral request to render a route, made of one or more lines, over map tiles."""
+
+    lines: tuple[RouteMapLine, ...]
     tile_url: str
     background_color: str
     headers: dict[str, str]
     width: int
     height: int
-    line_color: str
     line_width: int
     marker_outer_color: str
     marker_outer_radius: int
@@ -181,7 +188,10 @@ class _GuardedStaticMap(StaticMap):
 
 
 def render(request: RouteMapRenderRequest) -> bytes:
-    """Render one route as WebP bytes.
+    """Render one route as WebP bytes, each line in its colour, marked at the route's start and end.
+
+    A line with fewer than two coordinates is not drawn. The start markers sit on the first coordinate of the first
+    line, the end markers on the last coordinate of the last line.
 
     Args:
         request: The route geometry, tile source, and encoding options.
@@ -190,11 +200,13 @@ def render(request: RouteMapRenderRequest) -> bytes:
         The rendered map as WebP-encoded bytes.
 
     Raises:
-        ValueError: When fewer than two coordinates are supplied.
+        ValueError: When fewer than two coordinates are supplied across the lines, or a line has none.
         UnsafeTileServerError: When the tile URL targets a non-public address.
     """
-    if len(request.coordinates) < 2:
+    if sum(len(line.coordinates) for line in request.lines) < 2:
         raise ValueError("At least two route coordinates are required")
+    if any(not line.coordinates for line in request.lines):
+        raise ValueError("A route line has no coordinates")
 
     sample_url = request.tile_url.format(z=0, x=0, y=0)
     addresses = _ensure_safe_url(sample_url)
@@ -208,13 +220,15 @@ def render(request: RouteMapRenderRequest) -> bytes:
         pinned_host=urlparse(sample_url).hostname or "",
         pinned_address=addresses[0],
     )
-    static_map.add_line(Line(list(request.coordinates), request.line_color, request.line_width))
-    static_map.add_marker(CircleMarker(request.coordinates[0], request.marker_outer_color, request.marker_outer_radius))
-    static_map.add_marker(CircleMarker(request.coordinates[0], request.start_color, request.marker_inner_radius))
-    static_map.add_marker(
-        CircleMarker(request.coordinates[-1], request.marker_outer_color, request.marker_outer_radius)
-    )
-    static_map.add_marker(CircleMarker(request.coordinates[-1], request.end_color, request.marker_inner_radius))
+    for line in request.lines:
+        if len(line.coordinates) >= 2:
+            static_map.add_line(Line(list(line.coordinates), line.color, request.line_width))
+    start = request.lines[0].coordinates[0]
+    end = request.lines[-1].coordinates[-1]
+    static_map.add_marker(CircleMarker(start, request.marker_outer_color, request.marker_outer_radius))
+    static_map.add_marker(CircleMarker(start, request.start_color, request.marker_inner_radius))
+    static_map.add_marker(CircleMarker(end, request.marker_outer_color, request.marker_outer_radius))
+    static_map.add_marker(CircleMarker(end, request.end_color, request.marker_inner_radius))
 
     image = static_map.render()
     buffer = BytesIO()

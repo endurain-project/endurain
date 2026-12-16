@@ -1127,6 +1127,29 @@ def get_leg_ids_by_parent(
     return legs
 
 
+def get_types_of_activities(
+    activity_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Get the sport of several activities, with one query that reads only the id and type.
+
+    Args:
+        activity_ids: IDs of the activities.
+        db: Database session.
+
+    Returns:
+        The type by activity ID; an activity that does not exist is absent.
+    """
+    if not activity_ids:
+        return {}
+    stmt = select(activity_models.Activity.id, activity_models.Activity.activity_type).where(
+        activity_models.Activity.id.in_(activity_ids)
+    )
+    return {
+        activity_id: activity_constants.ActivityType.from_stored(activity_type)
+        for activity_id, activity_type in db.execute(stmt)
+    }
+
+
 def get_standalone_activities_starting_between(
     user_id: uuid.UUID, earliest: datetime, latest: datetime, db: Session
 ) -> list[activity_schema.ActivityRead]:

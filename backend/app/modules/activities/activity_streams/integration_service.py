@@ -307,12 +307,12 @@ def _routes(
     activity_ids: list[uuid.UUID],
     own_routes: Callable[[list[uuid.UUID]], dict[uuid.UUID, list[tuple[float, float]]]],
     db: Session,
-) -> dict[uuid.UUID, list[tuple[float, float]]]:
-    """Return the route of several activities, a multisport activity's being its legs' joined in start order.
+) -> dict[uuid.UUID, list[activity_streams_contracts.RouteLine]]:
+    """Return the route of several activities as lines, a multisport activity's being one line per leg.
 
-    A multisport activity has no samples of its own; a leg without a position adds nothing, and neither does a leg
-    that is live Strava API data: the multisport activity's thumbnail is shown to whoever may see it, and such a leg
-    only to its owner.
+    A multisport activity has no samples of its own: its route is one line per leg, each in the leg's sport, in start
+    order. A leg without a position adds no line, and neither does a leg that is live Strava API data: the multisport
+    activity's thumbnail is shown to whoever may see it, and such a leg only to its owner.
 
     Args:
         activity_ids: IDs of the activities to read.
@@ -320,35 +320,40 @@ def _routes(
         db: Database session.
 
     Returns:
-        The route points by activity ID; an activity with no route is absent.
+        The route lines by activity ID; an activity with no line is absent.
     """
     legs = activity_integration.get_leg_ids_by_parent(activity_ids, db, without_live_strava=True)
-    own = own_routes([*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)])
-    routes: dict[uuid.UUID, list[tuple[float, float]]] = {}
+    all_ids = [*activity_ids, *(leg_id for leg_ids in legs.values() for leg_id in leg_ids)]
+    own = own_routes(all_ids)
+    types = activity_integration.get_types_of_activities(all_ids, db)
+    routes: dict[uuid.UUID, list[activity_streams_contracts.RouteLine]] = {}
     for activity_id in activity_ids:
-        route = (
-            [point for leg_id in legs[activity_id] for point in own.get(leg_id, [])]
-            if activity_id in legs
-            else own.get(activity_id, [])
-        )
-        if route:
-            routes[activity_id] = route
+        lines = [
+            activity_streams_contracts.RouteLine(activity_type=types[line_id], points=tuple(own[line_id]))
+            for line_id in legs.get(activity_id, [activity_id])
+            if own.get(line_id) and line_id in types
+        ]
+        if lines:
+            routes[activity_id] = lines
     return routes
 
 
-def get_routes_for_activities(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, list[tuple[float, float]]]:
+def get_routes_for_activities(
+    activity_ids: list[uuid.UUID], db: Session
+) -> dict[uuid.UUID, list[activity_streams_contracts.RouteLine]]:
     """Return the route of several activities from their samples' positions, with one query that reads only those.
 
-    A route is the ``(latitude, longitude)`` of the samples that have a position, in order. A multisport activity
-    has no samples of its own, so its route is its legs' routes joined in the legs' start order; a leg without a
-    position or that is live Strava API data adds nothing. An activity with no route is absent from the result.
+    A route line is the ``(latitude, longitude)`` of the samples that have a position, in order, in the sport they
+    were recorded in. A multisport activity has no samples of its own, so its route is one line per leg, each in the
+    leg's sport, in the legs' start order; a leg without a position or that is live Strava API data adds no line. An
+    activity with no line is absent from the result.
 
     Args:
         activity_ids: IDs of the activities to read.
         db: Database session.
 
     Returns:
-        The route points by activity ID.
+        The route lines by activity ID.
     """
 
     def own_routes(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
@@ -360,7 +365,9 @@ def get_routes_for_activities(activity_ids: list[uuid.UUID], db: Session) -> dic
     return _routes(activity_ids, own_routes, db)
 
 
-def get_routes_for_reprocess(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, list[tuple[float, float]]]:
+def get_routes_for_reprocess(
+    activity_ids: list[uuid.UUID], db: Session
+) -> dict[uuid.UUID, list[activity_streams_contracts.RouteLine]]:
     """Return the routes of several activities, from their old streams when they have no samples yet.
 
     The routes are those of :func:`get_routes_for_activities`. The reprocess compares an activity's route before and
@@ -371,7 +378,7 @@ def get_routes_for_reprocess(activity_ids: list[uuid.UUID], db: Session) -> dict
         db: Database session.
 
     Returns:
-        The route points by activity ID.
+        The route lines by activity ID.
     """
 
     def own_routes(ids: list[uuid.UUID]) -> dict[uuid.UUID, list[tuple[float, float]]]:
