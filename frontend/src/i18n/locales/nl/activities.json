@@ -470,8 +470,7 @@
       "journey": "Tocht",
       "journeyActivities": "{count} activiteiten",
       "journeyDates": "{start} – {end}",
-      "showMore": "Meer tonen",
-      "loadFailed": "Deze activiteit kon niet worden geladen."
+      "showMore": "Meer tonen"
     }
   }
 }

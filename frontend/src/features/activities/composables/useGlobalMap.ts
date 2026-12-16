@@ -223,12 +223,14 @@ export function useGlobalMap(
     }
   })
 
-  const startOf = computed(
-    () => new Map(tracks.value.map((track) => [track.activityId, Date.parse(track.startTime)])),
-  )
+  const trackOf = computed(() => new Map(tracks.value.map((track) => [track.activityId, track])))
+  /** The tracks of some activities, in order. */
+  const tracksOf = (ids: readonly string[]): ActivityTrack[] =>
+    ids.flatMap((id) => trackOf.value.get(id) ?? [])
   /** Outings in the order to list them: the most recent first. */
   const byRecency = (list: Outing[]): Outing[] => {
-    const started = (outing: Outing): number => startOf.value.get(outing.activityIds[0] ?? '') ?? 0
+    const started = (outing: Outing): number =>
+      Date.parse(outing.activities[0]?.startTime ?? '') || 0
     return list.sort((a, b) => started(b) - started(a))
   }
   /** The selected outings: a journey once however many of its tracks were hit, or a single activity. */
@@ -238,7 +240,7 @@ export function useGlobalMap(
       const journey = journeyOf.value.get(id) ?? null
       const key = journey?.id ?? id
       if (!seen.has(key)) {
-        seen.set(key, { id: key, journey, activityIds: journey?.activityIds ?? [id] })
+        seen.set(key, { id: key, journey, activities: tracksOf(journey?.activityIds ?? [id]) })
       }
     }
     return byRecency([...seen.values()])
@@ -249,12 +251,15 @@ export function useGlobalMap(
       [...periodJourneys.value].map((journey) => ({
         id: journey.id,
         journey,
-        activityIds: journey.activityIds,
+        activities: tracksOf(journey.activityIds),
       })),
     ),
   )
   const highlighted = computed<ReadonlySet<string>>(
-    () => new Set(outings.value.flatMap((outing) => outing.activityIds)),
+    () =>
+      new Set(
+        outings.value.flatMap((outing) => outing.activities.map((track) => track.activityId)),
+      ),
   )
 
   return {

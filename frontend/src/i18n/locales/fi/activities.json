@@ -470,8 +470,7 @@
       "journey": "Retki",
       "journeyActivities": "{count} aktiviteettia",
       "journeyDates": "{start} – {end}",
-      "showMore": "Näytä lisää",
-      "loadFailed": "Aktiviteettia ei voitu ladata."
+      "showMore": "Näytä lisää"
     }
   }
 }

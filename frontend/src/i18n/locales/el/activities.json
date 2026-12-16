@@ -470,8 +470,7 @@
       "journey": "Ταξίδι",
       "journeyActivities": "{count} δραστηριότητες",
       "journeyDates": "{start} – {end}",
-      "showMore": "Εμφάνιση περισσότερων",
-      "loadFailed": "Δεν ήταν δυνατή η φόρτωση αυτής της δραστηριότητας."
+      "showMore": "Εμφάνιση περισσότερων"
     }
   }
 }

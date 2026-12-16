@@ -335,6 +335,9 @@ def list_track_overviews(
         activity_streams_schema.TrackOverviewRead(
             activity_id=ref.id,
             activity_type=activity_constants.ActivityType.from_stored(ref.activity_type),
+            name=ref.name,
+            distance=ref.distance,
+            total_timer_time=ref.total_timer_time,
             started_at=ref.start_time,
             ended_at=ref.end_time,
             start_date=ref.start_date,

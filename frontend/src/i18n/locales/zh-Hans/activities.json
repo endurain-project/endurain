@@ -470,8 +470,7 @@
       "journey": "旅程",
       "journeyActivities": "{count} 个活动",
       "journeyDates": "{start} – {end}",
-      "showMore": "显示更多",
-      "loadFailed": "无法加载此活动。"
+      "showMore": "显示更多"
     }
   }
 }

@@ -470,8 +470,7 @@
       "journey": "Wyprawa",
       "journeyActivities": "Aktywności: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Pokaż więcej",
-      "loadFailed": "Nie udało się wczytać tej aktywności."
+      "showMore": "Pokaż więcej"
     }
   }
 }

@@ -15,10 +15,10 @@ import {
 } from '@/utils/datetime'
 import {
   formatSummaryCalories,
-  formatSummaryDistance,
   formatSummaryDuration,
   formatSummaryElevation,
 } from '@/features/summary/utils/summaryFormat'
+import { formatTotalDistance } from '@/utils/units'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),
@@ -192,8 +192,8 @@ describe('period labels', () => {
 
 describe('summary formatters', () => {
   it('formats distance in km and miles to two decimals', () => {
-    expect(formatSummaryDistance(12500, 'metric')).toEqual({ value: '12.50', unit: 'km' })
-    expect(formatSummaryDistance(12500, 'imperial')).toEqual({ value: '7.77', unit: 'mi' })
+    expect(formatTotalDistance(12500, 'metric')).toEqual({ value: '12.50', unit: 'km' })
+    expect(formatTotalDistance(12500, 'imperial')).toEqual({ value: '7.77', unit: 'mi' })
   })
 
   it('formats elevation rounded in metres and feet', () => {

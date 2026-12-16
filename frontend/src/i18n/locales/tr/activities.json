@@ -470,8 +470,7 @@
       "journey": "Yolculuk",
       "journeyActivities": "{count} etkinlik",
       "journeyDates": "{start} – {end}",
-      "showMore": "Daha fazla göster",
-      "loadFailed": "Bu etkinlik yüklenemedi."
+      "showMore": "Daha fazla göster"
     }
   }
 }

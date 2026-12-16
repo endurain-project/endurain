@@ -470,8 +470,7 @@
       "journey": "Reise",
       "journeyActivities": "{count} aktiviteter",
       "journeyDates": "{start} – {end}",
-      "showMore": "Vis flere",
-      "loadFailed": "Kunne ikke laste inn denne aktiviteten."
+      "showMore": "Vis flere"
     }
   }
 }

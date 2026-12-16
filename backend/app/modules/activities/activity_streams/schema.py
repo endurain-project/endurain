@@ -269,11 +269,14 @@ class TrackOverviewLeg(BaseModel):
 
 
 class TrackOverviewRead(BaseModel):
-    """One of the caller's activities as the global map draws it: its simplified tracks and when it happened.
+    """One of the caller's activities as the global map draws and lists it: its simplified tracks and when it happened.
 
     Attributes:
         activity_id: The activity.
         activity_type: The activity's type.
+        name: The activity's name.
+        distance: The activity's distance in metres.
+        total_timer_time: The activity's moving time in seconds.
         started_at: When the activity started, in UTC.
         ended_at: When the activity ended, in UTC.
         start_date: The local date the activity started on, in its own timezone.
@@ -288,6 +291,9 @@ class TrackOverviewRead(BaseModel):
 
     activity_id: uuid.UUID
     activity_type: activity_schema.StoredActivityType
+    name: str = Field(max_length=250)
+    distance: int = Field(ge=0, description="Distance in meters")
+    total_timer_time: float = Field(ge=0, description="Moving time in seconds")
     started_at: AwareDatetime
     ended_at: AwareDatetime
     start_date: date

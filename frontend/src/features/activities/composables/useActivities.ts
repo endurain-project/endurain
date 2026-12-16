@@ -1,7 +1,9 @@
-import { computed, type MaybeRefOrGetter, toValue } from 'vue'
+import { computed, type MaybeRefOrGetter, toValue, watchEffect } from 'vue'
 import { resolveUserId } from '@/utils/userId'
 import { storeToRefs } from 'pinia'
-import { keepPreviousData, useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/vue-query'
+
+import type { ActivityTrack, ActivityTrackSlice } from '@/features/activities/types'
 
 import { queryKeys } from '@/services/queryKeys'
 import { useAuthStore } from '@/features/auth/stores/auth'
@@ -9,7 +11,7 @@ import {
   type ActivityListFilters,
   type ActivitySortBy,
   type ActivitySortOrder,
-  fetchActivityTracks,
+  fetchActivityTrackSlice,
   fetchUserActivitiesPage,
   fetchUserActivityTypes,
 } from '@/features/activities/services/activities'
@@ -90,18 +92,44 @@ const TRACKS_STALE_TIME_MS = 5 * 60_000
 
 /**
  * Every simplified track of the authenticated user's own activities, backing the global map; gated on
- * authentication. A change to the user's activities marks them stale, and they are read again the next time the map
- * opens.
+ * authentication. The tracks are read a slice at a time, each slice read asking for the next while the map is open,
+ * and each slice is cached as it arrives: closing the map stops the walk at the slice being read, and opening it again
+ * carries on from there. A slice that fails stops the walk until a retry. A change to the user's activities marks
+ * them stale, and they are read again the next time the map opens.
  *
- * @returns The TanStack query result for the tracks.
+ * @returns Every track once the last slice is read, else `undefined`; whether the walk is still going, with no
+ *   failure; whether the last read failed; and a retry, which reads the slice that failed, or the tracks again once
+ *   all are read.
  */
 export function useActivityTracksQuery() {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: queryKeys.activities.tracks(),
-    queryFn: ({ signal }) => fetchActivityTracks(signal),
+    queryFn: ({ pageParam, signal }) => fetchActivityTrackSlice(pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastSlice: ActivityTrackSlice) => lastSlice.nextCursor ?? undefined,
     enabled: isAuthenticated,
     staleTime: TRACKS_STALE_TIME_MS,
   })
+  const { data, hasNextPage, isFetching, isError, fetchNextPage, refetch } = query
+
+  watchEffect(() => {
+    if (hasNextPage.value && !isFetching.value && !isError.value) {
+      void fetchNextPage()
+    }
+  })
+
+  const tracks = computed<ActivityTrack[] | undefined>(() =>
+    data.value && !hasNextPage.value
+      ? data.value.pages.flatMap((slice) => slice.tracks)
+      : undefined,
+  )
+
+  return {
+    data: tracks,
+    isPending: computed(() => tracks.value === undefined && !isError.value),
+    isError,
+    retry: () => (hasNextPage.value ? fetchNextPage() : refetch()),
+  }
 }

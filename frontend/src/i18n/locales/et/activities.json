@@ -470,8 +470,7 @@
       "journey": "Retk",
       "journeyActivities": "{count} tegevust",
       "journeyDates": "{start} – {end}",
-      "showMore": "Näita rohkem",
-      "loadFailed": "Seda tegevust ei saanud laadida."
+      "showMore": "Näita rohkem"
     }
   }
 }

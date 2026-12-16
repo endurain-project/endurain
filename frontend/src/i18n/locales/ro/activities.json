@@ -470,8 +470,7 @@
       "journey": "Călătorie",
       "journeyActivities": "Activități: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Arată mai multe",
-      "loadFailed": "Această activitate nu a putut fi încărcată."
+      "showMore": "Arată mai multe"
     }
   }
 }

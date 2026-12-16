@@ -24,7 +24,7 @@ const { data: currentUser } = useCurrentUser()
 const units = computed(() => currentUser.value?.units ?? 'metric')
 const firstDayOfWeek = computed(() => currentUser.value?.firstDayOfWeek ?? 'monday')
 
-const { data, isPending, isError, refetch } = useActivityTracksQuery()
+const { data, isPending, isError, retry } = useActivityTracksQuery()
 const tracks = computed(() => data.value ?? [])
 
 const {
@@ -101,7 +101,7 @@ const periodLabel = computed(() => {
     <ErrorState
       v-else-if="isError && !data"
       :title="t('activities.globalMap.error')"
-      @retry="refetch()"
+      @retry="retry()"
     >
       <template #action="{ retry }">
         <Button variant="outline" size="sm" @click="retry">{{ t('app.error.retry') }}</Button>
@@ -115,7 +115,7 @@ const periodLabel = computed(() => {
         class="flex flex-wrap items-center justify-between gap-2"
       >
         <span>{{ t('activities.globalMap.refreshError') }}</span>
-        <Button variant="outline" size="sm" @click="refetch()">{{ t('app.error.retry') }}</Button>
+        <Button variant="outline" size="sm" @click="retry()">{{ t('app.error.retry') }}</Button>
       </Alert>
       <EmptyState
         v-if="tracks.length === 0"

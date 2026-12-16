@@ -221,7 +221,8 @@ def list_track_refs_after(
         db: Database session.
 
     Returns:
-        The references, newest first, with their type, instants and local start and end dates.
+        The references, newest first, with their type, name, distance, moving time, instants and local start and end
+        dates.
     """
     return activity_crud.get_track_refs_after(user_id, after, limit, db)
 

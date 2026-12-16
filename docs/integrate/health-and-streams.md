@@ -109,6 +109,9 @@ The answer:
 | ----- | ------- |
 | `activity_id` | The activity. |
 | `activity_type` | The activity's type, as in [Supported types](supported-types.md). |
+| `name` | The activity's name. |
+| `distance` | The activity's distance in metres. |
+| `total_timer_time` | The activity's moving time in seconds. |
 | `started_at`, `ended_at` | When the activity started and ended, UTC instants. |
 | `start_date`, `end_date` | The local dates it started and ended on, in the activity's own timezone. |
 | `track` | The activity's own GPS route as an [encoded polyline](https://developers.google.com/maps/documentation/utilities/polylinealgorithm) with five decimals; `null` for a multisport activity, which its legs draw. |

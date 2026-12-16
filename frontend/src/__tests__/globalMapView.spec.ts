@@ -17,7 +17,7 @@ const { tracksQuery } = vi.hoisted(() => ({
     data: undefined as unknown as import('vue').Ref<ActivityTrack[] | undefined>,
     isPending: undefined as unknown as import('vue').Ref<boolean>,
     isError: undefined as unknown as import('vue').Ref<boolean>,
-    refetch: undefined as unknown as () => Promise<unknown>,
+    retry: undefined as unknown as () => Promise<unknown>,
   },
 }))
 
@@ -31,6 +31,9 @@ vi.mock('@/features/auth/composables/useCurrentUser', () => ({
 const TRACK: ActivityTrack = {
   activityId: activityUuid(1),
   activityType: 'run',
+  name: 'Run',
+  distance: 10_000,
+  totalTimerTime: 3_600,
   startTime: '2026-07-01T07:00:00Z',
   endTime: '2026-07-01T08:00:00Z',
   startDate: '2026-07-01',
@@ -83,7 +86,7 @@ function retryButton(wrapper: ReturnType<typeof mountView>) {
 
 describe('GlobalMapView', () => {
   beforeEach(() => {
-    tracksQuery.refetch = vi.fn<() => Promise<unknown>>()
+    tracksQuery.retry = vi.fn<() => Promise<unknown>>()
   })
 
   afterEach(() => {
@@ -104,7 +107,7 @@ describe('GlobalMapView', () => {
       i18n.global.t('activities.globalMap.error'),
     )
     await retryButton(wrapper).trigger('click')
-    expect(tracksQuery.refetch).toHaveBeenCalledOnce()
+    expect(tracksQuery.retry).toHaveBeenCalledOnce()
   })
 
   it('tells the viewer how tracks appear when there is none', () => {
@@ -169,7 +172,7 @@ describe('GlobalMapView', () => {
     expect(wrapper.findComponent({ name: 'GlobalMapCanvas' }).exists()).toBe(true)
     expect(wrapper.text()).toContain(i18n.global.t('activities.globalMap.refreshError'))
     await retryButton(wrapper).trigger('click')
-    expect(tracksQuery.refetch).toHaveBeenCalledOnce()
+    expect(tracksQuery.retry).toHaveBeenCalledOnce()
   })
 
   it('fits the map to what it shows when the panel switches between activities and journeys', async () => {

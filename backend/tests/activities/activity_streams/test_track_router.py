@@ -38,7 +38,18 @@ def _commit_tracks(committed_sessions, user_id: uuid.UUID, count: int) -> list[s
 
 class TestListActivityTracks:
     def test_the_owner_reads_a_slice_of_their_tracks_at_the_default_size(self, sign_in, owner, committed_sessions):
-        (activity_id,) = _commit_tracks(committed_sessions, owner.id, 1)
+        with committed_sessions() as db:
+            activity = make_activity_at(
+                db,
+                owner.id,
+                datetime(2026, 7, 1, 9, tzinfo=UTC),
+                name="Morning run",
+                distance=10500,
+                total_timer_time=3540.5,
+            )
+            make_samples(db, activity, [0, 1000], latitude=[45.0, 45.01], longitude=[6.0, 6.01])
+            db.commit()
+        activity_id = str(activity.id)
 
         response = sign_in(owner).client.get(_URL)
 
@@ -49,6 +60,9 @@ class TestListActivityTracks:
             {
                 "activity_id": activity_id,
                 "activity_type": "run",
+                "name": "Morning run",
+                "distance": 10500,
+                "total_timer_time": 3540.5,
                 "started_at": "2026-07-01T09:00:00Z",
                 "ended_at": "2026-07-01T10:00:00Z",
                 "start_date": "2026-07-01",

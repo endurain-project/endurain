@@ -470,8 +470,7 @@
       "journey": "Journey",
       "journeyActivities": "{count} activities",
       "journeyDates": "{start} – {end}",
-      "showMore": "Show more",
-      "loadFailed": "Couldn't load this activity."
+      "showMore": "Show more"
     }
   }
 }

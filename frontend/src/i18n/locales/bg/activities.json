@@ -470,8 +470,7 @@
       "journey": "Пътешествие",
       "journeyActivities": "Активности: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Покажи още",
-      "loadFailed": "Тази активност не можа да бъде заредена."
+      "showMore": "Покажи още"
     }
   }
 }

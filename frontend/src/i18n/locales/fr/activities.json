@@ -470,8 +470,7 @@
       "journey": "Périple",
       "journeyActivities": "{count} activités",
       "journeyDates": "{start} – {end}",
-      "showMore": "Afficher plus",
-      "loadFailed": "Impossible de charger cette activité."
+      "showMore": "Afficher plus"
     }
   }
 }

@@ -432,10 +432,13 @@ export interface TrackLine {
 }
 
 /**
- * One of the viewer's own activities as the global map draws it, its track simplified.
+ * One of the viewer's own activities as the global map draws and lists it, its track simplified.
  *
  * @property activityId - The activity.
  * @property activityType - The activity's type.
+ * @property name - The activity's name.
+ * @property distance - The activity's distance in metres.
+ * @property totalTimerTime - The activity's moving time in seconds.
  * @property startTime - When the activity started (ISO 8601 instant).
  * @property endTime - When the activity ended (ISO 8601 instant).
  * @property startDate - The local date it started on (`YYYY-MM-DD`).
@@ -447,10 +450,24 @@ export interface TrackLine {
 export interface ActivityTrack extends PeriodRange {
   activityId: string
   activityType: ActivityType
+  name: string
+  distance: number
+  totalTimerTime: number
   startTime: string
   endTime: string
   lines: TrackLine[]
   legTypes: ActivityType[]
+}
+
+/**
+ * One slice of the viewer's tracks for the global map.
+ *
+ * @property tracks - The slice's tracks, newest first; none when no activity it covers has a track.
+ * @property nextCursor - The cursor of the next slice, or `null` on the last one.
+ */
+export interface ActivityTrackSlice {
+  tracks: ActivityTrack[]
+  nextCursor: string | null
 }
 
 /**
@@ -471,10 +488,10 @@ export interface Journey extends PeriodRange {
  *
  * @property id - Stable key (the journey id, or the activity id).
  * @property journey - The journey, or `null` for a single activity.
- * @property activityIds - The activities to list, in order.
+ * @property activities - The activities to list, in order.
  */
 export interface Outing {
   id: string
   journey: Journey | null
-  activityIds: string[]
+  activities: ActivityTrack[]
 }

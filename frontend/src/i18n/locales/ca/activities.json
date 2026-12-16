@@ -470,8 +470,7 @@
       "journey": "Viatge",
       "journeyActivities": "{count} activitats",
       "journeyDates": "{start} – {end}",
-      "showMore": "Mostra'n més",
-      "loadFailed": "No s'ha pogut carregar aquesta activitat."
+      "showMore": "Mostra'n més"
     }
   }
 }

@@ -153,12 +153,15 @@ class ActivityTrackLeg:
 class ActivityTrackRef:
     """Lightweight activity reference for the global map.
 
-    Carries what the map needs besides the track itself: the type for colouring, the instants for ordering activities
-    into journeys and the local dates for bucketing.
+    Carries what the map needs besides the track itself: the type for colouring, the name, distance and moving time
+    for listing, the instants for ordering activities into journeys and the local dates for bucketing.
 
     Attributes:
         id: The activity id.
         activity_type: The activity type code.
+        name: The activity name.
+        distance: The distance in metres.
+        total_timer_time: The moving time in seconds.
         start_time: When the activity started, in UTC.
         end_time: When the activity ended, in UTC.
         start_date: The local date the activity started on, in its own timezone.
@@ -168,6 +171,9 @@ class ActivityTrackRef:
 
     id: uuid.UUID
     activity_type: int
+    name: str
+    distance: int
+    total_timer_time: float
     start_time: datetime
     end_time: datetime
     start_date: date

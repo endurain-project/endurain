@@ -470,8 +470,7 @@
       "journey": "Výprava",
       "journeyActivities": "Aktivity: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Zobraziť viac",
-      "loadFailed": "Túto aktivitu sa nepodarilo načítať."
+      "showMore": "Zobraziť viac"
     }
   }
 }

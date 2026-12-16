@@ -3041,12 +3041,16 @@ def get_track_refs_after(
         db: Database session.
 
     Returns:
-        The references, newest first, with their start and end instants, local dates and legs.
+        The references, newest first, with their name, distance, moving time, start and end instants, local dates and
+        legs.
     """
     activity = activity_models.Activity
     stmt = select(
         activity.id,
         activity.activity_type,
+        activity.name,
+        activity.distance,
+        activity.total_timer_time,
         activity.start_time,
         activity.end_time,
         func.date(activity_query.local_time_expression(activity.start_time)).label("start_date"),
@@ -3066,6 +3070,9 @@ def get_track_refs_after(
         activity_contracts.ActivityTrackRef(
             id=row.id,
             activity_type=row.activity_type,
+            name=row.name,
+            distance=row.distance,
+            total_timer_time=float(row.total_timer_time),
             start_time=core_timezone.to_utc_aware(row.start_time),
             end_time=core_timezone.to_utc_aware(row.end_time),
             start_date=row.start_date,

@@ -470,8 +470,7 @@
       "journey": "旅程",
       "journeyActivities": "{count} 筆活動",
       "journeyDates": "{start} – {end}",
-      "showMore": "顯示更多",
-      "loadFailed": "無法載入此活動。"
+      "showMore": "顯示更多"
     }
   }
 }

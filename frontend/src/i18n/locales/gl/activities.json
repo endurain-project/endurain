@@ -470,8 +470,7 @@
       "journey": "Travesía",
       "journeyActivities": "{count} actividades",
       "journeyDates": "{start} – {end}",
-      "showMore": "Amosar máis",
-      "loadFailed": "Non se puido cargar esta actividade."
+      "showMore": "Amosar máis"
     }
   }
 }

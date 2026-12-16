@@ -100,13 +100,13 @@ describe('GlobalMapPanel', () => {
   })
 
   it('lists every journey of the period on the journeys tab until some are selected', async () => {
-    const journeys = [{ id: 'j', journey: null, activityIds: ['a', 'b'] }]
+    const journeys = [{ id: 'j', journey: null, activities: [] }]
     const wrapper = mountPanel({ hiking: 2 }, 1, true, journeys)
 
     const list = wrapper.getComponent(GlobalMapSelection)
     expect(list.props()).toMatchObject({ outings: journeys, selection: false })
 
-    const picked = [{ id: 'k', journey: null, activityIds: ['c'] }]
+    const picked = [{ id: 'k', journey: null, activities: [] }]
     await wrapper.setProps({ outings: picked })
     expect(list.props()).toMatchObject({ outings: picked, selection: true })
   })

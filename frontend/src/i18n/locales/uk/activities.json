@@ -470,8 +470,7 @@
       "journey": "Подорож",
       "journeyActivities": "Активностей: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Показати більше",
-      "loadFailed": "Не вдалося завантажити цю активність."
+      "showMore": "Показати більше"
     }
   }
 }

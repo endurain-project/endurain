@@ -235,11 +235,11 @@ export interface paths {
          * @description List a keyset slice of the caller's own activity tracks, newest first, simplified for drawing many on one map.
          *
          *     Each track is the activity's GPS route simplified to within 10 metres, as an encoded polyline, with the
-         *     activity's type, its start and end instants and its local start and end dates. Virtual activities and activities
-         *     without GPS have no track; the ones the caller hides from others have theirs. A multisport activity has no track
-         *     of its own and lists every leg in start order, each with its type and its track, which is `null` for a leg
-         *     without GPS, so each leg can be counted in its sport. A track that is still being computed after an upgrade
-         *     appears once it is ready.
+         *     activity's type, name, distance in metres, moving time in seconds, its start and end instants and its local start
+         *     and end dates. Virtual activities and activities without GPS have no track; the ones the caller hides from others
+         *     have theirs. A multisport activity has no track of its own and lists every leg in start order, each with its type
+         *     and its track, which is `null` for a leg without GPS, so each leg can be counted in its sport. A track that is
+         *     still being computed after an upgrade appears once it is ready.
          *
          *     Pass the `next_cursor` of a slice as `cursor` to get the following one; it is `null` on the last slice. A slice
          *     covers `num_records` activities and an activity without a track has no item in it, so a slice can hold fewer
@@ -13362,11 +13362,14 @@ export interface components {
         };
         /**
          * TrackOverviewRead
-         * @description One of the caller's activities as the global map draws it: its simplified tracks and when it happened.
+         * @description One of the caller's activities as the global map draws and lists it: its simplified tracks and when it happened.
          *
          *     Attributes:
          *         activity_id: The activity.
          *         activity_type: The activity's type.
+         *         name: The activity's name.
+         *         distance: The activity's distance in metres.
+         *         total_timer_time: The activity's moving time in seconds.
          *         started_at: When the activity started, in UTC.
          *         ended_at: When the activity ended, in UTC.
          *         start_date: The local date the activity started on, in its own timezone.
@@ -13384,6 +13387,11 @@ export interface components {
             activity_id: string;
             activity_type: components["schemas"]["ActivityType"];
             /**
+             * Distance
+             * @description Distance in meters
+             */
+            distance: number;
+            /**
              * End Date
              * Format: date
              */
@@ -13395,6 +13403,8 @@ export interface components {
             ended_at: string;
             /** Legs */
             legs: components["schemas"]["TrackOverviewLeg"][];
+            /** Name */
+            name: string;
             /**
              * Start Date
              * Format: date
@@ -13405,6 +13415,11 @@ export interface components {
              * Format: date-time
              */
             started_at: string;
+            /**
+             * Total Timer Time
+             * @description Moving time in seconds
+             */
+            total_timer_time: number;
             /** Track */
             track: string | null;
         };

@@ -470,8 +470,7 @@
       "journey": "Potovanje",
       "journeyActivities": "Aktivnosti: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Prikaži več",
-      "loadFailed": "Te aktivnosti ni bilo mogoče naložiti."
+      "showMore": "Prikaži več"
     }
   }
 }

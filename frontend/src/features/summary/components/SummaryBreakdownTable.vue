@@ -9,10 +9,10 @@ import { useUnitFormat } from '@/composables/useUnitFormat'
 import { monthNameLabel, weekdayLabel } from '@/features/summary/utils/period'
 import {
   formatSummaryCalories,
-  formatSummaryDistance,
   formatSummaryDuration,
   formatSummaryElevation,
 } from '@/features/summary/utils/summaryFormat'
+import { formatTotalDistance } from '@/utils/units'
 
 const props = defineProps<{
   /** The active view type (drives the period-column label per row). */
@@ -81,7 +81,7 @@ function periodLabel(bucket: number): string {
           <tr v-for="row in rows" :key="row.bucket" class="border-b border-border last:border-0">
             <td class="py-2 pe-3">{{ periodLabel(row.bucket) }}</td>
             <td class="px-3 py-2 text-end tabular-nums">
-              {{ formatMetric(formatSummaryDistance(row.totalDistance, units)) }}
+              {{ formatMetric(formatTotalDistance(row.totalDistance, units)) }}
             </td>
             <td class="px-3 py-2 text-end tabular-nums">
               {{ summaryDuration(row.totalDuration) }}

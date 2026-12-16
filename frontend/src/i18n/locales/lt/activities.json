@@ -470,8 +470,7 @@
       "journey": "Kelionė",
       "journeyActivities": "Veiklų: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Rodyti daugiau",
-      "loadFailed": "Nepavyko įkelti šios veiklos."
+      "showMore": "Rodyti daugiau"
     }
   }
 }

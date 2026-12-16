@@ -470,8 +470,7 @@
       "journey": "Ceļojums",
       "journeyActivities": "Aktivitātes: {count}",
       "journeyDates": "{start} – {end}",
-      "showMore": "Rādīt vairāk",
-      "loadFailed": "Neizdevās ielādēt šo aktivitāti."
+      "showMore": "Rādīt vairāk"
     }
   }
 }

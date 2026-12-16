@@ -32,11 +32,11 @@ def list_activity_tracks(
     """List a keyset slice of the caller's own activity tracks, newest first, simplified for drawing many on one map.
 
     Each track is the activity's GPS route simplified to within 10 metres, as an encoded polyline, with the
-    activity's type, its start and end instants and its local start and end dates. Virtual activities and activities
-    without GPS have no track; the ones the caller hides from others have theirs. A multisport activity has no track
-    of its own and lists every leg in start order, each with its type and its track, which is `null` for a leg
-    without GPS, so each leg can be counted in its sport. A track that is still being computed after an upgrade
-    appears once it is ready.
+    activity's type, name, distance in metres, moving time in seconds, its start and end instants and its local start
+    and end dates. Virtual activities and activities without GPS have no track; the ones the caller hides from others
+    have theirs. A multisport activity has no track of its own and lists every leg in start order, each with its type
+    and its track, which is `null` for a leg without GPS, so each leg can be counted in its sport. A track that is
+    still being computed after an upgrade appears once it is ready.
 
     Pass the `next_cursor` of a slice as `cursor` to get the following one; it is `null` on the last slice. A slice
     covers `num_records` activities and an activity without a track has no item in it, so a slice can hold fewer

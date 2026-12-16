@@ -470,8 +470,7 @@
       "journey": "Viaggio",
       "journeyActivities": "{count} attività",
       "journeyDates": "{start} – {end}",
-      "showMore": "Mostra altro",
-      "loadFailed": "Impossibile caricare questa attività."
+      "showMore": "Mostra altro"
     }
   }
 }

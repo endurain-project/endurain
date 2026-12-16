@@ -470,8 +470,7 @@
       "journey": "Túra",
       "journeyActivities": "{count} tevékenység",
       "journeyDates": "{start} – {end}",
-      "showMore": "Több megjelenítése",
-      "loadFailed": "Nem sikerült betölteni ezt a tevékenységet."
+      "showMore": "Több megjelenítése"
     }
   }
 }

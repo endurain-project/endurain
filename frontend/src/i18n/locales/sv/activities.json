@@ -470,8 +470,7 @@
       "journey": "Resa",
       "journeyActivities": "{count} aktiviteter",
       "journeyDates": "{start} – {end}",
-      "showMore": "Visa fler",
-      "loadFailed": "Aktiviteten kunde inte läsas in."
+      "showMore": "Visa fler"
     }
   }
 }

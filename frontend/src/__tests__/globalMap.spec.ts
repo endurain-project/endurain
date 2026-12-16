@@ -3,11 +3,14 @@ import { nextTick, ref } from 'vue'
 import { CircleMarker, LayerGroup, point } from 'leaflet'
 
 import type { GeoPoint, MapOverviewTrack } from '@/composables/useMapProvider'
-import type { ActivityTrack, ActivityTrackDto } from '@/features/activities/types'
+import type { ActivityTrack, ActivityTrackDto, Outing } from '@/features/activities/types'
 
 import { apiFetch, HttpError } from '@/services/http'
 import { useGlobalMap } from '@/features/activities/composables/useGlobalMap'
-import { fetchActivityTracks, mapActivityTrack } from '@/features/activities/services/activities'
+import {
+  fetchActivityTrackSlice,
+  mapActivityTrack,
+} from '@/features/activities/services/activities'
 import { findJourneys } from '@/features/activities/utils/journeys'
 import {
   nearestNonEmpty,
@@ -42,6 +45,9 @@ function track(from: GeoPoint, to: GeoPoint, start: string, end: string): Activi
   return {
     activityId: activityUuid(nextId++),
     activityType: 'hike',
+    name: 'Hike',
+    distance: 20_000,
+    totalTimerTime: 32_400,
     startTime: start,
     endTime: end,
     startDate: start.slice(0, 10),
@@ -54,6 +60,11 @@ function track(from: GeoPoint, to: GeoPoint, start: string, end: string): Activi
     ],
     legTypes: [],
   }
+}
+
+/** The ids of an outing's activities, in order. */
+function idsOf(outing: Outing): string[] {
+  return outing.activities.map((activity) => activity.activityId)
 }
 
 /** A point `km` north of home. */
@@ -93,10 +104,13 @@ describe('decodePolyline', () => {
   })
 })
 
-describe('fetchActivityTracks', () => {
+describe('fetchActivityTrackSlice', () => {
   const dto: ActivityTrackDto = {
     activity_id: activityUuid(1),
     activity_type: 'run',
+    name: 'Morning run',
+    distance: 10_000,
+    total_timer_time: 3_600,
     started_at: '2026-07-01T07:00:00Z',
     ended_at: '2026-07-01T08:00:00Z',
     start_date: '2026-07-01',
@@ -122,34 +136,45 @@ describe('fetchActivityTracks', () => {
     vi.useRealTimers()
   })
 
-  it('follows the cursor past an empty slice and decodes each track', async () => {
-    vi.mocked(apiFetch)
-      .mockResolvedValueOnce({ items: [dto], num_records: 200, next_cursor: 'first' })
-      .mockResolvedValueOnce({ items: [], num_records: 200, next_cursor: 'second' })
-      .mockResolvedValueOnce({
-        items: [{ ...dto, activity_id: activityUuid(2) }],
-        num_records: 200,
-        next_cursor: null,
-      })
+  it('reads the first slice at the largest size and decodes each track', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({
+      items: [dto],
+      num_records: 200,
+      next_cursor: 'next',
+    })
 
-    const tracks = await fetchActivityTracks()
+    const slice = await fetchActivityTrackSlice(null)
 
-    expect(tracks.map((t) => t.activityId)).toEqual([activityUuid(1), activityUuid(2)])
+    expect(apiFetch).toHaveBeenCalledWith('/activities/tracks?num_records=200', {
+      signal: undefined,
+    })
+    expect(slice.nextCursor).toBe('next')
+    expect(slice.tracks).toEqual([mapActivityTrack(dto)])
+    expect(slice.tracks[0]).toMatchObject({
+      name: 'Morning run',
+      distance: 10_000,
+      totalTimerTime: 3_600,
+      lines: [
+        {
+          activityType: 'run',
+          points: [
+            { lat: 38.5, lng: -120.2 },
+            { lat: 40.7, lng: -120.95 },
+          ],
+        },
+      ],
+    })
+  })
+
+  it('reads the slice a cursor names, the last one leading nowhere', async () => {
+    vi.mocked(apiFetch).mockResolvedValueOnce({ items: [], num_records: 200, next_cursor: null })
+
+    const slice = await fetchActivityTrackSlice('first')
+
     expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
-      '/activities/tracks?num_records=200',
       '/activities/tracks?num_records=200&cursor=first',
-      '/activities/tracks?num_records=200&cursor=second',
     ])
-    expect(tracks[0]).toEqual(mapActivityTrack(dto))
-    expect(tracks[0]?.lines).toEqual([
-      {
-        activityType: 'run',
-        points: [
-          { lat: 38.5, lng: -120.2 },
-          { lat: 40.7, lng: -120.95 },
-        ],
-      },
-    ])
+    expect(slice).toEqual({ tracks: [], nextCursor: null })
   })
 
   it("decodes each leg's track of a multisport activity into a line in its sport, and keeps every leg's type", () => {
@@ -180,26 +205,20 @@ describe('fetchActivityTracks', () => {
     })
   })
 
-  it('asks for a throttled slice again once its wait is over, keeping the tracks read', async () => {
+  it('asks for a throttled slice again once its wait is over', async () => {
     vi.useFakeTimers()
     vi.mocked(apiFetch)
-      .mockResolvedValueOnce({ items: [dto], num_records: 200, next_cursor: 'first' })
       .mockRejectedValueOnce(throttled(30))
-      .mockResolvedValueOnce({
-        items: [{ ...dto, activity_id: activityUuid(2) }],
-        num_records: 200,
-        next_cursor: null,
-      })
+      .mockResolvedValueOnce({ items: [dto], num_records: 200, next_cursor: null })
 
-    const loading = fetchActivityTracks()
+    const loading = fetchActivityTrackSlice('first')
     await vi.advanceTimersByTimeAsync(29_999)
-    expect(apiFetch).toHaveBeenCalledTimes(2)
+    expect(apiFetch).toHaveBeenCalledOnce()
     await vi.advanceTimersByTimeAsync(1)
-    const tracks = await loading
+    const slice = await loading
 
-    expect(tracks.map((t) => t.activityId)).toEqual([activityUuid(1), activityUuid(2)])
+    expect(slice.tracks.map((t) => t.activityId)).toEqual([activityUuid(1)])
     expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
-      '/activities/tracks?num_records=200',
       '/activities/tracks?num_records=200&cursor=first',
       '/activities/tracks?num_records=200&cursor=first',
     ])
@@ -210,7 +229,7 @@ describe('fetchActivityTracks', () => {
     vi.mocked(apiFetch).mockRejectedValueOnce(throttled(30))
     const controller = new AbortController()
 
-    const loading = fetchActivityTracks(controller.signal)
+    const loading = fetchActivityTrackSlice(null, controller.signal)
     await vi.advanceTimersByTimeAsync(0)
     controller.abort()
 
@@ -411,7 +430,7 @@ describe('useGlobalMap', () => {
 
     map.selectedIds.value = [trek[1]?.activityId ?? '', trek[0]?.activityId ?? '', later.activityId]
 
-    expect(map.outings.value.map((current) => current.activityIds)).toEqual([
+    expect(map.outings.value.map((current) => idsOf(current))).toEqual([
       [later.activityId],
       trek.map((current) => current.activityId),
     ])
@@ -433,7 +452,7 @@ describe('useGlobalMap', () => {
     const single = outing('2026-07-25')
     const map = useGlobalMap(ref([...july, single, ...august]), ref('monday'))
 
-    expect(map.journeyOutings.value.map((current) => current.activityIds)).toEqual([
+    expect(map.journeyOutings.value.map((current) => idsOf(current))).toEqual([
       august.map((current) => current.activityId),
       july.map((current) => current.activityId),
     ])
@@ -442,7 +461,7 @@ describe('useGlobalMap', () => {
     map.size.value = 'month'
     await nextTick()
     map.index.value = 0
-    expect(map.journeyOutings.value.map((current) => current.activityIds)).toEqual([
+    expect(map.journeyOutings.value.map((current) => idsOf(current))).toEqual([
       july.map((current) => current.activityId),
     ])
   })
@@ -460,7 +479,7 @@ describe('useGlobalMap', () => {
     await nextTick()
 
     expect(map.visibleTracks.value).toEqual(trek)
-    expect(map.outings.value.map((current) => current.activityIds)).toEqual([
+    expect(map.outings.value.map((current) => idsOf(current))).toEqual([
       trek.map((current) => current.activityId),
     ])
     // The number of activities still takes every one, for the activities tab; the sports take those drawn.
@@ -500,7 +519,7 @@ describe('useGlobalMap', () => {
     expect(map.journeyCount.value).toBe(1)
     expect(map.categoryCounts.value).toMatchObject({ hiking: 1, running: 1, cycling: 1 })
     // The ride is no longer drawn, so it leaves the selection; the journey stays, drawn by its hike.
-    expect(map.outings.value.map((current) => current.activityIds)).toEqual([
+    expect(map.outings.value.map((current) => idsOf(current))).toEqual([
       trek.map((current) => current.activityId),
     ])
 
