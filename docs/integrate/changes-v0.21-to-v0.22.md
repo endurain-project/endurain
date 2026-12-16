@@ -104,6 +104,6 @@ The first two affect clients of the administrator settings routes, which need th
 
 - **Python 3.15** for the backend.
 - **Node.js 26** for the frontend.
-- **PostgreSQL 17 or later, built with ICU and lz4**: the case-insensitive text matching needs ICU, and the stored samples are compressed with lz4. The official packages and the `postgres` image include both, and Endurain refuses to upgrade the database on an older server or one without them, naming what is missing.
+- **PostgreSQL 17 or later, built with ICU and lz4, with a UTF8 database**: the case-insensitive text matching needs ICU and normalizes Unicode, which PostgreSQL does only in a UTF8 database, and the stored samples are compressed with lz4. The official packages and the `postgres` image include both and create UTF8 databases, and Endurain refuses to upgrade the database on an older server, a database in another encoding or a server without them, naming what is missing.
 
 The Docker image already ships both, so a Docker install needs nothing. See [Setup a development environment](../developer-guide/setup-dev-env.md).

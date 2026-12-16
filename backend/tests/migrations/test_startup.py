@@ -120,17 +120,17 @@ def test_the_pre_flight_refuses_a_database_at_a_revision_the_script_does_not_kno
 
 
 class _Server:
-    """A connection to a PostgreSQL server that answers the version, ICU and lz4 probes in that order."""
+    """A connection to a PostgreSQL server that answers the version, encoding, ICU and lz4 probes in that order."""
 
     class _Result:
-        def __init__(self, value: int | bool) -> None:
+        def __init__(self, value: int | str | bool) -> None:
             self._value = value
 
-        def scalar_one(self) -> int | bool:
+        def scalar_one(self) -> int | str | bool:
             return self._value
 
-    def __init__(self, *, version: int, icu: bool, lz4: bool) -> None:
-        self._answers = iter((version, icu, lz4))
+    def __init__(self, *, version: int, icu: bool, lz4: bool, encoding: str = "UTF8") -> None:
+        self._answers = iter((version, encoding, icu, lz4))
 
     def execute(self, *_args, **_kwargs):
         return self._Result(next(self._answers))
@@ -148,6 +148,11 @@ def test_the_pre_flight_lets_postgresql_17_through():
 def test_the_pre_flight_refuses_a_server_older_than_postgresql_17():
     with pytest.raises(RuntimeError, match=r"PostgreSQL 16.*PostgreSQL 17 or later"):
         migrations_startup.require_server_features(_Server(version=160009, icu=True, lz4=True))
+
+
+def test_the_pre_flight_refuses_a_database_that_is_not_utf8():
+    with pytest.raises(RuntimeError, match=r"encoded in LATIN1.*UTF8"):
+        migrations_startup.require_server_features(_Server(version=170000, icu=True, lz4=True, encoding="LATIN1"))
 
 
 def test_the_pre_flight_refuses_a_server_built_without_icu_or_lz4():

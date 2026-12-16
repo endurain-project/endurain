@@ -88,18 +88,19 @@ def require_known_revision(connection: Connection, script: ScriptDirectory) -> N
 
 
 def require_server_features(connection: Connection) -> None:
-    """Refuse a PostgreSQL server older than 17 or built without ICU or lz4, before any revision runs.
+    """Refuse, before any revision runs, a server older than PostgreSQL 17, a non-UTF8 database, or no ICU or lz4.
 
-    PostgreSQL 17 is the oldest major version Endurain is verified on. The case-insensitive collation and the text
-    search's lower-casing are ICU, and the activity samples columns use lz4 compression; the revisions that need them
-    run after one that cannot be undone, so a server without them would leave the database between releases. The
-    check only reads.
+    PostgreSQL 17 is the oldest major version Endurain is verified on. The text search normalizes Unicode, which
+    PostgreSQL does only in a UTF8 database, and lower-cases through ICU, which the case-insensitive collation also
+    needs; the activity samples columns use lz4 compression. The revisions that need them run after one that cannot
+    be undone, so a server without them would leave the database between releases. The check only reads.
 
     Args:
         connection: A connection to the database to check.
 
     Raises:
-        RuntimeError: When the server is older than PostgreSQL 17 or lacks ICU or lz4.
+        RuntimeError: When the server is older than PostgreSQL 17, the database is not UTF8, or the server lacks
+            ICU or lz4.
     """
     version_num = connection.execute(text("SELECT current_setting('server_version_num')::int")).scalar_one()
     if version_num < _MINIMUM_SERVER_VERSION_NUM:
@@ -107,6 +108,14 @@ def require_server_features(connection: Connection) -> None:
             f"This is PostgreSQL {version_num // 10000}, and Endurain v0.22 needs PostgreSQL "
             f"{_MINIMUM_SERVER_VERSION_NUM // 10000} or later. Upgrade the server (a major-version change needs a dump "
             "and restore), then start again."
+        )
+    # The text search normalizes Unicode, which PostgreSQL does only in a UTF8 database.
+    encoding = connection.execute(text("SELECT getdatabaseencoding()")).scalar_one()
+    if encoding != "UTF8":
+        raise RuntimeError(
+            f"This database is encoded in {encoding}, and Endurain v0.22 needs a UTF8 database. Its encoding is "
+            "fixed when it is created: dump it, create a new database with ENCODING 'UTF8', restore the dump into "
+            "it, then start again."
         )
     # The text search lower-cases through ICU's root collation, which a server built with ICU predefines.
     has_icu = connection.execute(
@@ -133,7 +142,7 @@ def run_alembic_upgrade() -> None:
 
     Raises:
         RuntimeError: When the database is at a revision this release does not know, or the server is older than
-            PostgreSQL 17 or lacks ICU or lz4;
+            PostgreSQL 17, the database is not UTF8, or the server lacks ICU or lz4;
             nothing has been written to it.
     """
     alembic_cfg = Config("alembic.ini")
