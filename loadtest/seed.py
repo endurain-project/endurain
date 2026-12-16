@@ -49,13 +49,13 @@ import modules.followers.models as followers_models
 import modules.gears.gear.crud as gears_crud
 import modules.gears.gear.schema as gears_schema
 import modules.health.health_sleep.crud as sleep_crud
-import modules.health.health_sleep.schema as sleep_schema
+import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_steps.crud as steps_crud
-import modules.health.health_steps.schema as steps_schema
+import modules.health.health_steps.contracts as steps_contracts
 import modules.health.health_water.crud as water_crud
-import modules.health.health_water.schema as water_schema
+import modules.health.health_water.contracts as water_contracts
 import modules.health.health_weight.crud as weight_crud
-import modules.health.health_weight.schema as weight_schema
+import modules.health.health_weight.contracts as weight_contracts
 import modules.notifications.constants as notifications_constants
 import modules.notifications.crud as notifications_crud
 import modules.notifications.schema as notifications_schema
@@ -278,14 +278,14 @@ def _stage_health(db: Session, rng: random.Random, user_id: uuid.UUID, days: int
         day: date = today - timedelta(days=offset)
         weight += rng.uniform(-0.2, 0.2)
         steps_crud.create_health_steps(
-            user_id, steps_schema.HealthStepsImport(date=day, steps=rng.randint(2000, 18000)), db
+            user_id, steps_contracts.HealthStepsImport(date=day, steps=rng.randint(2000, 18000)), db
         )
         weight_crud.create_health_weight(
-            user_id, weight_schema.HealthWeightImport(date=day, weight_kg=round(weight, 1)), db
+            user_id, weight_contracts.HealthWeightImport(date=day, weight_kg=round(weight, 1)), db
         )
         sleep_crud.create_health_sleep(
             user_id,
-            sleep_schema.HealthSleepImport(
+            sleep_contracts.HealthSleepImport(
                 date=day,
                 total_sleep_seconds=rng.randint(5 * 3600, 9 * 3600),
                 resting_heart_rate=rng.randint(45, 65),
@@ -294,7 +294,7 @@ def _stage_health(db: Session, rng: random.Random, user_id: uuid.UUID, days: int
             db,
         )
         water_crud.create_health_water(
-            user_id, water_schema.HealthWaterImport(date=day, amount_ml=rng.randint(1200, 3200)), db
+            user_id, water_contracts.HealthWaterImport(date=day, amount_ml=rng.randint(1200, 3200)), db
         )
     return days * 4
 
