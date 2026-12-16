@@ -6,12 +6,12 @@ settings or gear. This adapter seam re-attaches the domain context the file
 cannot carry:
 
 * the owner's **privacy defaults** (visibility + ``hide_*`` flags),
-* the **gear id** — whatever the source already resolved, else the user's
+* the **gear ids** — whatever the source already resolved, else the user's
   default gear for the activity type,
 * the **provider ids** on a provider sync.
 
 It resolves no *provider* gear itself: the provider knows it is a provider, so
-it resolves its own gear and hands ingestion the id. This seam only answers
+it resolves its own gear and hands ingestion the ids. This seam only answers
 "and if not, what is the default?".
 """
 
