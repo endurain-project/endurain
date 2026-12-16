@@ -26,14 +26,24 @@ permissions:
 jobs:
 
   test-backend:
-    name: Backend (pytest)
+    name: Backend (pytest, PostgreSQL ${{ matrix.postgres.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # A failure on one PostgreSQL version says nothing about the other.
+      fail-fast: false
+      matrix:
+        postgres:
+          # The oldest supported major version and the one the compose file runs.
+          - version: 17
+            image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+          - version: 18
+            image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
     # Disposable maintenance database: the run migrates a template beside it and
     # gives each pytest-xdist worker a clone of its own.
     services:
       postgres:
-        image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+        image: ${{ matrix.postgres.image }}
         env:
           POSTGRES_USER: endurain
           POSTGRES_PASSWORD: test
