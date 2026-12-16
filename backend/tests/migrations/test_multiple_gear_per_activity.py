@@ -86,6 +86,22 @@ def test_the_upgrade_keeps_the_gear_of_every_activity_as_its_one_row(upgrade_db)
     assert "gear_id" not in {column["name"] for column in sa.inspect(upgrade_db).get_columns("activities")}
 
 
+def test_the_upgrade_stamps_the_activities_with_gear_so_a_sync_sends_them_again(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    shoes = _insert_gear(upgrade_db, "Shoes", 2)
+    with_gear = _insert_activity(upgrade_db, _RUN, shoes)
+    _insert_activity(upgrade_db, _RUN, None)
+    with upgrade_db.begin() as connection:
+        connection.execute(sa.text("UPDATE activities SET updated_at = '2026-01-01T00:00:00Z'"))
+
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    stamped = _rows(upgrade_db, "SELECT id, version FROM activities WHERE updated_at > '2026-01-01T00:00:00Z'")
+    assert {activity_id for activity_id, _ in stamped} == {with_gear}
+    assert _rows(upgrade_db, "SELECT version FROM activities") == {(1,)}
+
+
 def test_the_upgrade_turns_each_default_gear_column_into_a_row_and_keeps_the_version(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_user(upgrade_db)

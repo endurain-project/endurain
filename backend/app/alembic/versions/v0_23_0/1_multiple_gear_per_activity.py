@@ -5,6 +5,7 @@ activity that had a gear keeps it as its one row. ``users_default_gear_assignmen
 activity type, one row per gear, and replaces the fifteen ``*_gear_id`` columns of ``users_default_gear``: each column
 becomes a row for its activity type, the walking column one for walks and one for indoor walks, as it applied to both.
 Both tables cascade with their parent and with the gear. No ``version`` moves: the gear each record holds is the same.
+An activity with gear gets its ``updated_at`` stamped, so ``/sync`` sends it again with its ``gear_ids``.
 ``gear.gear_type`` gains treadmill (9) and bike trainer (10), which its comment states.
 
 The downgrade puts one gear back on each activity and each default gear column, the one with the lowest id when there
@@ -111,6 +112,8 @@ def upgrade() -> None:
             "WHERE gear_id IS NOT NULL"
         )
     )
+    # A synced copy of an activity holds its gear as ``gear_id``; stamping it makes ``/sync`` send ``gear_ids``.
+    op.execute(sa.text("UPDATE activities SET updated_at = now() WHERE gear_id IS NOT NULL"))
     op.drop_index("ix_activities_gear_id", table_name="activities")
     op.drop_column("activities", "gear_id")
 
