@@ -156,8 +156,9 @@ def _filter_gears[*Ts](
     if gear_type is not None:
         stmt = stmt.where(gears_models.Gear.gear_type == gear_type.stored)
     if nickname_contains:
-        pattern = f"%{core_sanitization.escape_like(nickname_contains.strip())}%"
-        stmt = stmt.where(gears_models.Gear.nickname.collate(_COLLATION).like(pattern, escape="\\"))
+        stmt = stmt.where(
+            core_sanitization.contains_ignoring_case(gears_models.Gear.nickname, nickname_contains.strip())
+        )
     return stmt
 
 
