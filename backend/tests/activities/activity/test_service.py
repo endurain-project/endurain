@@ -17,7 +17,7 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.service as activity_service
 import modules.users.users.models as users_models
-from tests._factories.activities import make_activity, make_activity_at, make_activity_media
+from tests._factories.activities import make_activity, make_activity_at, make_activity_media, make_multisport
 from tests._factories.followers import make_follow
 from tests._factories.gears import make_gear
 from tests._factories.server_settings import edit_server_settings
@@ -453,6 +453,34 @@ class TestEdit:
         assert edited.gear_ids == [shoes.id]
         [event] = published[activity_events.ACTIVITY_UPDATED]
         assert event.payload["changed_fields"] == ["activity_type", "gear_ids"]
+
+    def test_a_type_change_publishes_sport_changed_with_no_parent(self, db, owner, published):
+        activity = make_activity(db, owner.id)
+
+        self._edit(db, owner, activity, activity_type=_Type.RIDE)
+
+        [event] = published[activity_events.ACTIVITY_SPORT_CHANGED]
+        assert (event.source, event.payload["activity_id"], event.payload["parent_activity_id"]) == (
+            "api:edit_activity",
+            str(activity.id),
+            None,
+        )
+
+    def test_a_type_change_of_a_leg_publishes_sport_changed_with_its_multisport_activity(self, db, owner, published):
+        parent, legs = make_multisport(db, owner.id)
+
+        self._edit(db, owner, legs[2], activity_type=_Type.GRAVEL_RIDE)
+
+        [event] = published[activity_events.ACTIVITY_SPORT_CHANGED]
+        assert (event.payload["activity_id"], event.payload["parent_activity_id"]) == (str(legs[2].id), str(parent.id))
+
+    def test_sending_the_same_type_publishes_no_sport_change(self, db, owner, published):
+        activity = make_activity(db, owner.id)
+
+        self._edit(db, owner, activity, activity_type=_Type.RUN, name="Renamed")
+
+        assert published[activity_events.ACTIVITY_SPORT_CHANGED] == []
+        assert len(published[activity_events.ACTIVITY_UPDATED]) == 1
 
     def test_a_type_change_to_a_type_that_takes_no_gear_drops_it_all(self, db, owner):
         shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")

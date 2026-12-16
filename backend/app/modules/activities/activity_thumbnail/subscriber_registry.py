@@ -45,6 +45,14 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
         ),
     ),
     DurableSubscriberNet(
+        activity_thumbnail_subscribers.THUMBNAIL_SPORT_CHANGED_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "A lost re-render leaves the previous thumbnail, correct apart from the colour of the line; durable mode "
+            "commits the event with the edit, and the next sport change or a tile re-render draws it again."
+        ),
+    ),
+    DurableSubscriberNet(
         activity_thumbnail_subscribers.THUMBNAIL_BACKFILL_SUBSCRIBER_ID,
         None,
         exempt_reason="The scheduler publishes a new request every hour, so a lost one is replaced within the hour.",

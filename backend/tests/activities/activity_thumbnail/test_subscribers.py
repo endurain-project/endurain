@@ -10,6 +10,7 @@ from jasil.jobs.registry import JobHandlerRegistry
 
 import core.config as core_config
 import core.exceptions as core_exceptions
+import core.job_queues as core_job_queues
 import core.scheduler as core_scheduler
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
@@ -19,7 +20,7 @@ import modules.activities.activity_thumbnail.events as thumbnail_events
 import modules.activities.activity_thumbnail.subscriber_registry as thumbnail_subscriber_registry
 import modules.activities.activity_thumbnail.subscribers as thumbnail_subscribers
 import modules.server_settings.events as server_settings_events
-from tests._factories.activities import make_activity, make_samples
+from tests._factories.activities import make_activity, make_multisport, make_samples
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import make_user
 
@@ -49,6 +50,13 @@ def _deleted(activity_id: uuid.UUID):
 def _tiles_changed(*, regenerate: bool):
     payload = {"changed_fields": ["tileserver_url"], "regenerate_thumbnails": regenerate}
     return new_event(server_settings_events.TILE_SETTINGS_CHANGED, payload, source="test")
+
+
+def _sport_changed(activity_id: uuid.UUID, parent_activity_id: uuid.UUID | None = None):
+    payload = activity_events.ActivitySportChangedPayload(
+        activity_id=activity_id, parent_activity_id=parent_activity_id
+    )
+    return new_event(activity_events.ACTIVITY_SPORT_CHANGED, payload.model_dump(mode="json"), source="test")
 
 
 def _backfill_requested():
@@ -177,6 +185,47 @@ class TestTileSettingsChanged:
         assert (storage.get(_AREA, f"{activity.id}.webp"), tile_server.requests) == (b"stale", [])
 
 
+class TestSportChanged:
+    def test_the_leg_and_its_multisport_activity_are_drawn_again_in_place_through_the_bus(
+        self, db, events, storage, tile_server
+    ):
+        edit_server_settings(db, tileserver_url=tile_server.url())
+        parent, legs = make_multisport(db, make_user(db).id)
+        make_samples(db, legs[2], [0, 1000], latitude=[38.70, 38.72], longitude=[-9.10, -9.14])
+        for activity in (parent, legs[2]):
+            storage.save(_AREA, f"{activity.id}.webp", b"stale")
+            activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+        thumbnail_subscribers.register_bus_subscribers(events)
+
+        events.publish(_sport_changed(legs[2].id, parent.id))
+
+        for activity in (parent, legs[2]):
+            assert _key_of(db, activity) == f"{activity.id}.webp"
+            assert storage.get(_AREA, f"{activity.id}.webp") != b"stale"
+
+    def test_an_activity_with_no_multisport_activity_is_drawn_again_alone(self, db, storage, routed):
+        _, activity = routed
+        storage.save(_AREA, f"{activity.id}.webp", b"stale")
+        activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+
+        thumbnail_subscribers.rerender_thumbnails_for_sport_change_event(_sport_changed(activity.id))
+
+        assert storage.get(_AREA, f"{activity.id}.webp") != b"stale"
+
+    def test_a_tile_server_failure_is_raised_to_the_durable_runner_and_swallowed_on_the_bus(
+        self, db, storage, routed, tile_server
+    ):
+        _, activity = routed
+        storage.save(_AREA, f"{activity.id}.webp", b"stale")
+        tile_server.status = 500
+
+        with pytest.raises(core_exceptions.ProcessingError):
+            thumbnail_subscribers.rerender_thumbnails_for_sport_change_event(_sport_changed(activity.id))
+        thumbnail_subscribers.on_activity_sport_changed_rerender(_sport_changed(activity.id))
+
+        assert storage.get(_AREA, f"{activity.id}.webp") == b"stale"
+
+
 class TestBackfillRequested:
     def test_a_request_renders_the_missing_thumbnails_through_the_bus(self, db, events, storage, routed):
         _, activity = routed
@@ -213,6 +262,8 @@ class TestRegistry:
         assert registry.subscribers_for(thumbnail_events.THUMBNAIL_BACKFILL_REQUESTED) == (
             "activity_thumbnail.backfill",
         )
+        assert registry.subscribers_for(activity_events.ACTIVITY_SPORT_CHANGED) == ("activity_thumbnail.sport_changed",)
+        assert registry.queue_for("activity_thumbnail.sport_changed") == core_job_queues.ENRICHMENT
 
     def test_the_package_wires_the_bus_through_its_registry(self, events, storage):
         activity_id = uuid.uuid4()

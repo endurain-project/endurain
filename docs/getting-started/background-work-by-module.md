@@ -227,10 +227,10 @@ Each section says what triggers the work, what happens locally and when distribu
 
 | | |
 | --- | --- |
-| Triggers | `activity.created` (render), `activity.deleted` (remove), and a change of the tile server (re-render everything, when that option is on) |
+| Triggers | `activity.created` (render), `activity.deleted` (remove), `activity.sport_changed` (re-render the activity's thumbnail and its multisport activity's, in place), and a change of the tile server (re-render everything, when that option is on) |
 | Local | The handler runs on the 2-thread subscriber pool, after the request has returned. A map needs tiles, so a slow tile server delays only thumbnails |
 | Distributed | One durable job per subscriber on a worker, with retries. Thumbnails are written to the bucket |
-| If dropped | The hourly net asks for a backfill pass, which renders up to 200 activities that still have no thumbnail, and the next hour's pass takes the rest. The pass runs on the subscriber pool, or on an enrichment worker when durable jobs are on, never on the scheduler. The daily sweep removes thumbnails whose activity is gone, and clears the reference of an activity whose thumbnail file is lost, so the next hourly pass renders it again (within a day, not within the hour). The tile-change re-render has no net: it is an admin command, so repeat the settings save |
+| If dropped | The hourly net asks for a backfill pass, which renders up to 200 activities that still have no thumbnail, and the next hour's pass takes the rest. The pass runs on the subscriber pool, or on an enrichment worker when durable jobs are on, never on the scheduler. The daily sweep removes thumbnails whose activity is gone, and clears the reference of an activity whose thumbnail file is lost, so the next hourly pass renders it again (within a day, not within the hour). The tile-change re-render has no net: it is an admin command, so repeat the settings save. A lost re-render after a sport change has no net either: the previous thumbnail stays, correct apart from the colour of the line, until the next sport change or tile re-render |
 
 ### Reverse geocoding
 
@@ -330,7 +330,7 @@ A change to the tile server publishes `server_settings.tile_settings_changed` in
 
 ### Followers and activities
 
-These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above; nothing subscribes to `activity.updated`.
+These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above, and the thumbnail module consumes `activity.sport_changed`, which an edit that changes an activity's type publishes; nothing subscribes to `activity.updated`.
 
 ### Realtime hints
 
@@ -352,6 +352,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_thumbnail.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_thumbnail.settings_changed` | `server_settings.tile_settings_changed` | Bus | Nothing: repeat the settings save | Nothing |
 | `activity_thumbnail.backfill` | `activity_thumbnail.backfill_requested` | Bus | Nothing: the scheduler requests a new pass every hour | Nothing |
+| `activity_thumbnail.sport_changed` | `activity.sport_changed` | Bus | Nothing: the previous thumbnail stays | Nothing |
 | `activity_geocoding.reverse_geocode` | `activity.created` | Bus | Hourly location backfill | Net fills the gap |
 | `activity_file_storage.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_media.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
