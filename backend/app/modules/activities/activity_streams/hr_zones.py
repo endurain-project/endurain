@@ -3,7 +3,6 @@
 Pure computation over samples and a max heart rate: no session, no ORM, no other module.
 """
 
-import datetime
 from collections.abc import Sequence
 from typing import Annotated, TypedDict
 
@@ -12,8 +11,6 @@ from pydantic import Field
 
 import modules.activities.computation as activities_computation
 
-#: The instant offsets are counted from; only the gaps between samples matter to the zones.
-_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
 _HR_ZONE_1_PERCENT: int = 60
 _HR_ZONE_2_PERCENT: int = 70
 _HR_ZONE_3_PERCENT: int = 80
@@ -85,17 +82,9 @@ def compute_hr_zone_breakdown_sync(
     Returns:
         A dict of zone_1..zone_5 entries, or None when no zone holds any time (no heart rate, a single instant).
     """
-    measured = [(offset, hr) for offset, hr in zip(offsets_ms, heart_rate, strict=True) if hr is not None]
-    # The heart rate's own sampling sets the threshold, not the samples of the other channels in between.
-    threshold = activities_computation.pause_threshold_seconds(
-        [_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
-    )
-    # Held over every heart-rate sample, dropouts included, so a dropout keeps its own time and is then left out.
-    held_all = activities_computation.held_seconds([offset / 1000 for offset, _ in measured], threshold)
-    kept = [(hr, seconds) for (_, hr), seconds in zip(measured, held_all, strict=True) if hr]
-    if not kept:
+    hr_values, held = activities_computation.held_heart_rates(offsets_ms, heart_rate)
+    if not held.size:
         return None
-    held = np.array([seconds for _, seconds in kept])
     total = float(held.sum())
     if total == 0.0:
         return None
@@ -105,7 +94,7 @@ def compute_hr_zone_breakdown_sync(
     zone_3 = _zone_floor(max_heart_rate, _HR_ZONE_3_PERCENT)
     zone_4 = _zone_floor(max_heart_rate, _HR_ZONE_4_PERCENT)
 
-    zone_of = np.searchsorted([zone_1, zone_2, zone_3, zone_4], np.array([float(hr) for hr, _ in kept]), side="right")
+    zone_of = np.searchsorted([zone_1, zone_2, zone_3, zone_4], hr_values, side="right")
     zone_time = np.bincount(zone_of, weights=held, minlength=5)
     zone_percentages = [round(float(seconds) / total * 100, 2) for seconds in zone_time]
     zone_time_seconds = [round(float(seconds)) for seconds in zone_time]

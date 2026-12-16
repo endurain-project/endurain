@@ -725,3 +725,39 @@ class TestSameEffort:
             )
             is False
         )
+
+
+class TestHeldHeartRates:
+    def test_each_sample_holds_the_time_until_the_next(self):
+        heart_rates, seconds = activities_computation.held_heart_rates([0, 1000, 3000], [100, 120, 140])
+
+        assert heart_rates.tolist() == [100.0, 120.0, 140.0]
+        assert seconds.tolist() == [1.0, 2.0, 0.0]
+
+    def test_a_pause_adds_no_more_than_the_threshold(self):
+        _, seconds = activities_computation.held_heart_rates([0, 1000, 2000, 3000, 500_000], [100] * 5)
+
+        assert seconds.tolist() == [1.0, 1.0, 1.0, activities_computation.PAUSE_DETECTION_THRESHOLD_SECONDS, 0.0]
+
+    def test_a_sample_without_a_heart_rate_lets_the_one_before_hold_through_it(self):
+        heart_rates, seconds = activities_computation.held_heart_rates([0, 1000, 2000], [100, None, 120])
+
+        assert heart_rates.tolist() == [100.0, 120.0]
+        assert seconds.tolist() == [2.0, 0.0]
+
+    def test_a_dropout_is_left_out_with_its_time(self):
+        heart_rates, seconds = activities_computation.held_heart_rates([0, 1000, 3000, 4000], [100, 0, 110, 110])
+
+        assert heart_rates.tolist() == [100.0, 110.0, 110.0]
+        assert seconds.tolist() == [1.0, 1.0, 0.0]
+
+    def test_samples_sharing_an_instant_share_its_time(self):
+        _, seconds = activities_computation.held_heart_rates([0, 0, 2000], [100, 110, 120])
+
+        assert seconds.tolist() == [1.0, 1.0, 0.0]
+
+    def test_no_heart_rate_gives_empty_arrays(self):
+        heart_rates, seconds = activities_computation.held_heart_rates([0, 1000], [None, None])
+
+        assert heart_rates.size == 0
+        assert seconds.size == 0

@@ -11,7 +11,7 @@ the file parsers and the Strava adapter, which is outside this module.
 import bisect
 import statistics
 from collections.abc import Collection, Sequence
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 
 import numpy as np
@@ -207,6 +207,10 @@ def calculate_pace_from_duration(
     return duration_seconds / distance
 
 
+#: The instant sample offsets are counted from; only the gaps between samples matter to the pause threshold.
+OFFSET_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
 def pause_threshold_seconds(times: list[datetime]) -> float:
     """Return the gap in seconds above which a trackpoint gap is a pause.
 
@@ -251,6 +255,32 @@ def held_seconds(times: Sequence[float], max_gap: float) -> np.ndarray:
     instants, group = np.unique(np.array(times, dtype=float), return_inverse=True)
     per_instant = np.append(np.clip(np.diff(instants), 0.0, max_gap), 0.0)
     return per_instant[group] / np.bincount(group)[group]
+
+
+def held_heart_rates(offsets_ms: Sequence[int], heart_rate: Sequence[float | None]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the heart rates of the samples that hold time, with the seconds each holds.
+
+    Each sample holds its heart rate until the next sample, capped at the pause threshold of the heart-rate samples,
+    so a smart recording that stores a value for ten seconds counts ten seconds, and a pause adds no more than the
+    threshold. Samples sharing an instant share it. A sample without a heart rate is another channel's: the heart rate
+    before it holds through it. A heart rate of 0 is a dropout: it is left out together with its time, so the heart
+    rate before it gains none of it.
+
+    Args:
+        offsets_ms: Each sample's time, in milliseconds from the activity start.
+        heart_rate: Each sample's heart rate in bpm, ``None`` where it has none; aligned with ``offsets_ms``.
+
+    Returns:
+        The heart rates in bpm and the seconds each holds, in recording order; both empty when no sample has a heart
+        rate above 0.
+    """
+    measured = [(offset, hr) for offset, hr in zip(offsets_ms, heart_rate, strict=True) if hr is not None]
+    # The heart rate's own sampling sets the threshold, not the samples of the other channels in between.
+    threshold = pause_threshold_seconds([OFFSET_EPOCH + timedelta(milliseconds=offset) for offset, _ in measured])
+    # Held over every heart-rate sample, dropouts included, so a dropout keeps its own time and is then left out.
+    held_all = held_seconds([offset / 1000 for offset, _ in measured], threshold)
+    kept = [(hr, seconds) for (_, hr), seconds in zip(measured, held_all, strict=True) if hr]
+    return np.array([hr for hr, _ in kept], dtype=float), np.array([seconds for _, seconds in kept], dtype=float)
 
 
 def time_weighted_mean(times: Sequence[float], values: Sequence[float | None], max_gap: float) -> float | None:
