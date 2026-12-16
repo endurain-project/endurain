@@ -1549,6 +1549,91 @@ class TestStripImageMetadata:
             core_file_uploads.strip_image_metadata(buffer.getvalue())
 
 
+def _encoded(image: Image.Image, image_format: str = "PNG") -> bytes:
+    buffer = io.BytesIO()
+    image.save(buffer, image_format)
+    return buffer.getvalue()
+
+
+class TestEncodeSquareWebp:
+    def test_a_landscape_image_becomes_a_square_of_the_cap(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (2000, 1000)), "JPEG"), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.format == "WEBP"
+            assert image.size == (512, 512)
+
+    def test_a_portrait_image_becomes_a_square(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (600, 1200))), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (512, 512)
+
+    def test_a_small_image_is_not_enlarged(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (100, 300))), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (100, 100)
+
+    def test_the_square_is_taken_from_the_centre(self):
+        bands = Image.new("RGB", (60, 20), (255, 0, 0))
+        bands.paste((0, 255, 0), (20, 0, 40, 20))
+        bands.paste((0, 0, 255), (40, 0, 60, 20))
+
+        square = core_file_uploads.encode_square_webp(_encoded(bands), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (20, 20)
+            red, green, blue = image.convert("RGB").getpixel((10, 10))
+            assert green > 200 and red < 60 and blue < 60
+
+    def test_the_orientation_is_applied_before_the_crop(self):
+        square = core_file_uploads.encode_square_webp(images.jpeg_with_exif((40, 20), orientation=6), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (20, 20)
+        assert not images.has_metadata(square)
+
+    def test_metadata_is_dropped(self):
+        square = core_file_uploads.encode_square_webp(images.jpeg_with_exif((600, 400)), max_side=512)
+
+        assert not images.has_metadata(square)
+
+    def test_the_icc_profile_is_kept(self):
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        buffer = io.BytesIO()
+        Image.new("RGB", (8, 8)).save(buffer, "JPEG", icc_profile=profile)
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.info["icc_profile"] == profile
+
+    def test_transparency_is_kept(self):
+        square = core_file_uploads.encode_square_webp(images.png_with_text((8, 8)), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.mode == "RGBA"
+            assert image.getpixel((0, 0))[3] == 0
+
+    def test_a_palette_png_with_transparency_keeps_it(self):
+        buffer = io.BytesIO()
+        Image.new("P", (4, 4), 0).save(buffer, "PNG", transparency=0)
+
+        square = core_file_uploads.encode_square_webp(buffer.getvalue(), max_side=512)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.mode == "RGBA"
+
+    def test_bytes_that_are_not_an_image_are_invalid(self):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            core_file_uploads.encode_square_webp(b"not an image", max_side=512)
+
+    def test_a_gif_is_unsupported(self):
+        with pytest.raises(core_exceptions.UnsupportedMediaTypeError):
+            core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (8, 8)), "GIF"), max_side=512)
+
+
 class TestImageAllowList:
     def test_the_validator_accepts_exactly_the_shared_allow_list(self):
         config = core_file_uploads.file_validator.config
