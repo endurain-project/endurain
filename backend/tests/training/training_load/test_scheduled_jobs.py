@@ -69,11 +69,40 @@ def test_a_failure_on_one_activity_does_not_stop_the_others(db, user, monkeypatc
     assert any(record.exc_info for record in caplog.records)
 
 
-def test_the_recurring_job_runs_daily_under_the_sweep_lock():
+def test_the_recurring_job_runs_hourly_under_the_sweep_lock():
     [job] = jobs.recurring_jobs()
 
     assert job.func is jobs.run_effort_sweep
-    assert (job.minutes, job.lock_name) == (24 * 60, jobs.SWEEP_LOCK_NAME)
+    assert (job.minutes, job.lock_name) == (60, jobs.SWEEP_LOCK_NAME)
+
+
+def test_a_pass_settles_at_most_the_cap_and_the_next_pass_takes_the_rest(db, user, monkeypatch):
+    monkeypatch.setattr(constants, "SWEEP_MAX_SETTLES", 2)
+    activities = [_with_samples(db, user) for _ in range(5)]
+
+    jobs.run_effort_sweep()
+    assert sum(_effort(db, activity) is not None for activity in activities) == 2
+
+    jobs.run_effort_sweep()
+    jobs.run_effort_sweep()
+    assert all(_effort(db, activity) is not None for activity in activities)
+
+
+def test_failures_count_toward_the_cap(db, user, monkeypatch):
+    monkeypatch.setattr(constants, "SWEEP_MAX_SETTLES", 2)
+    activities = [_with_samples(db, user) for _ in range(4)]
+    attempted = []
+
+    def failing(activity_id, session):
+        attempted.append(activity_id)
+        raise core_exceptions.ProcessingError("unexpected")
+
+    monkeypatch.setattr(service, "settle_effort", failing)
+
+    jobs.run_effort_sweep()
+
+    assert len(attempted) == 2
+    assert all(_effort(db, activity) is None for activity in activities)
 
 
 @pytest.mark.parametrize(

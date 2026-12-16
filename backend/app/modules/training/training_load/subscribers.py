@@ -1,7 +1,7 @@
 """Event subscribers settling an activity's training effort off the ingestion path.
 
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
-``on_*`` bus subscriber **swallows** so a failed settle never breaks activity import. The daily sweep
+``on_*`` bus subscriber **swallows** so a failed settle never breaks activity import. The hourly sweep
 (``scheduled_jobs.run_effort_sweep``) is the reconciliation net for whatever these miss.
 """
 
