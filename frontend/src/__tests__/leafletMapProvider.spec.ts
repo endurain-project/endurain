@@ -8,7 +8,7 @@ vi.mock('leaflet', async (importOriginal) => {
   return { ...actual, tileLayer: tileLayerSpy }
 })
 
-import { CircleMarker, Layer } from 'leaflet'
+import { CircleMarker, Layer, Polyline } from 'leaflet'
 
 import type { MapViewport } from '@/composables/useMapProvider'
 
@@ -40,11 +40,11 @@ describe('toLatLngs', () => {
 
 describe('boundsOf', () => {
   it('returns null for an empty track', () => {
-    expect(boundsOf({ points: [] })).toBeNull()
+    expect(boundsOf({ lines: [] })).toBeNull()
   })
 
   it('returns a degenerate box for a single point', () => {
-    expect(boundsOf({ points: [{ lat: 10, lng: 20 }] })).toEqual([
+    expect(boundsOf({ lines: [{ points: [{ lat: 10, lng: 20 }], color: '#000' }] })).toEqual([
       [10, 20],
       [10, 20],
     ])
@@ -53,10 +53,15 @@ describe('boundsOf', () => {
   it('spans the min/max latitude and longitude of all points', () => {
     expect(
       boundsOf({
-        points: [
-          { lat: 10, lng: -5 },
-          { lat: -2, lng: 30 },
-          { lat: 4, lng: 12 },
+        lines: [
+          {
+            points: [
+              { lat: 10, lng: -5 },
+              { lat: -2, lng: 30 },
+            ],
+            color: '#000',
+          },
+          { points: [{ lat: 4, lng: 12 }], color: '#111' },
         ],
       }),
     ).toEqual([
@@ -68,13 +73,43 @@ describe('boundsOf', () => {
   it('includes start and finish markers when computing bounds', () => {
     expect(
       boundsOf({
-        points: [{ lat: 0, lng: 0 }],
+        lines: [{ points: [{ lat: 0, lng: 0 }], color: '#000' }],
         start: { lat: 50, lng: 60 },
         finish: { lat: -10, lng: -20 },
       }),
     ).toEqual([
       [-10, -20],
       [50, 60],
+    ])
+  })
+
+  it('leaves the muted lines out when any line is not muted', () => {
+    expect(
+      boundsOf({
+        lines: [
+          { points: [{ lat: 80, lng: 170 }], color: '#000', muted: true },
+          { points: [{ lat: 1, lng: 2 }], color: '#111' },
+        ],
+        start: { lat: 0, lng: 0 },
+        finish: { lat: 3, lng: 4 },
+      }),
+    ).toEqual([
+      [0, 0],
+      [3, 4],
+    ])
+  })
+
+  it('bounds every line when all of them are muted', () => {
+    expect(
+      boundsOf({
+        lines: [
+          { points: [{ lat: 80, lng: 170 }], color: '#000', muted: true },
+          { points: [{ lat: 1, lng: 2 }], color: '#111', muted: true },
+        ],
+      }),
+    ).toEqual([
+      [1, 2],
+      [80, 170],
     ])
   })
 })
@@ -91,7 +126,7 @@ describe('createLeafletMapProvider', () => {
   })
 
   it('gives the tile requests their own referrer policy, because the page sends none', () => {
-    createLeafletMapProvider().mount(document.createElement('div'), { track: { points: [] } })
+    createLeafletMapProvider().mount(document.createElement('div'), { track: { lines: [] } })
 
     expect(tileLayerSpy).toHaveBeenCalledWith(
       expect.any(String),
@@ -106,7 +141,7 @@ describe('createLeafletMapProvider', () => {
     const finish = { lat: 45.1, lng: 6.1 }
 
     createLeafletMapProvider().mount(document.createElement('div'), {
-      track: { points: [start, finish], start, finish },
+      track: { lines: [{ points: [start, finish], color: '#000' }], start, finish },
     })
 
     const markers = added.mock.contexts.filter((layer) => layer instanceof CircleMarker)
@@ -116,6 +151,40 @@ describe('createLeafletMapProvider', () => {
     ])
     added.mockRestore()
     document.documentElement.style.removeProperty('--card')
+  })
+
+  it('draws each line that has points in its colour, the muted ones first, thinner and faded', () => {
+    const added = vi.spyOn(Layer.prototype, 'addTo')
+
+    createLeafletMapProvider().mount(document.createElement('div'), {
+      track: {
+        lines: [
+          {
+            points: [
+              { lat: 45, lng: 6 },
+              { lat: 45.1, lng: 6.1 },
+            ],
+            color: '#b42318',
+          },
+          { points: [], color: '#185fa5', muted: true },
+          {
+            points: [
+              { lat: 45.1, lng: 6.1 },
+              { lat: 45.2, lng: 6.2 },
+            ],
+            color: '#466e15',
+            muted: true,
+          },
+        ],
+      },
+    })
+
+    const lines = added.mock.contexts.filter((layer) => layer instanceof Polyline)
+    expect(lines.map(({ options }) => [options.color, options.weight, options.opacity])).toEqual([
+      ['#466e15', 3, 0.35],
+      ['#b42318', 4, 1],
+    ])
+    added.mockRestore()
   })
 })
 
