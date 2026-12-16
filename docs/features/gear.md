@@ -27,7 +27,7 @@ The detail page shows:
 - **Time:** the time of those activities.
 - **Components:** the purchase value of its components.
 
-To use gear on an activity, pick it in the activity's edit dialog, or set a [default gear](#default-gear) for the activity type. An activity can use one piece of gear of each type its activity type takes: shoes and a treadmill for a treadmill run, a bike and a bike trainer for an indoor ride. The full list is in [supported types](../integrate/supported-types.md#gear-an-activity-type-takes). Each piece counts the whole distance and time of the activity. Deleting gear removes it from the activities that used it. The activities stay. A gear used by many activities is deleted in the background, so it can stay in the list for a moment, shown as being deleted, before it disappears.
+To use gear on an activity, pick it on the Gear card of the activity's page, or set a [default gear](#default-gear) for the activity type. An activity can use one piece of gear of each type its activity type takes: shoes and a treadmill for a treadmill run, a bike and a bike trainer for an indoor ride. The full list is in [supported types](../integrate/supported-types.md#gear-an-activity-type-takes). Each piece counts the whole distance and time of the activity. Deleting gear removes it from the activities that used it. The activities stay. A gear used by many activities is deleted in the background, so it can stay in the list for a moment, shown as being deleted, before it disappears.
 
 ## Components
 

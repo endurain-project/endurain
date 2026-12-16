@@ -73,7 +73,7 @@ The table below details the gear types supported by Endurain. `gear_type` in a g
 
 ### Gear an activity type takes
 
-An activity carries the gear in its `gear_ids`, at most one gear of each gear type, and only of the gear types its activity type takes. A default gear assignment (`PATCH /profile/default-gear`) follows the same rule. A gear of another type, or two gears of one type, is `400` with `urn:endurain:error:invalid-input`. An activity type not listed takes no gear, and a multisport activity carries none of its own: its legs do.
+An activity carries the gear in its `gear_ids`, at most one gear of each gear type, and only of the gear types its activity type takes. A default gear assignment (`PATCH /profile/default-gear`) follows the same rule. A gear of another type, or two gears of one type, is `400` with `urn:endurain:error:invalid-input`. Changing only an activity's type keeps its gear, so an activity can carry gear its type does not take; a `gear_ids` sent afterwards must leave that gear out. An activity type not listed takes no gear, and a multisport activity carries none of its own: its legs do.
 
 | Activity types | Gear types |
 | -------------- | ---------- |
