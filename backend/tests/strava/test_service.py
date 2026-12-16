@@ -1,5 +1,6 @@
 """Unlinking Strava and deleting what it imported, and the work that deletes a revoked account's data."""
 
+import threading
 import uuid
 from datetime import timedelta
 
@@ -245,10 +246,25 @@ class TestDeleteRevokedData:
             make_activity(db, user.id, strava_activity_id=1002, start_time=_day(1), end_time=_day(1, hours=1))
             db.commit()
         monkeypatch.setattr(strava_constants, "UNLINK_DELETE_BATCH_SIZE", 1)
+        relinked = threading.Event()
+        check_revoked = strava_crud.lock_strava_link_if_revoked_before
+        checks = 0
+
+        def check_revoked_after_the_relink(*args, **kwargs):
+            # The next batch could take the freed link lock before the queued relink does; it asks once the relink
+            # committed, so the test shows the batch stopping rather than which lock request PostgreSQL grants first.
+            nonlocal checks
+            checks += 1
+            if checks == 2:
+                assert relinked.wait(timeout=20), "the relink never committed"
+            return check_revoked(*args, **kwargs)
+
+        monkeypatch.setattr(strava_crud, "lock_strava_link_if_revoked_before", check_revoked_after_the_relink)
 
         def relink_and_import(db):
             strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
             db.commit()
+            relinked.set()
             imported = make_activity(
                 db, user.id, strava_activity_id=1003, start_time=_day(2), end_time=_day(2, hours=1)
             )
