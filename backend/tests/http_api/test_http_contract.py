@@ -250,7 +250,7 @@ _VERSIONED = [
         "/profile/default-gear",
         lambda c: "/profile/default-gear",
         "PATCH",
-        lambda c: {"run_gear_id": _gear(c.client)[1]},
+        lambda c: {"assignments": [{"activity_type": "ride", "gear_ids": [_gear(c.client)[1]]}]},
     ),
     Versioned(
         "mail settings",

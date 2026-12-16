@@ -78,7 +78,7 @@ def apply_visibility_mask(
     # Provider and import identifiers belong to the owner's accounts and files, never to a viewer.
     schema.garminconnect_activity_id = None
     schema.strava_activity_id = None
-    schema.garminconnect_gear_id = None
+    schema.garminconnect_gear_ids = []
     schema.strava_gear_id = None
     schema.sources = []
     if schema.hide_start_time:
@@ -96,7 +96,7 @@ def apply_visibility_mask(
         # The zone names where the activity happened, so it goes with the place.
         schema.timezone = None
     if schema.hide_gear:
-        schema.gear_id = None
+        schema.gear_ids = []
     if schema.hide_map:
         # The map thumbnail is a rendered picture of the route, so hide_map must
         # suppress it for non-owners (the GPS map stream is masked separately via
@@ -273,11 +273,11 @@ def to_orm(
         calories=activity.calories,
         calories_method=_calories_method(activity),
         visibility=activity.visibility.stored if activity.visibility is not None else None,
-        gear_id=activity.gear_id,
+        gear_ids=activity.gear_ids,
         strava_gear_id=activity.strava_gear_id,
         legacy_strava_activity_id=activity.strava_activity_id,
         legacy_garminconnect_activity_id=activity.garminconnect_activity_id,
-        garminconnect_gear_id=activity.garminconnect_gear_id,
+        garminconnect_gear_ids=activity.garminconnect_gear_ids,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
         hide_start_time=activity.hide_start_time,
         hide_location=activity.hide_location,

@@ -78,9 +78,7 @@ def _held_by_the_writer(
 
 
 def _set_gear(db: Session, activity_ids: Sequence[uuid.UUID], gear_id: uuid.UUID) -> None:
-    db.execute(
-        update(activity_models.Activity).where(activity_models.Activity.id.in_(activity_ids)).values(gear_id=gear_id)
-    )
+    db.add_all(activity_models.ActivityGear(activity_id=activity_id, gear_id=gear_id) for activity_id in activity_ids)
 
 
 class TestAWriterLocksTopLevelActivitiesBeforeLegs:
@@ -91,16 +89,17 @@ class TestAWriterLocksTopLevelActivitiesBeforeLegs:
             lambda made: any(leg.id < made[0].id for leg in made[1]),
         )
 
-    def test_a_bulk_gear_assignment_waits_for_a_multisport_activity_before_locking_its_leg(
+    def test_a_gear_assignment_waits_for_a_multisport_activity_before_locking_its_leg(
         self, committed_sessions, arrange, owner
     ):
         parent, legs = self._multisport_with_a_leg_below_it(arrange, owner)
         leg = min(legs, key=lambda leg: leg.id)
+        gear = arrange(lambda db: make_gear(db, owner.id))
 
         holding = _held_by_the_writer(
             committed_sessions,
             parent.id,
-            lambda db: activity_crud.bulk_set_activities_gear_id(owner.id, {parent.id: None, leg.id: None}, db),
+            lambda db: activity_crud.assign_gear(owner.id, {parent.id: [gear.id], leg.id: [gear.id]}, {}, db),
             [leg.id],
         )
 

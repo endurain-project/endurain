@@ -317,24 +317,52 @@ export function useActivitySetsQuery(
   })
 }
 
-/**
- * The gears that can be associated with an activity of the given gear type, for
- * the activity gear picker. Gated on authentication and a valid (non-`null`)
- * gear type so non-gear activities never fetch.
- *
- * @param gearType - Reactive gear type, or `null` when the activity
- *   family has no associated gear.
- * @returns The TanStack query result for the matching gears.
- */
-export function useActivityGearOptionsQuery(gearType: MaybeRefOrGetter<GearType | null>) {
-  const auth = useAuthStore()
-  const type = computed(() => toValue(gearType))
+/** The gear the activity gear picker offers, and whether every list it needs has loaded. */
+export interface ActivityGearOptions {
+  /** Each gear type's gears; a type is missing until its gears have loaded. */
+  gearsByType: Partial<Record<GearType, Gear[]>>
+  /** Whether a list is still loading. */
+  isPending: boolean
+  /** Whether a list failed to load. */
+  isError: boolean
+  /** Refetches every list. */
+  refetch: () => void
+}
 
-  return useQuery<Gear[]>({
-    queryKey: computed(() => queryKeys.gears.byType(type.value ?? 'bike')),
-    queryFn: ({ signal }) => fetchGearsByType(type.value as GearType, signal),
-    enabled: computed(() => auth.isAuthenticated && type.value !== null),
-    staleTime: 5 * 60_000,
+/**
+ * The gears that can be associated with an activity, per gear type it takes, for the activity gear picker. Each type
+ * is read through the same query (and key) as any other list of gears of that type. Gated on authentication.
+ *
+ * @param gearTypes - Reactive gear types the activity takes; empty when it takes none.
+ * @returns A reactive {@link ActivityGearOptions}.
+ */
+export function useActivityGearOptionsQuery(gearTypes: MaybeRefOrGetter<readonly GearType[]>) {
+  const auth = useAuthStore()
+
+  return useQueries({
+    queries: computed(() =>
+      toValue(gearTypes).map((gearType) => ({
+        queryKey: queryKeys.gears.byType(gearType),
+        queryFn: ({ signal }: { signal: AbortSignal }) => fetchGearsByType(gearType, signal),
+        enabled: auth.isAuthenticated,
+        staleTime: 5 * 60_000,
+      })),
+    ),
+    combine: (results): ActivityGearOptions => ({
+      gearsByType: Object.fromEntries(
+        toValue(gearTypes).flatMap((gearType, index) => {
+          const gears = results[index]?.data
+          return gears ? [[gearType, gears]] : []
+        }),
+      ),
+      isPending: results.some((result) => result.isPending),
+      isError: results.some((result) => result.isError),
+      refetch: () => {
+        for (const result of results) {
+          void result.refetch()
+        }
+      },
+    }),
   })
 }
 
@@ -374,7 +402,7 @@ function refetchActivity(client: QueryClient, id: string): void {
 }
 
 /**
- * Sets (or clears, with `gearId: null`) the gear associated with an activity.
+ * Replaces (or clears, with `gearIds: []`) the gear associated with an activity.
  * On success it writes the returned activity straight into the detail cache;
  * on settle it marks the activity-derived data and the gear totals stale. The
  * activity's sub-resources are left alone, and a failed save refetches only the
@@ -385,8 +413,8 @@ function refetchActivity(client: QueryClient, id: string): void {
 export function useSetActivityGearMutation() {
   const client = useQueryClient()
 
-  return useMutation<Activity, Error, { activity: Activity; gearId: string | null }>({
-    mutationFn: ({ activity, gearId }) => setActivityGear(activity, gearId),
+  return useMutation<Activity, Error, { activity: Activity; gearIds: string[] }>({
+    mutationFn: ({ activity, gearIds }) => setActivityGear(activity, gearIds),
     onSuccess: (updated) => {
       client.setQueryData(queryKeys.activities.detail(updated.id), updated)
     },

@@ -11,55 +11,58 @@ import {
   updateDefaultGear,
 } from '@/features/profile/services/defaultGear'
 import { DEFAULT_GEAR_GROUPS, DEFAULT_GEAR_TYPES } from '@/features/profile/utils/defaultGearFields'
+import { activityTypeGearTypes } from '@/features/activities/utils/activityType'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),
 }))
 
-/** Builds a full default-gear wire payload, overridable per case. */
+const RUN_SHOES = '00000000-0000-4000-8000-000000000010'
+const TREADMILL = '00000000-0000-4000-8000-000000000011'
+const ROAD_BIKE = '00000000-0000-4000-8000-000000000020'
+
+/** Builds a default-gear wire payload, overridable per case. */
 function makeDefaultGearDto(overrides: Partial<DefaultGearDto> = {}): DefaultGearDto {
   return {
     id: '00000000-0000-4000-8000-000000000001',
     user_id: '00000000-0000-4000-8000-000000000005',
     version: 3,
-    run_gear_id: '00000000-0000-4000-8000-000000000010',
-    trail_run_gear_id: null,
-    virtual_run_gear_id: null,
-    walk_gear_id: null,
-    hike_gear_id: null,
-    ride_gear_id: '00000000-0000-4000-8000-000000000020',
-    mtb_ride_gear_id: null,
-    gravel_ride_gear_id: null,
-    virtual_ride_gear_id: null,
-    ows_gear_id: null,
-    tennis_gear_id: null,
-    alpine_ski_gear_id: null,
-    nordic_ski_gear_id: null,
-    snowboard_gear_id: null,
-    windsurf_gear_id: null,
+    assignments: [
+      { activity_type: 'treadmill_run', gear_ids: [RUN_SHOES, TREADMILL] },
+      { activity_type: 'ride', gear_ids: [ROAD_BIKE] },
+    ],
     ...overrides,
   }
 }
 
 describe('mapDefaultGear', () => {
-  it('maps the wire shape to the clean camel-cased model', () => {
-    const gear = mapDefaultGear(makeDefaultGearDto())
-    expect(gear).toMatchObject({
+  it('keys the default gear of each activity type by that type', () => {
+    expect(mapDefaultGear(makeDefaultGearDto())).toEqual({
       id: '00000000-0000-4000-8000-000000000001',
       userId: '00000000-0000-4000-8000-000000000005',
-      runGearId: '00000000-0000-4000-8000-000000000010',
-      rideGearId: '00000000-0000-4000-8000-000000000020',
-      trailRunGearId: null,
-      windsurfGearId: null,
+      version: 3,
+      assignments: { treadmill_run: [RUN_SHOES, TREADMILL], ride: [ROAD_BIKE] },
     })
+  })
+
+  it('reads a payload without assignments as no default gear', () => {
+    const { assignments: _assignments, ...dto } = makeDefaultGearDto()
+    expect(mapDefaultGear(dto).assignments).toEqual({})
   })
 })
 
 describe('toDefaultGearWire', () => {
   it('round-trips every assignment and leaves out the record, user id and version', () => {
-    const { id: _id, user_id: _userId, version: _version, ...assignments } = makeDefaultGearDto()
+    const { assignments } = makeDefaultGearDto()
 
-    expect(toDefaultGearWire(mapDefaultGear(makeDefaultGearDto()))).toEqual(assignments)
+    expect(toDefaultGearWire(mapDefaultGear(makeDefaultGearDto()))).toEqual({ assignments })
+  })
+
+  it('sends an empty list for an activity type whose default is cleared', () => {
+    const gear = { ...mapDefaultGear(makeDefaultGearDto()), assignments: { ride: [] } }
+    expect(toDefaultGearWire(gear)).toEqual({
+      assignments: [{ activity_type: 'ride', gear_ids: [] }],
+    })
   })
 })
 
@@ -72,7 +75,7 @@ describe('default gear service requests', () => {
     vi.mocked(apiFetch).mockResolvedValueOnce(makeDefaultGearDto())
     const gear = await fetchDefaultGear()
     expect(apiFetch).toHaveBeenCalledWith('/profile/default-gear', { signal: undefined })
-    expect(gear?.runGearId).toBe('00000000-0000-4000-8000-000000000010')
+    expect(gear?.assignments.ride).toEqual([ROAD_BIKE])
   })
 
   it('fetchDefaultGear returns null when no record exists', async () => {
@@ -87,21 +90,21 @@ describe('default gear service requests', () => {
       return Promise.resolve(makeDefaultGearDto())
     })
 
-    await updateDefaultGear(
-      mapDefaultGear(makeDefaultGearDto({ hike_gear_id: '00000000-0000-4000-8000-000000000030' })),
-    )
+    await updateDefaultGear({
+      ...mapDefaultGear(makeDefaultGearDto()),
+      assignments: { hike: [RUN_SHOES], ride: [] },
+    })
 
     expect(apiFetch).toHaveBeenCalledWith(
       '/profile/default-gear',
       expect.objectContaining({ method: 'PATCH', headers: { 'If-Match': '"3"' } }),
     )
-    const parsed = JSON.parse(body as string) as Record<string, unknown>
-    expect(parsed).not.toHaveProperty('id')
-    expect(parsed).not.toHaveProperty('user_id')
-    expect(parsed).not.toHaveProperty('version')
-    expect(parsed.run_gear_id).toBe('00000000-0000-4000-8000-000000000010')
-    expect(parsed.hike_gear_id).toBe('00000000-0000-4000-8000-000000000030')
-    expect(parsed.windsurf_gear_id).toBeNull()
+    expect(JSON.parse(body as string)).toEqual({
+      assignments: [
+        { activity_type: 'hike', gear_ids: [RUN_SHOES] },
+        { activity_type: 'ride', gear_ids: [] },
+      ],
+    })
   })
 
   it('fetchGearsByType reads the gear-type endpoint', async () => {
@@ -127,19 +130,23 @@ describe('default gear service requests', () => {
 })
 
 describe('default gear field config', () => {
-  it('covers all 15 activity assignments with unique keys', () => {
-    const keys = DEFAULT_GEAR_GROUPS.flatMap((group) => group.fields.map((field) => field.key))
-    expect(keys).toHaveLength(15)
-    expect(new Set(keys).size).toBe(15)
+  it('lists every activity type that takes gear exactly once', () => {
+    const types = DEFAULT_GEAR_GROUPS.flatMap((group) => group.activityTypes)
+    expect(new Set(types).size).toBe(types.length)
+    expect(types.filter((type) => activityTypeGearTypes(type).length === 0)).toEqual([])
+    expect(types).toHaveLength(33)
   })
 
-  it('prefetches exactly the seven distinct gear types it uses', () => {
+  it('prefetches exactly the distinct gear types it uses, the treadmill and bike trainer included', () => {
     expect(Array.from(DEFAULT_GEAR_TYPES).sort()).toEqual([
       'bike',
+      'bike_trainer',
       'racquet',
       'shoes',
       'ski',
       'snowboard',
+      'treadmill',
+      'water_sports_board',
       'wetsuit',
       'windsurf',
     ])

@@ -1266,21 +1266,7 @@
       "waterActivities": "Водни активности",
       "racquetActivities": "Активности с ракета",
       "snowActivities": "Снежни активности",
-      "run": "Бягане",
-      "trailRun": "Планинско бягане",
-      "virtualRun": "Виртуално бягане",
-      "walk": "Ходене",
-      "hike": "Преход",
-      "ride": "Колоездене",
-      "mtbRide": "Планинско колоездене",
-      "gravelRide": "Грейвъл колоездене",
-      "virtualRide": "Виртуално колоездене",
-      "ows": "Плуване в открити води",
-      "windsurf": "Уиндсърф",
-      "tennis": "Тенис",
-      "alpineSki": "Алпийски ски",
-      "nordicSki": "Ски бягане",
-      "snowboard": "Сноуборд"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Вашите данни",

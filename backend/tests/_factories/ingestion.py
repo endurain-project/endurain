@@ -554,17 +554,37 @@ def set_privacy_defaults(db: Session, user_id: uuid.UUID, **fields: object) -> N
     )
 
 
-def set_default_gear(db: Session, user_id: uuid.UUID, **fields: uuid.UUID | None) -> None:
+def set_default_gear(db: Session, user_id: uuid.UUID, **gear_ids: list[uuid.UUID]) -> None:
     """Change a user's default gear per activity type through the module's edit path (flushed, not committed).
 
     Args:
         db: Database session.
         user_id: The user.
-        **fields: Fields of the default gear update, such as ``run_gear_id=gear.id``.
+        **gear_ids: The default gear of each activity type, by its key, such as ``run=[gear.id]``.
     """
     users_default_gear_crud.edit_user_default_gear(
-        users_default_gear_schema.UserDefaultGearUpdate.model_validate(fields), user_id, db, if_match="*"
+        users_default_gear_schema.UserDefaultGearUpdate(
+            assignments=[
+                users_default_gear_schema.DefaultGearAssignment(activity_type=activity_type, gear_ids=ids)
+                for activity_type, ids in gear_ids.items()
+            ]
+        ),
+        user_id,
+        db,
+        if_match="*",
     )
+
+
+def default_gear_of(settings: users_default_gear_schema.UserDefaultGearRead) -> dict[str, list[uuid.UUID]]:
+    """Return a user's default gear by activity type key, such as ``{"run": [gear.id]}``.
+
+    Args:
+        settings: The default gear settings.
+
+    Returns:
+        The gear ids of each activity type that has default gear.
+    """
+    return {assignment.activity_type.value: assignment.gear_ids for assignment in settings.assignments}
 
 
 def stage_blob(storage: platform_providers.StorageProvider, key: str, content: bytes) -> None:

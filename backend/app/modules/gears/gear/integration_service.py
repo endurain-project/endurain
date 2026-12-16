@@ -6,7 +6,7 @@ writes stage and the caller commits.
 """
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime
 from typing import Any
 
@@ -137,18 +137,39 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
     gears_service.delete_all_strava_gear_for_user(user_id, db)
 
 
-def require_owned_gears(user_id: uuid.UUID, gear_ids: Iterable[uuid.UUID | None], db: Session) -> None:
-    """Require every given gear to belong to the user.
+def get_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each of a user's gears among some ids, locked against a type change until the commit.
+
+    Args:
+        user_id: Owner user ID.
+        gear_ids: The gear IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each gear the user owns, by gear id; an id the user does not own is left out.
+    """
+    return gears_crud.get_gear_types(user_id, gear_ids, db)
+
+
+def get_owned_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each given gear, locked against a type change until the commit, requiring it to be the user's.
 
     Args:
         user_id: The user who must own the gears.
-        gear_ids: Client-supplied gear IDs; ``None`` entries are skipped.
+        gear_ids: Client-supplied gear IDs.
         db: Database session.
+
+    Returns:
+        The type of each gear, by gear id.
 
     Raises:
         NotFoundError: If a gear does not exist or is not the user's.
     """
-    gears_service.require_owned_gears(user_id, gear_ids, db)
+    return gears_service.get_owned_gear_types(user_id, gear_ids, db)
 
 
 def list_changed_gears(

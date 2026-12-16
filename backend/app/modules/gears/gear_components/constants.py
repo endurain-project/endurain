@@ -85,12 +85,15 @@ WINDSURF_COMPONENT_TYPES: list[str] = [
     "fuselage",
 ]
 
-#: Component types a gear type restricts its components to. A gear type absent here accepts any type.
+#: Component types a gear type restricts its components to. A gear type absent here accepts any type; a treadmill and
+#: a bike trainer take none.
 COMPONENT_TYPES_BY_GEAR_TYPE: dict[gears_schema.GearType, list[str]] = {
     gears_schema.GearType.BIKE: BIKE_COMPONENT_TYPES,
     gears_schema.GearType.SHOES: SHOES_COMPONENT_TYPES,
     gears_schema.GearType.RACQUET: RACQUET_COMPONENT_TYPES,
     gears_schema.GearType.WINDSURF: WINDSURF_COMPONENT_TYPES,
+    gears_schema.GearType.TREADMILL: [],
+    gears_schema.GearType.BIKE_TRAINER: [],
 }
 
 #: Name of the gear components section in a profile archive (``data/gear_components.json``).

@@ -79,7 +79,7 @@ import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
 from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
-from tests._factories.ingestion import retain_file
+from tests._factories.ingestion import default_gear_of, retain_file
 from tests._factories.users import make_user
 
 #: The checked-in archive of an export written by a UUID-era release, which the import accepts.
@@ -173,7 +173,7 @@ def _create_account(factory: sessionmaker[Session]) -> uuid.UUID:
         return created.id
 
 
-def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID | None) -> activity_contracts.ActivityCore:
+def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID) -> activity_contracts.ActivityCore:
     return activity_contracts.ActivityCore(
         user_id=user_id,
         name=f"Ride {index}",
@@ -188,7 +188,7 @@ def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID | None) -> acti
         calories=500 + index,
         elevation_gain=120.0 + index,
         visibility=2,
-        gear_id=gear_id,
+        gear_ids=[gear_id],
         **{flag: index == 2 for flag in _PRIVACY_FLAGS},
     )
 
@@ -377,7 +377,12 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
         )
         gear_ids = _seed_gears(db, user_id)
         default_gear_service.stage_default_gear_edit(
-            default_gear_schema.UserDefaultGearUpdate(ride_gear_id=gear_ids[0], run_gear_id=gear_ids[1]),
+            default_gear_schema.UserDefaultGearUpdate(
+                assignments=[
+                    default_gear_schema.DefaultGearAssignment(activity_type="ride", gear_ids=[gear_ids[0]]),
+                    default_gear_schema.DefaultGearAssignment(activity_type="run", gear_ids=[gear_ids[1]]),
+                ]
+            ),
             user_id,
             db,
             if_match="*",
@@ -457,7 +462,7 @@ class _Normaliser:
 
     The import gives every row a new id, so two archives of the same data differ in every id. A
     gear or an activity is identified by its position in the archive's own list, and each key that
-    names one (``activity_id``, ``gear_id``, ``*_gear_id``, the id inside a media key or a file
+    names one (``activity_id``, ``gear_id``, ``*_gear_id``, ``gear_ids``, the id inside a media key or a file
     name) is rewritten to that position. A link that points at the wrong row, or at none, shows up
     as a difference. The ids of every other row, the owner, the version counter and the ``updated_at`` stamp, which
     the import renews, are dropped.
@@ -497,6 +502,13 @@ class _Normaliser:
                 out[key] = self.activities[value]
             elif _GEAR_KEYS.search(key):
                 out[key] = None if value is None else self.gears[value]
+            elif key == "gear_ids":
+                out[key] = sorted(self.gears[gear_id] for gear_id in value)
+            elif key == "assignments":
+                out[key] = [
+                    {**assignment, "gear_ids": sorted(self.gears[gear_id] for gear_id in assignment["gear_ids"])}
+                    for assignment in value
+                ]
             elif key == "photo_path":
                 # A signed URL naming the owner: only whether there is a photo can carry over.
                 out[key] = bool(value)
@@ -624,7 +636,10 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
         gears = {gear.nickname: gear.id for gear in gear_integration.get_gear_user(user_id, db)}
         default_gear = default_gear_integration.get_default_gear(user_id, db)
         assert default_gear is not None
-        assert (default_gear.ride_gear_id, default_gear.run_gear_id) == (gears["Road Bike"], gears["Trail Shoes"])
+        assert default_gear_of(default_gear) == {
+            "ride": [gears["Road Bike"]],
+            "run": [gears["Trail Shoes"]],
+        }
         road = db.execute(
             text("SELECT initial_distance, purchase_value FROM gear WHERE user_id = :u AND nickname = 'Road Bike'"),
             {"u": user_id},

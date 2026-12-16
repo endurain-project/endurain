@@ -114,7 +114,7 @@ class TestListOwnActivities:
         gear = arrange(lambda db: make_gear(db, owner.id))
         on_gear, _ = arrange(
             lambda db: (
-                make_activity_at(db, owner.id, _DAY, gear_id=gear.id),
+                make_activity_at(db, owner.id, _DAY, gear_ids=[gear.id]),
                 make_activity_at(db, owner.id, _DAY + timedelta(days=1)),
             )
         )
@@ -122,6 +122,7 @@ class TestListOwnActivities:
         body = me.client.get(_URL, params={"gear_id": str(gear.id)}).json()
 
         assert [i["id"] for i in body["items"]] == [str(on_gear.id)] and body["total"] == 1
+        assert body["items"][0]["gear_ids"] == [str(gear.id)]
 
     @pytest.mark.parametrize(
         "params",
@@ -493,16 +494,26 @@ class TestEdit:
     def test_a_gear_of_another_user_is_404_and_nothing_changes(self, me, activity, other, arrange, committed_sessions):
         theirs = arrange(lambda db: make_gear(db, other.id))
 
-        response = self._patch(me.client, activity.id, {"name": "New", "gear_id": str(theirs.id)})
+        response = self._patch(me.client, activity.id, {"name": "New", "gear_ids": [str(theirs.id)]})
 
         assert response.status_code == 404
         assert _stored(committed_sessions, activity.id).name == "Original"
 
     def test_the_owners_own_gear_is_assigned(self, me, owner, activity, arrange, committed_sessions):
-        gear = arrange(lambda db: make_gear(db, owner.id))
+        gear = arrange(lambda db: make_gear(db, owner.id, gear_type="shoes"))
 
-        assert self._patch(me.client, activity.id, {"gear_id": str(gear.id)}).status_code == 200
-        assert _stored(committed_sessions, activity.id).gear_id == gear.id
+        assert self._patch(me.client, activity.id, {"gear_ids": [str(gear.id)]}).status_code == 200
+        assert _stored(committed_sessions, activity.id).gear_ids == [gear.id]
+
+    def test_a_gear_the_activity_type_does_not_take_is_400_and_nothing_changes(
+        self, me, owner, activity, arrange, committed_sessions
+    ):
+        treadmill = arrange(lambda db: make_gear(db, owner.id, gear_type="treadmill"))
+
+        response = self._patch(me.client, activity.id, {"name": "New", "gear_ids": [str(treadmill.id)]})
+
+        assert response.status_code == 400
+        assert _stored(committed_sessions, activity.id).name == "Original"
 
     @pytest.mark.parametrize(
         "body",

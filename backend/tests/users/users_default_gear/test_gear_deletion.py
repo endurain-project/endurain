@@ -9,6 +9,7 @@ import modules.users.users_default_gear.integration_service as integration
 import modules.users.users_default_gear.schema as schema
 import modules.users.users_default_gear.service as service
 from tests._factories.gears import gear_payload, make_gear
+from tests._factories.ingestion import default_gear_of, set_default_gear
 
 
 def _settings(db, user):
@@ -21,11 +22,9 @@ def _settings(db, user):
 @pytest.fixture
 def assigned(db, user):
     """A run gear and a ride gear, both set as defaults."""
-    run = gear_crud.create_gear(gear_payload("Run", strava_gear_id="s1"), user.id, db)
+    run = gear_crud.create_gear(gear_payload("Run", gear_type="shoes", strava_gear_id="s1"), user.id, db)
     ride = make_gear(db, user.id, nickname="Ride")
-    service.stage_default_gear_edit(
-        schema.UserDefaultGearUpdate(run_gear_id=run.id, ride_gear_id=ride.id), user.id, db, if_match="*"
-    )
+    set_default_gear(db, user.id, run=[run.id], ride=[ride.id])
     return run, ride
 
 
@@ -37,10 +36,10 @@ def test_deleting_the_default_gear_bumps_the_version_and_refuses_the_old_tag(db,
 
     after = _settings(db, user)
     assert after.version == before.version + 1
-    assert (after.run_gear_id, after.ride_gear_id) == (None, ride.id)
+    assert default_gear_of(after) == {"ride": [ride.id]}
     with pytest.raises(core_exceptions.PreconditionFailedError):
         service.edit_default_gear(
-            schema.UserDefaultGearUpdate(walk_gear_id=None), user.id, db, if_match=f'"{before.version}"'
+            schema.UserDefaultGearUpdate(assignments=[]), user.id, db, if_match=f'"{before.version}"'
         )
 
 
@@ -61,4 +60,4 @@ def test_unlinking_strava_bumps_the_version_once_for_all_its_gears(db, user, ass
 
     after = _settings(db, user)
     assert after.version == before.version + 1
-    assert (after.run_gear_id, after.ride_gear_id) == (None, ride.id)
+    assert default_gear_of(after) == {"ride": [ride.id]}

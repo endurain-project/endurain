@@ -8,6 +8,7 @@ the ingestion/parsing machinery.
 from enum import StrEnum
 from typing import Literal, get_args
 
+import modules.gears.gear.schema as gears_schema
 from core.stored_enum import StoredStrEnum
 
 
@@ -185,6 +186,76 @@ ACTIVITY_NAME_TO_ID = {name.lower(): activity_type_id for activity_type_id, name
 #: the question the parsers ask, so every consumer shares one answer.
 VIRTUAL_ACTIVITY_TYPES = frozenset({3, 7})
 
+_GEAR = gears_schema.GearType
+
+#: The gear types an activity of each type may use, at most one gear of each. A type absent here takes no gear; a
+#: multisport activity's gear is its legs'.
+GEAR_TYPES_BY_ACTIVITY_TYPE: dict[ActivityType, frozenset[gears_schema.GearType]] = {
+    **dict.fromkeys(
+        (
+            ActivityType.RUN,
+            ActivityType.TRAIL_RUN,
+            ActivityType.TRACK_RUN,
+            ActivityType.WALK,
+            ActivityType.HIKE,
+            ActivityType.SNOW_SHOEING,
+        ),
+        frozenset({_GEAR.SHOES}),
+    ),
+    **dict.fromkeys(
+        (ActivityType.VIRTUAL_RUN, ActivityType.TREADMILL_RUN, ActivityType.INDOOR_WALK),
+        frozenset({_GEAR.SHOES, _GEAR.TREADMILL}),
+    ),
+    **dict.fromkeys(
+        (
+            ActivityType.RIDE,
+            ActivityType.GRAVEL_RIDE,
+            ActivityType.MTB_RIDE,
+            ActivityType.COMMUTING_RIDE,
+            ActivityType.MIXED_SURFACE_RIDE,
+            ActivityType.EBIKE_RIDE,
+            ActivityType.EBIKE_MOUNTAIN_RIDE,
+        ),
+        frozenset({_GEAR.BIKE}),
+    ),
+    **dict.fromkeys((ActivityType.VIRTUAL_RIDE, ActivityType.INDOOR_RIDE), frozenset({_GEAR.BIKE, _GEAR.BIKE_TRAINER})),
+    **dict.fromkeys((ActivityType.LAP_SWIMMING, ActivityType.OPEN_WATER_SWIMMING), frozenset({_GEAR.WETSUIT})),
+    **dict.fromkeys(
+        (
+            ActivityType.TENNIS,
+            ActivityType.TABLE_TENNIS,
+            ActivityType.BADMINTON,
+            ActivityType.SQUASH,
+            ActivityType.RACQUETBALL,
+            ActivityType.PICKLEBALL,
+            ActivityType.PADEL,
+        ),
+        frozenset({_GEAR.RACQUET}),
+    ),
+    **dict.fromkeys((ActivityType.ALPINE_SKI, ActivityType.NORDIC_SKI), frozenset({_GEAR.SKI})),
+    ActivityType.SNOWBOARD: frozenset({_GEAR.SNOWBOARD}),
+    ActivityType.WINDSURF: frozenset({_GEAR.WINDSURF}),
+    **dict.fromkeys((ActivityType.STAND_UP_PADDLING, ActivityType.SURF), frozenset({_GEAR.WATER_SPORTS_BOARD})),
+}
+
+
+def activity_types_taking_gear_type(gear_type: gears_schema.GearType) -> frozenset[ActivityType]:
+    """Return the activity types that may use a gear type.
+
+    Args:
+        gear_type: The gear type.
+
+    Returns:
+        The activity types whose gear types include it.
+    """
+    return frozenset(
+        activity_type for activity_type, gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.items() if gear_type in gear_types
+    )
+
+
+#: The most gear one activity can carry: one of each gear type its type may use.
+MAX_GEARS_PER_ACTIVITY = max(len(gear_types) for gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.values())
+
 #: The sport each activity type belongs to. The activities module owns the
 #: activity-type vocabulary, so it owns the grouping over it too: a consumer that
 #: needs "which types count as running?" asks here instead of keeping its own
@@ -327,7 +398,7 @@ PRIVACY_FIELDS = frozenset(
 
 #: The owner-filled activity fields a merge of two activities of one effort carries to the activity it keeps when
 #: that one has none; two different values are a conflict, and the pair is not merged.
-MERGE_CARRIED_FIELDS = ("description", "private_notes", "gear_id")
+MERGE_CARRIED_FIELDS = ("description", "private_notes", "gear_ids")
 
 #: The activity columns a file analysis computes, which a reprocess rewrites; the start point is derived from the
 #: samples. Everything else is the owner's (``ActivityEdit``), a provider's (ids), geocoding's (city, town, country) or

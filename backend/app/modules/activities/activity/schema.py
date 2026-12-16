@@ -17,6 +17,7 @@ from pydantic import (
     Field,
     StrictBool,
     StrictStr,
+    StringConstraints,
     field_validator,
 )
 
@@ -123,12 +124,12 @@ class ActivityFields(BaseModel):
             calories it hands over are recorded; a restore hands over the method the archive holds.
         visibility: Visibility level of the activity
             (0 - public, 1 - followers, 2 - private).
-        gear_id: Associated gear identifier.
+        gear_ids: The gear the activity was done with, at most one of each gear type, in id order.
         strava_gear_id: Strava gear identifier.
         strava_activity_id: Strava activity identifier.
         garminconnect_activity_id: Garmin Connect activity
             identifier.
-        garminconnect_gear_id: Garmin Connect gear identifier.
+        garminconnect_gear_ids: The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide the start time from others.
         hide_location: Hide location data from others.
@@ -196,11 +197,18 @@ class ActivityFields(BaseModel):
         ),
     )
     visibility: StoredActivityVisibility | None = None
-    gear_id: uuid.UUID | None = None
+    gear_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,
+        description="The gear the activity was done with, at most one of each gear type, in id order",
+    )
     strava_gear_id: str | None = Field(default=None, max_length=45)
     strava_activity_id: int | None = None
     garminconnect_activity_id: int | None = None
-    garminconnect_gear_id: str | None = Field(default=None, max_length=45)
+    garminconnect_gear_ids: list[Annotated[str, StringConstraints(max_length=45)]] = Field(
+        default_factory=list,
+        description="The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order",
+    )
     is_hidden: bool = False
     hide_start_time: bool | None = None
     hide_location: bool | None = None
@@ -560,7 +568,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         activity_type: The sport type.
         visibility: Who may see the activity.
         is_hidden: Whether the activity is hidden.
-        gear_id: Associated gear identifier.
+        gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
         hide_map: Hide map from others.
@@ -581,6 +589,7 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
         "activity_type",
         "visibility",
         "is_hidden",
+        "gear_ids",
         "hide_start_time",
         "hide_location",
         "hide_map",
@@ -604,7 +613,12 @@ class ActivityEdit(core_partial_update.NotClearable, BaseModel):
     activity_type: activity_constants.ActivityType | None = None
     visibility: activity_constants.ActivityVisibility | None = None
     is_hidden: StrictBool | None = None
-    gear_id: uuid.UUID | None = None
+    gear_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=activity_constants.MAX_GEARS_PER_ACTIVITY,
+        description="The gear the activity was done with, at most one of each gear type its type may use; replaces "
+        "its gear, and an empty list removes it",
+    )
     hide_start_time: StrictBool | None = None
     hide_location: StrictBool | None = None
     hide_map: StrictBool | None = None

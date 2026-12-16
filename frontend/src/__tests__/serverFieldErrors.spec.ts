@@ -302,6 +302,7 @@ describe('GearFormDialog 409 handling', () => {
   it.each([
     ['conflict', 'gears.form.nicknameTaken'],
     ['components-outside-gear-type', 'gears.form.componentsOutsideType'],
+    ['gear-type-in-use', 'gears.form.gearTypeInUse'],
   ])('reports the %s problem with its own message', async (code, key) => {
     setActivePinia(createPinia())
     vi.clearAllMocks()

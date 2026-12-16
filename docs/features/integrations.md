@@ -55,7 +55,7 @@ sequenceDiagram
 | Health data | On startup and every 4 hours, the last day | **Retrieve health data**, for a range of at most 31 days |
 | Gear | Never | **Retrieve gear** |
 
-The buttons start a background job and return at once. A sync of a kind that is already pending is refused, and you can start only a few syncs per minute, because each one makes several calls to Garmin. Health data is imported as it is: Endurain does not calculate [sleep scores](sleep-scoring.md) for sleep that comes from Garmin Connect.
+The buttons start a background job and return at once. A sync of a kind that is already pending is refused, and you can start only a few syncs per minute, because each one makes several calls to Garmin. **Retrieve gear** also links the gear to the activities Garmin recorded it on: every gear Garmin lists for an activity, the first of each gear type the activity takes. Health data is imported as it is: Endurain does not calculate [sleep scores](sleep-scoring.md) for sleep that comes from Garmin Connect.
 
 Duplicates are skipped by Garmin's activity id, so retrieving the same range twice is safe. See [Importing data](importing.md#duplicate-detection).
 

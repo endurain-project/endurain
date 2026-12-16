@@ -188,7 +188,7 @@ class TestListForGear:
         make_activity(
             db,
             user.id,
-            gear_id=gear.id,
+            gear_ids=[gear.id],
             distance=100,
             total_timer_time=10.0,
             start_time=datetime(2025, 2, 1, 8, tzinfo=UTC),
@@ -197,7 +197,7 @@ class TestListForGear:
         make_activity(
             db,
             user.id,
-            gear_id=gear.id,
+            gear_ids=[gear.id],
             distance=5,
             total_timer_time=1.0,
             start_time=datetime(2025, 4, 1, 8, tzinfo=UTC),

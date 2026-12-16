@@ -679,6 +679,8 @@ def configure_gear_contributors() -> None:
             usage_by_window=activity_integration.get_gear_usage_totals_by_window,
             components_cost=gear_components_integration.get_gear_components_total_cost,
             count_components_outside_type=gear_components_integration.count_components_outside_gear_type,
+            count_activities_refusing_type=activity_integration.count_activities_refusing_gear_type,
+            count_default_gear_refusing_type=users_default_gear_integration.count_default_gear_refusing_gear_type,
             clear_activities_gear=activity_integration.clear_activities_gear,
             clear_default_gear=users_default_gear_integration.clear_default_gears,
             record_component_deletions=gear_components_integration.record_gear_component_deletions,

@@ -1,6 +1,7 @@
 """Activity database models."""
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime
 from decimal import Decimal
 
@@ -17,6 +18,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base
@@ -62,12 +64,13 @@ class Activity(UpdatedAtMixin, Base):
         calories: Calories consumed (kcal).
         calories_method: Where calories came from, a stored ``CaloriesMethod``; NULL without calories.
         visibility: 0 - public, 1 - followers, 2 - private.
-        gear_id: Associated gear ID, a UUID.
+        gear_links: The activity's gear, at most one of each gear type.
+        gear_ids: The ids of the activity's gear, in id order; setting it replaces the gear.
         strava_gear_id: Strava gear ID.
         legacy_strava_activity_id: Legacy Strava activity ID column, written but not read; ``strava_activity_id``
             reads the sources.
         legacy_garminconnect_activity_id: Legacy Garmin Connect activity ID column, likewise.
-        garminconnect_gear_id: Garmin Connect gear ID.
+        garminconnect_gear_ids: The Garmin Connect gear IDs the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -315,12 +318,6 @@ class Activity(UpdatedAtMixin, Base):
         default=0,
         comment="0 - public, 1 - followers, 2 - private",
     )
-    gear_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("gear.id", ondelete="SET NULL"),
-        nullable=True,
-        index=True,
-        comment="Gear ID associated with this activity",
-    )
     strava_gear_id: Mapped[str | None] = mapped_column(
         String(45),
         nullable=True,
@@ -341,10 +338,12 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment="Garmin Connect activity ID",
     )
-    garminconnect_gear_id: Mapped[str | None] = mapped_column(
-        String(45),
-        nullable=True,
-        comment="Garmin Connect gear ID",
+    garminconnect_gear_ids: Mapped[list[str]] = mapped_column(
+        ARRAY(String(45)),
+        nullable=False,
+        default=list,
+        server_default="{}",
+        comment="Garmin Connect gear IDs the activity was recorded with, in Garmin's order",
     )
     is_hidden: Mapped[bool] = mapped_column(
         nullable=False,
@@ -437,6 +436,32 @@ class Activity(UpdatedAtMixin, Base):
         order_by=lambda: (ActivitySource.precedence.desc(), ActivitySource.received_at, ActivitySource.id),
     )
 
+    gear_links: Mapped[list[ActivityGear]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by=lambda: ActivityGear.gear_id,
+    )
+
+    @property
+    def gear_ids(self) -> list[uuid.UUID]:
+        """The ids of the activity's gear, in id order."""
+        return [link.gear_id for link in self.gear_links]
+
+    @gear_ids.setter
+    def gear_ids(self, gear_ids: Iterable[uuid.UUID]) -> None:
+        """Replace the activity's gear, keeping the links of the gear it still has.
+
+        A change of the gear is a change of the activity, so it writes the row: its ``version`` and ``updated_at``
+        move, which a change of the links alone would not do.
+        """
+        wanted = sorted(set(gear_ids))
+        if wanted == self.gear_ids:
+            return
+        kept = {link.gear_id: link for link in self.gear_links if link.gear_id in wanted}
+        self.gear_links = [kept.get(gear_id) or ActivityGear(gear_id=gear_id) for gear_id in wanted]
+        self.updated_at = func.now()
+
     def _provider_id(self, kind: str) -> int | None:
         """Return the provider id of the best source of a kind, as the integer the API carries.
 
@@ -499,6 +524,31 @@ class ActivityDeletion(TombstoneMixin, Base):
     file_id: Mapped[uuid.UUID | None] = mapped_column(
         nullable=True,
         comment="Retained source file row the deleted activity referenced; no foreign key",
+    )
+
+
+class ActivityGear(Base):
+    """One gear an activity was done with.
+
+    Attributes:
+        activity_id: The activity; the row goes with it.
+        gear_id: The gear; the row goes with it.
+    """
+
+    __tablename__ = "activity_gears"
+
+    # The primary key serves the activity's gear; this index serves a gear's activities.
+    __table_args__ = (Index("ix_activity_gears_gear_id_activity_id", "gear_id", "activity_id"),)
+
+    activity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Activity the gear was used on",
+    )
+    gear_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("gear.id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Gear used on the activity",
     )
 
 

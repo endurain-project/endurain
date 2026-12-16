@@ -70,10 +70,10 @@ class TestSyncingAMultisportActivity:
             ).one()
         assert (parent.garminconnect_activity_id, parent.name) == (_PARENT_ID, "Triathlon")
         assert parent.activity_type == activity_constants.ActivityType.MULTISPORT.stored
-        assert (parent.gear_id, parent.garminconnect_gear_id) == (None, None)
+        assert (parent.gear_ids, parent.garminconnect_gear_ids) == ([], [])
         assert len(legs) == 5
-        assert [leg.gear_id for leg in legs] == [None, None, bike.id, None, None]
-        assert [leg.garminconnect_gear_id for leg in legs] == [None, None, _BIKE_UUID, None, None]
+        assert [leg.gear_ids for leg in legs] == [[], [], [bike.id], [], []]
+        assert [leg.garminconnect_gear_ids for leg in legs] == [[], [], [_BIKE_UUID], [], []]
         assert account.called("get_activity") == [(_PARENT_ID,)]
         assert account.called("get_activity_gear") == [(_PARENT_ID,)] + [(child,) for child in _CHILD_IDS]
 
@@ -100,7 +100,7 @@ class TestSyncingAMultisportActivity:
 
         legs = [row for row in _rows(committed_sessions, linked) if row.parent_activity_id is not None]
         assert len(legs) == 5
-        assert {leg.garminconnect_gear_id for leg in legs} == {None}
+        assert [leg.garminconnect_gear_ids for leg in legs] == [[]] * len(legs)
         [record] = [r for r in caplog.records if "leg gear" in r.getMessage()]
         assert (record.activity_id, record.leg_gear_count, record.leg_count) == (_PARENT_ID, 4, 5)
 

@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfbräda",
     "waterSportsBoard": "Vattensportbräda",
+    "treadmill": "Löpband",
+    "bikeTrainer": "Cykeltrainer",
     "unknown": "Utrustning"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Smeknamnet får vara högst 250 tecken",
     "nicknameTaken": "Du har redan utrustning med det smeknamnet",
     "componentsOutsideType": "Ta först bort de komponenter som inte passar den nya utrustningstypen.",
+    "gearTypeInUse": "Aktiviteter eller standardutrustning med den här utrustningen tar inte den nya utrustningstypen eller har redan utrustning av den typen.",
     "gearType": "Typ",
     "brand": "Märke",
     "brandTooLong": "Märket får vara högst 250 tecken",

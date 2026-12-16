@@ -383,7 +383,7 @@ class TestWhatTheArchiveWrites:
         assert counts["user_default_gear"] == 1
         assert stored is not None
         # No gear section restored any gear, so an archived gear id names nothing.
-        assert (stored.run_gear_id, stored.ride_gear_id) == (None, None)
+        assert stored.assignments == []
 
     def test_invalid_default_gear_is_not_counted(self, committed_sessions, storage, owner):
         archive = profile_archive(

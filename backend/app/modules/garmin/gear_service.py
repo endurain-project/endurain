@@ -101,28 +101,20 @@ def process_gear(gear: dict[str, Any], user_id: uuid.UUID, db: Session) -> gears
 def match_gear_for_activity(
     activity: activity_contracts.ActivityGarminGearRef,
     gears: list[gears_schema.GearRead],
-) -> uuid.UUID | None:
-    """Return the local gear ID matching this activity's Garmin gear, else None."""
-    if activity.garminconnect_gear_id is None:
-        return None
-    for gear in gears:
-        if activity.garminconnect_gear_id == gear.garminconnect_gear_id:
-            logger.debug(
-                "Gear found",
-                extra=core_logger.context(gear_nickname=gear.nickname),
-            )
-            return gear.id
-    return None
+) -> list[uuid.UUID]:
+    """Return the local gear IDs matching this activity's Garmin gear, in Garmin's order; empty when none match."""
+    by_garmin_id = {gear.garminconnect_gear_id: gear.id for gear in gears if gear.garminconnect_gear_id is not None}
+    return [by_garmin_id[garmin_id] for garmin_id in activity.garminconnect_gear_ids if garmin_id in by_garmin_id]
 
 
-def resolve_synced_gear_id(
+def resolve_synced_gear_ids(
     user_id: uuid.UUID, garminconnect_gear: list[dict[str, Any]] | None, db: Session
-) -> uuid.UUID | None:
-    """Resolve a downloaded activity's Garmin gear to a local gear ID.
+) -> tuple[uuid.UUID, ...]:
+    """Resolve a downloaded activity's Garmin gear to local gear IDs.
 
     Resolved here, before the file reaches ingestion, so the ingestion seam never
     has to ask a provider module whether gear sync is on or which local gear a
-    Garmin UUID maps to.
+    Garmin UUID maps to. Ingestion keeps the first gear of each type the activity type takes.
 
     Args:
         user_id: Owner user ID.
@@ -131,16 +123,19 @@ def resolve_synced_gear_id(
         db: Database session.
 
     Returns:
-        The local gear ID, or None when gear sync is off, the account's token is
-        invalid, the activity has no gear, or no local gear matches.
+        The local gear IDs, in Garmin's order; empty when gear sync is off, the account's token is invalid, the
+        activity has no gear, or no local gear matches.
     """
     if not garminconnect_gear:
-        return None
+        return ()
     link = garmin_service.get_linked_garmin_link(user_id, db)
     if link is None or not link.sync_gear:
-        return None
-    gear = gears_integration.get_gear_by_garminconnect_id(garminconnect_gear[0]["uuid"], user_id, db)
-    return gear.id if gear is not None else None
+        return ()
+    gears = (
+        gears_integration.get_gear_by_garminconnect_id(garmin_gear["uuid"], user_id, db)
+        for garmin_gear in garminconnect_gear
+    )
+    return tuple(gear.id for gear in gears if gear is not None)
 
 
 def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
@@ -160,15 +155,14 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         lambda after_id: activity_integration.list_garminconnect_gear_activity_refs(user_id, db, after_id=after_id),
         lambda activity: activity.id,
     ):
-        # {activity_id: gear_id} for the page's activities that have a match
+        # {activity_id: [gear_id, ...]} for the page's activities that have a match
         gear_assignments = {
-            activity.id: matched_gear_id
+            activity.id: matched_gear_ids
             for activity in page
-            if (matched_gear_id := match_gear_for_activity(activity, gears)) is not None
+            if (matched_gear_ids := match_gear_for_activity(activity, gears))
         }
         if gear_assignments:
-            activity_integration.bulk_set_activities_gear(user_id, gear_assignments, db)
-            assigned += len(gear_assignments)
+            assigned += activity_integration.assign_activities_gear(user_id, gear_assignments, db)
         # Ends the read transaction, so a long history never holds one open
         db.commit()
 

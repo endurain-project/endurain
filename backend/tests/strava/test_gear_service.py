@@ -14,6 +14,7 @@ from sqlalchemy import select
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.schema as gears_schema
@@ -31,6 +32,7 @@ from tests._helpers.concurrency import run_while_held
 
 BIKE = gears_schema.GearType.BIKE
 SHOES = gears_schema.GearType.SHOES
+_RIDE = activity_constants.ActivityType.RIDE.stored
 _GEAR_IMPORT = strava_audit_actions.GEAR_IMPORT.id
 
 
@@ -78,7 +80,7 @@ class TestGetUserGear:
         self, db, strava, rate_limits
     ):
         user = _linked(db)
-        activity = make_activity(db, user.id, strava_gear_id="b1")
+        activity = make_activity(db, user.id, strava_gear_id="b1", activity_type=_RIDE)
         other_activity = make_activity(
             db, user.id, strava_gear_id="elsewhere", start_time=activity.start_time.replace(hour=12)
         )
@@ -106,12 +108,21 @@ class TestGetUserGear:
         assert _integrations(user.id).sync_gear is True
         with core_database.SessionLocal() as session:
             assigned = {
-                row.id: row.gear_id
+                row.id: row.gear_ids
                 for row in session.scalars(
                     select(activity_models.Activity).where(activity_models.Activity.user_id == user.id)
                 )
             }
-        assert assigned == {activity.id: gear["b1"].id, other_activity.id: None, ungeared.id: None}
+        assert assigned == {activity.id: [gear["b1"].id], other_activity.id: [], ungeared.id: []}
+
+    def test_gear_the_activity_type_does_not_take_is_not_counted(self, db):
+        user = _linked(db)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Bike", user_id=user.id, strava_gear_id="b1")], user.id, db
+        )
+        make_activity(db, user.id, strava_gear_id="b1")
+
+        assert strava_gear_service.set_activities_gear(user.id, db) == 0
 
     def test_gear_the_user_already_has_is_not_fetched_again(self, db, strava, rate_limits):
         user = _linked(db)
@@ -147,6 +158,7 @@ class TestGetUserGear:
                 db,
                 user.id,
                 strava_gear_id="b1",
+                activity_type=_RIDE,
                 start_time=DEFAULT_START + timedelta(minutes=minute),
                 end_time=DEFAULT_START + timedelta(minutes=minute, hours=1),
             )
@@ -156,13 +168,13 @@ class TestGetUserGear:
         strava_gear_service.get_user_gear(user.id, rate_limits)
 
         with core_database.SessionLocal() as session:
-            gear_ids = session.scalars(
-                select(activity_models.Activity.gear_id).where(
+            activities = session.scalars(
+                select(activity_models.Activity).where(
                     activity_models.Activity.user_id == user.id, activity_models.Activity.strava_gear_id == "b1"
                 )
             ).all()
-        assert len(gear_ids) == count
-        assert None not in gear_ids
+            assert len(activities) == count
+            assert all(len(activity.gear_ids) == 1 for activity in activities)
 
     def test_a_failed_gear_fetch_stores_nothing_and_leaves_the_preference_off(self, db, strava, rate_limits):
         user = _linked(db)

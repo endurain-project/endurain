@@ -1266,21 +1266,7 @@
       "waterActivities": "Vízi tevékenységek",
       "racquetActivities": "Ütős tevékenységek",
       "snowActivities": "Havas tevékenységek",
-      "run": "Futás",
-      "trailRun": "Terepfutás",
-      "virtualRun": "Virtuális futás",
-      "walk": "Gyaloglás",
-      "hike": "Túrázás",
-      "ride": "Kerékpározás",
-      "mtbRide": "Hegyikerékpározás",
-      "gravelRide": "Gravel kerékpározás",
-      "virtualRide": "Virtuális kerékpározás",
-      "ows": "Nyíltvízi úszás",
-      "windsurf": "Szörfözés",
-      "tennis": "Tenisz",
-      "alpineSki": "Alpesi sí",
-      "nordicSki": "Sífutás",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Az adataid",

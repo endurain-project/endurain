@@ -33,6 +33,7 @@ import modules.activities.activity.source_crud as activity_source_crud
 import modules.activities.contributors as activities_contributors
 import modules.gears.contracts as gears_contracts
 import modules.gears.gear.constants as gears_constants
+import modules.gears.gear.schema as gears_schema
 import modules.users.users_profile.contracts as users_profile_contracts
 
 ChildCollection = activity_child_collection_service.ChildCollection
@@ -72,7 +73,7 @@ def list_garminconnect_gear_activity_refs(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityGarminGearRef]:
-    """Return one bounded page of a user's activities that carry a Garmin Connect gear id.
+    """Return one bounded page of a user's activities that carry Garmin Connect gear ids.
 
     Args:
         user_id: The owning user id.
@@ -82,34 +83,114 @@ def list_garminconnect_gear_activity_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        The activity id and Garmin gear id of each match, in id order; empty when the page is past the end.
+        The activity id and Garmin gear ids of each match, in id order; empty when the page is past the end.
     """
     return activity_crud.get_garminconnect_gear_activity_refs(user_id, db, after_id=after_id, limit=limit)
 
 
-def bulk_set_activities_gear(
+def assign_activities_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID | None],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
     db: Session,
 ) -> int:
-    """Assign gear to many of a user's activities at once.
+    """Give many of a user's activities gear, each in place of the gear of its type they carry.
 
     Stages the change and its events; the caller commits.
 
     Args:
         user_id: The owning user id (ownership is enforced by the update).
-        gear_assignments: Map of activity id -> gear id (or ``None`` to clear).
+        gear_assignments: The gear each activity takes, in order of preference, by activity id; every gear is the
+            user's. The first gear of each type the activity type takes is kept.
         db: Database session.
 
     Returns:
         The number of activities updated.
     """
-    return activity_service.bulk_set_activities_gear(
-        user_id,
-        gear_assignments,
-        db,
-        source="api:bulk_set_activities_gear",
-    )
+    return activity_service.assign_gear(user_id, gear_assignments, db, source="api:assign_activities_gear")
+
+
+def fitting_gear_ids(
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    gear_types: Mapping[uuid.UUID, gears_schema.GearType],
+) -> list[uuid.UUID]:
+    """Keep the gear an activity of a type takes, the first of each gear type, from gear whose types are known.
+
+    Args:
+        activity_type: The activity's type, or ``None`` when it has none.
+        gear_ids: The gear, in order of preference.
+        gear_types: The type of each gear; a gear left out is dropped.
+
+    Returns:
+        The gear ids kept, in the order given.
+    """
+    return activity_service.fitting_gear_ids(activity_type, gear_ids, gear_types)
+
+
+def resolve_fitting_gear_ids(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    db: Session,
+) -> list[uuid.UUID]:
+    """Return the gear an activity of a type can carry, out of a user's gear offered in order of preference.
+
+    A gear is kept when it is the user's, its type is one the activity type takes, and no gear before it is of its
+    type: a provider's gear listed before the default gear wins over the default of its type.
+
+    Args:
+        user_id: The user whose gear is offered; another user's gear is dropped.
+        activity_type: The type of the activity.
+        gear_ids: The gear offered, the preferred first.
+        db: Database session.
+
+    Returns:
+        The gear kept, in the order offered.
+    """
+    return activity_service.resolve_fitting_gear_ids(user_id, activity_type, gear_ids, db)
+
+
+def require_gear_fits(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType,
+    gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> None:
+    """Require gear to be the user's and to fit an activity type: a gear type it may use, one gear of each.
+
+    Args:
+        user_id: The user who must own the gear.
+        activity_type: The type of the activity the gear is for.
+        gear_ids: The gear.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If a gear does not exist or is not the user's.
+        InvalidInputError: If a gear's type does not fit the activity type, or two gears are of one type.
+    """
+    activity_service.require_gear_fits(user_id, activity_type, gear_ids, db)
+
+
+def count_activities_refusing_gear_type(
+    gear_id: uuid.UUID,
+    user_id: uuid.UUID,
+    gear_type: gears_schema.GearType,
+    same_type_gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> int:
+    """Count a user's activities holding a gear that would not take it as another gear type.
+
+    Args:
+        gear_id: The gear.
+        user_id: Owner user ID.
+        gear_type: The gear type the gear would become.
+        same_type_gear_ids: The user's other gears of that type.
+        db: Database session.
+
+    Returns:
+        How many of the activities holding the gear would not take it.
+    """
+    return activity_crud.count_activities_refusing_gear_type(gear_id, user_id, gear_type, same_type_gear_ids, db)
 
 
 def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db: Session) -> int:

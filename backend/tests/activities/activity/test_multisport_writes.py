@@ -103,10 +103,10 @@ class TestEditTypeAndGear:
         with pytest.raises(core_exceptions.ConflictError):
             _edit(db, owner, parent, activity_type=_Type.RUN)
         with pytest.raises(core_exceptions.ConflictError):
-            _edit(db, owner, parent, gear_id=gear.id)
+            _edit(db, owner, parent, gear_ids=[gear.id])
 
         row = _rows(db, parent)[0]
-        assert (row.activity_type, row.gear_id) == (_Type.MULTISPORT.stored, None)
+        assert (row.activity_type, row.gear_ids) == (_Type.MULTISPORT.stored, [])
 
     def test_the_name_and_notes_of_a_multisport_activity_are_edited_like_any_activity(self, db, owner):
         parent, _ = make_multisport(db, owner.id)
@@ -119,10 +119,10 @@ class TestEditTypeAndGear:
         _, legs = make_multisport(db, owner.id)
         gear = make_gear(db, owner.id)
 
-        _edit(db, owner, legs[2], activity_type=_Type.GRAVEL_RIDE, gear_id=gear.id, name="Bike")
+        _edit(db, owner, legs[2], activity_type=_Type.GRAVEL_RIDE, gear_ids=[gear.id], name="Bike")
 
         row = _rows(db, legs[2])[0]
-        assert (row.activity_type, row.gear_id, row.name) == (_Type.GRAVEL_RIDE.stored, gear.id, "Bike")
+        assert (row.activity_type, row.gear_ids, row.name) == (_Type.GRAVEL_RIDE.stored, [gear.id], "Bike")
 
 
 _PRIVACY_EDITS = [
