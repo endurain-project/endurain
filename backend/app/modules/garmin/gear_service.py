@@ -170,8 +170,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
             if (matched_gear_id := match_gear_for_activity(activity, gears)) is not None
         }
         if gear_assignments:
-            activity_integration.assign_activities_gear(user_id, gear_assignments, db)
-            assigned += len(gear_assignments)
+            assigned += activity_integration.assign_activities_gear(user_id, gear_assignments, db)
         # Ends the read transaction, so a long history never holds one open
         db.commit()
 

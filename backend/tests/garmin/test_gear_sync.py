@@ -8,11 +8,13 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.activities.activity.models as activity_models
 import modules.garmin.gear_service as garmin_gear_service
+import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.models as gear_models
 import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.activities import make_activity
-from tests._factories.gears import make_gear
+from tests._factories.gears import gear_payload, make_gear
+from tests._factories.users import make_user
 from tests.garmin.conftest import notifications_of, stored_token
 
 
@@ -209,3 +211,14 @@ class TestGearList:
     def test_a_gear_answer_that_is_not_a_list_is_a_garmin_failure(self):
         with pytest.raises(core_exceptions.DependencyFailedError):
             garmin_gear_service.gear_list({"uuid": "a"})
+
+
+class TestSetActivitiesGear:
+    def test_gear_the_activity_type_does_not_take_is_not_counted(self, db):
+        user = make_user(db)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Bike", user_id=user.id, garminconnect_gear_id="g-bike")], user.id, db
+        )
+        make_activity(db, user.id, garminconnect_gear_id="g-bike")
+
+        assert garmin_gear_service.set_activities_gear(user.id, db) == 0

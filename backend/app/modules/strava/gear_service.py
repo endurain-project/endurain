@@ -165,9 +165,9 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
     if not gear_assignments:
         return 0
 
-    activity_integration.assign_activities_gear(user_id, gear_assignments, db)
-    logger.debug("Strava activities gear set", extra=core_logger.context(user_id=user_id, count=len(gear_assignments)))
-    return len(gear_assignments)
+    assigned = activity_integration.assign_activities_gear(user_id, gear_assignments, db)
+    logger.debug("Strava activities gear set", extra=core_logger.context(user_id=user_id, count=assigned))
+    return assigned
 
 
 def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.StravaRateLimitStore) -> bool:

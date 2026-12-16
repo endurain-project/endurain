@@ -113,6 +113,15 @@ class TestGetUserGear:
             }
         assert assigned == {activity.id: [gear["b1"].id], other_activity.id: [], ungeared.id: []}
 
+    def test_gear_the_activity_type_does_not_take_is_not_counted(self, db):
+        user = _linked(db)
+        gears_integration.create_multiple_gears(
+            [gear_payload("Bike", user_id=user.id, strava_gear_id="b1")], user.id, db
+        )
+        make_activity(db, user.id, strava_gear_id="b1")
+
+        assert strava_gear_service.set_activities_gear(user.id, db) == 0
+
     def test_gear_the_user_already_has_is_not_fetched_again(self, db, strava, rate_limits):
         user = _linked(db)
         gears_integration.create_multiple_gears(
