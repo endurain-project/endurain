@@ -38,10 +38,12 @@ def test_the_head_is_the_v0_23_multiple_gear_revision() -> None:
     assert alembic_chain.script_directory().get_heads() == ["5e8b2c7d1f40"]
 
 
-def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_v0_23_revision() -> None:
+def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_three_v0_23_ones() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
         "5e8b2c7d1f40",
+        "304dc6e88eb3",
+        "3f6b2d8a9c41",
         "a7d3e91c5b20",
         "f2a6c9d41b37",
         "8e4a1d6c2f95",
@@ -109,7 +111,10 @@ def test_the_v0_22_chain_starts_from_the_v0_21_head() -> None:
 
 
 def test_the_v0_23_chain_starts_from_the_v0_22_head() -> None:
-    assert alembic_chain.script_directory().get_revision("5e8b2c7d1f40").down_revision == "a7d3e91c5b20"
+    script = alembic_chain.script_directory()
+    assert script.get_revision("3f6b2d8a9c41").down_revision == "a7d3e91c5b20"
+    assert script.get_revision("304dc6e88eb3").down_revision == "3f6b2d8a9c41"
+    assert script.get_revision("5e8b2c7d1f40").down_revision == "304dc6e88eb3"
 
 
 def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None:
@@ -119,8 +124,12 @@ def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None
         for revision in script.walk_revisions()
         if revision.revision != alembic_chain.V0_21_HEAD
     }
-    assert directories.pop("5e8b2c7d1f40") == "v0_23_0"
-    assert set(directories.values()) == {"v0_22_0"}
+    assert set(directories.values()) == {"v0_22_0", "v0_23_0"}
+    assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "5e8b2c7d1f40",
+        "304dc6e88eb3",
+        "3f6b2d8a9c41",
+    ]
 
 
 def test_the_baseline_is_the_only_revision_without_a_parent() -> None:

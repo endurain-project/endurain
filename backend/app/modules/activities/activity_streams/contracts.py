@@ -4,6 +4,7 @@ Separate from ``schema.py`` (the client-facing stream payloads) because these
 never reach a client. They carry parser output into generic activity ingestion.
 """
 
+import uuid
 from dataclasses import dataclass
 
 import numpy as np
@@ -131,3 +132,16 @@ class HeatmapViewport:
     south: float
     east: float
     north: float
+
+
+@dataclass(frozen=True)
+class TrackOverview:
+    """The simplified track of one activity's samples.
+
+    Attributes:
+        activity_id: The activity the track belongs to.
+        track: The simplified track as an encoded polyline.
+    """
+
+    activity_id: uuid.UUID
+    track: str

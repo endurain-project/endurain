@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 
 import core.etag as core_etag
+import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.integration_service as health_weight_integration
 import modules.health.health_weight.models as health_weight_models
 import modules.health.health_weight.schema as health_weight_schema
@@ -95,7 +96,7 @@ class TestManualEdit:
 
 class TestProviderUpsert:
     def _upsert(self, db, user, bmi):
-        record = health_weight_schema.HealthWeightImport(date=_DAY, weight_kg=75.0, bmi=bmi, source="garmin")
+        record = health_weight_contracts.HealthWeightImport(date=_DAY, weight_kg=75.0, bmi=bmi, source="garmin")
         return health_weight_integration.upsert_health_weight(user.id, record, db)
 
     def test_a_new_record_keeps_the_provider_bmi(self, db, user):

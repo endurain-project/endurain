@@ -135,7 +135,6 @@ A list of tags is accepted (`If-Match: "3", "4"`). A weak tag (`W/"3"`) never ma
 | Your default gear | `PATCH /profile/default-gear` |
 | Your goals | `PUT` and `DELETE /profile/goals/{id}` |
 | Users (administrators) | `PATCH /users/{id}` and `POST /users/{id}/delete`, which answers `202` because the account is erased by a [background job](background-operations.md#delete-a-user-administrators) |
-| Your Strava client credentials | `PUT /strava/client` (with a `step_up` object; answers `204` with the new `ETag`), using `integrations_version` from `GET /profile` (the credentials hold a secret, so they have no read of their own) |
 | Identity providers (administrators) | `PATCH /identity-providers/{idp_id}` and `POST /identity-providers/{idp_id}/delete` |
 | Server and mail settings (administrators) | `PUT /server-settings`, `PUT /server-settings/email/settings` |
 

@@ -17,6 +17,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_poop.contracts as health_poop_contracts
 import modules.health.health_poop.crud as health_poop_crud
 import modules.health.health_poop.schema as health_poop_schema
 import modules.health.record_service as health_record_service
@@ -112,14 +113,16 @@ def create_health_poop(
         ConflictError: If the insert violates a database constraint.
     """
     health_record_service.require_not_future(user_id, health_poop.date_time, db, what="A bowel movement")
-    stored = health_poop_schema.HealthPoopImport(**health_poop.model_dump(), source=health_poop_schema.Source.MANUAL)
+    stored = health_poop_contracts.HealthPoopImport(**health_poop.model_dump(), source=health_poop_schema.Source.MANUAL)
     created = health_poop_crud.create_health_poop(user_id, stored, db)
     db.commit()
     logger.info("Stored a bowel movement record", extra=core_logger.context(user_id=user_id))
     return created
 
 
-def stage_import_health_poop(user_id: uuid.UUID, health_poop: health_poop_schema.HealthPoopImport, db: Session) -> bool:
+def stage_import_health_poop(
+    user_id: uuid.UUID, health_poop: health_poop_contracts.HealthPoopImport, db: Session
+) -> bool:
     """Stage an imported poop record unless the user already has one at that time.
 
     Args:
@@ -251,7 +254,7 @@ def restore_profile_records(
     """
     return health_record_service.restore_archived_records(
         records,
-        health_poop_schema.HealthPoopImport,
+        health_poop_contracts.HealthPoopImport,
         stage_import_health_poop,
         user_id,
         db,

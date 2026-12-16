@@ -37,7 +37,6 @@ const profile: ProfileDetails = {
   accessType: 'regular',
   hasLocalPassword: true,
   mfaEnabled: false,
-  integrationsVersion: 1,
   stravaLinked: false,
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,

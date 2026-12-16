@@ -11,6 +11,7 @@ import core.date_range as core_date_range
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import modules.health.constants as health_constants
+import modules.health.health_poop.contracts as health_poop_contracts
 import modules.health.health_poop.crud as health_poop_crud
 import modules.health.health_poop.models as health_poop_models
 import modules.health.health_poop.schema as health_poop_schema
@@ -96,7 +97,7 @@ class TestCreate:
 
 class TestImport:
     def test_a_record_is_staged_once_per_instant_and_the_repeat_reports_it_was_there(self, db, user):
-        record = health_poop_schema.HealthPoopImport(date_time=_EARLIER, notes="a")
+        record = health_poop_contracts.HealthPoopImport(date_time=_EARLIER, notes="a")
 
         first = health_poop_service.stage_import_health_poop(user.id, record, db)
         second = health_poop_service.stage_import_health_poop(user.id, record, db)
@@ -107,7 +108,7 @@ class TestImport:
     def test_another_users_record_at_the_instant_does_not_block_the_import(self, db, user, other):
         make_health_poop(db, other.id, date_time=_EARLIER)
 
-        record = health_poop_schema.HealthPoopImport(date_time=_EARLIER)
+        record = health_poop_contracts.HealthPoopImport(date_time=_EARLIER)
 
         assert health_poop_service.stage_import_health_poop(user.id, record, db) is True
 

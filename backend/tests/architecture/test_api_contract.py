@@ -134,6 +134,9 @@ _DOCUMENTED_REMOVED_PATHS: dict[str, str] = {
         "/users/username/contains/{username}",
         "/users/{user_id}/image",
     )
+} | {
+    f"integrate/{page}: /strava/client": "the changes page names a route v0.23 removed"
+    for page in ("changes-v0.20-to-v0.21.md", "changes-v0.22-to-v0.23.md")
 }
 
 

@@ -9,7 +9,6 @@ from fastapi import APIRouter, Query, Request, Response, Security, UploadFile, s
 import core.cache_control as core_cache_control
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
-import core.etag as core_etag
 import core.file_uploads as core_file_uploads
 import core.location as core_location
 import core.middleware_body_limit as core_middleware_body_limit
@@ -141,32 +140,6 @@ def import_gear_from_strava_export(
     )
 
 
-@router.put(
-    "/client",
-    response_model=None,
-    status_code=status.HTTP_204_NO_CONTENT,
-    responses={204: {"headers": core_openapi_contract.ETAG_HEADERS}},
-    dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
-)
-@core_rate_limit.limiter.limit(core_rate_limit.WRITE)
-def strava_set_user_client(
-    request: Request,
-    client: strava_schema.StravaClientCredentials,
-    token_user_id: auth_dependencies.CurrentUserId,
-    verify_step_up: auth_dependencies.StepUpVerifierDep,
-    db: core_dependencies.DbSession,
-    response: Response,
-    if_match: core_dependencies.IfMatch,
-) -> None:
-    """Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
-
-    Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-    session: an API key cannot step up. Send the `integrations_version` the client read in `If-Match`.
-    """
-    version = strava_service.set_client(token_user_id, client, verify_step_up, db, if_match=if_match)
-    core_etag.set_etag(response, version)
-
-
 @router.post(
     "/state",
     status_code=status.HTTP_201_CREATED,
@@ -178,15 +151,22 @@ def strava_set_user_client(
 def strava_begin_state(
     request: Request,
     response: Response,
+    credentials: strava_schema.StravaClientCredentials,
     token_user_id: auth_dependencies.CurrentUserId,
+    verify_step_up: auth_dependencies.StepUpVerifierDep,
     oauth_states: strava_dependencies.StravaOAuthStateStoreDep,
+    db: core_dependencies.DbSession,
 ) -> strava_schema.StravaState:
-    """Issue the one-time state that correlates the OAuth callback with the user.
+    """Issue the one-time state that correlates the OAuth callback with the user, after the step-up in `step_up`.
 
-    Replaces any state the user issued earlier.
+    The Strava application's client id and secret are held with the state and stored only when `POST /strava/link`
+    completes, together with the tokens issued through them, so a sign-in the user abandons changes nothing. Replaces
+    any state the user issued earlier. It needs a signed-in session: an API key cannot step up.
     """
     core_cache_control.set_no_store(response)
-    return strava_schema.StravaState(state=strava_service.begin_state(token_user_id, oauth_states))
+    return strava_schema.StravaState(
+        state=strava_service.begin_state(token_user_id, credentials, verify_step_up, oauth_states, db)
+    )
 
 
 @router.post(

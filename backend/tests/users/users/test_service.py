@@ -18,15 +18,16 @@ import modules.auth.schema as auth_schema
 import modules.auth.security_generation.integration_service as security_generation_integration
 import modules.auth.sign_up_tokens.events as sign_up_tokens_events
 import modules.auth.sign_up_tokens.models as sign_up_models
+import modules.garmin.crud as garmin_crud
 import modules.health.health_weight.models as health_weight_models
 import modules.server_settings.integration_service as server_settings_integration
+import modules.strava.crud as strava_crud
 import modules.users.users.audit_actions as users_audit_actions
 import modules.users.users.crud as users_crud
 import modules.users.users.events as users_events
 import modules.users.users.models as users_models
 import modules.users.users.schema as users_schema
 import modules.users.users.service as users_service
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.service as users_profile_service
@@ -333,7 +334,8 @@ class TestCreateUser:
             "regular",
             True,
         )
-        assert user_integrations_integration.get_user_integrations(created.id, db) is not None
+        assert strava_crud.get_strava_integration(created.id, db) is not None
+        assert garmin_crud.get_garmin_link(created.id, db) is not None
         assert users_privacy_settings_integration.get_privacy_settings(created.id, db) is not None
         assert credentials_integration.get_password_hash(created.id, db) is not None
         assert published == []

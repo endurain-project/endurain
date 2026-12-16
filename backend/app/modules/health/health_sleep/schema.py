@@ -112,7 +112,8 @@ class SleepScore(Enum):
 #: some dozens. The bound also keeps what a create echoes under ``core.idempotency.MAX_STORED_BODY``.
 MAX_SLEEP_STAGES = 24 * 60
 
-_SLEEP_STAGES_DESCRIPTION = (
+#: The description of a sleep record's stages field, which states its bound.
+SLEEP_STAGES_DESCRIPTION = (
     f"List of sleep stages, at most {MAX_SLEEP_STAGES}: one per minute of a day, the finest granularity of a stage"
 )
 
@@ -342,7 +343,7 @@ class HealthSleepBase(HealthSleepCore):
     """
 
     sleep_stages: Sequence[HealthSleepStage] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
+        default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
 
 
@@ -359,14 +360,6 @@ class HealthSleepStageWrite(HealthSleepStage):
     end_time_gmt: core_types.RecordInstant | None = Field(
         default=None, description="End time of the stage, with a UTC offset"
     )
-
-
-class HealthSleepStageImport(HealthSleepStageWrite):
-    """A sleep stage the server writes: a provider sync or a profile import, which may hand over the stored number."""
-
-    stage_type: StoredSleepStageType | None = Field(default=None, description="Type of sleep stage")
-    start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of the stage")
-    end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of the stage")
 
 
 class HealthSleepWrite(HealthSleepCore):
@@ -394,7 +387,7 @@ class HealthSleepCreate(HealthSleepWrite):
     """
 
     sleep_stages: Sequence[HealthSleepStageWrite] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
+        default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
 
 
@@ -461,55 +454,5 @@ class HealthSleepUpdate(core_partial_update.NotClearable, HealthSleepWrite):
     not_clearable: ClassVar[tuple[str, ...]] = ("date",)
 
     sleep_stages: Sequence[HealthSleepStageWrite] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
+        default=None, max_length=MAX_SLEEP_STAGES, description=SLEEP_STAGES_DESCRIPTION
     )
-
-
-class HealthSleepImport(HealthSleepWrite):
-    """Sleep record written by the server itself: a provider sync or a profile import.
-
-    Unlike :class:`HealthSleepCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``.
-
-    Attributes:
-        garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source): The source the record came from; ``manual`` when none is given.
-    """
-
-    garminconnect_sleep_id: StrictStr | None = Field(
-        default=None, min_length=1, description="Garmin Connect sleep record ID"
-    )
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the sleep data")
-    sleep_start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of sleep")
-    sleep_end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of sleep")
-    sleep_stages: Sequence[HealthSleepStageImport] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
-    )
-
-
-class HealthSleepImportUpdate(core_partial_update.NotClearable, HealthSleepWrite):
-    """Fields a provider sync or a profile import changes on a sleep record, provenance included.
-
-    Attributes:
-        garminconnect_sleep_id (StrictStr | None): Garmin Connect sleep record ID.
-        source (Source | None): The source the record came from.
-    """
-
-    not_clearable: ClassVar[tuple[str, ...]] = (*HealthSleepUpdate.not_clearable, "source")
-
-    garminconnect_sleep_id: StrictStr | None = Field(
-        default=None, min_length=1, description="Garmin Connect sleep record ID"
-    )
-    source: Source | None = Field(default=None, description="Source of the sleep data")
-    sleep_start_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="Start time of sleep")
-    sleep_end_time_gmt: core_types.ImportedInstant | None = Field(default=None, description="End time of sleep")
-    sleep_stages: Sequence[HealthSleepStageImport] | None = Field(
-        default=None, max_length=MAX_SLEEP_STAGES, description=_SLEEP_STAGES_DESCRIPTION
-    )
-
-
-#: A sleep record to create: a client's, or the server's own from a provider sync or a profile import.
-HealthSleepNew = HealthSleepCreate | HealthSleepImport
-
-#: A sleep change to apply: a client's PATCH, or the server's own from a provider sync or a profile import.
-HealthSleepChange = HealthSleepUpdate | HealthSleepImportUpdate

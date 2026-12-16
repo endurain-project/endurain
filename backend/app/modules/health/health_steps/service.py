@@ -14,6 +14,7 @@ import core.date_range as core_date_range
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.constants as health_constants
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.record_service as health_record_service
@@ -89,7 +90,7 @@ def stage_edit_health_steps(
 
 
 def stage_upsert_health_steps(
-    user_id: uuid.UUID, health_steps: health_steps_schema.HealthStepsImport, db: Session
+    user_id: uuid.UUID, health_steps: health_steps_contracts.HealthStepsImport, db: Session
 ) -> health_steps_schema.HealthStepsRead:
     """Stage a steps record, or an update to the user's record for the same date.
 
@@ -110,7 +111,7 @@ def stage_upsert_health_steps(
     return health_record_service.upsert_dated(
         user_id,
         health_steps,
-        health_steps_schema.HealthStepsImportUpdate,
+        health_steps_contracts.HealthStepsImportUpdate,
         lambda day: health_steps_crud.get_health_steps_by_date_and_user_id(user_id, day, db),
         lambda record: health_steps_crud.create_health_steps(user_id, record, db),
         lambda record_id, update: stage_edit_health_steps(user_id, record_id, update, db, if_match="*"),
@@ -267,7 +268,7 @@ def restore_profile_records(
     """
     return health_record_service.restore_archived_records(
         records,
-        health_steps_schema.HealthStepsImport,
+        health_steps_contracts.HealthStepsImport,
         stage_upsert_health_steps,
         user_id,
         db,

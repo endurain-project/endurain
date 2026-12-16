@@ -9,13 +9,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 import core.config as core_config
+import modules.strava.crud as strava_crud
 import modules.users.users_goals.crud as goals_crud
-import modules.users.users_integrations.integration_service as integrations_integration
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.import_service as import_service
 import modules.users.users_profile.subscribers as profile_subscribers
 import modules.users.users_profile.transfer_pool as transfer_pool
+from tests._factories import strava as strava_factories
 from tests._factories.profile import png, profile_archive
 from tests._factories.server_settings import edit_mail_settings
 from tests._factories.tokens import confirm_email_change
@@ -78,11 +79,14 @@ class TestReadProfile:
         assert me.client.get(_PROFILE).json()["strava_revoked_at"] is None
 
         with committed_sessions() as db:
-            integrations_integration.link_strava_account(
-                user.id, {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000}, db
+            strava_crud.link_strava_account(
+                user.id,
+                strava_factories.CLIENT,
+                {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000},
+                db,
             )
-            refresh = integrations_integration.require_user_integrations(user.id, db).strava_refresh_token
-            integrations_integration.unlink_strava_tokens_if_refresh_token(
+            refresh = strava_crud.require_strava_integration(user.id, db).refresh_token
+            strava_crud.unlink_strava_tokens_if_refresh_token(
                 user.id, refresh, db, revoked_at=datetime(2025, 3, 1, tzinfo=UTC)
             )
             db.commit()

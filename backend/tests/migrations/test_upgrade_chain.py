@@ -14,9 +14,6 @@ _HEAD_REVISION = "5e8b2c7d1f40"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
-#: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
-#: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
-#: Strava id, and the heatmap track backfill executed, with no samples to walk.
 #: The per-activity-type gear columns of ``users_default_gear`` that v0.23 replaces with a table.
 _LEGACY_DEFAULT_GEAR_COLUMNS = (
     "run_gear_id",
@@ -35,7 +32,10 @@ _LEGACY_DEFAULT_GEAR_COLUMNS = (
     "snowboard_gear_id",
     "windsurf_gear_id",
 )
-_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
+#: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
+#: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
+#: Strava id, and the heatmap track backfill and the track overview backfill executed, with no samples to walk.
+_HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True, 19: True}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
 
@@ -149,7 +149,7 @@ def test_a_fresh_install_upgrades_to_head_and_matches_the_models(upgrade_db):
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
-def test_the_baseline_alone_differs_from_the_models_only_where_later_releases_change_it_and_makes_no_substrate_table(
+def test_the_baseline_differs_from_the_models_only_where_later_releases_change_the_schema_and_makes_no_substrate_table(
     upgrade_db,
 ):
     alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
@@ -199,6 +199,11 @@ def test_the_baseline_alone_differs_from_the_models_only_where_later_releases_ch
         ("add_index", "ix_activity_comments_activity_created"),
         ("add_index", "ix_activity_comments_owner_user"),
         ("add_index", "ix_activity_comments_user_id"),
+        # v0.23 moves ``users_integrations`` into the provider tables.
+        ("remove_index", "ix_users_integrations_user_id"),
+        ("add_index", "ix_strava_clients_user_id"),
+        ("add_index", "ix_strava_links_user_id"),
+        ("add_index", "ix_garmin_links_user_id"),
         # v0.23 moves the gear of activities and of default gear settings to their own tables.
         ("remove_index", "ix_activities_gear_id"),
         ("add_index", "ix_activity_gears_gear_id_activity_id"),
@@ -338,13 +343,15 @@ def test_each_revision_commits_on_its_own_so_a_failure_rolls_back_only_the_revis
 
 def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves_it_in_place(upgrade_db):
     # DB_STATEMENT_TIMEOUT_SECONDS reaches every pooled connection as a startup option, the one Alembic runs on too.
-    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=10ms"})
+    # The timeout also bounds the dialect's own queries when the engine first connects, so it leaves them room on a
+    # busy database; the slowed revision statement runs twice as long.
+    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=500ms"})
     alembic_chain.upgrade(engine, alembic_chain.V0_21_HEAD)
 
     @sa.event.listens_for(engine, "before_cursor_execute")
     def slow_the_start_time_index(_connection, cursor, statement, *_args):
         if statement.startswith(f"CREATE INDEX {_START_TIME_INDEX}"):
-            cursor.execute("SELECT pg_sleep(0.05)")
+            cursor.execute("SELECT pg_sleep(1)")
 
     try:
         with engine.connect() as connection:
@@ -354,7 +361,7 @@ def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves
         engine.dispose()
 
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
-    assert timeout == "10ms"
+    assert timeout == "500ms"
 
 
 def test_startup_refuses_a_database_at_an_unknown_revision_before_any_revision_runs(upgrade_db, monkeypatch):

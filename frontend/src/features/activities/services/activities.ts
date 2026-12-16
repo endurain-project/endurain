@@ -4,11 +4,12 @@ import { apiFetch } from '@/services/http'
 import { isProblem } from '@/services/problems'
 import { ifMatchHeaders, rowVersion } from '@/services/ifMatch'
 import { followJob, JobTimeoutError, type JobOf } from '@/services/jobStatus'
-import { fetchAllPages } from '@/services/pagination'
+import { fetchAllPages, MAX_PAGE_SIZE } from '@/services/pagination'
 import { mapEmbeddedUsers, mapPublicUser } from '@/features/users/services/publicUsers'
 import { pastWeekRange, todayIsoDate } from '@/utils/datetime'
 
 import { isActivityType } from '../utils/activityType'
+import { decodePolyline } from '../utils/polyline'
 import { mapActivityOwner } from './activityOwner'
 import { mapActivityMedia } from './activityMedia'
 
@@ -33,6 +34,10 @@ import type {
   ActivitySocial,
   ActivitySummary,
   ActivitySummaryDto,
+  ActivityTrack,
+  ActivityTrackDto,
+  ActivityTrackPageDto,
+  ActivityTrackSlice,
   ActivityType,
   ActivityWorkoutSet,
   ActivityWorkoutStep,
@@ -588,6 +593,88 @@ export async function fetchUserActivityTypes(signal?: AbortSignal): Promise<Acti
     signal,
   })
   return Object.keys(types ?? {}).filter(isActivityType)
+}
+
+/**
+ * Maps one activity of the global map to its model, decoding its own track and each leg's into a line.
+ *
+ * @param dto - The activity, its track and its legs as the API returns them.
+ * @returns The activity with a decoded line per track, each in the sport it was recorded in, and the type of every
+ *   leg, those without a track included.
+ */
+export function mapActivityTrack(dto: ActivityTrackDto): ActivityTrack {
+  const tracks = [{ activity_type: dto.activity_type, track: dto.track }, ...dto.legs]
+  return {
+    activityId: dto.activity_id,
+    activityType: dto.activity_type,
+    name: dto.name,
+    distance: dto.distance,
+    totalTimerTime: dto.total_timer_time,
+    startTime: dto.started_at,
+    endTime: dto.ended_at,
+    startDate: dto.start_date,
+    endDate: dto.end_date,
+    lines: tracks.flatMap(({ activity_type, track }) =>
+      track === null ? [] : [{ activityType: activity_type, points: decodePolyline(track) }],
+    ),
+    legTypes: dto.legs.map((leg) => leg.activity_type),
+  }
+}
+
+/**
+ * Fetches one slice of the simplified tracks of the signed-in viewer's own activities, for the
+ * global map, at the largest page size. A slice counts activities, so one can hold no track and
+ * still lead to the next. A slice the rate limit refuses with the seconds to wait is asked for again
+ * once they are over, so a large account loads more slowly rather than not at all.
+ *
+ * @param cursor - The `next_cursor` of the previous slice, or `null` for the first.
+ * @param signal - Optional abort signal for cancellation, which also ends a wait.
+ * @returns The slice's tracks, newest first, and the cursor of the next slice.
+ * @throws {HttpError} When the request fails other than by a refusal that names its wait.
+ * @throws The signal's reason when it aborts.
+ */
+export async function fetchActivityTrackSlice(
+  cursor: string | null,
+  signal?: AbortSignal,
+): Promise<ActivityTrackSlice> {
+  const params = new URLSearchParams({ num_records: String(MAX_PAGE_SIZE) })
+  if (cursor) {
+    params.set('cursor', cursor)
+  }
+  const path = `/activities/tracks?${params.toString()}`
+  for (;;) {
+    try {
+      const slice = await apiFetch<ActivityTrackPageDto>(path, { signal })
+      return { tracks: slice.items.map(mapActivityTrack), nextCursor: slice.next_cursor ?? null }
+    } catch (error) {
+      if (!isProblem(error, 'too-many-requests') || error.retryAfterSeconds === null) {
+        throw error
+      }
+      await abortableDelay(error.retryAfterSeconds * 1000, signal)
+    }
+  }
+}
+
+/**
+ * Waits for a time, ending early when the signal aborts.
+ *
+ * @param ms - The time to wait, in milliseconds.
+ * @param signal - Optional abort signal that ends the wait.
+ * @returns A promise that resolves once the time is over.
+ * @throws The signal's reason when it aborts during the wait.
+ */
+function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 /**

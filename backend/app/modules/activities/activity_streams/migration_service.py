@@ -1,6 +1,6 @@
-"""The activity-streams operations the heatmap track backfill data migration needs, and nothing else.
+"""The activity-streams operations the heatmap track and track overview backfill data migrations need, and nothing else.
 
-Imported only by ``app/migrations``. Each operation opens its own session, and the write owns its commit, which CRUD
+Imported only by ``app/migrations``. Each operation opens its own session, and each write owns its commit, which CRUD
 never performs.
 """
 
@@ -57,3 +57,45 @@ def store_missing_heatmap_track(activity_id: uuid.UUID) -> bool:
         activity_streams_crud.create_heatmap_track(activity_id, track, db)
         db.commit()
         return True
+
+
+def list_activity_ids_without_overview_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
+    """List the activities whose samples have no track overview yet, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: The most ids to return.
+
+    Returns:
+        The activity ids.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_streams_crud.list_activity_ids_without_overview_after(after, limit, db)
+
+
+def fill_track_overview(activity_id: uuid.UUID) -> bool:
+    """Compute the track overview of an activity's samples unless they have one, in one transaction.
+
+    Args:
+        activity_id: The activity whose samples have no overview.
+
+    Returns:
+        Whether the samples got an overview; False when they have one or are gone.
+    """
+    with core_database.SessionLocal() as db:
+        filled = activity_streams_crud.set_missing_track_overview(activity_id, db)
+        db.commit()
+        return filled
+
+
+def count_samples_without_overview_after(after: uuid.UUID | None) -> int:
+    """Count the samples without a track overview yet, after a position in activity order.
+
+    Args:
+        after: Count the samples of the activities after this id; ``None`` counts them all.
+
+    Returns:
+        How many there are.
+    """
+    with core_database.SessionLocal() as db:
+        return activity_streams_crud.count_samples_without_overview_after(after, db)

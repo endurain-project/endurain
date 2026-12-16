@@ -13,6 +13,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.events as health_weight_events
 import modules.health.health_weight.models as health_weight_models
@@ -335,7 +336,7 @@ class TestRestoreProfileRecords:
 
 class TestUpsert:
     def _upsert(self, db, user, **fields):
-        record = health_weight_schema.HealthWeightImport(**{"date": _DAY, "weight_kg": 75.0, **fields})
+        record = health_weight_contracts.HealthWeightImport(**{"date": _DAY, "weight_kg": 75.0, **fields})
         return health_weight_service.stage_upsert_health_weight(user.id, record, db)
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):
@@ -396,7 +397,7 @@ class TestTheChangeEvent:
         assert weight_changes[-1] == [_DAY.isoformat()]
 
     def test_a_record_from_a_provider_names_its_date_whether_it_is_new_or_an_update(self, db, user, weight_changes):
-        record = health_weight_schema.HealthWeightImport(date=_DAY, weight_kg=75.0)
+        record = health_weight_contracts.HealthWeightImport(date=_DAY, weight_kg=75.0)
 
         health_weight_service.stage_upsert_health_weight(user.id, record, db)
         db.commit()

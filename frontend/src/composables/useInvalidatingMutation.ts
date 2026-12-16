@@ -9,14 +9,18 @@ import { queryKeys } from '@/services/queryKeys'
  * @param client - The active query client.
  * @param queryKey - The domain prefix to invalidate (e.g. `queryKeys.gears.all()`).
  * @param excludedKeys - Key prefixes under `queryKey` that stay as they are.
+ * @param refetchType - `none` marks the queries stale without refetching the ones on screen; by default those are
+ *   refetched.
  */
 export function invalidateExcept(
   client: QueryClient,
   queryKey: readonly unknown[],
   excludedKeys: ReadonlyArray<readonly unknown[]>,
+  refetchType?: 'none',
 ): Promise<void> {
   return client.invalidateQueries({
     queryKey,
+    refetchType,
     predicate: (query) =>
       !excludedKeys.some((excluded) => partialMatchKey(query.queryKey, excluded)),
   })

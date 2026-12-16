@@ -9,11 +9,13 @@ import pytest
 from sqlalchemy import column, delete, text
 from sqlalchemy import table as sa_table
 
+import modules.garmin.crud as garmin_crud
+import modules.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.integration_service as users_integration
-import modules.users.users_integrations.integration_service as integrations_integration
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as export_service
+from tests._factories import strava as strava_factories
 from tests._factories.gears import make_gear
 from tests._factories.goals import make_goal
 from tests._factories.profile import FaultyStorage, png
@@ -67,20 +69,25 @@ class TestArchiveContents:
         assert _rows(entries, "data/user_privacy_settings.json")[0]["default_activity_visibility"] == "private"
         assert _rows(entries, "data/user_default_gear.json")[0]["user_id"] == str(owner.id)
 
-    def test_only_the_sync_preferences_of_the_integrations_are_exported(self, committed_sessions, storage, owner):
+    def test_only_the_gear_sync_settings_of_the_providers_are_exported(self, committed_sessions, storage, owner):
         with committed_sessions() as db:
-            integrations_integration.link_strava_account(
-                owner.id, {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000}, db
+            strava_crud.link_strava_account(
+                owner.id,
+                strava_factories.CLIENT,
+                {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000},
+                db,
             )
-            integrations_integration.link_garminconnect_account(owner.id, {"di_token": "secret"}, db)
-            integrations_integration.set_strava_sync_gear(owner.id, True, db)
+            garmin_crud.link_garminconnect_account(owner.id, {"di_token": "secret"}, db)
+            strava_crud.set_strava_sync_gear_if_linked(owner.id, True, db)
             db.commit()
 
         entries = _build(committed_sessions, storage, owner.id)
 
-        assert _rows(entries, "data/user_integrations.json") == [
-            {"strava_sync_gear": True, "garminconnect_sync_gear": False}
-        ]
+        counts = _rows(entries, "counts.json")[0]
+        assert _rows(entries, "data/strava_integration.json") == [{"sync_gear": True}]
+        assert _rows(entries, "data/garmin_integration.json") == [{"sync_gear": False}]
+        assert (counts["strava_integration"], counts["garmin_integration"]) == (1, 1)
+        assert "data/user_integrations.json" not in entries
         assert "secret" not in b"".join(entries.values()).decode(errors="ignore")
 
     def test_identity_providers_are_not_in_the_archive(self, committed_sessions, storage, owner):
@@ -91,13 +98,26 @@ class TestArchiveContents:
     def test_settings_the_account_does_not_have_are_written_as_empty_lists(self, committed_sessions, storage):
         with committed_sessions() as db:
             bare = make_user(db)
-            for table in ("users_default_gear", "users_privacy_settings", "users_integrations", "users_goals"):
+            for table in (
+                "users_default_gear",
+                "users_privacy_settings",
+                "strava_clients",
+                "strava_links",
+                "garmin_links",
+                "users_goals",
+            ):
                 db.execute(delete(sa_table(table, column("user_id"))).where(column("user_id") == bare.id))
             db.commit()
 
         entries = _build(committed_sessions, storage, bare.id)
 
-        for name in ("user_default_gear", "user_privacy_settings", "user_integrations", "user_goals"):
+        for name in (
+            "user_default_gear",
+            "user_privacy_settings",
+            "strava_integration",
+            "garmin_integration",
+            "user_goals",
+        ):
             assert _rows(entries, f"data/{name}.json") == []
 
     def test_the_photo_is_in_the_archive(self, committed_sessions, storage, owner):
@@ -169,7 +189,6 @@ class TestFailures:
         [
             "DROP TABLE users_goals CASCADE",
             "DROP TABLE users_privacy_settings CASCADE",
-            "DROP TABLE users_integrations CASCADE",
             "DROP TABLE users_default_gear CASCADE",
         ],
     )

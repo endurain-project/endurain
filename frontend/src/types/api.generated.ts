@@ -223,6 +223,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/activities/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Activity Tracks
+         * @description List a keyset slice of the caller's own activity tracks, newest first, simplified for drawing many on one map.
+         *
+         *     Each track is the activity's GPS route simplified to within 10 metres, as an encoded polyline, with the
+         *     activity's type, name, distance in metres, moving time in seconds, its start and end instants and its local start
+         *     and end dates. Virtual activities and activities without GPS have no track; the ones the caller hides from others
+         *     have theirs. A multisport activity has no track of its own and lists every leg in start order, each with its type
+         *     and its track, which is `null` for a leg without GPS, so each leg can be counted in its sport. A track that is
+         *     still being computed after an upgrade appears once it is ready.
+         *
+         *     Pass the `next_cursor` of a slice as `cursor` to get the following one; it is `null` on the last slice. A slice
+         *     covers `num_records` activities and an activity without a track has no item in it, so a slice can hold fewer
+         *     tracks than that, even none, before the last one.
+         */
+        get: operations["list_activity_tracks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activities/types": {
         parameters: {
             query?: never;
@@ -4071,29 +4102,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/strava/client": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Strava Set User Client
-         * @description Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
-         *
-         *     Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-         *     session: an API key cannot step up. Send the `integrations_version` the client read in `If-Match`.
-         */
-        put: operations["strava_set_user_client"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/strava/gear": {
         parameters: {
             query?: never;
@@ -4174,9 +4182,11 @@ export interface paths {
         put?: never;
         /**
          * Strava Begin State
-         * @description Issue the one-time state that correlates the OAuth callback with the user.
+         * @description Issue the one-time state that correlates the OAuth callback with the user, after the step-up in `step_up`.
          *
-         *     Replaces any state the user issued earlier.
+         *     The Strava application's client id and secret are held with the state and stored only when `POST /strava/link`
+         *     completes, together with the tokens issued through them, so a sign-in the user abandons changes nothing. Replaces
+         *     any state the user issued earlier. It needs a signed-in session: an API key cannot step up.
          */
         post: operations["strava_begin_state"];
         delete?: never;
@@ -13338,6 +13348,95 @@ export interface components {
             token_type: "bearer";
         };
         /**
+         * TrackOverviewLeg
+         * @description One leg of a multisport activity on the global map: its sport, and its simplified track when it has one.
+         *
+         *     Attributes:
+         *         activity_type: The leg's type.
+         *         track: The leg's track simplified to within 10 metres, as an encoded polyline (Google format, five decimals);
+         *             ``None`` for a leg without GPS.
+         */
+        TrackOverviewLeg: {
+            activity_type: components["schemas"]["ActivityType"];
+            /** Track */
+            track: string | null;
+        };
+        /**
+         * TrackOverviewPage
+         * @description A keyset slice of the caller's activity tracks, newest first.
+         */
+        TrackOverviewPage: {
+            /** Items */
+            items: components["schemas"]["TrackOverviewRead"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Num Records */
+            num_records: number;
+        };
+        /**
+         * TrackOverviewRead
+         * @description One of the caller's activities as the global map draws and lists it: its simplified tracks and when it happened.
+         *
+         *     Attributes:
+         *         activity_id: The activity.
+         *         activity_type: The activity's type.
+         *         name: The activity's name.
+         *         distance: The activity's distance in metres.
+         *         total_timer_time: The activity's moving time in seconds.
+         *         started_at: When the activity started, in UTC.
+         *         ended_at: When the activity ended, in UTC.
+         *         start_date: The local date the activity started on, in its own timezone.
+         *         end_date: The local date the activity ended on, in its own timezone.
+         *         track: The activity's own track simplified to within 10 metres, as an encoded polyline (Google format, five
+         *             decimals); ``None`` for an activity drawn by its legs alone.
+         *         legs: Every leg of a multisport activity in start order, each with its type and its track when it has one;
+         *             empty for any other activity.
+         */
+        TrackOverviewRead: {
+            /**
+             * Activity Id
+             * Format: uuid
+             */
+            activity_id: string;
+            activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Distance
+             * @description Distance in meters
+             */
+            distance: number;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Legs */
+            legs: components["schemas"]["TrackOverviewLeg"][];
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Total Timer Time
+             * @description Moving time in seconds
+             */
+            total_timer_time: number;
+            /** Track */
+            track: string | null;
+        };
+        /**
          * TypeBreakdownItem
          * @description Summary metrics broken down by activity type.
          *
@@ -14178,7 +14277,6 @@ export interface components {
          *
          *     Attributes:
          *         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-         *         integrations_version: Version of the integrations, for ``If-Match`` when the Strava client is set.
          *         is_strava_linked: Strava integration status.
          *         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
          *         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
@@ -14347,11 +14445,6 @@ export interface components {
              * @description User ID
              */
             readonly id: string;
-            /**
-             * Integrations Version
-             * @description Version of the integrations, sent back in If-Match when the Strava client is set
-             */
-            integrations_version?: number | null;
             /**
              * Is Garminconnect Linked
              * @description Whether Garmin Connect is linked
@@ -16232,6 +16325,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklySummaryRead"] | components["schemas"]["MonthlySummaryRead"] | components["schemas"]["YearlySummaryRead"] | components["schemas"]["LifetimeSummaryRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_activity_tracks: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackOverviewPage"];
                 };
             };
             /** @description The credential is missing, invalid or no longer valid. */
@@ -36824,141 +37004,6 @@ export interface operations {
             };
         };
     };
-    strava_set_user_client: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StravaClientCredentials"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The request is refused, for example `If-Match: *`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The request conflicts with the current state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The body is larger than the route accepts. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The `If-Match` header is missing. */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
     strava_retrieve_gear: {
         parameters: {
             query?: never;
@@ -37282,7 +37327,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StravaClientCredentials"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -37319,6 +37368,24 @@ export interface operations {
             };
             /** @description The request conflicts with the current state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

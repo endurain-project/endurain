@@ -9,6 +9,7 @@ from datetime import date, datetime
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.health_weight.contracts as health_weight_contracts
 import modules.health.health_weight.crud as health_weight_crud
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.health_weight.service as health_weight_service
@@ -62,7 +63,7 @@ def get_health_weight_by_date(
 
 
 def upsert_health_weight(
-    user_id: uuid.UUID, health_weight: health_weight_schema.HealthWeightImport, db: Session
+    user_id: uuid.UUID, health_weight: health_weight_contracts.HealthWeightImport, db: Session
 ) -> health_weight_schema.HealthWeightRead:
     """Stage a weight record for a user, or an update to their record for the same date.
 

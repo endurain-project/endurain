@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 import core.types as core_types
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.schema as health_steps_schema
 
 
@@ -40,6 +41,6 @@ class TestWrites:
                 health_steps_schema.HealthStepsCreate(steps=1, date=day)
 
     def test_an_import_without_a_source_is_manual_and_a_source_must_be_known(self):
-        assert health_steps_schema.HealthStepsImport(steps=1).source == "manual"
+        assert health_steps_contracts.HealthStepsImport(steps=1).source == "manual"
         with pytest.raises(ValidationError):
-            health_steps_schema.HealthStepsImport(steps=1, source="invalid")
+            health_steps_contracts.HealthStepsImport(steps=1, source="invalid")

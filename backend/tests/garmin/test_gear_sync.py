@@ -9,9 +9,9 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.garmin.gear_service as garmin_gear_service
+import modules.garmin.models as garmin_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.gears.gear.models as gear_models
-import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload, make_gear
@@ -33,9 +33,7 @@ def _gears(sessions, user):
 def _sync_gear_is_on(sessions, user) -> bool:
     with sessions() as db:
         return db.scalars(
-            select(user_integrations_models.UsersIntegrations.garminconnect_sync_gear).where(
-                user_integrations_models.UsersIntegrations.user_id == user.id
-            )
+            select(garmin_models.GarminLinks.sync_gear).where(garmin_models.GarminLinks.user_id == user.id)
         ).one()
 
 
@@ -124,11 +122,9 @@ class TestGearSync:
             if method == "get_gear":
                 with committed_sessions() as db:
                     row = db.scalars(
-                        select(user_integrations_models.UsersIntegrations).where(
-                            user_integrations_models.UsersIntegrations.user_id == linked.id
-                        )
+                        select(garmin_models.GarminLinks).where(garmin_models.GarminLinks.user_id == linked.id)
                     ).one()
-                    row.garminconnect_token = None
+                    row.token = None
                     db.commit()
 
         account.on_call = unlink_meanwhile

@@ -11,6 +11,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.models as health_steps_models
 import modules.health.health_steps.schema as health_steps_schema
@@ -291,7 +292,7 @@ class TestRestoreProfileRecords:
 
 class TestUpsert:
     def _upsert(self, db, user, **fields):
-        record = health_steps_schema.HealthStepsImport(**{"date": _DAY, "steps": 5000, **fields})
+        record = health_steps_contracts.HealthStepsImport(**{"date": _DAY, "steps": 5000, **fields})
         return health_steps_service.stage_upsert_health_steps(user.id, record, db)
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):
