@@ -27,6 +27,8 @@ _MIGRATION_LOCK_KEY = 7_203_419_001
 _MIGRATION_LOCK_TIMEOUT_SECONDS = 600
 #: Pause between two attempts to take the migration lock while another replica holds it.
 _MIGRATION_LOCK_POLL_SECONDS = 0.5
+#: The oldest PostgreSQL major version Endurain runs on, as ``server_version_num`` counts it.
+_MINIMUM_SERVER_VERSION_NUM = 170000
 
 
 @contextmanager
@@ -86,18 +88,26 @@ def require_known_revision(connection: Connection, script: ScriptDirectory) -> N
 
 
 def require_server_features(connection: Connection) -> None:
-    """Refuse a PostgreSQL server built without ICU or lz4, before any revision runs.
+    """Refuse a PostgreSQL server older than 17 or built without ICU or lz4, before any revision runs.
 
-    The case-insensitive collation is an ICU collation and the activity samples columns use lz4 compression. Both
-    revisions run after one that cannot be undone, so a server that lacks either would leave the database between
-    releases. The check only reads.
+    PostgreSQL 17 is the oldest major version Endurain is verified on. The case-insensitive collation and the text
+    search's lower-casing are ICU, and the activity samples columns use lz4 compression; the revisions that need them
+    run after one that cannot be undone, so a server without them would leave the database between releases. The
+    check only reads.
 
     Args:
         connection: A connection to the database to check.
 
     Raises:
-        RuntimeError: When the server lacks ICU or lz4.
+        RuntimeError: When the server is older than PostgreSQL 17 or lacks ICU or lz4.
     """
+    version_num = connection.execute(text("SELECT current_setting('server_version_num')::int")).scalar_one()
+    if version_num < _MINIMUM_SERVER_VERSION_NUM:
+        raise RuntimeError(
+            f"This is PostgreSQL {version_num // 10000}, and Endurain v0.22 needs PostgreSQL "
+            f"{_MINIMUM_SERVER_VERSION_NUM // 10000} or later. Upgrade the server (a major-version change needs a dump "
+            "and restore), then start again."
+        )
     has_icu = connection.execute(
         text("SELECT EXISTS (SELECT 1 FROM pg_collation WHERE collprovider = 'i')")
     ).scalar_one()
@@ -109,8 +119,8 @@ def require_server_features(connection: Connection) -> None:
     if missing:
         raise RuntimeError(
             f"This PostgreSQL server was built without {' and '.join(missing)}, which Endurain v0.22 needs: the "
-            "case-insensitive collation uses ICU and the activity samples use lz4 compression. Run a PostgreSQL 18 "
-            "built with both, such as the official packages or the postgres image, then start again."
+            "case-insensitive text matching uses ICU and the activity samples use lz4 compression. Run PostgreSQL 17 "
+            "or later built with both, such as the official packages or the postgres image, then start again."
         )
 
 
@@ -121,7 +131,8 @@ def run_alembic_upgrade() -> None:
     The caller holds :func:`migration_lock`.
 
     Raises:
-        RuntimeError: When the database is at a revision this release does not know, or the server lacks ICU or lz4;
+        RuntimeError: When the database is at a revision this release does not know, or the server is older than
+            PostgreSQL 17 or lacks ICU or lz4;
             nothing has been written to it.
     """
     alembic_cfg = Config("alembic.ini")
