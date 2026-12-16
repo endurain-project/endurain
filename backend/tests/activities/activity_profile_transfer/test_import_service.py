@@ -301,7 +301,29 @@ class TestRestoreActivities:
         assert activity.version == 1
         assert _restored(db, stranger.id) == []
 
-    def test_a_gear_restored_earlier_replaces_the_archived_gear_id(self, db: Session, storage) -> None:
+    def test_the_restored_gears_replace_the_archived_gear_ids_and_one_not_restored_is_dropped(
+        self, db: Session, storage
+    ) -> None:
+        user = make_user(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        archived_treadmill = uuid.uuid4()
+        row = _activity_row(gear_ids=[str(_ARCHIVED_GEAR), str(archived_treadmill), str(uuid.uuid4())])
+
+        support.import_activities(
+            db,
+            user.id,
+            storage,
+            {"data/activities.json": [row]},
+            ids={"gears": {_ARCHIVED_GEAR: shoes.id, archived_treadmill: treadmill.id}},
+        )
+
+        [activity] = _restored(db, user.id)
+        assert activity.gear_ids == sorted([shoes.id, treadmill.id])
+
+    def test_a_gear_restored_earlier_replaces_the_gear_id_of_an_archive_from_before_v0_23(
+        self, db: Session, storage
+    ) -> None:
         user = make_user(db)
         gear = make_gear(db, user.id)
 
@@ -314,7 +336,7 @@ class TestRestoreActivities:
         )
 
         [activity] = _restored(db, user.id)
-        assert activity.gear_id == gear.id
+        assert activity.gear_ids == [gear.id]
 
     def test_a_gear_that_was_not_restored_leaves_the_activity_without_gear(self, db: Session, storage) -> None:
         user = make_user(db)
@@ -324,7 +346,7 @@ class TestRestoreActivities:
         )
 
         [activity] = _restored(db, user.id)
-        assert activity.gear_id is None
+        assert activity.gear_ids == []
 
     def test_an_activity_with_an_integer_id_is_restored_but_gets_no_components(self, db: Session, storage) -> None:
         user = make_user(db)

@@ -396,7 +396,7 @@ def store_activities_from_file(
             user_privacy_settings=user_privacy_settings,
             db=db,
             from_garmin=garmin_source is not None,
-            provider_gear_id=gear.gear_id,
+            provider_gear_ids=gear.gear_ids,
             garminconnect_gear_id=gear.provider_gear_id,
             garmin_connect_activity_id=garmin_activity_id,
         )
@@ -444,7 +444,7 @@ def store_activities_from_file(
     else:
         # Read through the narrowed source rather than a separate boolean: only ``GarminSource`` carries gear.
         activity_gear = (
-            activity_ingestion_contracts.LegGear(garmin_source.gear_id, garmin_source.provider_gear_id)
+            activity_ingestion_contracts.LegGear(garmin_source.gear_ids, garmin_source.provider_gear_id)
             if garmin_source
             else activity_ingestion_contracts.LegGear()
         )

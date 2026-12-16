@@ -133,8 +133,15 @@ def _restore_activities(
         ctx.check_timeout()
 
         for activity_data in activities_data[batch_start : batch_start + batch_size]:
-            archived_gear_id = users_profile_contracts.archived_id(activity_data.get("gear_id"))
-            activity_data["gear_id"] = gears_id_mapping.get(archived_gear_id) if archived_gear_id else None
+            # An archive written before v0.23 holds one ``gear_id`` instead of the list.
+            legacy_gear_id = activity_data.pop("gear_id", None)
+            archived_gear_ids = activity_data.get("gear_ids")
+            if not isinstance(archived_gear_ids, list):
+                archived_gear_ids = [legacy_gear_id]
+            archived = (users_profile_contracts.archived_id(value) for value in archived_gear_ids)
+            activity_data["gear_ids"] = [
+                gears_id_mapping[gear_id] for gear_id in archived if gear_id is not None and gear_id in gears_id_mapping
+            ]
 
             original_activity_id = users_profile_contracts.archived_id(activity_data.get("id"))
             archived_parent_id = users_profile_contracts.archived_id(activity_data.get(constants.ACTIVITY_PARENT_FIELD))

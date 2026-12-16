@@ -402,7 +402,7 @@ class MergeCandidate(EffortCandidate):
         precedence: The precedence of its best source.
         description: Its description.
         private_notes: Its private notes.
-        gear_id: Its gear.
+        gear_ids: Its gear, in id order.
         is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
             and no other.
     """
@@ -411,7 +411,7 @@ class MergeCandidate(EffortCandidate):
     precedence: int
     description: str | None
     private_notes: str | None
-    gear_id: uuid.UUID | None
+    gear_ids: tuple[uuid.UUID, ...]
     is_live_strava: bool
 
 

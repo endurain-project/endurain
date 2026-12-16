@@ -104,12 +104,12 @@ class TestGetUserGear:
         assert _integrations(user.id).strava_sync_gear is True
         with core_database.SessionLocal() as session:
             assigned = {
-                row.id: row.gear_id
+                row.id: row.gear_ids
                 for row in session.scalars(
                     select(activity_models.Activity).where(activity_models.Activity.user_id == user.id)
                 )
             }
-        assert assigned == {activity.id: gear["b1"].id, other_activity.id: None, ungeared.id: None}
+        assert assigned == {activity.id: [gear["b1"].id], other_activity.id: [], ungeared.id: []}
 
     def test_gear_the_user_already_has_is_not_fetched_again(self, db, strava, rate_limits):
         user = _linked(db)
@@ -154,13 +154,13 @@ class TestGetUserGear:
         strava_gear_service.get_user_gear(user.id, rate_limits)
 
         with core_database.SessionLocal() as session:
-            gear_ids = session.scalars(
-                select(activity_models.Activity.gear_id).where(
+            activities = session.scalars(
+                select(activity_models.Activity).where(
                     activity_models.Activity.user_id == user.id, activity_models.Activity.strava_gear_id == "b1"
                 )
             ).all()
-        assert len(gear_ids) == count
-        assert None not in gear_ids
+            assert len(activities) == count
+            assert all(len(activity.gear_ids) == 1 for activity in activities)
 
     def test_a_failed_gear_fetch_stores_nothing_and_leaves_the_preference_off(self, db, strava, rate_limits):
         user = _linked(db)

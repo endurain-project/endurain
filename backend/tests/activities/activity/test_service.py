@@ -23,6 +23,7 @@ from tests._factories.gears import make_gear
 from tests._factories.server_settings import edit_server_settings
 from tests._factories.users import audit_rows_of, make_user
 
+_Type = activity_constants.ActivityType
 _Visibility = activity_constants.ActivityVisibility
 _Period = activity_constants.StatsPeriod
 _DAY = datetime(2026, 7, 15, 9, tzinfo=UTC)
@@ -423,10 +424,66 @@ class TestEdit:
         activity = make_activity(db, owner.id, name="Original")
 
         with pytest.raises(core_exceptions.NotFoundError):
-            self._edit(db, owner, activity, name="New", gear_id=theirs.id)
+            self._edit(db, owner, activity, name="New", gear_ids=[theirs.id])
 
         assert db.get(activity_models.Activity, activity.id).name == "Original"
         assert published[activity_events.ACTIVITY_UPDATED] == []
+
+    def test_shoes_and_a_treadmill_are_both_kept_on_a_treadmill_run_and_the_version_moves(self, db, owner, published):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        activity = make_activity(db, owner.id, activity_type=_Type.TREADMILL_RUN.stored)
+
+        edited = self._edit(db, owner, activity, gear_ids=[treadmill.id, shoes.id])
+
+        assert edited.gear_ids == sorted([shoes.id, treadmill.id])
+        assert edited.version == activity.version + 1
+        [event] = published[activity_events.ACTIVITY_UPDATED]
+        assert event.payload["changed_fields"] == ["gear_ids"]
+
+    def test_a_gear_whose_type_the_activity_type_does_not_take_is_refused(self, db, owner, published):
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        activity = make_activity(db, owner.id, activity_type=_Type.RUN.stored)
+
+        with pytest.raises(core_exceptions.InvalidInputError):
+            self._edit(db, owner, activity, gear_ids=[treadmill.id])
+
+        assert db.get(activity_models.Activity, activity.id).gear_ids == []
+        assert published[activity_events.ACTIVITY_UPDATED] == []
+
+    def test_the_gear_is_checked_against_the_type_the_same_edit_sets(self, db, owner):
+        trainer = make_gear(db, owner.id, nickname="Trainer", gear_type="bike_trainer")
+        activity = make_activity(db, owner.id, activity_type=_Type.RUN.stored)
+
+        edited = self._edit(db, owner, activity, activity_type=_Type.INDOOR_RIDE, gear_ids=[trainer.id])
+
+        assert edited.gear_ids == [trainer.id]
+
+    def test_two_gears_of_one_type_are_refused(self, db, owner):
+        first = make_gear(db, owner.id, nickname="First", gear_type="shoes")
+        second = make_gear(db, owner.id, nickname="Second", gear_type="shoes")
+        activity = make_activity(db, owner.id, activity_type=_Type.RUN.stored)
+
+        with pytest.raises(core_exceptions.InvalidInputError):
+            self._edit(db, owner, activity, gear_ids=[first.id, second.id])
+
+    def test_an_empty_gear_list_removes_every_gear(self, db, owner):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        activity = make_activity(db, owner.id, activity_type=_Type.RUN.stored, gear_ids=[shoes.id])
+
+        edited = self._edit(db, owner, activity, gear_ids=[])
+
+        assert edited.gear_ids == []
+        assert edited.version == activity.version + 1
+
+    def test_gear_for_an_activity_of_another_user_is_not_found(self, db, owner, viewer):
+        shoes = make_gear(db, owner.id, gear_type="shoes")
+        theirs = make_activity(db, viewer.id)
+
+        with pytest.raises(core_exceptions.NotFoundError):
+            self._edit(db, owner, theirs, gear_ids=[shoes.id])
+
+        assert db.get(activity_models.Activity, theirs.id).gear_ids == []
 
     def test_an_activity_of_another_user_is_not_found(self, db, owner, viewer):
         theirs = make_activity(db, viewer.id)
@@ -502,25 +559,39 @@ class TestDelete:
 
 
 class TestWritesFromOtherModules:
-    def test_a_bulk_gear_assignment_publishes_one_update_per_changed_activity(self, db, owner, viewer, published):
-        gear = make_gear(db, owner.id)
-        mine = [make_activity_at(db, owner.id, _DAY + timedelta(days=n)) for n in range(2)]
+    def test_a_gear_assignment_publishes_one_update_per_changed_activity_and_replaces_gear_of_its_type(
+        self, db, owner, viewer, published
+    ):
+        old_shoes = make_gear(db, owner.id, nickname="Old shoes", gear_type="shoes")
+        new_shoes = make_gear(db, owner.id, nickname="New shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        mine = [
+            make_activity_at(db, owner.id, _DAY + timedelta(days=n), gear_ids=[old_shoes.id, treadmill.id])
+            for n in range(2)
+        ]
         theirs = make_activity(db, viewer.id)
 
-        count = activity_service.bulk_set_activities_gear(
-            owner.id, {**{a.id: gear.id for a in mine}, theirs.id: gear.id}, db, source="test:gear"
+        count = activity_service.assign_gear(
+            owner.id, {**{a.id: new_shoes.id for a in mine}, theirs.id: new_shoes.id}, db, source="test:gear"
         )
         db.commit()
 
         assert count == 2
+        assert all(
+            db.get(activity_models.Activity, a.id).gear_ids == sorted([new_shoes.id, treadmill.id]) for a in mine
+        )
         events = published[activity_events.ACTIVITY_UPDATED]
         assert sorted(e.payload["activity_id"] for e in events) == sorted(str(a.id) for a in mine)
         assert {e.source for e in events} == {"test:gear"}
-        assert {tuple(e.payload["changed_fields"]) for e in events} == {("gear_id",)}
+        assert {tuple(e.payload["changed_fields"]) for e in events} == {("gear_ids",)}
+
+    def test_no_assignment_changes_and_publishes_nothing(self, db, owner, published):
+        assert activity_service.assign_gear(owner.id, {}, db, source="test:gear") == 0
+        assert published[activity_events.ACTIVITY_UPDATED] == []
 
     def test_clearing_a_gear_publishes_one_update_per_activity_that_carried_it(self, db, owner, published):
         gear = make_gear(db, owner.id)
-        carried = make_activity_at(db, owner.id, _DAY, gear_id=gear.id)
+        carried = make_activity_at(db, owner.id, _DAY, gear_ids=[gear.id])
         make_activity_at(db, owner.id, _DAY + timedelta(days=1))
 
         assert activity_service.clear_activities_gear(gear.id, owner.id, 10, db, source="test:gear") == 1

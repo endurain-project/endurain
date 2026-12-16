@@ -475,7 +475,7 @@ def parse_activity(
         (is_map_set, activity_streams_constants.STREAM_TYPE_MAP, lat_lon_waypoints),
     ]
 
-    gear_id: uuid.UUID | None = None
+    gear_ids: list[uuid.UUID] = []
 
     if user_integrations.strava_sync_gear and detailed_activity.gear_id is not None:
         # set the gear id for the activity
@@ -483,11 +483,11 @@ def parse_activity(
             gear = gears_integration.get_gear_by_strava_id(detailed_activity.gear_id, user_id, db)
 
         if gear is not None:
-            gear_id = gear.id
+            gear_ids = [gear.id]
 
-    if gear_id is None:
+    if not gear_ids:
         with core_database.SessionLocal() as db:
-            gear_id = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
+            gear_ids = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
 
     if activity_type != 3 and activity_type != 7 and first_position:
         timezone = core_timezone.from_lat_lon(
@@ -524,7 +524,7 @@ def parse_activity(
         average_cad=round(avg_cadence) if avg_cadence else None,
         max_cad=round(max_cadence) if max_cadence else None,
         calories=round(detailed_activity.calories) if detailed_activity.calories is not None else None,
-        gear_id=gear_id,
+        gear_ids=gear_ids,
         strava_gear_id=detailed_activity.gear_id,
         strava_activity_id=strava_activity_id,
         start_latitude=start_point["lat"] if start_point else None,

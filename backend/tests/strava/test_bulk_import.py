@@ -139,7 +139,7 @@ class TestAStravaExportImport:
                     activity_media_models.ActivityMedia.activity_id == activity.id
                 )
             ).all()
-        assert (activity.name, activity.description, activity.gear_id) == ("Morning run", "From Strava", gear.id)
+        assert (activity.name, activity.description, activity.gear_ids) == ("Morning run", "From Strava", [gear.id])
         assert activity.strava_activity_id == 987
         assert sorted(
             (source.kind, source.external_id, source.channel, source.precedence) for source in activity.sources
@@ -205,7 +205,7 @@ class TestAStravaExportImport:
         [parent] = [row for row in rows if row.parent_activity_id is None]
         legs = [row for row in rows if row.parent_activity_id is not None]
         assert len(legs) == 3
-        assert (parent.name, parent.description, parent.gear_id) == ("Race day", "From Strava", None)
+        assert (parent.name, parent.description, parent.gear_ids) == ("Race day", "From Strava", [])
         assert parent.strava_activity_id == 1
         assert [source.kind for source in parent.sources if source.kind == "strava"] == ["strava"]
         assert not [source for leg in legs for source in leg.sources if source.kind == "strava"]
@@ -425,7 +425,7 @@ class TestMetadata:
 
         source.apply_metadata(activity, source.metadata_for("f.fit", activity))
 
-        assert (activity.name, activity.gear_id) == ("Morning Ride", gear)
+        assert (activity.name, activity.gear_ids) == ("Morning Ride", [gear])
 
     def test_a_source_without_a_manifest_has_no_metadata(self):
         source = strava_bulk.StravaBulkImportSource()

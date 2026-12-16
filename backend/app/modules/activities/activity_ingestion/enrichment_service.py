@@ -16,6 +16,7 @@ it resolves its own gear and hands ingestion the id. This seam only answers
 """
 
 import uuid
+from collections.abc import Sequence
 
 from sqlalchemy.orm import Session
 
@@ -56,14 +57,14 @@ def apply_privacy_defaults(
     activity.hide_gear = ups.hide_activity_gear or False
 
 
-def resolve_gear_id(
+def resolve_gear_ids(
     activity_type: int | None,
     user_id: uuid.UUID,
     db: Session,
     *,
-    provider_gear_id: uuid.UUID | None = None,
-) -> uuid.UUID | None:
-    """Resolve the gear id to associate with a parsed activity.
+    provider_gear_ids: Sequence[uuid.UUID] = (),
+) -> list[uuid.UUID]:
+    """Resolve the gear to associate with a parsed activity.
 
     Prefers the gear the source already resolved (a provider sync matching its
     own synced gear), otherwise falls back to the user's default gear for the
@@ -73,24 +74,24 @@ def resolve_gear_id(
         activity_type: The parsed activity's sport-type code (may be ``None``).
         user_id: Owner user id.
         db: Database session.
-        provider_gear_id: Gear id the source resolved, when it had one.
+        provider_gear_ids: Gear ids the source resolved, when it had any.
 
     Returns:
-        The resolved gear id, or ``None`` when no gear applies.
+        The resolved gear ids; empty when no gear applies.
     """
-    gear_id = provider_gear_id
-    if gear_id is None and activity_type is not None:
-        gear_id = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
+    gear_ids = list(provider_gear_ids)
+    if not gear_ids and activity_type is not None:
+        gear_ids = users_default_gear_integration.get_default_gear_for_activity_type(user_id, activity_type, db)
     logger.debug(
         "Resolved gear for a parsed activity",
         extra=core_logger.context(
             user_id=user_id,
             activity_type=activity_type,
-            gear_id=gear_id,
-            from_provider=provider_gear_id is not None,
+            gear_ids=gear_ids,
+            from_provider=bool(provider_gear_ids),
         ),
     )
-    return gear_id
+    return gear_ids
 
 
 def enrich_parsed_activity(
@@ -100,7 +101,7 @@ def enrich_parsed_activity(
     user_privacy_settings: users_privacy_settings_schema.UserPrivacySettingsRead,
     db: Session,
     from_garmin: bool = False,
-    provider_gear_id: uuid.UUID | None = None,
+    provider_gear_ids: Sequence[uuid.UUID] = (),
     garminconnect_gear_id: str | None = None,
     garmin_connect_activity_id: int | None = None,
 ) -> None:
@@ -116,7 +117,7 @@ def enrich_parsed_activity(
         user_privacy_settings: The owner's privacy-settings DTO.
         db: Database session.
         from_garmin: Whether the activity originates from a Garmin Connect sync.
-        provider_gear_id: Gear id the source resolved, when it had one.
+        provider_gear_ids: Gear ids the source resolved, when it had any.
         garminconnect_gear_id: The Garmin Connect gear UUID recorded on the
             activity, for a Garmin sync.
         garmin_connect_activity_id: The Garmin Connect activity id, for a Garmin
@@ -126,15 +127,15 @@ def enrich_parsed_activity(
 
     # A multisport activity has no gear of its own; its legs carry it.
     has_gear = activity.activity_type is not activity_constants.ActivityType.MULTISPORT
-    activity.gear_id = (
-        resolve_gear_id(
+    activity.gear_ids = (
+        resolve_gear_ids(
             activity.activity_type.stored,
             user_id,
             db,
-            provider_gear_id=provider_gear_id,
+            provider_gear_ids=provider_gear_ids,
         )
         if has_gear
-        else None
+        else []
     )
 
     if from_garmin:
@@ -153,6 +154,6 @@ def enrich_parsed_activity(
         extra=core_logger.context(
             user_id=user_id,
             visibility=activity.visibility,
-            gear_id=activity.gear_id,
+            gear_ids=activity.gear_ids,
         ),
     )

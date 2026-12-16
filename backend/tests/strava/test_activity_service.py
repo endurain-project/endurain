@@ -433,7 +433,7 @@ class TestGearAndTimezone:
         _sync(user, rate_limits)
 
         (activity,) = _stored(user.id)
-        assert (activity.gear_id, activity.strava_gear_id) == (gear.id, "b1")
+        assert (activity.gear_ids, activity.strava_gear_id) == ([gear.id], "b1")
 
     def test_an_activity_on_gear_the_user_does_not_have_is_stored_without_gear(self, db, strava, rate_limits):
         user = _linked(db, sync_gear=True)
@@ -443,7 +443,7 @@ class TestGearAndTimezone:
         _sync(user, rate_limits)
 
         (activity,) = _stored(user.id)
-        assert (activity.gear_id, activity.strava_gear_id) == (None, "unknown")
+        assert (activity.gear_ids, activity.strava_gear_id) == ([], "unknown")
 
     def test_a_ride_with_a_gps_track_takes_the_timezone_of_where_it_was_ridden(self, db, strava, rate_limits):
         user = _linked(db)

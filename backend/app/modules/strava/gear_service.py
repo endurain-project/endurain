@@ -150,7 +150,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         return 0
 
     # A page at a time, so a long history is never held in memory; only the matched ids are kept.
-    gear_assignments: dict[uuid.UUID, uuid.UUID | None] = {}
+    gear_assignments: dict[uuid.UUID, uuid.UUID] = {}
     page_number = 1
     while page := activity_integration.list_user_activities_page(
         user_id, db, page_number=page_number, num_records=_ACTIVITY_PAGE_SIZE
@@ -165,7 +165,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
     if not gear_assignments:
         return 0
 
-    activity_integration.bulk_set_activities_gear(user_id, gear_assignments, db)
+    activity_integration.assign_activities_gear(user_id, gear_assignments, db)
     logger.debug("Strava activities gear set", extra=core_logger.context(user_id=user_id, count=len(gear_assignments)))
     return len(gear_assignments)
 

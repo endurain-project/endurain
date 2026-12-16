@@ -9,7 +9,6 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-import modules.users.users_default_gear.constants as users_default_gear_constants
 import modules.users.users_default_gear.crud as users_default_gear_crud
 import modules.users.users_default_gear.schema as users_default_gear_schema
 import modules.users.users_default_gear.service as users_default_gear_service
@@ -28,8 +27,8 @@ def get_default_gear(user_id: uuid.UUID, db: Session) -> users_default_gear_sche
     return users_default_gear_crud.get_user_default_gear_by_user_id(user_id, db)
 
 
-def get_default_gear_for_activity_type(user_id: uuid.UUID, activity_type: int, db: Session) -> uuid.UUID | None:
-    """Return the user's default gear id for an activity type, if they set one.
+def get_default_gear_for_activity_type(user_id: uuid.UUID, activity_type: int, db: Session) -> list[uuid.UUID]:
+    """Return the gear a user's new activity of a type gets by default.
 
     Args:
         user_id: The owning user.
@@ -37,14 +36,9 @@ def get_default_gear_for_activity_type(user_id: uuid.UUID, activity_type: int, d
         db: Database session.
 
     Returns:
-        The gear id, or None when the user has no default for this type.
+        The gear ids, in id order; empty when the user has no default gear for this type.
     """
-    default_gear = users_default_gear_crud.get_user_default_gear_by_user_id(user_id, db)
-    attr_name = users_default_gear_constants.ACTIVITY_TYPE_TO_GEAR_ATTR.get(activity_type)
-    if default_gear is None or attr_name is None:
-        return None
-
-    return getattr(default_gear, attr_name, None)
+    return users_default_gear_crud.get_default_gear_ids(user_id, activity_type, db)
 
 
 def create_default_gear(user_id: uuid.UUID, db: Session) -> users_default_gear_schema.UserDefaultGearRead:

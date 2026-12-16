@@ -6,7 +6,7 @@ lives in :mod:`modules.gears.gear.integration_service`.
 """
 
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -375,23 +375,29 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
     gears_crud.delete_all_strava_gear_for_user(user_id, db)
 
 
-def require_owned_gears(user_id: uuid.UUID, gear_ids: Iterable[uuid.UUID | None], db: Session) -> None:
-    """Require every given gear to belong to the user.
+def get_owned_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each given gear, requiring every one to belong to the user.
 
     Gear ids arrive from the client on several write paths, so each must be resolved
-    through the owner-scoped lookup before it is stored. ``None`` (clearing a gear) is always allowed.
+    through the owner-scoped lookup before it is stored.
 
     Args:
         user_id: The user who must own the gears.
-        gear_ids: Client-supplied gear IDs; ``None`` entries are skipped.
+        gear_ids: Client-supplied gear IDs.
         db: Database session.
+
+    Returns:
+        The type of each gear, by gear id.
 
     Raises:
         NotFoundError: If a gear does not exist or is not the user's.
     """
-    for gear_id in {gear_id for gear_id in gear_ids if gear_id is not None}:
-        if gears_crud.get_gear_user_by_id(user_id, gear_id, db) is None:
-            raise core_exceptions.NotFoundError("Gear not found")
+    gear_types = gears_crud.get_gear_types(user_id, gear_ids, db)
+    if len(gear_types) != len(set(gear_ids)):
+        raise core_exceptions.NotFoundError("Gear not found")
+    return gear_types
 
 
 def prune_gear_deletions(now: datetime, db: Session) -> int:

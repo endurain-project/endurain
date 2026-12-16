@@ -30,7 +30,7 @@ def owner(committed_sessions, sign_in):
             hide_activity_calories=True,
             default_activity_visibility="followers",
         )
-        set_default_gear(db, user.id, run_gear_id=shoes.id)
+        set_default_gear(db, user.id, run=[shoes.id])
         db.commit()
     return sign_in(user), shoes.id
 
@@ -57,7 +57,7 @@ class TestAnUploadedActivity:
         pool.drain()
 
         (activity,) = activities_of(committed_sessions, owner.user.id)
-        assert activity.gear_id == shoes_id
+        assert activity.gear_ids == [shoes_id]
 
     def test_has_no_gear_when_its_type_has_no_default(self, owner, pool, committed_sessions):
         owner, _shoes = owner
@@ -65,7 +65,7 @@ class TestAnUploadedActivity:
         pool.drain()
 
         (activity,) = activities_of(committed_sessions, owner.user.id)
-        assert activity.gear_id is None
+        assert activity.gear_ids == []
 
     def test_a_user_who_changed_nothing_gets_the_stock_defaults(self, make_signed_in, pool, committed_sessions):
         plain = make_signed_in()
@@ -104,8 +104,8 @@ class TestAMultisportFile:
         rows = activities_of(committed_sessions, owner.user.id)
         [parent] = [row for row in rows if row.parent_activity_id is None]
         legs = [row for row in rows if row.parent_activity_id is not None]
-        assert parent.gear_id is None
-        assert [leg.gear_id for leg in legs] == [shoes_id, shoes_id]
+        assert parent.gear_ids == []
+        assert [leg.gear_ids for leg in legs] == [[shoes_id], [shoes_id]]
         for row in rows:
             assert row.hide_location is True
             assert row.visibility == activity_constants.ActivityVisibility.FOLLOWERS.stored
@@ -126,7 +126,7 @@ class TestAMultisportFile:
                 str(path),
                 db,
                 source=ingestion_integration.GarminSource(
-                    activity_id=555, gear_id=synced_gear.id, provider_gear_id="garmin-gear-1"
+                    activity_id=555, gear_ids=(synced_gear.id,), provider_gear_id="garmin-gear-1"
                 ),
             )
 
@@ -135,8 +135,8 @@ class TestAMultisportFile:
         [parent] = [row for row in rows if row.parent_activity_id is None]
         legs = [row for row in rows if row.parent_activity_id is not None]
         assert [(row.garminconnect_activity_id) for row in rows] == [555, 555, 555]
-        assert (parent.gear_id, parent.garminconnect_gear_id) == (None, None)
-        assert [(leg.gear_id, leg.garminconnect_gear_id) for leg in legs] == [(shoes_id, None)] * 2
+        assert (parent.gear_ids, parent.garminconnect_gear_id) == ([], None)
+        assert [(leg.gear_ids, leg.garminconnect_gear_id) for leg in legs] == [([shoes_id], None)] * 2
 
     def test_from_garmin_gives_each_leg_its_own_gear_and_the_default_to_a_leg_without(
         self, owner, committed_sessions, tmp_path
@@ -149,9 +149,9 @@ class TestAMultisportFile:
         path = tmp_path / "555_ACTIVITY.fit"
         path.write_bytes(fit_file(activities=3, multisport=True))
         leg_gear = (
-            ingestion_integration.LegGear(gear_id=first.id, provider_gear_id="garmin-first"),
+            ingestion_integration.LegGear(gear_ids=(first.id,), provider_gear_id="garmin-first"),
             ingestion_integration.LegGear(),
-            ingestion_integration.LegGear(gear_id=third.id, provider_gear_id="garmin-third"),
+            ingestion_integration.LegGear(gear_ids=(third.id,), provider_gear_id="garmin-third"),
         )
 
         with committed_sessions() as db:
@@ -165,11 +165,11 @@ class TestAMultisportFile:
         rows = activities_of(committed_sessions, owner.user.id)
         [parent] = [row for row in rows if row.parent_activity_id is None]
         legs = sorted((row for row in rows if row.parent_activity_id is not None), key=lambda row: row.start_time)
-        assert (parent.gear_id, parent.garminconnect_gear_id) == (None, None)
-        assert [(leg.gear_id, leg.garminconnect_gear_id) for leg in legs] == [
-            (first.id, "garmin-first"),
-            (shoes_id, None),
-            (third.id, "garmin-third"),
+        assert (parent.gear_ids, parent.garminconnect_gear_id) == ([], None)
+        assert [(leg.gear_ids, leg.garminconnect_gear_id) for leg in legs] == [
+            ([first.id], "garmin-first"),
+            ([shoes_id], None),
+            ([third.id], "garmin-third"),
         ]
 
     # No leg gear at all means Garmin named no legs for a multisport activity: as unexpected as another count.
@@ -183,7 +183,7 @@ class TestAMultisportFile:
             db.commit()
         path = tmp_path / "555_ACTIVITY.fit"
         path.write_bytes(fit_file(activities=3, multisport=True))
-        leg_gear = (ingestion_integration.LegGear(gear_id=first.id, provider_gear_id="garmin-first"),) * gear_count
+        leg_gear = (ingestion_integration.LegGear(gear_ids=(first.id,), provider_gear_id="garmin-first"),) * gear_count
 
         with caplog.at_level("WARNING"), committed_sessions() as db:
             ingestion_integration.ingest_activity_file(
@@ -194,7 +194,7 @@ class TestAMultisportFile:
             )
 
         legs = [row for row in activities_of(committed_sessions, owner.user.id) if row.parent_activity_id]
-        assert [(leg.gear_id, leg.garminconnect_gear_id) for leg in legs] == [(shoes_id, None)] * 3
+        assert [(leg.gear_ids, leg.garminconnect_gear_id) for leg in legs] == [([shoes_id], None)] * 3
         [record] = [r for r in caplog.records if "leg gear" in r.getMessage()]
         assert (record.activity_id, record.leg_gear_count, record.leg_count) == (555, gear_count, 3)
 
@@ -229,14 +229,14 @@ class TestAGarminFile:
                 str(path),
                 db,
                 source=ingestion_integration.GarminSource(
-                    activity_id=555, gear_id=synced_gear.id, provider_gear_id="garmin-gear-1"
+                    activity_id=555, gear_ids=(synced_gear.id,), provider_gear_id="garmin-gear-1"
                 ),
             )
 
         assert created is not None
         (activity,) = activities_of(committed_sessions, owner.user.id)
         assert (activity.garminconnect_activity_id, activity.garminconnect_gear_id) == (555, "garmin-gear-1")
-        assert activity.gear_id == synced_gear.id
+        assert activity.gear_ids == [synced_gear.id]
 
     def test_takes_the_activity_id_from_the_source_not_the_file_name(self, owner, committed_sessions, tmp_path):
         owner, _shoes = owner

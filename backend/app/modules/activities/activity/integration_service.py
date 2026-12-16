@@ -87,29 +87,45 @@ def list_garminconnect_gear_activity_refs(
     return activity_crud.get_garminconnect_gear_activity_refs(user_id, db, after_id=after_id, limit=limit)
 
 
-def bulk_set_activities_gear(
+def assign_activities_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID | None],
+    gear_assignments: Mapping[uuid.UUID, uuid.UUID],
     db: Session,
 ) -> int:
-    """Assign gear to many of a user's activities at once.
+    """Give many of a user's activities one gear each, in place of the gear of its type they carry.
 
     Stages the change and its events; the caller commits.
 
     Args:
         user_id: The owning user id (ownership is enforced by the update).
-        gear_assignments: Map of activity id -> gear id (or ``None`` to clear).
+        gear_assignments: The gear each activity takes, by activity id; every gear is the user's.
         db: Database session.
 
     Returns:
         The number of activities updated.
     """
-    return activity_service.bulk_set_activities_gear(
-        user_id,
-        gear_assignments,
-        db,
-        source="api:bulk_set_activities_gear",
-    )
+    return activity_service.assign_gear(user_id, gear_assignments, db, source="api:assign_activities_gear")
+
+
+def require_gear_fits(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType,
+    gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> None:
+    """Require gear to be the user's and to fit an activity type: a gear type it may use, one gear of each.
+
+    Args:
+        user_id: The user who must own the gear.
+        activity_type: The type of the activity the gear is for.
+        gear_ids: The gear.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If a gear does not exist or is not the user's.
+        InvalidInputError: If a gear's type does not fit the activity type, or two gears are of one type.
+    """
+    activity_service.require_gear_fits(user_id, activity_type, gear_ids, db)
 
 
 def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db: Session) -> int:

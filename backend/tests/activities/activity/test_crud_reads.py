@@ -143,10 +143,18 @@ class TestFilters:
     def test_a_gear_filter_keeps_only_that_gears_activities_and_counts_them(self, db, owner, viewer):
         mine = make_gear(db, owner.id, nickname="Mine")
         make_gear(db, viewer.id, nickname="Theirs")
-        on_gear = make_activity_at(db, owner.id, _DAY, gear_id=mine.id)
+        on_gear = make_activity_at(db, owner.id, _DAY, gear_ids=[mine.id])
         make_activity_at(db, owner.id, _DAY + timedelta(hours=3))
 
         assert _listed(db, owner.id, is_owner=True, gear_id=mine.id) == [on_gear.id]
+
+    def test_a_gear_filter_finds_an_activity_whatever_other_gear_it_carries(self, db, owner):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        both = make_activity_at(db, owner.id, _DAY, gear_ids=[shoes.id, treadmill.id])
+
+        assert _listed(db, owner.id, is_owner=True, gear_id=treadmill.id) == [both.id]
+        assert _listed(db, owner.id, is_owner=True, gear_id=shoes.id) == [both.id]
 
     def test_a_name_search_ignores_case_and_a_location_hidden_from_the_reader_is_not_searched(self, db, owner):
         named = make_activity_at(db, owner.id, _DAY, name="Evening Tempo", visibility=_Visibility.PUBLIC)

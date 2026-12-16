@@ -418,27 +418,33 @@ class TestBulkWrites:
         assert len(activity_crud.edit_user_activities_visibility_batch(owner.id, 1, 2, db)) == 2
         assert len(activity_crud.edit_user_activities_visibility_batch(owner.id, 1, 2, db)) == 1
 
-    def test_gear_is_assigned_and_cleared_per_activity_and_other_users_activities_are_left_alone(
+    def test_gear_is_assigned_in_place_of_the_gear_it_replaces_and_other_users_activities_are_left_alone(
         self, db, owner, other
     ):
-        gear = make_gear(db, owner.id)
-        first = make_activity_at(db, owner.id, _NOW, gear_id=gear.id)
+        old_shoes = make_gear(db, owner.id, nickname="Old shoes", gear_type="shoes")
+        new_shoes = make_gear(db, owner.id, nickname="New shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        first = make_activity_at(db, owner.id, _NOW, gear_ids=[old_shoes.id, treadmill.id])
         second = make_activity_at(db, owner.id, _NOW + timedelta(days=1))
         theirs = make_activity_at(db, other.id, _NOW)
 
-        updated = activity_crud.bulk_set_activities_gear_id(
-            owner.id, {first.id: None, second.id: gear.id, theirs.id: gear.id}, db
+        updated = activity_crud.assign_gear(
+            owner.id,
+            {first.id: new_shoes.id, second.id: new_shoes.id, theirs.id: new_shoes.id},
+            {new_shoes.id: [old_shoes.id, new_shoes.id]},
+            db,
         )
 
         assert sorted(updated) == sorted([first.id, second.id])
-        assert (_stored(db, first.id).gear_id, _stored(db, second.id).gear_id) == (None, gear.id)
-        assert _stored(db, theirs.id).gear_id is None
+        assert _stored(db, first.id).gear_ids == sorted([new_shoes.id, treadmill.id])
+        assert _stored(db, second.id).gear_ids == [new_shoes.id]
+        assert _stored(db, theirs.id).gear_ids == []
         assert _stored(db, second.id).version == second.version + 1
-        assert activity_crud.bulk_set_activities_gear_id(owner.id, {}, db) == []
+        assert activity_crud.assign_gear(owner.id, {}, {}, db) == []
 
     def test_clearing_a_gear_unassigns_it_from_up_to_the_limit_of_the_owners_activities(self, db, owner, other):
         gear = make_gear(db, owner.id)
-        ids = [make_activity_at(db, owner.id, _NOW + timedelta(days=n), gear_id=gear.id).id for n in range(3)]
+        ids = [make_activity_at(db, owner.id, _NOW + timedelta(days=n), gear_ids=[gear.id]).id for n in range(3)]
 
         first = activity_crud.clear_gear_from_activities(gear.id, owner.id, 2, db)
         second = activity_crud.clear_gear_from_activities(gear.id, owner.id, 2, db)

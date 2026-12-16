@@ -10,13 +10,31 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "a7d3e91c5b20"
+_HEAD_REVISION = "5e8b2c7d1f40"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
 #: The data migrations an upgrade of a database without activities registers: the v0.22 reprocess and the merge after
 #: it executed, with nothing to walk, pending the v0.22 startup one that makes private the activities that lost a shared
 #: Strava id, and the heatmap track backfill executed, with no samples to walk.
+#: The per-activity-type gear columns of ``users_default_gear`` that v0.23 replaces with a table.
+_LEGACY_DEFAULT_GEAR_COLUMNS = (
+    "run_gear_id",
+    "trail_run_gear_id",
+    "virtual_run_gear_id",
+    "ride_gear_id",
+    "gravel_ride_gear_id",
+    "mtb_ride_gear_id",
+    "virtual_ride_gear_id",
+    "ows_gear_id",
+    "walk_gear_id",
+    "hike_gear_id",
+    "tennis_gear_id",
+    "alpine_ski_gear_id",
+    "nordic_ski_gear_id",
+    "snowboard_gear_id",
+    "windsurf_gear_id",
+)
 _HEAD_DATA_MIGRATIONS = {15: True, 16: True, 17: False, 18: True}
 _DATA_MIGRATIONS = (11, 12, 13, 14)
 _SUBSTRATE_TABLES = ("event_log", "event_outbox", "processing_jobs", "job_attempts", "job_workers")
@@ -131,7 +149,7 @@ def test_a_fresh_install_upgrades_to_head_and_matches_the_models(upgrade_db):
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
-def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the_schema_and_makes_no_substrate_table(
+def test_the_baseline_alone_differs_from_the_models_only_where_later_releases_change_it_and_makes_no_substrate_table(
     upgrade_db,
 ):
     alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
@@ -181,6 +199,11 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activity_comments_activity_created"),
         ("add_index", "ix_activity_comments_owner_user"),
         ("add_index", "ix_activity_comments_user_id"),
+        # v0.23 moves the gear of activities and of default gear settings to their own tables.
+        ("remove_index", "ix_activities_gear_id"),
+        ("add_index", "ix_activity_gears_gear_id_activity_id"),
+        ("add_index", "ix_users_default_gear_assignments_gear_id"),
+        *(("remove_index", f"ix_users_default_gear_{column}") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name and no ingestion job claim token.
@@ -199,8 +222,12 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
     }
-    # The baseline still holds the import record that v0.22 drops.
-    assert removed == {("remove_column", "activities", "import_info")}
+    # The baseline still holds the import record that v0.22 drops and the gear columns that v0.23 drops.
+    assert removed == {
+        ("remove_column", "activities", "import_info"),
+        ("remove_column", "activities", "gear_id"),
+        *(("remove_column", "users_default_gear", column) for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
+    }
     assert foreign_keys == ["add_fk", "add_fk"]
     assert columns == [
         (
@@ -227,6 +254,15 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
             "Whether the owner hides the activity from everyone else",
         ),
         ("modify_nullable", "activity_workout_steps", "duration_type", False, True),
+        (
+            "modify_comment",
+            "gear",
+            "gear_type",
+            "Gear type (1 - bike, 2 - shoes, 3 - wetsuit, 4 - racquet, 5 - skis, 6 - snowboard, 7 - windsurf, "
+            "8 - water sports board)",
+            "Gear type (1 - bike, 2 - shoes, 3 - wetsuit, 4 - racquet, 5 - skis, 6 - snowboard, 7 - windsurf, "
+            "8 - water sports board, 9 - treadmill, 10 - bike trainer)",
+        ),
     ]
     tables = _tables(upgrade_db)
     assert not tables & {*_SUBSTRATE_TABLES, "uuid_migration_ids"}

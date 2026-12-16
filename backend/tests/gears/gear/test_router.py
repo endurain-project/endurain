@@ -118,7 +118,7 @@ class TestRead:
     ):
         gear = make_owned_gear(user, initial_distance=1000.0)
         with committed_sessions() as db:
-            make_activity(db, user.id, gear_id=gear.id, distance=500, total_timer_time=60.0)
+            make_activity(db, user.id, gear_ids=[gear.id], distance=500, total_timer_time=60.0)
             make_gear_component(db, user.id, gear.id, purchase_value="12.50")
             db.commit()
 
@@ -242,7 +242,7 @@ class TestDelete:
     ):
         gear = make_owned_gear(user)
         with committed_sessions() as db:
-            activity = make_activity(db, user.id, gear_id=gear.id)
+            activity = make_activity(db, user.id, gear_ids=[gear.id])
             db.commit()
 
         response = me.client.delete(f"{_URL}/{gear.id}", headers={"If-Match": '"1"'})
@@ -257,7 +257,7 @@ class TestDelete:
         assert polled["status"] == "succeeded"
         assert _stored(committed_sessions, user, gear.id) is None
         with committed_sessions() as db:
-            assert db.get(activity_models.Activity, activity.id).gear_id is None
+            assert db.get(activity_models.Activity, activity.id).gear_ids == []
 
     def test_a_stale_delete_is_412_and_queues_nothing(self, me, user, make_owned_gear, committed_sessions):
         gear = make_owned_gear(user)

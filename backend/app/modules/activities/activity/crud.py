@@ -9,13 +9,16 @@ from typing import Any
 from sqlalchemy import (
     Row,
     Select,
+    Uuid,
     and_,
     case,
+    exists,
     func,
     literal,
     or_,
     select,
     tuple_,
+    type_coerce,
 )
 from sqlalchemy import (
     delete as sa_delete,
@@ -23,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     update as sa_update,
 )
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -198,6 +202,21 @@ def _apply_activity_visibility_filter[*Ts](
     return stmt.where(_visible_to_requester_condition(followee_ids))
 
 
+def _uses_gear(gear_id: uuid.UUID) -> ColumnElement[bool]:
+    """Return the condition that an activity was done with a gear.
+
+    Args:
+        gear_id: The gear.
+
+    Returns:
+        The condition, over ``activities``.
+    """
+    return exists().where(
+        activity_models.ActivityGear.activity_id == activity_models.Activity.id,
+        activity_models.ActivityGear.gear_id == gear_id,
+    )
+
+
 def _apply_user_activity_filters[*Ts](
     stmt: Select[*Ts],
     *,
@@ -235,7 +254,7 @@ def _apply_user_activity_filters[*Ts](
     if not include_legs and gear_id is None:
         stmt = stmt.where(activity_query.is_top_level())
     if gear_id is not None:
-        stmt = stmt.where(activity_models.Activity.gear_id == gear_id)
+        stmt = stmt.where(_uses_gear(gear_id))
     if activity_types:
         stmt = stmt.where(activity_models.Activity.activity_type.in_([t.stored for t in activity_types]))
     # Date filters are evaluated in each activity's own timezone, so a
@@ -669,16 +688,17 @@ def sum_gear_usage(
         return {}
     stmt = (
         select(
-            activity_models.Activity.gear_id,
+            activity_models.ActivityGear.gear_id,
             func.coalesce(func.sum(activity_models.Activity.distance), 0),
             func.coalesce(func.sum(activity_models.Activity.total_timer_time), 0),
         )
+        .join(activity_models.Activity, activity_models.Activity.id == activity_models.ActivityGear.activity_id)
         .where(
-            activity_models.Activity.gear_id.in_(gear_ids),
+            activity_models.ActivityGear.gear_id.in_(gear_ids),
             activity_models.Activity.user_id == user_id,
             activity_query.is_leaf(),
         )
-        .group_by(activity_models.Activity.gear_id)
+        .group_by(activity_models.ActivityGear.gear_id)
     )
     recorded = {
         gear_id: gears_contracts.UsageTotals(distance=float(distance), time=float(moving_time))
@@ -729,7 +749,7 @@ def sum_gear_usage_by_window(
         )
 
     stmt = select(*columns).where(
-        activity_models.Activity.gear_id == gear_id,
+        _uses_gear(gear_id),
         activity_models.Activity.user_id == user_id,
         activity_query.is_leaf(),
     )
@@ -1703,6 +1723,23 @@ def list_effort_candidates(
     ]
 
 
+def _gear_ids_expression() -> ColumnElement[Sequence[uuid.UUID]]:
+    """Return the ids of an activity's gear, in id order, as an array; empty when it has none.
+
+    Returns:
+        The expression, over ``activities``.
+    """
+    return type_coerce(
+        func.array(
+            select(activity_models.ActivityGear.gear_id)
+            .where(activity_models.ActivityGear.activity_id == activity_models.Activity.id)
+            .order_by(activity_models.ActivityGear.gear_id)
+            .scalar_subquery()
+        ),
+        postgresql.ARRAY(Uuid[uuid.UUID]()),
+    )
+
+
 def _merge_candidates_query(user_id: uuid.UUID, condition: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
     """Build the query of a user's activities as merge candidates, with the precedence of each one's best source.
 
@@ -1733,7 +1770,7 @@ def _merge_candidates_query(user_id: uuid.UUID, condition: ColumnElement[bool]) 
             best.c.precedence,
             activity_models.Activity.description,
             activity_models.Activity.private_notes,
-            activity_models.Activity.gear_id,
+            _gear_ids_expression().label("gear_ids"),
             activity_query.is_live_strava_data().label("is_live_strava"),
         )
         .join(best, best.c.activity_id == activity_models.Activity.id)
@@ -1752,7 +1789,7 @@ def _to_merge_candidate(row: Row[*tuple[Any, ...]]) -> activity_contracts.MergeC
         row.precedence,
         row.description,
         row.private_notes,
-        row.gear_id,
+        tuple(row.gear_ids),
         row.is_live_strava,
     )
 
@@ -2311,7 +2348,7 @@ def edit_activity(
         raise core_exceptions.ConflictError("The privacy of a leg is set on its multisport activity")
     if db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored and {
         "activity_type",
-        "gear_id",
+        "gear_ids",
     }.intersection(values):
         raise core_exceptions.ConflictError("The type and gear of a multisport activity are those of its legs")
 
@@ -2480,48 +2517,60 @@ def edit_user_activities_visibility_batch(
     return [row_id for (row_id,) in db.execute(stmt).all()]
 
 
-def bulk_set_activities_gear_id(
+def assign_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID | None],
+    gear_assignments: Mapping[uuid.UUID, uuid.UUID],
+    replaced_gear_ids: Mapping[uuid.UUID, Collection[uuid.UUID]],
     db: Session,
 ) -> list[uuid.UUID]:
-    """Stage a bulk ``gear_id`` update for many activities owned by a user.
+    """Stage giving many of a user's activities one gear each, in place of the gear it replaces.
 
-    Assignments are grouped by target ``gear_id`` so the database
-    only sees one ``UPDATE`` per distinct gear value, regardless
-    of how many activities are being updated. Ownership is enforced
-    in the ``WHERE`` clause so activities belonging to other users
-    are silently ignored.
+    Each activity's ``version`` moves. Ownership is enforced in the ``WHERE`` clause, so another user's activities are
+    silently ignored.
 
     Args:
         user_id: Owner user ID.
-        gear_assignments: Mapping of ``activity_id`` -> ``gear_id``
-            (use ``None`` to clear the gear assignment).
+        gear_assignments: The gear each activity takes, by activity id.
+        replaced_gear_ids: For each assigned gear, the gear an activity that takes it no longer carries.
         db: Database session.
 
     Returns:
-        The IDs of the activities actually updated — a subset of the requested
-        keys, since the ownership predicate silently drops another user's ids.
+        The IDs of the activities given gear: a subset of the requested keys, since the ownership predicate drops
+        another user's ids.
     """
     if not gear_assignments:
         return []
     _lock_user_activities(user_id, db, list(gear_assignments))
-    by_gear: dict[uuid.UUID | None, list[uuid.UUID]] = defaultdict(list)
-    for activity_id, gear_id in gear_assignments.items():
-        by_gear[gear_id].append(activity_id)
-
-    updated_ids: list[uuid.UUID] = []
-    for gear_id, activity_ids in by_gear.items():
-        stmt = (
+    updated_ids = list(
+        db.scalars(
             sa_update(activity_models.Activity)
             .where(
                 activity_models.Activity.user_id == user_id,
-                activity_models.Activity.id.in_(activity_ids),
+                activity_models.Activity.id.in_(list(gear_assignments)),
             )
-            .values(gear_id=gear_id, version=activity_models.Activity.version + 1)
+            # Core UPDATEs bypass the ORM version bump, so an ETag would survive a
+            # change it should have invalidated.
+            .values(version=activity_models.Activity.version + 1)
             .returning(activity_models.Activity.id)
+        ).all()
+    )
+    by_gear: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for activity_id in updated_ids:
+        by_gear[gear_assignments[activity_id]].append(activity_id)
+    for gear_id, activity_ids in by_gear.items():
+        replaced = set(replaced_gear_ids.get(gear_id, ())) - {gear_id}
+        if replaced:
+            db.execute(
+                sa_delete(activity_models.ActivityGear).where(
+                    activity_models.ActivityGear.activity_id.in_(activity_ids),
+                    activity_models.ActivityGear.gear_id.in_(replaced),
+                )
+            )
+        db.execute(
+            postgresql.insert(activity_models.ActivityGear)
+            .values([{"activity_id": activity_id, "gear_id": gear_id} for activity_id in activity_ids])
+            .on_conflict_do_nothing()
         )
-        updated_ids.extend(row_id for (row_id,) in db.execute(stmt).all())
     return updated_ids
 
 
@@ -2544,7 +2593,7 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
     ids = list(
         db.scalars(
             select(activity_models.Activity.id)
-            .where(activity_models.Activity.user_id == user_id, activity_models.Activity.gear_id == gear_id)
+            .where(activity_models.Activity.user_id == user_id, _uses_gear(gear_id))
             .order_by(*_LOCK_ORDER)
             .limit(limit)
             .with_for_update()
@@ -2552,12 +2601,17 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
     )
     if not ids:
         return []
+    db.execute(
+        sa_delete(activity_models.ActivityGear).where(
+            activity_models.ActivityGear.gear_id == gear_id, activity_models.ActivityGear.activity_id.in_(ids)
+        )
+    )
     stmt = (
         sa_update(activity_models.Activity)
         .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(ids))
         # Core UPDATEs bypass the ORM version bump, so an ETag would survive a
         # change it should have invalidated.
-        .values(gear_id=None, version=activity_models.Activity.version + 1)
+        .values(version=activity_models.Activity.version + 1)
         .returning(activity_models.Activity.id)
     )
     return sorted(row_id for (row_id,) in db.execute(stmt).all())

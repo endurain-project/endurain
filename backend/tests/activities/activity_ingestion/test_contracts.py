@@ -41,11 +41,11 @@ class TestSourceKinds:
 
 
 class TestGarminSource:
-    def test_carries_a_gear_id_the_provider_already_resolved(self):
+    def test_carries_the_gear_ids_the_provider_already_resolved(self):
         # Ingestion never asks a provider module which local gear a Garmin UUID
-        # maps to; the provider resolves it and hands the id over.
-        source = sources.GarminSource(activity_id=1, gear_id=_GEAR_ID, provider_gear_id="uuid-1")
-        assert (source.gear_id, source.provider_gear_id) == (_GEAR_ID, "uuid-1")
+        # maps to; the provider resolves it and hands the ids over.
+        source = sources.GarminSource(activity_id=1, gear_ids=(_GEAR_ID,), provider_gear_id="uuid-1")
+        assert (source.gear_ids, source.provider_gear_id) == ((_GEAR_ID,), "uuid-1")
 
 
 class TestMetadataFor:
@@ -76,7 +76,7 @@ class TestApplyBulkImportMetadata:
 
         assert activity.name == "Morning Ride"
         assert activity.description == "Felt good"
-        assert activity.gear_id == str(_GEAR_ID)
+        assert activity.gear_ids == [str(_GEAR_ID)]
 
     def test_a_multisport_activity_takes_the_manifests_name_and_description_but_never_its_gear(self):
         activity = _activity()
@@ -86,7 +86,7 @@ class TestApplyBulkImportMetadata:
             activity, {"name": "Race day", "description": "Felt good", "gear_id": str(_GEAR_ID)}
         )
 
-        assert (activity.name, activity.description, activity.gear_id) == ("Race day", "Felt good", None)
+        assert (activity.name, activity.description, activity.gear_ids) == ("Race day", "Felt good", [])
 
     def test_absent_metadata_leaves_the_parsed_values_alone(self):
         activity = _activity()
@@ -94,7 +94,7 @@ class TestApplyBulkImportMetadata:
         sources.apply_bulk_import_metadata(activity, {})
 
         assert activity.name == "Workout"
-        assert activity.gear_id is None
+        assert activity.gear_ids == []
 
     def test_the_source_applies_through_the_shared_helper(self):
         activity = _activity()

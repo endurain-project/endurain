@@ -1,0 +1,133 @@
+"""The multiple gear revision moves the gear of activities and of default gear settings to their own tables, keeping
+every gear, and its downgrade puts one gear back on each."""
+
+import uuid
+
+import sqlalchemy as sa
+
+from tests._helpers import alembic_chain
+
+_PREVIOUS_HEAD = "a7d3e91c5b20"
+_REVISION = "5e8b2c7d1f40"
+_USER = uuid.UUID("00000000-0000-0000-0000-000000000001")
+_RUN, _WALK, _INDOOR_WALK, _RIDE = 1, 11, 31, 4
+
+
+def _insert_user(engine) -> None:
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO users (id, name, username, email, preferred_language, email_verified, "
+                "pending_admin_approval, active, gender, access_type, first_day_of_week, units, currency) "
+                "VALUES (:id, 'Ada', 'ada', 'ada@example.com', 'us', true, false, "
+                "true, 'female', 'regular', 'monday', 'metric', 'euro')"
+            ).bindparams(id=_USER)
+        )
+
+
+def _insert_gear(engine, nickname: str, gear_type: int) -> uuid.UUID:
+    gear_id = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO gear (id, user_id, nickname, gear_type, acquired_on, initial_distance, active) "
+                "VALUES (:id, :user_id, :nickname, :gear_type, current_date, 0, true)"
+            ).bindparams(id=gear_id, user_id=_USER, nickname=nickname, gear_type=gear_type)
+        )
+    return gear_id
+
+
+def _insert_activity(engine, activity_type: int, gear_id: uuid.UUID | None) -> uuid.UUID:
+    activity_id = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO activities (id, user_id, distance, activity_type, start_time, end_time, created_at, "
+                "visibility, total_elapsed_time, total_timer_time, hide_start_time, hide_location, hide_map, hide_hr, "
+                "hide_power, hide_cadence, hide_elevation, hide_speed, hide_pace, hide_laps, hide_workout_sets_steps, "
+                "hide_gear, hide_calories, is_hidden, gear_id) VALUES (:id, :user_id, 0, :type, now(), now(), now(), "
+                "0, 0, 0, false, false, false, false, false, false, false, false, false, false, false, false, false, "
+                "false, :gear_id)"
+            ).bindparams(id=activity_id, user_id=_USER, type=activity_type, gear_id=gear_id)
+        )
+    return activity_id
+
+
+def _insert_default_gear(
+    engine, *, run: uuid.UUID | None = None, walk: uuid.UUID | None = None, ride: uuid.UUID | None = None
+) -> uuid.UUID:
+    default_gear_id = uuid.uuid4()
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "INSERT INTO users_default_gear (id, user_id, version, run_gear_id, walk_gear_id, ride_gear_id) "
+                "VALUES (:id, :user_id, 3, :run, :walk, :ride)"
+            ).bindparams(id=default_gear_id, user_id=_USER, run=run, walk=walk, ride=ride)
+        )
+    return default_gear_id
+
+
+def _rows(engine, sql: str) -> set[tuple]:
+    with engine.connect() as connection:
+        return {tuple(row) for row in connection.execute(sa.text(sql))}
+
+
+def test_the_upgrade_keeps_the_gear_of_every_activity_as_its_one_row(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    shoes = _insert_gear(upgrade_db, "Shoes", 2)
+    with_gear = _insert_activity(upgrade_db, _RUN, shoes)
+    _insert_activity(upgrade_db, _RUN, None)
+
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    assert _rows(upgrade_db, "SELECT activity_id, gear_id FROM activity_gears") == {(with_gear, shoes)}
+    assert "gear_id" not in {column["name"] for column in sa.inspect(upgrade_db).get_columns("activities")}
+
+
+def test_the_upgrade_turns_each_default_gear_column_into_a_row_and_keeps_the_version(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    shoes = _insert_gear(upgrade_db, "Shoes", 2)
+    bike = _insert_gear(upgrade_db, "Bike", 1)
+    default_gear_id = _insert_default_gear(upgrade_db, run=shoes, walk=shoes, ride=bike)
+
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    assert _rows(upgrade_db, "SELECT default_gear_id, activity_type, gear_id FROM users_default_gear_assignments") == {
+        (default_gear_id, _RUN, shoes),
+        (default_gear_id, _WALK, shoes),
+        (default_gear_id, _INDOOR_WALK, shoes),
+        (default_gear_id, _RIDE, bike),
+    }
+    assert _rows(upgrade_db, "SELECT version FROM users_default_gear") == {(3,)}
+
+
+def test_the_downgrade_puts_the_gear_with_the_lowest_id_back(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    shoes = _insert_gear(upgrade_db, "Shoes", 2)
+    activity_id = _insert_activity(upgrade_db, _RUN, shoes)
+    default_gear_id = _insert_default_gear(upgrade_db, run=shoes)
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+    treadmill = _insert_gear(upgrade_db, "Treadmill", 9)
+    with upgrade_db.begin() as connection:
+        connection.execute(
+            sa.text("INSERT INTO activity_gears (activity_id, gear_id) VALUES (:activity_id, :gear_id)").bindparams(
+                activity_id=activity_id, gear_id=treadmill
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO users_default_gear_assignments (id, default_gear_id, activity_type, gear_id) "
+                "VALUES (gen_random_uuid(), :default_gear_id, :activity_type, :gear_id)"
+            ).bindparams(default_gear_id=default_gear_id, activity_type=_RUN, gear_id=treadmill)
+        )
+
+    alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
+
+    assert _rows(upgrade_db, "SELECT gear_id FROM activities") == {(min(shoes, treadmill),)}
+    assert _rows(upgrade_db, "SELECT run_gear_id, walk_gear_id FROM users_default_gear") == {
+        (min(shoes, treadmill), None)
+    }
+    assert not {"activity_gears", "users_default_gear_assignments"} & set(sa.inspect(upgrade_db).get_table_names())

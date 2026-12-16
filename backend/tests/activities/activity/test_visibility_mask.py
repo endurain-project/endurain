@@ -115,7 +115,7 @@ class TestWhatIsNeverSharedWithAReader:
             db,
             owner.id,
             visibility=activity_constants.ActivityVisibility.PUBLIC,
-            gear_id=gear.id,
+            gear_ids=[gear.id],
             hide_gear=True,
             hide_map=True,
         )
@@ -124,8 +124,8 @@ class TestWhatIsNeverSharedWithAReader:
         read = _read(db, activity, reader.id)
         own = _read(db, activity, owner.id)
 
-        assert (read.gear_id, read.map_thumbnail_path) == (None, None)
-        assert (own.gear_id, own.map_thumbnail_path) == (gear.id, "k.webp")
+        assert (read.gear_ids, read.map_thumbnail_path) == ([], None)
+        assert (own.gear_ids, own.map_thumbnail_path) == ([gear.id], "k.webp")
 
     def test_times_come_back_as_aware_utc_instants(self, db, owner):
         activity = make_activity(db, owner.id, start_time=datetime(2026, 7, 15, 9), end_time=datetime(2026, 7, 15, 10))

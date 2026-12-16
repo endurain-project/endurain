@@ -183,10 +183,10 @@ class TestGearOfActivities:
 
         [gear] = _gears(committed_sessions, linked)
         with committed_sessions() as db:
-            assigned = dict(db.execute(select(activity_models.Activity.id, activity_models.Activity.gear_id)).all())
-        assert assigned[matched.id] == gear.id
-        assert assigned[unmatched.id] is None
-        assert assigned[plain.id] is None
+            assigned = {row.id: row.gear_ids for row in db.scalars(select(activity_models.Activity)).all()}
+        assert assigned[matched.id] == [gear.id]
+        assert assigned[unmatched.id] == []
+        assert assigned[plain.id] == []
 
     def test_an_activity_whose_gear_is_not_stored_stays_without_gear(
         self, account, linked, rate_limits, committed_sessions
@@ -199,7 +199,7 @@ class TestGearOfActivities:
         assert garmin_gear_service.get_user_gear(linked.id, rate_limits) is True
 
         with committed_sessions() as db:
-            assert db.get(activity_models.Activity, activity.id).gear_id is None
+            assert db.get(activity_models.Activity, activity.id).gear_ids == []
 
 
 class TestGearList:

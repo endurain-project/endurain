@@ -1,21 +1,21 @@
 """Domain constants for user default gear."""
 
-#: Activity type code to the default-gear column that holds its gear.
-ACTIVITY_TYPE_TO_GEAR_ATTR: dict[int, str] = {
-    1: "run_gear_id",
-    2: "trail_run_gear_id",
-    3: "virtual_run_gear_id",
-    4: "ride_gear_id",
-    5: "gravel_ride_gear_id",
-    6: "mtb_ride_gear_id",
-    7: "virtual_ride_gear_id",
-    9: "ows_gear_id",
-    11: "walk_gear_id",
-    12: "hike_gear_id",
-    15: "alpine_ski_gear_id",
-    16: "nordic_ski_gear_id",
-    17: "snowboard_gear_id",
-    21: "tennis_gear_id",
-    30: "windsurf_gear_id",
-    31: "walk_gear_id",
+#: The default-gear fields of a profile archive written before v0.23, and the activity types each one set, so such an
+#: archive still restores.
+LEGACY_ARCHIVE_GEAR_FIELDS: dict[str, tuple[int, ...]] = {
+    "run_gear_id": (1,),
+    "trail_run_gear_id": (2,),
+    "virtual_run_gear_id": (3,),
+    "ride_gear_id": (4,),
+    "gravel_ride_gear_id": (5,),
+    "mtb_ride_gear_id": (6,),
+    "virtual_ride_gear_id": (7,),
+    "ows_gear_id": (9,),
+    "walk_gear_id": (11, 31),
+    "hike_gear_id": (12,),
+    "alpine_ski_gear_id": (15,),
+    "nordic_ski_gear_id": (16,),
+    "snowboard_gear_id": (17,),
+    "tennis_gear_id": (21,),
+    "windsurf_gear_id": (30,),
 }

@@ -1,6 +1,7 @@
 """CRUD operations for gear."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import Select, delete, func, select
@@ -127,6 +128,27 @@ def get_gear_user_by_id(user_id: uuid.UUID, gear_id: uuid.UUID, db: Session) -> 
     """
     db_gear = _find_gear_model(gear_id, user_id, db)
     return gears_serializers.to_read_schema(db_gear) if db_gear is not None else None
+
+
+def get_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each of a user's gears among some ids.
+
+    Args:
+        user_id: Owner user ID.
+        gear_ids: The gear IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each gear the user owns, by gear id; an id the user does not own is left out.
+    """
+    if not gear_ids:
+        return {}
+    stmt = select(gears_models.Gear.id, gears_models.Gear.gear_type).where(
+        gears_models.Gear.user_id == user_id, gears_models.Gear.id.in_(gear_ids)
+    )
+    return {gear_id: gears_schema.GearType.from_stored(gear_type) for gear_id, gear_type in db.execute(stmt)}
 
 
 def _filter_gears[*Ts](

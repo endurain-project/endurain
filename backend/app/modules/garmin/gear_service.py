@@ -115,14 +115,15 @@ def match_gear_for_activity(
     return None
 
 
-def resolve_synced_gear_id(
+def resolve_synced_gear_ids(
     user_id: uuid.UUID, garminconnect_gear: list[dict[str, Any]] | None, db: Session
-) -> uuid.UUID | None:
-    """Resolve a downloaded activity's Garmin gear to a local gear ID.
+) -> tuple[uuid.UUID, ...]:
+    """Resolve a downloaded activity's Garmin gear to local gear IDs.
 
     Resolved here, before the file reaches ingestion, so the ingestion seam never
     has to ask a provider module whether gear sync is on or which local gear a
-    Garmin UUID maps to.
+    Garmin UUID maps to. An activity takes one gear of each type, so a later Garmin gear of a type already taken is
+    left out.
 
     Args:
         user_id: Owner user ID.
@@ -131,16 +132,20 @@ def resolve_synced_gear_id(
         db: Database session.
 
     Returns:
-        The local gear ID, or None when gear sync is off, the account's token is
-        invalid, the activity has no gear, or no local gear matches.
+        The local gear IDs, in Garmin's order; empty when gear sync is off, the account's token is invalid, the
+        activity has no gear, or no local gear matches.
     """
     if not garminconnect_gear:
-        return None
+        return ()
     user_integrations = garmin_service.get_linked_user_integrations(user_id, db)
     if user_integrations is None or not user_integrations.garminconnect_sync_gear:
-        return None
-    gear = gears_integration.get_gear_by_garminconnect_id(garminconnect_gear[0]["uuid"], user_id, db)
-    return gear.id if gear is not None else None
+        return ()
+    gear_by_type: dict[gears_schema.GearType, uuid.UUID] = {}
+    for garmin_gear in garminconnect_gear:
+        gear = gears_integration.get_gear_by_garminconnect_id(garmin_gear["uuid"], user_id, db)
+        if gear is not None:
+            gear_by_type.setdefault(gear.gear_type, gear.id)
+    return tuple(gear_by_type.values())
 
 
 def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
@@ -167,7 +172,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
             if (matched_gear_id := match_gear_for_activity(activity, gears)) is not None
         }
         if gear_assignments:
-            activity_integration.bulk_set_activities_gear(user_id, gear_assignments, db)
+            activity_integration.assign_activities_gear(user_id, gear_assignments, db)
             assigned += len(gear_assignments)
         # Ends the read transaction, so a long history never holds one open
         db.commit()

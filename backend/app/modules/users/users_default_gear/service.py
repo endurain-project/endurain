@@ -12,14 +12,21 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.etag as core_etag
+import core.exceptions as core_exceptions
 import core.logger as core_logger
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.integration_service as activities_integration
 import modules.gears.gear.constants as gears_constants
-import modules.gears.gear.integration_service as gears_integration
 import modules.users.users_default_gear.constants as users_default_gear_constants
 import modules.users.users_default_gear.crud as users_default_gear_crud
 import modules.users.users_default_gear.schema as users_default_gear_schema
 
 logger = core_logger.get_logger(__name__)
+
+#: The fields an archived default gear record may hold: those of v0.23 on and the gear fields of earlier releases.
+_ARCHIVED_FIELDS = frozenset(
+    {"id", "user_id", "version", "assignments", *users_default_gear_constants.LEGACY_ARCHIVE_GEAR_FIELDS}
+)
 
 
 def get_default_gear(user_id: uuid.UUID, db: Session) -> users_default_gear_schema.UserDefaultGearRead | None:
@@ -42,10 +49,10 @@ def stage_default_gear_edit(
     *,
     if_match: str,
 ) -> users_default_gear_schema.UserDefaultGearRead:
-    """Stage an update of a user's default gear after checking the edit is allowed.
+    """Stage an update of a user's default gear after checking the gear fits each activity type.
 
     Args:
-        user_default_gear: The fields to change.
+        user_default_gear: The new default gear of each listed activity type.
         user_id: The user whose settings are edited.
         db: Database session.
         if_match: The ``If-Match`` precondition, or ``*`` to overwrite.
@@ -55,28 +62,68 @@ def stage_default_gear_edit(
 
     Raises:
         NotFoundError: If a gear is not the user's, or the user has no settings.
+        InvalidInputError: If a gear does not fit its activity type, or two gears of one type are listed for it.
         PreconditionFailedError: When ``if_match`` does not name the row's version.
     """
-    changes = user_default_gear.model_dump(exclude_unset=True)
-    gears_integration.require_owned_gears(user_id, changes.values(), db)
+    for assignment in user_default_gear.assignments:
+        activities_integration.require_gear_fits(user_id, assignment.activity_type, assignment.gear_ids, db)
 
     return users_default_gear_crud.edit_user_default_gear(user_default_gear, user_id, db, if_match=if_match)
 
 
-def _restored_gear_id(archived: object, gears_id_mapping: dict[uuid.UUID, uuid.UUID]) -> uuid.UUID | None:
-    """Return the stored gear an archived gear id was restored as, or None when it was not restored."""
-    if not isinstance(archived, str):
-        return None
-    try:
-        return gears_id_mapping.get(uuid.UUID(archived))
-    except ValueError:
-        return None
+def _restored_gear_ids(archived: object, gears_id_mapping: dict[uuid.UUID, uuid.UUID]) -> list[uuid.UUID]:
+    """Return the stored gear archived gear ids were restored as, leaving out those that were not restored.
+
+    Args:
+        archived: The archived gear id, or a list of them.
+        gears_id_mapping: The archived-to-stored gear ids.
+
+    Returns:
+        The restored gear ids.
+    """
+    restored = []
+    for value in archived if isinstance(archived, list) else [archived]:
+        try:
+            gear_id = gears_id_mapping.get(uuid.UUID(value)) if isinstance(value, str) else None
+        except ValueError:
+            gear_id = None
+        if gear_id is not None:
+            restored.append(gear_id)
+    return restored
+
+
+def _archived_assignments(record: dict[str, Any]) -> list[tuple[object, object]]:
+    """Return the ``(activity type, gear ids)`` pairs of an archived default gear record.
+
+    A record archived before v0.23 has a gear field per activity type instead of a list of assignments.
+
+    Args:
+        record: The archived default gear settings.
+
+    Returns:
+        The archived activity type and gear of each assignment, as the archive holds them.
+    """
+    assignments = record.get("assignments")
+    if isinstance(assignments, list):
+        return [
+            (assignment.get("activity_type"), assignment.get("gear_ids"))
+            for assignment in assignments
+            if isinstance(assignment, dict)
+        ]
+    return [
+        (activity_constants.ActivityType.from_stored(activity_type).value, record.get(field))
+        for field, activity_types in users_default_gear_constants.LEGACY_ARCHIVE_GEAR_FIELDS.items()
+        for activity_type in activity_types
+        if record.get(field) is not None
+    ]
 
 
 def restore_profile_default_gear(
     record: dict[str, Any], ids: dict[str, dict[uuid.UUID, uuid.UUID]], user_id: uuid.UUID, db: Session
 ) -> bool:
     """Stage the default gear of a profile archive, moved onto the restored gears; the caller commits.
+
+    An assignment whose gear does not fit its activity type is left out.
 
     Args:
         record: The archived default gear settings.
@@ -92,17 +139,36 @@ def restore_profile_default_gear(
         users_default_gear_crud.create_user_default_gear(user_id, db)
 
     # The archive's record and owner are the exporting account's; the update names neither.
-    settings = {key: value for key, value in record.items() if key not in ("id", "user_id", "version")}
+    if not set(record) <= _ARCHIVED_FIELDS:
+        logger.warning("Skipped invalid user default gear")
+        return False
     gears_id_mapping = ids.get(gears_constants.PROFILE_ARCHIVE_KEY, {})
-    for field in set(users_default_gear_constants.ACTIVITY_TYPE_TO_GEAR_ATTR.values()):
-        settings[field] = _restored_gear_id(settings.get(field), gears_id_mapping)
-
     try:
-        update = users_default_gear_schema.UserDefaultGearUpdate(**settings)
+        update = users_default_gear_schema.UserDefaultGearUpdate.model_validate(
+            {
+                "assignments": [
+                    {"activity_type": activity_type, "gear_ids": _restored_gear_ids(gear_ids, gears_id_mapping)}
+                    for activity_type, gear_ids in _archived_assignments(record)
+                ]
+            }
+        )
     except ValidationError:
         logger.warning("Skipped invalid user default gear")
         return False
-    stage_default_gear_edit(update, user_id, db, if_match="*")
+    fitting = []
+    for assignment in update.assignments:
+        try:
+            activities_integration.require_gear_fits(user_id, assignment.activity_type, assignment.gear_ids, db)
+        except core_exceptions.InvalidInputError:
+            logger.warning(
+                "Skipped archived default gear that does not fit its activity type",
+                extra=core_logger.context(activity_type=assignment.activity_type),
+            )
+            continue
+        fitting.append(assignment)
+    users_default_gear_crud.edit_user_default_gear(
+        users_default_gear_schema.UserDefaultGearUpdate(assignments=fitting), user_id, db, if_match="*"
+    )
     logger.debug("Imported user default gear")
     return True
 
@@ -127,6 +193,7 @@ def edit_default_gear(
 
     Raises:
         NotFoundError: If a gear is not the user's, or the user has no settings.
+        InvalidInputError: If a gear does not fit its activity type, or two gears of one type are listed for it.
         PreconditionFailedError: If the settings changed since the client read them.
     """
     with core_etag.refuse_stale_write(
