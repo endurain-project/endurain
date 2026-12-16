@@ -2,6 +2,12 @@
 
 What changed between v0.22 and v0.23 for the clients that call the Endurain API. For the rules that hold from now on, see [Compatibility between releases](compatibility.md).
 
+## Before you upgrade
+
+Back up the database and the `data` folder first.
+
+- **Stop every Endurain process** (web and worker containers) before the upgrade. The upgrade moves the Strava and Garmin Connect tokens out of `users_integrations` into tables of their own, then drops that table. A process of the older release still running meanwhile can renew a token with Strava or Garmin Connect and then fail to store it, and once the provider has replaced the old token, that account has to be linked again.
+
 ## API changes
 
 - **The tracks of your own activities.** `GET /activities/tracks` lists your activities' GPS routes, newest first, each simplified to within 10 metres as an encoded polyline, with its type, name, distance, moving time and the instants and local dates it started and ended, for drawing and listing them all on one map. It is a cursor list: follow `next_cursor` until it is `null`. A multisport activity is one item drawn by its legs. See [Activity tracks](health-and-streams.md#activity-tracks).
