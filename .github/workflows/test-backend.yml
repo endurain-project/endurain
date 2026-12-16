@@ -26,14 +26,26 @@ permissions:
 jobs:
 
   test-backend:
-    name: Backend (pytest)
+    name: Backend (pytest, PostgreSQL ${{ matrix.postgres.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # A failure on one PostgreSQL major says nothing about the other.
+      fail-fast: false
+      matrix:
+        # Every PostgreSQL major Endurain supports.
+        postgres:
+          - version: "17"
+            image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+          - version: "18"
+            image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+          - version: "19"
+            image: postgres:19@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
     # Disposable maintenance database: the run migrates a template beside it and
     # gives each pytest-xdist worker a clone of its own.
     services:
       postgres:
-        image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+        image: ${{ matrix.postgres.image }}
         env:
           POSTGRES_USER: endurain
           POSTGRES_PASSWORD: test

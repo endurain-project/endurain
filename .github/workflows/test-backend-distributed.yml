@@ -34,14 +34,22 @@ permissions:
 jobs:
 
   test-distributed:
-    name: Backend (distributed, ${{ matrix.name }})
+    name: Backend (distributed, ${{ matrix.group.name }}, PostgreSQL ${{ matrix.postgres.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       # One group failing says nothing about the others.
       fail-fast: false
       matrix:
-        include:
+        # Every PostgreSQL major Endurain supports; each test group runs on each.
+        postgres:
+          - version: "17"
+            image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+          - version: "18"
+            image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+          - version: "19"
+            image: postgres:19@sha256:ffa9a6909478743bc0d0ad74a0540bba05b2986730665aa4ad8b092ec0422553
+        group:
           - name: uploads
             tests: tests/distributed/test_uploads_across_processes.py
           - name: worker crash
@@ -63,7 +71,7 @@ jobs:
     # and empty the bucket.
     services:
       postgres:
-        image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+        image: ${{ matrix.postgres.image }}
         env:
           POSTGRES_USER: endurain
           POSTGRES_PASSWORD: test
@@ -119,4 +127,4 @@ jobs:
           TEST_REDIS_URL: redis://localhost:6379/0
           TEST_S3_ENDPOINT_URL: http://localhost:9090
         # The coverage gate belongs to the main job; these tests only run the app in child processes.
-        run: uv run --no-sync pytest -m distributed --no-cov ${{ matrix.tests }}
+        run: uv run --no-sync pytest -m distributed --no-cov ${{ matrix.group.tests }}
