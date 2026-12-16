@@ -88,7 +88,7 @@ An activity carries the gear in its `gear_ids`, at most one gear of each gear ty
 | `windsurf` | `windsurf` |
 | `stand_up_paddling`, `surf` | `water_sports_board` |
 
-Gear that a provider sync or an import names is stored as the provider recorded it, one gear of each type.
+A provider sync, an upload or an import keeps the gear its source recorded only where the activity type takes it, the first of each gear type, and leaves out gear it cannot match to one of the user's gear. A bike recorded on a run is dropped, not stored.
 
 
 ## Supported bike component gear types

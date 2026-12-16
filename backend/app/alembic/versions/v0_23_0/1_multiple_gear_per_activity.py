@@ -8,7 +8,8 @@ Both tables cascade with their parent and with the gear. No ``version`` moves: t
 ``gear.gear_type`` gains treadmill (9) and bike trainer (10), which its comment states.
 
 The downgrade puts one gear back on each activity and each default gear column, the one with the lowest id when there
-are several, and drops both tables; the other gear is lost. A treadmill or bike trainer stays as stored.
+are several, and drops both tables; the other gear is lost. The walking column takes the walk default first and the
+indoor walk default only when walks have none. A treadmill or bike trainer stays as stored.
 
 Revision ID: 5e8b2c7d1f40
 Revises: a7d3e91c5b20

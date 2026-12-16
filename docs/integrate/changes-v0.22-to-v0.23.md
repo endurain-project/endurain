@@ -6,7 +6,7 @@ What changed between v0.22 and v0.23 for the people who run Endurain and for the
 
 Back up the database first.
 
-- **An activity can carry several pieces of gear.** The upgrade moves the gear of every activity, and the default gear of every activity type, to tables of their own. Nothing is lost and the upgrade needs no action. Downgrading to v0.22 keeps one gear per activity and per default: the one with the lowest id.
+- **An activity can carry several pieces of gear.** The upgrade moves the gear of every activity, and the default gear of every activity type, to tables of their own. Nothing is lost and the upgrade needs no action. Downgrading to v0.22 keeps one gear per activity and per default: the one with the lowest id, except that the walking default takes the walk default first and the indoor walk default only when walks have none.
 - **Default gear covers every activity type that takes gear.** v0.22 offered a default for 15 activity types. v0.23 offers one for every activity type that takes gear (see [Gear an activity type takes](supported-types.md#gear-an-activity-type-takes)). A v0.22 walk default also becomes the default of indoor walks, as before.
 
 ## API changes
