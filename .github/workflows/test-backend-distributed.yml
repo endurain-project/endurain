@@ -34,14 +34,20 @@ permissions:
 jobs:
 
   test-distributed:
-    name: Backend (distributed, ${{ matrix.name }})
+    name: Backend (distributed, ${{ matrix.group.name }}, PostgreSQL ${{ matrix.postgres.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      # One group failing says nothing about the others.
+      # One group or PostgreSQL version failing says nothing about the others.
       fail-fast: false
       matrix:
-        include:
+        postgres:
+          # The oldest supported major version and the one the compose file runs.
+          - version: 17
+            image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+          - version: 18
+            image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+        group:
           - name: uploads
             tests: tests/distributed/test_uploads_across_processes.py
           - name: worker crash
@@ -63,7 +69,7 @@ jobs:
     # and empty the bucket.
     services:
       postgres:
-        image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+        image: ${{ matrix.postgres.image }}
         env:
           POSTGRES_USER: endurain
           POSTGRES_PASSWORD: test
@@ -119,4 +125,4 @@ jobs:
           TEST_REDIS_URL: redis://localhost:6379/0
           TEST_S3_ENDPOINT_URL: http://localhost:9090
         # The coverage gate belongs to the main job; these tests only run the app in child processes.
-        run: uv run --no-sync pytest -m distributed --no-cov ${{ matrix.tests }}
+        run: uv run --no-sync pytest -m distributed --no-cov ${{ matrix.group.tests }}

@@ -84,6 +84,11 @@ class TestNicknameCollation:
         assert found is not None
         assert found.nickname == "Caf\u00e9 Bike"
 
+    def test_a_letter_whose_upper_case_has_no_composed_form_is_found_by_it(self, db, user_id):
+        self._create(db, user_id, "\u01f0ugo Bike")
+
+        assert _listed(db, user_id, "J\u030cUGO") == ["\u01f0ugo Bike"]
+
     def test_an_accent_and_a_sharp_s_still_tell_letters_apart(self, db, user_id):
         assert _listed(db, user_id, "straSSe") == []
         assert gears_crud.get_gear_user_by_nickname(user_id, "arzte bike", db) is None
