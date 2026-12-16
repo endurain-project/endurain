@@ -1267,21 +1267,7 @@
       "waterActivities": "Водні активності",
       "racquetActivities": "Активності з ракеткою",
       "snowActivities": "Снігові активності",
-      "run": "Біг",
-      "trailRun": "Трейловий біг",
-      "virtualRun": "Віртуальний біг",
-      "walk": "Ходьба",
-      "hike": "Похід",
-      "ride": "Поїздка",
-      "mtbRide": "Поїздка на гірському велосипеді",
-      "gravelRide": "Гравійна поїздка",
-      "virtualRide": "Віртуальна поїздка",
-      "ows": "Плавання на відкритій воді",
-      "windsurf": "Віндсерфінг",
-      "tennis": "Теніс",
-      "alpineSki": "Гірські лижі",
-      "nordicSki": "Бігові лижі",
-      "snowboard": "Сноуборд"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Ваші дані",

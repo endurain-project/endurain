@@ -1,9 +1,9 @@
-"""Strava request and response shapes."""
+"""Strava request and response shapes, and the settings its profile archive entry carries."""
 
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool
 
 import core.job_status as core_job_status
 import modules.auth.schema as auth_schema
@@ -82,3 +82,15 @@ class StravaSyncStatus(core_job_status.JobStatusOpenFailure):
     """
 
     kind: Literal["strava_link", "strava_gear", "strava_unlink"]
+
+
+class StravaProfileSettings(BaseModel):
+    """The Strava settings a profile archive carries: never a token or a credential.
+
+    Attributes:
+        sync_gear: Whether Strava gear is synchronised.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    sync_gear: StrictBool

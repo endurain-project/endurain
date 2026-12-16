@@ -21,13 +21,13 @@ import modules.activities.activity_ingestion.models as activity_ingestion_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.events as strava_events
 import modules.strava.integration_service as strava_integration
 import modules.strava.subscriber_registry as strava_subscriber_registry
 import modules.strava.subscribers as strava_subscribers
 import modules.strava.sync_service as strava_sync_service
 import modules.strava.sync_state_store as strava_sync_state_store
-import modules.users.users_integrations.integration_service as user_integrations_integration
 from tests._factories import strava as strava_factories
 from tests._factories.users import PASSWORD, make_user
 
@@ -236,8 +236,8 @@ class TestRequestedWithoutDurableJobs:
 
         assert response.status_code == 202, response.text
         with committed_sessions() as db:
-            stored = user_integrations_integration.require_user_integrations(user.id, db)
-        assert stored.strava_token is None
+            stored = strava_crud.require_strava_integration(user.id, db)
+        assert stored.access_token is None
         (row,) = _audit(committed_sessions, _UNLINK_AUDIT)
         assert (row.outcome, row.target_owner_id) == ("success", str(user.id))
 

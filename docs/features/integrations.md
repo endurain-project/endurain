@@ -55,7 +55,7 @@ sequenceDiagram
 | Health data | On startup and every 4 hours, the last day | **Retrieve health data**, for a range of at most 31 days |
 | Gear | Never | **Retrieve gear** |
 
-The buttons start a background job and return at once. A sync of a kind that is already pending is refused, and you can start only a few syncs per minute, because each one makes several calls to Garmin. Health data is imported as it is: Endurain does not calculate [sleep scores](sleep-scoring.md) for sleep that comes from Garmin Connect.
+The buttons start a background job and return at once. A sync of a kind that is already pending is refused, and you can start only a few syncs per minute, because each one makes several calls to Garmin. **Retrieve gear** also links the gear to the activities Garmin recorded it on: every gear Garmin lists for an activity, the first of each gear type the activity takes. Health data is imported as it is: Endurain does not calculate [sleep scores](sleep-scoring.md) for sleep that comes from Garmin Connect.
 
 Duplicates are skipped by Garmin's activity id, so retrieving the same range twice is safe. See [Importing data](importing.md#duplicate-detection).
 
@@ -84,16 +84,16 @@ sequenceDiagram
     participant E as Endurain
     participant S as Strava
     You->>E: Client ID and secret
-    E-->>You: Stored encrypted, plus a one-time state value
+    E-->>You: A one-time state value, the ID and secret held with it
     You->>S: Authorize Endurain (read-only scopes)
     S-->>You: Redirect to ENDURAIN_HOST/strava/callback with a code
     You->>E: The code and the state
     E->>S: Exchange the code for tokens
     S-->>E: Access and refresh tokens
-    E-->>You: Connected
+    E-->>You: Connected, ID, secret and tokens stored encrypted
 ```
 
-Open **Settings → Integrations → Strava → Connect**, enter the client ID and secret, confirm with your password (and MFA code, if enabled) or a fresh identity-provider sign-in, and authorize on Strava. You return to Endurain, which finishes the connection. Endurain asks only for read access (`read`, `profile:read_all`, `activity:read_all`). Strava's consent screen lets you untick permissions: if you do, Endurain refuses the connection and asks you to connect again and keep every permission ticked. The tokens are stored encrypted, and so are your client ID and secret. If the exchange fails, Endurain keeps your client ID and secret and stores no tokens. Authorize on Strava again to retry: the code from the failed attempt is used up, but you do not need to enter the credentials again.
+Open **Settings → Integrations → Strava → Connect**, enter the client ID and secret, confirm with your password (and MFA code, if enabled) or a fresh identity-provider sign-in, and authorize on Strava. You return to Endurain, which finishes the connection. Endurain asks only for read access (`read`, `profile:read_all`, `activity:read_all`). Strava's consent screen lets you untick permissions: if you do, Endurain refuses the connection and asks you to connect again and keep every permission ticked. Your client ID and secret are stored, encrypted, only once the connection succeeds, together with the tokens Strava issued through them. If you stop on Strava's page, or the exchange fails, nothing is stored and a Strava connection you already had keeps working, with its own client ID and secret. Connect again to retry: the code from the failed attempt is used up, so you enter the credentials again.
 
 ### What syncs and when
 

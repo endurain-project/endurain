@@ -19,6 +19,7 @@ import core.pagination as core_pagination
 import core.timezone as core_timezone
 import core.types as core_types
 import modules.health.constants as health_constants
+import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.crud as health_fasting_crud
 import modules.health.health_fasting.schema as health_fasting_schema
 import modules.health.health_fasting.streaks as health_fasting_streaks
@@ -277,7 +278,7 @@ def create_health_fasting(
 
     created = health_fasting_crud.create_health_fasting(
         user_id,
-        health_fasting_schema.HealthFastingImport(
+        health_fasting_contracts.HealthFastingImport(
             **health_fasting.model_dump(), source=health_fasting_schema.Source.MANUAL
         ),
         db,
@@ -289,7 +290,7 @@ def create_health_fasting(
 
 
 def stage_import_health_fasting(
-    user_id: uuid.UUID, health_fasting: health_fasting_schema.HealthFastingImport, db: Session
+    user_id: uuid.UUID, health_fasting: health_fasting_contracts.HealthFastingImport, db: Session
 ) -> bool:
     """Stage an imported fasting session unless the user already has it.
 
@@ -480,7 +481,7 @@ def restore_profile_records(
     """
     return health_record_service.restore_archived_records(
         records,
-        health_fasting_schema.HealthFastingImport,
+        health_fasting_contracts.HealthFastingImport,
         stage_import_health_fasting,
         user_id,
         db,

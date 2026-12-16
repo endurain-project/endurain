@@ -40,7 +40,6 @@ import modules.users.users.crud as users_crud
 import modules.users.users.event_publishers as users_event_publishers
 import modules.users.users.schema as users_schema
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 
 logger = core_logger.get_logger(__name__)
@@ -331,9 +330,9 @@ def _stage_default_data(user_id: uuid.UUID, db: Session) -> None:
         user_id: ID of the new user.
         db: Database session.
     """
-    user_integrations_integration.create_integrations(user_id, db)
     users_privacy_settings_integration.create_privacy_settings(user_id, db)
-    users_contributor_registry.lifecycle_hooks().stage_new_user(user_id, db)
+    for stage_new_user in users_contributor_registry.lifecycle_hooks().new_user_stagers:
+        stage_new_user(user_id, db)
     users_default_gear_integration.create_default_gear(user_id, db)
 
 

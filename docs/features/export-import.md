@@ -31,6 +31,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An arch
 - adds health records. Weight, sleep, steps and water replace your record for the same date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
 - adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. An archive made before v0.23 held your maximum heart rate in the profile; it comes in as a maximum heart rate for all sports, starting on the day your account was created.
+- sets the Strava and Garmin Connect gear sync settings from the archive only for an integration that is connected when the import runs, since disconnecting clears that setting. Connect the integration before importing, or use **Retrieve gear** after connecting it.
 - skips your comments and likes: they point at other people's activities and users, so they stay in the archive as a record only and an import never recreates them.
 - finishes with a count of what was imported. An archive with nothing importable is rejected with an error.
 

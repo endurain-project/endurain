@@ -188,7 +188,7 @@ def make_multisport(
         user_id: The activities' owner.
         start: Where the first leg and the parent start.
         legs: One mapping per leg: ``activity_type``, ``distance`` and ``minutes`` of duration, and any other
-            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_id`` ...) to set on the leg.
+            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_ids`` ...) to set on the leg.
         **overrides: Field values as for :func:`make_activity`, set on the parent and on every leg.
 
     Returns:

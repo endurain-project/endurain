@@ -187,7 +187,6 @@ _AUDITED_WRITES: dict[tuple[str, str], tuple[str, ...]] = {
     ("server_settings/router.py", "put_login_photo"): ("server_settings.login_photo.update",),
     ("strava/router.py", "import_gear_from_strava_export"): ("strava.gear.import",),
     ("strava/router.py", "strava_link"): ("strava.account.link",),
-    ("strava/router.py", "strava_set_user_client"): ("strava.client.update",),
     ("strava/router.py", "strava_unlink"): ("strava.account.unlink",),
     ("users/users/router.py", "approve_user"): ("users.user.approve",),
     ("users/users/router.py", "create_user"): ("users.user.create",),
@@ -271,7 +270,7 @@ _UNAUDITED_WRITES: dict[tuple[str, str], str] = {
     (
         "strava/router.py",
         "strava_begin_state",
-    ): "stores a one-time OAuth correlation state; the link it starts is audited by strava_link",
+    ): "holds a one-time OAuth state and its application; the link it starts stores and audits both (strava_link)",
     ("strava/router.py", "strava_retrieve_activities_days"): _ROUTINE,
     ("strava/router.py", "strava_retrieve_gear"): _ROUTINE,
     (

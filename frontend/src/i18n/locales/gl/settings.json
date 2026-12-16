@@ -1267,21 +1267,7 @@
       "waterActivities": "Actividades acuáticas",
       "racquetActivities": "Actividades con raqueta",
       "snowActivities": "Actividades de neve",
-      "run": "Carreira",
-      "trailRun": "Trail",
-      "virtualRun": "Carreira virtual",
-      "walk": "Camiñada",
-      "hike": "Sendeirismo",
-      "ride": "Ciclismo",
-      "mtbRide": "Ciclismo de montaña",
-      "gravelRide": "Ciclismo de grava",
-      "virtualRide": "Ciclismo virtual",
-      "ows": "Natación en augas abertas",
-      "windsurf": "Windsurf",
-      "tennis": "Tenis",
-      "alpineSki": "Esquí alpino",
-      "nordicSki": "Esquí nórdico",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Os teus datos",

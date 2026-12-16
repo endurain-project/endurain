@@ -1,5 +1,6 @@
 """Unlinking Strava and deleting what it imported, and the work that deletes a revoked account's data."""
 
+import threading
 import uuid
 from datetime import timedelta
 
@@ -8,21 +9,22 @@ from sqlalchemy import select
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.notifications.constants as notifications_constants
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
+import modules.strava.crud as strava_crud
 import modules.strava.service as strava_service
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
 from tests._factories import strava as strava_factories
 from tests._factories.activities import DEFAULT_START, make_activity
 from tests._factories.gears import gear_payload
 from tests._factories.users import make_user
+from tests._helpers.concurrency import run_while_held
 
 _DATA_DELETED = notifications_constants.NotificationType.STRAVA_DATA_DELETED.stored
-_GRACE = timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
+_GRACE = timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
 
 
 def _linked(db, **link):
@@ -34,7 +36,7 @@ def _linked(db, **link):
 
 def _integrations(user_id):
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.require_user_integrations(user_id, db)
+        return strava_crud.require_strava_integration(user_id, db)
 
 
 def _activity_ids(user_id) -> set[uuid.UUID]:
@@ -45,6 +47,11 @@ def _activity_ids(user_id) -> set[uuid.UUID]:
 def _gear_names(user_id) -> set[str]:
     with core_database.SessionLocal() as db:
         return {gear.nickname for gear in gears_integration.get_gear_user(user_id, db)}
+
+
+def _day(days, hours=0):
+    """The default activity start moved on by whole days, and optionally hours, so activities do not overlap."""
+    return DEFAULT_START + timedelta(days=days, hours=hours)
 
 
 def _with_imported_data(db, user):
@@ -74,7 +81,7 @@ class TestUnlinkAccount:
         (call,) = strava.made("POST", "/oauth/deauthorize")
         assert call.headers["Authorization"] == f"Bearer {strava_factories.ACCESS_TOKEN}"
         stored = _integrations(user.id)
-        assert (stored.strava_token, stored.strava_client_id, stored.strava_sync_gear) == (None, None, False)
+        assert (stored.access_token, stored.client_id, stored.sync_gear) == (None, None, False)
         assert _activity_ids(user.id) == {own.id}
         assert _gear_names(user.id) == {"Mine"}
 
@@ -85,7 +92,7 @@ class TestUnlinkAccount:
 
         assert strava_service.unlink_account(user.id, rate_limits) is True
 
-        assert _integrations(user.id).strava_token is None
+        assert _integrations(user.id).access_token is None
         assert _activity_ids(user.id) == {own.id}
 
     def test_an_expired_token_is_refreshed_before_deauthorizing_with_the_new_token(self, db, strava, rate_limits):
@@ -108,7 +115,7 @@ class TestUnlinkAccount:
         assert strava_service.unlink_account(user.id, rate_limits) is True
 
         assert strava.made("POST", "/oauth/deauthorize") == []
-        assert _integrations(user.id).strava_revoked_at is None, "an unlink clears the revocation mark"
+        assert _integrations(user.id).revoked_at is None, "an unlink clears the revocation mark"
         assert _activity_ids(user.id) == {own.id}
 
     def test_a_refresh_that_fails_otherwise_still_unlinks_locally(self, db, strava, rate_limits):
@@ -118,7 +125,7 @@ class TestUnlinkAccount:
         assert strava_service.unlink_account(user.id, rate_limits) is True
 
         assert strava.made("POST", "/oauth/deauthorize") == []
-        assert _integrations(user.id).strava_token is None
+        assert _integrations(user.id).access_token is None
 
     def test_a_rate_limited_refresh_leaves_the_account_linked_so_a_later_attempt_can_still_revoke_it(
         self, db, strava, rate_limits
@@ -131,7 +138,7 @@ class TestUnlinkAccount:
             strava_service.unlink_account(user.id, rate_limits)
 
         assert raised.value.retry_at == rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
-        assert _integrations(user.id).strava_token is not None
+        assert _integrations(user.id).access_token is not None
         assert _activity_ids(user.id) == {imported.id, own.id}
         assert _gear_names(user.id) == {"From Strava", "Mine"}
 
@@ -184,7 +191,7 @@ class TestUnlinkAccount:
         strava_service.unlink_account(user.id, rate_limits)
 
         assert _activity_ids(user.id) == set()
-        assert _integrations(user.id).strava_token is None
+        assert _integrations(user.id).access_token is None
 
 
 class TestDeleteRevokedData:
@@ -200,11 +207,11 @@ class TestDeleteRevokedData:
         assert strava_service.delete_revoked_data(user.id) is True
 
         stored = _integrations(user.id)
-        assert (stored.strava_revoked_at, stored.strava_client_id) == (
+        assert (stored.revoked_at, stored.client_id) == (
             None,
-            strava_factories.CLIENT_ID and stored.strava_client_id,
+            strava_factories.CLIENT_ID and stored.client_id,
         )
-        assert stored.strava_client_id is not None, "the client id and secret stay"
+        assert stored.client_id is not None, "the client id and secret stay"
         assert _activity_ids(user.id) == {own.id}
         assert _gear_names(user.id) == {"Mine"}
         assert len(strava_factories.notifications_of(db, user.id, _DATA_DELETED)) == 1
@@ -218,17 +225,72 @@ class TestDeleteRevokedData:
         assert strava_service.delete_revoked_data(user.id) is False
 
         assert _activity_ids(user.id) == {imported.id, own.id}
-        assert _integrations(user.id).strava_revoked_at is not None
+        assert _integrations(user.id).revoked_at is not None
         assert strava_factories.notifications_of(db, user.id, _DATA_DELETED) == []
 
     def test_a_user_who_relinked_is_left_alone(self, db):
         user = self._revoked(db, _GRACE + timedelta(days=1))
         imported, own = _with_imported_data(db, user)
-        user_integrations_integration.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
+        strava_crud.link_strava_account(user.id, strava_factories.CLIENT, strava_factories.token_payload("a", "b"), db)
 
         assert strava_service.delete_revoked_data(user.id) is False
 
         assert _activity_ids(user.id) == {imported.id, own.id}
+
+    def test_a_relink_while_the_activities_are_deleted_stops_the_deletion_and_keeps_what_the_account_imports(
+        self, committed_sessions, monkeypatch
+    ):
+        with committed_sessions() as db:
+            user = self._revoked(db, _GRACE + timedelta(days=1))
+            make_activity(db, user.id, strava_activity_id=1001)
+            make_activity(db, user.id, strava_activity_id=1002, start_time=_day(1), end_time=_day(1, hours=1))
+            db.commit()
+        monkeypatch.setattr(strava_constants, "UNLINK_DELETE_BATCH_SIZE", 1)
+        relinked = threading.Event()
+        check_revoked = strava_crud.lock_strava_link_if_revoked_before
+        checks = 0
+
+        def check_revoked_after_the_relink(*args, **kwargs):
+            # The next batch could take the freed link lock before the queued relink does; it asks once the relink
+            # committed, so the test shows the batch stopping rather than which lock request PostgreSQL grants first.
+            nonlocal checks
+            checks += 1
+            if checks == 2:
+                assert relinked.wait(timeout=20), "the relink never committed"
+            return check_revoked(*args, **kwargs)
+
+        monkeypatch.setattr(strava_crud, "lock_strava_link_if_revoked_before", check_revoked_after_the_relink)
+
+        def relink_and_import(db):
+            strava_crud.link_strava_account(
+                user.id, strava_factories.CLIENT, strava_factories.token_payload("a", "b"), db
+            )
+            db.commit()
+            relinked.set()
+            imported = make_activity(
+                db, user.id, strava_activity_id=1003, start_time=_day(2), end_time=_day(2, hours=1)
+            )
+            db.commit()
+            return imported.id
+
+        deletion, relink = run_while_held(
+            committed_sessions,
+            monkeypatch,
+            activity_integration,
+            "delete_all_strava_activities",
+            lambda _db: strava_service.delete_revoked_data(user.id),
+            relink_and_import,
+        )
+
+        assert (deletion.error, relink.error) == (None, None)
+        assert deletion.result is False
+        remaining = _activity_ids(user.id)
+        assert relink.result in remaining
+        assert len(remaining) == 2, "one batch went before the relink, the rest stays"
+        with committed_sessions() as db:
+            assert strava_factories.notifications_of(db, user.id, _DATA_DELETED) == []
+            assert strava_factories.audit_rows(db, strava_audit_actions.DATA_DELETE.id) == []
+        assert _integrations(user.id).access_token is not None
 
     def test_a_user_who_never_revoked_is_left_alone(self, db):
         user = _linked(db)

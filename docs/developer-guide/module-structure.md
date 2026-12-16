@@ -441,7 +441,7 @@ it rather than the platform importing it. Worked examples in the tree:
 | Ingestion needed to pull from Strava and Garmin | Providers call `activity_ingestion.integration_service.register_activity_provider`; the private registry names no provider. |
 | Bulk import needed Strava-export semantics | `BulkImportFormat` is a registered layout (which members are activity files, the drop folder, how to build the source); `modules.strava.bulk_import_service` registers one and `StravaBulkImportSource` subclasses `BulkImportSource`. |
 | Activity ingestion needed child records | Each child returns typed contributor objects from `integration_service`; `app/module_registry.py` installs them in `activities.contributor_registry`. |
-| Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the health hooks, the followers reader and the sections in import order: gears, gear components, activities, the `activity_social` comments and likes, then the health packages. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
+| Profile export and import needed each module's data, and account creation and height changes needed health | `users` states the questions in `users/contributors.py` (`UserLifecycleHooks`, `ProfileReaders`) and the section contracts in `users_profile/contracts.py` (`ProfileRecordsSection`, `ProfileArchiveSection`); `module_registry.configure_user_contributors` installs the new-user stagers (health targets, the Strava and Garmin Connect rows), the height hook, the followers, Strava and Garmin Connect profile readers, and the sections in import order: gears, gear components, activities, the `activity_social` comments and likes, the health packages, then Strava and Garmin Connect. `users_profile` keeps the zip, counts, limits, the user's own settings and images, the single import transaction and the post-commit file phase. |
 | Returning an activity needed its thumbnail's URL | `activity.service` asks `contributor_registry.resolve_thumbnail_url` for each activity it hands a client; `activity_thumbnail` registers the resolver at composition time. The stored key never leaves the server. |
 | Making activities the legs of a multisport activity, or merging one into another, needed their likes, comments and notifications to follow them | `activity.privacy_service.adopt_legs` and `merge` call `contributor_registry.stage_absorbed` in the caller's transaction; composition installs the `activity_social` and `notifications` stagers, and the registry refuses a regroup or merge without them rather than strand the rows on legs or delete them with the merged activity. |
 | Gear totals needed the distance and time activities recorded, and activities needs gear ownership checks | `gears` sits below activities. It states the questions in `gears/contributors.py` and keeps the answers in `gears/contributor_registry.py`; `module_registry.configure_gear_contributors` installs the activities readers in both entrypoints. |
@@ -618,7 +618,7 @@ when it goes stale, not an exemption in the rule.
 8. A module that keeps per-user data registers a profile section in
    `module_registry.configure_user_contributors`, in import order: a `ProfileRecordsSection` for one
    `data/<key>.json` of plain rows (leave `restore` unset for an export-only section, whose rows point at other
-   users' data, so an import never reads its entry), a `ProfileArchiveSection` when it writes its own entries or files.
+   users' data, so an import never reads its entry; set `legacy` when archives from an earlier release hold the rows in another entry, which an import then reads when `data/<key>.json` is missing), a `ProfileArchiveSection` when it writes its own entries or files.
    `users_profile` is forbidden from importing the module (`users-profile-owns-no-sections`).
 9. Add a new top-level bounded context to `MODULES` in
    `backend/tests/_helpers/module_roles.py`; the architecture and logging tests
@@ -697,7 +697,7 @@ one pattern. Recorded here so a review does not reopen them.
   key (`FollowRelationshipRead`: follower and followee) has no `id` and needs none. A shape that is written
   before it has an id (parsed, archived or restored data) is `<Thing>Create` in
   `contracts.py`, and both derive from a shared `<Thing>Base` in `schema.py`
-  (`activity_sets`, `activity_workout_steps`). An
+  (`activity_sets`, `activity_workout_steps`); a health record is the exception named under request bodies. An
   optional `id` on a read model is the symptom of one class doing both jobs.
 - **Status vocabularies.** A closed set a column stores (`FollowStatus`,
   `IngestionJobStatus`) is a `StrEnum` in `constants.py`, imported by `models`,
@@ -714,7 +714,7 @@ one pattern. Recorded here so a review does not reopen them.
   (`core.etag.require_if_match`). An HTTP route refuses `If-Match: *` with 400; only in-process code that is a system writer (the profile
   importer) passes `*` to a service as "overwrite whatever is there". Today versioning covers
   activities, gears, gear components, identity-provider configuration, server and mail settings, every health
-  table, and the users, integrations, privacy settings, default gear and goals tables. A full-record write is a `PUT` and a partial
+  table, and the users, privacy settings, default gear and goals tables. A full-record write is a `PUT` and a partial
   one a `PATCH`; a singleton the caller owns (`/health/targets`, `/profile`, `/profile/privacy`,
   `/profile/default-gear`) names no id.
   How each layer takes part, and the checklist for a new resource, is in
@@ -743,8 +743,9 @@ one pattern. Recorded here so a review does not reopen them.
   raises either refusal logs at WARNING in that same function.
 - **Request bodies.** A shape a client sends is named for what it does (`<Thing>Edit`,
   `<Thing>Create`, `FollowRequestAccept`) and lives in `schema.py`; the same shape fed by
-  a parser or an archive rather than a client is `<Thing>Create` in `contracts.py`. A
-  `<Thing>Read` is never accepted as input (`TestReadModelsAreStoredRows`).
+  a parser or an archive rather than a client is `<Thing>Create` in `contracts.py`. A health record the server
+  writes is `Health<Kind>Import` in `contracts.py` instead, a subclass of the client's `Health<Kind>Create` that
+  adds the `source` a client never sets. A `<Thing>Read` is never accepted as input (`TestReadModelsAreStoredRows`).
 - **Collections.** A list a client receives is a `core.pagination.Page`; a
   collection that is absent is `[]`, never `None`. The exceptions are fixed
   catalogues built into the code, which a client reads whole: the identity-provider
@@ -779,9 +780,12 @@ one pattern. Recorded here so a review does not reopen them.
   private helpers are named for that (`_persist_ingestion_component`,
   `_restore_profile_records`). A package has a `contracts.py` only when it defines a
   shape its `schema.py` does not: an input fed by a parser or an archive (`activity_sets`,
-  `activity_streams`, `activity_media`, `activity_workout_steps`), an ingestion seam
-  (`activity_ingestion`), or what its surface takes from or hands to other modules (`activity`,
-  `activity_file_import`, `activity_file_storage`, `activity_social`); laps hand their contributor
+  `activity_streams`, `activity_media`, `activity_workout_steps`), a
+  record the server writes with the `source` a client never sets (the health packages' `Health<Kind>Import` and,
+  where the server also changes a stored record, `Health<Kind>ImportUpdate`), an
+  ingestion seam (`activity_ingestion`), what its surface takes from or hands to other modules (`activity`,
+  `activity_file_import`, `activity_file_storage`, `activity_social`), or the shape its services read its rows as
+  when that shape holds secrets and is never serialized (`strava`, `garmin`); laps hand their contributor
   plain dicts, so they have none.
 - **`activity_file_storage` owns the `activity_files` table.** One row per retained original file (owner, SHA-256,
   storage key, size, `pending`/`attached`/`deleting`), one live row per user and SHA-256, so every activity imported

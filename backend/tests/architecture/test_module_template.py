@@ -16,10 +16,12 @@ import modules.activities.contributor_registry as activities_contributor_registr
 import modules.activities.model_registry as activities_model_registry
 import modules.auth.model_registry as auth_model_registry
 import modules.followers.model_registry as followers_model_registry
+import modules.garmin.model_registry as garmin_model_registry
 import modules.gears.model_registry as gears_model_registry
 import modules.health.model_registry as health_model_registry
 import modules.notifications.model_registry as notifications_model_registry
 import modules.server_settings.model_registry as server_settings_model_registry
+import modules.strava.model_registry as strava_model_registry
 import modules.training.model_registry as training_model_registry
 import modules.users.model_registry as users_model_registry
 from tests._helpers.module_roles import MODULES
@@ -153,6 +155,7 @@ def test_model_registries_collect_every_model() -> None:
     }
     assert set(auth_model_registry.MODEL_MODULES) == expected_auth
     assert set(followers_model_registry.MODEL_MODULES) == {"modules.followers.models"}
+    assert set(garmin_model_registry.MODEL_MODULES) == {"modules.garmin.models"}
     expected_gears = {
         f"modules.gears.{package.name}.models"
         for package in _TEMPLATE_PACKAGES
@@ -168,6 +171,7 @@ def test_model_registries_collect_every_model() -> None:
     assert set(health_model_registry.MODEL_MODULES) == expected_health
     assert set(notifications_model_registry.MODEL_MODULES) == {"modules.notifications.models"}
     assert set(server_settings_model_registry.MODEL_MODULES) == {"modules.server_settings.models"}
+    assert set(strava_model_registry.MODEL_MODULES) == {"modules.strava.models"}
     expected_training = {
         f"modules.training.{package.name}.models"
         for package in _TEMPLATE_PACKAGES
@@ -184,11 +188,13 @@ def test_model_registries_collect_every_model() -> None:
         expected_activities
         | expected_auth
         | set(followers_model_registry.MODEL_MODULES)
+        | set(garmin_model_registry.MODEL_MODULES)
         | expected_gears
         | expected_health
         | set(notifications_model_registry.MODEL_MODULES)
         | set(server_settings_model_registry.MODEL_MODULES)
         | expected_training
+        | set(strava_model_registry.MODEL_MODULES)
         | expected_users
         # The data-migration bookkeeping table is the application's own, outside any module.
         | {"migrations.models"}

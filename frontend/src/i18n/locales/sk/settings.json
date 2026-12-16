@@ -1267,21 +1267,7 @@
       "waterActivities": "Vodné aktivity",
       "racquetActivities": "Raketové aktivity",
       "snowActivities": "Snehové aktivity",
-      "run": "Beh",
-      "trailRun": "Trailový beh",
-      "virtualRun": "Virtuálny beh",
-      "walk": "Chôdza",
-      "hike": "Turistika",
-      "ride": "Jazda",
-      "mtbRide": "Horská cyklistika",
-      "gravelRide": "Gravelová jazda",
-      "virtualRide": "Virtuálna jazda",
-      "ows": "Plávanie v otvorenej vode",
-      "windsurf": "Windsurfing",
-      "tennis": "Tenis",
-      "alpineSki": "Zjazdové lyžovanie",
-      "nordicSki": "Bežecké lyžovanie",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Vaše údaje",

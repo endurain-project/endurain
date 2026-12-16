@@ -5,6 +5,7 @@ import uuid
 import pytest
 from pydantic import ValidationError
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.schema as activity_schema
 from modules.activities.activity.constants import ActivityType
 
@@ -63,6 +64,7 @@ class TestActivityEditNotNullColumns:
             "hide_laps",
             "hide_workout_sets_steps",
             "hide_gear",
+            "gear_ids",
         ],
     )
     def test_an_explicit_null_is_rejected(self, field):
@@ -70,29 +72,41 @@ class TestActivityEditNotNullColumns:
             activity_schema.ActivityEdit(**{field: None})
 
     def test_nullable_fields_can_still_be_cleared(self):
-        edit = activity_schema.ActivityEdit(description=None, private_notes=None, gear_id=None)
+        edit = activity_schema.ActivityEdit(description=None, private_notes=None, gear_ids=[])
 
-        assert edit.model_fields_set == {"description", "private_notes", "gear_id"}
+        assert edit.model_fields_set == {"description", "private_notes", "gear_ids"}
+        assert edit.gear_ids == []
 
     def test_omitted_fields_are_not_set(self):
         assert activity_schema.ActivityEdit(visibility="followers").model_fields_set == {"visibility"}
 
 
-class TestGearIdIsAUuid:
-    """A gear id is a UUID, so an integer or a malformed text never reaches the database."""
+class TestGearIds:
+    """Gear ids are UUIDs, so an integer or a malformed text never reaches the database, and an activity holds no more
+    gear than the most gear types any activity type takes."""
 
     def test_edit_rejects_a_non_uuid_gear_id(self):
-        with pytest.raises(ValidationError):
-            activity_schema.ActivityEdit(gear_id="1")
+        with pytest.raises(ValidationError, match="gear_ids"):
+            activity_schema.ActivityEdit(gear_ids=["1"])
 
-    def test_edit_accepts_a_uuid_gear_id(self):
-        gear_id = uuid.uuid4()
+    def test_edit_accepts_uuid_gear_ids(self):
+        gear_ids = [uuid.uuid4(), uuid.uuid4()]
 
-        assert activity_schema.ActivityEdit(gear_id=str(gear_id)).gear_id == gear_id
+        assert activity_schema.ActivityEdit(gear_ids=[str(gear_id) for gear_id in gear_ids]).gear_ids == gear_ids
 
     def test_base_rejects_a_malformed_gear_id(self):
-        with pytest.raises(ValidationError):
-            activity_schema.ActivityBase(distance=0, name="Run", activity_type=1, gear_id="not-a-uuid")
+        with pytest.raises(ValidationError, match="gear_ids"):
+            activity_schema.ActivityBase(distance=0, name="Run", activity_type=1, gear_ids=["not-a-uuid"])
+
+    def test_more_gear_than_any_activity_type_takes_is_rejected(self):
+        with pytest.raises(ValidationError, match="gear_ids"):
+            activity_schema.ActivityEdit(
+                gear_ids=[uuid.uuid4() for _ in range(activity_constants.MAX_GEARS_PER_ACTIVITY + 1)]
+            )
+
+    def test_the_old_single_gear_field_is_refused(self):
+        with pytest.raises(ValidationError, match="gear_id"):
+            activity_schema.ActivityEdit(gear_id=str(uuid.uuid4()))
 
 
 class TestActivityTypeVocabulary:

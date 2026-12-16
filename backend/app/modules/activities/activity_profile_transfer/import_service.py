@@ -26,6 +26,7 @@ import modules.activities.activity_profile_transfer.constants as constants
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.activities.contributors as activities_contributors
 import modules.gears.gear.constants as gear_constants
+import modules.gears.gear.integration_service as gears_integration
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 
@@ -128,13 +129,26 @@ def _restore_activities(
     sources_contributor = _sources_contributor()
     sources = _load_archived_sources(ctx, sources_contributor, activities_data)
 
+    restored_gear_types = gears_integration.get_gear_types(ctx.user_id, list(gears_id_mapping.values()), ctx.db)
+
     batch_size = ctx.batch_size
     for batch_start in range(0, len(activities_data), batch_size):
         ctx.check_timeout()
 
         for activity_data in activities_data[batch_start : batch_start + batch_size]:
-            archived_gear_id = users_profile_contracts.archived_id(activity_data.get("gear_id"))
-            activity_data["gear_id"] = gears_id_mapping.get(archived_gear_id) if archived_gear_id else None
+            # An archive written before v0.23 holds one ``gear_id`` instead of the list.
+            legacy_gear_id = activity_data.pop("gear_id", None)
+            archived_gear_ids = activity_data.get("gear_ids")
+            if not isinstance(archived_gear_ids, list):
+                archived_gear_ids = [legacy_gear_id]
+            archived = (users_profile_contracts.archived_id(value) for value in archived_gear_ids)
+            activity_data["gear_ids"] = [
+                gears_id_mapping[gear_id] for gear_id in archived if gear_id is not None and gear_id in gears_id_mapping
+            ]
+            # ... and one ``garminconnect_gear_id`` instead of ``garminconnect_gear_ids``.
+            legacy_garmin_gear_id = activity_data.pop("garminconnect_gear_id", None)
+            if "garminconnect_gear_ids" not in activity_data:
+                activity_data["garminconnect_gear_ids"] = [legacy_garmin_gear_id] if legacy_garmin_gear_id else []
 
             original_activity_id = users_profile_contracts.archived_id(activity_data.get("id"))
             archived_parent_id = users_profile_contracts.archived_id(activity_data.get(constants.ACTIVITY_PARENT_FIELD))
@@ -146,6 +160,10 @@ def _restore_activities(
             source_records = sources.get(original_activity_id, []) if original_activity_id is not None else []
 
             activity = activity_contracts.ActivityCore(**fields, user_id=ctx.user_id)
+            # The gear the activity type does not take is not restored, as an ingested activity drops it.
+            activity.gear_ids = activity_integration.fitting_gear_ids(
+                activity.activity_type, activity.gear_ids, restored_gear_types
+            )
             parent = parents.get(archived_parent_id) if archived_parent_id else None
             held = None
             if archived_parent_id not in skipped:

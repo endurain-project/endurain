@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Tavola da windsurf",
     "waterSportsBoard": "Tavola per sport acquatici",
+    "treadmill": "Tapis roulant",
+    "bikeTrainer": "Rulli",
     "unknown": "Attrezzatura"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Il soprannome deve avere al massimo 250 caratteri",
     "nicknameTaken": "Hai già un'attrezzatura con quel soprannome",
     "componentsOutsideType": "Rimuovi prima i componenti che non sono adatti al nuovo tipo di attrezzatura.",
+    "gearTypeInUse": "Attività o attrezzatura predefinita con questa attrezzatura non accettano il nuovo tipo, o hanno già un'attrezzatura di quel tipo.",
     "gearType": "Tipo",
     "brand": "Marca",
     "brandTooLong": "La marca deve avere al massimo 250 caratteri",

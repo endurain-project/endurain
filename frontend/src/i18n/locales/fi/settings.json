@@ -1267,21 +1267,7 @@
       "waterActivities": "Vesiaktiviteetit",
       "racquetActivities": "Mailapeliaktiviteetit",
       "snowActivities": "Lumiaktiviteetit",
-      "run": "Juoksu",
-      "trailRun": "Polkujuoksu",
-      "virtualRun": "Virtuaalijuoksu",
-      "walk": "Kävely",
-      "hike": "Vaellus",
-      "ride": "Pyöräily",
-      "mtbRide": "Maastopyöräily",
-      "gravelRide": "Soratiepyöräily",
-      "virtualRide": "Virtuaalipyöräily",
-      "ows": "Avovesiuinti",
-      "windsurf": "Purjelautailu",
-      "tennis": "Tennis",
-      "alpineSki": "Alppihiihto",
-      "nordicSki": "Maastohiihto",
-      "snowboard": "Lumilautailu"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Omat tiedot",

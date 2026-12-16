@@ -6,6 +6,7 @@ import pytest
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_sleep.integration_service as sleep_integration
 import modules.health.health_sleep.schema as sleep_schema
 import modules.health.health_sleep.service as sleep_service
@@ -140,6 +141,6 @@ class TestEdit:
 
 class TestProviderUpsert:
     def test_a_provider_record_is_stored_as_given(self, db, user):
-        record = sleep_schema.HealthSleepImport(date=_DAY, **_GARMIN_NIGHT, source="garmin")
+        record = sleep_contracts.HealthSleepImport(date=_DAY, **_GARMIN_NIGHT, source="garmin")
 
         assert sleep_integration.upsert_health_sleep(user.id, record, db).total_sleep_seconds == 27000

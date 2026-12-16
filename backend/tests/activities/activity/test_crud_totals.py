@@ -144,11 +144,15 @@ class TestGearUsage:
     def test_each_gear_adds_up_the_distance_and_moving_time_of_the_owners_activities_on_it(self, db, owner, other):
         gear = make_gear(db, owner.id)
         second = make_gear(db, owner.id, nickname="Spare bike")
-        make_activity_at(db, owner.id, _DAY, gear_id=gear.id, distance=1000, total_timer_time=100.0)
-        make_activity_at(db, owner.id, _DAY + timedelta(days=1), gear_id=gear.id, distance=2000, total_timer_time=50.0)
-        make_activity_at(db, owner.id, _DAY + timedelta(days=1), gear_id=second.id, distance=400, total_timer_time=40.0)
+        make_activity_at(db, owner.id, _DAY, gear_ids=[gear.id], distance=1000, total_timer_time=100.0)
+        make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), gear_ids=[gear.id], distance=2000, total_timer_time=50.0
+        )
+        make_activity_at(
+            db, owner.id, _DAY + timedelta(days=1), gear_ids=[second.id], distance=400, total_timer_time=40.0
+        )
         make_activity_at(db, owner.id, _DAY + timedelta(days=2), distance=9999)
-        make_activity_at(db, other.id, _DAY, gear_id=gear.id, distance=5000)
+        make_activity_at(db, other.id, _DAY, gear_ids=[gear.id], distance=5000)
 
         usage = activity_crud.sum_gear_usage([gear.id, second.id], owner.id, db)
 
@@ -156,6 +160,33 @@ class TestGearUsage:
             gear.id: (3000.0, 150.0),
             second.id: (400.0, 40.0),
         }
+
+    def test_an_activity_on_two_gears_counts_in_full_for_each(self, db, owner):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        make_activity_at(
+            db,
+            owner.id,
+            _DAY,
+            activity_type=_Type.TREADMILL_RUN.stored,
+            gear_ids=[shoes.id, treadmill.id],
+            distance=5000,
+            total_timer_time=1500.0,
+        )
+
+        usage = activity_crud.sum_gear_usage([shoes.id, treadmill.id], owner.id, db)
+        by_window = activity_crud.sum_gear_usage_by_window(
+            treadmill.id,
+            owner.id,
+            [gears_contracts.UsageWindow(key=treadmill.id, start_date=_DAY.date(), end_date=None)],
+            db,
+        )
+
+        assert {gear_id: (u.distance, u.time) for gear_id, u in usage.items()} == {
+            shoes.id: (5000.0, 1500.0),
+            treadmill.id: (5000.0, 1500.0),
+        }
+        assert by_window[treadmill.id].distance == 5000.0
 
     def test_a_gear_without_activities_has_zero_usage(self, db, owner):
         gear = make_gear(db, owner.id)
@@ -169,13 +200,13 @@ class TestGearUsage:
 
     def test_each_window_adds_up_the_activities_on_its_local_days_and_every_key_is_answered(self, db, owner):
         gear = make_gear(db, owner.id)
-        make_activity_at(db, owner.id, datetime(2026, 7, 1, 10, tzinfo=UTC), gear_id=gear.id, distance=1000)
-        make_activity_at(db, owner.id, datetime(2026, 7, 15, 10, tzinfo=UTC), gear_id=gear.id, distance=2000)
+        make_activity_at(db, owner.id, datetime(2026, 7, 1, 10, tzinfo=UTC), gear_ids=[gear.id], distance=1000)
+        make_activity_at(db, owner.id, datetime(2026, 7, 15, 10, tzinfo=UTC), gear_ids=[gear.id], distance=2000)
         make_activity_at(
             db,
             owner.id,
             datetime(2026, 7, 31, 23, 30, tzinfo=UTC),
-            gear_id=gear.id,
+            gear_ids=[gear.id],
             distance=4000,
             timezone="Pacific/Auckland",
         )

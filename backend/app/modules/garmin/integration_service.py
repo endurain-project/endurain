@@ -1,8 +1,9 @@
-"""The operation other modules may call on Garmin Connect: registering it as an activity provider.
+"""The operations other modules may call on Garmin Connect: registering it as an activity provider, and what users asks.
 
 The direction that keeps activities extractable: Garmin depends on activities,
 never the reverse. Ingestion's refresh path asks the registry what is available
-instead of importing this module.
+instead of importing this module. Users asks for a new user's Garmin Connect row, whether the profile's Garmin
+Connect is linked and the Garmin Connect section of a profile archive through the callbacks composition installs.
 """
 
 import uuid
@@ -10,6 +11,7 @@ from datetime import datetime
 
 import jasil.runtime as platform_runtime
 from jasil.providers import StateProvider
+from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
 import modules.activities.activity.schema as activity_schema
@@ -17,6 +19,7 @@ import modules.activities.activity_ingestion.integration_service as activity_ing
 import modules.garmin.activity_service as garmin_activity_service
 import modules.garmin.bulk_import_service as garmin_bulk_import_service
 import modules.garmin.constants as garmin_constants
+import modules.garmin.crud as garmin_crud
 import modules.garmin.link_service as garmin_link_service
 import modules.garmin.link_state_store as garmin_link_state_store
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
@@ -24,6 +27,8 @@ import modules.garmin.schema as garmin_schema
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_service as garmin_sync_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
+import modules.users.users_profile.constants as users_profile_constants
+import modules.users.users_profile.contracts as users_profile_contracts
 
 
 def _fetch_window(
@@ -100,3 +105,50 @@ def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> garmin_s
         return None
     current, sync_state = found
     return garmin_schema.GarminSyncStatus.model_validate({**current.envelope(), "status": sync_state.status})
+
+
+def create_garmin_link(user_id: uuid.UUID, db: Session) -> None:
+    """Stage a new user's empty Garmin Connect link.
+
+    Args:
+        user_id: The new user.
+        db: Database session.
+
+    Raises:
+        ConflictError: If the user already has a Garmin Connect link row.
+    """
+    garmin_crud.create_garmin_link(user_id, db)
+
+
+def is_linked(user_id: uuid.UUID, db: Session) -> bool:
+    """Return whether a user has linked Garmin Connect.
+
+    Args:
+        user_id: The user.
+        db: Database session.
+
+    Returns:
+        True when a Garmin Connect token is stored.
+
+    Raises:
+        NotFoundError: If the user has no Garmin Connect link row.
+    """
+    return garmin_service.get_linked_garmin_link(user_id, db) is not None
+
+
+def profile_section() -> users_profile_contracts.ProfileRecordsSection:
+    """Return Garmin Connect's section of a profile export and import.
+
+    Returns:
+        The section, which carries the gear sync setting and never the token, and reads the setting from the shared
+        integrations entry of an archive written before the section had its own.
+    """
+    return users_profile_contracts.ProfileRecordsSection(
+        key=garmin_constants.PROFILE_ARCHIVE_KEY,
+        export=garmin_service.export_profile_records,
+        restore=garmin_service.restore_profile_records,
+        legacy=users_profile_contracts.ProfileLegacyRecords(
+            entry=users_profile_constants.LEGACY_INTEGRATIONS_ARCHIVE_ENTRY,
+            fields={"sync_gear": garmin_constants.LEGACY_PROFILE_SYNC_GEAR_FIELD},
+        ),
+    )

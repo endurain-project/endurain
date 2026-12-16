@@ -107,17 +107,37 @@ class TestStoringTheWindow:
     def test_the_gear_of_a_synced_gear_is_assigned_to_the_activity(
         self, account, linked, rate_limits, committed_sessions
     ):
-        account.gear = [garmin_factories.gear_payload("g-1", gearTypeName="Bike", displayName="Gravel")]
+        account.gear = [garmin_factories.gear_payload("g-1", displayName="Road shoes")]
         account.activity_gear[555] = [{"uuid": "g-1"}]
         assert garmin_gear_service.get_user_gear(linked.id, rate_limits) is True
-        account.add_activity(555)
+        account.add_activity(555, sport="running")
 
         _sync(linked, rate_limits)
 
         [activity] = _activities(committed_sessions, linked)
         with committed_sessions() as db:
             gear = db.scalars(select(gear_models.Gear).where(gear_models.Gear.garminconnect_gear_id == "g-1")).one()
-        assert (activity.gear_id, activity.garminconnect_gear_id) == (gear.id, "g-1")
+        assert (activity.gear_ids, activity.garminconnect_gear_ids) == ([gear.id], ["g-1"])
+
+    def test_the_first_synced_gear_of_each_type_the_activity_takes_is_assigned(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.gear = [
+            garmin_factories.gear_payload("g-1", displayName="Road shoes"),
+            garmin_factories.gear_payload("g-2", gearTypeName="Bike", displayName="Gravel"),
+            garmin_factories.gear_payload("g-3", displayName="Spare shoes"),
+        ]
+        account.activity_gear[555] = [{"uuid": "g-1"}, {"uuid": "g-2"}, {"uuid": "g-3"}]
+        assert garmin_gear_service.get_user_gear(linked.id, rate_limits) is True
+        account.add_activity(555, sport="running")
+
+        _sync(linked, rate_limits)
+
+        [activity] = _activities(committed_sessions, linked)
+        with committed_sessions() as db:
+            by_garmin_id = {gear.garminconnect_gear_id: gear.id for gear in db.scalars(select(gear_models.Gear)).all()}
+        assert activity.gear_ids == [by_garmin_id["g-1"]]
+        assert activity.garminconnect_gear_ids == ["g-1", "g-2", "g-3"]
 
     def test_without_gear_sync_the_garmin_gear_id_is_recorded_but_no_local_gear_is_assigned(
         self, account, linked, rate_limits, committed_sessions
@@ -128,7 +148,7 @@ class TestStoringTheWindow:
         _sync(linked, rate_limits)
 
         [activity] = _activities(committed_sessions, linked)
-        assert (activity.garminconnect_gear_id, activity.gear_id) == ("g-1", None)
+        assert (activity.garminconnect_gear_ids, activity.gear_ids) == (["g-1"], [])
 
     def test_a_gear_answer_that_is_not_a_list_fails_the_activity_and_the_sync(
         self, account, linked, rate_limits, committed_sessions

@@ -86,7 +86,6 @@ export interface PrivacySettings {
  * @property timezone - IANA timezone the athlete lives in, or `null` when unset.
  * @property accessType - Authorization tier (read-only here).
  * @property hasLocalPassword - Whether the account has a local password (false for SSO-only).
- * @property integrationsVersion - The integrations row version, sent back in `If-Match` when the Strava client is set.
  * @property stravaLinked - Whether a Strava account is connected.
  * @property stravaRevokedAt - When Strava access ended because it was revoked on Strava, or `null`.
  * @property stravaDataDeletionAt - When Strava-synced activities and gear are deleted unless Strava is
@@ -118,7 +117,6 @@ export interface ProfileDetails {
   accessType: Schemas['UserAccessType']
   hasLocalPassword: boolean
   mfaEnabled: boolean
-  integrationsVersion: number
   stravaLinked: boolean
   stravaRevokedAt: string | null
   stravaDataDeletionAt: string | null
@@ -164,38 +162,25 @@ export type DefaultGearDto = Schemas['UserDefaultGearRead']
 export type DefaultGearUpdateDto = Schemas['UserDefaultGearUpdate']
 
 /**
- * The user's default gear per activity type. Each field is the gear id assigned
- * as the default for that activity (or `null` for none). Mapped from
+ * The user's default gear: the gear a new activity of each activity type gets. Mapped from
  * {@link DefaultGearDto} at the service boundary.
  *
  * @property id - Stable record identifier.
  * @property userId - Owning user id.
+ * @property version - The row version, sent back in `If-Match` so an edit of a stale copy is refused.
+ * @property assignments - The default gear ids of each activity type that has some.
  */
 export interface DefaultGear {
   id: string
   userId: string
-  /** The row version, sent back in `If-Match` so an edit of a stale copy is refused. */
   version: number
-  runGearId: string | null
-  trailRunGearId: string | null
-  virtualRunGearId: string | null
-  walkGearId: string | null
-  hikeGearId: string | null
-  rideGearId: string | null
-  mtbRideGearId: string | null
-  gravelRideGearId: string | null
-  virtualRideGearId: string | null
-  owsGearId: string | null
-  tennisGearId: string | null
-  alpineSkiGearId: string | null
-  nordicSkiGearId: string | null
-  snowboardGearId: string | null
-  windsurfGearId: string | null
+  assignments: Partial<Record<Schemas['ActivityType'], string[]>>
 }
 
 /**
- * The editable activity→gear assignments. Excludes `id`/`userId`, which
- * identify the loaded record and are not part of the save body. Every value is a gear id or
- * `null`, so a single homogeneous shape backs the per-activity selectors.
+ * The editable default gear: for each activity type, the gear picked for each gear type it takes, or `null` for
+ * none. One selector edits each entry.
  */
-export type DefaultGearValues = Omit<DefaultGear, 'id' | 'userId' | 'version'>
+export type DefaultGearValues = Partial<
+  Record<Schemas['ActivityType'], Partial<Record<Schemas['GearType'], string | null>>>
+>

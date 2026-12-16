@@ -1267,21 +1267,7 @@
       "waterActivities": "Vattenaktiviteter",
       "racquetActivities": "Racketaktiviteter",
       "snowActivities": "Snöaktiviteter",
-      "run": "Löpning",
-      "trailRun": "Terränglopp",
-      "virtualRun": "Virtuell löpning",
-      "walk": "Promenad",
-      "hike": "Vandring",
-      "ride": "Cykling",
-      "mtbRide": "Mountainbikecykling",
-      "gravelRide": "Grusvägscykling",
-      "virtualRide": "Virtuell cykling",
-      "ows": "Öppet vattensimning",
-      "windsurf": "Windsurf",
-      "tennis": "Tennis",
-      "alpineSki": "Utförsåkning",
-      "nordicSki": "Längdskidåkning",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Din data",

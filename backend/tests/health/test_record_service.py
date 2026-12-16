@@ -13,8 +13,9 @@ import sqlalchemy as sa
 import core.date_range as core_date_range
 import core.exceptions as core_exceptions
 import modules.health.constants as health_constants
-import modules.health.health_fasting.schema as health_fasting_schema
+import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.service as health_fasting_service
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.models as health_steps_models
 import modules.health.health_steps.schema as health_steps_schema
@@ -241,21 +242,21 @@ class TestUpsertDated:
         return health_steps_service.stage_upsert_health_steps(user.id, record, db)
 
     def test_a_missing_date_becomes_the_users_local_today(self, db, user, clock):
-        stored = self._upsert(db, user, health_steps_schema.HealthStepsImport(steps=10))
+        stored = self._upsert(db, user, health_steps_contracts.HealthStepsImport(steps=10))
 
         assert (stored.date, stored.steps) == (_TODAY, 10)
 
     def test_the_date_follows_the_users_timezone(self, db, clock):
         auckland = make_user(db, timezone="Pacific/Auckland")
 
-        stored = self._upsert(db, auckland, health_steps_schema.HealthStepsImport(steps=10))
+        stored = self._upsert(db, auckland, health_steps_contracts.HealthStepsImport(steps=10))
 
         assert stored.date == date(2026, 4, 1)
 
     def test_an_existing_day_is_edited_not_created(self, db, user):
         first = make_health_steps(db, user.id, date=date(2026, 3, 30), steps=5)
 
-        stored = self._upsert(db, user, health_steps_schema.HealthStepsImport(date=date(2026, 3, 30), steps=10))
+        stored = self._upsert(db, user, health_steps_contracts.HealthStepsImport(date=date(2026, 3, 30), steps=10))
 
         assert (stored.id, stored.steps, stored.version) == (first.id, 10, 2)
         count = db.scalar(sa.select(sa.func.count()).select_from(health_steps_models.HealthSteps))
@@ -267,7 +268,7 @@ class TestRestoreArchivedRecords:
     def _restore(db, user, rows, **kwargs):
         return health_record_service.restore_archived_records(
             rows,
-            health_steps_schema.HealthStepsImport,
+            health_steps_contracts.HealthStepsImport,
             health_steps_service.stage_upsert_health_steps,
             user.id,
             db,
@@ -329,7 +330,7 @@ class TestRestoreArchivedRecords:
         def restore(derived: frozenset[str]) -> int:
             return health_record_service.restore_archived_records(
                 [row],
-                health_fasting_schema.HealthFastingImport,
+                health_fasting_contracts.HealthFastingImport,
                 health_fasting_service.stage_import_health_fasting,
                 user.id,
                 db,
@@ -343,7 +344,7 @@ class TestRestoreArchivedRecords:
     def test_a_record_the_stage_keeps_out_is_not_counted_and_is_summarised_as_skipped(self, db, user, caplog):
         health_fasting_service.stage_import_health_fasting(
             user.id,
-            health_fasting_schema.HealthFastingImport(
+            health_fasting_contracts.HealthFastingImport(
                 fast_start_time=datetime(2024, 1, 15, 8, tzinfo=UTC),
                 fast_end_time=datetime(2024, 1, 15, 18, tzinfo=UTC),
                 status="completed",
@@ -359,7 +360,7 @@ class TestRestoreArchivedRecords:
         with caplog.at_level("DEBUG", logger=health_record_service.logger.name):
             restored = health_record_service.restore_archived_records(
                 [overlapping],
-                health_fasting_schema.HealthFastingImport,
+                health_fasting_contracts.HealthFastingImport,
                 health_fasting_service.stage_import_health_fasting,
                 user.id,
                 db,

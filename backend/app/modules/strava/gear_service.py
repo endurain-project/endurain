@@ -23,9 +23,9 @@ import modules.gears.gear.schema as gears_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
+import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
-import modules.users.users_integrations.integration_service as user_integrations_integration
-import modules.users.users_integrations.schema as user_integrations_schema
 
 logger = core_logger.get_logger(__name__)
 
@@ -48,7 +48,7 @@ def _call_strava[ResultT](
     description: str,
     client_id: str,
     user_id: uuid.UUID,
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> ResultT:
     """Make one Strava call, turning its failures into domain errors.
@@ -59,7 +59,7 @@ def _call_strava[ResultT](
         description: What is being fetched, for the log and the error.
         client_id: The Strava application (client ID) making the call.
         user_id: The user the call is for.
-        user_integrations: The integration settings the call is made with.
+        integration: The Strava application and link the call is made with.
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
@@ -73,7 +73,7 @@ def _call_strava[ResultT](
     """
     strava_client_service.raise_if_rate_limit_active(client_id, user_id, rate_limits)
     try:
-        result = strava_client_service.call_strava(call, strava_client, user_id, user_integrations, rate_limits)
+        result = strava_client_service.call_strava(call, strava_client, user_id, integration, rate_limits)
     except core_exceptions.DomainError:
         raise
     except Exception as err:
@@ -150,7 +150,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         return 0
 
     # A page at a time, so a long history is never held in memory; only the matched ids are kept.
-    gear_assignments: dict[uuid.UUID, uuid.UUID | None] = {}
+    gear_assignments: dict[uuid.UUID, list[uuid.UUID]] = {}
     page_number = 1
     while page := activity_integration.list_user_activities_page(
         user_id, db, page_number=page_number, num_records=_ACTIVITY_PAGE_SIZE
@@ -158,16 +158,16 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         for activity in page:
             matched_gear_id = match_gear_for_activity(activity, gears)
             if matched_gear_id is not None:
-                gear_assignments[activity.id] = matched_gear_id
+                gear_assignments[activity.id] = [matched_gear_id]
         if len(page) < _ACTIVITY_PAGE_SIZE:
             break
         page_number += 1
     if not gear_assignments:
         return 0
 
-    activity_integration.bulk_set_activities_gear(user_id, gear_assignments, db)
-    logger.debug("Strava activities gear set", extra=core_logger.context(user_id=user_id, count=len(gear_assignments)))
-    return len(gear_assignments)
+    assigned = activity_integration.assign_activities_gear(user_id, gear_assignments, db)
+    logger.debug("Strava activities gear set", extra=core_logger.context(user_id=user_id, count=assigned))
+    return assigned
 
 
 def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.StravaRateLimitStore) -> bool:
@@ -182,7 +182,7 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
-        True once synced, False when Strava is not linked.
+        True once synced, False when Strava is not linked or was unlinked while the gear was fetched.
 
     Raises:
         TooManyRequestsError: When Strava's rate limit is active or was just hit.
@@ -191,14 +191,14 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
     strava_client_service.refresh_user_strava_token(user_id, rate_limits)
 
     with core_database.SessionLocal() as db:
-        user_integrations = strava_client_service.fetch_user_integrations_and_validate_token(user_id, db)
-    if user_integrations is None:
+        integration = strava_client_service.fetch_integration_and_validate_token(user_id, db)
+    if integration is None:
         logger.debug("Strava not linked, skipping the gear sync", extra=core_logger.context(user_id=user_id))
         return False
 
     logger.info("Started Strava gear processing", extra=core_logger.context(user_id=user_id))
-    client_id = strava_client_service.get_client_id(user_integrations)
-    strava_client: Client = strava_client_service.create_strava_client(user_integrations)
+    client_id = strava_client_service.get_client_id(integration)
+    strava_client: Client = strava_client_service.create_strava_client(integration)
 
     athlete = _call_strava(
         lambda client: client.get_athlete(),
@@ -206,7 +206,7 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
         "Strava athlete",
         client_id,
         user_id,
-        user_integrations,
+        integration,
         rate_limits,
     )
     summaries = [(gears_schema.GearType.BIKE, _strava_gear_id(gear, user_id)) for gear in athlete.bikes or []] + [
@@ -228,7 +228,7 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
             "Strava gear",
             client_id,
             user_id,
-            user_integrations,
+            integration,
             rate_limits,
         )
         # stravalib types the name as optional too; without it the gear has no nickname to be stored with.
@@ -248,8 +248,11 @@ def get_user_gear(user_id: uuid.UUID, rate_limits: strava_rate_limit_store.Strav
         )
 
     with core_database.SessionLocal() as db:
+        # The account may have been unlinked while the gear was being fetched
+        if not strava_crud.set_strava_sync_gear_if_linked(user_id, True, db):
+            logger.info("Strava unlinked during the gear sync", extra=core_logger.context(user_id=user_id))
+            return False
         gears_integration.create_multiple_gears(new_gear, user_id, db)
-        user_integrations_integration.set_strava_sync_gear(user_id, True, db)
         assigned = set_activities_gear(user_id, db)
         db.commit()
 

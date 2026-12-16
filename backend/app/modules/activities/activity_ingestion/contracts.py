@@ -56,14 +56,15 @@ def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
     activity_metadata: dict[str, Any],
 ) -> None:
-    """Apply a bulk import's supplemental metadata to a parsed activity, in place.
+    """Apply a bulk import's supplemental name and description to a parsed activity, in place.
 
     The metadata dict is the contract between a source's ``metadata_for`` and
     this function, so a provider subclass supplies richer values without needing
     its own applier. Anything the manifest supplies wins over what the file
-    itself parsed to: an export's manifest generally carries the name and gear the
-    athlete actually curated, while the file holds whatever the device wrote. A
-    multisport activity takes no gear.
+    itself parsed to: an export's manifest generally carries the name the
+    athlete actually curated, while the file holds whatever the device wrote. The
+    manifest's gear is the import's own gear for the activity
+    (:func:`bulk_import_gear_ids`), which ingestion resolves with the default gear.
 
     Args:
         activity: The parsed activity to enrich (mutated in place).
@@ -73,9 +74,19 @@ def apply_bulk_import_metadata(
         activity.name = activity_metadata["name"]
     if activity_metadata.get("description"):
         activity.description = activity_metadata["description"]
-    # A multisport activity has no gear of its own; its legs carry it.
-    if activity_metadata.get("gear_id") and activity.activity_type is not activity_constants.ActivityType.MULTISPORT:
-        activity.gear_id = activity_metadata["gear_id"]
+
+
+def bulk_import_gear_ids(activity_metadata: dict[str, Any]) -> tuple[uuid.UUID, ...]:
+    """Return the gear a bulk import's supplemental metadata names for an activity.
+
+    Args:
+        activity_metadata: Metadata from the source's ``metadata_for``.
+
+    Returns:
+        The gear the manifest names; empty when it names none.
+    """
+    gear_id = activity_metadata.get("gear_id")
+    return (gear_id,) if gear_id else ()
 
 
 @dataclass(frozen=True)
@@ -93,12 +104,12 @@ class LegGear:
     """The gear one leg of a Garmin multisport activity was recorded on.
 
     Attributes:
-        gear_id: Internal gear id the Garmin sync resolved from the leg's synced gear.
-        provider_gear_id: The Garmin Connect gear UUID of the leg's gear.
+        gear_ids: Internal gear ids the Garmin sync resolved from the leg's synced gear.
+        provider_gear_ids: The Garmin Connect gear UUIDs of the leg, in Garmin's order.
     """
 
-    gear_id: uuid.UUID | None = None
-    provider_gear_id: str | None = None
+    gear_ids: tuple[uuid.UUID, ...] = ()
+    provider_gear_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -110,19 +121,19 @@ class GarminSource:
 
     Attributes:
         activity_id: The Garmin Connect activity id the file was downloaded for.
-        gear_id: Internal gear id the Garmin sync already resolved from the
+        gear_ids: Internal gear ids the Garmin sync already resolved from the
             activity's synced gear, when the athlete has gear sync enabled.
             Resolved provider-side so ingestion never has to ask a provider
             module anything.
-        provider_gear_id: The Garmin Connect gear UUID, recorded on the activity.
+        provider_gear_ids: The Garmin Connect gear UUIDs of the activity, in Garmin's order, recorded on the activity.
         activity_name: Optional override for the parsed activity's name.
         leg_gear: For a multisport activity, the gear of each leg in leg order; empty for any other activity.
-            A multisport activity's own ``gear_id`` and ``provider_gear_id`` are not spread over its legs.
+            A multisport activity's own ``gear_ids`` and ``provider_gear_ids`` are not spread over its legs.
     """
 
     activity_id: int
-    gear_id: uuid.UUID | None = None
-    provider_gear_id: str | None = None
+    gear_ids: tuple[uuid.UUID, ...] = ()
+    provider_gear_ids: tuple[str, ...] = ()
     activity_name: str | None = None
     leg_gear: tuple[LegGear, ...] = ()
 

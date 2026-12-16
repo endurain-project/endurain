@@ -1267,21 +1267,7 @@
       "waterActivities": "Ūdens aktivitātes",
       "racquetActivities": "Rakešu aktivitātes",
       "snowActivities": "Sniega aktivitātes",
-      "run": "Skrējiens",
-      "trailRun": "Taku skrējiens",
-      "virtualRun": "Virtuāls skrējiens",
-      "walk": "Pastaiga",
-      "hike": "Pārgājiens",
-      "ride": "Brauciens",
-      "mtbRide": "Kalnu riteņbraukšana",
-      "gravelRide": "Grants brauciens",
-      "virtualRide": "Virtuāls brauciens",
-      "ows": "Peldēšana atklātā ūdenī",
-      "windsurf": "Vindsērfings",
-      "tennis": "Teniss",
-      "alpineSki": "Kalnu slēpošana",
-      "nordicSki": "Distanču slēpošana",
-      "snowboard": "Snovbords"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Jūsu dati",

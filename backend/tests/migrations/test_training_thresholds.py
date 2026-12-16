@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from tests._helpers import alembic_chain
 
-_PREVIOUS_HEAD = "3f6b2d8a9c41"
+_PREVIOUS_HEAD = "5e8b2c7d1f40"
 _REVISION = "565e01f0f74e"
 
 

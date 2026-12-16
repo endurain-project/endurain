@@ -384,8 +384,6 @@ def store_activities_from_file(
     ) -> None:
         """Re-attach owner privacy defaults, gear, and Garmin ids to one parsed activity, in place.
 
-        Done before the bulk-import metadata can override the gear.
-
         Args:
             parsed: The parsed activity, a multisport parent or leg included.
             gear: The gear the source resolved for it.
@@ -396,8 +394,8 @@ def store_activities_from_file(
             user_privacy_settings=user_privacy_settings,
             db=db,
             from_garmin=garmin_source is not None,
-            provider_gear_id=gear.gear_id,
-            garminconnect_gear_id=gear.provider_gear_id,
+            provider_gear_ids=gear.gear_ids,
+            garminconnect_gear_ids=gear.provider_gear_ids,
             garmin_connect_activity_id=garmin_activity_id,
         )
 
@@ -405,11 +403,6 @@ def store_activities_from_file(
     created_activities: list[activity_schema.ActivityRead] = []
     if parsed_file.parent is not None:
         parent = parsed_file.parent
-        no_gear = activity_ingestion_contracts.LegGear()
-        enrich(parent, no_gear)
-        leg_gear = _leg_gear(garmin_source, len(parsed_file.activities))
-        for leg, gear in zip(parsed_file.activities, leg_gear, strict=True):
-            enrich(leg, gear)
         # Supplemental metadata from a bulk import's manifest, asked about the parent: the group is one entry.
         activity_metadata = bulk_source.metadata_for(file_base_name, parent.activity) if bulk_source else {}
         # A Strava export ships one copy of the file per leg, each listed at its leg's start. Asking about the parent
@@ -417,6 +410,12 @@ def store_activities_from_file(
         if bulk_source is None or bulk_source.should_import(
             parent.activity, activity_metadata, activities_in_file=len(parsed_file.activities)
         ):
+            # Staging the file ends the transaction, so the gear is resolved after it, in the one that stores the group.
+            retained_file_id = retained.stage(db)
+            enrich(parent, activity_ingestion_contracts.LegGear())
+            leg_gear = _leg_gear(garmin_source, len(parsed_file.activities))
+            for leg, gear in zip(parsed_file.activities, leg_gear, strict=True):
+                enrich(leg, gear)
             if bulk_source is not None:
                 bulk_source.apply_metadata(parent.activity, activity_metadata)
             group_source = dataclasses.replace(
@@ -425,7 +424,7 @@ def store_activities_from_file(
                     activity_metadata, session_start=None, file_precedence=import_source.precedence
                 ),
             )
-            parent.source = dataclasses.replace(group_source, retained_file_id=retained.stage(db))
+            parent.source = dataclasses.replace(group_source, retained_file_id=retained_file_id)
             for leg in parsed_file.activities:
                 leg.source = group_source
             result = activity_integration.ingest_parsed_group(parent, parsed_file.activities, db, allow_recompute=True)
@@ -444,22 +443,27 @@ def store_activities_from_file(
     else:
         # Read through the narrowed source rather than a separate boolean: only ``GarminSource`` carries gear.
         activity_gear = (
-            activity_ingestion_contracts.LegGear(garmin_source.gear_id, garmin_source.provider_gear_id)
+            activity_ingestion_contracts.LegGear(garmin_source.gear_ids, garmin_source.provider_gear_ids)
             if garmin_source
             else activity_ingestion_contracts.LegGear()
         )
         for parsed in parsed_file.activities:
-            enrich(parsed, activity_gear)
-
             # Supplemental metadata from a bulk import's manifest, when there is one.
             activity_metadata = bulk_source.metadata_for(file_base_name, parsed.activity) if bulk_source else {}
+            if bulk_source is not None and not bulk_source.should_import(
+                parsed.activity,
+                activity_metadata,
+                activities_in_file=len(parsed_file.activities),
+            ):
+                continue
+            # Staging the file ends the transaction, so the gear is resolved after it, where the activity is stored.
+            retained_file_id = retained.stage(db)
+            # The gear a manifest names is the import's own gear for the activity, as a provider's is.
+            manifest_gear_ids = activity_ingestion_contracts.bulk_import_gear_ids(activity_metadata)
+            enrich(
+                parsed, activity_ingestion_contracts.LegGear(manifest_gear_ids) if manifest_gear_ids else activity_gear
+            )
             if bulk_source is not None:
-                if not bulk_source.should_import(
-                    parsed.activity,
-                    activity_metadata,
-                    activities_in_file=len(parsed_file.activities),
-                ):
-                    continue
                 bulk_source.apply_metadata(parsed.activity, activity_metadata)
 
             linked_sources = _linked_sources(
@@ -468,7 +472,7 @@ def store_activities_from_file(
                 file_precedence=import_source.precedence,
             )
             parsed.source = dataclasses.replace(
-                import_source, retained_file_id=retained.stage(db), linked_sources=linked_sources
+                import_source, retained_file_id=retained_file_id, linked_sources=linked_sources
             )
             result = activity_integration.ingest_parsed_activity(parsed, db, allow_recompute=True)
             if result.outcome is activity_contracts.IngestOutcome.BETTER_SOURCE:

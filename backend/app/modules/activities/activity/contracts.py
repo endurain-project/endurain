@@ -116,11 +116,11 @@ class ActivityGarminGearRef:
 
     Attributes:
         id: The activity id.
-        garminconnect_gear_id: The Garmin Connect gear UUID the activity carries.
+        garminconnect_gear_ids: The Garmin Connect gear UUIDs the activity was recorded with, in Garmin's order.
     """
 
     id: uuid.UUID
-    garminconnect_gear_id: str
+    garminconnect_gear_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -447,7 +447,7 @@ class MergeCandidate(EffortCandidate):
         precedence: The precedence of its best source.
         description: Its description.
         private_notes: Its private notes.
-        gear_id: Its gear.
+        gear_ids: Its gear, in id order.
         is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
             and no other.
     """
@@ -456,7 +456,7 @@ class MergeCandidate(EffortCandidate):
     precedence: int
     description: str | None
     private_notes: str | None
-    gear_id: uuid.UUID | None
+    gear_ids: tuple[uuid.UUID, ...]
     is_live_strava: bool
 
 

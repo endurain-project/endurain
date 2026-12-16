@@ -17,11 +17,11 @@ import core.logger as core_logger
 import core.sync_runner as core_sync_runner
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
+import modules.garmin.crud as garmin_crud
 import modules.garmin.link_state_store as garmin_link_state_store
 import modules.garmin.mfa_code_store as garmin_mfa_code_store
 import modules.garmin.schema as garmin_schema
 import modules.garmin.token_utils as garmin_token_utils
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.websocket.integration_service as websocket_integration
 
 logger = core_logger.get_logger(__name__)
@@ -178,7 +178,7 @@ def link_garminconnect(
             raise garminconnect.GarminConnectAuthenticationError("Garmin Connect returned no token")
 
         with core_database.SessionLocal() as db:
-            user_integrations_integration.link_garminconnect_account(
+            garmin_crud.link_garminconnect_account(
                 user_id,
                 garmin_token_utils.serialize_garmin_token(garmin.client, is_cn),
                 db,

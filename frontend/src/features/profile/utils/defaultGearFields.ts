@@ -1,136 +1,82 @@
+import type { ActivityType } from '@/features/activities/types'
 import type { GearType } from '@/features/gears/types'
-import type { DefaultGearValues } from '@/features/profile/types'
 
-import { GEAR_TYPE } from '@/features/gears/utils/gearType'
+import { activityTypeGearTypes } from '@/features/activities/utils/activityType'
 
 /**
- * One activity's default-gear selector: which form field it binds and which
- * gear type populates its options.
+ * A labelled group of activity types whose default gear is chosen together.
  *
- * @property key - The {@link DefaultGearValues} field this selector edits.
- * @property labelKey - i18n key for the activity label.
- * @property gearType - The gear type whose gears are offered.
+ * @property titleKey - i18n key for the group title.
+ * @property activityTypes - The activity types of the group, in display order.
  */
-export interface DefaultGearField {
-  key: keyof DefaultGearValues
-  labelKey: string
-  gearType: GearType
-}
-
-/** A labelled group of default-gear selectors (one per activity section). */
 export interface DefaultGearGroup {
   titleKey: string
-  fields: DefaultGearField[]
+  activityTypes: readonly ActivityType[]
 }
 
 /**
- * The default-gear selectors grouped by activity family, each field pointing at
- * the gear type that populates its options. This single source of truth drives
- * both the form layout and the set of gear types to prefetch.
+ * Every activity type that takes gear, grouped by the gear it is done with. This single source of truth drives both
+ * the form layout and the set of gear types to prefetch.
  */
 export const DEFAULT_GEAR_GROUPS: readonly DefaultGearGroup[] = [
   {
     titleKey: 'settings.profile.defaultGear.shoeActivities',
-    fields: [
-      { key: 'runGearId', labelKey: 'settings.profile.defaultGear.run', gearType: GEAR_TYPE.SHOES },
-      {
-        key: 'trailRunGearId',
-        labelKey: 'settings.profile.defaultGear.trailRun',
-        gearType: GEAR_TYPE.SHOES,
-      },
-      {
-        key: 'virtualRunGearId',
-        labelKey: 'settings.profile.defaultGear.virtualRun',
-        gearType: GEAR_TYPE.SHOES,
-      },
-      {
-        key: 'walkGearId',
-        labelKey: 'settings.profile.defaultGear.walk',
-        gearType: GEAR_TYPE.SHOES,
-      },
-      {
-        key: 'hikeGearId',
-        labelKey: 'settings.profile.defaultGear.hike',
-        gearType: GEAR_TYPE.SHOES,
-      },
+    activityTypes: [
+      'run',
+      'trail_run',
+      'track_run',
+      'virtual_run',
+      'treadmill_run',
+      'walk',
+      'indoor_walk',
+      'hike',
+      'snow_shoeing',
     ],
   },
   {
     titleKey: 'settings.profile.defaultGear.bikeActivities',
-    fields: [
-      {
-        key: 'rideGearId',
-        labelKey: 'settings.profile.defaultGear.ride',
-        gearType: GEAR_TYPE.BICYCLE,
-      },
-      {
-        key: 'mtbRideGearId',
-        labelKey: 'settings.profile.defaultGear.mtbRide',
-        gearType: GEAR_TYPE.BICYCLE,
-      },
-      {
-        key: 'gravelRideGearId',
-        labelKey: 'settings.profile.defaultGear.gravelRide',
-        gearType: GEAR_TYPE.BICYCLE,
-      },
-      {
-        key: 'virtualRideGearId',
-        labelKey: 'settings.profile.defaultGear.virtualRide',
-        gearType: GEAR_TYPE.BICYCLE,
-      },
+    activityTypes: [
+      'ride',
+      'gravel_ride',
+      'mtb_ride',
+      'commuting_ride',
+      'mixed_surface_ride',
+      'ebike_ride',
+      'ebike_mountain_ride',
+      'virtual_ride',
+      'indoor_ride',
     ],
   },
   {
     titleKey: 'settings.profile.defaultGear.waterActivities',
-    fields: [
-      {
-        key: 'owsGearId',
-        labelKey: 'settings.profile.defaultGear.ows',
-        gearType: GEAR_TYPE.WETSUIT,
-      },
-      {
-        key: 'windsurfGearId',
-        labelKey: 'settings.profile.defaultGear.windsurf',
-        gearType: GEAR_TYPE.WINDSURF,
-      },
-    ],
+    activityTypes: ['lap_swimming', 'open_water_swimming', 'windsurf', 'stand_up_paddling', 'surf'],
   },
   {
     titleKey: 'settings.profile.defaultGear.racquetActivities',
-    fields: [
-      {
-        key: 'tennisGearId',
-        labelKey: 'settings.profile.defaultGear.tennis',
-        gearType: GEAR_TYPE.RACQUET,
-      },
+    activityTypes: [
+      'tennis',
+      'table_tennis',
+      'badminton',
+      'squash',
+      'racquetball',
+      'pickleball',
+      'padel',
     ],
   },
   {
     titleKey: 'settings.profile.defaultGear.snowActivities',
-    fields: [
-      {
-        key: 'alpineSkiGearId',
-        labelKey: 'settings.profile.defaultGear.alpineSki',
-        gearType: GEAR_TYPE.SKIS,
-      },
-      {
-        key: 'nordicSkiGearId',
-        labelKey: 'settings.profile.defaultGear.nordicSki',
-        gearType: GEAR_TYPE.SKIS,
-      },
-      {
-        key: 'snowboardGearId',
-        labelKey: 'settings.profile.defaultGear.snowboard',
-        gearType: GEAR_TYPE.SNOWBOARD,
-      },
-    ],
+    activityTypes: ['alpine_ski', 'nordic_ski', 'snowboard'],
   },
 ]
 
 /**
- * The distinct gear types referenced by the default-gear selectors, used to
- * prefetch exactly the gear lists the form needs (and no more).
+ * The distinct gear types the default-gear selectors offer, used to prefetch exactly the gear lists the form needs
+ * (and no more).
  */
 export const DEFAULT_GEAR_TYPES: readonly GearType[] = Array.from(
-  new Set(DEFAULT_GEAR_GROUPS.flatMap((group) => group.fields.map((field) => field.gearType))),
+  new Set(
+    DEFAULT_GEAR_GROUPS.flatMap((group) =>
+      group.activityTypes.flatMap((type) => activityTypeGearTypes(type)),
+    ),
+  ),
 )

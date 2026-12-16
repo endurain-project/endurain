@@ -27,6 +27,11 @@ ComponentsCostReader = Callable[[Collection[uuid.UUID], uuid.UUID, Session], dic
 #: ``(gear_id, user_id, gear_type, db)`` -> how many of a gear's components are not valid for a gear type.
 ComponentsOutsideTypeCounter = Callable[[uuid.UUID, uuid.UUID, gears_schema.GearType, Session], int]
 
+#: ``(gear_id, user_id, gear_type, same_type_gear_ids, db)`` -> how many of the user's holders of a gear (activities, or
+#: default gear assignments) would not take it as a gear type: their activity type does not take the gear type, or they
+#: already hold another of the user's gears of that type.
+GearTypeRefusalCounter = Callable[[uuid.UUID, uuid.UUID, gears_schema.GearType, Collection[uuid.UUID], Session], int]
+
 #: ``(gear_id, user_id, limit, db)`` -> stages unassigning the gear from up to ``limit`` of the user's activities
 #: and returns how many it touched; fewer than ``limit`` means none are left.
 ActivitiesGearClearer = Callable[[uuid.UUID, uuid.UUID, int, Session], int]
@@ -48,6 +53,9 @@ class GearReaders:
         usage_by_window: Totals a gear's usage per date window.
         components_cost: Sums the purchase value of the components of each of a set of gears.
         count_components_outside_type: Counts a gear's components whose type is not valid for a gear type.
+        count_activities_refusing_type: Counts the activities holding a gear that would not take it as a gear type.
+        count_default_gear_refusing_type: Counts the default gear assignments of a gear that would not take it as a
+            gear type.
         clear_activities_gear: Stages unassigning a gear from a batch of the activities that carry it.
         clear_default_gear: Stages unassigning gears from the user's default gear settings.
         record_component_deletions: Stages a deletion record for every component of gears about to be deleted.
@@ -57,6 +65,8 @@ class GearReaders:
     usage_by_window: GearUsageByWindowReader
     components_cost: ComponentsCostReader
     count_components_outside_type: ComponentsOutsideTypeCounter
+    count_activities_refusing_type: GearTypeRefusalCounter
+    count_default_gear_refusing_type: GearTypeRefusalCounter
     clear_activities_gear: ActivitiesGearClearer
     clear_default_gear: DefaultGearClearer
     record_component_deletions: ComponentDeletionsRecorder

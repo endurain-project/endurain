@@ -9,7 +9,7 @@ The downgrade adds the column back with each user's latest max heart rate for al
 losing every other threshold value.
 
 Revision ID: 565e01f0f74e
-Revises: 3f6b2d8a9c41
+Revises: 5e8b2c7d1f40
 Create Date: 2026-12-16 00:00:00.000000
 
 """
@@ -21,7 +21,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "565e01f0f74e"
-down_revision: str | None = "3f6b2d8a9c41"
+down_revision: str | None = "5e8b2c7d1f40"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

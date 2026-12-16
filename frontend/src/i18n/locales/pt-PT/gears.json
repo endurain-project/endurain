@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Prancha de windsurf",
     "waterSportsBoard": "Prancha de desportos aquáticos",
+    "treadmill": "Passadeira",
+    "bikeTrainer": "Rolo de treino",
     "unknown": "Equipamento"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "A alcunha deve ter 250 caracteres ou menos",
     "nicknameTaken": "Já tens equipamento com essa alcunha",
     "componentsOutsideType": "Remova primeiro os componentes que não se adequam ao novo tipo de equipamento.",
+    "gearTypeInUse": "Há atividades ou equipamento predefinido com este equipamento que não aceitam o novo tipo, ou que já têm equipamento desse tipo.",
     "gearType": "Tipo",
     "brand": "Marca",
     "brandTooLong": "A marca deve ter 250 caracteres ou menos",

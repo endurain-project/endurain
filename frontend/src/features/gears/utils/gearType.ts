@@ -3,8 +3,10 @@ import {
   Droplets,
   Dumbbell,
   Footprints,
+  Gauge,
   type LucideIcon,
   MountainSnow,
+  PersonRunning,
   Sailboat,
   Snowflake,
   Wind,
@@ -25,6 +27,8 @@ export const GEAR_TYPE = {
   SNOWBOARD: 'snowboard',
   WINDSURF: 'windsurf',
   WATER_SPORTS_BOARD: 'water_sports_board',
+  TREADMILL: 'treadmill',
+  BIKE_TRAINER: 'bike_trainer',
 } as const satisfies Record<string, Schemas['GearType']>
 
 /** All selectable gear-type values, in display order. */
@@ -37,6 +41,8 @@ export const GEAR_TYPE_VALUES: readonly Schemas['GearType'][] = [
   GEAR_TYPE.SNOWBOARD,
   GEAR_TYPE.WINDSURF,
   GEAR_TYPE.WATER_SPORTS_BOARD,
+  GEAR_TYPE.TREADMILL,
+  GEAR_TYPE.BIKE_TRAINER,
 ]
 
 /**
@@ -61,6 +67,8 @@ const GEAR_TYPE_PRESENTATION: Record<Schemas['GearType'], GearTypePresentation> 
   [GEAR_TYPE.SNOWBOARD]: { icon: Snowflake, labelKey: 'gears.types.snowboard' },
   [GEAR_TYPE.WINDSURF]: { icon: Wind, labelKey: 'gears.types.windsurf' },
   [GEAR_TYPE.WATER_SPORTS_BOARD]: { icon: Sailboat, labelKey: 'gears.types.waterSportsBoard' },
+  [GEAR_TYPE.TREADMILL]: { icon: PersonRunning, labelKey: 'gears.types.treadmill' },
+  [GEAR_TYPE.BIKE_TRAINER]: { icon: Gauge, labelKey: 'gears.types.bikeTrainer' },
 }
 
 /** Fallback so an unknown gear type never renders blank. */

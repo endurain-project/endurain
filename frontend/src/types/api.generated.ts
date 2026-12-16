@@ -4102,29 +4102,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/strava/client": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Strava Set User Client
-         * @description Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
-         *
-         *     Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-         *     session: an API key cannot step up. Send the `integrations_version` the client read in `If-Match`.
-         */
-        put: operations["strava_set_user_client"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/strava/gear": {
         parameters: {
             query?: never;
@@ -4205,9 +4182,11 @@ export interface paths {
         put?: never;
         /**
          * Strava Begin State
-         * @description Issue the one-time state that correlates the OAuth callback with the user.
+         * @description Issue the one-time state that correlates the OAuth callback with the user, after the step-up in `step_up`.
          *
-         *     Replaces any state the user issued earlier.
+         *     The Strava application's client id and secret are held with the state and stored only when `POST /strava/link`
+         *     completes, together with the tokens issued through them, so a sign-in the user abandons changes nothing. Replaces
+         *     any state the user issued earlier. It needs a signed-in session: an API key cannot step up.
          */
         post: operations["strava_begin_state"];
         delete?: never;
@@ -5309,7 +5288,7 @@ export interface components {
          *         activity_type: The sport type.
          *         visibility: Who may see the activity.
          *         is_hidden: Whether the activity is hidden.
-         *         gear_id: Associated gear identifier.
+         *         gear_ids: The gear the activity was done with, replacing its gear; an empty list removes it.
          *         hide_start_time: Hide start time from others.
          *         hide_location: Hide location from others.
          *         hide_map: Hide map from others.
@@ -5328,8 +5307,11 @@ export interface components {
             activity_type?: components["schemas"]["ActivityType"] | null;
             /** Description */
             description?: string | null;
-            /** Gear Id */
-            gear_id?: string | null;
+            /**
+             * Gear Ids
+             * @description The gear the activity was done with, at most one of each gear type its type may use; replaces its gear, and an empty list removes it
+             */
+            gear_ids?: string[] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -5971,10 +5953,16 @@ export interface components {
             end_time?: string | null;
             /** Garminconnect Activity Id */
             garminconnect_activity_id?: number | null;
-            /** Garminconnect Gear Id */
-            garminconnect_gear_id?: string | null;
-            /** Gear Id */
-            gear_id?: string | null;
+            /**
+             * Garminconnect Gear Ids
+             * @description The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order
+             */
+            garminconnect_gear_ids?: string[];
+            /**
+             * Gear Ids
+             * @description The gear the activity was done with, at most one of each gear type, in id order
+             */
+            gear_ids?: string[];
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -6466,10 +6454,16 @@ export interface components {
             end_time?: string | null;
             /** Garminconnect Activity Id */
             garminconnect_activity_id?: number | null;
-            /** Garminconnect Gear Id */
-            garminconnect_gear_id?: string | null;
-            /** Gear Id */
-            gear_id?: string | null;
+            /**
+             * Garminconnect Gear Ids
+             * @description The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order
+             */
+            garminconnect_gear_ids?: string[];
+            /**
+             * Gear Ids
+             * @description The gear the activity was done with, at most one of each gear type, in id order
+             */
+            gear_ids?: string[];
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -6933,6 +6927,23 @@ export interface components {
              * @default 0
              */
             total_elevation_gain: number;
+        };
+        /**
+         * DefaultGearAssignment
+         * @description The gear a new activity of one type gets.
+         *
+         *     Attributes:
+         *         activity_type: The activity type.
+         *         gear_ids: The gear, at most one of each gear type the activity type may use, in id order.
+         */
+        DefaultGearAssignment: {
+            /** @description The activity type */
+            activity_type: components["schemas"]["ActivityType"];
+            /**
+             * Gear Ids
+             * @description The gear a new activity of the type gets, at most one of each gear type it may use; an empty list in an edit removes the type's default gear
+             */
+            gear_ids: string[];
         };
         /**
          * EffectiveThresholdRead
@@ -7920,9 +7931,11 @@ export interface components {
          *         SNOWBOARD: Snowboard.
          *         WINDSURF: Windsurf board.
          *         WATER_SPORTS_BOARD: Water sports board.
+         *         TREADMILL: Treadmill.
+         *         BIKE_TRAINER: Indoor bike trainer.
          * @enum {string}
          */
-        GearType: "bike" | "shoes" | "wetsuit" | "racquet" | "ski" | "snowboard" | "windsurf" | "water_sports_board";
+        GearType: "bike" | "shoes" | "wetsuit" | "racquet" | "ski" | "snowboard" | "windsurf" | "water_sports_board" | "treadmill" | "bike_trainer";
         /**
          * GearUpdate
          * @description Partial update of a gear: omit a field to keep it, send null to clear a nullable one.
@@ -14173,76 +14186,26 @@ export interface components {
         };
         /**
          * UserDefaultGearRead
-         * @description Schema for reading user default gear settings.
-         *
-         *     Extends base with identifier fields.
+         * @description A user's default gear settings.
          *
          *     Attributes:
          *         id: Unique identifier for the record.
          *         user_id: User ID reference.
+         *         assignments: The default gear of each activity type that has some.
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
          */
         UserDefaultGearRead: {
             /**
-             * Alpine Ski Gear Id
-             * @description Default gear for alpine ski activities
+             * Assignments
+             * @description The default gear of each activity type that has some
              */
-            alpine_ski_gear_id?: string | null;
-            /**
-             * Gravel Ride Gear Id
-             * @description Default gear for gravel ride activities
-             */
-            gravel_ride_gear_id?: string | null;
-            /**
-             * Hike Gear Id
-             * @description Default gear for hike activities
-             */
-            hike_gear_id?: string | null;
+            assignments?: components["schemas"]["DefaultGearAssignment"][];
             /**
              * Id
              * Format: uuid
              * @description Unique identifier
              */
             readonly id: string;
-            /**
-             * Mtb Ride Gear Id
-             * @description Default gear for MTB ride activities
-             */
-            mtb_ride_gear_id?: string | null;
-            /**
-             * Nordic Ski Gear Id
-             * @description Default gear for nordic ski activities
-             */
-            nordic_ski_gear_id?: string | null;
-            /**
-             * Ows Gear Id
-             * @description Default gear for OWS activities
-             */
-            ows_gear_id?: string | null;
-            /**
-             * Ride Gear Id
-             * @description Default gear for ride activities
-             */
-            ride_gear_id?: string | null;
-            /**
-             * Run Gear Id
-             * @description Default gear for run activities
-             */
-            run_gear_id?: string | null;
-            /**
-             * Snowboard Gear Id
-             * @description Default gear for snowboard activities
-             */
-            snowboard_gear_id?: string | null;
-            /**
-             * Tennis Gear Id
-             * @description Default gear for tennis activities
-             */
-            tennis_gear_id?: string | null;
-            /**
-             * Trail Run Gear Id
-             * @description Default gear for trail run activities
-             */
-            trail_run_gear_id?: string | null;
             /**
              * User Id
              * Format: uuid
@@ -14255,110 +14218,23 @@ export interface components {
              * @default 1
              */
             readonly version: number;
-            /**
-             * Virtual Ride Gear Id
-             * @description Default gear for virtual ride activities
-             */
-            virtual_ride_gear_id?: string | null;
-            /**
-             * Virtual Run Gear Id
-             * @description Default gear for virtual run activities
-             */
-            virtual_run_gear_id?: string | null;
-            /**
-             * Walk Gear Id
-             * @description Default gear for walk activities
-             */
-            walk_gear_id?: string | null;
-            /**
-             * Windsurf Gear Id
-             * @description Default gear for windsurf activities
-             */
-            windsurf_gear_id?: string | null;
         };
         /**
          * UserDefaultGearUpdate
-         * @description Schema for updating user default gear settings.
+         * @description An edit of the user's default gear settings.
          *
-         *     Carries only the gear assignments, all optional for partial updates. The record is the
+         *     Each listed activity type's default gear is replaced; an activity type left out keeps its own. The record is the
          *     authenticated user's own, so the body names neither the record nor the user.
+         *
+         *     Attributes:
+         *         assignments: The new default gear of each listed activity type, each type at most once.
          */
         UserDefaultGearUpdate: {
             /**
-             * Alpine Ski Gear Id
-             * @description Default gear for alpine ski activities
+             * Assignments
+             * @description The new default gear of each listed activity type, each type at most once; a type left out keeps its default gear
              */
-            alpine_ski_gear_id?: string | null;
-            /**
-             * Gravel Ride Gear Id
-             * @description Default gear for gravel ride activities
-             */
-            gravel_ride_gear_id?: string | null;
-            /**
-             * Hike Gear Id
-             * @description Default gear for hike activities
-             */
-            hike_gear_id?: string | null;
-            /**
-             * Mtb Ride Gear Id
-             * @description Default gear for MTB ride activities
-             */
-            mtb_ride_gear_id?: string | null;
-            /**
-             * Nordic Ski Gear Id
-             * @description Default gear for nordic ski activities
-             */
-            nordic_ski_gear_id?: string | null;
-            /**
-             * Ows Gear Id
-             * @description Default gear for OWS activities
-             */
-            ows_gear_id?: string | null;
-            /**
-             * Ride Gear Id
-             * @description Default gear for ride activities
-             */
-            ride_gear_id?: string | null;
-            /**
-             * Run Gear Id
-             * @description Default gear for run activities
-             */
-            run_gear_id?: string | null;
-            /**
-             * Snowboard Gear Id
-             * @description Default gear for snowboard activities
-             */
-            snowboard_gear_id?: string | null;
-            /**
-             * Tennis Gear Id
-             * @description Default gear for tennis activities
-             */
-            tennis_gear_id?: string | null;
-            /**
-             * Trail Run Gear Id
-             * @description Default gear for trail run activities
-             */
-            trail_run_gear_id?: string | null;
-            /**
-             * Virtual Ride Gear Id
-             * @description Default gear for virtual ride activities
-             */
-            virtual_ride_gear_id?: string | null;
-            /**
-             * Virtual Run Gear Id
-             * @description Default gear for virtual run activities
-             */
-            virtual_run_gear_id?: string | null;
-            /**
-             * Walk Gear Id
-             * @description Default gear for walk activities
-             */
-            walk_gear_id?: string | null;
-            /**
-             * Windsurf Gear Id
-             * @description Default gear for windsurf activities
-             */
-            windsurf_gear_id?: string | null;
+            assignments: components["schemas"]["DefaultGearAssignment"][];
         };
         /**
          * UserDeletionStatus
@@ -14671,7 +14547,6 @@ export interface components {
          *
          *     Attributes:
          *         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-         *         integrations_version: Version of the integrations, for ``If-Match`` when the Strava client is set.
          *         is_strava_linked: Strava integration status.
          *         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
          *         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
@@ -14840,11 +14715,6 @@ export interface components {
              * @description User ID
              */
             readonly id: string;
-            /**
-             * Integrations Version
-             * @description Version of the integrations, sent back in If-Match when the Strava client is set
-             */
-            integrations_version?: number | null;
             /**
              * Is Garminconnect Linked
              * @description Whether Garmin Connect is linked
@@ -37394,141 +37264,6 @@ export interface operations {
             };
         };
     };
-    strava_set_user_client: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StravaClientCredentials"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The request is refused, for example `If-Match: *`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The request conflicts with the current state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The body is larger than the route accepts. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The `If-Match` header is missing. */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
     strava_retrieve_gear: {
         parameters: {
             query?: never;
@@ -37852,7 +37587,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StravaClientCredentials"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -37889,6 +37628,24 @@ export interface operations {
             };
             /** @description The request conflicts with the current state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -39,25 +39,28 @@ import modules.activities.activity_streams.contracts as streams_contracts
 import modules.activities.activity_streams.crud as streams_crud
 import modules.activities.activity_workout_steps.contracts as steps_contracts
 import modules.activities.activity_workout_steps.crud as steps_crud
+import modules.garmin.crud as garmin_crud
 import modules.gears.gear.crud as gear_crud
 import modules.gears.gear.integration_service as gear_integration
 import modules.gears.gear.schema as gear_schema
 import modules.gears.gear_components.crud as components_crud
 import modules.gears.gear_components.schema as components_schema
+import modules.health.health_fasting.contracts as fasting_contracts
 import modules.health.health_fasting.schema as fasting_schema
 import modules.health.health_fasting.service as fasting_service
-import modules.health.health_poop.schema as poop_schema
+import modules.health.health_poop.contracts as poop_contracts
 import modules.health.health_poop.service as poop_service
+import modules.health.health_sleep.contracts as sleep_contracts
 import modules.health.health_sleep.integration_service as sleep_integration
-import modules.health.health_sleep.schema as sleep_schema
+import modules.health.health_steps.contracts as steps_health_contracts
 import modules.health.health_steps.integration_service as steps_health_integration
-import modules.health.health_steps.schema as steps_health_schema
 import modules.health.health_targets.crud as targets_crud
 import modules.health.health_targets.schema as targets_schema
-import modules.health.health_water.schema as water_schema
+import modules.health.health_water.contracts as water_contracts
 import modules.health.health_water.service as water_service
+import modules.health.health_weight.contracts as weight_contracts
 import modules.health.health_weight.integration_service as weight_integration
-import modules.health.health_weight.schema as weight_schema
+import modules.strava.crud as strava_crud
 import modules.users.users.constants as users_constants
 import modules.users.users.crud as users_crud
 import modules.users.users.integration_service as users_integration
@@ -67,8 +70,6 @@ import modules.users.users_default_gear.schema as default_gear_schema
 import modules.users.users_default_gear.service as default_gear_service
 import modules.users.users_goals.integration_service as goals_integration
 import modules.users.users_goals.schema as goals_schema
-import modules.users.users_integrations.integration_service as integrations_integration
-import modules.users.users_integrations.schema as integrations_schema
 import modules.users.users_privacy_settings.integration_service as privacy_integration
 import modules.users.users_privacy_settings.schema as privacy_schema
 import modules.users.users_profile.constants as profile_constants
@@ -76,7 +77,9 @@ import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as profile_export_service
 import modules.users.users_profile.import_service as profile_import_service
 import modules.users.users_profile.service as profile_service
-from tests._factories.ingestion import retain_file
+from tests._factories import garmin as garmin_factories
+from tests._factories import strava as strava_factories
+from tests._factories.ingestion import default_gear_of, retain_file
 from tests._factories.users import make_user
 
 #: The checked-in archive of an export written by a UUID-era release, which the import accepts.
@@ -157,14 +160,20 @@ def _png(width: int = 2, height: int = 2, shade: int = 200) -> bytes:
 
 
 def _create_account(factory: sessionmaker[Session]) -> uuid.UUID:
-    """Create the account the archive is exported from and imported into, with its default rows."""
+    """Create the account the archive is exported from and imported into, with its default rows.
+
+    Strava and Garmin Connect are linked, so their gear sync settings, which live with the link, are exported and
+    imported.
+    """
     with factory() as db:
         created = make_user(db, name="Round Trip", username=_USERNAME, email=_EMAIL)
+        strava_factories.link_strava(db, created.id)
+        garmin_factories.link_garmin(db, created.id)
         db.commit()
         return created.id
 
 
-def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID | None) -> activity_contracts.ActivityCore:
+def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID) -> activity_contracts.ActivityCore:
     return activity_contracts.ActivityCore(
         user_id=user_id,
         name=f"Ride {index}",
@@ -179,7 +188,7 @@ def _activity(user_id: uuid.UUID, index: int, gear_id: uuid.UUID | None) -> acti
         calories=500 + index,
         elevation_gain=120.0 + index,
         visibility=2,
-        gear_id=gear_id,
+        gear_ids=[gear_id],
         **{flag: index == 2 for flag in _PRIVACY_FLAGS},
     )
 
@@ -307,14 +316,14 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
     for day in range(1, 4):
         weight_integration.upsert_health_weight(
             user_id,
-            weight_schema.HealthWeightImport(
+            weight_contracts.HealthWeightImport(
                 date=date(2026, 7, day), weight_kg=70.0 + day, body_fat_percent=15.5, source="garmin"
             ),
             db,
         )
         sleep_integration.upsert_health_sleep(
             user_id,
-            sleep_schema.HealthSleepImport(
+            sleep_contracts.HealthSleepImport(
                 date=date(2026, 7, day),
                 sleep_start_time_gmt=datetime(2026, 7, day, 22, 0, tzinfo=UTC),
                 sleep_end_time_gmt=datetime(2026, 7, day + 1, 6, 0, tzinfo=UTC),
@@ -325,10 +334,10 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
             db,
         )
         steps_health_integration.upsert_health_steps(
-            user_id, steps_health_schema.HealthStepsImport(date=date(2026, 7, day), steps=8_000 + day), db
+            user_id, steps_health_contracts.HealthStepsImport(date=date(2026, 7, day), steps=8_000 + day), db
         )
         water_service.stage_upsert_health_water(
-            user_id, water_schema.HealthWaterImport(date=date(2026, 7, day), amount_ml=1_500.0 + day), db
+            user_id, water_contracts.HealthWaterImport(date=date(2026, 7, day), amount_ml=1_500.0 + day), db
         )
     targets_crud.edit_health_targets(
         targets_schema.HealthTargetsUpdate(
@@ -340,7 +349,7 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
     )
     fasting_service.stage_import_health_fasting(
         user_id,
-        fasting_schema.HealthFastingImport(
+        fasting_contracts.HealthFastingImport(
             fast_start_time=datetime(2026, 7, 1, 20, 0, tzinfo=UTC),
             fast_end_time=datetime(2026, 7, 2, 12, 0, tzinfo=UTC),
             target_duration_seconds=57_600,
@@ -351,7 +360,7 @@ def _seed_health(db: Session, user_id: uuid.UUID) -> None:
     )
     poop_service.stage_import_health_poop(
         user_id,
-        poop_schema.HealthPoopImport(date_time=datetime(2026, 7, 1, 8, 0, tzinfo=UTC), bristol_type=4, notes="ok"),
+        poop_contracts.HealthPoopImport(date_time=datetime(2026, 7, 1, 8, 0, tzinfo=UTC), bristol_type=4, notes="ok"),
         db,
     )
 
@@ -368,7 +377,12 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
         )
         gear_ids = _seed_gears(db, user_id)
         default_gear_service.stage_default_gear_edit(
-            default_gear_schema.UserDefaultGearUpdate(ride_gear_id=gear_ids[0], run_gear_id=gear_ids[1]),
+            default_gear_schema.UserDefaultGearUpdate(
+                assignments=[
+                    default_gear_schema.DefaultGearAssignment(activity_type="ride", gear_ids=[gear_ids[0]]),
+                    default_gear_schema.DefaultGearAssignment(activity_type="run", gear_ids=[gear_ids[1]]),
+                ]
+            ),
             user_id,
             db,
             if_match="*",
@@ -379,11 +393,8 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
                 goals_schema.UserGoalCreate(interval="weekly", activity_type="run", goal_type=goal_type, **goal),
                 db,
             )
-        integrations_integration.edit_integrations(
-            integrations_schema.UserIntegrationsUpdate(strava_sync_gear=True, garminconnect_sync_gear=True),
-            user_id,
-            db,
-        )
+        strava_crud.set_strava_sync_gear_if_linked(user_id, True, db)
+        garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, True, db)
         privacy_integration.edit_privacy_settings(
             user_id,
             privacy_schema.UserPrivacySettingsUpdate(hide_activity_map=True, hide_activity_hr=True),
@@ -451,7 +462,7 @@ class _Normaliser:
 
     The import gives every row a new id, so two archives of the same data differ in every id. A
     gear or an activity is identified by its position in the archive's own list, and each key that
-    names one (``activity_id``, ``gear_id``, ``*_gear_id``, the id inside a media key or a file
+    names one (``activity_id``, ``gear_id``, ``*_gear_id``, ``gear_ids``, the id inside a media key or a file
     name) is rewritten to that position. A link that points at the wrong row, or at none, shows up
     as a difference. The ids of every other row, the owner, the version counter and the ``updated_at`` stamp, which
     the import renews, are dropped.
@@ -491,6 +502,13 @@ class _Normaliser:
                 out[key] = self.activities[value]
             elif _GEAR_KEYS.search(key):
                 out[key] = None if value is None else self.gears[value]
+            elif key == "gear_ids":
+                out[key] = sorted(self.gears[gear_id] for gear_id in value)
+            elif key == "assignments":
+                out[key] = [
+                    {**assignment, "gear_ids": sorted(self.gears[gear_id] for gear_id in assignment["gear_ids"])}
+                    for assignment in value
+                ]
             elif key == "photo_path":
                 # A signed URL naming the owner: only whether there is a photo can carry over.
                 out[key] = bool(value)
@@ -605,8 +623,9 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
     exported = document["counts.json"]["json"][0]
     # The archive predates the thresholds; the max heart rate its user entry carries becomes the one value.
     assert imported.pop("training_thresholds") == 1
-    # The archive predates the samples, so it counts none of them.
-    assert imported == {key: exported.get(key, 0) for key in imported}
+    # The archive predates the samples, so it counts none of them; its one integrations row holds both providers.
+    legacy = {"strava_integration": exported["user_integrations"], "garmin_integration": exported["user_integrations"]}
+    assert imported == {key: legacy.get(key, exported.get(key, 0)) for key in imported}
     assert imported["gears"] == 2
     assert imported["gear_components"] == 2
     assert imported["activities"] == 3
@@ -619,7 +638,10 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
         gears = {gear.nickname: gear.id for gear in gear_integration.get_gear_user(user_id, db)}
         default_gear = default_gear_integration.get_default_gear(user_id, db)
         assert default_gear is not None
-        assert (default_gear.ride_gear_id, default_gear.run_gear_id) == (gears["Road Bike"], gears["Trail Shoes"])
+        assert default_gear_of(default_gear) == {
+            "ride": [gears["Road Bike"]],
+            "run": [gears["Trail Shoes"]],
+        }
         road = db.execute(
             text("SELECT initial_distance, purchase_value FROM gear WHERE user_id = :u AND nickname = 'Road Bike'"),
             {"u": user_id},
@@ -643,6 +665,9 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
         ).one()
         assert (float(targets.weight_kg), targets.sleep_seconds) == (68.0, 28800)
         assert users_integration.require_user(user_id, db).city == "Lisbon"
+        assert strava_crud.require_strava_integration(user_id, db).sync_gear is True
+        garmin = garmin_crud.get_garmin_link(user_id, db)
+        assert garmin is not None and garmin.sync_gear is True
         # The streams of the old archive are stored as samples, and no old stream row is written.
         owned = "FROM {table} t JOIN activities a ON a.id = t.activity_id WHERE a.user_id = :u"
         assert (

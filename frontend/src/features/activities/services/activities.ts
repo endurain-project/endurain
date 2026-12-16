@@ -110,7 +110,7 @@ export function mapActivitySummary(dto: ActivitySummaryDto): ActivitySummary {
     activityType: dto.activity_type,
     visibility: dto.visibility ?? 'public',
     isHidden: dto.is_hidden,
-    gearId: dto.gear_id ?? null,
+    gearIds: dto.gear_ids ?? [],
     parentActivityId: dto.parent_activity_id ?? null,
     version: rowVersion(dto.version),
 
@@ -878,19 +878,16 @@ export async function fetchActivitySets(
 }
 
 /**
- * Sets the gear associated with an activity, or clears it when `gearId` is
- * `null`, via a partial `PATCH /activities/{id}` update.
+ * Replaces the gear associated with an activity, or clears it with an empty list,
+ * via a partial `PATCH /activities/{id}` update.
  *
  * @param activity - The activity to update (supplies its id and version).
- * @param gearId - The gear to associate, or `null` to remove the association.
+ * @param gearIds - The gear to associate, at most one of each gear type; empty to remove it all.
  * @returns The updated activity domain model.
  * @throws {HttpError} When the update fails, including 412 when the copy is stale.
  */
-export async function setActivityGear(
-  activity: Activity,
-  gearId: string | null,
-): Promise<Activity> {
-  const body: ActivityEditDto = { gear_id: gearId }
+export async function setActivityGear(activity: Activity, gearIds: string[]): Promise<Activity> {
+  const body: ActivityEditDto = { gear_ids: gearIds }
   const dto = await apiFetch<ActivityDto>(`/activities/${activity.id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),

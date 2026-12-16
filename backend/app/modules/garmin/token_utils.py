@@ -90,7 +90,7 @@ def serialize_garmin_token(client: garminconnect.client.Client, is_cn: bool = Fa
         is_cn: Whether the account is on Garmin's China region.
 
     Returns:
-        The token as stored on the user's integrations.
+        The token as stored on the user's Garmin Connect link.
 
     Raises:
         CryptographyError: When a secret cannot be encrypted.
@@ -109,7 +109,7 @@ def deserialize_garmin_token(data: dict[str, Any]) -> str:
     """Build the JSON a client loads from a stored token, decrypting its secrets.
 
     Args:
-        data: The token as stored on the user's integrations.
+        data: The token as stored on the user's Garmin Connect link.
 
     Returns:
         The token JSON for ``garminconnect`` to load.

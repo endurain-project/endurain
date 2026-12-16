@@ -269,8 +269,8 @@ def check_lifecycles(cur: psycopg.Cursor, report: Report, cycles: list[dict], fl
     still_linked = (
         scalar(
             cur,
-            "SELECT count(*) FROM users_integrations WHERE user_id = ANY(%s::uuid[]) "
-            "AND (strava_token IS NOT NULL OR strava_refresh_token IS NOT NULL)",
+            "SELECT count(*) FROM strava_links WHERE user_id = ANY(%s::uuid[]) "
+            "AND (access_token IS NOT NULL OR refresh_token IS NOT NULL)",
             ids,
         )
         if ids

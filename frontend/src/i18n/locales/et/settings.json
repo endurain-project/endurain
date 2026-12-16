@@ -1267,21 +1267,7 @@
       "waterActivities": "Veetegevused",
       "racquetActivities": "Reketitegevused",
       "snowActivities": "Lumetegevused",
-      "run": "Jooks",
-      "trailRun": "Maastikujooks",
-      "virtualRun": "Virtuaaljooks",
-      "walk": "Jalutuskäik",
-      "hike": "Matk",
-      "ride": "Rattasõit",
-      "mtbRide": "Mägirattasõit",
-      "gravelRide": "Kruusateesõit",
-      "virtualRide": "Virtuaalne rattasõit",
-      "ows": "Avaveeujumine",
-      "windsurf": "Purjelauasõit",
-      "tennis": "Tennis",
-      "alpineSki": "Mäesuusatamine",
-      "nordicSki": "Murdmaasuusatamine",
-      "snowboard": "Lumelauasõit"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Sinu andmed",
