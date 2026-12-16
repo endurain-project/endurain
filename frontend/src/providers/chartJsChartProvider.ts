@@ -68,18 +68,24 @@ function hexToRgba(hex: string, alpha: number): string {
  */
 const AREA_FILL_ALPHA = 0.15
 
-/** Radius of the marker drawn when a series has a single point (a line needs two to show). */
-const SINGLE_POINT_RADIUS = 4
+/** Radius of the marker drawn on a point no line segment reaches (a line needs two points to show). */
+const LONE_POINT_RADIUS = 4
 
 /**
- * Point marker radius for a series: hidden on lines with several points, but
- * visible when there is only one so it still renders.
+ * Point marker radius for each point of a series: hidden where the line passes
+ * through it, but visible on a point with no drawn neighbour, so it still renders.
  *
  * @param data - The series values.
- * @returns The Chart.js `pointRadius`.
+ * @param xValues - Each value's x position, when the chart has a linear x-axis.
+ * @returns The Chart.js `pointRadius` of each point.
  */
-function pointRadiusFor(data: readonly number[]): number {
-  return data.length === 1 ? SINGLE_POINT_RADIUS : 0
+function pointRadiiFor(data: readonly number[], xValues: readonly number[] | undefined): number[] {
+  const drawn = data.map(
+    (y, index) => Number.isFinite(y) && (!xValues || Number.isFinite(xValues[index])),
+  )
+  return drawn.map((isDrawn, index) =>
+    isDrawn && !drawn[index - 1] && !drawn[index + 1] ? LONE_POINT_RADIUS : 0,
+  )
 }
 
 /**
@@ -117,7 +123,7 @@ export function buildChartConfiguration(
         borderDash: [6, 6],
         fill: false,
         tension: 0,
-        pointRadius: pointRadiusFor(series.data),
+        pointRadius: pointRadiiFor(series.data, xValues),
       }
     }
     // Line/area charts get a flat translucent fill below the line (a calm tint,
@@ -131,7 +137,7 @@ export function buildChartConfiguration(
       borderWidth: 2,
       fill: filled,
       tension: 0.3,
-      pointRadius: pointRadiusFor(series.data),
+      pointRadius: pointRadiiFor(series.data, xValues),
     }
   })
 
