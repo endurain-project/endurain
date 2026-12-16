@@ -26,6 +26,35 @@ A missing `SECRET_KEY`, `FERNET_KEY`, `DB_PASSWORD` or `ENDURAIN_HOST`, a `FERNE
 - **Behind a reverse proxy:** set `BEHIND_PROXY=true` and `TRUSTED_PROXIES` to your proxy, otherwise client addresses and secure cookies are wrong. The container refuses to start when `BEHIND_PROXY=true` and `TRUSTED_PROXIES` has no usable entry; the log says so.
 - **Single sign-on problems:** see the troubleshooting section of [Single Sign-On](../features/single-sign-on.md).
 - **Too many attempts:** after repeated failures an account or address is locked out for a while, and the API answers `429` with a `Retry-After` header.
+- **Forgotten administrator password, or "Email is not configured on this server":** see [Recover an administrator account](#recover-an-administrator-account).
+
+## Recover an administrator account
+
+A forgotten password is normally reset by email or by another administrator. On a server with no mail settings and a single administrator, neither is available, so recover the account from the server instead. The commands run inside the Endurain container and need Endurain v0.21.0 or later.
+
+1. If you are not sure of the username, list the accounts. Usernames are case-sensitive.
+
+    ```bash
+    docker compose exec postgres psql -U endurain -d endurain -c "SELECT username, access_type FROM users;"
+    ```
+
+2. Set a new password:
+
+    ```bash
+    docker compose exec endurain python -m cli set-password <username>
+    ```
+
+    The command prints a generated password once and never writes it to a log, so copy it now. It also ends the account's sessions, revokes its API keys and unused reset links, and asks for a new password at the next sign-in. The audit trail records the change with the source `cli`.
+
+3. If sign-in is still refused with `429`, the account is locked after too many wrong attempts. With the default in-memory state store, restart Endurain (`docker compose restart endurain`) to clear the lock. With Redis, `set-password` lifts it.
+
+4. If two-step verification is on and you have lost both the authenticator and the backup codes, turn it off, then sign in with the password and set it up again:
+
+    ```bash
+    docker compose exec endurain python -m cli reset-mfa <username>
+    ```
+
+Once you are signed in, set up [email](../features/server-settings.md#email) so that a [forgotten password](../features/accounts-and-sign-in.md#forgotten-password) can be reset without the server. The lockout rules are in [Signing in](../features/accounts-and-sign-in.md#signing-in).
 
 ## A thumbnail, location or sync is missing
 
