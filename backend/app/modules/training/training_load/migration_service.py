@@ -4,6 +4,7 @@ Imported only by ``app/migrations``. Each operation opens its own session.
 """
 
 import uuid
+from datetime import datetime
 
 import core.database as core_database
 import modules.activities.activity_streams.integration_service as activity_streams_integration
@@ -24,31 +25,32 @@ def count_activities_after(after: uuid.UUID | None) -> int:
         return activity_streams_integration.count_activities_with_samples(db, after_id=after)
 
 
-def list_activity_ids_after(after: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
-    """List the activities that have samples, in id order after a position.
+def list_samples_stamps_after(after: uuid.UUID | None, limit: int) -> list[tuple[uuid.UUID, datetime]]:
+    """List the activities that have samples, with when each was stored, in id order after a position.
 
     Args:
         after: List the activities after this id; ``None`` from the first.
-        limit: The most ids to return.
+        limit: The most pairs to return.
 
     Returns:
-        The activity ids.
+        ``(activity_id, stored_at)`` pairs.
     """
     with core_database.SessionLocal() as db:
-        return activity_streams_integration.list_activity_ids_with_samples(db, after_id=after, limit=limit)
+        return activity_streams_integration.list_samples_stamps(db, after_id=after, limit=limit)
 
 
-def settle_effort_if_missing(activity_id: uuid.UUID) -> bool:
+def settle_effort_if_missing(activity_id: uuid.UUID, samples_stored_at: datetime) -> bool:
     """Store an activity's effort unless it has a current one.
 
     Args:
         activity_id: The activity.
+        samples_stored_at: When the activity's samples were stored, as listed.
 
     Returns:
         ``True`` when an effort was stored; ``False`` when the activity already had a current one, or it is gone,
         has no owner, is multisport or has no samples.
     """
     with core_database.SessionLocal() as db:
-        if activity_id in training_load_crud.list_current_effort_ids([activity_id], db):
+        if activity_id in training_load_crud.list_current_effort_ids({activity_id: samples_stored_at}, db):
             return False
         return training_load_service.settle_effort(activity_id, db)

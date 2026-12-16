@@ -400,17 +400,28 @@ class TestActivitiesWithSamples:
         db.flush()
         return sorted(activity.id for activity in activities[1:])
 
-    def test_it_lists_the_activities_that_have_samples_in_id_order(self, db):
+    def test_it_lists_the_activities_that_have_samples_with_their_stamps_in_id_order(self, db):
         ids = self._stored(db, 4)
 
-        assert streams_integration.list_activity_ids_with_samples(db) == ids
+        pairs = streams_integration.list_samples_stamps(db)
+
+        assert [activity_id for activity_id, _ in pairs] == ids
+        assert all(stored_at is not None for _, stored_at in pairs)
+        assert dict(pairs) == {
+            activity_id: db.scalar(
+                sa.select(streams_models.ActivitySamples.stored_at).where(
+                    streams_models.ActivitySamples.activity_id == activity_id
+                )
+            )
+            for activity_id in ids
+        }
 
     def test_it_pages_after_an_id(self, db):
         ids = self._stored(db, 4)
 
-        assert streams_integration.list_activity_ids_with_samples(db, limit=2) == ids[:2]
-        assert streams_integration.list_activity_ids_with_samples(db, after_id=ids[0], limit=2) == ids[1:]
-        assert streams_integration.list_activity_ids_with_samples(db, after_id=ids[-1]) == []
+        assert [a for a, _ in streams_integration.list_samples_stamps(db, limit=2)] == ids[:2]
+        assert [a for a, _ in streams_integration.list_samples_stamps(db, after_id=ids[0], limit=2)] == ids[1:]
+        assert streams_integration.list_samples_stamps(db, after_id=ids[-1]) == []
 
     def test_it_counts_them_after_an_id(self, db):
         ids = self._stored(db, 4)
@@ -418,3 +429,52 @@ class TestActivitiesWithSamples:
         assert streams_integration.count_activities_with_samples(db) == 3
         assert streams_integration.count_activities_with_samples(db, after_id=ids[0]) == 2
         assert streams_integration.count_activities_with_samples(db, after_id=ids[-1]) == 0
+
+
+class TestSamplesStamp:
+    def _stored_at(self, db, activity):
+        return streams_crud.get_samples_stored_at(activity.id, db)
+
+    def test_stored_samples_carry_the_time_they_were_written(self, db, activity):
+        before = db.scalar(sa.func.clock_timestamp())
+
+        make_samples(db, activity, [0, 1000], heart_rate=[100.0, 100.0])
+
+        stored_at = self._stored_at(db, activity)
+        assert stored_at is not None
+        assert before <= stored_at <= db.scalar(sa.func.clock_timestamp())
+
+    def test_replacing_the_samples_moves_the_stamp_forward(self, db, activity):
+        make_samples(db, activity, [0, 1000], heart_rate=[100.0, 100.0])
+        first = self._stored_at(db, activity)
+
+        streams_integration.samples_ingestion_contributor().clear(activity.id, db)
+        make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
+
+        replaced = self._stored_at(db, activity)
+        assert first is not None and replaced is not None
+        assert replaced > first
+
+    def test_an_activity_without_samples_has_no_stamp(self, db, activity):
+        assert self._stored_at(db, activity) is None
+
+    def test_the_effort_carries_the_stamp_of_the_samples_it_was_computed_from(self, db, activity):
+        make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0, 150.0, 150.0])
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert effort.samples_stored_at == self._stored_at(db, activity)
+
+    def test_the_effort_of_converted_old_streams_has_no_stamp(self, db, activity):
+        make_stream(
+            db,
+            activity,
+            _HR,
+            [{"time": "2025-03-10T08:00:00", "hr": 120}, {"time": "2025-03-10T08:00:03", "hr": 121}],
+        )
+
+        effort = streams_integration.training_effort_of(activity, db)
+
+        assert effort is not None
+        assert effort.samples_stored_at is None

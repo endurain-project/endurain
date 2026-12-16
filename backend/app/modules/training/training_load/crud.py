@@ -1,7 +1,8 @@
 """CRUD operations for the training effort of activities."""
 
 import uuid
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
+from datetime import datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects import postgresql
@@ -34,6 +35,7 @@ def get_efforts(
             hr_min_bpm=row.hr_min_bpm,
             hr_seconds=None if row.hr_seconds is None else tuple(row.hr_seconds),
             graded_speed=row.graded_speed,
+            samples_stored_at=row.samples_stored_at,
         )
         for row in rows
     }
@@ -47,6 +49,8 @@ def upsert_effort(
 ) -> None:
     """Store an activity's effort, replacing the one it has, stamped with the current ``EFFORT_VERSION``.
 
+    The effort's ``samples_stored_at`` is stored with it, so the row is known to be computed from those samples.
+
     Args:
         activity_id: The activity.
         user_id: Its owner.
@@ -59,6 +63,7 @@ def upsert_effort(
         "hr_seconds": None if effort.hr_seconds is None else list(effort.hr_seconds),
         "graded_speed": effort.graded_speed,
         "effort_version": training_load_constants.EFFORT_VERSION,
+        "samples_stored_at": effort.samples_stored_at,
     }
     stmt = postgresql.insert(_Model).values(activity_id=activity_id, **values)
     db.execute(stmt.on_conflict_do_update(index_elements=[_Model.activity_id], set_=values))
@@ -74,19 +79,22 @@ def delete_effort(activity_id: uuid.UUID, db: Session) -> None:
     db.execute(delete(_Model).where(_Model.activity_id == activity_id))
 
 
-def list_current_effort_ids(activity_ids: Collection[uuid.UUID], db: Session) -> set[uuid.UUID]:
-    """Return which of several activities have an effort computed by the current ``EFFORT_VERSION`` or later.
+def list_current_effort_ids(stamps: Mapping[uuid.UUID, datetime], db: Session) -> set[uuid.UUID]:
+    """Return which activities have a current effort.
+
+    An effort is current when the current ``EFFORT_VERSION`` or later computed it from the samples stored at the given
+    time. An effort computed from samples that were replaced since, or one with no stamp, is not current.
 
     Args:
-        activity_ids: The activities to check.
+        stamps: When each activity's samples were stored, by activity.
         db: Database session.
 
     Returns:
         The activities whose effort is current.
     """
-    if not activity_ids:
+    if not stamps:
         return set()
-    stmt = select(_Model.activity_id).where(
-        _Model.activity_id.in_(activity_ids), _Model.effort_version >= training_load_constants.EFFORT_VERSION
+    stmt = select(_Model.activity_id, _Model.samples_stored_at).where(
+        _Model.activity_id.in_(stamps.keys()), _Model.effort_version >= training_load_constants.EFFORT_VERSION
     )
-    return set(db.execute(stmt).scalars().all())
+    return {activity_id for activity_id, stored_at in db.execute(stmt) if stored_at == stamps[activity_id]}

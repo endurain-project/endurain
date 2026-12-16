@@ -1,8 +1,9 @@
 """SQLAlchemy ORM model for the training effort of activities."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import REAL, CheckConstraint, Double, ForeignKey, SmallInteger
+from sqlalchemy import REAL, CheckConstraint, DateTime, Double, ForeignKey, SmallInteger
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,6 +23,7 @@ class TrainingActivityEffort(Base):
         hr_seconds: The seconds held at each whole bpm from ``hr_min_bpm`` up; ``None`` without heart-rate time.
         graded_speed: The grade-adjusted moving speed in m/s; ``None`` without moving speed samples.
         effort_version: The ``EFFORT_VERSION`` that computed the row.
+        samples_stored_at: When the samples the row was computed from were stored; ``None`` when they had no stored row.
     """
 
     __tablename__ = "training_activity_efforts"
@@ -61,4 +63,9 @@ class TrainingActivityEffort(Base):
         SmallInteger,
         nullable=False,
         comment="Version of the algorithm that computed the row",
+    )
+    samples_stored_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        comment="When the samples the effort was computed from were stored; NULL when they had no stored row",
     )

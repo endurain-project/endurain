@@ -164,7 +164,10 @@ def _values(db: Session, activity_id: uuid.UUID, columns: tuple[str, ...]) -> di
 
 
 def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
-    """Every child row of an activity as canonical text, so two activities compare by content."""
+    """Every child row of an activity as canonical text, so two activities compare by content.
+
+    The time the samples were stored is left out: it differs between two writes of the same content.
+    """
     db.expire_all()
     snapshot: dict[str, list[str]] = {}
     for name, model in (
@@ -174,7 +177,9 @@ def _children(db: Session, activity_id: uuid.UUID) -> dict[str, list[str]]:
         ("sets", set_models.ActivitySets),
         ("steps", step_models.ActivityWorkoutSteps),
     ):
-        columns = [column.key for column in model.__table__.columns if column.key not in ("id", "activity_id")]
+        columns = [
+            column.key for column in model.__table__.columns if column.key not in ("id", "activity_id", "stored_at")
+        ]
         rows = db.execute(select(model).where(model.activity_id == activity_id)).scalars().all()
         snapshot[name] = sorted(
             json.dumps({column: getattr(row, column) for column in columns}, sort_keys=True, default=str)

@@ -20,6 +20,7 @@ import migrations.walk as migrations_walk
 import module_registry
 import modules.training.training_load.crud as training_load_crud
 import modules.training.training_load.migration_service as training_load_migration
+import modules.training.training_load.models as training_load_models
 from tests._factories.activities import make_activity, make_samples
 from tests._factories.training import make_effort
 from tests._factories.users import make_user
@@ -117,16 +118,33 @@ class TestRunningABatch:
         [finished] = [r for r in caplog.records if r.getMessage() == "Training effort computation finished"]
         assert (finished.filled, finished.skipped, finished.failed) == (len(activity_ids), 1, 0)
 
+    def test_an_effort_computed_from_replaced_samples_is_computed_again(self, db, storage, isolation, state):
+        activity_ids = _stored_without_efforts(db)
+        stale = make_activity(db, make_user(db).id)
+        make_samples(db, stale, [0, 1000], heart_rate=[120.0, 120.0])
+        make_effort(db, stale, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+        db.execute(
+            sa.update(training_load_models.TrainingActivityEffort)
+            .where(training_load_models.TrainingActivityEffort.activity_id == stale.id)
+            .values(samples_stored_at=None)
+        )
+        db.commit()
+
+        assert efforts_job.run_batch(storage, isolation, state, None) is False
+
+        assert training_load_crud.get_efforts([stale.id], db)[stale.id].hr_min_bpm == 120
+        assert _filled(db, activity_ids) == [True, True]
+
     def test_an_activity_that_fails_is_logged_and_counted_and_the_walk_goes_on(
         self, db, storage, isolation, state, monkeypatch, caplog
     ):
         failing, other = _stored_without_efforts(db)
         real = training_load_migration.settle_effort_if_missing
 
-        def flaky(activity_id):
+        def flaky(activity_id, stored_at):
             if activity_id == failing:
                 raise ValueError("unexpected")
-            return real(activity_id)
+            return real(activity_id, stored_at)
 
         monkeypatch.setattr(training_load_migration, "settle_effort_if_missing", flaky)
 

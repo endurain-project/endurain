@@ -1,15 +1,22 @@
 """Storing and reading the training effort of activities, on PostgreSQL."""
 
+import dataclasses
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as constants
 import modules.training.training_load.crud as crud
 import modules.training.training_load.models as models
-from tests._factories.activities import make_activity
+from tests._factories.activities import make_activity, make_samples
 from tests._factories.training import make_effort
 
 _EFFORT = activity_streams_contracts.TrainingEffort(hr_min_bpm=120, hr_seconds=(10.0, 20.5), graded_speed=2.5)
+
+
+def _stamp(db, activity) -> datetime:
+    return dict(activity_streams_integration.list_samples_stamps(db))[activity.id]
 
 
 class TestUpsertEffort:
@@ -27,6 +34,17 @@ class TestUpsertEffort:
             2.5,
             constants.EFFORT_VERSION,
         )
+
+    def test_stores_the_stamp_of_the_samples_it_was_computed_from(self, db, user):
+        activity = make_activity(db, user.id)
+        stamp = datetime(2026, 12, 1, 8, 30, tzinfo=UTC)
+
+        crud.upsert_effort(activity.id, user.id, dataclasses.replace(_EFFORT, samples_stored_at=stamp), db)
+
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        assert row.samples_stored_at == stamp
+        assert crud.get_efforts([activity.id], db)[activity.id].samples_stored_at == stamp
 
     def test_replaces_the_effort_it_already_has(self, db, user):
         activity = make_activity(db, user.id)
@@ -68,6 +86,9 @@ class TestListCurrentEffortIds:
         current = make_activity(db, user.id)
         older = make_activity(db, user.id)
         missing = make_activity(db, user.id)
+        for activity in (current, older):
+            make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
+        stamps = {activity.id: _stamp(db, activity) for activity in (current, older)}
         make_effort(db, current)
         make_effort(db, older)
         row = db.get(models.TrainingActivityEffort, older.id)
@@ -75,7 +96,35 @@ class TestListCurrentEffortIds:
         row.effort_version = constants.EFFORT_VERSION - 1
         db.flush()
 
-        assert crud.list_current_effort_ids([current.id, older.id, missing.id], db) == {current.id}
+        assert crud.list_current_effort_ids({**stamps, missing.id: _stamp(db, current)}, db) == {current.id}
 
-    def test_no_ids_read_nothing(self, db):
-        assert crud.list_current_effort_ids([], db) == set()
+    def test_an_effort_whose_samples_were_replaced_since_is_not_current(self, db, user):
+        activity = make_activity(db, user.id)
+        make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
+        make_effort(db, activity)
+        stamps = {activity.id: _stamp(db, activity) + timedelta(seconds=1)}
+
+        assert crud.list_current_effort_ids(stamps, db) == set()
+
+    def test_an_effort_with_the_stamp_of_its_samples_is_current(self, db, user):
+        activity = make_activity(db, user.id)
+        make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
+        make_effort(db, activity)
+        stamps = {activity.id: _stamp(db, activity)}
+
+        assert crud.list_current_effort_ids(stamps, db) == {activity.id}
+
+    def test_an_effort_without_a_stamp_is_not_current(self, db, user):
+        activity = make_activity(db, user.id)
+        make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
+        make_effort(db, activity)
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        row.samples_stored_at = None
+        db.flush()
+        stamps = {activity.id: _stamp(db, activity)}
+
+        assert crud.list_current_effort_ids(stamps, db) == set()
+
+    def test_no_stamps_read_nothing(self, db):
+        assert crud.list_current_effort_ids({}, db) == set()

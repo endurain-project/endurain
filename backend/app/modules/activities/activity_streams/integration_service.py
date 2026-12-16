@@ -2,7 +2,8 @@
 
 import uuid
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from datetime import datetime
 from typing import Any
 
 from pydantic import InstanceOf, TypeAdapter
@@ -414,34 +415,40 @@ def training_effort_of(
     """Return what an activity's samples say about how hard it was, whatever the athlete's thresholds.
 
     An activity stored before v0.22 that the reprocess has not converted yet has its old waypoint streams converted,
-    without persisting the result.
+    without persisting the result; its effort has no ``samples_stored_at``.
 
     Args:
         activity: The activity.
         db: Database session.
 
     Returns:
-        The effort, empty when the samples hold no heart-rate time or moving speed; ``None`` when the activity has no
-        samples.
+        The effort, carrying when the samples it was computed from were stored; empty when the samples hold no
+        heart-rate time or moving speed; ``None`` when the activity has no samples.
     """
+    # The stamp is read first: samples replaced in between leave a stamp older than them, so the effort reads as stale
+    # and is settled again, never the reverse.
+    stored_at = activity_streams_crud.get_samples_stored_at(activity.id, db)
     samples = activity_streams_service.stored_samples_of(activity, db)
-    return None if samples is None else activity_streams_effort.effort_of(samples)
+    if samples is None:
+        return None
+    return replace(activity_streams_effort.effort_of(samples), samples_stored_at=stored_at)
 
 
-def list_activity_ids_with_samples(
+def list_samples_stamps(
     db: Session, *, after_id: uuid.UUID | None = None, limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
-) -> list[uuid.UUID]:
-    """Return one id-ordered page of the activities that have a samples row.
+) -> list[tuple[uuid.UUID, datetime]]:
+    """Return one id-ordered page of the activities that have a samples row, with when each was stored.
 
     Args:
         db: Database session.
         after_id: Return only activities with an id greater than this.
-        limit: Maximum number of ids to return.
+        limit: Maximum number of pairs to return.
 
     Returns:
-        The activity ids.
+        ``(activity_id, stored_at)`` pairs; an effort computed from the samples has the same ``stored_at`` until they
+        are replaced.
     """
-    return activity_streams_crud.list_activity_ids_with_samples(db, after_id=after_id, limit=limit)
+    return activity_streams_crud.list_samples_stamps(db, after_id=after_id, limit=limit)
 
 
 def count_activities_with_samples(db: Session, *, after_id: uuid.UUID | None = None) -> int:

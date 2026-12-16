@@ -184,12 +184,12 @@ def _walk(
             not visited.
     """
     while True:
-        activity_ids = training_load_migration.list_activity_ids_after(position, _BATCH_SIZE)
-        if not activity_ids:
+        stamps = training_load_migration.list_samples_stamps_after(position, _BATCH_SIZE)
+        if not stamps:
             return True, position
-        for activity_id in activity_ids:
+        for activity_id, stored_at in stamps:
             try:
-                filled = training_load_migration.settle_effort_if_missing(activity_id)
+                filled = training_load_migration.settle_effort_if_missing(activity_id, stored_at)
             except Exception as err:
                 if migrations_outages.is_retried(err, WALK.name, activity_id, state):
                     raise

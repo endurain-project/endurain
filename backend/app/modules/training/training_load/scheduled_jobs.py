@@ -21,9 +21,11 @@ SWEEP_INTERVAL_MINUTES = 60
 
 
 def run_effort_sweep() -> None:
-    """Scheduled reconciliation net: settle the effort of the activities with samples that have no current one.
+    """Scheduled reconciliation net: settle the effort of the activities with samples whose effort is not current.
 
-    It reaches an activity whose event was missed and one restored from an archive, which publishes none. A pass
+    A current effort is of the current ``EFFORT_VERSION`` and of the samples as they are stored now. It reaches an
+    activity whose event was missed, whether it never had an effort or its samples were replaced after it, and one
+    restored from an archive, which publishes none. A pass
     attempts at most ``SWEEP_MAX_SETTLES`` activities, failed ones included, in id order from the first, and the next
     pass takes the rest; the backfill after an upgrade is the data migration's walk, not this net. A failure on one
     activity is logged and the pass goes on.
@@ -36,12 +38,12 @@ def run_effort_sweep() -> None:
     attempted = 0
     with core_database.SessionLocal() as db:
         for page in core_pagination.iter_keyset_pages(
-            lambda after_id: activity_streams_integration.list_activity_ids_with_samples(db, after_id=after_id),
-            lambda activity_id: activity_id,
+            lambda after_id: activity_streams_integration.list_samples_stamps(db, after_id=after_id),
+            lambda stamp: stamp[0],
             page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
         ):
-            current = training_load_crud.list_current_effort_ids(page, db)
-            for activity_id in page:
+            current = training_load_crud.list_current_effort_ids(dict(page), db)
+            for activity_id, _ in page:
                 if activity_id in current:
                     continue
                 if attempted >= training_load_constants.SWEEP_MAX_SETTLES:

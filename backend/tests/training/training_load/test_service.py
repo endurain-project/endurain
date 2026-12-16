@@ -8,6 +8,7 @@ import pytest
 import core.date_range as core_date_range
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
+import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.training.training_load.constants as constants
 import modules.training.training_load.crud as crud
 import modules.training.training_load.service as service
@@ -61,6 +62,15 @@ class TestSettleEffort:
         assert service.settle_effort(activity.id, db) is True
 
         assert crud.get_efforts([activity.id], db)[activity.id].hr_min_bpm == 150
+
+    def test_it_stores_the_stamp_of_the_samples_it_read(self, db, user):
+        activity = make_activity(db, user.id)
+        make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0] * 3)
+
+        service.settle_effort(activity.id, db)
+
+        stamp = dict(activity_streams_integration.list_samples_stamps(db))[activity.id]
+        assert crud.get_efforts([activity.id], db)[activity.id].samples_stored_at == stamp
 
     def test_it_deletes_the_effort_when_the_samples_are_gone(self, db, user):
         activity = make_activity(db, user.id)

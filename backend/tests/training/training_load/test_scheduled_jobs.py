@@ -3,8 +3,10 @@
 import pytest
 
 import core.exceptions as core_exceptions
+import modules.activities.activity_streams.integration_service as streams_integration
 import modules.training.training_load.constants as constants
 import modules.training.training_load.crud as crud
+import modules.training.training_load.models as models
 import modules.training.training_load.scheduled_jobs as jobs
 import modules.training.training_load.service as service
 import modules.training.training_load.subscriber_registry as registry
@@ -47,6 +49,30 @@ def test_the_sweep_leaves_a_current_effort_alone(db, user):
     jobs.run_effort_sweep()
 
     assert _effort(db, activity) == kept
+
+
+def test_the_sweep_settles_again_an_effort_computed_from_samples_replaced_since(db, user):
+    activity = _with_samples(db, user)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+    streams_integration.samples_ingestion_contributor().clear(activity.id, db)
+    make_samples(db, activity, [0, 1000, 2000, 3000, 4000], heart_rate=[170.0] * 5)
+    db.commit()
+
+    jobs.run_effort_sweep()
+
+    assert _effort(db, activity).hr_min_bpm == 170
+
+
+def test_the_sweep_settles_an_effort_without_a_stamp(db, user):
+    activity = _with_samples(db, user)
+    make_effort(db, activity, hr_min_bpm=90, hr_seconds=(1.0,), graded_speed=None)
+    row = db.get(models.TrainingActivityEffort, activity.id)
+    row.samples_stored_at = None
+    db.commit()
+
+    jobs.run_effort_sweep()
+
+    assert _effort(db, activity).hr_min_bpm == 150
 
 
 def test_a_failure_on_one_activity_does_not_stop_the_others(db, user, monkeypatch, caplog):
