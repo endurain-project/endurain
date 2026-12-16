@@ -266,6 +266,7 @@ class TestConfigureApplication:
             "health_water",
             "health_fasting",
             "health_poop",
+            "training_thresholds",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
@@ -322,6 +323,7 @@ class TestConfigureUserContributors:
             "health_water",
             "health_fasting",
             "health_poop",
+            "training_thresholds",
         ]
         assert len({section.key for section in sections}) == len(sections)
 

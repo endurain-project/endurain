@@ -18,7 +18,7 @@ import pydantic
 
 import modules
 
-_PREFIXES = ("modules.gears.", "modules.health.", "modules.activities.")
+_PREFIXES = ("modules.gears.", "modules.health.", "modules.activities.", "modules.training.")
 _NUMERIC = (int, float, Decimal)
 
 #: Names that are identifiers or paging, never a measurement.

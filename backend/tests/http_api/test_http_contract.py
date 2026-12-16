@@ -201,6 +201,16 @@ _VERSIONED = [
         deletable=True,
     ),
     Versioned(
+        "training threshold",
+        "/training/thresholds",
+        lambda c: _created(
+            c.client, "/training/thresholds", {"metric": "max_hr", "value": 190, "effective_from": _DAY}
+        ),
+        "PATCH",
+        lambda c: {"value": 191},
+        deletable=True,
+    ),
+    Versioned(
         "goal",
         "/profile/goals",
         lambda c: _created(c.client, "/profile/goals", _GOAL),

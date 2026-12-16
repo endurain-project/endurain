@@ -1,7 +1,7 @@
 """Who reads an activity's streams and what each viewer gets of them, on the real database."""
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -12,6 +12,7 @@ import modules.activities.activity_streams.service as streams_service
 from tests._factories.activities import make_activity, make_samples, make_stream
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
+from tests._factories.training import make_threshold
 from tests._factories.users import make_user
 
 _VISIBILITY = activity_constants.ActivityVisibility
@@ -37,7 +38,9 @@ _ZONE_1 = {"percent": 20.0, "hr": "< 120", "time_seconds": 1}
 
 @pytest.fixture
 def owner(db):
-    return make_user(db, max_heart_rate=200)
+    user = make_user(db)
+    make_threshold(db, user.id, value=200)
+    return user
 
 
 @pytest.fixture
@@ -222,8 +225,8 @@ class TestHeartRateZones:
         assert streams.heart_rate_zones is not None
         assert streams.heart_rate_zones["zone_1"] == _ZONE_1
 
-    def test_the_max_heart_rate_follows_the_birthdate_when_none_is_stored(self, db):
-        user = make_user(db, max_heart_rate=None, birthdate=date(1990, 1, 1))
+    def test_the_max_heart_rate_follows_the_birthdate_when_none_is_entered(self, db):
+        user = make_user(db, birthdate=date(1990, 1, 1))
         activity = _shared(db, user, _VISIBILITY.PRIVATE)
 
         streams = streams_service.get_activity_streams(activity.id, user.id, db)
@@ -232,10 +235,66 @@ class TestHeartRateZones:
         assert streams.heart_rate_zones["zone_5"]["hr"].startswith(">= ")
 
     def test_an_owner_without_a_max_heart_rate_or_birthdate_gets_no_zones(self, db):
-        user = make_user(db, max_heart_rate=None, birthdate=None)
+        user = make_user(db, birthdate=None)
         activity = _shared(db, user, _VISIBILITY.PRIVATE)
 
         assert streams_service.get_activity_streams(activity.id, user.id, db).heart_rate_zones is None
+
+    def test_a_sport_specific_max_heart_rate_wins_over_the_all_sports_one_for_an_activity_of_that_sport(self, db):
+        user = make_user(db)
+        make_threshold(db, user.id, value=200)
+        make_threshold(db, user.id, sport="run", value=180)
+        run = _shared(db, user, _VISIBILITY.PRIVATE)
+        ride = make_activity(db, user.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+        make_samples(db, ride, _OFFSETS, heart_rate=_HR)
+
+        run_zones = streams_service.get_activity_streams(run.id, user.id, db).heart_rate_zones
+        ride_zones = streams_service.get_activity_streams(ride.id, user.id, db).heart_rate_zones
+
+        assert run_zones is not None
+        assert ride_zones is not None
+        assert run_zones["zone_5"]["hr"] == ">= 162"
+        assert ride_zones["zone_5"]["hr"] == ">= 180"
+
+    def test_an_older_activity_uses_the_older_max_heart_rate_when_two_dated_values_exist(self, db):
+        user = make_user(db)
+        make_threshold(db, user.id, value=200, effective_from=date(2023, 1, 1))
+        make_threshold(db, user.id, value=180, effective_from=date(2025, 1, 1))
+        older = _shared(db, user, _VISIBILITY.PRIVATE, start_time=datetime(2024, 6, 1, 8, tzinfo=UTC))
+        newer = _shared(db, user, _VISIBILITY.PRIVATE, start_time=datetime(2025, 6, 1, 8, tzinfo=UTC))
+
+        older_zones = streams_service.get_activity_streams(older.id, user.id, db).heart_rate_zones
+        newer_zones = streams_service.get_activity_streams(newer.id, user.id, db).heart_rate_zones
+
+        assert older_zones is not None
+        assert newer_zones is not None
+        assert older_zones["zone_5"]["hr"] == ">= 180"
+        assert newer_zones["zone_5"]["hr"] == ">= 162"
+
+    def test_the_estimated_max_heart_rate_uses_the_age_on_the_activitys_day(self, db):
+        user = make_user(db, birthdate=date(1990, 1, 1))
+        today = _shared(db, user, _VISIBILITY.PRIVATE, start_time=datetime(2025, 3, 10, 8, tzinfo=UTC))
+        two_years_earlier = _shared(db, user, _VISIBILITY.PRIVATE, start_time=datetime(2023, 3, 10, 8, tzinfo=UTC))
+
+        zones_today = streams_service.get_activity_streams(today.id, user.id, db).heart_rate_zones
+        zones_earlier = streams_service.get_activity_streams(two_years_earlier.id, user.id, db).heart_rate_zones
+
+        assert zones_today is not None
+        assert zones_earlier is not None
+        assert zones_today["zone_5"]["hr"] == ">= 167"  # 220 - 35 = 185
+        assert zones_earlier["zone_5"]["hr"] == ">= 169"  # 220 - 33 = 187, two bpm higher
+
+    def test_the_activitys_day_is_read_in_the_zone_it_was_recorded_in(self, db):
+        user = make_user(db, birthdate=date(1990, 3, 11))
+        # 23:30 UTC on 10 March is already 11 March in Tokyo: the athlete's 35th birthday.
+        activity = _shared(
+            db, user, _VISIBILITY.PRIVATE, start_time=datetime(2025, 3, 10, 23, 30, tzinfo=UTC), timezone="Asia/Tokyo"
+        )
+
+        zones = streams_service.get_activity_streams(activity.id, user.id, db).heart_rate_zones
+
+        assert zones is not None
+        assert zones["zone_5"]["hr"] == ">= 167"  # 220 - 35 on the local day, not 220 - 34
 
     def test_an_activity_without_a_heart_rate_has_no_zones(self, db, owner):
         activity = make_activity(db, owner.id)
@@ -337,6 +396,27 @@ class TestPublic:
 
         assert streams.offsets_ms == _OFFSETS
         assert _withheld(streams) == {"latitude", "longitude"}
+
+    def test_a_public_reader_gets_the_zones_of_the_owners_activity_day_when_the_start_time_and_zone_are_hidden(
+        self, db
+    ):
+        user = make_user(db, birthdate=date(1990, 3, 11))
+        # 23:30 UTC on 10 March is 11 March in Tokyo: the owner's 35th birthday, so 220 - 35.
+        activity = _shared(
+            db,
+            user,
+            _VISIBILITY.PUBLIC,
+            hide_start_time=True,
+            hide_location=True,
+            start_time=datetime(2025, 3, 10, 23, 30, tzinfo=UTC),
+            end_time=datetime(2025, 3, 11, 0, 30, tzinfo=UTC),
+            timezone="Asia/Tokyo",
+        )
+
+        zones = streams_service.get_public_activity_streams(activity.id, db).heart_rate_zones
+
+        assert zones is not None
+        assert zones["zone_5"]["hr"] == ">= 167"
 
     def test_a_public_reader_gets_the_zones_when_the_start_time_is_hidden(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_start_time=True)

@@ -1,11 +1,7 @@
-"""Heart-rate zone maths and the max heart rate it is derived from."""
+"""Heart-rate zone maths."""
 
-from datetime import UTC, date, datetime
-
-import jasil.runtime as platform_runtime
 import pytest
 
-import core.config as core_config
 import modules.activities.activity_streams.hr_zones as hr_zones
 
 
@@ -132,45 +128,6 @@ class TestZoneBreakdown:
     )
     def test_a_series_that_holds_no_time_in_a_zone_gives_no_breakdown(self, series):
         assert _zones(series) is None
-
-
-@pytest.fixture
-def clock(db):
-    """The platform's fixed clock, which the real-database harness installs, so a test can choose the day."""
-    return platform_runtime.get_active_platform().clock
-
-
-class TestResolveMaxHeartRate:
-    def test_a_stored_value_wins_over_the_birthdate(self):
-        assert hr_zones.resolve_max_heart_rate(190, date(1990, 1, 5), "UTC") == 190
-
-    def test_no_birthdate_and_no_stored_value_gives_none(self):
-        assert hr_zones.resolve_max_heart_rate(None, None, None) is None
-
-    def test_a_birthday_not_yet_reached_this_year_counts_the_previous_age(self, clock):
-        clock.moment = datetime(2026, 3, 1, 12, tzinfo=UTC)
-
-        assert hr_zones.resolve_max_heart_rate(None, date(1990, 12, 25), "UTC") == 220 - 35
-
-    def test_a_birthday_already_passed_this_year_counts_the_new_age(self, clock):
-        clock.moment = datetime(2026, 3, 1, 12, tzinfo=UTC)
-
-        assert hr_zones.resolve_max_heart_rate(None, date(1990, 1, 5), "UTC") == 220 - 36
-
-    def test_the_age_is_counted_on_the_users_own_calendar_day(self, clock):
-        clock.moment = datetime(2026, 3, 1, 23, tzinfo=UTC)
-        birthdate = date(1990, 3, 2)
-
-        assert hr_zones.resolve_max_heart_rate(None, birthdate, "UTC") == 220 - 35
-        assert hr_zones.resolve_max_heart_rate(None, birthdate, "Pacific/Kiritimati") == 220 - 36
-
-    def test_a_user_without_a_timezone_is_aged_on_the_servers_calendar_day(self, clock):
-        clock.moment = datetime(2026, 3, 1, 23, tzinfo=UTC)
-        birthdate = date(1990, 3, 2)
-
-        assert hr_zones.resolve_max_heart_rate(None, birthdate, None) == hr_zones.resolve_max_heart_rate(
-            None, birthdate, core_config.settings.TZ
-        )
 
 
 class TestZoneBounds:

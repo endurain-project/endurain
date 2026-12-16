@@ -291,7 +291,7 @@ _LAYER_EXCEPTIONS: dict[tuple[str, str], str] = {
 _MUST_NOT_IMPORT: dict[str, tuple[str, ...]] = {
     "followers": ("modules.activities",),
     "gears": ("modules.activities",),
-    "users": ("modules.followers", "modules.health"),
+    "users": ("modules.followers", "modules.health", "modules.training"),
 }
 
 

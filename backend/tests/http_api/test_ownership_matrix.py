@@ -42,6 +42,7 @@ import modules.health.health_steps.models as steps_record_models
 import modules.health.health_water.models as water_models
 import modules.health.health_weight.models as weight_models
 import modules.notifications.models as notification_models
+import modules.training.training_thresholds.models as training_threshold_models
 import modules.users.users.models as user_models
 import modules.users.users_goals.models as goal_models
 from tests._factories import activities as activity_factories
@@ -54,6 +55,7 @@ from tests._factories import health as health_factories
 from tests._factories import identity_links as identity_link_factories
 from tests._factories import jobs as job_factories
 from tests._factories import notifications as notification_factories
+from tests._factories import training as training_factories
 from tests._factories.users import PASSWORD, make_user
 
 _IF_MATCH = {"If-Match": '"1"'}
@@ -142,6 +144,7 @@ def world(committed_sessions, sign_in) -> World:
         poop = health_factories.make_health_poop(db, a.id)
         fasting = health_factories.make_health_fasting(db, a.id)
         goal = goal_factories.make_goal(db, a.id)
+        threshold = training_factories.make_threshold(db, a.id)
         notification = notification_factories.make_notification(db, a.id)
         follower_factories.make_follow(db, follower.id, a.id, accepted=True)
         follower_factories.make_follow(db, requester.id, a.id, accepted=False)
@@ -168,6 +171,7 @@ def world(committed_sessions, sign_in) -> World:
         "health_poop_id": poop.id,
         "health_fasting_id": fasting.id,
         "goal_id": goal.id,
+        "threshold_id": threshold.id,
         "notification_id": notification.id,
         "session_id": a_second_session.session_id,
         "device_id": device_id,
@@ -202,6 +206,7 @@ def world(committed_sessions, sign_in) -> World:
         (poop_models.HealthPoop, "id", poop.id),
         (fasting_models.HealthFasting, "id", fasting.id),
         (goal_models.UsersGoal, "id", goal.id),
+        (training_threshold_models.TrainingThreshold, "id", threshold.id),
         (notification_models.Notification, "id", notification.id),
         (session_models.UsersSessions, "id", a_second_session.session_id),
         (device_models.KnownDevice, "id", device_id),
@@ -304,6 +309,9 @@ CASES: list[Case] = [
         body={"interval": "weekly", "activity_type": "run", "goal_type": "distance", "goal_distance": 1},
     ),
     Case("DELETE /profile/goals/{goal_id}"),
+    Case("GET /training/thresholds/{threshold_id}"),
+    Case("PATCH /training/thresholds/{threshold_id}", body={"value": 1}),
+    Case("DELETE /training/thresholds/{threshold_id}"),
     Case("GET /notifications/{notification_id}"),
     Case("POST /notifications/{notification_id}/read"),
     Case("DELETE /notifications/{notification_id}"),

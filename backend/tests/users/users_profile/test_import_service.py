@@ -65,7 +65,6 @@ class TestWhatTheArchiveWrites:
             "email": owner.email,
             "city": "Lisbon",
             "height": 181,
-            "max_heart_rate": 190,
             "weight_units": "imperial",
         }
 
@@ -74,7 +73,7 @@ class TestWhatTheArchiveWrites:
         with committed_sessions() as db:
             stored = users_integration.require_user(owner.id, db)
         assert counts["user"] == 1
-        assert (stored.city, stored.height, stored.max_heart_rate) == ("Lisbon", 181, 190)
+        assert (stored.city, stored.height) == ("Lisbon", 181)
         assert stored.weight_units == "imperial"
         assert (stored.username, stored.email) == (owner.username, owner.email)
 

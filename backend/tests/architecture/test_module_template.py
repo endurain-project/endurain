@@ -20,6 +20,7 @@ import modules.gears.model_registry as gears_model_registry
 import modules.health.model_registry as health_model_registry
 import modules.notifications.model_registry as notifications_model_registry
 import modules.server_settings.model_registry as server_settings_model_registry
+import modules.training.model_registry as training_model_registry
 import modules.users.model_registry as users_model_registry
 from tests._helpers.module_roles import MODULES
 
@@ -167,6 +168,12 @@ def test_model_registries_collect_every_model() -> None:
     assert set(health_model_registry.MODEL_MODULES) == expected_health
     assert set(notifications_model_registry.MODEL_MODULES) == {"modules.notifications.models"}
     assert set(server_settings_model_registry.MODEL_MODULES) == {"modules.server_settings.models"}
+    expected_training = {
+        f"modules.training.{package.name}.models"
+        for package in _TEMPLATE_PACKAGES
+        if package.parent.name == "training" and (package / "models.py").is_file()
+    }
+    assert set(training_model_registry.MODEL_MODULES) == expected_training
     expected_users = {
         f"modules.users.{package.name}.models"
         for package in _TEMPLATE_PACKAGES
@@ -181,6 +188,7 @@ def test_model_registries_collect_every_model() -> None:
         | expected_health
         | set(notifications_model_registry.MODEL_MODULES)
         | set(server_settings_model_registry.MODEL_MODULES)
+        | expected_training
         | expected_users
         # The data-migration bookkeeping table is the application's own, outside any module.
         | {"migrations.models"}

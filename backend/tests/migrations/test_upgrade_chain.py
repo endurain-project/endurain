@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "3f6b2d8a9c41"
+_HEAD_REVISION = "565e01f0f74e"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -131,7 +131,7 @@ def test_a_fresh_install_upgrades_to_head_and_matches_the_models(upgrade_db):
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
-def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the_schema_and_makes_no_substrate_table(
+def test_the_baseline_differs_from_the_models_only_where_v0_22_and_v0_23_change_the_schema_and_adds_no_substrate_table(
     upgrade_db,
 ):
     alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
@@ -181,6 +181,9 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activity_comments_activity_created"),
         ("add_index", "ix_activity_comments_owner_user"),
         ("add_index", "ix_activity_comments_user_id"),
+        ("add_index", "ix_training_thresholds_user_id"),
+        ("add_index", "uq_training_thresholds_sport"),
+        ("add_index", "uq_training_thresholds_all_sports"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name and no ingestion job claim token.
@@ -199,8 +202,8 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
     }
-    # The baseline still holds the import record that v0.22 drops.
-    assert removed == {("remove_column", "activities", "import_info")}
+    # The baseline still holds the import record that v0.22 drops and the max heart rate v0.23 moves to training.
+    assert removed == {("remove_column", "activities", "import_info"), ("remove_column", "users", "max_heart_rate")}
     assert foreign_keys == ["add_fk", "add_fk"]
     assert columns == [
         (

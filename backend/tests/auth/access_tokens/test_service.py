@@ -643,6 +643,8 @@ class TestAdminTokenScopeNames:
             "server-settings:write",
             "server-settings:logs",
             "server-settings:logs-clear",
+            "training:read",
+            "training:write",
             "users:read-all",
         } <= scopes
         assert not {scope for scope in scopes if "_" in scope}

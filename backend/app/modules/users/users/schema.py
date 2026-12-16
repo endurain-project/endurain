@@ -228,7 +228,6 @@ class UserBase(BaseModel):
         weight_units: Weight units override (metric - kg, imperial - lb);
             null follows units.
         height: User's height in centimeters (1-300).
-        max_heart_rate: Maximum heart rate in bpm (30-250).
         first_day_of_week: First day of the week.
         currency: User currency (euro, dollar, pound).
         timezone: IANA timezone the athlete lives in.
@@ -267,12 +266,6 @@ class UserBase(BaseModel):
         ge=1,
         le=300,
         description="Height in centimeters",
-    )
-    max_heart_rate: StrictInt | None = Field(
-        default=None,
-        ge=30,
-        le=250,
-        description="Maximum heart rate in bpm",
     )
     first_day_of_week: WeekDay = Field(
         default=WeekDay.MONDAY,
@@ -778,7 +771,6 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
         units: Preferred unit system.
         weight_units: Preferred weight units, independent of units; null follows units.
         height: User's height in centimeters.
-        max_heart_rate: Maximum heart rate in bpm.
         first_day_of_week: First day of the week.
         currency: Preferred currency.
         timezone: IANA timezone the athlete lives in.
@@ -811,7 +803,6 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
     units: server_settings_schema.Units | None = None
     weight_units: server_settings_schema.Units | None = None
     height: UserRequestHeight | None = None
-    max_heart_rate: StrictInt | None = Field(default=None, ge=30, le=250)
     first_day_of_week: WeekDay | None = None
     currency: server_settings_schema.Currency | None = None
     timezone: core_types.IanaTimezone | None = Field(default=None, max_length=250)
