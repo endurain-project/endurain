@@ -378,6 +378,17 @@ class ComponentsOutsideGearTypeError(ConflictError):
     default_detail = "Remove the components that do not fit the new gear type first"
 
 
+class GearTypeInUseError(ConflictError):
+    """A gear's type cannot change while an activity or default gear holding it would not take the new type.
+
+    Renders as ``409``. Clients branch on the ``gear-type-in-use`` problem type to tell the user that an activity or a
+    default gear holding the gear does not take the new type, or already holds a gear of it.
+    """
+
+    code = "gear-type-in-use"
+    default_detail = "Activities or default gear holding this gear would no longer fit the new gear type"
+
+
 class JobAlreadyRunningError(ConflictError):
     """A start route refused a second run of work that is still running.
 

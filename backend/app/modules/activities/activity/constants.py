@@ -238,6 +238,21 @@ GEAR_TYPES_BY_ACTIVITY_TYPE: dict[ActivityType, frozenset[gears_schema.GearType]
     **dict.fromkeys((ActivityType.STAND_UP_PADDLING, ActivityType.SURF), frozenset({_GEAR.WATER_SPORTS_BOARD})),
 }
 
+
+def activity_types_taking_gear_type(gear_type: gears_schema.GearType) -> frozenset[ActivityType]:
+    """Return the activity types that may use a gear type.
+
+    Args:
+        gear_type: The gear type.
+
+    Returns:
+        The activity types whose gear types include it.
+    """
+    return frozenset(
+        activity_type for activity_type, gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.items() if gear_type in gear_types
+    )
+
+
 #: The most gear one activity can carry: one of each gear type its type may use.
 MAX_GEARS_PER_ACTIVITY = max(len(gear_types) for gear_types in GEAR_TYPES_BY_ACTIVITY_TYPE.values())
 

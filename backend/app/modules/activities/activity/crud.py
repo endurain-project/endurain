@@ -46,6 +46,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.gears.contracts as gears_contracts
+import modules.gears.gear.schema as gears_schema
 
 logger = core_logger.get_logger(__name__)
 
@@ -419,6 +420,45 @@ def get_user_activities_with_pagination(
         requester_user_id=user_id if user_is_owner else None,
         force_non_owner=not user_is_owner,
     )
+
+
+def count_activities_refusing_gear_type(
+    gear_id: uuid.UUID,
+    user_id: uuid.UUID,
+    gear_type: gears_schema.GearType,
+    same_type_gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> int:
+    """Count a user's activities holding a gear that would not take it as another gear type.
+
+    Such an activity's type does not take the gear type, or it already holds another gear of that type.
+
+    Args:
+        gear_id: The gear.
+        user_id: Owner user ID.
+        gear_type: The gear type the gear would become.
+        same_type_gear_ids: The user's other gears of that type.
+        db: Database session.
+
+    Returns:
+        How many of the activities holding the gear would not take it.
+    """
+    taking = [activity_type.stored for activity_type in activity_constants.activity_types_taking_gear_type(gear_type)]
+    other = aliased(activity_models.ActivityGear)
+    holds_same_type = exists().where(
+        other.activity_id == activity_models.ActivityGear.activity_id, other.gear_id.in_(same_type_gear_ids)
+    )
+    stmt = (
+        select(func.count())
+        .select_from(activity_models.ActivityGear)
+        .join(activity_models.Activity, activity_models.Activity.id == activity_models.ActivityGear.activity_id)
+        .where(
+            activity_models.ActivityGear.gear_id == gear_id,
+            activity_models.Activity.user_id == user_id,
+            or_(activity_models.Activity.activity_type.not_in(taking), holds_same_type),
+        )
+    )
+    return db.scalar(stmt) or 0
 
 
 def get_activity_types(

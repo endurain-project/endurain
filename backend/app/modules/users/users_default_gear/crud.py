@@ -3,13 +3,15 @@
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlalchemy import update as sa_update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
+import modules.gears.gear.schema as gears_schema
 import modules.users.users_default_gear.models as users_default_gear_models
 import modules.users.users_default_gear.schema as users_default_gear_schema
 import modules.users.users_default_gear.serializers as users_default_gear_serializers
@@ -174,6 +176,52 @@ def edit_user_default_gear(
     db.refresh(db_default_gear)
 
     return users_default_gear_serializers.to_read_schema(db_default_gear)
+
+
+def count_assignments_refusing_gear_type(
+    gear_id: uuid.UUID,
+    user_id: uuid.UUID,
+    gear_type: gears_schema.GearType,
+    same_type_gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> int:
+    """Count a user's default gear assignments of a gear that would not take it as another gear type.
+
+    Such an assignment's activity type does not take the gear type, or that activity type already has another default
+    gear of that type.
+
+    Args:
+        gear_id: The gear.
+        user_id: Owner user ID.
+        gear_type: The gear type the gear would become.
+        same_type_gear_ids: The user's other gears of that type.
+        db: Database session.
+
+    Returns:
+        How many of the gear's default gear assignments would not take it.
+    """
+    assignment = users_default_gear_models.UsersDefaultGearAssignment
+    taking = [activity_type.stored for activity_type in activity_constants.activity_types_taking_gear_type(gear_type)]
+    other = aliased(assignment)
+    holds_same_type = exists().where(
+        other.default_gear_id == assignment.default_gear_id,
+        other.activity_type == assignment.activity_type,
+        other.gear_id.in_(same_type_gear_ids),
+    )
+    stmt = (
+        select(func.count())
+        .select_from(assignment)
+        .join(
+            users_default_gear_models.UsersDefaultGear,
+            users_default_gear_models.UsersDefaultGear.id == assignment.default_gear_id,
+        )
+        .where(
+            assignment.gear_id == gear_id,
+            users_default_gear_models.UsersDefaultGear.user_id == user_id,
+            or_(assignment.activity_type.not_in(taking), holds_same_type),
+        )
+    )
+    return db.scalar(stmt) or 0
 
 
 def clear_gears(gear_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session) -> None:

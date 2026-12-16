@@ -151,6 +151,23 @@ def get_gear_types(
     return {gear_id: gears_schema.GearType.from_stored(gear_type) for gear_id, gear_type in db.execute(stmt)}
 
 
+def get_gear_ids_of_type(user_id: uuid.UUID, gear_type: gears_schema.GearType, db: Session) -> list[uuid.UUID]:
+    """Return the ids of a user's gears of a type.
+
+    Args:
+        user_id: Owner user ID.
+        gear_type: The gear type.
+        db: Database session.
+
+    Returns:
+        The gear ids.
+    """
+    stmt = select(gears_models.Gear.id).where(
+        gears_models.Gear.user_id == user_id, gears_models.Gear.gear_type == gear_type.stored
+    )
+    return list(db.scalars(stmt))
+
+
 def _filter_gears[*Ts](
     stmt: Select[*Ts],
     user_id: uuid.UUID,

@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.gears.contributor_registry as gears_contributor_registry
 import modules.gears.gear.constants as gears_constants
@@ -13,7 +14,11 @@ import modules.gears.gear.service as service
 import modules.gears.gear_components.crud as gear_components_crud
 from tests._factories.activities import make_activity
 from tests._factories.gears import gear_payload, make_gear, make_gear_component
+from tests._factories.ingestion import set_default_gear
 from tests._factories.users import make_user
+
+_RIDE = activity_constants.ActivityType.RIDE.stored
+_TREADMILL_RUN = activity_constants.ActivityType.TREADMILL_RUN.stored
 
 
 @pytest.fixture
@@ -192,6 +197,51 @@ class TestEditGearType:
         )
 
         assert (renamed.nickname, same_type.gear_type) == ("Gravel", schema.GearType.BIKE)
+
+    def test_a_type_change_an_activity_holding_the_gear_does_not_take_is_a_conflict(self, db, user):
+        bike = make_gear(db, user.id)
+        make_activity(db, user.id, activity_type=_RIDE, gear_ids=[bike.id])
+
+        with pytest.raises(core_exceptions.GearTypeInUseError, match="no longer fit"):
+            service.edit_gear(bike.id, schema.GearUpdate(gear_type=schema.GearType.SHOES), user.id, db, if_match="*")
+
+    def test_a_type_change_that_gives_an_activity_two_gears_of_one_type_is_a_conflict(self, db, user):
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        make_activity(db, user.id, activity_type=_TREADMILL_RUN, gear_ids=[shoes.id, treadmill.id])
+
+        with pytest.raises(core_exceptions.GearTypeInUseError):
+            service.edit_gear(
+                treadmill.id, schema.GearUpdate(gear_type=schema.GearType.SHOES), user.id, db, if_match="*"
+            )
+
+    def test_a_type_change_a_default_gear_assignment_does_not_take_is_a_conflict(self, db, user):
+        bike = make_gear(db, user.id)
+        set_default_gear(db, user.id, ride=[bike.id])
+
+        with pytest.raises(core_exceptions.GearTypeInUseError):
+            service.edit_gear(bike.id, schema.GearUpdate(gear_type=schema.GearType.SHOES), user.id, db, if_match="*")
+
+    def test_a_type_change_that_gives_a_default_gear_assignment_two_gears_of_one_type_is_a_conflict(self, db, user):
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, user.id, nickname="Treadmill", gear_type="treadmill")
+        set_default_gear(db, user.id, treadmill_run=[shoes.id, treadmill.id])
+
+        with pytest.raises(core_exceptions.GearTypeInUseError):
+            service.edit_gear(
+                treadmill.id, schema.GearUpdate(gear_type=schema.GearType.SHOES), user.id, db, if_match="*"
+            )
+
+    def test_a_type_change_every_holder_takes_is_applied(self, db, user):
+        gear = make_gear(db, user.id, gear_type="shoes")
+        make_activity(db, user.id, activity_type=_TREADMILL_RUN, gear_ids=[gear.id])
+        set_default_gear(db, user.id, treadmill_run=[gear.id])
+
+        updated = service.edit_gear(
+            gear.id, schema.GearUpdate(gear_type=schema.GearType.TREADMILL), user.id, db, if_match="*"
+        )
+
+        assert updated.gear_type == schema.GearType.TREADMILL
 
     def test_a_stale_type_change_is_a_precondition_failure_even_with_components_outside_the_type(self, db, user):
         gear = make_gear(db, user.id)

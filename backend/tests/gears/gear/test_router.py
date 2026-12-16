@@ -5,6 +5,7 @@ import uuid
 import pytest
 
 import core.config as core_config
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.gears.gear.constants as gears_constants
 import modules.gears.gear.crud as gears_crud
@@ -227,6 +228,20 @@ class TestEdit:
 
         assert response.status_code == 409
         assert response.json()["type"] == "urn:endurain:error:components-outside-gear-type"
+        assert _stored(committed_sessions, user, gear.id).gear_type.value == "bike"
+
+    def test_a_type_change_an_activity_holding_the_gear_does_not_take_is_a_typed_409(
+        self, me, user, make_owned_gear, committed_sessions
+    ):
+        gear = make_owned_gear(user)
+        with committed_sessions() as db:
+            make_activity(db, user.id, activity_type=activity_constants.ActivityType.RIDE.stored, gear_ids=[gear.id])
+            db.commit()
+
+        response = me.client.patch(f"{_URL}/{gear.id}", json={"gear_type": "shoes"}, headers={"If-Match": '"1"'})
+
+        assert response.status_code == 409
+        assert response.json()["type"] == "urn:endurain:error:gear-type-in-use"
         assert _stored(committed_sessions, user, gear.id).gear_type.value == "bike"
 
     @pytest.mark.parametrize("body", [{"nickname": None}, {"strava_gear_id": "b1"}, {"acquired_on": None}])

@@ -170,6 +170,28 @@ def require_gear_fits(
     activity_service.require_gear_fits(user_id, activity_type, gear_ids, db)
 
 
+def count_activities_refusing_gear_type(
+    gear_id: uuid.UUID,
+    user_id: uuid.UUID,
+    gear_type: gears_schema.GearType,
+    same_type_gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> int:
+    """Count a user's activities holding a gear that would not take it as another gear type.
+
+    Args:
+        gear_id: The gear.
+        user_id: Owner user ID.
+        gear_type: The gear type the gear would become.
+        same_type_gear_ids: The user's other gears of that type.
+        db: Database session.
+
+    Returns:
+        How many of the activities holding the gear would not take it.
+    """
+    return activity_crud.count_activities_refusing_gear_type(gear_id, user_id, gear_type, same_type_gear_ids, db)
+
+
 def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db: Session) -> int:
     """Unassign a gear from up to ``limit`` of a user's activities that carry it; the caller commits.
 
