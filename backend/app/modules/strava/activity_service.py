@@ -474,19 +474,6 @@ def parse_activity(
         (is_map_set, activity_streams_constants.STREAM_TYPE_MAP, lat_lon_waypoints),
     ]
 
-    with core_database.SessionLocal() as db:
-        provider_gear_ids: list[uuid.UUID] = []
-        if user_integrations.strava_sync_gear and detailed_activity.gear_id is not None:
-            gear = gears_integration.get_gear_by_strava_id(detailed_activity.gear_id, user_id, db)
-            if gear is not None:
-                provider_gear_ids = [gear.id]
-        gear_ids = activity_ingestion_integration.resolve_gear_ids(
-            activity_constants.ActivityType.from_stored(activity_type),
-            user_id,
-            db,
-            provider_gear_ids=provider_gear_ids,
-        )
-
     if activity_type != 3 and activity_type != 7 and first_position:
         timezone = core_timezone.from_lat_lon(
             first_position["lat"],
@@ -522,7 +509,6 @@ def parse_activity(
         average_cad=round(avg_cadence) if avg_cadence else None,
         max_cad=round(max_cadence) if max_cadence else None,
         calories=round(detailed_activity.calories) if detailed_activity.calories is not None else None,
-        gear_ids=gear_ids,
         strava_gear_id=detailed_activity.gear_id,
         strava_activity_id=strava_activity_id,
         start_latitude=start_point["lat"] if start_point else None,
@@ -677,6 +663,28 @@ def _summary_window(activity: SummaryActivity) -> tuple[int, datetime, datetime]
     return activity_constants.define_activity_type(activity.sport_type.root), start, start + timedelta(seconds=seconds)
 
 
+def _resolve_gear(
+    activity: activity_contracts.ActivityCore,
+    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    db: Session,
+) -> None:
+    """Give a Strava activity the gear Strava recorded on it, when the user syncs gear, and default gear for the rest.
+
+    Args:
+        activity: The activity to store; its ``strava_gear_id`` is the gear Strava recorded.
+        user_integrations: The user's integration settings.
+        db: The session that stores the activity.
+    """
+    provider_gear_ids: list[uuid.UUID] = []
+    if user_integrations.strava_sync_gear and activity.strava_gear_id is not None:
+        gear = gears_integration.get_gear_by_strava_id(activity.strava_gear_id, activity.user_id, db)
+        if gear is not None:
+            provider_gear_ids = [gear.id]
+    activity.gear_ids = activity_ingestion_integration.resolve_gear_ids(
+        activity.activity_type, activity.user_id, db, provider_gear_ids=provider_gear_ids
+    )
+
+
 def process_activity(
     activity: SummaryActivity,
     user_id: uuid.UUID,
@@ -741,6 +749,8 @@ def process_activity(
     )
 
     with core_database.SessionLocal() as db:
+        # Resolved in the transaction that stores the activity, so the gear types it is checked against hold until then.
+        _resolve_gear(parsed_activity["activity_to_store"], user_integrations, db)
         return save_activity_streams_laps(
             parsed_activity["activity_to_store"],
             parsed_activity["samples"],

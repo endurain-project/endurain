@@ -1344,6 +1344,9 @@ def edit_activity(
         f"Activity {activity_id} not found",
     ):
         try:
+            if activity_attributes.gear_ids is not None or activity_attributes.activity_type is not None:
+                # Its type and gear are read under the lock, so a bulk gear assignment cannot change them meanwhile.
+                activity_crud.lock_activities(user_id, [activity_id], db)
             if activity_attributes.gear_ids is not None:
                 _require_edited_gear_fits(activity_id, user_id, activity_attributes, db)
             elif activity_attributes.activity_type is not None:
@@ -1478,8 +1481,13 @@ def assign_gear(
     """
     if not gear_assignments:
         return 0
-    gear_types = {gear.id: gear.gear_type for gear in gears_integration.get_gear_user(user_id, db)}
+    # The activities, then every gear of the user, are locked before their types are read: an activity keeps the gear
+    # of the other types it carries, so a type change of any of them waits for this assignment, or it for the change.
+    activity_crud.lock_activities(user_id, list(gear_assignments), db)
     activity_types = activity_crud.get_activity_types(user_id, list(gear_assignments), db)
+    gear_types = gears_integration.get_gear_types(
+        user_id, [gear.id for gear in gears_integration.get_gear_user(user_id, db)], db
+    )
     gear_assignments = {
         activity_id: gear_id
         for activity_id, gear_id in gear_assignments.items()

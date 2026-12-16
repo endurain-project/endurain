@@ -2506,6 +2506,20 @@ def write_leg_values(
     return [_write_leg(leg, values_by_leg[leg.id], db) for leg in legs]
 
 
+def lock_activities(user_id: uuid.UUID, activity_ids: Sequence[uuid.UUID], db: Session) -> None:
+    """Row-lock some of a user's activities in :data:`_LOCK_ORDER` until the transaction ends.
+
+    A writer that checks an activity's type or gear before it changes them locks the activity first, so a concurrent
+    change of either is committed before the check reads it.
+
+    Args:
+        user_id: Owner user ID.
+        activity_ids: The activities to lock; another user's are left alone.
+        db: Database session.
+    """
+    _lock_user_activities(user_id, db, activity_ids)
+
+
 def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequence[uuid.UUID] | None = None) -> None:
     """Row-lock a user's activities in :data:`_LOCK_ORDER` before a multi-row ``UPDATE``.
 

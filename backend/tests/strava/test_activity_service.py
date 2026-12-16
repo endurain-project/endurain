@@ -13,7 +13,9 @@ import modules.activities.activity.models as activity_models
 import modules.activities.activity_laps.models as activity_laps_models
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.models as activity_streams_models
+import modules.gears.gear.crud as gears_crud
 import modules.gears.gear.integration_service as gears_integration
+import modules.gears.gear.schema as gears_schema
 import modules.strava.activity_service as strava_activity_service
 import modules.strava.client_service as strava_client_service
 import modules.users.users_integrations.integration_service as user_integrations_integration
@@ -476,6 +478,37 @@ class TestGearAndTimezone:
 
         (activity,) = _stored(user.id)
         assert (activity.gear_ids, activity.strava_gear_id) == ([], "unknown")
+
+    def test_gear_that_becomes_another_type_while_the_activity_is_fetched_is_left_out(
+        self, db, strava, rate_limits, monkeypatch
+    ):
+        user = _linked(db)
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        set_default_gear(db, user.id, run=[shoes.id])
+        db.commit()
+        _list(strava, 1001)
+        _activity(strava, 1001)
+        parse = strava_activity_service.parse_activity
+
+        def parse_while_the_shoes_become_a_bike(*args, **kwargs):
+            parsed = parse(*args, **kwargs)
+            with core_database.SessionLocal() as other:
+                gears_crud.edit_gear(
+                    shoes.id,
+                    gears_schema.GearUpdate(gear_type=gears_schema.GearType.BIKE),
+                    user.id,
+                    other,
+                    if_match="*",
+                )
+                other.commit()
+            return parsed
+
+        monkeypatch.setattr(strava_activity_service, "parse_activity", parse_while_the_shoes_become_a_bike)
+
+        _sync(user, rate_limits)
+
+        (activity,) = _stored(user.id)
+        assert activity.gear_ids == []
 
     def test_a_ride_with_a_gps_track_takes_the_timezone_of_where_it_was_ridden(self, db, strava, rate_limits):
         user = _linked(db)

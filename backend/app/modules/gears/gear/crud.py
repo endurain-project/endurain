@@ -133,7 +133,11 @@ def get_gear_user_by_id(user_id: uuid.UUID, gear_id: uuid.UUID, db: Session) -> 
 def get_gear_types(
     user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, gears_schema.GearType]:
-    """Return the type of each of a user's gears among some ids.
+    """Return the type of each of a user's gears among some ids, holding each gear's type until the transaction ends.
+
+    The rows are read ``FOR KEY SHARE``, in id order, as the writer that assigns the gear will hold them: a gear type
+    change, which locks the gear ``FOR UPDATE``, waits for the assignment to commit and then counts it, or the
+    assignment waits for the type change and reads the new type.
 
     Args:
         user_id: Owner user ID.
@@ -145,8 +149,11 @@ def get_gear_types(
     """
     if not gear_ids:
         return {}
-    stmt = select(gears_models.Gear.id, gears_models.Gear.gear_type).where(
-        gears_models.Gear.user_id == user_id, gears_models.Gear.id.in_(gear_ids)
+    stmt = (
+        select(gears_models.Gear.id, gears_models.Gear.gear_type)
+        .where(gears_models.Gear.user_id == user_id, gears_models.Gear.id.in_(gear_ids))
+        .order_by(gears_models.Gear.id)
+        .with_for_update(read=True, key_share=True)
     )
     return {gear_id: gears_schema.GearType.from_stored(gear_type) for gear_id, gear_type in db.execute(stmt)}
 

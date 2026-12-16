@@ -388,7 +388,7 @@ def delete_all_strava_gear_for_user(user_id: uuid.UUID, db: Session) -> None:
 def get_owned_gear_types(
     user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
 ) -> dict[uuid.UUID, gears_schema.GearType]:
-    """Return the type of each given gear, requiring every one to belong to the user.
+    """Return the type of each given gear, locked against a type change until the commit, requiring it to be the user's.
 
     Gear ids arrive from the client on several write paths, so each must be resolved
     through the owner-scoped lookup before it is stored.
