@@ -27,7 +27,7 @@ The detail page shows:
 - **Time:** the time of those activities.
 - **Components:** the purchase value of its components.
 
-To use gear on an activity, pick it on the Gear card of the activity's page, or set a [default gear](#default-gear) for the activity type. An activity can use one piece of gear of each type its activity type takes: shoes and a treadmill for a treadmill run, a bike and a bike trainer for an indoor ride. The full list is in [supported types](../integrate/supported-types.md#gear-an-activity-type-takes). Each piece counts the whole distance and time of the activity. Deleting gear removes it from the activities that used it. The activities stay. A gear used by many activities is deleted in the background, so it can stay in the list for a moment, shown as being deleted, before it disappears.
+To use gear on an activity, pick it on the Gear card of the activity's page, or set a [default gear](#default-gear) for the activity type. An activity can use one piece of gear of each type its activity type takes: shoes and a treadmill for a treadmill run, a bike and a bike trainer for an indoor ride. The full list is in [supported types](../integrate/supported-types.md#gear-an-activity-type-takes). Each piece counts the whole distance and time of the activity. Changing an activity's type removes the gear the new type does not take. You cannot change a piece of gear to another type while an activity or default gear using it would not take that type, or already has gear of that type; remove the gear from them first. Deleting gear removes it from the activities that used it. The activities stay. A gear used by many activities is deleted in the background, so it can stay in the list for a moment, shown as being deleted, before it disappears.
 
 ## Components
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Default gear
 
-Under **Settings → My profile → Default gear** you can choose gear for every activity type that takes gear, one piece of each gear type it takes, such as shoes and a treadmill for a treadmill run. A new activity of that type gets the gear automatically, whether you upload it or it comes from a sync. Gear that Strava or Garmin Connect recorded for the activity is used instead of the default.
+Under **Settings → My profile → Default gear** you can choose gear for every activity type that takes gear, one piece of each gear type it takes, such as shoes and a treadmill for a treadmill run. A new activity of that type gets the gear automatically, whether you upload it or it comes from a sync. Gear that Strava, Garmin Connect or a Strava export recorded for the activity is used instead of the default gear of the same type, and the default fills in the other types: a treadmill run synced with shoes gets those shoes and your default treadmill. Recorded gear the activity type does not take, such as a bike on a run, is left out.
 
 ## Gear from Strava and Garmin Connect
 
