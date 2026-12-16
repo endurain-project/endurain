@@ -140,25 +140,16 @@ function paceThresholdSeconds(activityType: ActivityType, units: Units): number 
   return units === 'imperial' ? 20 * 1.60934 * 60 : 20 * 60
 }
 
-/** Reads a sample value, returning `NaN` for missing values. */
-function num(value: number | null | undefined): number {
-  return value === null || value === undefined || !Number.isFinite(value) ? Number.NaN : value
-}
-
 /**
- * Converts one sample of a metric's channel to its chart value. Returns `NaN` for missing or
- * filtered samples so the chart renders a gap.
+ * Converts one sample of a metric's channel to its chart value. Returns `NaN` for a filtered
+ * sample so the chart renders a gap.
  */
 function extractValue(
-  raw: number | null,
+  value: number,
   metric: StreamMetric,
   activityType: ActivityType,
   units: Units,
 ): number {
-  const value = num(raw)
-  if (Number.isNaN(value)) {
-    return Number.NaN
-  }
   switch (metric) {
     case 'elevation':
       return elevationToDisplay(value, units)
@@ -273,6 +264,78 @@ function buildChartXAxis(
     format: (minutes) => formatHmsDuration(Math.round(minutes * 60)),
     unit: null,
   }
+}
+
+/** Two samples of a channel more than this many times its median spacing apart break its line. */
+const GAP_SPACING_FACTOR = 3
+
+/** The shortest time between two samples of a channel, in milliseconds, that breaks its line. */
+const MIN_GAP_MS = 10_000
+
+/**
+ * The time between two consecutive samples of a channel past which its line breaks: a few times the
+ * channel's median spacing, and at least {@link MIN_GAP_MS}.
+ *
+ * @param offsetsMs - The channel's sample times in milliseconds, in order.
+ * @returns The gap threshold in milliseconds.
+ */
+function gapThresholdMs(offsetsMs: readonly number[]): number {
+  const spacings = offsetsMs
+    .slice(1)
+    .map((offset, index) => offset - (offsetsMs[index] ?? offset))
+    .sort((a, b) => a - b)
+  const median = spacings[Math.floor(spacings.length / 2)] ?? 0
+  return Math.max(MIN_GAP_MS, GAP_SPACING_FACTOR * median)
+}
+
+/** A chart line: each point's value and its position on the x-axis. */
+interface ChartLine {
+  /** The values, `NaN` where the line breaks. */
+  data: number[]
+  /** Each value's position on the x-axis. */
+  xValues: number[]
+}
+
+/**
+ * Builds a channel's line from its own samples: those holding a value and a position on the x-axis.
+ * A channel recorded less often than the timeline stays one line; it breaks at a value the metric
+ * filters out and where two samples are further apart in time than {@link gapThresholdMs}.
+ *
+ * @param channel - The channel's samples, aligned with `offsetsMs`.
+ * @param offsetsMs - Each sample's time in milliseconds from the activity start.
+ * @param xValues - Each sample's position on the x-axis, `NaN` where it has none.
+ * @param toValue - Converts a sample to its chart value, `NaN` for a filtered one.
+ * @returns The line's values and positions.
+ */
+function buildChartLine(
+  channel: StreamChannel,
+  offsetsMs: readonly number[],
+  xValues: readonly number[],
+  toValue: (value: number) => number,
+): ChartLine {
+  const sampled = channel.flatMap((value, row) => {
+    const x = xValues[row]
+    const time = offsetsMs[row]
+    return value !== null &&
+      Number.isFinite(value) &&
+      x !== undefined &&
+      Number.isFinite(x) &&
+      time !== undefined
+      ? [{ value, x, time }]
+      : []
+  })
+  const threshold = gapThresholdMs(sampled.map((sample) => sample.time))
+  const line: ChartLine = { data: [], xValues: [] }
+  sampled.forEach((sample, index) => {
+    const previous = sampled[index - 1]
+    if (previous && sample.time - previous.time > threshold) {
+      line.data.push(Number.NaN)
+      line.xValues.push(sample.x)
+    }
+    line.data.push(toValue(sample.value))
+    line.xValues.push(sample.x)
+  })
+  return line
 }
 
 /** A single stat shown beneath a stream chart (e.g. avg/max for that metric). */
@@ -434,12 +497,13 @@ export function buildStreamChart(
   }
 
   const type = activity.activityType
-  const data = channel.map((value) => extractValue(value, metric, type, units))
-  if (data.every((value) => Number.isNaN(value))) {
+  const xAxis = buildChartXAxis(streams, basis, type, units)
+  const line = buildChartLine(channel, streams.offsetsMs, xAxis.values, (value) =>
+    extractValue(value, metric, type, units),
+  )
+  if (line.data.every((value) => Number.isNaN(value))) {
     return null
   }
-
-  const xAxis = buildChartXAxis(streams, basis, type, units)
 
   return {
     metric,
@@ -449,8 +513,8 @@ export function buildStreamChart(
       // consistency. Pace is plotted on a normal (non-inverted) axis like every
       // other metric; the y-tick/tooltip formatter renders it as M:SS.
       kind: 'line',
-      series: [{ label: METRIC_TITLE_KEY[metric], data, color: METRIC_COLOR[metric] }],
-      xValues: xAxis.values,
+      series: [{ label: METRIC_TITLE_KEY[metric], data: line.data, color: METRIC_COLOR[metric] }],
+      xValues: line.xValues,
       xTitle: xAxis.titleKey,
       xFormat: xAxis.format,
       xUnit: xAxis.unit ? unitLabel(xAxis.unit) : '',

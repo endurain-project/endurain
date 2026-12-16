@@ -213,9 +213,43 @@ describe('buildStreamChart', () => {
     ).toBeNull()
   })
 
-  it('draws a gap for a sample without a value and keeps the others', () => {
+  it('joins the samples of a channel recorded less often than the timeline into one line', () => {
+    // Heart rate every 5 s on a 1 s timeline, as an Apple Watch records it.
     const chart = buildStreamChart(
-      samples({ heartRate: [120, null, 130] }),
+      samples({ heartRate: [120, null, null, null, null, 130, null, null, null, null, 140] }),
+      'hr',
+      makeActivity({ activityType: 'walk', distance: 1000 }),
+      'metric',
+      unitLabel,
+      'time',
+    )
+    expect(chart?.render.series[0]?.data).toEqual([120, 130, 140])
+    expect(chart?.render.xValues).toEqual([0, 5 / 60, 10 / 60])
+  })
+
+  it('breaks the line where two samples are far apart for the channel', () => {
+    // Every 5 s, then a minute without heart rate: the gap is more than three times the spacing.
+    const offsetsMs = [0, 5_000, 10_000, 70_000, 75_000]
+    const chart = buildStreamChart(
+      { ...samples({ heartRate: [120, 125, 130, 140, 145] }), offsetsMs },
+      'hr',
+      makeActivity({ activityType: 'walk', distance: 1000 }),
+      'metric',
+      unitLabel,
+      'time',
+    )
+    const data = chart?.render.series[0]?.data ?? []
+    expect(data).toHaveLength(6)
+    expect(data.slice(0, 3)).toEqual([120, 125, 130])
+    expect(Number.isNaN(data[3])).toBe(true)
+    expect(data.slice(4)).toEqual([140, 145])
+    expect(chart?.render.xValues).toEqual([0, 5 / 60, 10 / 60, 70 / 60, 70 / 60, 75 / 60])
+  })
+
+  it('keeps a short dropout of a channel sampled every second joined', () => {
+    const offsetsMs = [0, 1_000, 2_000, 8_000, 9_000, 30_000]
+    const chart = buildStreamChart(
+      { ...samples({ heartRate: [120, 121, 122, 123, 124, 125] }), offsetsMs },
       'hr',
       makeActivity({ activityType: 'run', distance: 1000 }),
       'metric',
@@ -223,13 +257,15 @@ describe('buildStreamChart', () => {
       'time',
     )
     const data = chart?.render.series[0]?.data ?? []
-    expect([data[0], data[2]]).toEqual([120, 130])
-    expect(Number.isNaN(data[1])).toBe(true)
+    // The 6 s dropout stays joined; the 21 s one breaks the line.
+    expect(data.slice(0, 5)).toEqual([120, 121, 122, 123, 124])
+    expect(Number.isNaN(data[5])).toBe(true)
+    expect(data[6]).toBe(125)
   })
 })
 
 describe('the stream chart x-axis', () => {
-  it('plots the distance channel in kilometres, titled and formatted, with a gap where it has no value', () => {
+  it('plots the distance channel in kilometres, titled and formatted, leaving out a sample without one', () => {
     const chart = buildStreamChart(
       samples({ heartRate: [120, 130, 125], distance: [0, 1500, null] }),
       'hr',
@@ -238,9 +274,8 @@ describe('the stream chart x-axis', () => {
       unitLabel,
       'distance',
     )
-    const xValues = chart?.render.xValues ?? []
-    expect(xValues.slice(0, 2)).toEqual([0, 1.5])
-    expect(Number.isNaN(xValues[2])).toBe(true)
+    expect(chart?.render.xValues).toEqual([0, 1.5])
+    expect(chart?.render.series[0]?.data).toEqual([120, 130])
     expect(chart?.render.xUnit).toBe('km')
     expect(chart?.render.xTitle).toBe('activities.streams.basisDistance')
     expect(chart?.render.xFormat?.(1.5)).toBe('1.5')
