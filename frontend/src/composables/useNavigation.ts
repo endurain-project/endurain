@@ -5,6 +5,7 @@ import {
   Bike,
   Calendar,
   Flame,
+  Gauge,
   Heart,
   List,
   Map,
@@ -57,6 +58,7 @@ export function useNavigation() {
           },
           { name: 'gears', label: t('nav.gear'), icon: Bike },
           { name: 'health', label: t('nav.health'), icon: Heart },
+          { name: 'training', label: t('nav.training'), icon: Gauge },
           { name: 'search', label: t('nav.search'), icon: Search },
         ]
       : [],

@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Λίβρες (lb)",
       "height": "Ύψος",
       "heightInvalid": "Το ύψος πρέπει να είναι από 50 έως 272 cm",
-      "maxHeartRateInvalid": "Ο μέγιστος καρδιακός ρυθμός πρέπει να είναι από 30 έως 250 bpm",
       "feetInvalid": "Τα πόδια πρέπει να είναι μεταξύ 0 και 10",
       "inchesInvalid": "Οι ίντσες πρέπει να είναι μεταξύ 0 και 11",
-      "maxHeartRate": "Μέγιστος καρδιακός παλμός",
       "currency": "Νόμισμα",
       "currencies": {
         "euro": "Ευρώ",
@@ -964,6 +962,7 @@
         "gears": "Εξοπλισμός",
         "health": "Υγεία",
         "healthTargets": "Στόχοι υγείας",
+        "training": "Προπόνηση",
         "notifications": "Ειδοποιήσεις",
         "users": "Χρήστες"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Εγγραφή δεδομένων υγείας",
         "healthTargetsRead": "Ανάγνωση στόχων υγείας",
         "healthTargetsWrite": "Αλλαγή στόχων υγείας",
+        "trainingRead": "Ανάγνωση ορίων προπόνησης",
+        "trainingWrite": "Αλλαγή ορίων προπόνησης",
         "notificationsRead": "Ανάγνωση ειδοποιήσεων",
         "notificationsWrite": "Διαχείριση ειδοποιήσεων",
         "usersRead": "Αναζήτηση δημόσιων προφίλ άλλων χρηστών"

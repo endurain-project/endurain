@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Паунда (lb)",
       "height": "Височина",
       "heightInvalid": "Височината трябва да е между 50 и 272 см",
-      "maxHeartRateInvalid": "Максималният пулс трябва да е между 30 и 250 уд./мин",
       "feetInvalid": "Футовете трябва да са между 0 и 10",
       "inchesInvalid": "Инчовете трябва да са между 0 и 11",
-      "maxHeartRate": "Максимален пулс",
       "currency": "Валута",
       "currencies": {
         "euro": "Евро",
@@ -964,6 +962,7 @@
         "gears": "Екипировка",
         "health": "Здраве",
         "healthTargets": "Здравни цели",
+        "training": "Тренировка",
         "notifications": "Известия",
         "users": "Потребители"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Запис на здравни данни",
         "healthTargetsRead": "Преглед на здравни цели",
         "healthTargetsWrite": "Промяна на здравни цели",
+        "trainingRead": "Преглед на прагове за тренировка",
+        "trainingWrite": "Промяна на прагове за тренировка",
         "notificationsRead": "Преглед на известия",
         "notificationsWrite": "Управление на известия",
         "usersRead": "Преглед на публичните профили на други потребители"

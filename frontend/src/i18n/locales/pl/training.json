@@ -1,0 +1,106 @@
+{
+  "title": "Progi treningowe",
+  "subtitle": "Wartości, których Endurain używa do stref tętna, a w przyszłości do obciążenia treningowego.",
+  "buttonAdd": "Dodaj wartość",
+  "allSports": "Wszystkie sporty",
+  "metric": {
+    "max_hr": {
+      "name": "Tętno maksymalne",
+      "description": "Najwyższe tętno, jakie możesz osiągnąć. Strefy tętna są na nim oparte."
+    },
+    "resting_hr": {
+      "name": "Tętno spoczynkowe",
+      "description": "Twoje tętno w spoczynku, najniższe, do jakiego spada w nocy."
+    },
+    "threshold_hr": {
+      "name": "Tętno progowe",
+      "description": "Tętno, które możesz utrzymać przez około godzinę przy najcięższym równym wysiłku."
+    },
+    "ftp": {
+      "name": "Moc progowa (FTP)",
+      "description": "Moc, którą możesz utrzymać przez około godzinę, w watach."
+    },
+    "threshold_pace": {
+      "name": "Tempo progowe",
+      "description": "Tempo, które możesz utrzymać przez około godzinę przy najcięższym równym wysiłku."
+    },
+    "css": {
+      "name": "Krytyczna prędkość pływania",
+      "description": "Tempo pływania, które możesz utrzymać bez szybkiego zmęczenia, na 100 m lub 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Bieg",
+    "bike": "Jazda na rowerze",
+    "swim": "Pływanie",
+    "walk": "Spacer",
+    "hike": "Wędrówka",
+    "rowing": "Wioślarstwo",
+    "snow_ski": "Narciarstwo",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurfing",
+    "stand_up_paddling": "Pływanie na desce SUP",
+    "surf": "Surfing",
+    "kayaking": "Kajakarstwo",
+    "sailing": "Żeglarstwo",
+    "snow_shoeing": "Wędrówka w rakietach śnieżnych",
+    "inline_skating": "Jazda na rolkach"
+  },
+  "source": {
+    "entered": "Wprowadzono",
+    "measured": "Zmierzono na podstawie snu",
+    "estimated": "Oszacowano na podstawie wieku"
+  },
+  "card": {
+    "inUse": "Używane dzisiaj",
+    "notSet": "Nie ustawiono",
+    "enteredSince": "Od {date}",
+    "measuredOn": "Dnia {date}",
+    "maxHrHint": "Dodaj datę urodzenia w profilu, aby uzyskać oszacowanie.",
+    "restingHrHint": "Zapisy snu z tętnem spoczynkowym z 3 z ostatnich 14 nocy dają zmierzoną wartość.",
+    "recorded": "Zapisane wartości",
+    "noValues": "Nie zapisano jeszcze żadnych wartości",
+    "since": "Od {date}",
+    "showHistory": "Pokaż historię: {scope}",
+    "hideHistory": "Ukryj historię: {scope}",
+    "add": "Dodaj",
+    "addFor": "Dodaj wartość dla: {metric}",
+    "edit": "Edytuj wartość z dnia {date}",
+    "delete": "Usuń wartość z dnia {date}"
+  },
+  "error": {
+    "title": "Nie udało się wczytać Twoich progów",
+    "description": "Coś poszło nie tak podczas wczytywania progów treningowych. Możesz spróbować ponownie.",
+    "retry": "Spróbuj ponownie"
+  },
+  "delete": {
+    "title": "Usuń wartość",
+    "body": "Czy na pewno chcesz usunąć tę wartość? Tej operacji nie można cofnąć.",
+    "confirm": "Usuń",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "success": "Wartość usunięta",
+    "error": "Nie udało się usunąć wartości. Spróbuj ponownie."
+  },
+  "form": {
+    "addTitle": "Dodaj wartość",
+    "editTitle": "Edytuj wartość",
+    "description": "Wartość obowiązuje od swojej daty, dopóki nie zastąpi jej późniejsza.",
+    "create": "Dodaj wartość",
+    "save": "Zapisz zmiany",
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "metric": "Próg",
+    "sport": "Sport",
+    "value": "Wartość",
+    "effectiveFrom": "Obowiązuje od",
+    "paceFormat": "Użyj minut i sekund, np. 4:05.",
+    "valueInvalid": "Wprowadź wartość od {min} do {max}.",
+    "paceInvalid": "Wprowadź tempo od {min} do {max}, np. 4:05.",
+    "dateInvalid": "Wprowadź datę, która nie jest w przyszłości.",
+    "createSuccess": "Wartość dodana",
+    "updateSuccess": "Wartość zaktualizowana",
+    "saveError": "Nie udało się zapisać wartości. Spróbuj ponownie.",
+    "duplicate": "Masz już wartość dla tego progu i sportu w tym dniu."
+  }
+}

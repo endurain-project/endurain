@@ -48,7 +48,6 @@ function makeProfile(overrides: Partial<ProfileDetails> = {}): ProfileDetails {
     weightUnits: null,
     currency: 'euro',
     height: 170,
-    maxHeartRate: null,
     preferredLanguage: 'en',
     firstDayOfWeek: 'monday',
     timezone: null,
@@ -116,11 +115,6 @@ describe('ProfileInfoCard', () => {
 
     const imperial = mountCard(makeProfile({ units: 'imperial', height: 178 }))
     expect(valueFor(imperial, 'Height')).toBe('5 ft 10 in')
-  })
-
-  it('shows the maximum heart rate with the localized bpm unit', () => {
-    const wrapper = mountCard(makeProfile({ maxHeartRate: 190 }))
-    expect(valueFor(wrapper, 'Max heart rate')).toBe('190 bpm')
   })
 
   it('shows the weight units the units setting implies when no override is set', () => {

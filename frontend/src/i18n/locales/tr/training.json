@@ -1,0 +1,106 @@
+{
+  "title": "Antrenman eşikleri",
+  "subtitle": "Endurain'in kalp atış hızı bölgeleri ve daha sonra antrenman yükü için kullandığı değerler.",
+  "buttonAdd": "Değer ekle",
+  "allSports": "Tüm sporlar",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimum kalp atış hızı",
+      "description": "Ulaşabileceğiniz en yüksek kalp atış hızı. Kalp atış hızı bölgeleri buna göre oluşturulur."
+    },
+    "resting_hr": {
+      "name": "Dinlenme kalp atış hızı",
+      "description": "Dinlenirken kalp atış hızınız; gece boyunca düştüğü en düşük değer."
+    },
+    "threshold_hr": {
+      "name": "Eşik kalp atış hızı",
+      "description": "En zorlu sabit eforda yaklaşık bir saat sürdürebileceğiniz kalp atış hızı."
+    },
+    "ftp": {
+      "name": "Fonksiyonel eşik gücü",
+      "description": "Yaklaşık bir saat sürdürebileceğiniz güç, watt cinsinden."
+    },
+    "threshold_pace": {
+      "name": "Eşik temposu",
+      "description": "En zorlu sabit eforda yaklaşık bir saat sürdürebileceğiniz tempo."
+    },
+    "css": {
+      "name": "Kritik yüzme hızı",
+      "description": "Çabuk yorulmadan sürdürebileceğiniz yüzme temposu, 100 m veya 100 yd başına."
+    }
+  },
+  "sports": {
+    "run": "Koşu",
+    "bike": "Bisiklet",
+    "swim": "Yüzme",
+    "walk": "Yürüyüş",
+    "hike": "Doğa yürüyüşü",
+    "rowing": "Kürek",
+    "snow_ski": "Kayak",
+    "snowboard": "Snowboard",
+    "windsurf": "Rüzgar sörfü",
+    "stand_up_paddling": "Ayakta kürek sörfü",
+    "surf": "Sörf",
+    "kayaking": "Kano",
+    "sailing": "Yelken",
+    "snow_shoeing": "Kar ayakkabısı yürüyüşü",
+    "inline_skating": "Tekerlekli paten"
+  },
+  "source": {
+    "entered": "Girildi",
+    "measured": "Uykudan ölçüldü",
+    "estimated": "Yaşınıza göre tahmin edildi"
+  },
+  "card": {
+    "inUse": "Bugün kullanımda",
+    "notSet": "Ayarlanmadı",
+    "enteredSince": "{date} tarihinden beri",
+    "measuredOn": "{date} tarihinde",
+    "maxHrHint": "Tahmin almak için profilinize doğum tarihinizi ekleyin.",
+    "restingHrHint": "Son 14 gecenin 3'ünde dinlenme kalp atış hızı içeren uyku kayıtları ölçülen bir değer verir.",
+    "recorded": "Kayıtlı değerler",
+    "noValues": "Henüz kayıtlı değer yok",
+    "since": "{date} tarihinden beri",
+    "showHistory": "{scope} için geçmişi göster",
+    "hideHistory": "{scope} için geçmişi gizle",
+    "add": "Ekle",
+    "addFor": "{metric} için değer ekle",
+    "edit": "{date} tarihli değeri düzenle",
+    "delete": "{date} tarihli değeri sil"
+  },
+  "error": {
+    "title": "Eşikleriniz yüklenemedi",
+    "description": "Antrenman eşikleriniz yüklenirken bir şeyler ters gitti. Tekrar deneyebilirsiniz.",
+    "retry": "Tekrar dene"
+  },
+  "delete": {
+    "title": "Değeri sil",
+    "body": "Bu değeri silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+    "confirm": "Sil",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "success": "Değer silindi",
+    "error": "Değer silinemedi. Lütfen tekrar deneyin."
+  },
+  "form": {
+    "addTitle": "Değer ekle",
+    "editTitle": "Değeri düzenle",
+    "description": "Bir değer, kendi tarihinden itibaren daha yeni bir değer onun yerini alana kadar geçerlidir.",
+    "create": "Değer ekle",
+    "save": "Değişiklikleri kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "metric": "Eşik",
+    "sport": "Spor",
+    "value": "Değer",
+    "effectiveFrom": "Geçerlilik başlangıcı",
+    "paceFormat": "Dakika ve saniye kullanın, örneğin 4:05.",
+    "valueInvalid": "{min} ile {max} arasında bir değer girin.",
+    "paceInvalid": "{min} ile {max} arasında bir tempo girin, örneğin 4:05.",
+    "dateInvalid": "Gelecekte olmayan bir tarih girin.",
+    "createSuccess": "Değer eklendi",
+    "updateSuccess": "Değer güncellendi",
+    "saveError": "Değer kaydedilemedi. Lütfen tekrar deneyin.",
+    "duplicate": "Bu eşik ve spor için o tarihte zaten bir değeriniz var."
+  }
+}

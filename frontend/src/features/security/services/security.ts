@@ -60,6 +60,7 @@ export const API_KEY_SCOPE_GROUPS = [
   'gears',
   'health',
   'healthTargets',
+  'training',
   'notifications',
   'users',
 ] as const
@@ -82,6 +83,8 @@ const API_KEY_SCOPE_GROUP: Record<ApiKeyScope, (typeof API_KEY_SCOPE_GROUPS)[num
   'health:write': 'health',
   'health-targets:read': 'healthTargets',
   'health-targets:write': 'healthTargets',
+  'training:read': 'training',
+  'training:write': 'training',
   'notifications:read': 'notifications',
   'notifications:write': 'notifications',
   'users:read': 'users',

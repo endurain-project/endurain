@@ -1,0 +1,106 @@
+{
+  "title": "Llindars d'entrenament",
+  "subtitle": "Els valors que Endurain fa servir per a les zones de freqüència cardíaca i, més endavant, per a la càrrega d'entrenament.",
+  "buttonAdd": "Afegeix un valor",
+  "allSports": "Tots els esports",
+  "metric": {
+    "max_hr": {
+      "name": "Freqüència cardíaca màxima",
+      "description": "La freqüència cardíaca més alta que pots assolir. Les zones de freqüència cardíaca es basen en ella."
+    },
+    "resting_hr": {
+      "name": "Freqüència cardíaca en repòs",
+      "description": "La teva freqüència cardíaca en repòs, la més baixa a què arriba durant la nit."
+    },
+    "threshold_hr": {
+      "name": "Freqüència cardíaca llindar",
+      "description": "La freqüència cardíaca que pots mantenir durant aproximadament una hora al teu esforç constant més intens."
+    },
+    "ftp": {
+      "name": "Potència llindar funcional (FTP)",
+      "description": "La potència que pots mantenir durant aproximadament una hora, en watts."
+    },
+    "threshold_pace": {
+      "name": "Ritme llindar",
+      "description": "El ritme que pots mantenir durant aproximadament una hora al teu esforç constant més intens."
+    },
+    "css": {
+      "name": "Velocitat crítica de natació (CSS)",
+      "description": "El ritme de natació que pots mantenir sense cansar-te ràpidament, per cada 100 m o 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Cursa",
+    "bike": "Ciclisme",
+    "swim": "Natació",
+    "walk": "Caminada",
+    "hike": "Senderisme",
+    "rowing": "Rem",
+    "snow_ski": "Esquí",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Paddleboard dret",
+    "surf": "Surf",
+    "kayaking": "Caiac",
+    "sailing": "Vela",
+    "snow_shoeing": "Raquetes de neu",
+    "inline_skating": "Patinatge en línia"
+  },
+  "source": {
+    "entered": "Introduït",
+    "measured": "Mesurat a partir del son",
+    "estimated": "Estimat a partir de la teva edat"
+  },
+  "card": {
+    "inUse": "En ús avui",
+    "notSet": "Sense definir",
+    "enteredSince": "Des del {date}",
+    "measuredOn": "El {date}",
+    "maxHrHint": "Afegeix la teva data de naixement al perfil per obtenir una estimació.",
+    "restingHrHint": "Els registres de son amb freqüència cardíaca en repòs en 3 de les últimes 14 nits donen un valor mesurat.",
+    "recorded": "Valors registrats",
+    "noValues": "Encara no hi ha cap valor registrat",
+    "since": "Des del {date}",
+    "showHistory": "Mostra l'historial de {scope}",
+    "hideHistory": "Amaga l'historial de {scope}",
+    "add": "Afegeix",
+    "addFor": "Afegeix un valor per a {metric}",
+    "edit": "Edita el valor del {date}",
+    "delete": "Elimina el valor del {date}"
+  },
+  "error": {
+    "title": "No s'han pogut carregar els llindars",
+    "description": "Alguna cosa ha anat malament en carregar els teus llindars d'entrenament. Pots tornar-ho a provar.",
+    "retry": "Torna-ho a intentar"
+  },
+  "delete": {
+    "title": "Elimina el valor",
+    "body": "Segur que vols eliminar aquest valor? Aquesta acció no es pot desfer.",
+    "confirm": "Elimina",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "success": "Valor eliminat",
+    "error": "No s'ha pogut eliminar el valor. Torna-ho a intentar."
+  },
+  "form": {
+    "addTitle": "Afegeix un valor",
+    "editTitle": "Edita el valor",
+    "description": "Un valor s'aplica des de la seva data fins que un de posterior el substitueix.",
+    "create": "Afegeix el valor",
+    "save": "Desa els canvis",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "metric": "Llindar",
+    "sport": "Esport",
+    "value": "Valor",
+    "effectiveFrom": "En vigor des de",
+    "paceFormat": "Fes servir minuts i segons, com 4:05.",
+    "valueInvalid": "Introdueix un valor entre {min} i {max}.",
+    "paceInvalid": "Introdueix un ritme entre {min} i {max}, com 4:05.",
+    "dateInvalid": "Introdueix una data que no sigui futura.",
+    "createSuccess": "Valor afegit",
+    "updateSuccess": "Valor actualitzat",
+    "saveError": "No s'ha pogut desar el valor. Torna-ho a intentar.",
+    "duplicate": "Ja tens un valor per a aquest llindar i esport en aquesta data."
+  }
+}

@@ -4248,6 +4248,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/training/thresholds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Training Thresholds
+         * @description Retrieve one page of the authenticated user's recorded threshold values, optionally for one metric.
+         */
+        get: operations["list_training_thresholds"];
+        put?: never;
+        /**
+         * Create Training Threshold
+         * @description Record a threshold value for the authenticated user.
+         */
+        post: operations["create_training_threshold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/thresholds/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Effective Training Thresholds
+         * @description Retrieve every threshold in force for the authenticated user on a date and sport.
+         *
+         *     Each value says where it came from: entered, measured from sleep records or estimated from age.
+         */
+        get: operations["get_effective_training_thresholds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/thresholds/{threshold_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Training Threshold
+         * @description Retrieve one of the authenticated user's threshold values; its ``ETag`` is the version for ``If-Match``.
+         */
+        get: operations["get_training_threshold"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Training Threshold
+         * @description Delete one of the authenticated user's threshold values.
+         */
+        delete: operations["delete_training_threshold"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Training Threshold
+         * @description Edit the value or the start date of one of the authenticated user's threshold values.
+         */
+        patch: operations["edit_training_threshold"];
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -6608,7 +6682,7 @@ export interface components {
          *     administer the server.
          * @enum {string}
          */
-        ApiKeyScope: "account" | "activities:read" | "activities:write" | "activities:upload" | "activity-interactions:write" | "followers:read" | "followers:write" | "gears:read" | "gears:write" | "health:read" | "health:write" | "health-targets:read" | "health-targets:write" | "notifications:read" | "notifications:write" | "users:read";
+        ApiKeyScope: "account" | "activities:read" | "activities:write" | "activities:upload" | "activity-interactions:write" | "followers:read" | "followers:write" | "gears:read" | "gears:write" | "health:read" | "health:write" | "health-targets:read" | "health-targets:write" | "notifications:read" | "notifications:write" | "training:read" | "training:write" | "users:read";
         /** Body_backchannel_logout */
         Body_backchannel_logout: {
             /**
@@ -6870,6 +6944,31 @@ export interface components {
              * @description The gear a new activity of the type gets, at most one of each gear type it may use; an empty list in an edit removes the type's default gear
              */
             gear_ids: string[];
+        };
+        /**
+         * EffectiveThresholdRead
+         * @description A threshold value in force, and where it came from.
+         *
+         *     Attributes:
+         *         value: The value, in the metric's unit.
+         *         source: Whether it was entered, measured or estimated.
+         *         as_of: When it was entered to take effect, the latest night it was measured from, or the date it was
+         *             estimated for.
+         */
+        EffectiveThresholdRead: {
+            /**
+             * As Of
+             * Format: date
+             * @description For an entered value, the day it took effect; for a measured one, the latest night it was measured from; for an estimated one, the date it was estimated for
+             */
+            as_of: string;
+            /** @description entered by the athlete, measured from sleep records, or estimated from age */
+            source: components["schemas"]["ThresholdSource"];
+            /**
+             * Value
+             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css; a measured value can have a fraction
+             */
+            value: number;
         };
         /**
          * EmailChange
@@ -11870,6 +11969,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[TrainingThresholdRead] */
+        Page_TrainingThresholdRead_: {
+            /** Items */
+            items: components["schemas"]["TrainingThresholdRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** Page[UserApiKeyRead] */
         Page_UserApiKeyRead_: {
             /** Items */
@@ -12191,7 +12303,6 @@ export interface components {
          *         units: Preferred unit system.
          *         weight_units: Preferred weight units, independent of units; null follows units.
          *         height: User's height in centimeters.
-         *         max_heart_rate: Maximum heart rate in bpm.
          *         first_day_of_week: First day of the week.
          *         currency: Preferred currency.
          *         timezone: IANA timezone the athlete lives in.
@@ -12216,8 +12327,6 @@ export interface components {
             gender?: components["schemas"]["Gender"] | null;
             /** Height */
             height?: number | null;
-            /** Max Heart Rate */
-            max_heart_rate?: number | null;
             /** Name */
             name?: string | null;
             preferred_language?: components["schemas"]["Language"] | null;
@@ -13200,6 +13309,31 @@ export interface components {
          */
         SyncType: "activity" | "health_weight" | "health_steps" | "health_sleep" | "health_water" | "health_poop" | "health_fasting" | "health_targets" | "gear" | "gear_component";
         /**
+         * ThresholdMetric
+         * @description The thresholds an athlete can record.
+         *
+         *     Attributes:
+         *         MAX_HR: Maximum heart rate, in bpm.
+         *         RESTING_HR: Resting heart rate, in bpm.
+         *         THRESHOLD_HR: Lactate threshold heart rate, in bpm.
+         *         FTP: Functional threshold power, in watts.
+         *         THRESHOLD_PACE: Threshold pace, in seconds per kilometer.
+         *         CSS: Critical swim speed as a pace, in seconds per 100 meters.
+         * @enum {string}
+         */
+        ThresholdMetric: "max_hr" | "resting_hr" | "threshold_hr" | "ftp" | "threshold_pace" | "css";
+        /**
+         * ThresholdSource
+         * @description Where an effective threshold came from.
+         *
+         *     Attributes:
+         *         ENTERED: The athlete recorded it.
+         *         MEASURED: Derived from recorded data (resting heart rate from sleep records).
+         *         ESTIMATED: Estimated from a formula (max heart rate from age).
+         * @enum {string}
+         */
+        ThresholdSource: "entered" | "measured" | "estimated";
+        /**
          * TileMapsTemplate
          * @description Schema representing available tile map templates.
          *
@@ -13437,6 +13571,149 @@ export interface components {
             track: string | null;
         };
         /**
+         * TrainingSport
+         * @description The sports a threshold can be specific to.
+         *
+         *     The keys of ``modules.activities.activity.constants.ACTIVITY_TYPES_BY_SPORT``, declared here so the API
+         *     schema names them; ``tests/training/training_thresholds/test_constants.py`` keeps the two equal.
+         * @enum {string}
+         */
+        TrainingSport: "run" | "bike" | "swim" | "walk" | "hike" | "rowing" | "snow_ski" | "snowboard" | "windsurf" | "stand_up_paddling" | "surf" | "kayaking" | "sailing" | "snow_shoeing" | "inline_skating";
+        /**
+         * TrainingThresholdCreate
+         * @description A threshold value a client records.
+         *
+         *     Attributes:
+         *         metric: Which threshold.
+         *         sport: The sport it is specific to, or ``None`` for all sports.
+         *         value: The value, in the metric's unit.
+         *         effective_from: The first day the value applies.
+         */
+        TrainingThresholdCreate: {
+            /**
+             * Effective From
+             * Format: date
+             * @description First day the value applies (local date)
+             */
+            effective_from: string;
+            /** @description Which threshold */
+            metric: components["schemas"]["ThresholdMetric"];
+            /** @description Sport the threshold is specific to; null for all sports */
+            sport?: components["schemas"]["TrainingSport"] | null;
+            /**
+             * Value
+             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css
+             */
+            value: number;
+        };
+        /**
+         * TrainingThresholdRead
+         * @description A recorded threshold value.
+         *
+         *     Attributes:
+         *         id: Unique identifier of the value.
+         *         user_id: Its owner.
+         *         metric: Which threshold.
+         *         sport: The sport it is specific to, or ``None`` for all sports.
+         *         value: The value, in the metric's unit.
+         *         effective_from: The first day the value applies.
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
+         */
+        TrainingThresholdRead: {
+            /**
+             * Effective From
+             * Format: date
+             * @description First day the value applies (local date)
+             */
+            effective_from: string;
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique identifier of the threshold value
+             */
+            readonly id: string;
+            /** @description Which threshold */
+            metric: components["schemas"]["ThresholdMetric"];
+            /** @description Sport the threshold is specific to; null for all sports */
+            sport?: components["schemas"]["TrainingSport"] | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description The threshold's owner
+             */
+            user_id: string;
+            /**
+             * Value
+             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css
+             */
+            value: number;
+            /**
+             * Version
+             * @description Optimistic-concurrency counter, also sent as the ETag
+             * @default 1
+             */
+            readonly version: number;
+        };
+        /**
+         * TrainingThresholdUpdate
+         * @description The fields a PATCH changes on a threshold value.
+         *
+         *     The metric and the sport cannot change, because that is a different threshold: a client deletes the value
+         *     and records a new one. The value's bounds depend on the stored metric, so the service checks them.
+         *
+         *     Attributes:
+         *         value: The new value, in the metric's unit.
+         *         effective_from: The new first day the value applies.
+         */
+        TrainingThresholdUpdate: {
+            /**
+             * Effective From
+             * @description First day the value applies (local date)
+             */
+            effective_from?: string | null;
+            /**
+             * Value
+             * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css
+             */
+            value?: number | null;
+        };
+        /**
+         * TrainingThresholdsEffectiveRead
+         * @description Every threshold in force for a user on a date and sport.
+         *
+         *     Attributes:
+         *         date: The date the values are in force on.
+         *         sport: The sport asked for, or ``None`` for all sports.
+         *         max_hr: The max heart rate, or ``None`` when none is known.
+         *         resting_hr: The resting heart rate, or ``None`` when none is known.
+         *         threshold_hr: The threshold heart rate, or ``None`` when none is entered.
+         *         ftp: The functional threshold power, or ``None`` when none is entered.
+         *         threshold_pace: The threshold pace, or ``None`` when none is entered.
+         *         css: The critical swim speed, or ``None`` when none is entered.
+         */
+        TrainingThresholdsEffectiveRead: {
+            /** @description Critical swim speed in s/100 m */
+            css?: components["schemas"]["EffectiveThresholdRead"] | null;
+            /**
+             * Date
+             * Format: date
+             * @description Local date the values are in force on
+             */
+            date: string;
+            /** @description Functional threshold power in watts */
+            ftp?: components["schemas"]["EffectiveThresholdRead"] | null;
+            /** @description Max heart rate in bpm */
+            max_hr?: components["schemas"]["EffectiveThresholdRead"] | null;
+            /** @description Resting heart rate in bpm */
+            resting_hr?: components["schemas"]["EffectiveThresholdRead"] | null;
+            /** @description Sport asked for; null for all sports */
+            sport?: components["schemas"]["TrainingSport"] | null;
+            /** @description Threshold heart rate in bpm */
+            threshold_hr?: components["schemas"]["EffectiveThresholdRead"] | null;
+            /** @description Threshold pace in s/km */
+            threshold_pace?: components["schemas"]["EffectiveThresholdRead"] | null;
+        };
+        /**
          * TypeBreakdownItem
          * @description Summary metrics broken down by activity type.
          *
@@ -13634,11 +13911,6 @@ export interface components {
             /** Height */
             height?: number | null;
             /**
-             * Max Heart Rate
-             * @description Maximum heart rate in bpm
-             */
-            max_heart_rate?: number | null;
-            /**
              * Name
              * @description User's full name
              */
@@ -13705,8 +13977,6 @@ export interface components {
             gender?: components["schemas"]["Gender"] | null;
             /** Height */
             height?: number | null;
-            /** Max Heart Rate */
-            max_heart_rate?: number | null;
             /** Name */
             name?: string | null;
             preferred_language?: components["schemas"]["Language"] | null;
@@ -14456,11 +14726,6 @@ export interface components {
              */
             is_strava_linked?: boolean | null;
             /**
-             * Max Heart Rate
-             * @description Maximum heart rate in bpm
-             */
-            max_heart_rate?: number | null;
-            /**
              * Mfa Enabled
              * @description Whether MFA is enabled
              * @default false
@@ -14911,11 +15176,6 @@ export interface components {
              * @description User ID
              */
             readonly id: string;
-            /**
-             * Max Heart Rate
-             * @description Maximum heart rate in bpm
-             */
-            max_heart_rate?: number | null;
             /**
              * Mfa Enabled
              * @description Whether MFA is enabled
@@ -37584,6 +37844,684 @@ export interface operations {
             };
             /** @description Validation Error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_training_thresholds: {
+        parameters: {
+            query?: {
+                /** @description Filter by threshold metric */
+                metric?: components["schemas"]["ThresholdMetric"] | null;
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TrainingThresholdRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    create_training_threshold: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingThresholdCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    /** @description Path of the new resource. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingThresholdRead"];
+                };
+            };
+            /** @description The request is refused. A malformed `Idempotency-Key` is refused with this status. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. A request whose `Idempotency-Key` is still being served is answered with this status and `Retry-After`. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request does not match the schema. An `Idempotency-Key` already used for a different request is refused with this status. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_effective_training_thresholds: {
+        parameters: {
+            query?: {
+                /** @description Sport the values are in force for; the values for all sports when omitted */
+                sport?: components["schemas"]["TrainingSport"] | null;
+                /** @description Local date the values are in force on; today when omitted */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingThresholdsEffectiveRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_training_threshold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                threshold_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingThresholdRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_training_threshold: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                threshold_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    edit_training_threshold: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                threshold_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingThresholdUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingThresholdRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

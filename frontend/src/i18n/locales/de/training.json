@@ -1,0 +1,106 @@
+{
+  "title": "Trainingsschwellen",
+  "subtitle": "Die Werte, die Endurain für Herzfrequenzzonen und später für die Trainingsbelastung verwendet.",
+  "buttonAdd": "Wert hinzufügen",
+  "allSports": "Alle Sportarten",
+  "metric": {
+    "max_hr": {
+      "name": "Maximale Herzfrequenz",
+      "description": "Die höchste Herzfrequenz, die du erreichen kannst. Die Herzfrequenzzonen basieren darauf."
+    },
+    "resting_hr": {
+      "name": "Ruheherzfrequenz",
+      "description": "Deine Herzfrequenz in Ruhe, der niedrigste Wert, auf den sie über Nacht sinkt."
+    },
+    "threshold_hr": {
+      "name": "Schwellenherzfrequenz",
+      "description": "Die Herzfrequenz, die du bei deiner höchsten gleichmäßigen Belastung etwa eine Stunde halten kannst."
+    },
+    "ftp": {
+      "name": "Funktionelle Schwellenleistung (FTP)",
+      "description": "Die Leistung, die du etwa eine Stunde halten kannst, in Watt."
+    },
+    "threshold_pace": {
+      "name": "Schwellentempo",
+      "description": "Das Tempo, das du bei deiner höchsten gleichmäßigen Belastung etwa eine Stunde halten kannst."
+    },
+    "css": {
+      "name": "Kritische Schwimmgeschwindigkeit (CSS)",
+      "description": "Das Schwimmtempo, das du halten kannst, ohne schnell zu ermüden, pro 100 m oder 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Laufen",
+    "bike": "Radfahren",
+    "swim": "Schwimmen",
+    "walk": "Gehen",
+    "hike": "Wandern",
+    "rowing": "Rudern",
+    "snow_ski": "Ski",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurfen",
+    "stand_up_paddling": "Stand-Up Paddling",
+    "surf": "Surfen",
+    "kayaking": "Kajak",
+    "sailing": "Segeln",
+    "snow_shoeing": "Schneeschuhwandern",
+    "inline_skating": "Inlineskaten"
+  },
+  "source": {
+    "entered": "Eingegeben",
+    "measured": "Aus dem Schlaf gemessen",
+    "estimated": "Aus deinem Alter geschätzt"
+  },
+  "card": {
+    "inUse": "Heute in Verwendung",
+    "notSet": "Nicht festgelegt",
+    "enteredSince": "Seit {date}",
+    "measuredOn": "Am {date}",
+    "maxHrHint": "Füge dein Geburtsdatum in deinem Profil hinzu, um eine Schätzung zu erhalten.",
+    "restingHrHint": "Schlafaufzeichnungen mit Ruheherzfrequenz in 3 der letzten 14 Nächte ergeben einen gemessenen Wert.",
+    "recorded": "Erfasste Werte",
+    "noValues": "Noch keine Werte erfasst",
+    "since": "Seit {date}",
+    "showHistory": "Verlauf für {scope} anzeigen",
+    "hideHistory": "Verlauf für {scope} ausblenden",
+    "add": "Hinzufügen",
+    "addFor": "Wert für {metric} hinzufügen",
+    "edit": "Wert vom {date} bearbeiten",
+    "delete": "Wert vom {date} löschen"
+  },
+  "error": {
+    "title": "Deine Schwellenwerte konnten nicht geladen werden",
+    "description": "Beim Laden deiner Trainingsschwellen ist etwas schiefgelaufen. Du kannst es erneut versuchen.",
+    "retry": "Erneut versuchen"
+  },
+  "delete": {
+    "title": "Wert löschen",
+    "body": "Möchtest du diesen Wert wirklich löschen? Das kann nicht rückgängig gemacht werden.",
+    "confirm": "Löschen",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "success": "Wert gelöscht",
+    "error": "Der Wert konnte nicht gelöscht werden. Bitte versuche es erneut."
+  },
+  "form": {
+    "addTitle": "Wert hinzufügen",
+    "editTitle": "Wert bearbeiten",
+    "description": "Ein Wert gilt ab seinem Datum, bis ein späterer ihn ersetzt.",
+    "create": "Wert hinzufügen",
+    "save": "Änderungen speichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "metric": "Schwelle",
+    "sport": "Sportart",
+    "value": "Wert",
+    "effectiveFrom": "Gültig ab",
+    "paceFormat": "Verwende Minuten und Sekunden, z. B. 4:05.",
+    "valueInvalid": "Gib einen Wert zwischen {min} und {max} ein.",
+    "paceInvalid": "Gib ein Tempo zwischen {min} und {max} ein, z. B. 4:05.",
+    "dateInvalid": "Gib ein Datum ein, das nicht in der Zukunft liegt.",
+    "createSuccess": "Wert hinzugefügt",
+    "updateSuccess": "Wert aktualisiert",
+    "saveError": "Der Wert konnte nicht gespeichert werden. Bitte versuche es erneut.",
+    "duplicate": "Für diese Schwelle und Sportart hast du an diesem Datum bereits einen Wert."
+  }
+}

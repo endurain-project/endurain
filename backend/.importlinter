@@ -220,6 +220,7 @@ forbidden_modules =
     modules.health
     modules.strava
     modules.garmin
+    modules.training
     modules.activities.contributor_registry
     modules.activities.activity_file_storage
     modules.activities.activity_media

@@ -1,0 +1,106 @@
+{
+  "title": "训练阈值",
+  "subtitle": "Endurain 用于心率区间以及日后训练负荷的数值。",
+  "buttonAdd": "添加数值",
+  "allSports": "所有运动",
+  "metric": {
+    "max_hr": {
+      "name": "最高心率",
+      "description": "您能达到的最高心率。心率区间以此为基础。"
+    },
+    "resting_hr": {
+      "name": "静息心率",
+      "description": "您静息时的心率，即夜间降到的最低值。"
+    },
+    "threshold_hr": {
+      "name": "阈值心率",
+      "description": "您以最大稳定强度可维持约一小时的心率。"
+    },
+    "ftp": {
+      "name": "功能阈值功率",
+      "description": "您可维持约一小时的功率，单位为瓦。"
+    },
+    "threshold_pace": {
+      "name": "阈值配速",
+      "description": "您以最大稳定强度可维持约一小时的配速。"
+    },
+    "css": {
+      "name": "临界游泳速度",
+      "description": "您不易疲劳即可维持的游泳配速，按每 100 米或 100 yd 计。"
+    }
+  },
+  "sports": {
+    "run": "跑步",
+    "bike": "自行车",
+    "swim": "游泳",
+    "walk": "步行",
+    "hike": "徒步",
+    "rowing": "划船",
+    "snow_ski": "滑雪",
+    "snowboard": "单板滑雪",
+    "windsurf": "帆板",
+    "stand_up_paddling": "站立划桨",
+    "surf": "冲浪",
+    "kayaking": "皮划艇",
+    "sailing": "帆船",
+    "snow_shoeing": "雪鞋行走",
+    "inline_skating": "轮滑"
+  },
+  "source": {
+    "entered": "手动输入",
+    "measured": "根据睡眠测得",
+    "estimated": "根据您的年龄估算"
+  },
+  "card": {
+    "inUse": "当前使用",
+    "notSet": "未设置",
+    "enteredSince": "自 {date} 起",
+    "measuredOn": "于 {date}",
+    "maxHrHint": "在个人资料中添加出生日期即可获得估算值。",
+    "restingHrHint": "最近 14 晚中有 3 晚的睡眠记录包含静息心率时，即可得到测量值。",
+    "recorded": "已记录的数值",
+    "noValues": "尚未记录任何数值",
+    "since": "自 {date} 起",
+    "showHistory": "显示 {scope} 的历史记录",
+    "hideHistory": "隐藏 {scope} 的历史记录",
+    "add": "添加",
+    "addFor": "为 {metric} 添加数值",
+    "edit": "编辑 {date} 的数值",
+    "delete": "删除 {date} 的数值"
+  },
+  "error": {
+    "title": "无法加载阈值",
+    "description": "加载训练阈值时出错。您可以重试。",
+    "retry": "重试"
+  },
+  "delete": {
+    "title": "删除数值",
+    "body": "确定要删除此数值吗？此操作无法撤销。",
+    "confirm": "删除",
+    "cancel": "取消",
+    "close": "关闭",
+    "success": "数值已删除",
+    "error": "无法删除数值。请重试。"
+  },
+  "form": {
+    "addTitle": "添加数值",
+    "editTitle": "编辑数值",
+    "description": "数值自其日期起生效，直到被更新的数值取代。",
+    "create": "添加数值",
+    "save": "保存更改",
+    "cancel": "取消",
+    "close": "关闭",
+    "metric": "阈值",
+    "sport": "运动",
+    "value": "数值",
+    "effectiveFrom": "生效日期",
+    "paceFormat": "请使用分钟和秒，例如 4:05。",
+    "valueInvalid": "请输入介于 {min} 和 {max} 之间的数值。",
+    "paceInvalid": "请输入介于 {min} 和 {max} 之间的配速，例如 4:05。",
+    "dateInvalid": "请输入不晚于今天的日期。",
+    "createSuccess": "数值已添加",
+    "updateSuccess": "数值已更新",
+    "saveError": "无法保存数值。请重试。",
+    "duplicate": "您在该日期已有此阈值和运动的数值。"
+  }
+}

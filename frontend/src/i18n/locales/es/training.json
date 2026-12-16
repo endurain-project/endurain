@@ -1,0 +1,106 @@
+{
+  "title": "Umbrales de entrenamiento",
+  "subtitle": "Los valores que Endurain usa para las zonas de frecuencia cardíaca y, más adelante, para la carga de entrenamiento.",
+  "buttonAdd": "Añadir valor",
+  "allSports": "Todos los deportes",
+  "metric": {
+    "max_hr": {
+      "name": "Frecuencia cardíaca máxima",
+      "description": "La frecuencia cardíaca más alta que puedes alcanzar. Las zonas de frecuencia cardíaca se basan en ella."
+    },
+    "resting_hr": {
+      "name": "Frecuencia cardíaca en reposo",
+      "description": "Tu frecuencia cardíaca en reposo, la más baja a la que llega durante la noche."
+    },
+    "threshold_hr": {
+      "name": "Frecuencia cardíaca umbral",
+      "description": "La frecuencia cardíaca que puedes mantener durante aproximadamente una hora en tu esfuerzo constante más duro."
+    },
+    "ftp": {
+      "name": "Potencia umbral funcional (FTP)",
+      "description": "La potencia que puedes mantener durante aproximadamente una hora, en vatios."
+    },
+    "threshold_pace": {
+      "name": "Ritmo umbral",
+      "description": "El ritmo que puedes mantener durante aproximadamente una hora en tu esfuerzo constante más duro."
+    },
+    "css": {
+      "name": "Velocidad crítica de natación (CSS)",
+      "description": "El ritmo de natación que puedes mantener sin cansarte rápidamente, por cada 100 m o 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Carrera",
+    "bike": "Ciclismo",
+    "swim": "Natación",
+    "walk": "Caminata",
+    "hike": "Senderismo",
+    "rowing": "Remo",
+    "snow_ski": "Esquí",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Paddle surf",
+    "surf": "Surf",
+    "kayaking": "Kayak",
+    "sailing": "Vela",
+    "snow_shoeing": "Raquetas de nieve",
+    "inline_skating": "Patinaje en línea"
+  },
+  "source": {
+    "entered": "Introducido",
+    "measured": "Medido a partir del sueño",
+    "estimated": "Estimado a partir de tu edad"
+  },
+  "card": {
+    "inUse": "En uso hoy",
+    "notSet": "Sin establecer",
+    "enteredSince": "Desde el {date}",
+    "measuredOn": "El {date}",
+    "maxHrHint": "Añade tu fecha de nacimiento en tu perfil para obtener una estimación.",
+    "restingHrHint": "Los registros de sueño con frecuencia cardíaca en reposo en 3 de las últimas 14 noches dan un valor medido.",
+    "recorded": "Valores registrados",
+    "noValues": "Aún no hay valores registrados",
+    "since": "Desde el {date}",
+    "showHistory": "Mostrar historial de {scope}",
+    "hideHistory": "Ocultar historial de {scope}",
+    "add": "Añadir",
+    "addFor": "Añadir un valor para {metric}",
+    "edit": "Editar el valor del {date}",
+    "delete": "Eliminar el valor del {date}"
+  },
+  "error": {
+    "title": "No se pudieron cargar tus umbrales",
+    "description": "Algo salió mal al cargar tus umbrales de entrenamiento. Puedes intentarlo de nuevo.",
+    "retry": "Intentar de nuevo"
+  },
+  "delete": {
+    "title": "Eliminar valor",
+    "body": "¿Seguro que quieres eliminar este valor? Esta acción no se puede deshacer.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "success": "Valor eliminado",
+    "error": "No se pudo eliminar el valor. Inténtalo de nuevo."
+  },
+  "form": {
+    "addTitle": "Añadir valor",
+    "editTitle": "Editar valor",
+    "description": "Un valor se aplica desde su fecha hasta que otro posterior lo sustituye.",
+    "create": "Añadir valor",
+    "save": "Guardar cambios",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "metric": "Umbral",
+    "sport": "Deporte",
+    "value": "Valor",
+    "effectiveFrom": "En vigor desde",
+    "paceFormat": "Usa minutos y segundos, como 4:05.",
+    "valueInvalid": "Introduce un valor entre {min} y {max}.",
+    "paceInvalid": "Introduce un ritmo entre {min} y {max}, como 4:05.",
+    "dateInvalid": "Introduce una fecha que no sea futura.",
+    "createSuccess": "Valor añadido",
+    "updateSuccess": "Valor actualizado",
+    "saveError": "No se pudo guardar el valor. Inténtalo de nuevo.",
+    "duplicate": "Ya tienes un valor para este umbral y deporte en esa fecha."
+  }
+}

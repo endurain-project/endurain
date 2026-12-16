@@ -33,14 +33,12 @@ import {
 import { useAdminStepUp, useResumeOnce } from '@/features/security/composables/useAdminStepUp'
 import { LAST_ADMINISTRATOR_TYPE } from '@/features/security/services/security'
 import { APPROVAL_PENDING_TYPE } from '@/features/users/services/users'
-import { toNumberOrNull } from '@/utils/number'
 import { cmToFeetInches } from '@/utils/units'
 import { compose, email, maxLength, pattern, required } from '@/utils/validators'
 import {
   CURRENCY_OPTIONS,
   GENDER_OPTIONS,
   heightCmValidator,
-  maxHeartRateValidator,
   numberRange,
   resolveHeightCm,
   sortLanguageCodes,
@@ -111,7 +109,6 @@ interface UserFormValues {
   heightCm: number | null
   heightFeet: number | null
   heightInches: number | null
-  maxHeartRate: number | null
 }
 
 /** How a new account gets its password: the user chooses it from an emailed invitation, or the administrator sets it. */
@@ -140,7 +137,6 @@ function defaultValues(): UserFormValues {
     heightCm: null,
     heightFeet: null,
     heightInches: null,
-    maxHeartRate: null,
   }
 }
 
@@ -172,7 +168,6 @@ async function submitForm(
   const height = resolveHeightCm(formValues, props.user?.height ?? null)
   // `v-model.number` leaves a stale '' in place instead of `null` when a
   // cleared field can't parse as a finite number.
-  const maxHeartRate = toNumberOrNull(formValues.maxHeartRate ?? '')
   const weightUnits = formValues.weightUnits === 'default' ? null : formValues.weightUnits
   try {
     if (props.user) {
@@ -195,7 +190,6 @@ async function submitForm(
           city,
           birthdate,
           height,
-          maxHeartRate,
         },
       })
       emit('success', t('settings.users.form.updateSuccess'))
@@ -219,7 +213,6 @@ async function submitForm(
           city,
           birthdate,
           height,
-          maxHeartRate,
         },
       })
       emit(
@@ -303,7 +296,6 @@ const FORM_KEYS = [
   'birthdate',
   'heightCm',
   'heightFeet',
-  'maxHeartRate',
 ] as const
 
 const {
@@ -350,7 +342,6 @@ const {
         ? null
         : required<string>(t('settings.users.form.confirmPasswordRequired'))(value),
     heightCm: heightCmValidator(t('settings.users.form.heightInvalid')),
-    maxHeartRate: maxHeartRateValidator(t('settings.users.form.maxHeartRateInvalid')),
     // Height is captured per unit system and only the active system's inputs
     // are rendered. Skip the imperial validators in metric mode (and vice
     // versa) so a hidden field's seed value can't silently fail validation and
@@ -503,7 +494,6 @@ function populate(): void {
   values.city = user.city ?? ''
   values.birthdate = user.birthdate ?? ''
   values.heightCm = user.height
-  values.maxHeartRate = user.maxHeartRate
   if (user.height !== null) {
     const { feet, inches } = cmToFeetInches(user.height)
     values.heightFeet = feet
@@ -866,28 +856,6 @@ watch(
           </FormField>
         </div>
       </div>
-
-      <FormField
-        :label="`${t('settings.users.form.maxHeartRate')} (${t('units.bpm')})`"
-        :error="errors.maxHeartRate"
-        :placeholder="`${t('settings.users.form.maxHeartRate')} (${t('units.bpm')})`"
-      >
-        <template #default="{ fieldId, placeholder }">
-          <input
-            :id="fieldId"
-            v-model.number="values.maxHeartRate"
-            :class="inputFieldClass"
-            name="maxHeartRate"
-            type="number"
-            min="0"
-            max="250"
-            step="1"
-            :placeholder="placeholder"
-            :disabled="isSubmitting"
-            @blur="handleBlur('maxHeartRate')"
-          />
-        </template>
-      </FormField>
 
       <FormField :label="t('settings.users.form.currency')">
         <template #default="{ fieldId }">

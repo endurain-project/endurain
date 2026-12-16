@@ -96,6 +96,7 @@ import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
+import modules.training.training_thresholds.router as training_thresholds_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
@@ -339,6 +340,15 @@ _TIERED_ENDPOINTS = [
     pytest.param(health_steps_router.edit_health_steps, core_rate_limit.WRITE, id="health-steps-edit"),
     pytest.param(health_steps_router.delete_health_steps, core_rate_limit.WRITE, id="health-steps-delete"),
     pytest.param(health_targets_router.update_health_targets, core_rate_limit.WRITE, id="health-targets-update"),
+    pytest.param(
+        training_thresholds_router.create_training_threshold, core_rate_limit.WRITE, id="training-threshold-create"
+    ),
+    pytest.param(
+        training_thresholds_router.edit_training_threshold, core_rate_limit.WRITE, id="training-threshold-edit"
+    ),
+    pytest.param(
+        training_thresholds_router.delete_training_threshold, core_rate_limit.WRITE, id="training-threshold-delete"
+    ),
     pytest.param(health_water_router.create_health_water, core_rate_limit.WRITE, id="health-water-create"),
     pytest.param(health_water_router.edit_health_water, core_rate_limit.WRITE, id="health-water-edit"),
     pytest.param(health_water_router.delete_health_water, core_rate_limit.WRITE, id="health-water-delete"),
@@ -395,6 +405,11 @@ _TIERED_ENDPOINTS = [
         health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
     ),
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
+    pytest.param(
+        training_thresholds_router.get_effective_training_thresholds,
+        core_rate_limit.EXPENSIVE_READ,
+        id="training-thresholds-effective",
+    ),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
     pytest.param(activity_public_router.list_public_activity_legs, core_rate_limit.PUBLIC_READ, id="public-legs"),

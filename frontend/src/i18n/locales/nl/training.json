@@ -1,0 +1,106 @@
+{
+  "title": "Trainingsdrempels",
+  "subtitle": "De waarden die Endurain gebruikt voor hartslagzones en, later, trainingsbelasting.",
+  "buttonAdd": "Waarde toevoegen",
+  "allSports": "Alle sporten",
+  "metric": {
+    "max_hr": {
+      "name": "Maximale hartslag",
+      "description": "De hoogste hartslag die je kunt bereiken. Hartslagzones zijn hierop gebaseerd."
+    },
+    "resting_hr": {
+      "name": "Rusthartslag",
+      "description": "Je hartslag in rust, de laagste waarop die 's nachts uitkomt."
+    },
+    "threshold_hr": {
+      "name": "Drempelhartslag",
+      "description": "De hartslag die je ongeveer een uur kunt volhouden bij je zwaarste constante inspanning."
+    },
+    "ftp": {
+      "name": "Functioneel drempelvermogen",
+      "description": "Het vermogen dat je ongeveer een uur kunt volhouden, in watt."
+    },
+    "threshold_pace": {
+      "name": "Drempeltempo",
+      "description": "Het tempo dat je ongeveer een uur kunt volhouden bij je zwaarste constante inspanning."
+    },
+    "css": {
+      "name": "Kritieke zwemsnelheid",
+      "description": "Het zwemtempo dat je kunt volhouden zonder snel moe te worden, per 100 m of 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Hardlopen",
+    "bike": "Fietsen",
+    "swim": "Zwemmen",
+    "walk": "Wandelen",
+    "hike": "Wandeltocht",
+    "rowing": "Roeien",
+    "snow_ski": "Skiën",
+    "snowboard": "Snowboarden",
+    "windsurf": "Windsurfen",
+    "stand_up_paddling": "Suppen",
+    "surf": "Surfen",
+    "kayaking": "Kajakken",
+    "sailing": "Zeilen",
+    "snow_shoeing": "Sneeuwschoenwandelen",
+    "inline_skating": "Skeeleren"
+  },
+  "source": {
+    "entered": "Ingevoerd",
+    "measured": "Gemeten uit slaap",
+    "estimated": "Geschat op basis van je leeftijd"
+  },
+  "card": {
+    "inUse": "Vandaag in gebruik",
+    "notSet": "Niet ingesteld",
+    "enteredSince": "Sinds {date}",
+    "measuredOn": "Op {date}",
+    "maxHrHint": "Voeg je geboortedatum toe aan je profiel om een schatting te krijgen.",
+    "restingHrHint": "Slaaprecords met een rusthartslag op 3 van de laatste 14 nachten geven een gemeten waarde.",
+    "recorded": "Vastgelegde waarden",
+    "noValues": "Nog geen waarden vastgelegd",
+    "since": "Sinds {date}",
+    "showHistory": "Geschiedenis voor {scope} tonen",
+    "hideHistory": "Geschiedenis voor {scope} verbergen",
+    "add": "Toevoegen",
+    "addFor": "Een waarde toevoegen voor {metric}",
+    "edit": "De waarde van {date} bewerken",
+    "delete": "De waarde van {date} verwijderen"
+  },
+  "error": {
+    "title": "Je drempels konden niet worden geladen",
+    "description": "Er is iets misgegaan bij het laden van je trainingsdrempels. Je kunt het opnieuw proberen.",
+    "retry": "Opnieuw proberen"
+  },
+  "delete": {
+    "title": "Waarde verwijderen",
+    "body": "Weet je zeker dat je deze waarde wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
+    "confirm": "Verwijderen",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "success": "Waarde verwijderd",
+    "error": "Waarde kon niet worden verwijderd. Probeer het opnieuw."
+  },
+  "form": {
+    "addTitle": "Waarde toevoegen",
+    "editTitle": "Waarde bewerken",
+    "description": "Een waarde geldt vanaf de datum totdat een latere waarde haar vervangt.",
+    "create": "Waarde toevoegen",
+    "save": "Wijzigingen opslaan",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "metric": "Drempel",
+    "sport": "Sport",
+    "value": "Waarde",
+    "effectiveFrom": "Geldig vanaf",
+    "paceFormat": "Gebruik minuten en seconden, zoals 4:05.",
+    "valueInvalid": "Voer een waarde in tussen {min} en {max}.",
+    "paceInvalid": "Voer een tempo in tussen {min} en {max}, zoals 4:05.",
+    "dateInvalid": "Voer een datum in die niet in de toekomst ligt.",
+    "createSuccess": "Waarde toegevoegd",
+    "updateSuccess": "Waarde bijgewerkt",
+    "saveError": "Waarde kon niet worden opgeslagen. Probeer het opnieuw.",
+    "duplicate": "Je hebt op die datum al een waarde voor deze drempel en sport."
+  }
+}

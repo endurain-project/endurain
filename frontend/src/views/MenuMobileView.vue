@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Activity, Calendar, Flame, LogOut, Search, Settings, User } from '@lucide/vue'
+import { Activity, Calendar, Flame, Gauge, LogOut, Search, Settings, User } from '@lucide/vue'
 
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -34,7 +34,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
 
 <template>
   <!--
-    Mobile-only "Menu" destination reached from the bottom navigation. Stacked, full-width, touch-friendly groups (Search;
+    Mobile-only "Menu" destination reached from the bottom navigation. Stacked, full-width, touch-friendly groups (Search/Training;
     Activities/Summary; Settings/Profile; Logout) plus the footer (which is
     hidden in the main shell on small screens).
   -->
@@ -44,7 +44,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
     </h1>
 
     <template v-if="auth.isAuthenticated">
-      <!-- Search -->
+      <!-- Search / Training -->
       <Card padding="none" class="overflow-hidden">
         <RouterLink
           :to="{ name: 'search' }"
@@ -52,6 +52,14 @@ const profileRoute = computed<RouteLocationRaw>(() =>
         >
           <Search class="size-4" />
           <span>{{ t('nav.search') }}</span>
+        </RouterLink>
+        <hr class="border-border" />
+        <RouterLink
+          :to="{ name: 'training' }"
+          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+        >
+          <Gauge class="size-4" />
+          <span>{{ t('nav.training') }}</span>
         </RouterLink>
       </Card>
 

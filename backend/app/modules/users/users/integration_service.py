@@ -545,6 +545,22 @@ def shutdown_deletion_pool() -> None:
     users_deletion_job_service.shutdown_deletion_pool()
 
 
+def get_created_date(user_id: uuid.UUID, db: Session) -> date:
+    """Return the UTC calendar date a user's account was created on.
+
+    Args:
+        user_id: The user to look up.
+        db: Database session.
+
+    Returns:
+        The date of the account's creation time in UTC.
+
+    Raises:
+        NotFoundError: If the user does not exist.
+    """
+    return users_crud.get_created_date(user_id, db)
+
+
 def local_today(user_id: uuid.UUID, db: Session) -> date:
     """Return today's calendar date in the user's own timezone.
 

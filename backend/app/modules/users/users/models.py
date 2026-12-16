@@ -27,7 +27,6 @@ class Users(Base):
         weight_units: Weight units override (metric - kg, imperial - lb),
             null follows units.
         height: User's height in centimeters.
-        max_heart_rate: User maximum heart rate (bpm).
         access_type: User type (regular, admin).
         photo_path: Path to user's photo.
         active: Whether the user is active.
@@ -116,10 +115,6 @@ class Users(Base):
     height: Mapped[int | None] = mapped_column(
         nullable=True,
         comment="User height in centimeters",
-    )
-    max_heart_rate: Mapped[int | None] = mapped_column(
-        nullable=True,
-        comment="User maximum heart rate (bpm)",
     )
     access_type: Mapped[str] = mapped_column(
         String(20),

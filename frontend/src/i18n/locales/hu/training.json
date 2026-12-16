@@ -1,0 +1,106 @@
+{
+  "title": "Edzésküszöbök",
+  "subtitle": "Azok az értékek, amelyeket az Endurain a pulzuszónákhoz és később az edzésterheléshez használ.",
+  "buttonAdd": "Érték hozzáadása",
+  "allSports": "Minden sport",
+  "metric": {
+    "max_hr": {
+      "name": "Max. pulzus",
+      "description": "A legmagasabb pulzus, amelyet el tudsz érni. A pulzuszónák erre épülnek."
+    },
+    "resting_hr": {
+      "name": "Nyugalmi pulzus",
+      "description": "A nyugalmi pulzusod, a legalacsonyabb érték, amelyre éjszaka lecsökken."
+    },
+    "threshold_hr": {
+      "name": "Küszöbpulzus",
+      "description": "Az a pulzus, amelyet nagyjából egy órán át tudsz tartani a legerősebb egyenletes terhelés mellett."
+    },
+    "ftp": {
+      "name": "Funkcionális küszöbteljesítmény",
+      "description": "Az a teljesítmény wattban, amelyet nagyjából egy órán át tudsz tartani."
+    },
+    "threshold_pace": {
+      "name": "Küszöbtempó",
+      "description": "Az a tempó, amelyet nagyjából egy órán át tudsz tartani a legerősebb egyenletes terhelés mellett."
+    },
+    "css": {
+      "name": "Kritikus úszósebesség",
+      "description": "Az az úszótempó, amelyet gyors elfáradás nélkül tudsz tartani, 100 m-enként vagy 100 yd-enként."
+    }
+  },
+  "sports": {
+    "run": "Futás",
+    "bike": "Kerékpározás",
+    "swim": "Úszás",
+    "walk": "Gyaloglás",
+    "hike": "Túrázás",
+    "rowing": "Evezés",
+    "snow_ski": "Síelés",
+    "snowboard": "Snowboard",
+    "windsurf": "Szörfözés",
+    "stand_up_paddling": "Állóevezés (SUP)",
+    "surf": "Hullámlovaglás",
+    "kayaking": "Kajakozás",
+    "sailing": "Vitorlázás",
+    "snow_shoeing": "Hótalpas túrázás",
+    "inline_skating": "Görkorcsolyázás"
+  },
+  "source": {
+    "entered": "Megadva",
+    "measured": "Alvásból mérve",
+    "estimated": "Az életkorod alapján becsülve"
+  },
+  "card": {
+    "inUse": "Ma használatban",
+    "notSet": "Nincs beállítva",
+    "enteredSince": "{date} óta",
+    "measuredOn": "{date} napján",
+    "maxHrHint": "Add meg a születési dátumodat a profilodban, hogy becslést kapj.",
+    "restingHrHint": "Ha az elmúlt 14 éjszakából 3-ban van nyugalmi pulzust tartalmazó alvásrekord, mért értéket kapsz.",
+    "recorded": "Rögzített értékek",
+    "noValues": "Még nincs rögzített érték",
+    "since": "{date} óta",
+    "showHistory": "Előzmények megjelenítése: {scope}",
+    "hideHistory": "Előzmények elrejtése: {scope}",
+    "add": "Hozzáadás",
+    "addFor": "Érték hozzáadása ehhez: {metric}",
+    "edit": "A(z) {date} napi érték szerkesztése",
+    "delete": "A(z) {date} napi érték törlése"
+  },
+  "error": {
+    "title": "Nem sikerült betölteni a küszöbértékeidet",
+    "description": "Valami hiba történt az edzésküszöbeid betöltése közben. Megpróbálhatod újra.",
+    "retry": "Próbáld újra"
+  },
+  "delete": {
+    "title": "Érték törlése",
+    "body": "Biztosan törölni szeretnéd ezt az értéket? Ezt a műveletet nem lehet visszavonni.",
+    "confirm": "Törlés",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "success": "Érték törölve",
+    "error": "Nem sikerült törölni az értéket. Kérjük, próbáld újra."
+  },
+  "form": {
+    "addTitle": "Érték hozzáadása",
+    "editTitle": "Érték szerkesztése",
+    "description": "Az érték a dátumától érvényes, amíg egy későbbi fel nem váltja.",
+    "create": "Érték hozzáadása",
+    "save": "Módosítások mentése",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "metric": "Küszöb",
+    "sport": "Sport",
+    "value": "Érték",
+    "effectiveFrom": "Érvényes ettől",
+    "paceFormat": "Használj perceket és másodperceket, például 4:05.",
+    "valueInvalid": "Adj meg egy értéket {min} és {max} között.",
+    "paceInvalid": "Adj meg egy tempót {min} és {max} között, például 4:05.",
+    "dateInvalid": "Adj meg egy olyan dátumot, amely nem a jövőben van.",
+    "createSuccess": "Érték hozzáadva",
+    "updateSuccess": "Érték frissítve",
+    "saveError": "Nem sikerült menteni az értéket. Kérjük, próbáld újra.",
+    "duplicate": "Ehhez a küszöbhöz és sporthoz már van értéked ezen a napon."
+  }
+}

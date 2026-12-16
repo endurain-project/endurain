@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Mārciņas (lb)",
       "height": "Augums",
       "heightInvalid": "Augumam jābūt no 50 līdz 272 cm",
-      "maxHeartRateInvalid": "Maksimālajam sirdsdarbības ātrumam jābūt no 30 līdz 250 sitieniem minūtē",
       "feetInvalid": "Pēdām jābūt no 0 līdz 10",
       "inchesInvalid": "Collām jābūt no 0 līdz 11",
-      "maxHeartRate": "Maks. sirdsdarbība",
       "currency": "Valūta",
       "currencies": {
         "euro": "Eiro",
@@ -964,6 +962,7 @@
         "gears": "Aprīkojums",
         "health": "Veselība",
         "healthTargets": "Veselības mērķi",
+        "training": "Treniņi",
         "notifications": "Paziņojumi",
         "users": "Lietotāji"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Rakstīt veselības datus",
         "healthTargetsRead": "Lasīt veselības mērķus",
         "healthTargetsWrite": "Mainīt veselības mērķus",
+        "trainingRead": "Lasīt treniņu sliekšņus",
+        "trainingWrite": "Mainīt treniņu sliekšņus",
         "notificationsRead": "Lasīt paziņojumus",
         "notificationsWrite": "Pārvaldīt paziņojumus",
         "usersRead": "Meklēt citu lietotāju publiskos profilus"

@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "5e8b2c7d1f40"
+_HEAD_REVISION = "565e01f0f74e"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -209,6 +209,10 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_activity_gears_gear_id_activity_id"),
         ("add_index", "ix_users_default_gear_assignments_gear_id"),
         *(("remove_index", f"ix_users_default_gear_{column}") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
+        # v0.23 adds the training thresholds.
+        ("add_index", "ix_training_thresholds_user_id"),
+        ("add_index", "uq_training_thresholds_sport"),
+        ("add_index", "uq_training_thresholds_all_sports"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name, no ingestion job claim token and no list of Garmin gear ids.
@@ -228,9 +232,11 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "server_settings", "activity_file_retention_days"),
         ("add_column", "activities", "garminconnect_gear_ids"),
     }
-    # The baseline still holds the import record that v0.22 drops and the gear columns that v0.23 drops.
+    # The baseline still holds the import record that v0.22 drops, and the gear columns and the max heart rate that
+    # v0.23 drops.
     assert removed == {
         ("remove_column", "activities", "import_info"),
+        ("remove_column", "users", "max_heart_rate"),
         ("remove_column", "activities", "gear_id"),
         ("remove_column", "activities", "garminconnect_gear_id"),
         *(("remove_column", "users_default_gear", column) for column in _LEGACY_DEFAULT_GEAR_COLUMNS),

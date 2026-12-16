@@ -320,6 +320,40 @@ def _average_by_bucket(
     return [health_schema.HealthChartPoint(date=d, value=float(value)) for d, value in db.execute(stmt).all()]
 
 
+def get_resting_heart_rate_stats(
+    user_id: uuid.UUID, start_date: date_type, end_date: date_type, db: Session
+) -> health_sleep_contracts.RestingHeartRateStats | None:
+    """Summarize the resting heart rate of a user's nights in a date range.
+
+    Args:
+        user_id: The records' owner.
+        start_date: The first night counted.
+        end_date: The last night counted.
+        db: Database session.
+
+    Returns:
+        The median, the number of nights and the latest night's date, or ``None`` when no night in the range
+        has a resting heart rate.
+    """
+    model = health_sleep_models.HealthSleep
+    stmt = select(
+        func.percentile_cont(0.5).within_group(model.resting_heart_rate),
+        func.count(),
+        func.max(model.date),
+    ).where(
+        model.user_id == user_id,
+        model.date >= start_date,
+        model.date <= end_date,
+        model.resting_heart_rate.is_not(None),
+    )
+    median, nights, latest_date = db.execute(stmt).one()
+    if not nights:
+        return None
+    return health_sleep_contracts.RestingHeartRateStats(
+        median=float(median), nights=int(nights), latest_date=latest_date
+    )
+
+
 def get_health_sleep_chart(
     user_id: uuid.UUID, since: date_type, until: date_type | None, bucket: health_constants.ChartBucket, db: Session
 ) -> list[health_schema.HealthChartPoint]:

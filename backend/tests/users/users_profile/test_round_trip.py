@@ -371,7 +371,7 @@ def _seed(factory: sessionmaker[Session], storage: platform_providers.StoragePro
     with factory() as db:
         users_integration.edit_profile(
             user_id,
-            users_schema.ProfileUpdate(city="Lisbon", height=178, birthdate=date(1990, 5, 17), max_heart_rate=185),
+            users_schema.ProfileUpdate(city="Lisbon", height=178, birthdate=date(1990, 5, 17)),
             db,
             if_match="*",
         )
@@ -621,6 +621,8 @@ def test_an_archive_written_by_a_uuid_era_release_still_imports(committed_sessio
     imported = _import(committed_sessions, storage, user_id, _archive_of(document))
 
     exported = document["counts.json"]["json"][0]
+    # The archive predates the thresholds; the max heart rate its user entry carries becomes the one value.
+    assert imported.pop("training_thresholds") == 1
     # The archive predates the samples, so it counts none of them; its one integrations row holds both providers.
     legacy = {"strava_integration": exported["user_integrations"], "garmin_integration": exported["user_integrations"]}
     assert imported == {key: legacy.get(key, exported.get(key, 0)) for key in imported}

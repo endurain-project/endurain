@@ -1,0 +1,106 @@
+{
+  "title": "Harjoittelun kynnysarvot",
+  "subtitle": "Arvot, joita Endurain käyttää sykealueisiin ja myöhemmin harjoituskuormaan.",
+  "buttonAdd": "Lisää arvo",
+  "allSports": "Kaikki lajit",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimisyke",
+      "description": "Korkein syke, jonka voit saavuttaa. Sykealueet perustuvat siihen."
+    },
+    "resting_hr": {
+      "name": "Leposyke",
+      "description": "Sykkeesi levossa, alin arvo, johon se laskee yön aikana."
+    },
+    "threshold_hr": {
+      "name": "Kynnyssyke",
+      "description": "Syke, jonka jaksat pitää yllä noin tunnin ajan raskaimmalla tasaisella rasituksellasi."
+    },
+    "ftp": {
+      "name": "Toiminnallinen kynnysteho (FTP)",
+      "description": "Teho, jonka jaksat pitää yllä noin tunnin ajan, watteina."
+    },
+    "threshold_pace": {
+      "name": "Kynnystahti",
+      "description": "Vauhti, jonka jaksat pitää yllä noin tunnin ajan raskaimmalla tasaisella rasituksellasi."
+    },
+    "css": {
+      "name": "Kriittinen uintinopeus (CSS)",
+      "description": "Uintivauhti, jonka jaksat pitää yllä väsymättä nopeasti, 100 m:ä tai 100 yd:tä kohti."
+    }
+  },
+  "sports": {
+    "run": "Juoksu",
+    "bike": "Pyöräily",
+    "swim": "Uinti",
+    "walk": "Kävely",
+    "hike": "Vaellus",
+    "rowing": "Soutu",
+    "snow_ski": "Hiihto",
+    "snowboard": "Lumilautailu",
+    "windsurf": "Purjelautailu",
+    "stand_up_paddling": "SUP-lautailu",
+    "surf": "Surffaus",
+    "kayaking": "Melonta",
+    "sailing": "Purjehdus",
+    "snow_shoeing": "Lumikenkäily",
+    "inline_skating": "Rullaluistelu"
+  },
+  "source": {
+    "entered": "Syötetty",
+    "measured": "Mitattu unesta",
+    "estimated": "Arvioitu iästäsi"
+  },
+  "card": {
+    "inUse": "Käytössä tänään",
+    "notSet": "Ei asetettu",
+    "enteredSince": "Alkaen {date}",
+    "measuredOn": "Päivänä {date}",
+    "maxHrHint": "Lisää syntymäaikasi profiiliisi saadaksesi arvion.",
+    "restingHrHint": "Unitallenteet, joissa on leposyke 3 viimeisen 14 yön aikana, antavat mitatun arvon.",
+    "recorded": "Tallennetut arvot",
+    "noValues": "Arvoja ei ole vielä tallennettu",
+    "since": "Alkaen {date}",
+    "showHistory": "Näytä historia: {scope}",
+    "hideHistory": "Piilota historia: {scope}",
+    "add": "Lisää",
+    "addFor": "Lisää arvo: {metric}",
+    "edit": "Muokkaa arvoa päivältä {date}",
+    "delete": "Poista arvo päivältä {date}"
+  },
+  "error": {
+    "title": "Kynnysarvojasi ei voitu ladata",
+    "description": "Harjoittelun kynnysarvojesi lataamisessa tapahtui virhe. Voit yrittää uudelleen.",
+    "retry": "Yritä uudelleen"
+  },
+  "delete": {
+    "title": "Poista arvo",
+    "body": "Haluatko varmasti poistaa tämän arvon? Tätä ei voi perua.",
+    "confirm": "Poista",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "success": "Arvo poistettu",
+    "error": "Arvoa ei voitu poistaa. Yritä uudelleen."
+  },
+  "form": {
+    "addTitle": "Lisää arvo",
+    "editTitle": "Muokkaa arvoa",
+    "description": "Arvo on voimassa päivämäärästään alkaen, kunnes myöhempi arvo korvaa sen.",
+    "create": "Lisää arvo",
+    "save": "Tallenna muutokset",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "metric": "Kynnysarvo",
+    "sport": "Laji",
+    "value": "Arvo",
+    "effectiveFrom": "Voimassa alkaen",
+    "paceFormat": "Käytä minuutteja ja sekunteja, esimerkiksi 4:05.",
+    "valueInvalid": "Anna arvo väliltä {min}–{max}.",
+    "paceInvalid": "Anna vauhti väliltä {min}–{max}, esimerkiksi 4:05.",
+    "dateInvalid": "Anna päivämäärä, joka ei ole tulevaisuudessa.",
+    "createSuccess": "Arvo lisätty",
+    "updateSuccess": "Arvo päivitetty",
+    "saveError": "Arvoa ei voitu tallentaa. Yritä uudelleen.",
+    "duplicate": "Sinulla on jo arvo tälle kynnysarvolle ja lajille kyseisenä päivänä."
+  }
+}

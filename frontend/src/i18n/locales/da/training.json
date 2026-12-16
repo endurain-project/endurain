@@ -1,0 +1,106 @@
+{
+  "title": "Træningstærskler",
+  "subtitle": "De værdier, Endurain bruger til pulszoner og senere til træningsbelastning.",
+  "buttonAdd": "Tilføj værdi",
+  "allSports": "Alle sportsgrene",
+  "metric": {
+    "max_hr": {
+      "name": "Maksimal puls",
+      "description": "Den højeste puls, du kan nå. Pulszoner bygger på den."
+    },
+    "resting_hr": {
+      "name": "Hvilepuls",
+      "description": "Din puls i hvile, den laveste den falder til i løbet af natten."
+    },
+    "threshold_hr": {
+      "name": "Tærskelpuls",
+      "description": "Den puls, du kan holde i cirka en time ved din hårdeste jævne indsats."
+    },
+    "ftp": {
+      "name": "Funktionel tærskeleffekt (FTP)",
+      "description": "Den effekt, du kan holde i cirka en time, i watt."
+    },
+    "threshold_pace": {
+      "name": "Tærskeltempo",
+      "description": "Det tempo, du kan holde i cirka en time ved din hårdeste jævne indsats."
+    },
+    "css": {
+      "name": "Kritisk svømmehastighed (CSS)",
+      "description": "Det svømmetempo, du kan holde uden hurtigt at blive træt, pr. 100 m eller 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Løb",
+    "bike": "Cykling",
+    "swim": "Svømning",
+    "walk": "Gåtur",
+    "hike": "Vandring",
+    "rowing": "Roning",
+    "snow_ski": "Ski",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurfing",
+    "stand_up_paddling": "Stand-up paddling",
+    "surf": "Surfing",
+    "kayaking": "Kajakroning",
+    "sailing": "Sejlads",
+    "snow_shoeing": "Snesko-vandring",
+    "inline_skating": "Rulleskøjteløb"
+  },
+  "source": {
+    "entered": "Indtastet",
+    "measured": "Målt ud fra søvn",
+    "estimated": "Anslået ud fra din alder"
+  },
+  "card": {
+    "inUse": "I brug i dag",
+    "notSet": "Ikke angivet",
+    "enteredSince": "Siden {date}",
+    "measuredOn": "Den {date}",
+    "maxHrHint": "Tilføj din fødselsdato i din profil for at få et estimat.",
+    "restingHrHint": "Søvnregistreringer med hvilepuls på 3 af de seneste 14 nætter giver en målt værdi.",
+    "recorded": "Registrerede værdier",
+    "noValues": "Ingen værdier registreret endnu",
+    "since": "Siden {date}",
+    "showHistory": "Vis historik for {scope}",
+    "hideHistory": "Skjul historik for {scope}",
+    "add": "Tilføj",
+    "addFor": "Tilføj en værdi for {metric}",
+    "edit": "Rediger værdien fra {date}",
+    "delete": "Slet værdien fra {date}"
+  },
+  "error": {
+    "title": "Dine tærskler kunne ikke indlæses",
+    "description": "Noget gik galt under indlæsning af dine træningstærskler. Du kan prøve igen.",
+    "retry": "Prøv igen"
+  },
+  "delete": {
+    "title": "Slet værdi",
+    "body": "Er du sikker på, at du vil slette denne værdi? Det kan ikke fortrydes.",
+    "confirm": "Slet",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "success": "Værdi slettet",
+    "error": "Værdien kunne ikke slettes. Prøv igen."
+  },
+  "form": {
+    "addTitle": "Tilføj værdi",
+    "editTitle": "Rediger værdi",
+    "description": "En værdi gælder fra sin dato, indtil en senere erstatter den.",
+    "create": "Tilføj værdi",
+    "save": "Gem ændringer",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "metric": "Tærskel",
+    "sport": "Sportsgren",
+    "value": "Værdi",
+    "effectiveFrom": "Gælder fra",
+    "paceFormat": "Brug minutter og sekunder, f.eks. 4:05.",
+    "valueInvalid": "Indtast en værdi mellem {min} og {max}.",
+    "paceInvalid": "Indtast et tempo mellem {min} og {max}, f.eks. 4:05.",
+    "dateInvalid": "Indtast en dato, der ikke ligger i fremtiden.",
+    "createSuccess": "Værdi tilføjet",
+    "updateSuccess": "Værdi opdateret",
+    "saveError": "Værdien kunne ikke gemmes. Prøv igen.",
+    "duplicate": "Du har allerede en værdi for denne tærskel og sportsgren på den dato."
+  }
+}

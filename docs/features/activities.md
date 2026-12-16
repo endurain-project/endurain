@@ -54,7 +54,7 @@ A workout step shows the name you gave it on your device when its file carries o
 
 ### Heart-rate zones
 
-Zones are computed when you open the activity, not stored, so changing your maximum heart rate updates old activities too. A zone holds the time spent in it, not a count of samples. The boundaries are 60, 70, 80 and 90 % of your maximum heart rate. The maximum is the value in your profile; without one, Endurain uses 220 minus your age from your birthdate. Without either there are no zones.
+Zones are computed when you open the activity, not stored, so recording a maximum heart rate with an earlier start date updates old activities too. A zone holds the time spent in it, not a count of samples. The boundaries are 60, 70, 80 and 90 % of your maximum heart rate. The maximum is the one in force on the activity's day and sport in your [training thresholds](training.md); without one, Endurain uses 220 minus your age on that day. Without either there are no zones.
 
 ## Multisport activities
 

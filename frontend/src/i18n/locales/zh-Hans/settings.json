@@ -129,10 +129,8 @@
       "weightUnitsImperial": "磅 (lb)",
       "height": "身高",
       "heightInvalid": "身高必须介于 50 到 272 厘米之间",
-      "maxHeartRateInvalid": "最大心率必须介于 30 到 250 次/分之间",
       "feetInvalid": "英尺必须在 0 到 10 之间",
       "inchesInvalid": "英寸必须在 0 到 11 之间",
-      "maxHeartRate": "最大心率",
       "currency": "货币",
       "currencies": {
         "euro": "欧元",
@@ -964,6 +962,7 @@
         "gears": "装备",
         "health": "健康",
         "healthTargets": "健康目标",
+        "training": "训练",
         "notifications": "通知",
         "users": "用户"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "写入健康数据",
         "healthTargetsRead": "读取健康目标",
         "healthTargetsWrite": "更改健康目标",
+        "trainingRead": "读取训练阈值",
+        "trainingWrite": "更改训练阈值",
         "notificationsRead": "读取通知",
         "notificationsWrite": "管理通知",
         "usersRead": "查看其他用户的公开资料"

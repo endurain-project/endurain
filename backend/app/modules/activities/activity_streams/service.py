@@ -15,6 +15,7 @@ chart-sized series of a long activity. The heart-rate zones are always computed 
 import uuid
 from collections.abc import Sequence
 from datetime import date
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -30,6 +31,8 @@ import modules.activities.activity_streams.heatmap as activity_streams_heatmap
 import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
+import modules.training.training_thresholds.constants as training_thresholds_constants
+import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.users.users.integration_service as users_integration
 
 #: The parent ``hide_*`` flags that each withhold a served channel from a non-owner; any one set withholds it. A channel
@@ -69,20 +72,50 @@ def _is_channel_hidden(activity: activity_schema.ActivityRead, channel: str) -> 
     return any(getattr(activity, flag) for flag in _CHANNEL_HIDE_FLAGS[channel])
 
 
-def _max_heart_rate_of(user_id: uuid.UUID, db: Session) -> int | None:
-    """Resolve a user's max heart rate, or ``None`` when it cannot be derived.
+def _max_heart_rate_of(activity: activity_schema.ActivityRead, user_id: uuid.UUID, db: Session) -> int | None:
+    """Return the owner's max heart rate in force on the activity's day and sport.
 
     Args:
-        user_id: ID of the activity's owner.
+        activity: The activity.
+        user_id: The activity's owner.
         db: Database session.
 
     Returns:
-        The max heart rate, or None when it cannot be derived.
+        The max heart rate, entered or estimated from the owner's age that day, or ``None`` when neither is known.
     """
-    user = users_integration.get_user(user_id, db)
-    if user is None:
-        return None
-    return activity_streams_hr_zones.resolve_max_heart_rate(user.max_heart_rate, user.birthdate, user.timezone)
+    resolved = training_thresholds_integration.effective_threshold(
+        user_id,
+        training_thresholds_constants.ThresholdMetric.MAX_HR,
+        activity_constants.SPORT_BY_ACTIVITY_TYPE.get(activity.activity_type.stored),
+        _local_day_of(activity, user_id, db),
+        db,
+    )
+    return int(resolved.value) if resolved is not None else None
+
+
+def _local_day_of(activity: activity_schema.ActivityRead, user_id: uuid.UUID, db: Session) -> date:
+    """Return the day an activity took place on, in the zone it was recorded in.
+
+    A viewer may be given the activity without its start time or its zone, which the owner hid, but the zones are
+    the owner's own and the same for every viewer, so when either is missing the day is read from the stored
+    activity. One without a timezone is read in UTC, as the activity summaries read it; one without a start time
+    takes the owner's today.
+
+    Args:
+        activity: The activity as the viewer reads it.
+        user_id: The activity's owner.
+        db: Database session.
+
+    Returns:
+        The activity's local date.
+    """
+    stored = activity
+    if activity.start_time is None or activity.timezone is None:
+        stored = activity_integration.get_activity(activity.id, db) or activity
+    if stored.start_time is None:
+        return users_integration.local_today(user_id, db)
+    zone = ZoneInfo(stored.timezone or "UTC")
+    return stored.start_time.astimezone(zone).date()
 
 
 def _zones_of(
@@ -92,9 +125,9 @@ def _zones_of(
 ) -> activity_streams_hr_zones.HrZoneBreakdown | None:
     """Compute the heart-rate zone breakdown of an activity's samples.
 
-    Zones are a function of the samples and the owner's *current* max heart rate (which itself follows their age), so
-    they are computed per read rather than stored: a stored value is stale the moment the owner edits their profile or
-    has a birthday.
+    Zones are a function of the samples and the owner's max heart rate in force on the activity's day and sport
+    (entered, or ``220 - age`` that day), so they are computed per read rather than stored: a stored value would be
+    stale the moment the owner records a new max heart rate.
 
     Args:
         samples: Every sample of the activity.
@@ -107,7 +140,7 @@ def _zones_of(
     """
     if samples.heart_rate is None or activity.user_id is None:
         return None
-    max_heart_rate = _max_heart_rate_of(activity.user_id, db)
+    max_heart_rate = _max_heart_rate_of(activity, activity.user_id, db)
     if not max_heart_rate:
         return None
     return activity_streams_hr_zones.compute_hr_zone_breakdown_sync(

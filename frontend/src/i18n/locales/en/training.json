@@ -1,0 +1,106 @@
+{
+  "title": "Training thresholds",
+  "subtitle": "The values Endurain uses for heart-rate zones and, later, training load.",
+  "buttonAdd": "Add value",
+  "allSports": "All sports",
+  "metric": {
+    "max_hr": {
+      "name": "Max heart rate",
+      "description": "The highest heart rate you can reach. Heart-rate zones are built on it."
+    },
+    "resting_hr": {
+      "name": "Resting heart rate",
+      "description": "Your heart rate at rest, the lowest it settles overnight."
+    },
+    "threshold_hr": {
+      "name": "Threshold heart rate",
+      "description": "The heart rate you can hold for about an hour at your hardest steady effort."
+    },
+    "ftp": {
+      "name": "Functional threshold power",
+      "description": "The power you can hold for about an hour, in watts."
+    },
+    "threshold_pace": {
+      "name": "Threshold pace",
+      "description": "The pace you can hold for about an hour at your hardest steady effort."
+    },
+    "css": {
+      "name": "Critical swim speed",
+      "description": "The swim pace you can hold without tiring quickly, per 100 m or 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Run",
+    "bike": "Bike",
+    "swim": "Swim",
+    "walk": "Walk",
+    "hike": "Hike",
+    "rowing": "Rowing",
+    "snow_ski": "Snow ski",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Stand-up paddling",
+    "surf": "Surf",
+    "kayaking": "Kayaking",
+    "sailing": "Sailing",
+    "snow_shoeing": "Snowshoeing",
+    "inline_skating": "Inline skating"
+  },
+  "source": {
+    "entered": "Entered",
+    "measured": "Measured from sleep",
+    "estimated": "Estimated from your age"
+  },
+  "card": {
+    "inUse": "In use today",
+    "notSet": "Not set",
+    "enteredSince": "Since {date}",
+    "measuredOn": "On {date}",
+    "maxHrHint": "Add your birthdate in your profile to get an estimate.",
+    "restingHrHint": "Sleep records with a resting heart rate on 3 of the last 14 nights give a measured value.",
+    "recorded": "Recorded values",
+    "noValues": "No values recorded yet",
+    "since": "Since {date}",
+    "showHistory": "Show history for {scope}",
+    "hideHistory": "Hide history for {scope}",
+    "add": "Add",
+    "addFor": "Add a value for {metric}",
+    "edit": "Edit the value from {date}",
+    "delete": "Delete the value from {date}"
+  },
+  "error": {
+    "title": "Couldn't load your thresholds",
+    "description": "Something went wrong while loading your training thresholds. You can try again.",
+    "retry": "Try again"
+  },
+  "delete": {
+    "title": "Delete value",
+    "body": "Are you sure you want to delete this value? This can't be undone.",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "close": "Close",
+    "success": "Value deleted",
+    "error": "Couldn't delete the value. Please try again."
+  },
+  "form": {
+    "addTitle": "Add value",
+    "editTitle": "Edit value",
+    "description": "A value applies from its date until a later one replaces it.",
+    "create": "Add value",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "close": "Close",
+    "metric": "Threshold",
+    "sport": "Sport",
+    "value": "Value",
+    "effectiveFrom": "Effective from",
+    "paceFormat": "Use minutes and seconds, like 4:05.",
+    "valueInvalid": "Enter a value between {min} and {max}.",
+    "paceInvalid": "Enter a pace between {min} and {max}, like 4:05.",
+    "dateInvalid": "Enter a date that is not in the future.",
+    "createSuccess": "Value added",
+    "updateSuccess": "Value updated",
+    "saveError": "Couldn't save the value. Please try again.",
+    "duplicate": "You already have a value for this threshold and sport on that date."
+  }
+}

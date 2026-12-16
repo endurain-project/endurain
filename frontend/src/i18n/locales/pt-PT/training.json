@@ -1,0 +1,106 @@
+{
+  "title": "Limiares de treino",
+  "subtitle": "Os valores que o Endurain usa para as zonas de frequência cardíaca e, mais tarde, para a carga de treino.",
+  "buttonAdd": "Adicionar valor",
+  "allSports": "Todos os desportos",
+  "metric": {
+    "max_hr": {
+      "name": "FC máxima",
+      "description": "A frequência cardíaca mais alta que consegues atingir. As zonas de frequência cardíaca baseiam-se nela."
+    },
+    "resting_hr": {
+      "name": "FC em repouso",
+      "description": "A tua frequência cardíaca em repouso, a mais baixa a que chega durante a noite."
+    },
+    "threshold_hr": {
+      "name": "FC de limiar",
+      "description": "A frequência cardíaca que consegues manter durante cerca de uma hora no teu esforço estável mais intenso."
+    },
+    "ftp": {
+      "name": "Potência funcional de limiar",
+      "description": "A potência que consegues manter durante cerca de uma hora, em watts."
+    },
+    "threshold_pace": {
+      "name": "Ritmo de limiar",
+      "description": "O ritmo que consegues manter durante cerca de uma hora no teu esforço estável mais intenso."
+    },
+    "css": {
+      "name": "Velocidade crítica de natação",
+      "description": "O ritmo de natação que consegues manter sem te cansares rapidamente, por 100 m ou 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Corrida",
+    "bike": "Ciclismo",
+    "swim": "Natação",
+    "walk": "Caminhada",
+    "hike": "Montanhismo",
+    "rowing": "Remo",
+    "snow_ski": "Esqui",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Stand-up paddle",
+    "surf": "Surf",
+    "kayaking": "Canoagem",
+    "sailing": "Vela",
+    "snow_shoeing": "Raquetes de neve",
+    "inline_skating": "Patinagem em linha"
+  },
+  "source": {
+    "entered": "Introduzido",
+    "measured": "Medido a partir do sono",
+    "estimated": "Estimado pela tua idade"
+  },
+  "card": {
+    "inUse": "Em uso hoje",
+    "notSet": "Não definido",
+    "enteredSince": "Desde {date}",
+    "measuredOn": "A {date}",
+    "maxHrHint": "Adiciona a tua data de nascimento no perfil para obteres uma estimativa.",
+    "restingHrHint": "Registos de sono com FC em repouso em 3 das últimas 14 noites dão um valor medido.",
+    "recorded": "Valores registados",
+    "noValues": "Ainda não há valores registados",
+    "since": "Desde {date}",
+    "showHistory": "Mostrar o histórico de {scope}",
+    "hideHistory": "Ocultar o histórico de {scope}",
+    "add": "Adicionar",
+    "addFor": "Adicionar um valor para {metric}",
+    "edit": "Editar o valor de {date}",
+    "delete": "Eliminar o valor de {date}"
+  },
+  "error": {
+    "title": "Não foi possível carregar os teus limiares",
+    "description": "Ocorreu um erro ao carregar os teus limiares de treino. Podes tentar novamente.",
+    "retry": "Tentar novamente"
+  },
+  "delete": {
+    "title": "Eliminar valor",
+    "body": "Tens a certeza de que queres eliminar este valor? Esta ação não pode ser desfeita.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "success": "Valor eliminado",
+    "error": "Não foi possível eliminar o valor. Tenta novamente."
+  },
+  "form": {
+    "addTitle": "Adicionar valor",
+    "editTitle": "Editar valor",
+    "description": "Um valor aplica-se desde a sua data até ser substituído por um posterior.",
+    "create": "Adicionar valor",
+    "save": "Guardar alterações",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "metric": "Limiar",
+    "sport": "Desporto",
+    "value": "Valor",
+    "effectiveFrom": "Em vigor desde",
+    "paceFormat": "Usa minutos e segundos, como 4:05.",
+    "valueInvalid": "Introduz um valor entre {min} e {max}.",
+    "paceInvalid": "Introduz um ritmo entre {min} e {max}, como 4:05.",
+    "dateInvalid": "Introduz uma data que não seja futura.",
+    "createSuccess": "Valor adicionado",
+    "updateSuccess": "Valor atualizado",
+    "saveError": "Não foi possível guardar o valor. Tenta novamente.",
+    "duplicate": "Já tens um valor para este limiar e desporto nessa data."
+  }
+}

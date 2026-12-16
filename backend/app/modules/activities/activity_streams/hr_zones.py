@@ -1,11 +1,6 @@
 """Heart-rate zone maths for activity streams.
 
-Pure computation over samples and scalars: no session, no ORM, no other module.
-The athlete's max heart rate arrives as the three values it is derived from
-rather than as a user object. Taking ``users.schema.UserRead`` would make the
-streams package depend on another module's *wire type* to read three fields, so
-a change to what a user looks like on the API would change how heart-rate zones
-are computed.
+Pure computation over samples and a max heart rate: no session, no ORM, no other module.
 """
 
 import datetime
@@ -15,12 +10,10 @@ from typing import Annotated, TypedDict
 import numpy as np
 from pydantic import Field
 
-import core.timezone as core_timezone
 import modules.activities.computation as activities_computation
 
 #: The instant offsets are counted from; only the gaps between samples matter to the zones.
 _EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
-_DEFAULT_MAX_HEART_RATE: int = 220
 _HR_ZONE_1_PERCENT: int = 60
 _HR_ZONE_2_PERCENT: int = 70
 _HR_ZONE_3_PERCENT: int = 80
@@ -54,51 +47,6 @@ class HrZoneBreakdown(TypedDict):
     zone_3: HrZone
     zone_4: HrZone
     zone_5: HrZone
-
-
-def resolve_max_heart_rate(
-    max_heart_rate: int | None,
-    birthdate: datetime.date | None,
-    timezone_name: str | None,
-) -> int | None:
-    """Resolve an athlete's max heart rate.
-
-    Args:
-        max_heart_rate: The stored max heart rate, if the athlete set one.
-        birthdate: The athlete's date of birth, used for the age-derived
-            fallback.
-        timezone_name: The athlete's IANA timezone, or None to use the server's.
-
-    Returns:
-        The stored max HR, the age-derived value (220 - age), or None.
-    """
-    if max_heart_rate:
-        return max_heart_rate
-    if birthdate:
-        return _DEFAULT_MAX_HEART_RATE - _age_in_years(birthdate, timezone_name)
-    return None
-
-
-def _age_in_years(birthdate: datetime.date, timezone_name: str | None) -> int:
-    """Return completed years lived, as of today in the athlete's own timezone.
-
-    Subtracting birth years alone counts someone born in December as a year older
-    for the eleven months before their birthday, which skews the ``220 - age``
-    fallback by a full year; comparing (month, day) fixes that. Resolving "today"
-    in the athlete's zone rather than UTC then fixes the remaining one-day error
-    around the birthday itself, which would otherwise age a user in UTC+13 a day
-    early and one in UTC-11 a day late.
-
-    Args:
-        birthdate: The user's date of birth.
-        timezone_name: The user's IANA timezone, or None to use the server's.
-
-    Returns:
-        Completed years since ``birthdate``.
-    """
-    today = core_timezone.today_in(core_timezone.or_default(timezone_name))
-    had_birthday = (today.month, today.day) >= (birthdate.month, birthdate.day)
-    return today.year - birthdate.year - (0 if had_birthday else 1)
 
 
 def _zone_floor(max_heart_rate: int, percent: int) -> int:

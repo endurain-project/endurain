@@ -129,10 +129,8 @@
       "weightUnitsImperial": "Libbre (lb)",
       "height": "Altezza",
       "heightInvalid": "L'altezza deve essere compresa tra 50 e 272 cm",
-      "maxHeartRateInvalid": "La frequenza cardiaca massima deve essere compresa tra 30 e 250 bpm",
       "feetInvalid": "I piedi devono essere compresi tra 0 e 10",
       "inchesInvalid": "I pollici devono essere compresi tra 0 e 11",
-      "maxHeartRate": "Frequenza cardiaca massima",
       "currency": "Valuta",
       "currencies": {
         "euro": "Euro",
@@ -964,6 +962,7 @@
         "gears": "Attrezzatura",
         "health": "Salute",
         "healthTargets": "Obiettivi di salute",
+        "training": "Allenamento",
         "notifications": "Notifiche",
         "users": "Utenti"
       },
@@ -981,6 +980,8 @@
         "healthWrite": "Scrivere dati di salute",
         "healthTargetsRead": "Leggere gli obiettivi di salute",
         "healthTargetsWrite": "Modificare gli obiettivi di salute",
+        "trainingRead": "Leggere le soglie di allenamento",
+        "trainingWrite": "Modificare le soglie di allenamento",
         "notificationsRead": "Leggere le notifiche",
         "notificationsWrite": "Gestire le notifiche",
         "usersRead": "Consultare i profili pubblici di altri utenti"

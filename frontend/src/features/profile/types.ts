@@ -81,7 +81,6 @@ export interface PrivacySettings {
  * @property weightUnits - Weight units override, or `null` to follow `units`.
  * @property currency - Preferred currency.
  * @property height - Height in centimetres, or `null`.
- * @property maxHeartRate - Max heart rate in bpm, or `null`.
  * @property preferredLanguage - Backend language code.
  * @property firstDayOfWeek - First day of the week.
  * @property timezone - IANA timezone the athlete lives in, or `null` when unset.
@@ -112,7 +111,6 @@ export interface ProfileDetails {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   height: number | null
-  maxHeartRate: number | null
   preferredLanguage: Schemas['Language']
   firstDayOfWeek: Schemas['WeekDay']
   timezone: string | null
@@ -147,7 +145,6 @@ export interface ProfileEditInput {
   weightUnits: Schemas['Units'] | null
   currency: Schemas['Currency']
   height: number | null
-  maxHeartRate: number | null
   preferredLanguage: Schemas['Language']
   firstDayOfWeek: Schemas['WeekDay']
   /**

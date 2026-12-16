@@ -1,0 +1,106 @@
+{
+  "title": "Límites de adestramento",
+  "subtitle": "Os valores que Endurain usa para as zonas de frecuencia cardíaca e, máis adiante, a carga de adestramento.",
+  "buttonAdd": "Engadir valor",
+  "allSports": "Todos os deportes",
+  "metric": {
+    "max_hr": {
+      "name": "FC máxima",
+      "description": "A frecuencia cardíaca máis alta que podes alcanzar. As zonas de frecuencia cardíaca baséanse nela."
+    },
+    "resting_hr": {
+      "name": "FC en repouso",
+      "description": "A túa frecuencia cardíaca en repouso, a máis baixa que alcanzas durante a noite."
+    },
+    "threshold_hr": {
+      "name": "FC limiar",
+      "description": "A frecuencia cardíaca que podes manter durante aproximadamente unha hora no teu esforzo estable máis duro."
+    },
+    "ftp": {
+      "name": "Potencia funcional no limiar",
+      "description": "A potencia que podes manter durante aproximadamente unha hora, en vatios."
+    },
+    "threshold_pace": {
+      "name": "Ritmo limiar",
+      "description": "O ritmo que podes manter durante aproximadamente unha hora no teu esforzo estable máis duro."
+    },
+    "css": {
+      "name": "Velocidade crítica de natación",
+      "description": "O ritmo de natación que podes manter sen cansarte rapidamente, por cada 100 m ou 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Carreira",
+    "bike": "Ciclismo",
+    "swim": "Natación",
+    "walk": "Camiñada",
+    "hike": "Sendeirismo",
+    "rowing": "Remo",
+    "snow_ski": "Esquí",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Stand-up paddle",
+    "surf": "Surf",
+    "kayaking": "Kayak",
+    "sailing": "Vela",
+    "snow_shoeing": "Raquetas de neve",
+    "inline_skating": "Patinaxe en liña"
+  },
+  "source": {
+    "entered": "Introducido",
+    "measured": "Medido a partir do sono",
+    "estimated": "Estimado pola túa idade"
+  },
+  "card": {
+    "inUse": "En uso hoxe",
+    "notSet": "Sen definir",
+    "enteredSince": "Desde o {date}",
+    "measuredOn": "O {date}",
+    "maxHrHint": "Engade a túa data de nacemento no perfil para obter unha estimación.",
+    "restingHrHint": "Os rexistros de sono cunha FC en repouso en 3 das últimas 14 noites dan un valor medido.",
+    "recorded": "Valores rexistrados",
+    "noValues": "Aínda non hai valores rexistrados",
+    "since": "Desde o {date}",
+    "showHistory": "Mostrar o historial de {scope}",
+    "hideHistory": "Ocultar o historial de {scope}",
+    "add": "Engadir",
+    "addFor": "Engadir un valor para {metric}",
+    "edit": "Editar o valor do {date}",
+    "delete": "Eliminar o valor do {date}"
+  },
+  "error": {
+    "title": "Non se puideron cargar os teus límites",
+    "description": "Produciuse un erro ao cargar os teus límites de adestramento. Podes tentalo de novo.",
+    "retry": "Tentar de novo"
+  },
+  "delete": {
+    "title": "Eliminar valor",
+    "body": "Seguro que queres eliminar este valor? Esta acción non se pode desfacer.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar",
+    "close": "Pechar",
+    "success": "Valor eliminado",
+    "error": "Non se puido eliminar o valor. Por favor, téntao de novo."
+  },
+  "form": {
+    "addTitle": "Engadir valor",
+    "editTitle": "Editar valor",
+    "description": "Un valor aplícase desde a súa data ata que outro posterior o substitúe.",
+    "create": "Engadir valor",
+    "save": "Gardar cambios",
+    "cancel": "Cancelar",
+    "close": "Pechar",
+    "metric": "Límite",
+    "sport": "Deporte",
+    "value": "Valor",
+    "effectiveFrom": "En vigor desde",
+    "paceFormat": "Usa minutos e segundos, como 4:05.",
+    "valueInvalid": "Introduce un valor entre {min} e {max}.",
+    "paceInvalid": "Introduce un ritmo entre {min} e {max}, como 4:05.",
+    "dateInvalid": "Introduce unha data que non sexa futura.",
+    "createSuccess": "Valor engadido",
+    "updateSuccess": "Valor actualizado",
+    "saveError": "Non se puido gardar o valor. Por favor, téntao de novo.",
+    "duplicate": "Xa tes un valor para este límite e deporte nesa data."
+  }
+}

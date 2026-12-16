@@ -6,7 +6,7 @@ If you run one container with the default compose file, you do not need to chang
 
 ## How background work flows
 
-Some work happens after a request returns: map thumbnails, reverse geocoding, retained source files, imports and notifications. Heart-rate zones are not stored; they are computed from your current max heart rate whenever an activity's streams are read. Endurain publishes an event when something happens (for example an activity is created), and independent subscribers react to it.
+Some work happens after a request returns: map thumbnails, reverse geocoding, retained source files, imports and notifications. Heart-rate zones are not stored; they are computed from the max heart rate in force on the activity's day whenever an activity's streams are read. Endurain publishes an event when something happens (for example an activity is created), and independent subscribers react to it.
 
 | Mode | Setting | Behaviour |
 | --- | --- | --- |

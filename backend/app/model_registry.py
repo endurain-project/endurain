@@ -11,6 +11,7 @@ import modules.health.model_registry as health_model_registry
 import modules.notifications.model_registry as notifications_model_registry
 import modules.server_settings.model_registry as server_settings_model_registry
 import modules.strava.model_registry as strava_model_registry
+import modules.training.model_registry as training_model_registry
 import modules.users.model_registry as users_model_registry
 
 _MODEL_MODULES = frozenset(
@@ -25,6 +26,7 @@ _MODEL_MODULES = frozenset(
         *notifications_model_registry.MODEL_MODULES,
         *server_settings_model_registry.MODEL_MODULES,
         *strava_model_registry.MODEL_MODULES,
+        *training_model_registry.MODEL_MODULES,
         *users_model_registry.MODEL_MODULES,
     )
 )

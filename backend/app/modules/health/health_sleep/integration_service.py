@@ -5,7 +5,7 @@ already scored by their provider, so nothing here scores them.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -49,6 +49,24 @@ def upsert_health_sleep(
         ConflictError: If the date's record cannot be created or found.
     """
     return health_sleep_service.stage_upsert_health_sleep(user_id, health_sleep, db)
+
+
+def get_resting_heart_rate_stats(
+    user_id: uuid.UUID, start_date: date, end_date: date, db: Session
+) -> health_sleep_contracts.RestingHeartRateStats | None:
+    """Summarize the resting heart rate of a user's nights in a date range, for the training thresholds.
+
+    Args:
+        user_id: The records' owner.
+        start_date: The first night counted.
+        end_date: The last night counted.
+        db: Database session.
+
+    Returns:
+        The median, the number of nights and the latest night's date, or ``None`` when no night in the range
+        has a resting heart rate.
+    """
+    return health_sleep_crud.get_resting_heart_rate_stats(user_id, start_date, end_date, db)
 
 
 def profile_section() -> users_profile_contracts.ProfileRecordsSection:
