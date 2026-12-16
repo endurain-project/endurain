@@ -25,9 +25,13 @@
       "title": "Uusi aktiviteetti",
       "body": "Tilillesi lisättiin uusi aktiviteetti."
     },
-    "duplicateActivity": {
-      "title": "Mahdollinen päällekkäinen aktiviteetti",
-      "body": "Samalla aloitusajalla oleva aktiviteetti saattaa jo olla olemassa."
+    "activityLike": {
+      "title": "Uusi tykkäys",
+      "body": "{name} ({'@'}{username}) tykkäsi aktiviteetistasi."
+    },
+    "activityComment": {
+      "title": "Uusi kommentti",
+      "body": "{name} ({'@'}{username}) kommentoi aktiviteettiasi."
     },
     "newFollowerRequest": {
       "title": "Uusi seurauspyyntö",

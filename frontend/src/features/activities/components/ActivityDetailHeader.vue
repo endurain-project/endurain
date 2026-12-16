@@ -3,7 +3,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Globe, Lock, Users, type LucideIcon } from '@lucide/vue'
 
-import type { Activity, ActivityOwner, ActivityVisibility } from '@/features/activities/types'
+import type {
+  Activity,
+  ActivityDownloads,
+  ActivityOwner,
+  ActivityVisibility,
+} from '@/features/activities/types'
 import type { Units } from '@/features/activities/utils/format'
 
 import { ActivityTypeBadge } from '@/components/ui/activity-type-badge'
@@ -26,6 +31,8 @@ const props = defineProps<{
   currentUserId: string | null
   /** Owner identity, when known (e.g. the viewer's own activity). */
   owner?: ActivityOwner | null
+  /** The files the owner can download from the actions menu. */
+  downloads?: ActivityDownloads
 }>()
 
 const { t, locale } = useI18n()
@@ -144,7 +151,7 @@ const showPrivateNotes = computed(
         >
           <img :src="INTEGRATION_LOGOS.garminApp" alt="" class="size-5 rounded object-contain" />
         </a>
-        <ActivityActionsMenu v-if="isOwner" :activity="activity" />
+        <ActivityActionsMenu v-if="isOwner" :activity="activity" :downloads="downloads" />
       </div>
     </div>
 

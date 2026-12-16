@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   Activity,
   Bell,
-  CopyCheck,
   KeyRound,
   LockKeyhole,
   LogIn,
+  MessageCircle,
   ShieldAlert,
+  ThumbsUp,
   UserCheck,
   UserPlus,
   Unplug,
@@ -58,14 +59,6 @@ describe('presentNotification', () => {
     expect(result.to).toEqual({ name: 'activity', params: { id: activityUuid(42) } })
   })
 
-  it('presents a duplicate-activity notification', () => {
-    const result = presentNotification(make('duplicate_activity', { activity_id: activityUuid(7) }))
-
-    expect(result.icon).toBe(CopyCheck)
-    expect(result.titleKey).toBe('notifications.types.duplicateActivity.title')
-    expect(result.to).toEqual({ name: 'activity', params: { id: activityUuid(7) } })
-  })
-
   it('links a follower request to the viewer followers list', () => {
     const result = presentNotification(make('new_follower_request', USER), {
       currentUserId: userUuid(9),
@@ -89,6 +82,34 @@ describe('presentNotification', () => {
 
     expect(result.icon).toBe(UserCheck)
     expect(result.to).toEqual({ name: 'user', params: { id: userUuid(3) } })
+  })
+
+  it('links a like notification to the activity', () => {
+    const result = presentNotification(
+      make('activity_like', { ...USER, activity_id: activityUuid(42) }),
+    )
+
+    expect(result.icon).toBe(ThumbsUp)
+    expect(result.titleKey).toBe('notifications.types.activityLike.title')
+    expect(result.bodyKey).toBe('notifications.types.activityLike.body')
+    expect(result.bodyParams).toEqual({ name: 'Ada', username: 'ada' })
+    expect(result.to).toEqual({ name: 'activity', params: { id: activityUuid(42) } })
+  })
+
+  it('links a comment notification to the comments of the activity', () => {
+    const result = presentNotification(
+      make('activity_comment', { ...USER, activity_id: activityUuid(42) }),
+    )
+
+    expect(result.icon).toBe(MessageCircle)
+    expect(result.titleKey).toBe('notifications.types.activityComment.title')
+    expect(result.bodyKey).toBe('notifications.types.activityComment.body')
+    expect(result.bodyParams).toEqual({ name: 'Ada', username: 'ada' })
+    expect(result.to).toEqual({
+      name: 'activity',
+      params: { id: activityUuid(42) },
+      hash: '#comments',
+    })
   })
 
   it('routes a Garmin token expiry to settings integrations', () => {
@@ -325,6 +346,16 @@ describe('presentNotification', () => {
     expect(result.bodyKey).toBe('notifications.types.adminUserPromoted.body')
     expect(result.bodyParams).toEqual({ name: 'Ada', username: 'ada' })
     expect(result.to).toEqual({ name: 'settings-user-detail', params: { id: userUuid(7) } })
+  })
+
+  it('presents the retired duplicate-activity type, which a server no longer sends, as an unknown one', () => {
+    const result = presentNotification(
+      make('duplicate_activity' as NotificationType, { activity_id: activityUuid(7) }),
+    )
+
+    expect(result.icon).toBe(Bell)
+    expect(result.titleKey).toBe('notifications.types.unknown.title')
+    expect(result.to).toBeNull()
   })
 
   it('falls back to a neutral bell for unknown types', () => {

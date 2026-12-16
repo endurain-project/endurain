@@ -15,7 +15,7 @@ import modules.activities.activity_sets.schema as activity_sets_schema
 def to_read_schema(
     orm_set: activity_sets_models.ActivitySets,
 ) -> activity_sets_schema.ActivitySetsRead:
-    """Convert an ORM row to its Read schema.
+    """Convert an ORM row to its Read schema, whose exercise keys the service fills in.
 
     Args:
         orm_set: The ORM model instance.
@@ -24,6 +24,20 @@ def to_read_schema(
         An ActivitySetsRead schema instance.
     """
     return activity_sets_schema.ActivitySetsRead.model_validate(orm_set)
+
+
+def to_export_schema(
+    orm_set: activity_sets_models.ActivitySets,
+) -> activity_sets_schema.ActivitySetsExport:
+    """Convert an ORM row to its profile-export schema, which carries no labels.
+
+    Args:
+        orm_set: The ORM model instance.
+
+    Returns:
+        An ActivitySetsExport schema instance.
+    """
+    return activity_sets_schema.ActivitySetsExport.model_validate(orm_set)
 
 
 def _extract_value(

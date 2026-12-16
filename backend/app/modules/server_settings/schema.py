@@ -310,7 +310,7 @@ class ServerSettingsSessionPolicy(BaseModel):
     )
 
     @model_validator(mode="after")
-    def validate_absolute_timeout(self) -> "ServerSettingsSessionPolicy":
+    def validate_absolute_timeout(self) -> ServerSettingsSessionPolicy:
         """Refuse an absolute timeout shorter than the idle timeout.
 
         Returns:
@@ -329,10 +329,28 @@ class ServerSettingsRetention(BaseModel):
 
     Attributes:
         read_notification_retention_days: Days after which read notifications are purged (0 disables pruning).
+        activity_file_retention: How long original activity files are kept (forever, days, none).
+        activity_file_retention_days: Days after which an original activity file is removed (1-3650); applies
+            when ``activity_file_retention`` is ``days``.
     """
 
     read_notification_retention_days: StrictInt = Field(
         ..., ge=0, le=3650, description="Days after which read notifications are purged (0 - never)"
+    )
+    activity_file_retention: server_settings_contracts.ActivityFileRetention = Field(
+        ...,
+        description=(
+            "How long original activity files are kept: forever, days or none. A shorter retention also removes "
+            "the files already stored, at the next daily run, and an activity whose file is gone is not recomputed "
+            "by a later analysis version or exported with its original file"
+        ),
+    )
+    activity_file_retention_days: StrictInt = Field(
+        ...,
+        ge=1,
+        le=3650,
+        description="Days after which an original activity file is removed, counted from when it was stored; "
+        "applies when the retention is days",
     )
 
 
@@ -422,7 +440,7 @@ class ServerSettingsEditRequest(ServerSettingsEdit):
     )
 
     @model_validator(mode="after")
-    def validate_access_token_lifetime(self) -> "ServerSettingsEditRequest":
+    def validate_access_token_lifetime(self) -> ServerSettingsEditRequest:
         """Refuse an access token lifetime that is not shorter than the enforced idle timeout.
 
         The check belongs to the request, not to the shared session policy fields: a stored row that predates it
@@ -487,8 +505,6 @@ class ServerSettingsAdminRead(
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
         tileserver_api_key_set: Whether a tile API key is stored.
         geocoding_api_key_set: Whether a geocoding API key is stored.
-        env_managed: Field name to the environment variable that sets it; those
-            fields cannot be edited while the variable is set.
         signup_sso_enabled: Allow identity providers to create accounts at first sign-in.
         signup_require_admin_approval: Require admin approval for new sign-ups.
         signup_require_email_verification: Require email verification for new sign-ups.
@@ -505,9 +521,6 @@ class ServerSettingsAdminRead(
         ..., description="Is a tile server API key stored (true - yes, false - no)"
     )
     geocoding_api_key_set: StrictBool = Field(..., description="Is a geocoding API key stored (true - yes, false - no)")
-    env_managed: dict[str, str] = Field(
-        ..., description="Field name to the environment variable that sets it (not editable while set)"
-    )
     signup_sso_enabled: StrictBool = Field(
         ...,
         description=(
@@ -736,8 +749,6 @@ class MailSettingsAdminRead(BaseModel):
         username: Authentication username.
         from_address: Sender address, or null when the username is used.
         password_set: Whether a password is stored.
-        env_managed: Field name to the environment variable that sets it; those
-            fields cannot be edited while the variable is set.
         email_status: Whether outgoing email is usable with these settings; read-only.
     """
 
@@ -749,9 +760,6 @@ class MailSettingsAdminRead(BaseModel):
     username: StrictStr | None
     from_address: StrictStr | None
     password_set: StrictBool = Field(..., description="Is a mail server password stored (true - yes, false - no)")
-    env_managed: dict[str, str] = Field(
-        ..., description="Field name to the environment variable that sets it (not editable while set)"
-    )
     email_status: EmailStatus = Field(..., description="Whether outgoing email is usable with these settings")
 
     model_config = ConfigDict(use_enum_values=True)

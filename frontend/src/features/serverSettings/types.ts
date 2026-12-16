@@ -41,6 +41,7 @@ export type Currency = Schemas['Currency']
 
 /** Which accounts the server requires to have MFA, mirrored from the backend enum. */
 export type RequireMfa = Schemas['RequireMfa']
+export type ActivityFileRetention = Schemas['ActivityFileRetention']
 
 /** Reverse-geocoding service, mirrored from the backend enum (`nominatim` | `photon` | `geocode`). */
 export type GeocodingService = Schemas['GeocodingService']
@@ -88,8 +89,9 @@ export type GeocodingService = Schemas['GeocodingService']
  * @property refreshTokenExpireDays - Refresh token lifetime in days.
  * @property apiKeyMaxLifetimeDays - Longest lifetime of a new API key, and its default, in days.
  * @property readNotificationRetentionDays - Days after which read notifications are purged (0 keeps them forever).
+ * @property activityFileRetention - How long original activity files are kept: forever, for a number of days or not at all.
+ * @property activityFileRetentionDays - Days after which an original activity file is removed (applies to `days`).
  * @property geocodingApiKeySet - Whether a geocoding API key is stored (the key itself is never returned).
- * @property envManaged - Field name (snake_case) to the environment variable that sets it; those fields are read-only.
  * @property stepUpFields - Keys (camelCase) of the settings whose change needs the administrator's step-up.
  * @property logsViewerEnabled - Whether the server log can be read through the API on this deployment (read-only).
  */
@@ -129,8 +131,9 @@ export interface ServerSettings {
   refreshTokenExpireDays: number
   apiKeyMaxLifetimeDays: number
   readNotificationRetentionDays: number
+  activityFileRetention: ActivityFileRetention
+  activityFileRetentionDays: number
   geocodingApiKeySet: boolean
-  envManaged: Record<string, string>
   stepUpFields: (keyof ServerSettings)[]
   logsViewerEnabled: boolean
 }
@@ -175,7 +178,6 @@ export type ServerSettingsFormValues = Omit<
   | 'loginPhotoSet'
   | 'tileserverApiKeySet'
   | 'geocodingApiKeySet'
-  | 'envManaged'
   | 'stepUpFields'
   | 'logsViewerEnabled'
   | 'geocodingHost'
@@ -186,6 +188,7 @@ export type ServerSettingsFormValues = Omit<
   | 'refreshTokenExpireDays'
   | 'apiKeyMaxLifetimeDays'
   | 'readNotificationRetentionDays'
+  | 'activityFileRetentionDays'
 > & {
   tileserverApiKey: string
   removeTileserverApiKey: boolean
@@ -199,6 +202,7 @@ export type ServerSettingsFormValues = Omit<
   refreshTokenExpireDays: string
   apiKeyMaxLifetimeDays: string
   readNotificationRetentionDays: string
+  activityFileRetentionDays: string
 }
 
 /**
@@ -207,7 +211,7 @@ export type ServerSettingsFormValues = Omit<
  */
 export type ServerSettingsUpdate = Omit<
   ServerSettings,
-  'tileserverApiKeySet' | 'geocodingApiKeySet' | 'envManaged' | 'stepUpFields' | 'logsViewerEnabled'
+  'tileserverApiKeySet' | 'geocodingApiKeySet' | 'stepUpFields' | 'logsViewerEnabled'
 > & {
   tileserverApiKey?: string | null
   geocodingApiKey?: string | null
@@ -239,7 +243,6 @@ export type MailSecurity = Schemas['MailSecurity']
  * @property username - Authentication username, or null.
  * @property fromAddress - Sender address, or null when the username is used.
  * @property passwordSet - Whether a password is stored (the password itself is never returned).
- * @property envManaged - Field name to the environment variable that sets it; those fields are read-only.
  * @property emailStatus - Whether outgoing email is usable with these settings, and why not when it is not (read-only).
  */
 export interface MailSettings {
@@ -250,7 +253,6 @@ export interface MailSettings {
   username: string | null
   fromAddress: string | null
   passwordSet: boolean
-  envManaged: Record<string, string>
   emailStatus: EmailStatusDto
 }
 
@@ -274,9 +276,6 @@ export interface MailSettingsFormValues {
  * Mail settings to persist. `password` is write-only: `undefined` keeps the
  * stored password, `null` removes it, a string replaces it.
  */
-export type MailSettingsUpdate = Omit<
-  MailSettings,
-  'passwordSet' | 'envManaged' | 'emailStatus'
-> & {
+export type MailSettingsUpdate = Omit<MailSettings, 'passwordSet' | 'emailStatus'> & {
   password?: string | null
 }

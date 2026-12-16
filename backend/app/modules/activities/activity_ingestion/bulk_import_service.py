@@ -11,7 +11,7 @@ job row. A batch that leaves files over reports it to its caller, and the durabl
 subscriber ends the pass with ``ContinueJob`` so the same job runs the next batch.
 A large import therefore interleaves with everyone else's work instead of holding a
 worker, never outlives a job lease, and resumes from its cursor after a crash. Importing a file is idempotent
-(a content-derived dedup key), so a batch that is repeated after a crash costs
+(the file's hash is its source), so a batch that is repeated after a crash costs
 nothing but time.
 
 Without durable jobs there is no queue to yield to, so the same batch runs once with
@@ -21,7 +21,6 @@ Provider exports register a :class:`BulkImportFormat`; this module names none.
 """
 
 import contextlib
-import hashlib
 import lzma
 import os
 import tempfile
@@ -41,6 +40,7 @@ import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.file_uploads as core_file_uploads
+import core.hashing as core_hashing
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
@@ -88,8 +88,6 @@ _ARCHIVE_KEY_PREFIX = "bulk-"
 # job lease, so a batch can never be mistaken for a dead worker.
 _BATCH_MAX_FILES = 200
 _PROGRESS_EVERY_FILES = 10
-_MIN_BATCH_SECONDS = 30
-_LEASE_FRACTION = 3
 
 # While a folder is packed and staged, the job is touched this often. The stale-job reaper fails a
 # folder import that has been quiet for longer than a few of these, so it must stay well below that.
@@ -133,14 +131,14 @@ def _heartbeat(job_id: uuid.UUID) -> Generator[None]:
         thread.join()
 
 
-def _is_supported_member(member_name: str) -> bool:
-    """Whether an archive member is an activity file the generic format imports.
+def is_activity_file_member(member_name: str) -> bool:
+    """Whether an archive member is an activity file of a supported format.
 
     Args:
-        member_name: The member's path inside the archive.
+        member_name: The member's ``/``-separated path inside the archive.
 
     Returns:
-        True for a file with a supported extension that is not OS metadata.
+        True for a file with a supported extension that is not hidden or operating-system metadata.
     """
     base = os.path.basename(member_name)
     if not base or base.startswith(".") or member_name.startswith("__MACOSX/"):
@@ -156,11 +154,11 @@ def _generic_format() -> activity_ingestion_contracts.BulkImportFormat:
     """
     return activity_ingestion_contracts.BulkImportFormat(
         name=GENERIC_FORMAT_NAME,
-        is_activity_member=_is_supported_member,
-        is_export_member=_is_supported_member,
+        is_activity_member=is_activity_file_member,
+        is_export_member=is_activity_file_member,
         drop_directory=core_config.bulk_import_dir_for,
-        build_source=lambda user_id, import_initiated_time, _read_member: activity_ingestion_contracts.BulkImportSource(
-            import_initiated_time=import_initiated_time, user_id=user_id
+        build_source=lambda user_id, _read_member, _member_names: activity_ingestion_contracts.BulkImportSource(
+            user_id=user_id
         ),
     )
 
@@ -231,7 +229,7 @@ def _ensure_none_running(user_id: uuid.UUID, db: Session) -> None:
 def _stage_import_request(
     job_id: uuid.UUID,
     user_id: uuid.UUID,
-    source: activity_ingestion_audit_actions.ImportSource,
+    source: activity_ingestion_audit_actions.BulkImportOrigin,
     file_count: int | None,
     db: Session,
 ) -> None:
@@ -267,7 +265,7 @@ def _request_fingerprint(archive_path: str, source: str) -> str:
         A hex SHA-256 digest.
     """
     digest = core_file_uploads.sha256_file(archive_path)
-    return hashlib.sha256(f"{source}:{digest}".encode()).hexdigest()
+    return core_hashing.sha256_hex(f"{source}:{digest}")
 
 
 def accept_archive(
@@ -276,6 +274,7 @@ def accept_archive(
     save_upload: activity_ingestion_upload_entry_service.UploadSaver,
     source: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
     *,
     idempotency_key: str | None = None,
@@ -295,6 +294,7 @@ def accept_archive(
         save_upload: Validates the request's upload and streams it to local disk.
         source: The archive format to read (``generic`` or a provider export).
         storage: The blob-storage provider the archive is staged in.
+        isolation: The isolation provider the archive's files are parsed on.
         db: Database session.
         idempotency_key: Client-supplied key identifying this request.
 
@@ -304,8 +304,8 @@ def accept_archive(
     Raises:
         InvalidInputError: For an unknown source, a non-ZIP name or an archive
             with nothing importable.
-        ConflictError: When the user already has an import running, or the key was already used for a
-            different archive.
+        IdempotencyKeyReusedError: When the key was already used for a different archive.
+        ConflictError: When the user already has an import running.
         DomainError: When the shared upload validators or the archive caps reject it.
         PoolFullError: On the local profile, when the in-process pool is full.
     """
@@ -313,8 +313,12 @@ def accept_archive(
     bulk_format = resolve_format(source)
     if filename is None or os.path.splitext(filename)[1].lower() != ".zip":
         raise core_exceptions.InvalidInputError("A bulk import takes a .zip archive")
-    # A repeat of a request that is the running import must be answered with that import, so the key is
-    # looked up before the running-import refusal. Whether it is a repeat is decided once the archive is read.
+    # A repeat of a request that is the running import must be answered with that import, so the running import
+    # is refused only when no job holds the key. The running import is read first: each statement sees what was
+    # committed before it began, so a job the running read sees is one the key lookup sees too, and a repeat whose
+    # original commits between the two reads is still answered with it. Whether it is a repeat is decided once the
+    # archive is read.
+    running_id = activity_ingestion_crud.get_active_bulk_import_job_id(user_id, db)
     prior = (
         activity_ingestion_crud.get_job_for_idempotency(
             idempotency_key, user_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT, db
@@ -322,8 +326,8 @@ def accept_archive(
         if idempotency_key
         else None
     )
-    if prior is None:
-        _ensure_none_running(user_id, db)
+    if prior is None and running_id is not None:
+        raise _already_running(running_id)
     # The check read, which holds a pooled connection until the transaction ends; the archive can be
     # 500 MiB, so staging it must not keep that connection.
     db.commit()
@@ -370,7 +374,9 @@ def accept_archive(
             idempotency_key=idempotency_key,
             request_fingerprint=fingerprint,
         )
-        _stage_import_request(job_id, user_id, activity_ingestion_audit_actions.ImportSource.ARCHIVE, files_total, db)
+        _stage_import_request(
+            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.ARCHIVE, files_total, db
+        )
         activity_ingestion_dispatch_service.commit_or_publish(
             db,
             publish=lambda commit: activity_ingestion_event_publishers.publish_bulk_import_continue(
@@ -397,7 +403,7 @@ def accept_archive(
         activity_ingestion_upload_entry_service.discard_staged_upload(key, storage)
         raise
 
-    activity_ingestion_service.run_in_background_or_fail(run_bulk_import_job, job_id, storage)
+    activity_ingestion_service.run_in_background_or_fail(run_bulk_import_job, job_id, storage, isolation)
     logger.info(
         "Bulk import accepted",
         extra=core_logger.context(console=True, user_id=user_id, job_id=job_id, files=files_total),
@@ -409,6 +415,7 @@ def start_from_directory(
     user_id: uuid.UUID,
     source: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
     db: Session,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Queue an import of the files in the user's server-side import folder.
@@ -422,6 +429,7 @@ def start_from_directory(
         user_id: The importing user.
         source: The archive format the folder holds.
         storage: The blob-storage provider.
+        isolation: The isolation provider the folder's files are parsed on.
         db: Database session.
 
     Returns:
@@ -449,7 +457,9 @@ def start_from_directory(
             db,
             import_source=bulk_format.name,
         )
-        _stage_import_request(job_id, user_id, activity_ingestion_audit_actions.ImportSource.SERVER_DIRECTORY, None, db)
+        _stage_import_request(
+            job_id, user_id, activity_ingestion_audit_actions.BulkImportOrigin.SERVER_DIRECTORY, None, db
+        )
         db.commit()
     except IntegrityError as err:
         db.rollback()
@@ -457,7 +467,7 @@ def start_from_directory(
 
     try:
         activity_ingestion_dispatch_service.run_on_this_node(
-            feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage
+            feed_archive_from_directory, job_id, user_id, bulk_format.name, directory, storage, isolation
         )
     except core_local_pool.PoolFullError:
         activity_ingestion_service.fail_ingestion_job(
@@ -495,11 +505,14 @@ def feed_archive_from_directory(
     source: str,
     directory: str,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> None:
     """Pack a user's import folder into the job's archive, stage it, and start it.
 
     The originals are removed only once the job that owns the staged archive is
-    committed, so a failure leaves the user's files where they put them.
+    committed, so a failure leaves the user's files where they put them. The folder
+    is checked to be an export of its format before it is staged, so a folder the
+    format refuses fails the job with the format's reason and keeps the files too.
 
     Args:
         job_id: The bulk-import job to attach the archive to.
@@ -507,6 +520,7 @@ def feed_archive_from_directory(
         source: The archive format the folder holds.
         directory: The folder to pack.
         storage: The blob-storage provider.
+        isolation: The isolation provider the folder's files are parsed on.
     """
     packed: list[str] = []
     try:
@@ -516,7 +530,10 @@ def feed_archive_from_directory(
             with tempfile.TemporaryDirectory(prefix="bulk-import-pack-") as work_dir:
                 archive_path = os.path.join(work_dir, "import.zip")
                 files_total = _pack_directory(directory, archive_path, bulk_format, packed)
-                core_file_uploads.list_zip_members(archive_path)
+                members = {member.name: member for member in core_file_uploads.list_zip_members(archive_path)}
+                # Raises when the folder is not an export of its format, while the user's files are still theirs.
+                with zipfile.ZipFile(archive_path) as archive:
+                    bulk_format.build_source(user_id, _member_reader(archive, members), members)
                 with open(archive_path, "rb") as handle:
                     storage.save_stream(
                         activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
@@ -542,10 +559,7 @@ def feed_archive_from_directory(
     except Exception as err:
         _log_bulk_failure("Could not stage the bulk import folder", err, user_id=user_id, job_id=job_id)
         activity_ingestion_service.fail_ingestion_job(
-            job_id,
-            activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED,
-            storage,
-            _archive_key(job_id),
+            job_id, activity_ingestion_service.error_code_for(err), storage, _archive_key(job_id)
         )
         return
 
@@ -561,7 +575,7 @@ def feed_archive_from_directory(
             )
 
     if not activity_ingestion_dispatch_service.worker_retries():
-        run_bulk_import_job(job_id, storage)
+        run_bulk_import_job(job_id, storage, isolation)
 
 
 def _pack_directory(
@@ -630,34 +644,65 @@ def _job_view(job_id: uuid.UUID, user_id: uuid.UUID, db: Session) -> activity_in
     return job
 
 
-def run_bulk_import_job(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
+def run_bulk_import_job(
+    job_id: uuid.UUID, storage: platform_providers.StorageProvider, isolation: platform_providers.IsolationProvider
+) -> bool:
     """Work one batch of a bulk import, recording the outcome on the job row.
 
     The job body for both executors. On the durable profile a batch that leaves
     files over has recorded its progress and released the job, and returns True so
     the caller can run the next batch; otherwise the single unbudgeted pass finishes
-    the import.
+    the import. A batch whose claim another worker took over stops without writing
+    to the job (:func:`activity_ingestion_service.stop_on_lost_claim`).
 
     Args:
         job_id: The ``activity_ingestion_jobs`` row to continue.
         storage: The blob-storage provider the archive is staged in.
+        isolation: The isolation provider the archive's files are parsed on.
 
     Returns:
         True when the batch stopped at its budget with files left to import.
 
     Raises:
+        ClaimHeldError: When an earlier run's claim on the job has not run out
+            (:func:`activity_ingestion_service.claim_job`).
         Exception: Whatever the batch raised, so the durable runner can retry.
     """
-    try:
-        return _run_batch(job_id, storage)
-    except Exception:
-        if not activity_ingestion_dispatch_service.worker_retries():
-            activity_ingestion_service.fail_ingestion_job(
-                job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage
+    with core_database.SessionLocal() as db:
+        state = activity_ingestion_crud.get_bulk_import_state(job_id, db)
+        if state is None or state.finished:
+            logger.debug("Skipping a bulk import that is unknown or finished", extra=core_logger.context(job_id=job_id))
+            return False
+        staged_key = state.staged_key
+        if staged_key is None:
+            # The folder is still being packed; the continuation is queued once it is.
+            return False
+        claim_token = activity_ingestion_service.claim_job(job_id, db)
+        if claim_token is None:
+            logger.debug(
+                "Skipping a bulk import batch that is claimed elsewhere", extra=core_logger.context(job_id=job_id)
             )
-        else:
-            activity_ingestion_service.release_ingestion_job(job_id)
-        raise
+            return False
+        db.commit()
+
+    with activity_ingestion_service.stop_on_lost_claim(job_id):
+        try:
+            return _run_batch(job_id, state, staged_key, claim_token, storage, isolation)
+        except core_exceptions.JobClaimLostError:
+            # The job is another worker's now, so this one neither fails nor releases it.
+            raise
+        except Exception:
+            if not activity_ingestion_dispatch_service.worker_retries():
+                activity_ingestion_service.fail_ingestion_job(
+                    job_id,
+                    activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED,
+                    storage,
+                    claim_token=claim_token,
+                )
+            else:
+                activity_ingestion_service.release_ingestion_job(job_id, claim_token)
+            raise
+    return False
 
 
 def _batch_budget() -> tuple[int, float | None]:
@@ -669,42 +714,42 @@ def _batch_budget() -> tuple[int, float | None]:
     """
     if not activity_ingestion_dispatch_service.worker_retries():
         return 10**9, None
-    lease = core_config.settings.JOBS_LEASE_SECONDS
-    return _BATCH_MAX_FILES, float(max(_MIN_BATCH_SECONDS, lease // _LEASE_FRACTION))
+    return _BATCH_MAX_FILES, core_config.durable_pass_seconds()
 
 
-def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
-    """Import files from the job's archive until the batch budget is spent.
+def _run_batch(
+    job_id: uuid.UUID,
+    state: activity_ingestion_contracts.BulkImportState,
+    staged_key: str,
+    claim_token: uuid.UUID,
+    storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
+) -> bool:
+    """Import files from the claimed job's archive until the batch budget is spent.
 
     Args:
         job_id: The job to continue.
+        state: The job's resume state, read when it was claimed.
+        staged_key: The storage key of the job's archive.
+        claim_token: The caller's claim on the job.
         storage: The blob-storage provider.
+        isolation: The isolation provider the files are parsed on.
 
     Returns:
-        True when files are left over after a checkpoint; False when the import ended or was not run.
-    """
-    with core_database.SessionLocal() as db:
-        state = activity_ingestion_crud.get_bulk_import_state(job_id, db)
-        if state is None or state.finished:
-            logger.debug("Skipping a bulk import that is unknown or finished", extra=core_logger.context(job_id=job_id))
-            return False
-        if state.staged_key is None:
-            # The folder is still being packed; the continuation is queued once it is.
-            return False
-        if not activity_ingestion_crud.mark_processing(
-            job_id, db, lease=activity_ingestion_dispatch_service.claim_lease()
-        ):
-            logger.debug(
-                "Skipping a bulk import batch that is claimed elsewhere", extra=core_logger.context(job_id=job_id)
-            )
-            return False
-        db.commit()
+        True when files are left over after a checkpoint; False when the import ended.
 
+    Raises:
+        JobClaimLostError: When another worker claimed the job, or it was closed, while the batch ran.
+    """
     try:
         bulk_format = resolve_format(state.import_source)
     except core_exceptions.InvalidInputError:
         activity_ingestion_service.fail_ingestion_job(
-            job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage, state.staged_key
+            job_id,
+            activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED,
+            storage,
+            staged_key,
+            claim_token=claim_token,
         )
         return False
 
@@ -715,12 +760,16 @@ def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -
         archive_path = os.path.join(work_dir, "archive.zip")
         if not activity_ingestion_staging.copy_blob_to_path(
             activity_ingestion_upload_entry_service.UPLOAD_STAGING_STORAGE_AREA,
-            activity_ingestion_upload_entry_service.upload_staging_storage_key(state.staged_key),
+            activity_ingestion_upload_entry_service.upload_staging_storage_key(staged_key),
             archive_path,
             storage,
         ):
             activity_ingestion_service.fail_ingestion_job(
-                job_id, activity_ingestion_constants.IngestionJobErrorCode.INVALID_FILE, storage, state.staged_key
+                job_id,
+                activity_ingestion_constants.IngestionJobErrorCode.INVALID_FILE,
+                storage,
+                staged_key,
+                claim_token=claim_token,
             )
             return False
 
@@ -731,16 +780,18 @@ def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -
 
         with zipfile.ZipFile(archive_path) as archive:
             try:
-                source = bulk_format.build_source(
-                    state.user_id, state.created_at.isoformat(), _member_reader(archive, listed)
-                )
+                source = bulk_format.build_source(state.user_id, _member_reader(archive, listed), listed)
             except core_exceptions.DomainError as err:
                 logger.warning(
                     "Bulk import archive is not a valid export",
                     extra=core_logger.context(console=True, job_id=job_id, reason=err.detail),
                 )
                 activity_ingestion_service.fail_ingestion_job(
-                    job_id, activity_ingestion_service.error_code_for(err), storage, state.staged_key
+                    job_id,
+                    activity_ingestion_service.error_code_for(err),
+                    storage,
+                    staged_key,
+                    claim_token=claim_token,
                 )
                 return False
 
@@ -748,26 +799,26 @@ def _run_batch(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -
             for name in pending:
                 if handled >= max_files or (deadline is not None and time.monotonic() >= deadline):
                     break
-                if _import_member(archive, listed[name], state.user_id, source, job_id, storage):
+                if _import_member(archive, listed[name], state.user_id, source, job_id, storage, isolation):
                     done += 1
                 else:
                     failed += 1
                 cursor = name
                 handled += 1
                 if handled % _PROGRESS_EVERY_FILES == 0:
-                    _save_progress(job_id, cursor, done, failed)
+                    _save_progress(job_id, claim_token, cursor, done, failed)
 
     if handled < len(pending):
-        _checkpoint(job_id, cursor, done, failed)
+        _checkpoint(job_id, claim_token, cursor, done, failed)
         return True
 
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_bulk_completed(job_id, cursor, done, failed, db)
+        activity_ingestion_crud.mark_bulk_completed(job_id, cursor, done, failed, db, claim_token=claim_token)
         db.commit()
     activity_ingestion_service.announce_job(
         state.user_id, job_id, activity_ingestion_constants.IngestionJobKind.BULK_IMPORT
     )
-    activity_ingestion_upload_entry_service.discard_staged_upload(state.staged_key, storage)
+    activity_ingestion_upload_entry_service.discard_staged_upload(staged_key, storage)
     logger.info(
         "Bulk import finished",
         extra=core_logger.context(console=True, user_id=state.user_id, job_id=job_id, done=done, failed=failed),
@@ -835,12 +886,15 @@ def _import_member(
     source: activity_ingestion_contracts.BulkImportSource,
     job_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
+    isolation: platform_providers.IsolationProvider,
 ) -> bool:
     """Import one archive member; a bad file is counted failed, an outage is raised.
 
     One bad file must not stop the rest, so any failure of the file itself is logged and its bytes are
     kept. A database or storage outage is not the file's fault and would fail every following file
-    too, so it is raised for the batch's caller to retry from its cursor.
+    too, so it is raised for the batch's caller to retry from its cursor. A staged file row released
+    before the file's activity referenced it is not the file's fault either: on a worker that retries it
+    is raised the same way, and the retry stages the file again; without one it fails the file.
 
     Args:
         archive: The open archive.
@@ -849,6 +903,7 @@ def _import_member(
         source: The source applied to the file.
         job_id: The job, for the error trail.
         storage: The blob-storage provider.
+        isolation: The isolation provider the member is parsed on.
 
     Returns:
         True when the file was imported (or was already), False when it failed.
@@ -857,6 +912,8 @@ def _import_member(
         OperationalError: When the database is unreachable.
         InterfaceError: When the database connection is unusable.
         StorageBackendUnavailableError: When the storage backend is unreachable.
+        StagedFileReleasedError: When the file's staged row was released before the attach, on a worker that
+            retries.
     """
     base_name = os.path.basename(member.name)
     with tempfile.TemporaryDirectory(prefix="bulk-member-") as member_dir:
@@ -868,11 +925,16 @@ def _import_member(
             core_file_uploads.copy_zip_member(archive, member.stored_name, path)
             with core_database.SessionLocal() as db:
                 activity_ingestion_pipeline_service.validate_prepare_and_store_file(
-                    user_id, path, db, source=source, storage=storage
+                    user_id, path, db, source=source, storage=storage, isolation=isolation
                 )
         except _OUTAGE_ERRORS:
             raise
         except Exception as err:
+            if (
+                isinstance(err, core_exceptions.StagedFileReleasedError)
+                and activity_ingestion_dispatch_service.worker_retries()
+            ):
+                raise
             _log_bulk_failure(
                 "Bulk import: a file could not be imported", err, user_id=user_id, job_id=job_id, file=base_name
             )
@@ -921,22 +983,26 @@ def _keep_failed_member(
         )
 
 
-def _save_progress(job_id: uuid.UUID, cursor: str | None, done: int, failed: int) -> None:
+def _save_progress(job_id: uuid.UUID, claim_token: uuid.UUID, cursor: str | None, done: int, failed: int) -> None:
     """Record a bulk import's resume point in its own short transaction.
 
     Args:
         job_id: The job identifier.
+        claim_token: The caller's claim on the job.
         cursor: The last member handled.
         done: Files imported so far.
         failed: Files that failed.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.record_bulk_progress(job_id, cursor, done, failed, db)
+        activity_ingestion_crud.record_bulk_progress(job_id, cursor, done, failed, db, claim_token=claim_token)
         db.commit()
     logger.debug("Bulk import progress saved", extra=core_logger.context(job_id=job_id, done=done, failed=failed))
 
 
-def _checkpoint(job_id: uuid.UUID, cursor: str | None, done: int, failed: int) -> None:
+def _checkpoint(job_id: uuid.UUID, claim_token: uuid.UUID, cursor: str | None, done: int, failed: int) -> None:
     """End a batch that left files over: record progress and release the job's claim.
 
     Releasing returns the job to ``pending`` so the next batch can claim it. Without
@@ -945,11 +1011,17 @@ def _checkpoint(job_id: uuid.UUID, cursor: str | None, done: int, failed: int) -
 
     Args:
         job_id: The job identifier.
+        claim_token: The caller's claim on the job.
         cursor: The last member handled.
         done: Files imported so far.
         failed: Files that failed.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.record_bulk_progress(job_id, cursor, done, failed, db, release=True)
+        activity_ingestion_crud.record_bulk_progress(
+            job_id, cursor, done, failed, db, claim_token=claim_token, release=True
+        )
         db.commit()
     logger.debug("Bulk import batch finished; files left", extra=core_logger.context(job_id=job_id))

@@ -25,9 +25,13 @@
       "title": "Ny aktivitet",
       "body": "En ny aktivitet blev tilføjet til din konto."
     },
-    "duplicateActivity": {
-      "title": "Mulig dubletaktivitet",
-      "body": "En aktivitet med samme starttidspunkt findes muligvis allerede."
+    "activityLike": {
+      "title": "Nyt like",
+      "body": "{name} ({'@'}{username}) likede din aktivitet."
+    },
+    "activityComment": {
+      "title": "Ny kommentar",
+      "body": "{name} ({'@'}{username}) kommenterede din aktivitet."
     },
     "newFollowerRequest": {
       "title": "Ny følgeanmodning",

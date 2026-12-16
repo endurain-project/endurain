@@ -84,3 +84,47 @@ class AccessPolicy:
 
     session: SessionPolicy
     require_mfa: RequireMfa
+
+
+class ActivityFileRetention(StrEnum):
+    """How long the original activity files are kept.
+
+    Attributes:
+        FOREVER: Every file is kept until its activity is deleted.
+        DAYS: A file is removed once it has been stored for the configured number of days.
+        NONE: No file is kept after its import.
+    """
+
+    FOREVER = "forever"
+    DAYS = "days"
+    NONE = "none"
+
+
+@dataclass(frozen=True)
+class ActivityFileRetentionPolicy:
+    """The retention of original activity files, as the ingestion and the daily expiry read it.
+
+    Attributes:
+        mode: How long the files are kept.
+        days: The age in days at which a file expires; only applies to ``ActivityFileRetention.DAYS``.
+    """
+
+    mode: ActivityFileRetention
+    days: int
+
+    @property
+    def keeps_files(self) -> bool:
+        """Whether an import stores its source file."""
+        return self.mode is not ActivityFileRetention.NONE
+
+    def expiry_age(self) -> timedelta | None:
+        """Return how old a stored file must be to expire.
+
+        Returns:
+            The age, zero for ``NONE`` (every stored file expires), or ``None`` when files are kept forever.
+        """
+        if self.mode is ActivityFileRetention.DAYS:
+            return timedelta(days=self.days)
+        if self.mode is ActivityFileRetention.NONE:
+            return timedelta(0)
+        return None

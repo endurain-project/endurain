@@ -24,6 +24,7 @@ export const NO_PRIVACY: ActivityPrivacy = {
   hideLaps: false,
   hideWorkoutSetsSteps: false,
   hideGear: false,
+  hideCalories: false,
 }
 
 /**
@@ -44,6 +45,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     visibility: 'public',
     isHidden: false,
     gearId: null,
+    parentActivityId: null,
     startTime: '2024-05-01T07:00:00Z',
     timezone: 'Europe/Lisbon',
     city: 'Lisbon',
@@ -65,11 +67,13 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     totalElapsedTime: 3600,
     totalTimerTime: 3500,
     calories: 600,
+    caloriesMethod: 'recorded',
     totalCycles: null,
     stravaActivityId: null,
     garminActivityId: null,
     mapThumbnailUrl: null,
     media: [],
+    social: null,
     ...overrides,
     privacy: { ...NO_PRIVACY, ...overrides.privacy },
   }

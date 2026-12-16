@@ -64,6 +64,29 @@
     "label": "Mapa da rota da atividade",
     "recenter": "Recentrar mapa"
   },
+  "heatmap": {
+    "mapLabel": "Mapa de calor das rotas das tuas atividades",
+    "explanation": "As zonas mais claras são locais por onde passam mais atividades tuas. Só tu podes ver o teu mapa de calor.",
+    "loading": "A carregar o mapa de calor…",
+    "fit": "Ajustar às minhas atividades",
+    "empty": "Nenhuma das tuas atividades com rota corresponde a estes filtros.",
+    "filters": {
+      "type": "Tipo de atividade",
+      "allTypes": "Todos os tipos",
+      "from": "De",
+      "to": "Até",
+      "invalidDates": "Verifica as datas: «De» não pode ser posterior a «Até» e nenhuma pode ser anterior a 1900."
+    },
+    "unavailable": {
+      "title": "Os mapas não estão disponíveis",
+      "description": "Esta instalação não inclui um renderizador de mapas."
+    },
+    "error": {
+      "title": "Não foi possível carregar o mapa de calor",
+      "description": "Verifica a tua ligação e tenta novamente.",
+      "retry": "Tentar novamente"
+    }
+  },
   "metrics": {
     "time": "Tempo",
     "distance": "Distância",
@@ -82,6 +105,9 @@
     "avgCadence": "Cadência média",
     "maxCadence": "Cadência máxima",
     "calories": "Calorias",
+    "caloriesFromPower": "Estimadas a partir da potência",
+    "caloriesFromHeartRate": "Estimadas a partir da frequência cardíaca",
+    "caloriesFromActivity": "Estimadas a partir do tipo e da duração da atividade",
     "jumps": "Saltos"
   },
   "streams": {
@@ -91,7 +117,10 @@
     "elevation": "Elevação",
     "speed": "Velocidade",
     "pace": "Ritmo",
-    "temperature": "Temperatura"
+    "temperature": "Temperatura",
+    "basisLabel": "Eixo dos gráficos",
+    "basisDistance": "Distância",
+    "basisTime": "Tempo"
   },
   "hrZones": {
     "title": "Zonas de frequência cardíaca",
@@ -124,7 +153,62 @@
     "reps": "Repetições",
     "exercise": "Exercício",
     "stroke": "Técnica",
-    "weight": "Peso"
+    "weight": "Peso",
+    "exerciseNeutral": "Exercício",
+    "exerciseCategories": {
+      "banded_exercises": "Exercícios com banda elástica",
+      "battle_rope": "Corda de batalha",
+      "bench_press": "Supino",
+      "bike": "Bicicleta",
+      "bike_outdoor": "Bicicleta ao ar livre",
+      "calf_raise": "Elevação de gémeos",
+      "cardio": "Cardio",
+      "cardio_sensors": "Sensores de cardio",
+      "carry": "Transporte de carga",
+      "chop": "Corte",
+      "core": "Core",
+      "crunch": "Abdominais",
+      "curl": "Curl",
+      "deadlift": "Peso morto",
+      "elliptical": "Elíptica",
+      "floor_climb": "Subida de andares",
+      "flye": "Aberturas",
+      "hip_raise": "Elevação da anca",
+      "hip_stability": "Estabilidade da anca",
+      "hip_swing": "Balanço da anca",
+      "hyperextension": "Hiperextensão",
+      "indoor_bike": "Bicicleta de interior",
+      "indoor_row": "Remo em interior",
+      "ladder": "Escada",
+      "lateral_raise": "Elevação lateral",
+      "leg_curl": "Curl de pernas",
+      "leg_raise": "Elevação de pernas",
+      "lunge": "Afundos",
+      "move": "Movimento",
+      "olympic_lift": "Levantamento olímpico",
+      "plank": "Prancha",
+      "plyo": "Pliometria",
+      "pose": "Postura",
+      "pull_up": "Elevações na barra",
+      "push_up": "Flexões",
+      "row": "Remo",
+      "run": "Corrida",
+      "run_indoor": "Corrida em interior",
+      "sandbag": "Saco de areia",
+      "shoulder_press": "Press de ombros",
+      "shoulder_stability": "Estabilidade dos ombros",
+      "shrug": "Encolhimentos",
+      "sit_up": "Abdominais completos",
+      "sled": "Trenó",
+      "sledge_hammer": "Marreta",
+      "squat": "Agachamento",
+      "stair_stepper": "Máquina de escadas",
+      "suspension": "Suspensão",
+      "tire": "Pneu",
+      "total_body": "Corpo inteiro",
+      "triceps_extension": "Extensão de tríceps",
+      "warm_up": "Aquecimento"
+    }
   },
   "gear": {
     "title": "Equipamento",
@@ -157,7 +241,19 @@
     "cancel": "Cancelar",
     "close": "Fechar",
     "deleteSuccess": "Atividade eliminada",
-    "deleteError": "Não foi possível eliminar a atividade"
+    "deleteError": "Não foi possível eliminar a atividade",
+    "deleteMultisportBody": "Eliminar \"{name}\" e todas as suas etapas? Esta ação não pode ser anulada.",
+    "downloadOriginal": "Transferir ficheiro original ({format})",
+    "exportGpx": "Exportar como GPX",
+    "exportTcx": "Exportar como TCX",
+    "downloadError": "Não foi possível transferir o ficheiro",
+    "refetchFromGarmin": "Obter o ficheiro original do Garmin Connect",
+    "refetchStarted": "A obter o ficheiro original do Garmin Connect…",
+    "refetchSuccess": "Ficheiro original obtido do Garmin Connect",
+    "refetchGrouped": "Ficheiro original obtido. As suas etapas são agora uma atividade multidesporto",
+    "refetchError": "Não foi possível obter o ficheiro original do Garmin Connect",
+    "originalMissingRefetch": "O ficheiro original não está no servidor. Volte a obtê-lo do Garmin Connect neste menu",
+    "originalMissingUpload": "O ficheiro original não está no servidor. Carregue o mesmo ficheiro novamente para o restaurar"
   },
   "media": {
     "alt": "Foto da atividade",
@@ -181,6 +277,45 @@
     "goToSlide": "Ir para o slide {index}",
     "lightbox": "Visualizador de fotos",
     "close": "Fechar visualizador de fotos"
+  },
+  "social": {
+    "like": "Gostar",
+    "likeCount": "{count} gosto | {count} gostos",
+    "commentCount": "{count} comentário | {count} comentários",
+    "likeError": "Não foi possível atualizar o teu gosto",
+    "unknownUser": "Utilizador desconhecido",
+    "likes": {
+      "loadError": "Não foi possível carregar os gostos",
+      "empty": "Ainda não há gostos",
+      "loadMore": "Carregar mais"
+    },
+    "dialog": {
+      "description": "Gostos e comentários desta atividade.",
+      "likesTab": "Gostos ({count})",
+      "commentsTab": "Comentários ({count})",
+      "close": "Fechar"
+    },
+    "comments": {
+      "loadError": "Não foi possível carregar os comentários",
+      "empty": "Ainda sem comentários. Começa a conversa.",
+      "showOlder": "Mostrar comentários anteriores",
+      "label": "Adicionar um comentário",
+      "placeholder": "Escreve um comentário…",
+      "charactersLeft": "{count} carácter restante | {count} carateres restantes",
+      "post": "Publicar comentário",
+      "posting": "A publicar…",
+      "posted": "Comentário publicado",
+      "postError": "Não foi possível publicar o comentário",
+      "limitReached": "Atingiste o limite de comentários desta atividade",
+      "delete": "Eliminar comentário",
+      "deleteTitle": "Eliminar comentário",
+      "deleteBody": "Eliminar este comentário? Esta ação não pode ser anulada.",
+      "deleteConfirm": "Eliminar",
+      "cancel": "Cancelar",
+      "close": "Fechar",
+      "deleted": "Comentário eliminado",
+      "deleteError": "Não foi possível eliminar o comentário"
+    }
   },
   "edit": {
     "title": "Editar atividade",
@@ -209,13 +344,25 @@
     "hideLaps": "Ocultar voltas",
     "hideWorkoutSetsSteps": "Ocultar séries e passos do treino",
     "hideGear": "Ocultar equipamento",
+    "hideCalories": "Ocultar calorias",
     "success": "Atividade atualizada",
     "error": "Não foi possível atualizar a atividade",
-    "staleError": "Esta atividade foi alterada noutro local enquanto a editavas. As tuas alterações não foram guardadas. Volta a abri-la para ver a versão atual."
+    "staleError": "Esta atividade foi alterada noutro local enquanto a editavas. As tuas alterações não foram guardadas. Volta a abri-la para ver a versão atual.",
+    "legPrivacyNote": "A privacidade é definida na atividade multidesporto e aplica-se a todas as etapas.",
+    "multisportPrivacyNote": "A privacidade aplica-se a todas as etapas desta atividade."
   },
   "alerts": {
     "hidden": "Esta atividade está oculta. Apenas tu a podes ver.",
     "privacy": "Alguns detalhes estão ocultos de outras pessoas."
+  },
+  "multisport": {
+    "switcher": "Alternar entre etapas",
+    "overview": "Resumo",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Parte de {name}",
+    "legs": "Etapas",
+    "leg": "Etapa",
+    "error": "Não foi possível carregar as etapas"
   },
   "error": {
     "title": "Não foi possível carregar esta atividade",
@@ -274,6 +421,7 @@
     "snowShoeing": "Raquetes de neve",
     "inlineSkating": "Patinagem em linha",
     "hiit": "HIIT",
-    "jumpRope": "Corda de saltar"
+    "jumpRope": "Corda de saltar",
+    "multisport": "Multidesporto"
   }
 }

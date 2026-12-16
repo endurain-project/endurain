@@ -41,6 +41,11 @@ STEP_UP_TICKET_TTL_SECONDS = 300
 #: ticket carries the secret that binds the link to the browser, and one redemption sets it.
 LINK_TICKET_TTL_SECONDS = 120
 
+#: How long a native app has to complete a link after the provider's callback handed it the link code. The app
+#: receives the code in the redirect and completes the link with its next request, so the code lives minutes, not the
+#: ten the OAuth state does.
+LINK_CODE_TTL_SECONDS = 120
+
 
 class StepUpAction(StrEnum):
     """A sensitive operation a step-up re-authentication can authorise, so a ticket for one cannot pay for another.
@@ -77,6 +82,7 @@ class StepUpAction(StrEnum):
         ADMIN_SERVER_SETTINGS_EDIT: An administrator changes a server setting that governs sign-up, sign-in, sessions,
             the audit trail or the owner info on public links.
         ADMIN_SERVER_LOG_CLEAR: An administrator empties the server log and deletes its rotated backups.
+        ADMIN_ACTIVITY_COMMENT_DELETE: An administrator deletes a comment another user wrote on an activity.
         STRAVA_UNLINK: Disconnect Strava and delete what was imported from it.
         STRAVA_CLIENT_SET: Replace the Strava API client id and secret.
         GARMIN_UNLINK: Disconnect Garmin Connect.
@@ -110,6 +116,7 @@ class StepUpAction(StrEnum):
     ADMIN_MAIL_SETTINGS_EDIT = "admin_mail_settings_edit"
     ADMIN_SERVER_SETTINGS_EDIT = "admin_server_settings_edit"
     ADMIN_SERVER_LOG_CLEAR = "admin_server_log_clear"
+    ADMIN_ACTIVITY_COMMENT_DELETE = "admin_activity_comment_delete"
     STRAVA_UNLINK = "strava_unlink"
     STRAVA_CLIENT_SET = "strava_client_set"
     GARMIN_UNLINK = "garmin_unlink"

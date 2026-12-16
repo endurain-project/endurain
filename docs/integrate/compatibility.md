@@ -25,6 +25,7 @@ These values are open: a release can add one. Handle a value you do not know as 
 | The `error` query parameter of a failed SSO sign-in (`/login?error=<code>`) | The codes in [SSO failures](oauth-sso-pkce.md#sso-failures) | Show a general sign-in failure. |
 | The `type` of a step-up challenge (a `401` with `WWW-Authenticate: Bearer error="insufficient_user_authentication"`) | `urn:endurain:error:idp-reauth-required`. See [Step-up Refusal](account-security.md#step-up-refusal) | The client does not support that method. Stop, keep no partial state and tell the user to make the change in a client that does. |
 | `provider_type` of an identity provider | `oidc`, `oauth2` | Show the provider as it is named and do not assume the protocol it speaks. |
+| `activity_file_retention` of the server settings | `forever`, `days`, `none` | Show the value as it is and do not assume how long original files are kept. |
 | `require_mfa` of the server settings | `off`, `administrators`, `everyone` | Treat the account as one that may be required to have MFA, and send the user to the web app to set it up. |
 | `access_type` of a user | `regular`, `admin` | Treat the user as a regular user and rely on the scopes of the token for what it may do. |
 | `security` of the mail settings | `starttls`, `ssl`, `none` | Show the value as it is and do not assume how the connection is secured. |
@@ -35,6 +36,10 @@ The `action` a step-up request body names is a request value, and a release can 
 ## Refusals
 
 The status code is the stable part of a refusal. A case answered today with a general problem `type` may get a more specific `type` of its own in a later release, with the same status. Branch on the specific types you handle and fall back on the status for everything else. A `type` that exists keeps its URN and its meaning.
+
+## Idempotency keys
+
+The grammar of the `Idempotency-Key` header is stable: one quoted string of 1 to 255 printable ASCII characters. A release does not start to refuse a key that was valid, and does not accept the bare form. A route that accepts a key may be added in any release. Which routes accept one, and how long an answer is kept, are described in [Idempotency keys](idempotency.md) and may change without notice; a client does not depend on the answer of a repeat being kept longer than 24 hours.
 
 ## New ways to sign in
 
@@ -57,7 +62,7 @@ These paths are reserved for planned features, such as third-party OAuth clients
 
 ## Stability promises for the OAuth server
 
-- `/api/v1` stays served. It appears in the callback and back-channel URLs registered at identity providers, in the cookie names and in the refresh token audience, so a new API version keeps answering these paths.
+- `/api/v1` stays served. It appears in the callback and back-channel URLs registered at identity providers and in the refresh token audience, so a new API version keeps answering these paths.
 - A future `/oauth/token` will answer errors in the JSON format of [RFC 6749 section 5.2](https://www.rfc-editor.org/rfc/rfc6749#section-5.2) (`error`, `error_description`) on that path only, as an exception to the problem documents every other route returns.
 - The administrator scopes (`users:write`, `server-settings:*`, `identity-providers:*`, `sessions:*` and the like) will never be offered to a third-party application for consent. An application gets narrower scopes of its own, which arrive as new names.
 - `client_id` is the identifier of a registered OAuth client. The values `endurain-web` and `endurain-mobile` are reserved for Endurain's own applications.

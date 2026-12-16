@@ -1,5 +1,4 @@
-"""
-Centralized rate limiting for the Endurain API.
+"""Centralized rate limiting for the Endurain API.
 
 Provides a single :data:`limiter` instance used by every
 router, named tier constants for different endpoint
@@ -84,6 +83,11 @@ UPLOAD: str = "20/minute"
 #: DEFAULT; a page makes one such call, so a person using the app never meets it.
 EXPENSIVE_READ: str = "30/minute"
 
+#: Reads a map repeats as the user moves it, such as the activity heatmap: they aggregate like an
+#: EXPENSIVE_READ, but one page makes one for every new area or zoom the map settles on, so the cap leaves
+#: room for a person exploring.
+MAP_READ: str = "60/minute"
+
 #: Unauthenticated reads that are cheap, such as a shared activity, its laps, a thumbnail or the public
 #: server settings. Keyed by client IP, so visitors behind one NAT share a bucket. It starts at the
 #: global default and exists so public reads can be tuned apart from authenticated ones.
@@ -134,7 +138,7 @@ def _verified_subject(token: str) -> str | None:
     try:
         decoded = core_jwt_keys.decode(token, key)
         _ACCESS_TOKEN_CLAIMS.validate(decoded.claims)
-    except (JoseError, ValueError):
+    except JoseError, ValueError:
         return None
     if decoded.header.get("typ") != core_jwt_keys.ACCESS_JWT_TYP:
         return None
@@ -143,9 +147,23 @@ def _verified_subject(token: str) -> str | None:
     return subject if isinstance(subject, str) else None
 
 
-def _get_rate_limit_key(request: Request) -> str:
+def client_network_key(request: Request) -> str:
+    """Key a rate limit by the proxy-aware client network, an IPv6 address by its /64.
+
+    A route that does not authenticate its caller passes it as the ``key_func`` of its limit: a Bearer token the route
+    never checks must not choose the bucket, or a caller holding tokens of several accounts gets one per account.
+
+    Args:
+        request: Incoming Starlette/FastAPI request.
+
+    Returns:
+        String key used as the rate-limit bucket.
     """
-    Derive a per-caller rate-limit bucket key.
+    return core_network.client_network(core_network.get_ip_address(request))
+
+
+def _get_rate_limit_key(request: Request) -> str:
+    """Derive a per-caller rate-limit bucket key.
 
     Authenticated callers are identified by the user their
     Bearer token names, so users behind the same NAT are
@@ -166,12 +184,11 @@ def _get_rate_limit_key(request: Request) -> str:
     auth = request.headers.get("authorization", "")
     if auth.startswith("Bearer ") and len(auth) > 7 and (subject := _verified_subject(auth[7:])):
         return f"user:{subject}"
-    return core_network.client_network(core_network.get_ip_address(request))
+    return client_network_key(request)
 
 
 def build_limiter(*, storage_uri: str, enabled: bool) -> Limiter:
-    """
-    Build the application limiter.
+    """Build the application limiter.
 
     When the shared state backend cannot be reached, each process keeps enforcing every limit
     from its own memory and goes back to the shared backend once it answers again. The limits
@@ -219,8 +236,7 @@ def with_store_timeouts(storage_uri: str) -> str:
 
 
 def _route_handler(app: FastAPI, scope: Scope) -> Callable[..., Any] | None:
-    """
-    Find the endpoint a request is routed to.
+    """Find the endpoint a request is routed to.
 
     The routes are read through FastAPI's route contexts because a router included in the application is not
     flattened into ``app.routes``, which is all slowapi's own lookup sees. The first full match is the one the
@@ -249,8 +265,7 @@ def _route_handler(app: FastAPI, scope: Scope) -> Callable[..., Any] | None:
 
 
 def _refusal_budget_exhausted(limiter: Limiter, request: Request, handler: Callable[..., Any], *, count: bool) -> bool:
-    """
-    Check, and optionally count against, the refusal budget a client has on a decorated route.
+    """Check, and optionally count against, the refusal budget a client has on a decorated route.
 
     The budget is the default limits, keyed as the default is (the limiter's key function) and scoped to the route's
     endpoint rather than the URL, so a flood that varies the path parameters still spends one budget. It is a counter
@@ -272,18 +287,18 @@ def _refusal_budget_exhausted(limiter: Limiter, request: Request, handler: Calla
             args = [default.key_func(request), scope]
             if limiter._key_prefix:
                 args.insert(0, limiter._key_prefix)
+            # Requests run in the threadpool, so another one may mark the store dead while this one waits on it:
+            # whether to fall back depends on which store this request used, not on the flag.
+            fallback = limiter._fallback_limiter if limiter._storage_dead else None
+            strategy = fallback or limiter._limiter
             try:
-                strategy = (
-                    limiter._fallback_limiter
-                    if limiter._storage_dead and limiter._fallback_limiter
-                    else limiter.limiter
-                )
                 allowed = strategy.hit(default.limit, *args) if count else strategy.test(default.limit, *args)
             except Exception as err:
-                if limiter._storage_dead or not limiter._in_memory_fallback_enabled:
+                if fallback is not None or not limiter._in_memory_fallback_enabled:
                     raise
-                logger.warning("Rate limit storage unreachable - falling back to in-memory storage", exc_info=err)
-                limiter._storage_dead = True
+                if not limiter._storage_dead:
+                    logger.warning("Rate limit storage unreachable - falling back to in-memory storage", exc_info=err)
+                    limiter._storage_dead = True
                 return _refusal_budget_exhausted(limiter, request, handler, count=count)
             if not allowed:
                 request.state.view_rate_limit = (default.limit, args)
@@ -308,16 +323,14 @@ def _is_decorated(limiter: Limiter, handler: Callable[..., Any]) -> bool:
 
 
 class RateLimitMiddleware(SlowAPIMiddleware):
-    """
-    Apply the default limits without blocking the event loop.
+    """Apply the default limits without blocking the event loop.
 
     slowapi's own middleware calls its synchronous limit check straight from ``dispatch``, so a
     slow shared store would stall every request. This runs that same check in the threadpool.
     """
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        """
-        Check the default limits off the event loop, then pass the request on.
+        """Check the default limits off the event loop, then pass the request on.
 
         Args:
             request: Incoming request.
@@ -356,8 +369,7 @@ class RateLimitMiddleware(SlowAPIMiddleware):
     async def _dispatch_decorated(
         self, request: Request, call_next: RequestResponseEndpoint, handler: Callable[..., Any]
     ) -> Response:
-        """
-        Pass a request for a route with its own limit on, counting what authentication refuses.
+        """Pass a request for a route with its own limit on, counting what authentication refuses.
 
         The route's decorator counts a request only after authentication, so a request answered 401 or 403 is
         counted here against the default limits, in a budget of its own for the route. A client that has spent
@@ -399,8 +411,7 @@ limiter: Limiter = build_limiter(
 
 
 def _seconds_until_reset(request: Request, breached: RateLimitItem) -> int:
-    """
-    Find how long a caller must wait before the breached limit lets a request through.
+    """Find how long a caller must wait before the breached limit lets a request through.
 
     Args:
         request: The request that exceeded the limit.
@@ -422,8 +433,7 @@ def rate_limit_exceeded_handler(
     request: Request,
     exc: RateLimitExceeded,
 ) -> Response:
-    """
-    Return a JSON 429 response when a limit is breached.
+    """Return a JSON 429 response when a limit is breached.
 
     Sets ``Retry-After`` and the ``X-RateLimit-*`` headers so clients can back
     off gracefully rather than guessing an interval.
@@ -437,7 +447,7 @@ def rate_limit_exceeded_handler(
         JSON response with 429 status and rate-limit
         headers attached when available.
     """
-    logger.warning(
+    logger.info(
         "Rate limit exceeded",
         extra=core_logger.context(caller=_get_rate_limit_key(request), method=request.method, path=request.url.path),
     )

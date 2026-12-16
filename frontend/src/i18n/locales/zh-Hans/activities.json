@@ -64,6 +64,29 @@
     "label": "活动路线地图",
     "recenter": "重新居中地图"
   },
+  "heatmap": {
+    "mapLabel": "您的活动路线热力图",
+    "explanation": "越亮的区域表示您越多的活动经过那里。只有您能看到自己的热力图。",
+    "loading": "正在加载热力图…",
+    "fit": "缩放到我的活动",
+    "empty": "没有符合这些筛选条件且带路线的活动。",
+    "filters": {
+      "type": "活动类型",
+      "allTypes": "所有类型",
+      "from": "从",
+      "to": "至",
+      "invalidDates": "请检查日期：“从”不能晚于“至”，且两者都不能早于 1900 年。"
+    },
+    "unavailable": {
+      "title": "地图不可用",
+      "description": "此安装未包含地图渲染器。"
+    },
+    "error": {
+      "title": "无法加载热力图",
+      "description": "请检查网络连接后重试。",
+      "retry": "重试"
+    }
+  },
   "metrics": {
     "time": "时间",
     "distance": "距离",
@@ -82,6 +105,9 @@
     "avgCadence": "平均踏频",
     "maxCadence": "最高踏频",
     "calories": "卡路里",
+    "caloriesFromPower": "根据功率估算",
+    "caloriesFromHeartRate": "根据心率估算",
+    "caloriesFromActivity": "根据活动类型和时长估算",
     "jumps": "跳数"
   },
   "streams": {
@@ -91,7 +117,10 @@
     "elevation": "海拔",
     "speed": "速度",
     "pace": "配速",
-    "temperature": "温度"
+    "temperature": "温度",
+    "basisLabel": "图表横轴",
+    "basisDistance": "距离",
+    "basisTime": "时间"
   },
   "hrZones": {
     "title": "心率区间",
@@ -124,7 +153,62 @@
     "reps": "次数",
     "exercise": "练习",
     "stroke": "泳姿",
-    "weight": "重量"
+    "weight": "重量",
+    "exerciseNeutral": "练习",
+    "exerciseCategories": {
+      "banded_exercises": "弹力带训练",
+      "battle_rope": "战绳",
+      "bench_press": "卧推",
+      "bike": "自行车",
+      "bike_outdoor": "户外骑行",
+      "calf_raise": "提踵",
+      "cardio": "有氧",
+      "cardio_sensors": "有氧传感器",
+      "carry": "负重行走",
+      "chop": "劈砍",
+      "core": "核心",
+      "crunch": "卷腹",
+      "curl": "弯举",
+      "deadlift": "硬拉",
+      "elliptical": "椭圆机",
+      "floor_climb": "爬楼",
+      "flye": "飞鸟",
+      "hip_raise": "提臀",
+      "hip_stability": "髋部稳定",
+      "hip_swing": "髋部摆动",
+      "hyperextension": "山羊挺身",
+      "indoor_bike": "室内骑行",
+      "indoor_row": "室内划船",
+      "ladder": "绳梯",
+      "lateral_raise": "侧平举",
+      "leg_curl": "腿弯举",
+      "leg_raise": "抬腿",
+      "lunge": "弓步",
+      "move": "动作",
+      "olympic_lift": "奥林匹克举重",
+      "plank": "平板支撑",
+      "plyo": "增强式训练",
+      "pose": "体式",
+      "pull_up": "引体向上",
+      "push_up": "俯卧撑",
+      "row": "划船",
+      "run": "跑步",
+      "run_indoor": "室内跑步",
+      "sandbag": "沙袋",
+      "shoulder_press": "肩上推举",
+      "shoulder_stability": "肩部稳定",
+      "shrug": "耸肩",
+      "sit_up": "仰卧起坐",
+      "sled": "雪橇",
+      "sledge_hammer": "大锤",
+      "squat": "深蹲",
+      "stair_stepper": "登阶机",
+      "suspension": "悬吊训练",
+      "tire": "轮胎",
+      "total_body": "全身",
+      "triceps_extension": "肱三头肌伸展",
+      "warm_up": "热身"
+    }
   },
   "gear": {
     "title": "装备",
@@ -157,7 +241,19 @@
     "cancel": "取消",
     "close": "关闭",
     "deleteSuccess": "活动已删除",
-    "deleteError": "无法删除活动"
+    "deleteError": "无法删除活动",
+    "deleteMultisportBody": "要删除“{name}”及其所有分段吗？此操作无法撤销。",
+    "downloadOriginal": "下载原始文件（{format}）",
+    "exportGpx": "导出为 GPX",
+    "exportTcx": "导出为 TCX",
+    "downloadError": "无法下载文件",
+    "refetchFromGarmin": "从 Garmin Connect 获取原始文件",
+    "refetchStarted": "正在从 Garmin Connect 获取原始文件…",
+    "refetchSuccess": "已从 Garmin Connect 获取原始文件",
+    "refetchGrouped": "已获取原始文件。其各分段现已合并为一个多项运动活动",
+    "refetchError": "无法从 Garmin Connect 获取原始文件",
+    "originalMissingRefetch": "服务器上缺少原始文件。请在此菜单中从 Garmin Connect 重新获取",
+    "originalMissingUpload": "服务器上缺少原始文件。重新上传同一文件即可恢复"
   },
   "media": {
     "alt": "活动照片",
@@ -181,6 +277,45 @@
     "goToSlide": "跳转到第 {index} 张",
     "lightbox": "照片查看器",
     "close": "关闭照片查看器"
+  },
+  "social": {
+    "like": "点赞",
+    "likeCount": "{count} 个赞",
+    "commentCount": "{count} 条评论",
+    "likeError": "无法更新您的点赞",
+    "unknownUser": "未知用户",
+    "likes": {
+      "loadError": "无法加载点赞",
+      "empty": "暂无点赞",
+      "loadMore": "加载更多"
+    },
+    "dialog": {
+      "description": "此活动的点赞和评论。",
+      "likesTab": "点赞 ({count})",
+      "commentsTab": "评论 ({count})",
+      "close": "关闭"
+    },
+    "comments": {
+      "loadError": "无法加载评论",
+      "empty": "暂无评论。开始交流吧。",
+      "showOlder": "显示更早的评论",
+      "label": "添加评论",
+      "placeholder": "写下您的评论…",
+      "charactersLeft": "还可输入 {count} 个字符",
+      "post": "发表评论",
+      "posting": "正在发表…",
+      "posted": "评论已发表",
+      "postError": "无法发表您的评论",
+      "limitReached": "您在此活动上的评论数量已达上限",
+      "delete": "删除评论",
+      "deleteTitle": "删除评论",
+      "deleteBody": "要删除此评论吗？此操作无法撤销。",
+      "deleteConfirm": "删除",
+      "cancel": "取消",
+      "close": "关闭",
+      "deleted": "评论已删除",
+      "deleteError": "无法删除评论"
+    }
   },
   "edit": {
     "title": "编辑活动",
@@ -209,13 +344,25 @@
     "hideLaps": "隐藏圈数",
     "hideWorkoutSetsSteps": "隐藏训练组数和步骤",
     "hideGear": "隐藏装备",
+    "hideCalories": "隐藏卡路里",
     "success": "活动已更新",
     "error": "无法更新活动",
-    "staleError": "编辑期间，此活动已在别处被修改。您的更改未保存。请重新打开以查看当前版本。"
+    "staleError": "编辑期间，此活动已在别处被修改。您的更改未保存。请重新打开以查看当前版本。",
+    "legPrivacyNote": "隐私在多项运动活动上设置，并适用于每个分段。",
+    "multisportPrivacyNote": "隐私适用于此活动的每个分段。"
   },
   "alerts": {
     "hidden": "此活动已隐藏，只有您可以看到。",
     "privacy": "部分详情对他人已隐藏。"
+  },
+  "multisport": {
+    "switcher": "在分段之间切换",
+    "overview": "概览",
+    "numberedLeg": "{label} {number}",
+    "partOf": "属于 {name}",
+    "legs": "分段",
+    "leg": "分段",
+    "error": "无法加载分段"
   },
   "error": {
     "title": "无法加载此活动",
@@ -274,6 +421,7 @@
     "snowShoeing": "雪鞋行走",
     "inlineSkating": "轮滑",
     "hiit": "HIIT",
-    "jumpRope": "跳绳"
+    "jumpRope": "跳绳",
+    "multisport": "多项运动"
   }
 }

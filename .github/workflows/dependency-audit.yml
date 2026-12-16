@@ -1,0 +1,74 @@
+name: Dependency Audit
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/dependency-audit.yml
+  pull_request:
+    paths:
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/dependency-audit.yml
+  # Advisories are published without any change here, so the locked dependencies are audited weekly too.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+
+  backend:
+    name: Backend (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+
+      # What the image installs, with every extra a deployment may bake in.
+      - name: Export the locked production requirements
+        working-directory: backend
+        run: uv export --frozen --no-emit-project --no-dev --all-extras --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+
+      - name: Audit the requirements
+        run: uvx pip-audit==2.10.1 --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+  frontend:
+    name: Frontend (npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+
+      # The production dependencies are the ones bundled into the served app.
+      - name: Audit the production dependencies
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high

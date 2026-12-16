@@ -102,7 +102,7 @@ Open **Settings → Integrations → Strava → Connect**, enter the client ID a
 | Activities | On startup and every hour, the last 24 hours | **Retrieve activities**, for the last N days or a date range |
 | Gear | Never | **Retrieve gear** |
 
-Strava's rate limits are per application. When one is hit, Endurain stops calling Strava for every user of the server until it expires, and tells you to try again later. Duplicates are skipped by Strava's activity id. To bring in your whole history, use a [Strava bulk export](importing.md#importing-data-from-a-strava-bulk-export-beta) instead of syncing.
+Strava's rate limits are per application. When one is hit, Endurain stops calling Strava with that application (client ID) until it expires, and tells you to try again later. Each user connects with their own application, so only that user's syncs pause. Duplicates are skipped by Strava's activity id. To bring in your whole history, use a [Strava bulk export](importing.md#importing-data-from-a-strava-bulk-export-beta) instead of syncing.
 
 ### Disconnecting
 

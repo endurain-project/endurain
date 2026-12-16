@@ -13,8 +13,17 @@ describe('mapActivityOwner', () => {
       photo_path: `/api/v1/users/${userUuid(7)}/photo?t=sig`,
     })
 
-    expect(owner).toMatchObject({ name: 'Jane Runner', username: 'jane' })
+    expect(owner).toEqual({ name: 'Jane Runner', avatarUrl: expect.any(String) })
     expect(owner.avatarUrl).toContain(`/users/${userUuid(7)}/photo?t=sig`)
+  })
+
+  it('maps the name and photo a shared link carries for an anonymous viewer', () => {
+    const owner = mapActivityOwner({
+      name: 'Jane Runner',
+      photo_path: `/api/v1/users/${userUuid(7)}/photo?t=sig`,
+    })
+
+    expect(owner).toEqual({ name: 'Jane Runner', avatarUrl: expect.any(String) })
   })
 
   it('has no avatar without a photo', () => {

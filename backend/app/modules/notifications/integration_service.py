@@ -10,6 +10,7 @@ are safe to run where there is no event loop.
 """
 
 import uuid
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy.orm import Session
@@ -108,6 +109,33 @@ def create_strava_data_deleted_notification(
         db,
     )
     return notification, notifications_constants.STRAVA_DATA_DELETED_WS_MESSAGE
+
+
+def delete_interaction_notifications_between(user_a_id: uuid.UUID, user_b_id: uuid.UUID, db: Session) -> None:
+    """Stage deleting the likes and comment notifications each of two users received from the other.
+
+    Only stages; the caller commits.
+
+    Args:
+        user_a_id: One user.
+        user_b_id: The other user.
+        db: Database session.
+    """
+    notifications_crud.delete_interaction_notifications_between(user_a_id, user_b_id, db)
+
+
+def repoint_interaction_notifications(absorbed_ids: Collection[uuid.UUID], into_id: uuid.UUID, db: Session) -> None:
+    """Stage making the like and comment notifications of absorbed activities name the activity that absorbed them.
+
+    Only stages; the regroup or merge that absorbed them commits. An actor's like notifications collapse to the
+    earliest one.
+
+    Args:
+        absorbed_ids: The activities that became legs of the survivor or are merged into it.
+        into_id: The surviving activity.
+        db: Database session.
+    """
+    notifications_crud.repoint_interaction_notifications(absorbed_ids, into_id, db)
 
 
 def delete_notifications_naming_user(user_id: uuid.UUID, db: Session) -> None:

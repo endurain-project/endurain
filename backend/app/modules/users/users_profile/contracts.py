@@ -236,12 +236,13 @@ class ProfileRecordsSection:
         key: Entry name and count key; also the key of the ids ``restore`` publishes.
         export: Lists a user's records, as ``(user_id, db)``.
         restore: Stages archived records, as ``(records, user_id, ids, db)``, and returns how many it staged.
-            It may publish ``ids[key]``.
+            It may publish ``ids[key]``. ``None`` marks an export-only section: an import never reads its entry,
+            for records that point at other users' data.
     """
 
     key: str
     export: Callable[[uuid.UUID, Session], Sequence[BaseModel]]
-    restore: Callable[[list[dict[str, Any]], uuid.UUID, ProfileIdMaps, Session], int]
+    restore: Callable[[list[dict[str, Any]], uuid.UUID, ProfileIdMaps, Session], int] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)

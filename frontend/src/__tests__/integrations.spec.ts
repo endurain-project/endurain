@@ -21,7 +21,8 @@ import {
   beginStravaState,
   unlinkStrava,
 } from '@/features/integrations/services/strava'
-import { daysAgoRange } from '@/features/integrations/utils/dateRange'
+import { daysAgoRange, rangeDayCount } from '@/features/integrations/utils/dateRange'
+import { todayIsoDate } from '@/utils/datetime'
 
 vi.mock('@/services/http', () => ({
   apiFetch: vi.fn<typeof apiFetch>(),
@@ -45,16 +46,24 @@ const stepUp = { currentPassword: 'pw', mfaCode: null }
 const range: DateRange = { startDate: '2026-01-01', endDate: '2026-01-07' }
 
 describe('daysAgoRange', () => {
-  it('formats both bounds as YYYY-MM-DD spanning the requested days', () => {
+  it('spans exactly the requested number of days, today included', () => {
     const result = daysAgoRange(7)
     expect(result.startDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect(result.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-    expect((Date.parse(result.endDate) - Date.parse(result.startDate)) / 86_400_000).toBe(7)
+    expect(result.endDate).toBe(todayIsoDate())
+    expect(rangeDayCount(result)).toBe(7)
   })
 
-  it('returns the same day for a zero-day window', () => {
-    const result = daysAgoRange(0)
+  it('is today alone for a one-day window', () => {
+    const result = daysAgoRange(1)
     expect(result.startDate).toBe(result.endDate)
+  })
+})
+
+describe('rangeDayCount', () => {
+  it('counts both ends of the range', () => {
+    expect(rangeDayCount({ startDate: '2026-01-01', endDate: '2026-01-01' })).toBe(1)
+    expect(rangeDayCount({ startDate: '2026-01-01', endDate: '2026-01-31' })).toBe(31)
+    expect(rangeDayCount({ startDate: '2026-03-01', endDate: '2026-03-31' })).toBe(31)
   })
 })
 

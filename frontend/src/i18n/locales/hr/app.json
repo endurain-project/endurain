@@ -20,6 +20,15 @@
   },
   "staleError": "Ovo je promijenjeno drugdje dok ste to gledali, pa ništa nije spremljeno. Učitana je trenutačna verzija. Pregledajte je i pokušajte ponovno.",
   "sessionRestoreError": "Nismo mogli provjeriti jeste li prijavljeni. Poslužitelj ili vaša veza možda nisu dostupni.",
+  "upgrade": {
+    "title": "Nadogradnja Enduraina",
+    "message": "Poslužitelj ažurira vaše podatke za ovu verziju. Endurain nije dostupan dok to ne završi, a ova će se stranica zatim sama ponovno učitati.",
+    "steps": {
+      "activityReprocess": "Aktivnosti preostale za ponovni izračun: {remaining}",
+      "activityMerge": "Korisnici preostali za provjeru dvostrukih aktivnosti: {remaining}"
+    },
+    "stepOther": "Preostalo u ovom koraku: {remaining}"
+  },
   "fieldError": {
     "required": "Ovo polje je obavezno",
     "tooShort": "Ova vrijednost je prekratka",

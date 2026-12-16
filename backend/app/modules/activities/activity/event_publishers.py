@@ -19,6 +19,7 @@ import jasil.publisher as platform_publisher
 from sqlalchemy.orm import Session
 
 import core.event_metadata as core_event_metadata
+import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.events as activity_events
 
 
@@ -28,7 +29,7 @@ def publish_activity_created(
     db: Session,
     *,
     source: str,
-    duplicate_start_time: bool = False,
+    parent_activity_id: uuid.UUID | None = None,
 ) -> None:
     """Publish ``activity.created`` for a freshly stored activity.
 
@@ -42,15 +43,13 @@ def publish_activity_created(
             durable jobs are enabled.
         source: Where the activity came from (e.g. ``ingest:upload``), for event-log
             correlation.
-        duplicate_start_time: Whether the activity duplicates an existing
-            activity's start time (marked hidden on store). Carried in the
-            payload so the notification subscriber can raise the duplicate
-            variant instead of the new-activity notification.
+        parent_activity_id: The multisport activity the stored activity is a leg
+            of, so a subscriber can tell a leg from the activity the athlete sees.
     """
     payload = activity_events.ActivityCreatedPayload(
         activity_id=activity_id,
         user_id=user_id,
-        duplicate_start_time=duplicate_start_time,
+        parent_activity_id=parent_activity_id,
     )
     metadata = {
         core_event_metadata.META_ACTIVITY_ID: str(activity_id),
@@ -72,6 +71,7 @@ def publish_activity_updated(
     db: Session,
     *,
     changed_fields: Iterable[str],
+    source: str,
 ) -> None:
     """Publish ``activity.updated`` after an activity's own columns changed.
 
@@ -83,6 +83,7 @@ def publish_activity_updated(
         changed_fields: The columns this update wrote. Sorted before publishing so
             an event-log reader (and a test) sees a stable order regardless of the
             producer's iteration order.
+        source: Origin label identifying the operation, for event-log correlation.
         db: The producer's DB session, used for durable outbox delivery when
             durable jobs are enabled.
     """
@@ -98,7 +99,7 @@ def publish_activity_updated(
     platform_publisher.publish_on_commit(
         activity_events.ACTIVITY_UPDATED,
         payload.model_dump(mode="json"),
-        source="api:edit_activity",
+        source=source,
         metadata=metadata,
         db=db,
         schema_version=payload.SCHEMA_VERSION,
@@ -131,7 +132,7 @@ def publish_activities_updated(
         changed_fields: The columns the bulk update wrote (identical for every
             row in the batch, which is what makes one field list correct here).
         db: The producer's DB session holding the staged updates.
-        source: Origin label identifying the bulk operation.
+        source: Origin label identifying the operation.
     """
     fields = sorted(changed_fields)
     platform_publisher.publish_many_on_commit(
@@ -152,57 +153,25 @@ def publish_activities_updated(
     )
 
 
-def publish_activity_deleted(
-    activity_id: uuid.UUID,
-    user_id: uuid.UUID | None,
-    db: Session,
-) -> None:
-    """Publish ``activity.deleted`` after an activity row has been removed.
-
-    Args:
-        activity_id: The removed activity's ID.
-        user_id: The owning user's ID, attached as correlation metadata.
-        db: The producer's DB session, used for durable outbox delivery when
-            durable jobs are enabled.
-    """
-    deleted = activity_events.ActivityDeletedPayload(activity_id=activity_id)
-    metadata = {
-        core_event_metadata.META_ACTIVITY_ID: str(activity_id),
-        core_event_metadata.META_USER_ID: str(user_id),
-    }
-    platform_publisher.publish_on_commit(
-        activity_events.ACTIVITY_DELETED,
-        deleted.model_dump(mode="json"),
-        source="api:delete_activity",
-        metadata=metadata,
-        db=db,
-        schema_version=deleted.SCHEMA_VERSION,
-    )
-
-
 def publish_activities_deleted(
-    activity_ids: Sequence[uuid.UUID],
+    deleted: Sequence[activity_contracts.DeletedActivity],
     user_id: uuid.UUID | None,
     db: Session,
     *,
     source: str,
 ) -> None:
-    """Publish one ``activity.deleted`` per activity removed by a bulk delete.
+    """Publish one ``activity.deleted`` per activity a delete removed, a multisport activity's legs included.
 
-    Bulk removals (unlinking Strava, deleting a user account) must publish too:
-    the cleanup subscribers key a blob off the deleted activity's id, and no row
-    remains to find it from afterwards. Their storage sweeps are the net for a
-    dropped event, but the event is what reclaims the blobs promptly. Emitting the
-    same fact the single-activity delete route emits keeps every consumer's
-    contract identical regardless of how the rows were removed.
+    Every delete (the route, unlinking Strava, deleting a user account) publishes the same fact: the cleanup
+    subscribers key a blob off the deleted activity's id and file row, and no row remains to find them from
+    afterwards. Their sweeps are the net for a dropped event, but the event is what reclaims the blobs promptly.
 
     The whole batch is staged in the caller's transaction and published with
     :func:`jasil.publisher.publish_many_on_commit`, so the deletes and their
     events commit together.
 
     Args:
-        activity_ids: IDs of the removed activities. May be empty, in which case
-            nothing is published.
+        deleted: The removed activities. May be empty, in which case nothing is published.
         user_id: The owning user's ID, attached as correlation metadata.
         db: The producer's DB session holding the staged deletes.
         source: Origin label identifying the bulk operation.
@@ -210,8 +179,8 @@ def publish_activities_deleted(
     platform_publisher.publish_many_on_commit(
         activity_events.ACTIVITY_DELETED,
         [
-            activity_events.ActivityDeletedPayload(activity_id=activity_id).model_dump(mode="json")
-            for activity_id in activity_ids
+            activity_events.ActivityDeletedPayload(activity_id=item.id, file_id=item.file_id).model_dump(mode="json")
+            for item in deleted
         ],
         source=source,
         metadata_for=lambda payload: {

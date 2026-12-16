@@ -20,6 +20,15 @@
   },
   "staleError": "Tai buvo pakeista kitur, kol į tai žiūrėjote, todėl nieko neįrašyta. Įkelta dabartinė versija. Peržiūrėkite ją ir bandykite dar kartą.",
   "sessionRestoreError": "Nepavyko patikrinti, ar esate prisijungę. Serveris arba jūsų ryšys gali būti nepasiekiamas.",
+  "upgrade": {
+    "title": "Endurain atnaujinamas",
+    "message": "Serveris atnaujina jūsų duomenis šiai versijai. Kol tai nebaigta, Endurain nepasiekiamas, o vėliau šis puslapis įsikels iš naujo savaime.",
+    "steps": {
+      "activityReprocess": "Liko perskaičiuoti veiklų: {remaining}",
+      "activityMerge": "Liko patikrinti naudotojų dėl pasikartojančių veiklų: {remaining}"
+    },
+    "stepOther": "Liko šiame etape: {remaining}"
+  },
   "fieldError": {
     "required": "Šis laukas privalomas",
     "tooShort": "Ši reikšmė per trumpa",

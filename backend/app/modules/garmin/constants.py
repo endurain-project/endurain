@@ -6,13 +6,25 @@ import core.job_status as core_job_status
 
 PROVIDER_NAME = "garminconnect"
 
+#: The name the Garmin export layout registers under with bulk import.
+BULK_IMPORT_FORMAT_NAME = "garmin"
+
+#: How the members of a Garmin export that list its activities end; the export splits the list over numbered parts.
+BULK_IMPORT_SUMMARY_SUFFIX = "_summarizedActivities.json"
+
+#: The directory under ``FILES_DIR`` each user's Garmin export is dropped in, one subdirectory per user.
+BULK_IMPORT_DIR_NAME = "garmin_import"
+
+#: Seconds an activity file's start may differ from its summary entry's start and still be that entry.
+BULK_IMPORT_START_TOLERANCE_SECONDS = 60
+
 #: The job kind of a link attempt.
 LINK_JOB = "garmin_link"
 
 #: Seconds a client waits before polling a Garmin Connect link attempt (a login takes a few seconds).
 LINK_POLL_SECONDS = 2
 
-#: Seconds a client waits before polling a Garmin Connect gear or health sync.
+#: Seconds a client waits before polling a Garmin Connect gear, health or activity file sync.
 SYNC_POLL_SECONDS = 5
 
 # A login waits this long for the user's MFA code. The stores' lifetimes must exceed it so a live
@@ -27,6 +39,9 @@ RATE_LIMIT_COOLDOWN_SECONDS = 15 * 60
 
 # A token refresh is one HTTP call of at most 30 seconds, so its claim expires after twice that.
 TOKEN_REFRESH_CLAIM_TTL_SECONDS = 60
+
+# How long an activity's archive stays marked incomplete, so a sync that lists the activity again fetches it again.
+INCOMPLETE_ARCHIVE_TTL_SECONDS = 30 * 24 * 60 * 60
 
 # How long a sync waits for another process's token refresh before it is deferred, and how often it looks.
 TOKEN_REFRESH_WAIT_SECONDS = 10
@@ -45,10 +60,11 @@ MAX_HEALTH_RANGE_DAYS = 31
 
 
 class SyncKind(StrEnum):
-    """What a queued Garmin Connect sync pulls."""
+    """What a queued Garmin Connect sync pulls: the gear, a range of health data, or one activity's original file."""
 
     GEAR = "gear"
     HEALTH = "health"
+    ACTIVITY_FILE = "activity_file"
 
 
 #: Where a queued sync is; shared by every provider's sync state.

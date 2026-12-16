@@ -9,7 +9,7 @@ Verifies:
 5. Error handling for invalid keys and malformed data
 """
 
-from unittest.mock import patch
+import base64
 
 import pytest
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -37,12 +37,19 @@ class TestCreateFernetCipher:
         monkeypatch.delenv("FERNET_KEY", raising=False)
         monkeypatch.delenv("FERNET_KEY_FILE", raising=False)
 
-        with patch("core.config.read_secret", return_value=None):
-            with pytest.raises(core_exceptions.CryptographyError) as exc_info:
-                cryptography.create_fernet_cipher()
+        with pytest.raises(core_exceptions.CryptographyError) as exc_info:
+            cryptography.create_fernet_cipher()
 
-            assert exc_info.value.status_code == 500
-            assert exc_info.value.detail == "Internal Server Error"
+        assert exc_info.value.status_code == 500
+        assert exc_info.value.detail == "Internal Server Error"
+
+    def test_create_fernet_cipher_standard_base64_key(self, monkeypatch):
+        """A key in standard base64 decrypts what its URL-safe spelling encrypted."""
+        raw_key = bytes(30) + b"\xfb\xff"
+        token = Fernet(base64.urlsafe_b64encode(raw_key)).encrypt(b"secret")
+        monkeypatch.setenv("FERNET_KEY", base64.b64encode(raw_key).decode())
+
+        assert cryptography.create_fernet_cipher().decrypt(token) == b"secret"
 
     def test_create_fernet_cipher_invalid_key(self, monkeypatch):
         """Test Fernet cipher creation fails with invalid key."""

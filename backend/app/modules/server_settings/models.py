@@ -52,6 +52,8 @@ class ServerSettings(Base):
         refresh_token_expire_days: Refresh token lifetime in days.
         api_key_max_lifetime_days: Longest lifetime of a new API key, and its default, in days.
         read_notification_retention_days: Days after which read notifications are purged (0 - never).
+        activity_file_retention: How long original activity files are kept (forever, days, none).
+        activity_file_retention_days: Days after which an original activity file is removed, when retention is days.
         version: Optimistic-concurrency counter, also sent as the ``ETag``.
     """
 
@@ -258,6 +260,19 @@ class ServerSettings(Base):
         nullable=False,
         comment="Days after which read notifications are purged (0 - never)",
     )
+    activity_file_retention: Mapped[str] = mapped_column(
+        String(10),
+        default="forever",
+        server_default="forever",
+        nullable=False,
+        comment="How long original activity files are kept (forever, days, none)",
+    )
+    activity_file_retention_days: Mapped[int] = mapped_column(
+        default=365,
+        server_default=text("365"),
+        nullable=False,
+        comment="Days after which an original activity file is removed when retention is days",
+    )
 
     version: Mapped[int] = mapped_column(
         nullable=False,
@@ -287,6 +302,8 @@ class ServerSettings(Base):
         ),
         CheckConstraint("geocoding_rate_limit BETWEEN 0 AND 100", name="geocoding_rate_limit_check"),
         CheckConstraint("geocoding_service IN ('nominatim', 'photon', 'geocode')", name="geocoding_service_check"),
+        CheckConstraint("activity_file_retention IN ('forever', 'days', 'none')", name="activity_file_retention_check"),
+        CheckConstraint("activity_file_retention_days BETWEEN 1 AND 3650", name="activity_file_retention_days_check"),
         CheckConstraint("require_mfa IN ('off', 'administrators', 'everyone')", name="require_mfa_check"),
     )
 

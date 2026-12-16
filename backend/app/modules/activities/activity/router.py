@@ -49,7 +49,7 @@ def list_own_activities(
     db: core_dependencies.DbSession,
     page: core_pagination.ListPage,
     date_range: core_date_range.DateRangeQuery,
-    activity_type: activity_dependencies.ActivityTypeFilter = None,
+    activity_types: activity_dependencies.ActivityTypesFilter = None,
     name_contains: Annotated[
         str | None,
         Query(min_length=1, max_length=250, description="Keep only activities whose name contains this text"),
@@ -71,7 +71,7 @@ def list_own_activities(
         db,
         page_number=page.page_number,
         num_records=page.num_records,
-        activity_type=activity_type,
+        activity_types=activity_types,
         start_date=date_range.start_date,
         end_date=date_range.end_date,
         name_search=name_contains,
@@ -129,7 +129,10 @@ def list_feed(
     "",
     status_code=status.HTTP_202_ACCEPTED,
     response_model=activity_schema.ActivitiesBulkEditStatus,
-    responses=core_location.ACCEPTED_RESPONSE,
+    responses={
+        **core_location.ACCEPTED_RESPONSE,
+        status.HTTP_400_BAD_REQUEST: {"description": "The body names no field to change."},
+    },
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
@@ -150,22 +153,6 @@ def edit_activities(
 
     The edit can touch a whole library, so it runs as a background job: poll
     ``GET /jobs/{job_id}`` for the outcome.
-
-    Args:
-        request: The incoming request, read by the rate limiter.
-        response: The response, which names the job and when to poll it.
-        body: The fields to apply; only those present are changed.
-        token_user_id: User ID from the access token.
-        states: Shared store of the edit's state.
-        db: Database session dependency.
-
-    Returns:
-        The edit's initial status.
-
-    Raises:
-        InvalidInputError: When the body asks for no change at all. An empty
-            patch is a client bug, not a no-op worth reporting as success.
-        JobAlreadyRunningError: When a bulk edit is already pending.
     """
     if body.visibility is None:
         raise core_exceptions.InvalidInputError("No supported field to update was provided")
@@ -185,12 +172,34 @@ def read_activity(
     db: core_dependencies.DbSession,
     response: Response,
 ) -> activity_schema.ActivityRead:
-    """Read a single activity the requester owns or is permitted to see."""
-    activity = activity_service.get_activity(activity_id, token_user_id, db)
+    """Read a single activity the requester owns or is permitted to see, with its likes and comment summary."""
+    activity = activity_service.get_activity_with_social(activity_id, token_user_id, db)
     if activity.version is not None:
         # The tag the client echoes back in If-Match when it later saves.
         core_etag.set_etag(response, activity.version)
     return activity
+
+
+@router.get(
+    "/{activity_id}/legs",
+    response_model=activity_schema.ActivityPage,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:read"])],
+)
+def list_activity_legs(
+    activity_id: activity_dependencies.ActivityId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    page: core_pagination.ChildPage,
+) -> activity_schema.ActivityPage:
+    """List the legs of a multisport activity the requester owns or is permitted to see.
+
+    Items are summaries, earliest start first, masked as the same rows are in a list. An activity that is not a
+    multisport activity has no legs and answers an empty page. One the caller may not see answers 404, exactly
+    like one that does not exist.
+    """
+    return activity_service.list_legs(
+        activity_id, token_user_id, db, page_number=page.page_number, num_records=page.num_records
+    )
 
 
 @router.patch(
@@ -212,7 +221,7 @@ def edit_activity(
 
     ``If-Match`` with the ETag from the read is required: a request without it is
     refused with 428, and a stale tag with 412 rather than silently overwriting
-    whoever saved in between.
+    whoever saved in between. The answer carries the activity's likes and comment summary, as the read does.
     """
     activity = activity_service.edit_activity(activity_id, token_user_id, activity_attributes, db, if_match=if_match)
     if activity.version is not None:

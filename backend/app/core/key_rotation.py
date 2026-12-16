@@ -29,7 +29,7 @@ class RotationCounts:
     rotated: int = 0
     undecryptable: int = 0
 
-    def __add__(self, other: "RotationCounts") -> "RotationCounts":
+    def __add__(self, other: RotationCounts) -> RotationCounts:
         """Sum two counts."""
         return RotationCounts(self.rotated + other.rotated, self.undecryptable + other.undecryptable)
 
@@ -118,3 +118,21 @@ def reencrypt_in_batches[K](
         extra=core_logger.context(module=label, rotated=total.rotated, undecryptable=total.undecryptable),
     )
     return total
+
+
+def reencrypt_job(reencrypt: Callable[[Session], None]) -> Callable[[], None]:
+    """Build the no-argument job that re-encrypts one module's stored secrets in a session of its own.
+
+    Args:
+        reencrypt: The module's re-encryption service function; it commits its own batches.
+
+    Returns:
+        A job that opens a session, hands it to ``reencrypt`` and closes it, for a scheduler or a startup task.
+    """
+
+    def reencrypt_stored_secrets() -> None:
+        """Re-encrypt the module's stored secrets; does nothing while one key is configured."""
+        with core_database.SessionLocal() as db:
+            reencrypt(db)
+
+    return reencrypt_stored_secrets

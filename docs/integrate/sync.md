@@ -18,6 +18,8 @@ A gear's `total_distance` and `total_time` are computed from its activities, so 
 
 Laps, streams, workout sets and workout steps are not synced: they are written once with the activity, so read them when a new activity arrives.
 
+Likes and comments are not synced either, and the `social` counts are set only on the feed, the activity lists, `GET /activities/{activity_id}` and the detail, not in `/sync`.
+
 ## The loop
 
 ```text
@@ -42,7 +44,7 @@ A page is `{"changes": [...], "next_cursor": "...", "has_more": false}`. Each ch
 
 ## Limits
 
-- **Changes appear about two minutes after they happen.** The server holds a change back until every transaction that could still commit an earlier change has ended, so a page never skips one. Do not sync more often than that expecting a fresher answer.
+- **Changes appear about two minutes after they happen, later while a long write is still running.** The server holds a change back until every transaction that could still commit an earlier change has ended, so a page never skips one: a long import of the same server delays every change after its start until it commits. Do not sync more often than that expecting a fresher answer.
 - **A cursor lasts 90 days.** Deletions are remembered for 90 days, so a cursor older than that may have missed one. The server answers `410` with `urn:endurain:error:sync-expired`: discard your copy and sync from the start, with no cursor.
 - A cursor is opaque and only this server can read it. A cursor the server did not issue is `400`.
 - Deleting the account deletes everything at once and reports nothing: the account can no longer sign in to sync.

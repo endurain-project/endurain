@@ -6,12 +6,10 @@ the boundary. Writes stage and the caller commits, except the listed units of wo
 """
 
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from datetime import date, datetime
 
 import jasil.providers as platform_providers
-from fastapi import UploadFile
-from pydantic import BaseModel
 from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
@@ -86,21 +84,39 @@ def get_public_profile(user_id: uuid.UUID, db: Session) -> users_schema.UserPubl
     return users_service.get_public_profile(user_id, db)
 
 
-def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
-    """Return a user's public projection for an anonymous viewer, when sharing allows it.
+def get_public_user(user_id: uuid.UUID, db: Session, *, photo_url: str) -> users_schema.UserSharedLinkRead:
+    """Return what an anonymous viewer may see of a user, when sharing allows it.
 
     Args:
         user_id: The user to look up.
         db: Database session.
+        photo_url: Where the viewer fetches the user's photo, an address that does not name the user.
 
     Returns:
-        The public projection.
+        The user's name and photo.
 
     Raises:
         NotFoundError: If public user info is not shared, or the user does not exist, is inactive
             or awaits approval.
     """
-    return users_service.get_public_user(user_id, db)
+    return users_service.get_public_user(user_id, db, photo_url=photo_url)
+
+
+def read_user_photo(user_id: uuid.UUID, storage: platform_providers.StorageProvider, db: Session) -> tuple[bytes, str]:
+    """Read a user's stored photo, for a caller that has already decided the viewer may see it.
+
+    Args:
+        user_id: The user whose photo to read.
+        storage: The platform storage provider.
+        db: Database session.
+
+    Returns:
+        The image bytes and their content type.
+
+    Raises:
+        NotFoundError: If no photo is stored.
+    """
+    return users_photo_service.read_stored_photo(user_id, storage, db)
 
 
 def require_active_user(user: users_schema.UserRead) -> None:
@@ -309,20 +325,6 @@ def edit_profile(
     return users_service.stage_profile_edit(user_id, profile, db, if_match=if_match)
 
 
-def changed_field_names(before: BaseModel, after: BaseModel, names: Collection[str]) -> list[str]:
-    """Name the fields, among those a write submitted, whose stored value differs after it.
-
-    Args:
-        before: The record before the write.
-        after: The record after the write.
-        names: The field names the write submitted.
-
-    Returns:
-        The submitted names whose value changed, in submission order.
-    """
-    return users_service.changed_field_names(before, after, names)
-
-
 def stage_username_change(user_id: uuid.UUID, username: str, db: Session) -> bool:
     """Stage a new username for a user, stored in lower case.
 
@@ -405,7 +407,8 @@ def stage_synced_email_change(user_id: uuid.UUID, email: str, db: Session) -> No
 
 def upload_user_photo(
     user_id: uuid.UUID,
-    file: UploadFile,
+    filename: str | None,
+    read_data: Callable[[], bytes],
     storage: platform_providers.StorageProvider,
     db: Session,
 ) -> bool:
@@ -413,7 +416,8 @@ def upload_user_photo(
 
     Args:
         user_id: The user whose photo is being saved.
-        file: The uploaded image.
+        filename: The uploaded file's name.
+        read_data: Reads and validates the uploaded image once the user and the extension are accepted.
         storage: The platform storage provider.
         db: Database session.
 
@@ -425,7 +429,7 @@ def upload_user_photo(
         InvalidInputError: If the upload has no filename.
         UnsupportedMediaTypeError: If the extension is not an allowed image type.
     """
-    return users_photo_service.upload_photo(user_id, file, storage, db)
+    return users_photo_service.upload_photo(user_id, filename, read_data, storage, db)
 
 
 def store_user_photo(

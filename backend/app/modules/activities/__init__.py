@@ -3,7 +3,7 @@
 A composition namespace of independent packages rather than one flat module, because an
 activity is several aggregates: the row and its summaries (``activity``), its child
 resources (``activity_laps``, ``activity_sets``, ``activity_streams``,
-``activity_workout_steps``, ``activity_media``, ``activity_exercise_titles``), the
+``activity_workout_steps``, ``activity_media``), the
 derived artifacts (``activity_thumbnail``, ``activity_geocoding``) and the paths data
 arrives on (``activity_ingestion``, ``activity_file_import``, ``activity_file_storage``).
 

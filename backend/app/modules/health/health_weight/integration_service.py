@@ -32,6 +32,19 @@ def get_latest_health_weight(
     return health_weight_crud.get_latest_weight_by_user_id(user_id, on_or_before, db)
 
 
+def list_health_weight(user_id: uuid.UUID, db: Session) -> list[health_weight_schema.HealthWeightRead]:
+    """Return every weight record of a user.
+
+    Args:
+        user_id: The records' owner.
+        db: Database session.
+
+    Returns:
+        The records, newest first.
+    """
+    return health_weight_crud.get_all_health_weight_by_user_id(user_id, db)
+
+
 def get_health_weight_by_date(
     user_id: uuid.UUID, date: str, db: Session
 ) -> health_weight_schema.HealthWeightRead | None:

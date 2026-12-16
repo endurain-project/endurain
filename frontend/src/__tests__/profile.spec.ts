@@ -60,6 +60,7 @@ function makeProfileDto(overrides: Partial<ProfileDto> = {}): ProfileDto {
     hide_activity_laps: false,
     hide_activity_workout_sets_steps: false,
     hide_activity_gear: true,
+    hide_activity_calories: true,
     ...overrides,
   }
 }
@@ -88,6 +89,7 @@ describe('mapProfileDetails', () => {
     expect(profile.privacy.defaultActivityVisibility).toBe('followers')
     expect(profile.privacy.hideStartTime).toBe(true)
     expect(profile.privacy.hideGear).toBe(true)
+    expect(profile.privacy.hideCalories).toBe(true)
   })
 
   it('maps whether MFA is enabled', () => {
@@ -204,6 +206,7 @@ describe('profile service requests', () => {
       hideLaps: false,
       hideWorkoutSetsSteps: false,
       hideGear: true,
+      hideCalories: true,
       discoverable: false,
     }
 
@@ -218,6 +221,7 @@ describe('profile service requests', () => {
     expect(parsed.default_activity_visibility).toBe('private')
     expect(parsed.hide_activity_location).toBe(true)
     expect(parsed.hide_activity_gear).toBe(true)
+    expect(parsed.hide_activity_calories).toBe(true)
     expect(parsed.hide_activity_map).toBe(false)
     expect(parsed.discoverable).toBe(false)
   })

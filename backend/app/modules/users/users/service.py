@@ -12,13 +12,13 @@ from datetime import UTC, datetime
 from datetime import date as datetime_date
 
 import jasil.audit as jasil_audit
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.partial_update as core_partial_update
 import core.timezone as core_timezone
 import modules.auth.account_security.events as account_security_events
 import modules.auth.account_security.integration_service as account_security_integration
@@ -151,15 +151,19 @@ def list_public_profiles(user_ids: Collection[uuid.UUID], db: Session) -> dict[u
     }
 
 
-def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead:
-    """Return a user's public projection for an unauthenticated viewer, when sharing allows it.
+def get_public_user(user_id: uuid.UUID, db: Session, *, photo_url: str) -> users_schema.UserSharedLinkRead:
+    """Return what an unauthenticated viewer may see of a user, when sharing allows it.
+
+    The photo is not addressed by the user's own photo route, whose path and storage key carry the account id: the
+    caller passes an address that names what was shared instead.
 
     Args:
         user_id: The user to look up.
         db: Database session.
+        photo_url: Where the viewer fetches the user's photo, used when the user has one.
 
     Returns:
-        The public projection.
+        The user's name and photo.
 
     Raises:
         NotFoundError: If the user does not exist or public user info is not shared, so a viewer
@@ -169,7 +173,8 @@ def get_public_user(user_id: uuid.UUID, db: Session) -> users_schema.UserPublicR
     if not server_settings.public_shareable_links or not server_settings.public_shareable_links_user_info:
         raise core_exceptions.NotFoundError("User not found")
 
-    return get_public_profile(user_id, db)
+    profile = get_public_profile(user_id, db)
+    return users_schema.UserSharedLinkRead(name=profile.name, photo_path=photo_url if profile.photo_path else None)
 
 
 def list_public_users(
@@ -662,6 +667,18 @@ def _recalculate_bmi_if_height_changed(
         )
 
 
+def _publish_body_profile_change(before: users_schema.UserRead, after: users_schema.UserRead, db: Session) -> None:
+    """Stage ``users.body_profile_changed`` when the user's birthdate or gender changed.
+
+    Args:
+        before: The user before the edit.
+        after: The user after the edit.
+        db: Database session.
+    """
+    if (before.birthdate, before.gender) != (after.birthdate, after.gender):
+        users_event_publishers.publish_body_profile_changed(after.id, db)
+
+
 def _refuse_to_remove_last_admin(user: users_schema.UserRead, action: str, db: Session) -> None:
     """Refuse a change that would leave the server without an active administrator.
 
@@ -707,6 +724,7 @@ def _refuse_pending_activation(
             target_type="user",
             target_id=str(user_id),
             target_owner_id=str(user_id),
+            details=users_audit_actions.UserUpdateDetails(changed_fields=["active"]),
         )
         raise core_exceptions.ApprovalPendingError(
             f"User is awaiting approval, approve them with POST /users/{user_id}/approve"
@@ -772,21 +790,8 @@ def stage_user_edit(
         # Verifying an email activates the account, so a link issued before the deactivation must not work.
         sign_up_tokens_integration.revoke_pending_tokens(user_id, db)
     _recalculate_bmi_if_height_changed(existing, updated, db)
+    _publish_body_profile_change(existing, updated, db)
     return updated
-
-
-def changed_field_names(before: BaseModel, after: BaseModel, names: Collection[str]) -> list[str]:
-    """Name the fields, among those a write submitted, whose stored value differs after it.
-
-    Args:
-        before: The record before the write.
-        after: The record after the write.
-        names: The field names the write submitted.
-
-    Returns:
-        The submitted names whose value changed, in submission order.
-    """
-    return [name for name in names if getattr(before, name) != getattr(after, name)]
 
 
 def _stage_user_update_audit(
@@ -804,7 +809,7 @@ def _stage_user_update_audit(
         db: Database session.
     """
     submitted = requested.model_dump(exclude_unset=True)
-    changed_fields = changed_field_names(before, after, submitted)
+    changed_fields = core_partial_update.changed_field_names(before, after, submitted)
     if changed_fields:
         jasil_audit.stage(
             db,
@@ -1072,6 +1077,7 @@ def stage_profile_edit(
     updated = users_crud.update_user(user_id, changes, db, if_match=if_match)
     if "height" in changes:
         _recalculate_bmi_if_height_changed(existing, updated, db)
+    _publish_body_profile_change(existing, updated, db)
     return updated
 
 

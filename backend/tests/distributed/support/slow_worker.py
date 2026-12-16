@@ -5,7 +5,7 @@ mid-job or let the job outlive its lease. Everything after the delay is the
 unmodified import.
 """
 
-# ruff: noqa: E402, T201 - a process entry point: it extends sys.path before importing, and prints for its parent.
+# ruff: noqa: T201 - a process entry point: it prints for its parent.
 
 import os
 import sys
@@ -25,8 +25,10 @@ def _delayed(*args, **kwargs):
     return _original(*args, **kwargs)
 
 
-upload_entry_service.process_staged_upload = _delayed
+# Guarded: the fork server that starts the parse children imports this script too, as ``__mp_main__``.
+if __name__ == "__main__":
+    upload_entry_service.process_staged_upload = _delayed
 
-import worker
+    import worker
 
-worker.main()
+    worker.main()

@@ -3,8 +3,11 @@ import { resolveAvatarUrl } from '@/features/auth/services/mappers'
 import type { ActivityOwner } from '../types'
 import type { Schemas } from '@/types'
 
-/** Wire shape of the public user projection embedded in the activity detail and the activity feeds. */
-type ActivityOwnerDto = Schemas['UserPublicRead']
+/**
+ * Wire shape of an activity owner: the public profile a signed-in viewer gets in the detail and the feeds,
+ * or the name and photo an anonymous viewer of a shared link gets.
+ */
+type ActivityOwnerDto = Schemas['UserPublicRead'] | Schemas['UserSharedLinkRead']
 
 /**
  * Maps a user DTO to the minimal owner identity shown in the activity header,
@@ -16,7 +19,6 @@ type ActivityOwnerDto = Schemas['UserPublicRead']
 export function mapActivityOwner(dto: ActivityOwnerDto): ActivityOwner {
   return {
     name: dto.name,
-    username: dto.username,
     avatarUrl: resolveAvatarUrl(dto.photo_path),
   }
 }

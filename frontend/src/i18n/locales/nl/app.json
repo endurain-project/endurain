@@ -20,6 +20,15 @@
   },
   "staleError": "Dit is ergens anders gewijzigd terwijl je ernaar keek, dus er is niets opgeslagen. De huidige versie is geladen. Bekijk deze en probeer het opnieuw.",
   "sessionRestoreError": "We konden niet controleren of je bent ingelogd. De server of je verbinding is mogelijk niet beschikbaar.",
+  "upgrade": {
+    "title": "Endurain wordt bijgewerkt",
+    "message": "De server werkt je gegevens bij voor deze versie. Endurain is niet beschikbaar tot dit klaar is; deze pagina laadt daarna vanzelf opnieuw.",
+    "steps": {
+      "activityReprocess": "Nog te herberekenen activiteiten: {remaining}",
+      "activityMerge": "Nog op dubbele activiteiten te controleren gebruikers: {remaining}"
+    },
+    "stepOther": "Nog te doen in deze stap: {remaining}"
+  },
   "fieldError": {
     "required": "Dit veld is verplicht",
     "tooShort": "Deze waarde is te kort",

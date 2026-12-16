@@ -22,6 +22,7 @@ def publish_sync_requested(
     *,
     commit: Callable[[], None],
     source: str,
+    activity_id: uuid.UUID | None = None,
 ) -> None:
     """Publish ``garmin.sync_requested`` so a durable worker runs the sync.
 
@@ -37,9 +38,10 @@ def publish_sync_requested(
         db: The session to stage the event on.
         commit: Zero-arg commit callable that ends the caller's transaction.
         source: Who asked for the sync, as recorded on the event.
+        activity_id: The activity whose original file to fetch again, for an activity file sync.
     """
     payload = garmin_events.SyncRequestedPayload(
-        user_id=user_id, job_id=job_id, kind=kind, start_date=start_date, end_date=end_date
+        user_id=user_id, job_id=job_id, kind=kind, start_date=start_date, end_date=end_date, activity_id=activity_id
     )
     platform_publisher.publish_committing(
         garmin_events.GARMIN_SYNC_REQUESTED,

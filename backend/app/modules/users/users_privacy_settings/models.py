@@ -20,6 +20,7 @@ class UsersPrivacySettings(Base):
         hide_activity_location: Hide activity location.
         hide_activity_map: Hide activity map.
         hide_activity_hr: Hide activity heart rate.
+        hide_activity_calories: Hide activity calories.
         hide_activity_power: Hide activity power.
         hide_activity_cadence: Hide activity cadence.
         hide_activity_elevation: Hide activity elevation.
@@ -67,6 +68,11 @@ class UsersPrivacySettings(Base):
         default=False,
         nullable=False,
         comment="Hide activity heart rate",
+    )
+    hide_activity_calories: Mapped[bool] = mapped_column(
+        default=False,
+        nullable=False,
+        comment="Hide activity calories",
     )
     hide_activity_power: Mapped[bool] = mapped_column(
         default=False,

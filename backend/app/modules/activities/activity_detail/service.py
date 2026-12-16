@@ -6,18 +6,26 @@ What each child declares (its hide flag, its rows) stays in its own package.
 """
 
 import uuid
+from typing import Any
 
+import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
 import core.exceptions as core_exceptions
+import core.logger as core_logger
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_detail.schema as activity_detail_schema
+import modules.activities.activity_detail.signing as activity_detail_signing
+import modules.activities.activity_file_storage.integration_service as activity_file_storage_integration
 import modules.activities.activity_laps.integration_service as activity_laps_integration
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_social.integration_service as activity_social_integration
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
+
+logger = core_logger.get_logger(__name__)
 
 
 def get_activity_detail(
@@ -31,22 +39,33 @@ def get_activity_detail(
         db: Database session.
 
     Returns:
-        The activity and the first page of each child collection.
+        The activity, the first page of each child collection, and for its owner the format of its original file.
 
     Raises:
         NotFoundError: When the activity does not exist or is not visible to the caller.
     """
     activity = activity_integration.get_readable_activity(activity_id, requester_user_id, db)
     activity = activity_integration.with_media(activity, requester_user_id, db)
+    if activity.parent_activity_id is None:
+        # A leg of a multisport activity takes no likes or comments, so it keeps a null ``social``.
+        activity.social = activity_social_integration.social_for_activities([activity], requester_user_id, db)[
+            activity.id
+        ]
     owner = (
         users_integration.list_public_profiles({activity.user_id}, db).get(activity.user_id)
         if activity.user_id
         else None
     )
-    return _with_children(activity, owner, requester_user_id, db)
+    original_file_format = None
+    if activity.user_id == requester_user_id:
+        original = activity_file_storage_integration.get_activity_file_ref(activity.id, db)
+        original_file_format = None if original is None else original.extension.removeprefix(".")
+    return activity_detail_schema.ActivityDetailRead(
+        **_children(activity, requester_user_id, db), owner=owner, original_file_format=original_file_format
+    )
 
 
-def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_detail_schema.ActivityDetailRead:
+def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_detail_schema.PublicActivityDetailRead:
     """Return a publicly shared activity with its child collections for an anonymous viewer.
 
     Args:
@@ -60,47 +79,84 @@ def get_public_activity_detail(activity_id: uuid.UUID, db: Session) -> activity_
         NotFoundError: When the activity does not exist or is not publicly shareable.
     """
     activity = activity_integration.get_public_activity(activity_id, db)
-    return _with_children(activity, _public_owner(activity.user_id, db) if activity.user_id else None, None, db)
+    owner = _public_owner(activity, db)
+    children = _children(activity, None, db)
+    children["activity"] = activity_integration.for_anonymous_viewer(activity)
+    return activity_detail_schema.PublicActivityDetailRead(**children, owner=owner)
 
 
-def _public_owner(owner_id: uuid.UUID, db: Session) -> users_schema.UserPublicRead | None:
+def _public_owner(activity: activity_schema.ActivityRead, db: Session) -> users_schema.UserSharedLinkRead | None:
     """Return the owner an anonymous viewer may see, or ``None`` when the server does not show them.
 
     Args:
-        owner_id: The owner of a publicly shared activity.
+        activity: The publicly shared activity, still naming its owner.
         db: Database session.
 
     Returns:
-        The owner's public profile, or ``None`` when public user info is not shared or the owner is
-        inactive or awaiting approval.
+        The owner's name and a photo address bound to the activity, or ``None`` when public user info is not shared
+        or the owner is inactive or awaiting approval.
     """
+    if activity.user_id is None:
+        return None
     try:
-        return users_integration.get_public_user(owner_id, db)
+        return users_integration.get_public_user(
+            activity.user_id, db, photo_url=activity_detail_signing.owner_photo_url(activity.id)
+        )
     except core_exceptions.NotFoundError:
         return None
 
 
-def _with_children(
-    activity: activity_schema.ActivityRead,
-    owner: users_schema.UserPublicRead | None,
-    requester_user_id: uuid.UUID | None,
-    db: Session,
-) -> activity_detail_schema.ActivityDetailRead:
+def read_public_owner_photo(
+    activity_id: uuid.UUID, token: str, storage: platform_providers.StorageProvider, db: Session
+) -> tuple[bytes, str]:
+    """Serve the owner's photo through a shared activity, while the activity is shared with its owner's info.
+
+    Sharing is checked again on every read, so a link stops serving the photo as soon as the activity stops being
+    public, public links are switched off or the server stops sharing user info.
+
+    Args:
+        activity_id: The shared activity the request names.
+        token: The signed token of the photo URL the detail answered.
+        storage: The platform storage provider.
+        db: Database session.
+
+    Returns:
+        The image bytes and their content type.
+
+    Raises:
+        NotFoundError: When the token is invalid, the activity is not shared, user info is not shared, or the owner
+            has no photo, all alike so the answer confirms nothing.
+    """
+    if not activity_detail_signing.verify_owner_photo_token(activity_id, token):
+        logger.warning(
+            "Rejected a shared owner photo request with an invalid signed token",
+            extra=core_logger.context(activity_id=activity_id),
+        )
+        raise core_exceptions.AccessConcealedError("Photo not found")
+    activity = activity_integration.get_public_activity(activity_id, db)
+    owner = _public_owner(activity, db)
+    if activity.user_id is None or owner is None or owner.photo_path is None:
+        raise core_exceptions.NotFoundError("Photo not found")
+    return users_integration.read_user_photo(activity.user_id, storage, db)
+
+
+def _children(
+    activity: activity_schema.ActivityRead, requester_user_id: uuid.UUID | None, db: Session
+) -> dict[str, Any]:
     """Read each child collection for an activity the viewer may see.
 
     Args:
         activity: The activity, as the viewer is allowed to see it.
-        owner: The owner's public profile as the viewer may see it, or ``None``.
         requester_user_id: The authenticated viewer, or ``None`` for an anonymous one.
         db: Database session.
 
     Returns:
-        The detail.
+        The activity and its collections, as the fields both detail responses share.
     """
-    return activity_detail_schema.ActivityDetailRead(
-        activity=activity,
-        owner=owner,
-        laps=activity_laps_integration.list_for_activity(activity, requester_user_id, db),
-        sets=activity_sets_integration.list_for_activity(activity, requester_user_id, db),
-        workout_steps=activity_workout_steps_integration.list_for_activity(activity, requester_user_id, db),
-    )
+    return {
+        "activity": activity,
+        "laps": activity_laps_integration.list_for_activity(activity, requester_user_id, db),
+        "sets": activity_sets_integration.list_for_activity(activity, requester_user_id, db),
+        "workout_steps": activity_workout_steps_integration.list_for_activity(activity, requester_user_id, db),
+        "legs": activity_integration.list_legs_for_activity(activity, requester_user_id, db),
+    }

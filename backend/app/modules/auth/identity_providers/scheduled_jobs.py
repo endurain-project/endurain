@@ -3,7 +3,7 @@
 import jasil.runtime as platform_runtime
 
 import core.config as core_config
-import core.database as core_database
+import core.key_rotation as core_key_rotation
 import core.scheduler as core_scheduler
 import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.icon_service as idp_icon_service
@@ -25,13 +25,7 @@ def sweep_unreferenced_icons() -> None:
     idp_icon_service.sweep_unreferenced_icons(platform_runtime.get_active_platform().storage)
 
 
-def reencrypt_stored_secrets() -> None:
-    """Re-encrypt the provider client credentials under the first FERNET_KEY.
-
-    Does nothing while one key is configured.
-    """
-    with core_database.SessionLocal() as db:
-        idp_provider_service.reencrypt_stored_secrets(db)
+reencrypt_stored_secrets = core_key_rotation.reencrypt_job(idp_provider_service.reencrypt_stored_secrets)
 
 
 def revoke_ended_session_tokens() -> None:

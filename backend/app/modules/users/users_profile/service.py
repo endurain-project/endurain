@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.partial_update as core_partial_update
 import modules.activities.activity.integration_service as activities_integration
 import modules.auth.account_security.events as account_security_events
 import modules.auth.account_security.integration_service as account_security_integration
@@ -106,6 +107,7 @@ def get_profile(
             "hide_activity_location": privacy_settings.hide_activity_location,
             "hide_activity_map": privacy_settings.hide_activity_map,
             "hide_activity_hr": privacy_settings.hide_activity_hr,
+            "hide_activity_calories": privacy_settings.hide_activity_calories,
             "hide_activity_power": privacy_settings.hide_activity_power,
             "hide_activity_cadence": privacy_settings.hide_activity_cadence,
             "hide_activity_elevation": privacy_settings.hide_activity_elevation,
@@ -183,7 +185,9 @@ def edit_profile(
     ):
         before = users_integration.require_user(user_id, db)
         updated = users_integration.edit_profile(user_id, profile, db, if_match=if_match)
-        changed_fields = users_integration.changed_field_names(before, updated, profile.model_dump(exclude_unset=True))
+        changed_fields = core_partial_update.changed_field_names(
+            before, updated, profile.model_dump(exclude_unset=True)
+        )
         if changed_fields:
             jasil_audit.stage(
                 db,
@@ -202,7 +206,7 @@ def change_username(
     user_id: uuid.UUID,
     change: users_schema.UsernameChange,
     session_id: uuid.UUID,
-    step_up_store: "auth_dependencies.StepUpStore",
+    step_up_store: auth_dependencies.StepUpStore,
     db: Session,
 ) -> users_schema.UserMe:
     """Change the user's username after step-up verification.
@@ -266,7 +270,7 @@ def change_email(
     user_id: uuid.UUID,
     change: users_schema.EmailChange,
     session_id: uuid.UUID,
-    step_up_store: "auth_dependencies.StepUpStore",
+    step_up_store: auth_dependencies.StepUpStore,
     state: platform_providers.StateProvider,
     db: Session,
 ) -> users_schema.UserMe:
@@ -428,7 +432,7 @@ def edit_privacy_settings(
         updated = users_privacy_settings_integration.edit_privacy_settings(
             user_id, privacy_settings, db, if_match=if_match
         )
-        changed_fields = users_integration.changed_field_names(
+        changed_fields = core_partial_update.changed_field_names(
             before, updated, privacy_settings.model_dump(exclude_unset=True)
         )
         if changed_fields:
@@ -449,7 +453,7 @@ def delete_account(
     user_id: uuid.UUID,
     session_id: uuid.UUID,
     step_up: auth_schema.StepUpVerification,
-    step_up_store: "auth_dependencies.StepUpStore",
+    step_up_store: auth_dependencies.StepUpStore,
     state: platform_providers.StateProvider,
     storage: platform_providers.StorageProvider,
     mail: platform_providers.MailProvider,

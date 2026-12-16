@@ -1,16 +1,17 @@
 # Importing data
 
-Endurain lets you upload single files from the web interface. To import many files at once there are two bulk options:
+Endurain lets you upload single files from the web interface. To import many files at once there are three bulk options:
 
 - *Generic bulk import* - activity files such as .fit, .tcx, .gpx and .gz.
 - *Importing from a Strava bulk export* - activities, activity metadata (name, description, gear) and photos from a Strava export, plus bikes and shoes.
+- *Importing from a Garmin data export* - activities from a Garmin account export, with the names they have in Garmin Connect.
 
 Nike Run Club data can be imported with the generic bulk import after converting it, see [Importing data from a Nike Run Club export](#importing-data-from-a-nike-run-club-export).
 
 Each can be started two ways:
 
 - **Upload a ZIP.** Works everywhere, including a hosted instance where you have no access to the server. The archive is limited to the upload size the server allows (500 MiB) and 20,000 files.
-- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and removed from the folder only once they are safely staged, so a failure leaves them where you left them.
+- **Import from your folder on the server.** For self-hosted installs, and for exports too large to upload. Put the files in your own folder on the server and start the import from the page. The files you put there are packed and staged first, and removed from the folder only once they are safely staged, so a failure leaves them where you left them. A folder that is not the export you chose, such as a Strava export without its `activities.csv` or a Garmin export without its activity summary, fails the import before anything is staged and stays as it was.
 
 Both start a background import and show its progress on the page (files imported, files failed, total). You can leave the page; the import continues. Only one bulk import runs per user at a time.
 
@@ -18,8 +19,15 @@ Both start a background import and show its progress on the page (files imported
 
 Endurain checks every imported activity, whatever the source (upload, bulk import, Garmin Connect or Strava), so importing the same data twice is safe.
 
-- **Same activity again:** an activity you already have is skipped and nothing new is created. It is recognised by its Strava or Garmin Connect activity id, or, for plain files, by the file's content plus the activity's start time. Re-running a bulk import, or uploading the same file twice, does not create duplicates. A multi-activity `.fit` file is handled per activity.
-- **Same activity from another source:** a file that has no provider id cannot be matched to an activity that came from Garmin Connect or Strava. If its start time matches an existing activity, it is still stored but hidden, and you get a notification about the duplicate. You can unhide it from the activity's edit dialog (see [Sharing, privacy and followers](sharing-and-privacy.md)).
+- **The same file or the same provider activity:** one you already have is recognised and nothing new is created. A file is recognised by its content plus the activity's start time, and a Garmin Connect or Strava activity by its id. Re-running a bulk import, or uploading the same file twice, does not create duplicates. A multi-activity `.fit` file is handled per activity.
+- **The same effort from another device or provider:** when what you import overlaps an activity you already have, and the sports are compatible, it is the same effort recorded twice, and Endurain adds it to that activity instead of storing a second one. The recordings must overlap by at least 80% of the shorter one, and a multisport activity matches any sport. You get one activity, and no notification about a duplicate. An activity you hid (as v0.21 hid duplicates) is matched only when no visible one is.
+- **A multisport file of activities you already have:** when you import a multisport file (a triathlon) and you already have some of its legs as activities of their own, such as the ride from Strava, you get the multisport activity with all its legs, and each activity you had becomes its leg: it keeps its id, your edits, photos, comments and gear, and the multisport activity and every leg take the most private of its privacy and your defaults, so nothing becomes more visible. The file's leg replaces the activity's data when it is the better source, as above. An activity at the same time that no leg matches (a different sport) stays as it was, and the file is stored as a multisport activity of its own.
+- **Each source records how it arrived.** An activity keeps a record of every source that reached it: the file, Garmin Connect activity or Strava activity, and whether it came by upload, bulk import, Garmin Connect sync or Strava sync. An activity restored from a profile archive or stored before v0.22 may not know how a source arrived.
+- **The best source supplies the data.** A file from a device (`.fit`, or a Garmin Connect sync) ranks above a `.tcx` or `.gpx` file, which ranks above Strava. A better source that arrives later recomputes the activity's values (distance, heart rate, laps, streams and the rest) from it; a worse or equal one is only attached, and the activity keeps its data. Your edits stay either way: name, description, privacy, gear and the rest.
+- **A Strava activity upgraded by a file** also takes the file's name and description, replacing the Strava text and any edit you made to it, so that nothing imported from Strava stays on an activity other people may see. An activity that a file already recorded keeps its own text.
+- **Two real recordings can merge.** Two genuinely different recordings that overlap by 80% or more, such as a warm-up and the race it led into, are taken for one effort and merge. This is rare; it is the price of not storing every effort twice.
+- **Strava activities:** an activity that comes only from Strava stays visible to you alone, as Strava's terms require. One a file also recorded is a normal activity of yours, with the privacy you gave it, and so is an activity whose origin Endurain does not know (one restored from an archive with no file and no provider id, or stored before v0.22 with neither) that Strava turned out to have too: unlinking Strava keeps it.
+- **Importing a profile archive** skips what you already have, by the same rules, together with its laps, media and the rest, and reports how many it skipped. An archive that lists the same effort twice still restores both. When you already have a leg of an archived multisport activity as an activity of its own, the multisport activity is restored around it, and all of it takes the most private of their settings.
 
 ## Generic bulk import
 
@@ -35,13 +43,35 @@ Files with the extensions .fit, .tcx, .gpx and .gz are imported; other files are
 
 .fit files are preferred. Strava and Garmin Connect's conversion of .fit to .gpx introduces additional data into the file, leading to minor variances such as extra meters of distance and elevation gain.
 
+If an administrator keeps no original files, or removes them after a number of days, an import still stores the activity; only its original file is not kept. Importing the same file again later is recognised as the same activity and does not bring the file back; see [Data retention](server-settings.md#data-retention).
+
 **There is currently no mechanism to undo or revert an import.** Back up your database before importing if you have any doubts about the process or whether duplicates exist.
 
 A file that could not be imported does not stop the others: it is counted as failed, and its bytes are kept in the `bulk_import_errors` storage area under `<user id>/<import id>/<file name>`. They are deleted after the job retention (`JOBS_RETENTION_DAYS`, 90 days by default). A finished import with failed files still shows as completed, with the failure count.
 
-Elevation is smoothed on import (a median filter of 9 samples followed by a 21-sample moving average, over the whole activity) for .fit, .gpx and .tcx files and for Strava sync. The elevation graph uses the smoothed series, and elevation gain/loss that Endurain derives from the elevation data uses the same series. Gain/loss totals recorded by the device in a .fit file are kept as they are and can differ from the graph. Activities that already exist keep their raw elevation: importing them again is skipped as a duplicate and does not replace them.
+Values the file records, such as distance, timer time and elevation gain, are kept as they are; what it lacks is computed as [How the numbers are computed](activities.md#how-the-numbers-are-computed) describes. Importing an activity that already exists is skipped as a duplicate and does not replace it.
 
 Reverse geocoding services may rate limit large imports; locations that could not be resolved are filled in by a scheduled job later.
+
+### File limits
+
+A file over one of these limits is refused, and nothing is stored from it.
+
+| In one file | Most |
+| ----------- | ---- |
+| Samples (trackpoints or records) | 500,000 |
+| Sessions | 100 |
+| Laps, recorded or automatic | 10,000 |
+| Pool lengths | 50,000 |
+| Workout sets | 50,000 |
+| Workout steps | 10,000 |
+| Timer start and stop events (.fit) | 100,000 |
+| Exercise titles (.fit) | 10,000 |
+| Split summaries (.fit) | 10,000 |
+| Developer field descriptions (.fit) | 1,000 |
+| Nested element levels (.gpx, .tcx) | 100 |
+
+A file is also refused when reading it takes longer than 5 minutes or needs more than 1.5 GiB of memory. A file at the sample limit takes well under a minute and about 700 MB, so only a damaged or crafted file reaches these.
 
 ## Importing data from a Strava bulk export (BETA)
 
@@ -59,8 +89,8 @@ In the settings "Import" page, choose "Import bikes" or "Import shoes" and uploa
 
 - Gear is screened for duplicates by nickname, case-insensitively and across bikes and shoes, so existing gear with the same nickname prevents the import of that item.
 - All gear is imported as active.
-- `+` characters are replaced with spaces and surrounding spaces are removed.
-- Strava allows shoes with no name, Endurain does not: they are named "Unnamed Shoe N".
+- Names are kept as written, `+` characters included, with only surrounding spaces removed, so an activity's gear in `activities.csv` finds them.
+- Strava allows shoes with no name, Endurain does not: they are named "Unnamed Shoe N". Activities still find such a shoe by the brand and model Strava writes for it in `activities.csv`.
 - Gear that is already present because you linked Strava is not imported again.
 
 ### Activities and photos
@@ -86,7 +116,29 @@ Large exports take a while: each file is parsed, enriched and stored, and the im
 
 Comments on media are not imported (Endurain does not have comments on media).
 
-If you had unnamed shoes in Strava, the gear import renames them, so activities that refer to them by their Strava name are not linked. Edit `activities.csv` to use the new name before importing, using the format Strava writes: `{brand} {model} {name}`.
+If you had several unnamed shoes with the same brand and model in Strava, `activities.csv` names them all the same way, so their activities are all linked to one of them.
+
+## Importing data from a Garmin data export
+
+Garmin lets you request an export of your account data from its website. The export is a ZIP whose activity files sit in further ZIPs, `DI_CONNECT/DI-Connect-Uploaded-Files/UploadedFiles_*.zip`, and whose activity list, with each activity's name and Garmin Connect id, is in `DI_CONNECT/DI-Connect-Fitness/*_summarizedActivities.json` (one or more parts). The files carry generic names such as "Ride Workout"; the list has the names you see in Garmin Connect.
+
+Extract the `UploadedFiles_*.zip` files inside the export first; the import does not open a ZIP inside a ZIP. Then either upload a ZIP of the export, or place it in your folder:
+
+- Folder: `data/activity_files/garmin_import/<your user id>/`
+
+The import:
+
+- reads every .fit, .tcx, .gpx and .gz file, in any folder,
+- finds each activity in the summary by its start time: the entry that starts in the same second, or else the only entry that starts within a minute of it,
+- applies that entry's name and keeps its Garmin Connect id, so a later Garmin Connect sync recognises the activity and does not download it again.
+
+An activity no entry matches, or that two entries could both be, keeps the name in its file and has no Garmin Connect id. A multisport activity is matched as a whole, by its own entry. An export without a `*_summarizedActivities.json` fails the import before anything is imported.
+
+### Limitations
+
+**There is no mechanism to undo an import.**
+
+Only names and Garmin Connect ids are taken from the summary. Activities you already imported, from the files or from an earlier import, keep the names they have.
 
 ## Importing data from a Nike Run Club export
 
@@ -112,14 +164,8 @@ Activity uploads use server-generated filenames and `UploadKind.ACTIVITY` or `Up
 
 ### Bulk import
 
-When items are imported either through a bulk import or Strava bulk import, the dictionary "import_info" is created for the activity to record information on the import.
+Each activity records where its data came from as sources: an imported file, a Garmin Connect or Strava activity, or an unknown origin. A source says how it arrived (`upload`, `bulk_import`, `strava_sync` or `garmin_sync`) and when. A file from a bulk import has a source that arrived by `bulk_import`.
 
-The import_info dictionary should include at least the following fields:
-* imported (boolean)
-* import_source (str) - e.g., "Strava bulk import" or "Basic bulk import"
-* strava_activity_id (int) - holds Strava's internal activity ID for Strava activities when imported from a bulk Strava import
-* import_ISO_time (str) - an ISO formatted string holding the time of import.  This will be the time the entire import was triggered, and should be the same for all files of a single bulk import.
+A Strava export import also keeps the Strava activity id the export lists the file under, as a Strava source of the activity beside its file source. The activity is not linked to Strava as a service: the file keeps it yours, and unlinking Strava keeps it. Its Strava id lets you open it on Strava, and a later Strava sync recognises the activity by that id and does not store it again.
 
-If this dictionary exists for an activity, then the file was imported with one of those two functions.  Checking the "imported" field of the import_info dict can double-check this.
-
-These fields allow determination of when files were imported (to facilitate future creation of the ability to roll back an import), and also allow separation of imported Strava activities from Strava activities added via linking with Strava as a service.
+A Garmin export import keeps the Garmin Connect activity id its summary lists the activity under, as a Garmin source of the activity that arrived by `bulk_import`, with the start a Garmin Connect sync stores (the recording's start in whole seconds, none for a multisport activity). A later Garmin Connect sync finds that id and skips the activity. The source brings no data of its own, so it ranks with the imported file, and a better file of the same effort still recomputes the activity.

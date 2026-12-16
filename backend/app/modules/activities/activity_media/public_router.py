@@ -26,7 +26,7 @@ router = APIRouter()
     response_class=Response,
     responses=core_openapi_contract.binary_response("image/*", description="The media file."),
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_activity_media_file(
     request: Request,
     activity_id: activity_dependencies.ActivityId,

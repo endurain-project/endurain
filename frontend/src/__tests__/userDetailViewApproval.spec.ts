@@ -87,6 +87,7 @@ function mountView() {
         UserPasswordDialog: true,
         UserApiKeysList: true,
         UserSessionsList: true,
+        UserActivityCommentsList: true,
         UserStatusBadges: true,
         ConfirmDialog: true,
       },

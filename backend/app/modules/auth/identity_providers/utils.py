@@ -1,9 +1,11 @@
 """Utility helpers for identity providers."""
 
+from typing import TypeGuard
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import core.exceptions as core_exceptions
 import core.redirect_schemes as core_redirect_schemes
+import modules.auth.computation as auth_computation
 import modules.auth.identity_providers.constants as idp_constants
 import modules.auth.identity_providers.contracts as identity_provider_contracts
 
@@ -139,7 +141,7 @@ def validate_redirect_url(redirect: str | None, allowed_uris: set[str]) -> None:
         raise core_exceptions.InvalidInputError("Redirect path contains disallowed sequences.")
 
 
-def is_native_redirect(redirect: str | None) -> bool:
+def is_native_redirect(redirect: str | None) -> TypeGuard[str]:
     """Return ``True`` when a validated redirect is an address a native app receives.
 
     This preserves mobile intent across the browser-based OAuth round trip. The browser leg cannot carry
@@ -170,6 +172,28 @@ def client_type_for_redirect(redirect: str | None) -> str:
         ``"mobile"`` for a native-app redirect, ``"web"`` otherwise.
     """
     return "mobile" if is_native_redirect(redirect) else "web"
+
+
+def validate_link_challenge(redirect: str | None, code_challenge: str | None) -> None:
+    """Require a PKCE challenge of a link that returns to a native app, and refuse one on any other link.
+
+    A native app's link completes in the app, which proves with the verifier that it started the link; a browser's
+    link completes at the callback, in the browser the binding cookie names, and has no use for a challenge.
+
+    Args:
+        redirect: The validated redirect the link returns to.
+        code_challenge: The S256 challenge the start request sent, if any.
+
+    Raises:
+        InvalidInputError: If a native-app link sent no challenge or a malformed one, or another link sent one.
+    """
+    if not is_native_redirect(redirect):
+        if code_challenge is not None:
+            raise core_exceptions.InvalidInputError("code_challenge is only accepted with a native-app redirect")
+        return
+    if code_challenge is None:
+        raise core_exceptions.InvalidInputError("code_challenge is required to link from a native app")
+    auth_computation.validate_pkce_challenge(code_challenge, "S256")
 
 
 def append_query_params(url: str, params: dict[str, str]) -> str:

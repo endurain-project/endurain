@@ -12,7 +12,7 @@ from jasil.event_versioning import VersionedPayload
 from pydantic import ConfigDict
 
 
-class ImportSource(StrEnum):
+class BulkImportOrigin(StrEnum):
     """Where a bulk import reads its files from.
 
     Attributes:
@@ -37,7 +37,7 @@ class ImportRequestDetails(VersionedPayload):
 
     SCHEMA_VERSION: ClassVar[int] = 1
 
-    source: ImportSource
+    source: BulkImportOrigin
     file_count: int | None
 
 

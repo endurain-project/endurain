@@ -140,9 +140,7 @@ def list_devices(
     """
     generation = security_generation_integration.current_generation(user_id, db)
     current_hash = None if device_id is None else core_hashing.sha256_hex(device_id)
-    devices = known_devices_crud.get_devices_page(
-        user_id, generation, page.num_records, (page.page_number - 1) * page.num_records, db
-    )
+    devices = known_devices_crud.get_devices_page(user_id, generation, page.num_records, page.offset, db)
     return known_devices_schema.KnownDevicePage.build(
         [
             known_devices_schema.KnownDeviceRead.model_validate(device).model_copy(

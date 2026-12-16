@@ -1,8 +1,8 @@
 """Text form fields are guarded against NUL characters, which PostgreSQL text cannot store.
 
-The NUL middleware does not parse multipart bodies, so a form field must be checked where it is read. The login
-form (``LoginForm``) and the back-channel logout form (``LogoutToken``) are the text forms in the API and each does
-that; a new one needs the same guard.
+The unstorable-text middleware does not parse multipart bodies, so a form field must be checked where it is read.
+The login form (``LoginForm``) and the back-channel logout form (``LogoutToken``) are the text forms in the API and
+each does that; a new one needs the same guard.
 """
 
 import pathlib
@@ -30,7 +30,7 @@ def test_no_route_declares_a_text_form_field_beyond_the_guarded_forms():
     ]
 
     assert offenders == [], (
-        "A text form field must refuse NUL characters like LoginForm and LogoutToken do (the NUL middleware skips "
-        "multipart): "
+        "A text form field must refuse NUL characters like LoginForm and LogoutToken do (the unstorable-text "
+        "middleware skips multipart): "
         f"{offenders}"
     )

@@ -31,7 +31,7 @@ router = APIRouter()
     response_class=Response,
     responses=core_openapi_contract.binary_response("image/*", description="The profile photo."),
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def read_user_photo(
     request: Request,
     user_id: core_dependencies.UuidId,
@@ -39,18 +39,7 @@ def read_user_photo(
     db: core_dependencies.DbSession,
     token: Annotated[str, Query(alias="t", description="Signed photo access token")],
 ) -> Response:
-    """Serve a user's profile photo when the signed token is valid.
-
-    Args:
-        request: The incoming request, read by the rate limiter.
-        user_id: The user whose photo to serve.
-        storage: The platform storage provider.
-        db: Database session dependency.
-        token: The signed access token (``?t=``) minted at serialization time.
-
-    Returns:
-        The image bytes.
-    """
+    """Serve a user's profile photo when the signed token is valid."""
     data, content_type = users_photo_service.read_photo(user_id, token, storage, db)
     return Response(
         content=data,

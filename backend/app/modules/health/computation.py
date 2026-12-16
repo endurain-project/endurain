@@ -18,6 +18,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 import core.date_range as core_date_range
 import core.exceptions as core_exceptions
+import core.pagination as core_pagination
 import modules.health.constants as health_constants
 
 
@@ -252,7 +253,7 @@ def user_records_statement[ModelT: OwnedRecord](
     stmt = select(model).where(model.user_id == user_id, *date_bounds(since_column, since, until), *conditions)
     stmt = stmt.order_by(desc(order_column))
     if page_number is not None and num_records is not None:
-        stmt = stmt.offset((page_number - 1) * num_records).limit(num_records)
+        stmt = stmt.offset(core_pagination.page_offset(page_number, num_records)).limit(num_records)
     return stmt
 
 
@@ -332,7 +333,9 @@ def bucket_day_count(start: date, bucket: health_constants.ChartBucket, since: d
     if bucket is health_constants.ChartBucket.DAY:
         return 1
     if bucket is health_constants.ChartBucket.WEEK:
-        end = start + timedelta(days=6)
+        # The week ends on its Sunday (``date_trunc('week')`` starts it on Monday); the bucket of the week the
+        # window opens in starts on ``since``, not on that Monday.
+        end = start + timedelta(days=6 - start.weekday())
     else:
         end = start.replace(day=calendar.monthrange(start.year, start.month)[1])
     return max((min(end, today) - max(start, since)).days + 1, 1)

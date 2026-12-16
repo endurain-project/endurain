@@ -20,6 +20,15 @@
   },
   "staleError": "Šis tika mainīts citur, kamēr to skatījāties, tāpēc nekas netika saglabāts. Ir ielādēta pašreizējā versija. Pārskatiet to un mēģiniet vēlreiz.",
   "sessionRestoreError": "Neizdevās pārbaudīt, vai esat pierakstījies. Serveris vai jūsu savienojums var nebūt pieejams.",
+  "upgrade": {
+    "title": "Endurain tiek jaunināts",
+    "message": "Serveris atjaunina jūsu datus šai versijai. Līdz tā beigām Endurain nav pieejams, un pēc tam šī lapa pati ielādēsies no jauna.",
+    "steps": {
+      "activityReprocess": "Atlikušās pārrēķināmās aktivitātes: {remaining}",
+      "activityMerge": "Atlikušie lietotāji, kuriem jāpārbauda dublētas aktivitātes: {remaining}"
+    },
+    "stepOther": "Atlicis šajā solī: {remaining}"
+  },
   "fieldError": {
     "required": "Šis lauks ir obligāts",
     "tooShort": "Šī vērtība ir pārāk īsa",

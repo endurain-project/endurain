@@ -29,6 +29,7 @@ import {
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import { MAX_ACTIVITIES_RANGE_DAYS } from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { formatMediumDate } from '@/utils/datetime'
@@ -249,6 +250,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isActivitiesOpen"
       :title="t('settings.integrations.strava.retrieveActivitiesTitle')"
       :pending="activitiesMutation.isPending.value"
+      :max-days="MAX_ACTIVITIES_RANGE_DAYS"
       @submit="onRetrieveActivities"
     />
 

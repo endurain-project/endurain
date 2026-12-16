@@ -16,6 +16,7 @@ import {
 
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
 import UserAvatar from '@/components/UserAvatar.vue'
+import UserActivityCommentsList from '@/features/activitySocial/components/UserActivityCommentsList.vue'
 import UserCredentialActionDialog from '@/features/users/components/UserCredentialActionDialog.vue'
 import UserDeleteDialog from '@/features/users/components/UserDeleteDialog.vue'
 import UserFormDialog from '@/features/users/components/UserFormDialog.vue'
@@ -381,6 +382,8 @@ function approve(): void {
       <UserSessionsList :user-id="user.id" :resume="resume" />
 
       <UserApiKeysList :user-id="user.id" :resume="resume" />
+
+      <UserActivityCommentsList :user-id="user.id" :resume="resume" />
 
       <UserPasswordDialog
         v-model:open="isPasswordOpen"

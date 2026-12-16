@@ -20,6 +20,15 @@
   },
   "staleError": "Zostało to zmienione w innym miejscu, gdy na to patrzyłeś, więc nic nie zostało zapisane. Załadowano aktualną wersję. Sprawdź ją i spróbuj ponownie.",
   "sessionRestoreError": "Nie udało się sprawdzić, czy jesteś zalogowany. Serwer lub Twoje połączenie może być niedostępne.",
+  "upgrade": {
+    "title": "Aktualizacja Endurain",
+    "message": "Serwer aktualizuje Twoje dane do tej wersji. Do czasu zakończenia Endurain jest niedostępny, a ta strona sama się wtedy odświeży.",
+    "steps": {
+      "activityReprocess": "Aktywności pozostałe do przeliczenia: {remaining}",
+      "activityMerge": "Użytkownicy pozostali do sprawdzenia pod kątem zduplikowanych aktywności: {remaining}"
+    },
+    "stepOther": "Pozostało w tym kroku: {remaining}"
+  },
   "fieldError": {
     "required": "To pole jest wymagane",
     "tooShort": "Ta wartość jest za krótka",

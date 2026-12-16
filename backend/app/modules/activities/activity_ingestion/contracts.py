@@ -6,19 +6,21 @@ expressed, and the questions the pipeline asks ("where do failed files go?",
 "what metadata applies to this file?") are answered by the source itself.
 
 :class:`BulkImportSource` is the **extension point**, not a Strava switch. A
-provider *subclasses* it (``modules.strava.bulk_import_service``), so the
-dependency runs one way, from provider to activities, and adding a second export
-format means adding a subclass rather than another branch in here.
+provider *subclasses* it (``modules.strava.bulk_import_service``,
+``modules.garmin.bulk_import_service``), so the dependency runs one way, from
+provider to activities, and adding another export format means adding a
+subclass rather than another branch in here.
 """
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.schema as activity_schema
 
@@ -50,23 +52,6 @@ FetchWindow = Callable[
 LinkedUserIds = Callable[[uuid.UUID | None, int], list[uuid.UUID]]
 
 
-def build_import_record(import_initiated_time: str, source_label: str = "Basic bulk import") -> dict[str, Any]:
-    """Build the ``import_info`` record stamped on every bulk-imported activity.
-
-    Args:
-        import_initiated_time: ISO timestamp of when the import run started.
-        source_label: Human-readable origin recorded on the activity.
-
-    Returns:
-        The import record.
-    """
-    return {
-        "imported": True,
-        "import_source": source_label,
-        "import_ISO_time": import_initiated_time,
-    }
-
-
 def apply_bulk_import_metadata(
     activity: activity_contracts.ActivityCore,
     activity_metadata: dict[str, Any],
@@ -77,7 +62,8 @@ def apply_bulk_import_metadata(
     this function, so a provider subclass supplies richer values without needing
     its own applier. Anything the manifest supplies wins over what the file
     itself parsed to: an export's manifest generally carries the name and gear the
-    athlete actually curated, while the file holds whatever the device wrote.
+    athlete actually curated, while the file holds whatever the device wrote. A
+    multisport activity takes no gear.
 
     Args:
         activity: The parsed activity to enrich (mutated in place).
@@ -87,10 +73,9 @@ def apply_bulk_import_metadata(
         activity.name = activity_metadata["name"]
     if activity_metadata.get("description"):
         activity.description = activity_metadata["description"]
-    if activity_metadata.get("gear_id"):
+    # A multisport activity has no gear of its own; its legs carry it.
+    if activity_metadata.get("gear_id") and activity.activity_type is not activity_constants.ActivityType.MULTISPORT:
         activity.gear_id = activity_metadata["gear_id"]
-    if activity_metadata.get("import_dict"):
-        activity.import_info = activity_metadata["import_dict"]
 
 
 @dataclass(frozen=True)
@@ -100,7 +85,20 @@ class UploadSource:
     #: Optional override for the parsed activity's name.
     activity_name: str | None = None
 
-    kind = "upload"
+    channel = activity_constants.SOURCE_CHANNEL_UPLOAD
+
+
+@dataclass(frozen=True)
+class LegGear:
+    """The gear one leg of a Garmin multisport activity was recorded on.
+
+    Attributes:
+        gear_id: Internal gear id the Garmin sync resolved from the leg's synced gear.
+        provider_gear_id: The Garmin Connect gear UUID of the leg's gear.
+    """
+
+    gear_id: uuid.UUID | None = None
+    provider_gear_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -111,19 +109,24 @@ class GarminSource:
     rather than on a file content hash.
 
     Attributes:
+        activity_id: The Garmin Connect activity id the file was downloaded for.
         gear_id: Internal gear id the Garmin sync already resolved from the
             activity's synced gear, when the athlete has gear sync enabled.
             Resolved provider-side so ingestion never has to ask a provider
             module anything.
         provider_gear_id: The Garmin Connect gear UUID, recorded on the activity.
         activity_name: Optional override for the parsed activity's name.
+        leg_gear: For a multisport activity, the gear of each leg in leg order; empty for any other activity.
+            A multisport activity's own ``gear_id`` and ``provider_gear_id`` are not spread over its legs.
     """
 
+    activity_id: int
     gear_id: uuid.UUID | None = None
     provider_gear_id: str | None = None
     activity_name: str | None = None
+    leg_gear: tuple[LegGear, ...] = ()
 
-    kind = "garmin"
+    channel = activity_constants.SOURCE_CHANNEL_GARMIN_SYNC
 
 
 @dataclass(frozen=True)
@@ -135,29 +138,27 @@ class BulkImportSource:
     are the only things such an export can change.
 
     Attributes:
-        import_initiated_time: ISO timestamp of when the import run started,
-            recorded on each imported activity.
         user_id: Owner of the import.
     """
 
-    import_initiated_time: str | None = None
     user_id: uuid.UUID | None = None
 
-    kind = "bulk_import"
+    channel = activity_constants.SOURCE_CHANNEL_BULK_IMPORT
 
-    def metadata_for(self, file_base_name: str) -> dict[str, Any]:
-        """Build the supplemental metadata to apply to activities from one file.
+    def metadata_for(self, file_base_name: str, activity: activity_contracts.ActivityCore) -> dict[str, Any]:
+        """Build the supplemental metadata to apply to one activity of a file.
+
+        Asked once per activity the file yields, or once for a multisport file, about its parent.
 
         Args:
             file_base_name: The original (pre-decompression) base filename, which
                 is a manifest lookup key for the sources that have one.
+            activity: The parsed activity, whose start a manifest can match it by.
 
         Returns:
             The metadata dict, empty when there is nothing to apply.
         """
-        if not self.import_initiated_time:
-            return {}
-        return {"import_dict": build_import_record(self.import_initiated_time)}
+        return {}
 
     def should_import(
         self,
@@ -240,15 +241,16 @@ class BulkImportFormat:
         drop_directory: The directory a user places this export's files in for the
             server-side import, for a given user id.
         build_source: Builds the source applied to every file of one batch from
-            ``(user_id, import_initiated_time, read_member)``. May raise a domain
-            error when the archive is not a valid export of this format.
+            ``(user_id, read_member, member_names)``, the names being every member of the archive, so a manifest
+            whose name varies can be found. May raise a domain error when the archive is not a valid export of
+            this format.
     """
 
     name: str
     is_activity_member: Callable[[str], bool]
     is_export_member: Callable[[str], bool]
     drop_directory: Callable[[uuid.UUID], str]
-    build_source: Callable[[uuid.UUID, str, ArchiveMemberReader], BulkImportSource]
+    build_source: Callable[[uuid.UUID, ArchiveMemberReader, Collection[str]], BulkImportSource]
 
 
 @dataclass(frozen=True)

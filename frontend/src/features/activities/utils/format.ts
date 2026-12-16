@@ -11,6 +11,7 @@ import {
   activityTypeIsRunning,
   activityTypeIsStandUpPaddling,
   activityTypeIsSwimming,
+  activityTypeIsWalking,
   activityTypeUsesKnots,
 } from './activityType'
 
@@ -39,8 +40,7 @@ export interface FormattedMetric {
 }
 
 /**
- * Formats a duration as `H:MM:SS` (or `MM:SS` under an hour), mirroring v1's
- * `formatSecondsToHoursMinutesSeconds`.
+ * Formats a duration as `H:MM:SS` (or `MM:SS` under an hour).
  *
  * @param seconds - Duration in seconds.
  * @returns The clock-formatted duration, or `--` for missing input.
@@ -122,7 +122,7 @@ export function paceToDisplaySeconds(
 
 /**
  * Formats a pace from seconds-per-metre into the unit appropriate for the
- * activity type, mirroring v1's pace formatters (running min/km·mi, swimming
+ * activity type (running min/km·mi, swimming
  * min/100m·100yd, rowing/SUP min/500m).
  *
  * @param secondsPerMeter - Pace in seconds per metre.
@@ -215,6 +215,26 @@ export function distanceUnitLabel(activityType: ActivityType, units: Units): Uni
 }
 
 /**
+ * Converts a distance into the unit {@link distanceUnitLabel} names for the activity.
+ *
+ * @param meters - Distance in metres.
+ * @param activityType - Numeric activity type.
+ * @param units - The user's unit system.
+ * @returns The distance in metres/yards for swimming, kilometres/miles otherwise.
+ */
+export function distanceToDisplay(
+  meters: number,
+  activityType: ActivityType,
+  units: Units,
+): number {
+  if (activityTypeIsSwimming(activityType)) {
+    return units === 'imperial' ? meters / METERS_PER_YARD : meters
+  }
+  const km = meters / 1000
+  return units === 'imperial' ? kmToMiles(km) : km
+}
+
+/**
  * Formats a distance from metres. Swimming is shown in metres/yards; other
  * sports in kilometres/miles.
  *
@@ -232,13 +252,11 @@ export function formatDistance(
   if (meters === null || meters === undefined || meters < 0) {
     return { value: '--', unit }
   }
-  if (activityTypeIsSwimming(activityType)) {
-    const value = units === 'imperial' ? meters / METERS_PER_YARD : meters
-    return { value: formatNumber(value), unit }
+  const value = distanceToDisplay(meters, activityType, units)
+  return {
+    value: activityTypeIsSwimming(activityType) ? formatNumber(value) : formatFixed(value, 2),
+    unit,
   }
-  const km = meters / 1000
-  const value = units === 'imperial' ? kmToMiles(km) : km
-  return { value: formatFixed(value, 2), unit }
 }
 
 /**
@@ -299,11 +317,12 @@ export function temperatureToDisplay(celsius: number, units: Units): number {
 }
 
 /**
- * Resolves the cadence unit key (SPM for running, RPM otherwise).
+ * Resolves the cadence unit key: SPM on foot (running, walking, hiking,
+ * snowshoeing), which the server stores in steps per minute; RPM otherwise.
  *
  * @param activityType - Numeric activity type.
  * @returns The cadence unit key.
  */
 export function cadenceUnitLabel(activityType: ActivityType): UnitKey {
-  return activityTypeIsRunning(activityType) ? 'spm' : 'rpm'
+  return activityTypeIsRunning(activityType) || activityTypeIsWalking(activityType) ? 'spm' : 'rpm'
 }

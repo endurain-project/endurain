@@ -11,6 +11,7 @@ import modules.auth.computation as auth_computation
 import modules.auth.identity_providers.authorization_service as authorization_service
 import modules.auth.identity_providers.backchannel_logout_service as backchannel_logout_service
 import modules.auth.identity_providers.callback_service as callback_service
+import modules.auth.identity_providers.link_code_store as link_code_store
 import modules.auth.identity_providers.oidc_client_service as oidc_client_service
 import modules.auth.identity_providers.staged_sign_in_store as staged_sign_in_store
 import modules.auth.identity_providers.step_up_ticket_store as step_up_ticket_store
@@ -49,6 +50,7 @@ def get_callback_service(
         token_service.IdpTokenService(oidc),
         step_up_ticket_store.StepUpTicketStore(state),
         staged_sign_in_store.StagedSignInStore(state),
+        link_code_store.LinkCodeStore(state),
         core_config.settings.ENDURAIN_HOST,
     )
 
@@ -82,8 +84,8 @@ def read_logout_token(
 ) -> str:
     """Read the ``logout_token`` form field, refusing a NUL character in it.
 
-    The NUL middleware reads urlencoded bodies but leaves multipart ones streaming, and FastAPI parses this form
-    from multipart too, so the field is checked here.
+    The unstorable-text middleware reads urlencoded bodies but leaves multipart ones streaming, and FastAPI parses
+    this form from multipart too, so the field is checked here.
 
     Args:
         logout_token: The posted field.

@@ -13,13 +13,12 @@ These serve an activity that its owner made public. They work only when an admin
 | Method and path | Returns |
 | --------------- | ------- |
 | `GET /public/activities/{activity_id}` | The activity |
-| `GET /public/activities/{activity_id}/detail` | The activity with its owner's public profile (`owner`: id, name, username, city and photo URL) and the first page of its laps, workout sets and workout steps in one read |
+| `GET /public/activities/{activity_id}/detail` | The activity with its owner's name and photo URL (`owner`: `name` and `photo_path`) and the first page of its laps, workout sets, workout steps and legs in one read |
 | `GET /public/activities/{activity_id}/laps` | A page of laps |
+| `GET /public/activities/{activity_id}/legs` | A page of the legs of a multisport activity, as list rows |
 | `GET /public/activities/{activity_id}/sets` | A page of workout sets |
 | `GET /public/activities/{activity_id}/workout-steps` | A page of workout steps |
-| `GET /public/activities/{activity_id}/streams` | A page of streams |
-| `GET /public/activities/{activity_id}/streams/{stream_type}` | One stream |
-| `GET /public/activities/exercise-titles` | The exercise title reference table |
+| `GET /public/activities/{activity_id}/streams` | The streams: the samples on one timeline, one list per channel (see [Activity streams](health-and-streams.md#activity-streams)) |
 
 ```mermaid
 flowchart TD
@@ -34,9 +33,9 @@ flowchart TD
 What to expect:
 
 - **404 for everything that is not shareable.** An activity that does not exist, is not public, is hidden, or whose links are switched off all answer `404` with the same body, so an id cannot be probed to see which activities exist.
-- **Hidden details are removed.** What the owner chose to [hide from others](../features/activities.md#visibility-and-hiding-details) (location, map, heart rate and so on) is missing from the response, and the laps, sets, streams and steps of an activity that hides them are not served.
-- **The owner needs two settings.** `owner` in the detail is filled only when public links and **Show user info on public links** are both on; otherwise it is `null` and the rest of the detail is served. There is no public lookup of a user by id. It never includes an email, birthdate or access level.
-- **Lists are paged** with `page_number` and `num_records` (the same envelope as the authenticated lists).
+- **Hidden details are removed.** What the owner chose to [hide from others](../features/activities.md#visibility-and-hiding-details) (location, map, heart rate and so on) is missing from the response, and the laps, sets and steps of an activity that hides them are not served. The streams are one object whose hidden channels are `null`.
+- **The owner needs two settings.** `owner` in the detail is filled only when public links and **Show user info on public links** are both on; otherwise it is `null` and the rest of the detail is served. It holds the owner's name and photo URL alone: never their id, username, city, email, birthdate or access level, and there is no public lookup of a user by id. No public answer carries the owner's id: `user_id` is `null` on the activity and its legs, and the photo URL is addressed by the activity (`GET /public/activities/{activity_id}/owner-photo?t=<token>`), served by the API even when files are kept on S3, and only while the activity is still shared with user info.
+- **Lists are paged**, except the streams, which are one object, with `page_number` and `num_records` (the same envelope as the authenticated lists).
 
 ## Signed media links
 
@@ -47,6 +46,7 @@ Thumbnails, activity photos and profile photos are served by URLs that carry a s
 | `GET /activities/{activity_id}/thumbnail?t=<token>` | The activity's map preview (WebP) |
 | `GET /activities/{activity_id}/media/{media_id}/file?t=<token>` | One activity photo |
 | The `photo_path` URL in a user | A profile photo |
+| `GET /public/activities/{activity_id}/owner-photo?t=<token>` | The owner's profile photo on a shared activity, always served by the API |
 
 How the link looks depends on where the server keeps its files (the `STORAGE_URI` setting, see [Storage and backups](../getting-started/storage-and-backups.md)):
 
@@ -70,6 +70,7 @@ You do not build these URLs. The API puts a ready-to-use URL in the field of the
 | Method and path | Returns |
 | --------------- | ------- |
 | `GET /about` | API name, version and licence. Does not touch the database |
+| `GET /public/upgrade` | `{"in_progress", "step", "remaining"}`: whether the server is upgrading its stored data to this release, the step it is at, an open set (on v0.22 `activity_reprocess`, which recomputes every activity, then `activity_merge`, which merges the activities of one effort stored apart; `null` once done), and what that step has left in its own unit (activities, users; `null` once done). It answers while the upgrade closes the rest of the API; see [Upgrade in progress](errors-and-limits.md#upgrade-in-progress) |
 | `GET /health` | `{"status", "state", "audit"}`: `status` is `ok`, or `degraded` when the shared state backend does not answer (`state` is `unavailable`) or the audit trail is unhealthy (`audit` is `degraded`), still with `200`. `503` with `Retry-After` when the database does not answer. See [Monitoring](../getting-started/monitoring.md) |
 | `GET /public/server-settings` | The public subset of the server settings: units, currency, records per page, whether sign-up, SSO and local login are on, whether a new sign-up must verify its email address (`signup_require_email_verification`), the SSO auto-redirect flag, the public sharing flags, the tile server URL, attribution and background colour, the minimum password lengths (so the sign-up form can validate), whether a login photo is set and the allowed SSO redirect addresses. The sign-up approval switch, geocoding, session and retention settings, API keys and every other secret are not included |
 | `GET /public/server-settings/tile-maps-templates` | The map tile presets an administrator can pick |
@@ -85,7 +86,7 @@ These need no credentials because their job is to obtain them. They are document
 | Path | Purpose | See |
 | ---- | ------- | --- |
 | `POST /auth/login`, `/auth/mfa/verify`, `/auth/password-change`, `/auth/sessions/{session_id}/tokens`, `/auth/refresh`, `/auth/logout` | Password login, MFA, the password change an administrator-set password requires, the exchange of a mobile or SSO session for tokens, and token refresh; every answer but logout's carries a `next_step`; logout answers `200` with `idp_logout_url`, the identity provider's end-session URL or `null` | [Handling authentication](authentication.md) |
-| `GET /public/idp`, `/public/idp/login/{slug}`, `/public/idp/callback/{slug}`, `/public/idp/link` | Single sign-on and the system-browser hand-off of an account link (`?ticket=`); the session it starts is exchanged at `POST /auth/sessions/{session_id}/tokens` | [OAuth/SSO and PKCE](oauth-sso-pkce.md) |
+| `GET /public/idp`, `/public/idp/login/{slug}`, `/public/idp/callback/{slug}`, `/public/idp/link` | Single sign-on and the system-browser hand-off of an account link (`?ticket=`); the session it starts is exchanged at `POST /auth/sessions/{session_id}/tokens`, and a native app's link is completed at `POST /profile/identity-providers/{idp_id}/link/complete` | [OAuth/SSO and PKCE](oauth-sso-pkce.md) |
 | `POST /public/idp/{slug}/backchannel-logout` | Called by the identity provider, not by a client: an [OpenID Connect Back-Channel Logout](https://openid.net/specs/openid-connect-backchannel-1_0.html) request with a signed `logout_token` (form-encoded). Answers `200` with no body and `Cache-Control: no-store` when the sessions it names have ended or none was signed in, `400` for a refused token, `404` for a provider that is unknown or issues no ID token (a disabled provider is still served, so a logout token for a sign-in recorded before it was disabled still succeeds), `422` for a missing token and `503` when the replay check cannot run | [OAuth/SSO and PKCE](oauth-sso-pkce.md#provider-initiated-sign-out) |
 | `POST /public/sign-up/request`, `/public/sign-up/confirm`, `/public/sign-up/resend`, `/public/email-change/confirm` | Create an account, confirm its sign-up link and send that link again; all answer `200` with a `next_step` (see [Confirming a link](#confirming-a-link)). `/public/email-change/confirm` confirms an email change and answers `204` with no body. `/public/sign-up/request` is `400` with `urn:endurain:error:password-required` when the server does not require email verification and the request carries no password. `/public/sign-up/request` and `/public/sign-up/resend` are `403` with `urn:endurain:error:permission-denied` while sign-up is turned off, checked first and whatever the address or password, so the answer reveals nothing; `/public/sign-up/confirm` is the same `403` while sign-up is turned off when the token belongs to a pending sign-up (the link stays usable), but an account an administrator activated without a password can still choose one from its link; `/public/email-change/confirm` is not a sign-up and is unaffected. `/public/sign-up/confirm` is also `403` with `urn:endurain:error:email-verification-disabled` while the server does not require email verification and the token belongs to a pending self sign-up; an administrator's invitation link (an active account without a password) is confirmed whatever the email-verification setting | [Accounts, sign-up and password reset](../features/accounts-and-sign-in.md#signing-up) |
 | `POST /public/email-change/cancel` | Report an email change as not made by the account's owner, with the token of the link emailed to the account's address; it works once, for 7 days after the change was requested, whatever happened to the change since: confirmed, pending, replaced by a later request or expired unconfirmed. Answers `200` with `{"change_applied", "email_restored"}`; `400` (`invalid-input`, "Invalid or expired link") for a malformed, forged or expired token, or one that names a change already reverted (a second use, or a later change whose run an earlier link already reverted). It reverts its change and every later change of the account still inside its window and not reverted, voids every unused confirmation link of the account so a pending change cannot be confirmed afterwards, puts the address the link was mailed to back when any of those changes was confirmed (unless another account holds that address; the address is reserved for the account during the window), and always secures the account: it ends every session, revokes the API keys and the unused password-reset tokens, and does not change the password | [Email change](account-security.md#email-change) |

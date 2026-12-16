@@ -20,7 +20,7 @@ def list_user_api_keys(
         user_id,
         db,
         limit=page.num_records,
-        offset=(page.page_number - 1) * page.num_records,
+        offset=page.offset,
     )
     total = api_keys_crud.count_api_keys(user_id, db)
     return api_keys_schema.UserApiKeyPage.build(keys, total, page.page_number, page.num_records)

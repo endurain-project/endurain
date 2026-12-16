@@ -25,9 +25,13 @@
       "title": "Nueva actividad",
       "body": "Se ha añadido una nueva actividad a tu cuenta."
     },
-    "duplicateActivity": {
-      "title": "Posible actividad duplicada",
-      "body": "Es posible que ya exista una actividad con la misma hora de inicio."
+    "activityLike": {
+      "title": "Nuevo me gusta",
+      "body": "A {name} ({'@'}{username}) le ha gustado tu actividad."
+    },
+    "activityComment": {
+      "title": "Nuevo comentario",
+      "body": "{name} ({'@'}{username}) ha comentado tu actividad."
     },
     "newFollowerRequest": {
       "title": "Nueva solicitud de seguidor",

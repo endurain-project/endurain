@@ -10,10 +10,9 @@ import ast
 import pathlib
 import re
 
+import core.exceptions as core_exceptions
 from tests._helpers.handlers import own_nodes
 from tests._helpers.module_roles import MODULES, files_with_role, role_of
-
-import core.exceptions as core_exceptions
 
 #: Modules the logging rule applies to: the shared ``MODULES`` list in ``tests/_helpers/module_roles.py``.
 _MODULE_ROOTS = tuple(pathlib.Path("app/modules") / name for name in MODULES)
@@ -53,13 +52,6 @@ _MAY_LOG = frozenset(
 #: Role-less helper files that log, as ``{path relative to modules/: reason}``. The test fails on an
 #: entry that no longer logs, so the register shrinks rather than lingers.
 _HELPERS_THAT_LOG: dict[str, str] = {
-    "activities/activity_file_import/adapter.py": (
-        "Names the parser that produced a result, for diagnosing a missing chart."
-    ),
-    "activities/activity_file_import/fit_frames.py": "Parser anomalies the file itself carries.",
-    "activities/activity_file_import/fit_parser.py": "Parser anomalies the file itself carries.",
-    "activities/activity_file_import/gpx_parser.py": "Parser anomalies the file itself carries.",
-    "activities/activity_file_import/tcx_parser.py": "Parser anomalies the file itself carries.",
     "activities/activity_thumbnail/render.py": "A failed render returns ``None``; the reason has to be said here.",
     "strava/rate_limit_store.py": (
         "Reports a rate limit it records or a storage outage it tolerates; the caller only sees a bool."
@@ -95,12 +87,10 @@ _HELPERS_THAT_LOG: dict[str, str] = {
 }
 
 #: Modules whose ``console=True`` records are operator-facing: bulk-import progress (including the Strava export and
-#: gear CSV imports), migrations, the boot
-#: import of deprecated settings and the first-run onboarding setup token.
+#: gear CSV imports), migrations and the first-run onboarding setup token.
 _CONSOLE_ALLOWED_PREFIXES = (
     "activities/activity_ingestion/",
     "auth/onboarding/scheduled_jobs.py",
-    "server_settings/",
     "strava/bulk_import_service.py",
     "strava/gear_service.py",
 )

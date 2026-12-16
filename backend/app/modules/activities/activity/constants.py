@@ -6,6 +6,7 @@ the ingestion/parsing machinery.
 """
 
 from enum import StrEnum
+from typing import Literal, get_args
 
 from core.stored_enum import StoredStrEnum
 
@@ -87,6 +88,26 @@ class ActivityType(StoredStrEnum):
     INLINE_SKATING = ("inline_skating", 45, "Inline skating")
     HIIT = ("hiit", 46, "HIIT")
     JUMP_ROPE = ("jump_rope", 47, "Jump rope")
+    MULTISPORT = ("multisport", 48, "Multisport")
+
+
+class CaloriesMethod(StoredStrEnum):
+    """Where an activity's calories came from; ``stored`` is the integer in ``activities.calories_method``.
+
+    The stored integers rise as the method gets less direct, so the largest of a multisport activity's legs is the
+    method of their sum.
+
+    Attributes:
+        RECORDED: The file or the provider the activity came from.
+        POWER: Estimated from the average power and the active time.
+        HEART_RATE: Estimated from the average heart rate and the owner's weight, age and sex.
+        MET: Estimated from the activity type's metabolic equivalent, the owner's weight and the active time.
+    """
+
+    RECORDED = ("recorded", 1)
+    POWER = ("power", 2)
+    HEART_RATE = ("heart_rate", 3)
+    MET = ("met", 4)
 
 
 #: The name an activity is stored under when its file or provider gives it none.
@@ -94,6 +115,61 @@ class ActivityType(StoredStrEnum):
 SYNC_TYPE = "activity"
 
 DEFAULT_ACTIVITY_NAME = "Workout"
+
+#: Where an activity's data came from, as ``activity_sources.kind`` stores it. ``unknown`` is an activity's source
+#: when nothing identifies where its recording came from (an activity restored from an archive with no ids and no
+#: file, one stored before sources existed with neither, an import with nothing to identify it): it has no identity,
+#: so it never matches a re-import, and it is not Strava's, so the activity is never taken for live Strava data.
+SOURCE_KIND_FILE = "file"
+SOURCE_KIND_GARMIN = "garmin"
+SOURCE_KIND_STRAVA = "strava"
+SOURCE_KIND_UNKNOWN = "unknown"
+#: Every kind, as a schema field accepts it.
+SourceKind = Literal["file", "garmin", "strava", "unknown"]
+SOURCE_KINDS: tuple[str, ...] = get_args(SourceKind)
+
+#: How a source reached its activity, as ``activity_sources.channel`` stores it: an upload, a bulk import, a Strava sync
+#: or a Garmin Connect sync. A channel says how the source arrived; the kind above says what identifies it, and a
+#: kind can arrive by several channels (a file by upload or by bulk import). A Garmin or Strava source whose arrival
+#: was not recorded is taken to have come through that provider's sync (:data:`SYNC_CHANNEL_BY_KIND`); any other is
+#: ``None`` when it is not known: an activity restored from an archive that does not record it, or one stored before
+#: channels were recorded.
+SOURCE_CHANNEL_UPLOAD = "upload"
+SOURCE_CHANNEL_BULK_IMPORT = "bulk_import"
+SOURCE_CHANNEL_STRAVA_SYNC = "strava_sync"
+SOURCE_CHANNEL_GARMIN_SYNC = "garmin_sync"
+#: Every channel, as a schema field accepts it.
+SourceChannel = Literal["upload", "bulk_import", "strava_sync", "garmin_sync"]
+SOURCE_CHANNELS: tuple[str, ...] = get_args(SourceChannel)
+
+#: The channel of a provider's source whose arrival was not recorded: its provider's sync.
+SYNC_CHANNEL_BY_KIND: dict[str, str] = {
+    SOURCE_KIND_GARMIN: SOURCE_CHANNEL_GARMIN_SYNC,
+    SOURCE_KIND_STRAVA: SOURCE_CHANNEL_STRAVA_SYNC,
+}
+
+#: How much a source's data is trusted: a device file (a FIT upload, the Garmin sync) over a generic file (TCX, GPX)
+#: over the Strava API's streams. A source with a higher precedence is the better record of the same effort. An unknown
+#: source ranks with a device file, so an activity of unknown origin is never replaced.
+SOURCE_PRECEDENCE_DEVICE_FILE = 2
+SOURCE_PRECEDENCE_GENERIC_FILE = 1
+SOURCE_PRECEDENCE_API = 0
+SOURCE_PRECEDENCE_UNKNOWN = SOURCE_PRECEDENCE_DEVICE_FILE
+
+
+def file_source_precedence(extension: str) -> int:
+    """Return the precedence of a file source by its extension.
+
+    Args:
+        extension: The file's extension with its dot, such as ``.fit``.
+
+    Returns:
+        The device-file precedence for a FIT file, the generic-file one for any other format.
+    """
+    if extension.lower() == ".fit":
+        return SOURCE_PRECEDENCE_DEVICE_FILE
+    return SOURCE_PRECEDENCE_GENERIC_FILE
+
 
 #: The English display name of each activity type by stored id.
 ACTIVITY_ID_TO_NAME = {activity_type.stored: activity_type.label for activity_type in ActivityType}
@@ -105,7 +181,8 @@ ACTIVITY_NAME_TO_ID = {name.lower(): activity_type_id for activity_type_id, name
 #: Activity types recorded on a virtual platform (Zwift and the like). Any GPS
 #: position such a file carries describes the platform's synthetic route rather
 #: than where the athlete actually was, so it must not be used to resolve their
-#: timezone. Named for the question the parsers ask, so both share one answer.
+#: timezone, and such an activity adds nothing to its owner's heatmap. Named for
+#: the question the parsers ask, so every consumer shares one answer.
 VIRTUAL_ACTIVITY_TYPES = frozenset({3, 7})
 
 #: The sport each activity type belongs to. The activities module owns the
@@ -144,22 +221,46 @@ SPORT_BY_ACTIVITY_TYPE: dict[int, str] = {
     for activity_type in activity_types
 }
 
-#: Running/foot activity types whose cadence may be reported as a single-leg rate
-#: (revolutions per minute) rather than steps per minute (spm). Mirrors the
-#: frontend ``RUNNING_TYPES`` set (``activityType.ts``).
-RUNNING_CADENCE_TYPE_IDS = frozenset(ACTIVITY_TYPES_BY_SPORT["run"])
+
+def sports_compatible(activity_type_a: int, activity_type_b: int) -> bool:
+    """Return whether two activity types can be recordings of one effort.
+
+    The same type, two types of one sport, or a multisport activity with any type: a multisport recording covers
+    the sports of its legs. A type that belongs to no sport matches only itself.
+
+    Args:
+        activity_type_a: The stored id of the first type.
+        activity_type_b: The stored id of the second type.
+
+    Returns:
+        ``True`` when the types are compatible.
+    """
+    if activity_type_a == activity_type_b or ActivityType.MULTISPORT.stored in (activity_type_a, activity_type_b):
+        return True
+    return any(activity_type_a in types and activity_type_b in types for types in ACTIVITY_TYPES_BY_SPORT.values())
 
 
-def is_running_cadence_type(activity_type_id: int | None) -> bool:
-    """Return whether cadence for this activity type may be per-leg (rpm).
+#: The activity types on foot, whose cadence is stored in steps per minute (spm) while their sources report one
+#: leg's rate (rpm): running, walking, hiking and snowshoeing. Mirrors the frontend ``RUNNING_TYPES`` and
+#: ``WALKING_TYPES`` sets (``activityType.ts``).
+STEP_CADENCE_TYPE_IDS = frozenset(
+    ACTIVITY_TYPES_BY_SPORT["run"]
+    + ACTIVITY_TYPES_BY_SPORT["walk"]
+    + ACTIVITY_TYPES_BY_SPORT["hike"]
+    + ACTIVITY_TYPES_BY_SPORT["snow_shoeing"]
+)
+
+
+def is_step_cadence_type(activity_type_id: int | None) -> bool:
+    """Return whether an activity type's cadence is stored in steps per minute.
 
     Args:
         activity_type_id: Numeric activity type, or ``None``.
 
     Returns:
-        ``True`` for running/foot activity types.
+        ``True`` for the types on foot: running, walking, hiking and snowshoeing.
     """
-    return activity_type_id in RUNNING_CADENCE_TYPE_IDS
+    return activity_type_id in STEP_CADENCE_TYPE_IDS
 
 
 class FeedScope(StrEnum):
@@ -201,6 +302,63 @@ class SummaryPeriod(StrEnum):
     YEAR = "year"
     LIFETIME = "lifetime"
 
+
+#: The activity fields that decide who may see an activity or a part of it. A multisport activity owns them for
+#: its legs.
+PRIVACY_FIELDS = frozenset(
+    {
+        "visibility",
+        "is_hidden",
+        "hide_start_time",
+        "hide_location",
+        "hide_map",
+        "hide_hr",
+        "hide_calories",
+        "hide_power",
+        "hide_cadence",
+        "hide_elevation",
+        "hide_speed",
+        "hide_pace",
+        "hide_laps",
+        "hide_workout_sets_steps",
+        "hide_gear",
+    }
+)
+
+#: The owner-filled activity fields a merge of two activities of one effort carries to the activity it keeps when
+#: that one has none; two different values are a conflict, and the pair is not merged.
+MERGE_CARRIED_FIELDS = ("description", "private_notes", "gear_id")
+
+#: The activity columns a file analysis computes, which a reprocess rewrites; the start point is derived from the
+#: samples. Everything else is the owner's (``ActivityEdit``), a provider's (ids), geocoding's (city, town, country) or
+#: fixed at import (start time, owner).
+DERIVED_FIELDS = (
+    "distance",
+    "end_time",
+    "timezone",
+    "total_elapsed_time",
+    "total_timer_time",
+    "elevation_gain",
+    "elevation_loss",
+    "pace",
+    "average_speed",
+    "max_speed",
+    "average_power",
+    "max_power",
+    "normalized_power",
+    "average_hr",
+    "max_hr",
+    "average_cad",
+    "max_cad",
+    "workout_feeling",
+    "workout_rpe",
+    "calories",
+    "tracker_manufacturer",
+    "tracker_model",
+    "total_cycles",
+    "start_latitude",
+    "start_longitude",
+)
 
 #: The earliest year a yearly summary may be requested for.
 MIN_SUMMARY_YEAR = 1900

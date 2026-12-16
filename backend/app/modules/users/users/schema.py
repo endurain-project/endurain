@@ -145,7 +145,7 @@ class UserAccessType(StrEnum):
     ADMIN = "admin"
 
 
-def normalize_access_type(access_type: "UserAccessType | str") -> str:
+def normalize_access_type(access_type: UserAccessType | str) -> str:
     """Return the string value of an access type.
 
     Accepts either a :class:`UserAccessType` enum member or its raw
@@ -384,7 +384,7 @@ class UserRead(User):
 
 
 class UserPublicRead(BaseModel):
-    """What any signed-in viewer, or an anonymous one on a shared link, may learn about a user.
+    """What any signed-in viewer may learn about a user.
 
     A deliberate subset of :class:`UserRead`: no email, birthdate, access level or account
     state, so a lookup cannot be used to harvest personal data or to probe who is an admin.
@@ -401,6 +401,23 @@ class UserPublicRead(BaseModel):
     name: StrictStr = Field(..., description="User's full name")
     username: StrictStr = Field(..., description="Unique username")
     city: StrictStr | None = Field(default=None, description="User's city")
+    photo_path: StrictStr | None = Field(default=None, description="Servable URL of the user's photo")
+
+    model_config = ConfigDict(from_attributes=True, extra="forbid")
+
+
+class UserSharedLinkRead(BaseModel):
+    """What an anonymous viewer of a shared link may learn about its owner: the name and the photo.
+
+    A subset of :class:`UserPublicRead`: no id, username or city, so a public link does not tell a stranger
+    which account posted it or where its owner lives.
+
+    Attributes:
+        name: User's full name.
+        photo_path: Servable URL of the user's photo.
+    """
+
+    name: StrictStr = Field(..., description="User's full name")
     photo_path: StrictStr | None = Field(default=None, description="Servable URL of the user's photo")
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -428,6 +445,7 @@ class UserMe(UserRead):
         hide_activity_location: Hide location setting.
         hide_activity_map: Hide map setting.
         hide_activity_hr: Hide heart rate setting.
+        hide_activity_calories: Hide calories setting.
         hide_activity_power: Hide power setting.
         hide_activity_cadence: Hide cadence setting.
         hide_activity_elevation: Hide elevation setting.
@@ -464,6 +482,7 @@ class UserMe(UserRead):
     hide_activity_location: StrictBool | None = Field(default=None, description="Hide activity location")
     hide_activity_map: StrictBool | None = Field(default=None, description="Hide activity map")
     hide_activity_hr: StrictBool | None = Field(default=None, description="Hide activity heart rate")
+    hide_activity_calories: StrictBool | None = Field(default=None, description="Hide activity calories")
     hide_activity_power: StrictBool | None = Field(default=None, description="Hide activity power")
     hide_activity_cadence: StrictBool | None = Field(default=None, description="Hide activity cadence")
     hide_activity_elevation: StrictBool | None = Field(default=None, description="Hide activity elevation")
@@ -660,6 +679,7 @@ class IdentityProviderLinkStart(BaseModel):
 
     Attributes:
         redirect: Frontend return path after linking (a relative path or a configured native-app address).
+        code_challenge: S256 challenge of a PKCE verifier a native app keeps until it completes the link.
         revoke_other_sessions: Whether to sign out the user's other sessions once the link completes.
         step_up: The caller's step-up verification.
     """
@@ -669,6 +689,12 @@ class IdentityProviderLinkStart(BaseModel):
         min_length=1,
         max_length=oauth_state_constants.REDIRECT_MAX_LENGTH,
         description="Frontend return path after linking (relative path or a configured native-app address)",
+    )
+    code_challenge: StrictStr | None = Field(
+        default=None,
+        min_length=43,
+        max_length=128,
+        description="PKCE S256 challenge, required with a native-app redirect and refused with any other",
     )
     revoke_other_sessions: StrictBool = Field(
         default=True,
@@ -833,7 +859,7 @@ class UserEdit(ProfileUpdate):
     email_verified: StrictBool | None = Field(default=None, description="Whether email is verified")
 
     @classmethod
-    def from_read(cls, user: "UserRead") -> "UserEdit":
+    def from_read(cls, user: UserRead) -> UserEdit:
         """Build the edit that re-applies a user as stored, for a caller that changes a few fields.
 
         Args:

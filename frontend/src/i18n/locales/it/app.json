@@ -20,6 +20,15 @@
   },
   "staleError": "Questo è stato modificato altrove mentre lo stavi visualizzando, quindi non è stato salvato nulla. È stata caricata la versione attuale. Controllala e riprova.",
   "sessionRestoreError": "Non è stato possibile verificare se hai effettuato l'accesso. Il server o la tua connessione potrebbero non essere disponibili.",
+  "upgrade": {
+    "title": "Aggiornamento di Endurain in corso",
+    "message": "Il server sta aggiornando i tuoi dati per questa versione. Endurain non è disponibile finché non termina; poi questa pagina si ricaricherà da sola.",
+    "steps": {
+      "activityReprocess": "Attività ancora da ricalcolare: {remaining}",
+      "activityMerge": "Utenti ancora da controllare per attività duplicate: {remaining}"
+    },
+    "stepOther": "Rimanenti in questo passaggio: {remaining}"
+  },
   "fieldError": {
     "required": "Questo campo è obbligatorio",
     "tooShort": "Questo valore è troppo corto",

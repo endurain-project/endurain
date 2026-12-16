@@ -23,7 +23,7 @@ SPEC = health_record_crud.RecordSpec(
     sync_type="health_fasting",
 )
 #: Advisory-lock namespace of a user's fasting writes, kept apart from every other advisory lock.
-_FASTING_LOCK_NAMESPACE = 7303
+_FASTING_LOCK_NAMESPACE = 7306
 _ACTIVE_FAST_MESSAGE = "User already has an active fasting session"
 
 _IN_PROGRESS = health_fasting_schema.FastingStatus.IN_PROGRESS.value

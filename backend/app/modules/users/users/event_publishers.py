@@ -54,3 +54,21 @@ def publish_admin_promoted(user_id: uuid.UUID, admin_user_id: uuid.UUID, db: Ses
         db=db,
         schema_version=payload.SCHEMA_VERSION,
     )
+
+
+def publish_body_profile_changed(user_id: uuid.UUID, db: Session) -> None:
+    """Stage ``users.body_profile_changed`` in the caller's transaction.
+
+    Args:
+        user_id: The user whose birthdate or gender changed.
+        db: The producer's DB session; the event is published when it commits.
+    """
+    payload = users_events.BodyProfileChangedPayload(user_id=user_id)
+    platform_publisher.publish_on_commit(
+        users_events.USERS_BODY_PROFILE_CHANGED,
+        payload.model_dump(mode="json"),
+        source="api:users",
+        metadata={core_event_metadata.META_USER_ID: str(user_id)},
+        db=db,
+        schema_version=payload.SCHEMA_VERSION,
+    )

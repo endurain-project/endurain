@@ -25,9 +25,13 @@
       "title": "Yeni etkinlik",
       "body": "Hesabınıza yeni bir etkinlik eklendi."
     },
-    "duplicateActivity": {
-      "title": "Olası yinelenen etkinlik",
-      "body": "Aynı başlangıç saatine sahip bir etkinlik zaten mevcut olabilir."
+    "activityLike": {
+      "title": "Yeni beğeni",
+      "body": "{name} ({'@'}{username}) etkinliğinizi beğendi."
+    },
+    "activityComment": {
+      "title": "Yeni yorum",
+      "body": "{name} ({'@'}{username}) etkinliğinize yorum yaptı."
     },
     "newFollowerRequest": {
       "title": "Yeni takip isteği",

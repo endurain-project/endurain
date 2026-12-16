@@ -32,3 +32,9 @@ class TestPageNumberBound:
 
     def test_zero_is_refused(self, dependency):
         assert _client(dependency).get("/items", params={"page_number": 0}).status_code == 422
+
+
+@pytest.mark.parametrize(("page_number", "num_records", "expected"), [(1, 25, 0), (2, 25, 25), (4, 10, 30)])
+def test_the_offset_is_the_number_of_rows_before_the_page(page_number, num_records, expected):
+    assert core_pagination.page_offset(page_number, num_records) == expected
+    assert core_pagination.PageParams(page_number, num_records).offset == expected

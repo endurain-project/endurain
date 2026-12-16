@@ -20,6 +20,15 @@
   },
   "staleError": "您查看时此内容已在别处被修改，因此未保存任何内容。已加载当前版本。请检查后重试。",
   "sessionRestoreError": "无法确认你是否已登录。服务器或你的网络连接可能不可用。",
+  "upgrade": {
+    "title": "Endurain 正在升级",
+    "message": "服务器正在为此版本更新你的数据。完成前 Endurain 不可用，完成后此页面会自动重新加载。",
+    "steps": {
+      "activityReprocess": "待重新计算的活动：{remaining}",
+      "activityMerge": "待检查重复活动的用户：{remaining}"
+    },
+    "stepOther": "此步骤剩余：{remaining}"
+  },
   "fieldError": {
     "required": "此字段为必填项",
     "tooShort": "此值太短",

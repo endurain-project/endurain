@@ -50,10 +50,10 @@ class GarminLinkStatus(core_job_status.JobStatus):
 
 
 class GarminSyncStatus(core_job_status.JobStatusOpenFailure):
-    """Where a queued Garmin Connect gear or health sync is.
+    """Where a queued Garmin Connect gear, health or activity file sync is.
 
     Attributes:
         kind: What the sync pulls, as its job kind.
     """
 
-    kind: Literal["garmin_sync_gear", "garmin_sync_health"]
+    kind: Literal["garmin_sync_gear", "garmin_sync_health", "garmin_sync_activity_file"]

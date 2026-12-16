@@ -25,9 +25,13 @@
       "title": "Nieuwe activiteit",
       "body": "Er is een nieuwe activiteit toegevoegd aan je account."
     },
-    "duplicateActivity": {
-      "title": "Mogelijke dubbele activiteit",
-      "body": "Er bestaat mogelijk al een activiteit met dezelfde starttijd."
+    "activityLike": {
+      "title": "Nieuwe like",
+      "body": "{name} ({'@'}{username}) vindt je activiteit leuk."
+    },
+    "activityComment": {
+      "title": "Nieuwe reactie",
+      "body": "{name} ({'@'}{username}) heeft gereageerd op je activiteit."
     },
     "newFollowerRequest": {
       "title": "Nieuw volgverzoek",

@@ -22,7 +22,9 @@
     "rowing": "划船与划桨",
     "winterSports": "冬季运动",
     "waterSports": "水上运动",
-    "skating": "滑冰"
+    "skating": "滑冰",
+    "fitness": "健身房与健身",
+    "multisport": "多项运动"
   },
   "idle": {
     "title": "搜索 Endurain",

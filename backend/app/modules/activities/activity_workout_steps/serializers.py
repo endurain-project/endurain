@@ -13,7 +13,7 @@ import modules.activities.activity_workout_steps.schema as activity_workout_step
 def to_read_schema(
     orm_step: activity_workout_steps_models.ActivityWorkoutSteps,
 ) -> activity_workout_steps_schema.ActivityWorkoutStepsRead:
-    """Convert an ORM row to its read schema.
+    """Convert an ORM row to its read schema, whose exercise keys the service fills in.
 
     Args:
         orm_step: The ORM row to convert.
@@ -22,6 +22,20 @@ def to_read_schema(
         The read schema.
     """
     return activity_workout_steps_schema.ActivityWorkoutStepsRead.model_validate(orm_step)
+
+
+def to_export_schema(
+    orm_step: activity_workout_steps_models.ActivityWorkoutSteps,
+) -> activity_workout_steps_schema.ActivityWorkoutStepsExport:
+    """Convert an ORM row to its profile-export schema, which carries the step name.
+
+    Args:
+        orm_step: The ORM row to convert.
+
+    Returns:
+        The export schema.
+    """
+    return activity_workout_steps_schema.ActivityWorkoutStepsExport.model_validate(orm_step)
 
 
 def to_orm(
@@ -51,4 +65,5 @@ def to_orm(
         exercise_weight=step.exercise_weight,
         weight_display_unit=step.weight_display_unit,
         secondary_target_value=step.secondary_target_value,
+        name=step.name,
     )

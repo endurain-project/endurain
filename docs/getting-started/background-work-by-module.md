@@ -100,8 +100,9 @@ sequenceDiagram
     Q->>W: Queue it on the 2-thread pool, 500 waiting at most
     W->>DB: Render and record the thumbnail
     Note over Q,W: If the queue is full, the handler is skipped and a warning is logged
-    S->>DB: Hourly: find activities with no thumbnail
-    S->>W: Render the missing ones
+    S->>Q: Hourly: publish a thumbnail backfill request
+    Q->>W: Queue it on the subscriber pool
+    W->>DB: Render up to 200 activities that have no thumbnail
     end
 
     rect rgb(240, 255, 240)
@@ -112,7 +113,9 @@ sequenceDiagram
     W->>DB: Render and record the thumbnail
     Note over Q,W: A failure retries with backoff, then dead-letters after 5 attempts
     S->>DB: Reaper, every minute: requeue jobs whose lease lapsed
-    S->>DB: Hourly net, under a lock: only one replica runs it
+    S->>DB: Hourly, under a lock: only one replica publishes the backfill request
+    Q->>W: Relay it as a job on an enrichment worker
+    W->>DB: Render up to 200 activities that have no thumbnail
     end
 ```
 
@@ -163,7 +166,7 @@ Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_
 | A bounded local pool for a command is full (uploads, imports, syncs, Garmin Connect and Strava links, profile import and export, gear and account deletion, bulk edit) | The request is refused **before** anything is staged, with `503` and a message to try again shortly | The client retries | `503 Too many <name> jobs in progress; try again shortly` |
 | The pool fills between accepting the request and starting the job | The job is closed as failed instead of left pending | The user retries | Logged, and the job shows failed |
 | A durable job fails every attempt | Dead-lettered, and the user-visible state is closed | A net for derived work, or the user retries | Row in `jasil_processing_jobs` with status `dead_letter` |
-| Redis is down while a realtime hint is sent | The hint is lost | The client refetches (every minute, on reconnect, when the menu opens) | WARNING `Dropped a realtime hint for key ...: publish failed` |
+| Redis is down while a realtime hint is sent | The hint is lost | The client refetches (the unread count every minute while the WebSocket is closed and every 5 minutes while it is open, on reconnect, when the menu opens) | WARNING `Dropped a realtime hint for key ...: publish failed` |
 | A notification's handler is dropped | The notification is not created, and not recreated later | None: notifications have no net | WARNING for the dropped subscriber |
 
 Notifications are the one derived item without a repair, on purpose: the activity or follow row is the source of truth and the notification is a transient signal.
@@ -174,10 +177,13 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 
 | Job | Every | Lock | What it does |
 | --- | ----- | ---- | ------------ |
-| Generate missing thumbnails | 60 min | yes | Net for thumbnail generation |
-| Remove orphaned thumbnails | 24 h | yes | Net for thumbnail cleanup |
+| Request a thumbnail backfill | 60 min | yes | Net for thumbnail generation; a subscriber renders up to 200 missing thumbnails. Requests made in the same hour, by the tick or by replicas starting, share one pass |
+| Reconcile the thumbnail storage | 24 h | yes | Net for thumbnail cleanup: removes thumbnails whose activity is gone and clears the reference of an activity whose thumbnail is missing, so the next backfill pass renders it again |
 | Backfill missing locations | 60 min | yes | Net for reverse geocoding |
-| Remove orphaned retained activity files | 24 h | yes | Net for file cleanup |
+| Request the activity reprocess | 60 min | yes | Net for the reprocess after the v0.22 upgrade: while any activity is below the current analysis version (one restored from a profile archive, one a stopped or dead-lettered pass left), requests a pass, which recomputes it from its original file. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
+| Request the activity merge | 60 min | yes | Net for the merge after the v0.22 upgrade, which the reprocess requests when its walk ends: while no activity is below the current analysis version and the merge is not executed, requests a pass, which merges the activities of one effort stored apart before v0.22. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
+| Report an upgrade no worker can finish | 60 min | yes | With dedicated workers, while a walk that closes the API is pending and no running worker serves the `enrichment` queue its passes run on, logs an error naming the queue |
+| Remove retained activity files nothing references, and those past the retention | 24 h | yes | Net for file cleanup, and the retention of original files. When an administrator keeps original files for a number of days, or not at all, a database query first clears the file of every activity whose file is older than that, and moves those files to `deleting`; a file an activity below the current analysis version references is never expired. A database query moves crashed uploads (`pending` over a day), files no activity references and failed deletions to `deleting`, then deletes each blob and row; it lists no storage. A second pass lists the `processed/` files stored before v0.22 and deletes those no file row names whose activity is gone or already has a file row of its own |
 | Remove orphaned activity photos | 24 h | yes | Net for photo cleanup |
 | Remove activity deletion records past their retention | 24 h | yes | Retention |
 | Queue a provider refresh for every user with Strava or Garmin linked | 60 min | yes | Fan-out, one job per user |
@@ -201,14 +207,16 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Prune known devices unseen for 400 days | 24 h | yes | Retention, in batches |
 | Delete API keys revoked or expired more than 30 days ago | 60 min | yes | Retention, in batches |
 | Refresh trusted-proxy hostnames | 1 min | no | Keeps `TRUSTED_PROXIES` names current |
-| Prune event log, outbox and job bookkeeping | 24 h | yes | Retention |
-| Maintain the audit trail | 5 min | yes | Creates the audit partitions ahead of time, seals checkpoints and applies the audit retention |
+| Prune event log, outbox and job bookkeeping | 24 h | platform's own | Retention |
+| Maintain the audit trail | 5 min | platform's own | Keeps the audit partitions a week ahead, seals checkpoints and applies the audit retention |
 
-A job with a lock uses the platform's coordination lock. With the default `noop://` lock on one process it always runs. With several processes the default is `postgres-advisory://`, and a replica that does not get the lock skips that run and logs it at DEBUG. A replica also skips a run when another replica already completed that job in the same interval, so a locked job runs once per interval across replicas. A job without a lock runs on every scheduler process, so it is written to be safe to repeat.
+A job with a lock uses the platform's coordination lock. With the default `noop://` lock on one process it always runs. With several processes the default is `postgres-advisory://`, and a replica that does not get the lock skips that run and logs it at DEBUG. A replica also skips a run when another replica already completed that job in the same interval, so a locked job runs once per interval across replicas. A locked job first runs five minutes after the process starts (or one interval after, when its interval is shorter), not one whole interval later, so a daily job still runs on a host that restarts every night. A job without a lock runs on every scheduler process, so it is written to be safe to repeat.
+
+The two platform jobs run on every replica's scheduler each interval. Each takes a lock of its own, which only keeps two runs from overlapping: a replica that finds it held skips that run, and the next replica to tick runs the job again.
 
 Strava's hourly activity pull is the provider refresh fan-out above; its only scheduled job of its own is the deletion of revoked data.
 
-Startup also queues a catch-up run of the thumbnail, location, provider refresh and Garmin health jobs, so a restart does not wait a full interval.
+Startup also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess and merge, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
 
 ## Module by module
 
@@ -221,7 +229,7 @@ Each section says what triggers the work, what happens locally and when distribu
 | Triggers | `activity.created` (render), `activity.deleted` (remove), and a change of the tile server (re-render everything, when that option is on) |
 | Local | The handler runs on the 2-thread subscriber pool, after the request has returned. A map needs tiles, so a slow tile server delays only thumbnails |
 | Distributed | One durable job per subscriber on a worker, with retries. Thumbnails are written to the bucket |
-| If dropped | The hourly net renders any activity that still has no thumbnail. The daily sweep removes thumbnails whose activity is gone. The tile-change re-render has no net: it is an admin command, so repeat the settings save |
+| If dropped | The hourly net asks for a backfill pass, which renders up to 200 activities that still have no thumbnail, and the next hour's pass takes the rest. The pass runs on the subscriber pool, or on an enrichment worker when durable jobs are on, never on the scheduler. The daily sweep removes thumbnails whose activity is gone, and clears the reference of an activity whose thumbnail file is lost, so the next hourly pass renders it again (within a day, not within the hour). The tile-change re-render has no net: it is an admin command, so repeat the settings save |
 
 ### Reverse geocoding
 
@@ -229,10 +237,25 @@ Each section says what triggers the work, what happens locally and when distribu
 | --- | --- |
 | Trigger | `activity.created` |
 | Local | Runs on the subscriber pool, throttled by the geocoding rate limit. A lookup that would wait more than a few seconds for its turn, or that the service refuses or fails, is left to the backfill |
-| Distributed | Durable job with retries. A lookup that would wait more than a few seconds for its turn, or that the service refuses or fails, runs again when the service allows, without using up a retry. The rate limit holds for every replica and worker together |
+| Distributed | Durable job with retries. A lookup books its turn under the rate limit instead of waiting for it, and a lookup that the service refuses or fails also runs again when the service allows, without using up a retry. The rate limit holds for every replica and worker together |
 | If dropped | The hourly backfill fills in activities that still have no location, in batches that respect the rate limit |
 
-### Retained files and activity photos
+### Retained files
+
+| | |
+| --- | --- |
+| Trigger | `activity.deleted`, which names the file row the activity referenced |
+| Local | The handler locks the file row, asks whether another activity still references it and, if none does, marks it `deleting`, deletes the blob and then the row, on the subscriber pool |
+| Distributed | Durable job. A storage failure raises, so the runner retries; the retry finishes the removal |
+| If dropped | The daily sweep reads the deletion records of the last 7 days (each names the file its activity referenced), and removes the files no activity references any more; it also finishes every `deleting` row. Its cost follows the deletions of that window, not the number of files kept. A sweep skipped for up to a week still finds them |
+
+A recompute from a better source drops the old file from the activity and marks the file `deleting` in the same transaction when no other activity references it, and deletes its blob and row after the commit. A crash in between leaves a `deleting` row, which the sweep finishes. Retention does the same.
+
+Retention follows the same path. The daily job, when files are not kept forever, reads the `attached` rows older than the retention (by `created_at`, through a partial index), locks them, clears the file of each activity that references them without touching its `version` or `updated_at`, and marks the files `deleting` in one short transaction per page of 500; the sweep then deletes the blobs and rows with no session open. The first run after a shorter retention is set deletes every file past it, so it can take long on object storage. An import with *Do not keep* stages no row, so there is nothing to release.
+
+A file stored before v0.22 has no row until the reprocess after the upgrade has visited its activity (it adopts the file where it is). Until then its event carries no file, and the handler deletes `processed/<activity id>` by the activity id, with the daily `processed/` listing as its net.
+
+### Activity photos
 
 | | |
 | --- | --- |
@@ -245,7 +268,7 @@ Each section says what triggers the work, what happens locally and when distribu
 
 | | |
 | --- | --- |
-| Triggers | `activity.created`, follower requested, accepted and removed |
+| Triggers | `activity.created`, follower requested, accepted and removed, likes and comments created (coalesced: none is added while an unread one of the same type from the same person about the same activity exists, and one whose like or comment is gone is skipped) |
 | Local | Created on the subscriber pool. A hint then goes to the browser in the same process |
 | Distributed | Durable job. The hint travels over the Redis channel to whichever replica holds your socket |
 | If dropped | The notification is not created and not recreated. The creation is idempotent, so a redelivered event does not duplicate it |
@@ -268,7 +291,7 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | Local | After the job row is committed, the work runs on a 2-worker pool that holds up to 100 jobs. A full pool refuses the request with `503` before a job row exists |
 | Distributed | The job row and the outbox event commit together and a worker runs the job. A bulk import runs in bounded passes (a time and file budget) and continues itself as the same job, so large imports interleave with other work. A crash resumes from the saved position |
 | Fan-out | Every hour one refresh job is queued per user who linked Strava or Garmin Connect. A user whose previous refresh is still running is skipped |
-| After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Provider refreshes are failed instead and the next hourly fan-out queues them again |
+| After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Provider refreshes are failed instead, and the fan-out queued at startup queues them again right away |
 | If dropped | A job that stops progressing is failed by the hourly reaper (after 24 hours without progress). A dead-lettered job is closed as failed. The user uploads or starts the import again. Re-running is safe: duplicate detection skips what was already imported |
 
 ### Garmin Connect
@@ -276,7 +299,7 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | | |
 | --- | --- |
 | Linking | The login runs in the background on a pool of 4. The attempt's status (`queued`, `running`, `succeeded` or `failed`, with `mfa_required` while the login waits for a code) lives in the shared state, so any replica can answer the status poll. The MFA code is passed through the same shared state. A second attempt while one runs is refused with `409` |
-| Gear and health syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise) |
+| Gear, health and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion |
 | Recurring | Every 4 hours, one health sync per linked user, under a lock, so replicas do not repeat it |
 | If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way. The recurring pull covers the last day again |
 
@@ -297,7 +320,7 @@ This is a command with a state record that an administrator polls (the state liv
 | | |
 | --- | --- |
 | Local | Runs on a dedicated pool of 1 worker holding 5 deletions, in one pass to the end. A full pool refuses the request with `503` |
-| Distributed | Durable job. It runs in bounded passes (a third of the job lease, at least 30 seconds) and continues itself as the same job until the activities are gone, then erases the photo and the user. Between passes the deletion stays `running` and a reactivation still cancels it |
+| Distributed | Durable job. It runs in bounded passes (a third of the job lease, at least 30 seconds) and continues itself as the same job until the activities are gone, then the retained activity files and their rows, then erases the photo and the user. Between passes the deletion stays `running` and a reactivation still cancels it |
 | If dropped | A dead-lettered deletion is closed as failed. The hourly sweep queues a stalled one again, up to 5 times, then an administrator deletes the account again |
 
 ### Server settings
@@ -306,7 +329,7 @@ A change to the tile server publishes `server_settings.tile_settings_changed` in
 
 ### Followers and activities
 
-These modules publish events and subscribe to none. `activity.created`, `activity.updated` and `activity.deleted` and the follower events are consumed by the modules above.
+These modules publish events and subscribe to none. `activity.created`, `activity.deleted` and the follower events are consumed by the modules above; nothing subscribes to `activity.updated`.
 
 ### Realtime hints
 
@@ -318,13 +341,16 @@ A revoked session (sign-out, revocation, password change or reset, a deactivated
 
 Every durable job is one subscriber reacting to one event. The **subscriber id** is what you see in `jasil_processing_jobs.subscriber_id` and `jasil_event_log.handler_name`, and it is stable across refactors, so you can filter on it. See [Troubleshooting](troubleshooting.md#inspect-background-jobs-durable-jobs-only) for the queries, and [Events and subscribers](../developer-guide/events-and-subscribers.md#register-it) for how an id is chosen.
 
-"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5.
+"Runs without durable jobs" says where the handler runs when `JOBS_ENABLED=false`. A **bus** handler is queued on the 2-thread subscriber pool and a failure is dropped. A **command pool** is a bounded pool that the request submits to directly, described in the module's section above. The gear deletion and bulk edit pools run one job at a time and hold 5. The reprocess and merge pools, which the startup and hourly requests submit to, run one pass at a time and hold 2.
+
+Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_import`, `users.profile_export_requested`, `users.profile_import_requested`, `gears.deletion_requested` and `users.deletion_requested` are on `background`: a user asked for them and they can take minutes. `activity_thumbnail.generate`, `activity_thumbnail.settings_changed`, `activity_thumbnail.backfill`, `activity_geocoding.reverse_geocode`, `migrations.activity_reprocess`, `migrations.activity_merge` and `migrations.activity_heatmap_tracks` are on `enrichment`: nobody waits on them, the first four call outside servers at their pace, and the reprocess and merge after the v0.22 upgrade and the backfill of the heatmap tracks a v0.22 beta left out walk every activity and every user in bounded passes. See [Separate workers for background work](scaling-and-background-jobs.md#separate-workers-for-background-work).
 
 | Subscriber id | Event | Runs without durable jobs | Repaired by | On dead-letter |
 | ------------- | ----- | ------------------------- | ----------- | -------------- |
-| `activity_thumbnail.generate` | `activity.created` | Bus | [Hourly missing-thumbnail job](#scheduled-jobs) | Net fills the gap |
+| `activity_thumbnail.generate` | `activity.created` | Bus | [Hourly thumbnail backfill request](#scheduled-jobs) | Net fills the gap |
 | `activity_thumbnail.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_thumbnail.settings_changed` | `server_settings.tile_settings_changed` | Bus | Nothing: repeat the settings save | Nothing |
+| `activity_thumbnail.backfill` | `activity_thumbnail.backfill_requested` | Bus | Nothing: the scheduler requests a new pass every hour | Nothing |
 | `activity_geocoding.reverse_geocode` | `activity.created` | Bus | Hourly location backfill | Net fills the gap |
 | `activity_file_storage.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_media.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
@@ -332,6 +358,8 @@ Every durable job is one subscriber reacting to one event. The **subscriber id**
 | `followers.notify_requested` | `follower.requested` | Bus | Nothing, by design | Nothing |
 | `followers.notify_accepted` | `follower.accepted` | Bus | Nothing, by design | Nothing |
 | `followers.clear_request_notification` | `follower.request_removed` | Bus | Nothing, by design | Nothing |
+| `activity_social.notify_like_created` | `activity_like.created` | Bus | Nothing, by design | Nothing |
+| `activity_social.notify_comment_created` | `activity_comment.created` | Bus | Nothing, by design | Nothing |
 | `auth.send_sign_up_verification_email` | `auth.sign_up_verification_requested` | Bus | The user signs up again, or an administrator helps | Nothing |
 | `auth.send_admin_invitation_email` | `auth.admin_invitation_requested` | Bus | The administrator sets a password for the account | Nothing |
 | `auth.send_email_change_verification_email` | `auth.email_change_verification_requested` | Bus | The user resends the confirmation from Settings, or an administrator helps | Nothing |
@@ -378,12 +406,14 @@ Every durable job is one subscriber reacting to one event. The **subscriber id**
 | `gears.deletion_requested` | `gears.deletion_requested` | Gear deletion pool | The user deletes the gear again | Deletion state marked failed |
 | `activities.visibility_edit_requested` | `activities.visibility_edit_requested` | Bulk edit pool | The user edits again | Edit state marked failed |
 | `users.deletion_requested` | `users.deletion_requested` | Account deletion pool | The hourly stalled-deletion sweep | Deletion state marked failed |
+| `migrations.activity_reprocess` | `migrations.activity_reprocess_requested` | Reprocess pool | [Hourly reprocess request](#scheduled-jobs) | Net fills the gap |
+| `migrations.activity_merge` | `migrations.activity_merge_requested` | Merge pool | [Hourly merge request](#scheduled-jobs) | Net fills the gap |
 
 Three things follow from the table:
 
 - A handler that **has a repair job** is derived work. Losing one costs time, not data.
 - A handler that **repairs nothing** is either a command the user can repeat or a transient signal such as a notification. Each of these says why in its module's `subscriber_registry.py`, and a test fails if a durable subscriber declares neither a repair job nor a reason.
-- The ingestion, provider sync, gear deletion, bulk edit and account deletion commands have **no bus subscriber**. Without durable jobs the service hands them to its own bounded pool instead, which is why a full pool answers the request with `503`.
+- The ingestion, provider sync, gear deletion, bulk edit, account deletion, reprocess and merge commands have **no bus subscriber**. Without durable jobs the service hands them to its own bounded pool instead, which is why a full pool answers the request with `503`.
 
 The realtime hint to the browser is not a job. It is delivered over the WebSocket and, with several processes, over a Redis channel; see [Realtime updates](../integrate/realtime.md#local-and-distributed-deployments).
 

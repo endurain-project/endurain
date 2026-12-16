@@ -20,6 +20,15 @@
   },
   "staleError": "Això s'ha canviat en un altre lloc mentre ho estaves mirant, així que no s'ha desat res. S'ha carregat la versió actual. Revisa-la i torna-ho a provar.",
   "sessionRestoreError": "No hem pogut comprovar si has iniciat la sessió. Pot ser que el servidor o la teva connexió no estiguin disponibles.",
+  "upgrade": {
+    "title": "S'està actualitzant Endurain",
+    "message": "El servidor està actualitzant les teves dades per a aquesta versió. Endurain no estarà disponible fins que acabi, i aleshores aquesta pàgina es tornarà a carregar sola.",
+    "steps": {
+      "activityReprocess": "Activitats pendents de recalcular: {remaining}",
+      "activityMerge": "Usuaris pendents de revisar per activitats duplicades: {remaining}"
+    },
+    "stepOther": "Pendents en aquest pas: {remaining}"
+  },
   "fieldError": {
     "required": "Aquest camp és obligatori",
     "tooShort": "Aquest valor és massa curt",

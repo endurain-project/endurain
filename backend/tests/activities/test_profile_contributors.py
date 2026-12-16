@@ -1,43 +1,66 @@
-"""Tests for package-owned activity profile contributors."""
+"""Tests for package-owned activity profile contributors, restored into a real activity on PostgreSQL."""
 
 import uuid
+from collections.abc import Callable
 from copy import deepcopy
 from typing import Any
-from unittest.mock import MagicMock, patch
 
 import pytest
-from tests._helpers.auth import MOCK_USER_ID
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
 
 import modules.activities.activity.schema as activity_schema
-import modules.activities.activity_exercise_titles.integration_service as activity_exercise_titles_integration
+import modules.activities.activity_laps.crud as activity_laps_crud
 import modules.activities.activity_laps.integration_service as activity_laps_integration
+import modules.activities.activity_media.crud as activity_media_crud
 import modules.activities.activity_media.integration_service as activity_media_integration
+import modules.activities.activity_sets.crud as activity_sets_crud
 import modules.activities.activity_sets.integration_service as activity_sets_integration
+import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.integration_service as activity_streams_integration
+import modules.activities.activity_workout_steps.crud as activity_workout_steps_crud
 import modules.activities.activity_workout_steps.integration_service as activity_workout_steps_integration
+from tests._factories import activities as activity_factory
+from tests._factories import users as user_factory
 
-_NEW_ID = uuid.UUID(int=10)
 _OLD_ID = uuid.UUID(int=1)
 _OTHER_ID = uuid.UUID(int=2)
 
 
-def _new_activity() -> activity_schema.ActivityRead:
-    """Build a restored parent activity for contributor tests."""
-    return activity_schema.ActivityRead(id=_NEW_ID, user_id=MOCK_USER_ID, distance=0, name="Restored", activity_type=1)
+def _new_activity(db: Session) -> activity_schema.ActivityRead:
+    """Stage the restored parent activity the contributors restore onto."""
+    return activity_factory.make_activity(db, user_factory.make_user(db).id, name="Restored")
+
+
+def _stored_laps(db: Session, activity_id: uuid.UUID) -> list[Any]:
+    return activity_laps_crud.get_activity_laps(activity_id, db)
+
+
+def _stored_sets(db: Session, activity_id: uuid.UUID) -> list[Any]:
+    return activity_sets_crud.get_activity_sets(activity_id, db)
+
+
+def _stored_samples(db: Session, activity_id: uuid.UUID) -> list[Any]:
+    samples = activity_streams_crud.get_activity_samples(activity_id, db)
+    return [] if samples is None else [samples]
+
+
+def _stored_workout_steps(db: Session, activity_id: uuid.UUID) -> list[Any]:
+    return activity_workout_steps_crud.get_activity_workout_steps(activity_id, db)
 
 
 @pytest.mark.parametrize(
-    ("integration", "store_name", "record", "uses_parent_schema"),
+    ("integration", "read_rows", "record"),
     [
-        (
+        pytest.param(
             activity_laps_integration,
-            "_store_laps",
+            _stored_laps,
             {"id": str(uuid.UUID(int=11)), "activity_id": str(_OLD_ID), "start_time": "2024-01-01T00:00:00Z"},
-            False,
+            id="laps",
         ),
-        (
+        pytest.param(
             activity_sets_integration,
-            "_store_sets",
+            _stored_sets,
             {
                 "id": str(uuid.UUID(int=12)),
                 "activity_id": str(_OLD_ID),
@@ -45,61 +68,111 @@ def _new_activity() -> activity_schema.ActivityRead:
                 "set_type": "active",
                 "start_time": "2024-01-01T00:00:00Z",
             },
-            False,
+            id="sets",
         ),
-        (
-            activity_streams_integration,
-            "_store_streams",
-            {
-                "id": str(uuid.UUID(int=13)),
-                "activity_id": str(_OLD_ID),
-                "stream_type": 1,
-                "stream_waypoints": [{"hr": 140}],
-            },
-            True,
-        ),
-        (
+        pytest.param(
             activity_workout_steps_integration,
-            "_store_workout_steps",
+            _stored_workout_steps,
             {
                 "id": str(uuid.UUID(int=14)),
                 "activity_id": str(_OLD_ID),
                 "message_index": 0,
                 "duration_type": "time",
             },
-            False,
+            id="workout-steps",
         ),
     ],
 )
 def test_activity_profile_contributor_filters_copies_and_rekeys(
+    db: Session,
     integration: Any,
-    store_name: str,
+    read_rows: Callable[[Session, uuid.UUID], list[Any]],
     record: dict[str, Any],
-    uses_parent_schema: bool,
 ) -> None:
-    """Each JSON contributor owns filtering, validation, and parent re-keying."""
+    """Each JSON contributor restores only its activity's record, onto the new activity, under a new id."""
     source_records = [record, {**record, "id": str(uuid.UUID(int=99)), "activity_id": str(_OTHER_ID)}]
     original_records = deepcopy(source_records)
-    activity = _new_activity()
-    db = MagicMock()
+    activity = _new_activity(db)
 
-    with patch.object(integration, store_name) as store:
-        restored = integration.profile_contributor().restore(source_records, _OLD_ID, activity, db)
+    restored = integration.profile_contributor().restore(source_records, _OLD_ID, activity, db)
+    db.flush()
 
     assert restored == 1
     assert source_records == original_records
-    stored_record = store.call_args.args[0][0]
-    stored_data = stored_record if isinstance(stored_record, dict) else stored_record.model_dump()
-    if integration in (activity_laps_integration, activity_workout_steps_integration):
-        assert "activity_id" not in stored_data
-    else:
-        assert stored_data["activity_id"] == _NEW_ID
-    assert store.call_args.args[1] is activity if uses_parent_schema else store.call_args.args[1] == _NEW_ID
-    assert store.call_args.args[2] is db
+    (row,) = read_rows(db, activity.id)
+    assert row.activity_id == activity.id
+    assert row.id != uuid.UUID(record["id"])
+    # The record exported under another activity went nowhere, not onto the new one and not onto the old id.
+    assert read_rows(db, _OLD_ID) == []
+    assert read_rows(db, _OTHER_ID) == []
 
 
-def test_media_profile_contributor_rekeys_without_mutating_source() -> None:
-    """Media restore validates a flat key and leaves archive data untouched."""
+def test_samples_profile_contributor_restores_only_its_activitys_record_onto_the_new_activity(db: Session) -> None:
+    """The samples record exported under the old activity is stored for the new one; another activity's goes nowhere."""
+    record = {"activity_id": str(_OLD_ID), "offsets_ms": [0, 1000], "heart_rate": [140.0, None]}
+    source_records = [record, {**record, "activity_id": str(_OTHER_ID)}]
+    original_records = deepcopy(source_records)
+    activity = _new_activity(db)
+
+    restored = activity_streams_integration.profile_contributor().restore(source_records, _OLD_ID, activity, db)
+    db.flush()
+
+    assert restored == 1
+    assert source_records == original_records
+    ((samples),) = _stored_samples(db, activity.id)
+    assert (samples.offsets_ms, samples.heart_rate, samples.power) == ([0, 1000], [140.0, None], None)
+    assert _stored_samples(db, _OLD_ID) == _stored_samples(db, _OTHER_ID) == []
+
+
+def test_samples_profile_contributor_refuses_a_channel_that_does_not_match_the_timeline(db: Session) -> None:
+    record = {"activity_id": str(_OLD_ID), "offsets_ms": [0, 1000], "heart_rate": [140.0]}
+
+    with pytest.raises(ValidationError):
+        activity_streams_integration.profile_contributor().restore([record], _OLD_ID, _new_activity(db), db)
+
+
+def test_legacy_profile_contributor_restores_old_stream_records_as_samples_from_the_restored_start(db: Session) -> None:
+    """A v0.21 archive carries one record per stream type; they become one samples row on the new activity."""
+    activity = _new_activity(db)
+    start = activity.start_time.strftime("%Y-%m-%dT%H:%M")
+    records = [
+        {
+            "id": str(uuid.UUID(int=13)),
+            "activity_id": str(_OLD_ID),
+            "stream_type": 1,
+            "stream_waypoints": [{"time": f"{start}:00", "hr": 140}, {"time": f"{start}:02", "hr": 150}],
+            "zone_percentages": None,
+        },
+        {
+            "id": str(uuid.UUID(int=14)),
+            "activity_id": str(_OLD_ID),
+            "stream_type": 5,
+            "stream_waypoints": [{"time": f"{start}:01", "vel": 3.0}],
+        },
+        {"id": str(uuid.UUID(int=15)), "activity_id": str(_OTHER_ID), "stream_type": 2, "stream_waypoints": []},
+    ]
+
+    restored = activity_streams_integration.legacy_profile_contributor().restore(records, _OLD_ID, activity, db)
+    db.flush()
+
+    assert restored == 2
+    ((samples),) = _stored_samples(db, activity.id)
+    assert samples.offsets_ms == [0, 1000, 2000]
+    assert (samples.heart_rate, samples.speed) == ([140.0, None, 150.0], [None, 3.0, None])
+    assert activity_streams_crud.get_activity_streams(activity.id, db) == []
+
+
+def test_the_legacy_contributor_only_restores_and_the_samples_one_exports() -> None:
+    legacy = activity_streams_integration.legacy_profile_contributor()
+    current = activity_streams_integration.profile_contributor()
+
+    assert legacy.export is None
+    assert current.export is not None
+    assert (legacy.archive_path, current.archive_path) == ("data/activity_streams.json", "data/activity_samples.json")
+
+
+def test_media_profile_contributor_rekeys_without_mutating_source(db: Session) -> None:
+    """Media restore validates a flat key, stores it under the new activity and leaves archive data untouched."""
     records = [
         {
             "id": str(uuid.UUID(int=15)),
@@ -109,36 +182,15 @@ def test_media_profile_contributor_rekeys_without_mutating_source() -> None:
         }
     ]
     original_records = deepcopy(records)
-    activity = _new_activity()
-    db = MagicMock()
+    activity = _new_activity(db)
 
-    with patch.object(activity_media_integration, "_restore_media_records") as store:
-        restored = activity_media_integration.profile_contributor().restore(records, _OLD_ID, activity, db)
-
-    assert restored == 1
-    assert records == original_records
-    assert store.call_args.args[0][0].media_path == f"{_NEW_ID}_photo.jpg"
-    store.assert_called_once()
-
-
-def test_global_profile_contributor_restores_valid_titles_once() -> None:
-    """Global title restore removes ids and skips malformed archive records."""
-    records: list[Any] = [
-        {"id": str(uuid.UUID(int=20)), "exercise_category": 1, "exercise_name": 2, "wkt_step_name": "Press"},
-        {"id": str(uuid.UUID(int=21)), "exercise_category": 1},
-        "not-an-object",
-    ]
-    original_records = deepcopy(records)
-    db = MagicMock()
-
-    with patch.object(
-        activity_exercise_titles_integration.activity_exercise_titles_crud, "create_activity_exercise_titles"
-    ) as store:
-        restored = activity_exercise_titles_integration.profile_global_contributor().restore(records, db)
+    restored = activity_media_integration.profile_contributor().restore(records, _OLD_ID, activity, db)
+    db.flush()
 
     assert restored == 1
     assert records == original_records
-    restored_title = store.call_args.args[0][0]
-    assert not hasattr(restored_title, "id")
-    assert restored_title.wkt_step_name == "Press"
-    store.assert_called_once()
+    (media,) = activity_media_crud.get_media_for_activity(activity.id, db)
+    assert media.activity_id == activity.id
+    assert media.media_path == f"{activity.id}_photo.jpg"
+    assert media.id != uuid.UUID(int=15)
+    assert activity_media_crud.get_media_for_activity(_OLD_ID, db) == []

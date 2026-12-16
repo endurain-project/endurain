@@ -31,6 +31,7 @@ const tiles = computed(() => buildActivityMetrics(props.activity, props.units, p
       :value="tile.value"
       :unit="tile.unit ? unitLabel(tile.unit) : undefined"
       :accent="tile.accent"
+      :hint="tile.hintKey ? t(tile.hintKey) : undefined"
       class=""
     />
   </div>

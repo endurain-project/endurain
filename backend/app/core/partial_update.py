@@ -1,5 +1,6 @@
 """Base for an edit schema whose NOT NULL fields may be omitted but not cleared."""
 
+from collections.abc import Collection
 from typing import ClassVar, Self
 
 from pydantic import BaseModel, model_validator
@@ -34,3 +35,17 @@ class NotClearable(BaseModel):
         if cleared:
             raise ValueError(f"{', '.join(cleared)} cannot be null")
         return self
+
+
+def changed_field_names(before: object, after: object, names: Collection[str]) -> list[str]:
+    """Name the fields, among those a write submitted, whose stored value differs after it.
+
+    Args:
+        before: The record before the write.
+        after: The record after the write.
+        names: The field names the write submitted.
+
+    Returns:
+        The submitted names whose value changed, in submission order.
+    """
+    return [name for name in names if getattr(before, name) != getattr(after, name)]

@@ -11,7 +11,7 @@ from core.platform_settings import build_jasil_settings
 
 def _build(settings):
     """Translate settings for the tests that do not exercise the local layout."""
-    return build_jasil_settings(settings, plain_areas=frozenset())
+    return build_jasil_settings(settings, plain_areas=frozenset(), isolation_preload=())
 
 
 def _distributed(**overrides):
@@ -96,9 +96,22 @@ class TestStorageSettings:
         result = build_jasil_settings(
             core_config.Settings(_env_file=None),
             plain_areas=frozenset({"activity_files"}),
+            isolation_preload=(),
         )
 
         assert result.storage.local_plain_areas == frozenset({"activity_files"})
+
+
+class TestIsolationSettings:
+    def test_the_preload_is_carried_over_and_every_profile_runs_isolated_calls_in_a_child_process(self):
+        result = build_jasil_settings(
+            core_config.Settings(_env_file=None),
+            plain_areas=frozenset(),
+            isolation_preload=("json",),
+        )
+
+        assert result.isolation.preload == ("json",)
+        assert result.resolved_isolation_uri == "process://"
 
 
 class TestLockUri:

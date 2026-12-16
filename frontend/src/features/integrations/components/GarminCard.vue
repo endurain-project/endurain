@@ -27,6 +27,10 @@ import {
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
+import {
+  MAX_ACTIVITIES_RANGE_DAYS,
+  MAX_GARMIN_HEALTH_RANGE_DAYS,
+} from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
 import {
   useRetrieveGarminActivitiesMutation,
@@ -186,6 +190,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isActivitiesOpen"
       :title="t('settings.integrations.garmin.retrieveActivitiesTitle')"
       :pending="activitiesMutation.isPending.value"
+      :max-days="MAX_ACTIVITIES_RANGE_DAYS"
       @submit="onRetrieveActivities"
     />
 
@@ -193,6 +198,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isHealthOpen"
       :title="t('settings.integrations.garmin.retrieveHealthTitle')"
       :pending="healthMutation.isPending.value"
+      :max-days="MAX_GARMIN_HEALTH_RANGE_DAYS"
       @submit="onRetrieveHealth"
     />
 

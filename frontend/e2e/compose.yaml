@@ -1,0 +1,36 @@
+# Throwaway Endurain stack for the Playwright suite (see global-setup.ts).
+# The secrets and the published port come from the environment of the process
+# that starts it; nothing is stored here and nothing persists after `down -v`.
+name: ${E2E_PROJECT:?set by global-setup.ts}
+
+services:
+  endurain:
+    image: endurain-e2e:local
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    environment:
+      ENDURAIN_HOST: http://localhost:${E2E_PORT:?}
+      DB_PASSWORD: ${E2E_DB_PASSWORD:?}
+      SECRET_KEY: ${E2E_SECRET_KEY:?}
+      FERNET_KEY: ${E2E_FERNET_KEY:?}
+      TZ: UTC
+      # Every spec signs in several times from one address, which the sign-in limit would refuse.
+      RATE_LIMIT_ENABLED: 'false'
+    ports:
+      - '127.0.0.1:${E2E_PORT:?}:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18@sha256:2ea8630df176ad090ec92136dee850397c5af8781e4bcf2e4162593691c61bbc
+    environment:
+      POSTGRES_DB: endurain
+      POSTGRES_USER: endurain
+      POSTGRES_PASSWORD: ${E2E_DB_PASSWORD:?}
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U endurain']
+      interval: 2s
+      timeout: 5s
+      retries: 15

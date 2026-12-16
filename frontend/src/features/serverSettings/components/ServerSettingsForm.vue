@@ -26,6 +26,7 @@ import {
   useServerSettingsForm,
 } from '@/features/serverSettings/composables/useServerSettingsForm'
 import type { SettingsSearchResult } from '@/features/serverSettings/searchIndex'
+import { scrollBehavior } from '@/lib/motion'
 import {
   DEFAULT_SETTINGS_TAB,
   parseSettingsTab,
@@ -136,8 +137,7 @@ async function jumpTo(result: SettingsSearchResult): Promise<void> {
   if (!target) {
     return
   }
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })
+  target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
   if (id !== sectionId) {
     target.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true })
   }

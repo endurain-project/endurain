@@ -25,9 +25,13 @@
       "title": "Nova aktivnost",
       "body": "Nova aktivnost je dodata na vaš nalog."
     },
-    "duplicateActivity": {
-      "title": "Moguća duplirana aktivnost",
-      "body": "Aktivnost sa istim vremenom početka možda već postoji."
+    "activityLike": {
+      "title": "Novo sviđanje",
+      "body": "{name} ({'@'}{username}) je označio/la vašu aktivnost sa „sviđa mi se”."
+    },
+    "activityComment": {
+      "title": "Novi komentar",
+      "body": "{name} ({'@'}{username}) je komentarisao/la vašu aktivnost."
     },
     "newFollowerRequest": {
       "title": "Novi zahtev za praćenje",

@@ -1,57 +1,89 @@
+"""The public workout steps route, through the production application: it follows the parent's visibility."""
+
 import uuid
-from unittest.mock import patch
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
+import pytest
 
-from modules.activities.activity_workout_steps.schema import ActivityWorkoutStepsPage
+import core.config as core_config
+import modules.activities.activity.constants as activity_constants
+from tests._factories.activities import DEFAULT_START, make_workout_steps
 
-
-def _build_app(mock_db):
-    import core.database as core_db
-    import modules.activities.activity_workout_steps.public_router as router
-
-    app = FastAPI()
-    app.include_router(router.router, prefix="/public/activities/{activity_id}")
-    app.dependency_overrides[core_db.get_db] = lambda: mock_db
-    return app
+_VISIBILITY = activity_constants.ActivityVisibility
 
 
-class TestReadPublicWorkoutSteps:
-    @patch(
-        "modules.activities.activity_workout_steps.public_router.activity_workout_steps_service.list_public_activity_workout_steps"
+def _url(activity_id: uuid.UUID | str) -> str:
+    return f"{core_config.ROOT_PATH}/public/activities/{activity_id}/workout-steps"
+
+
+def _stage(db, activity):
+    make_workout_steps(db, activity, [{"message_index": 0, "duration_type": "time", "notes": "go"}])
+
+
+def _named_stage(db, activity):
+    make_workout_steps(
+        db,
+        activity,
+        [{"message_index": 0, "exercise_category": 28, "exercise_name": 61, "name": "Heavy day with Bob"}],
     )
-    def test_success(self, mock_get, mock_db):
-        from modules.activities.activity_workout_steps.schema import ActivityWorkoutStepsRead
 
-        client = TestClient(_build_app(mock_db))
-        mock_get.return_value = ActivityWorkoutStepsPage.build(
-            [
-                ActivityWorkoutStepsRead(
-                    id=uuid.uuid4(), activity_id=uuid.uuid4(), message_index=0, duration_type="active"
-                )
-            ],
-            1,
-            1,
-            200,
+
+@pytest.mark.usefixtures("public_links")
+class TestPublicList:
+    def test_the_steps_of_a_public_activity_need_no_credentials(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
+
+        response = client.get(_url(activity.id))
+
+        assert response.status_code == 200
+        assert [item["notes"] for item in response.json()["items"]] == ["go"]
+
+    def test_a_step_is_served_with_its_name_and_the_keys_of_its_codes(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_named_stage)
+
+        [item] = client.get(_url(activity.id)).json()["items"]
+
+        assert (item["name"], item["exercise_category_key"], item["exercise_name_key"]) == (
+            "Heavy day with Bob",
+            "squat",
+            "squat",
         )
 
-        response = client.get("/public/activities/00000000-0000-4000-8000-000000000001/workout-steps")
-        assert response.status_code == 200
+    def test_the_name_of_a_step_is_never_served_when_the_steps_are_hidden_or_the_activity_is_not_public(
+        self, client, make_owned_activity
+    ):
+        hidden = make_owned_activity(_VISIBILITY.PUBLIC, stage=_named_stage, hide_workout_sets_steps=True)
+        private = make_owned_activity(
+            _VISIBILITY.PRIVATE,
+            stage=_named_stage,
+            start_time=DEFAULT_START.replace(day=12),
+            end_time=DEFAULT_START.replace(day=12, hour=9),
+        )
 
-    @patch(
-        "modules.activities.activity_workout_steps.public_router.activity_workout_steps_service.list_public_activity_workout_steps"
-    )
-    def test_not_found(self, mock_get, mock_db):
-        client = TestClient(_build_app(mock_db))
-        mock_get.return_value = ActivityWorkoutStepsPage.build([], 0, 1, 200)
+        for activity in (hidden, private):
+            assert "Heavy day with Bob" not in client.get(_url(activity.id)).text
 
-        response = client.get("/public/activities/00000000-0000-4000-8000-000000000999/workout-steps")
-        assert response.status_code == 200
-        assert response.json()["items"] == [] and response.json()["total"] == 0
+    @pytest.mark.parametrize("visibility", [_VISIBILITY.FOLLOWERS, _VISIBILITY.PRIVATE])
+    def test_an_activity_that_is_not_public_answers_as_a_missing_one_does(
+        self, client, make_owned_activity, visibility
+    ):
+        activity = make_owned_activity(visibility, stage=_stage)
 
-    def test_a_malformed_activity_id_answers_422(self, mock_db):
-        client = TestClient(_build_app(mock_db))
+        refused = client.get(_url(activity.id))
+        missing = client.get(_url(uuid.uuid4()))
 
-        response = client.get("/public/activities/not-a-uuid/workout-steps")
-        assert response.status_code == 422
+        assert refused.status_code == missing.status_code == 404
+        assert (refused.json()["type"], refused.json()["detail"]) == (missing.json()["type"], missing.json()["detail"])
+
+    def test_hide_workout_sets_steps_serves_nothing(self, client, make_owned_activity):
+        activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage, hide_workout_sets_steps=True)
+
+        assert client.get(_url(activity.id)).json()["total"] == 0
+
+    def test_a_malformed_activity_id_is_a_validation_error(self, client):
+        assert client.get(_url("not-a-uuid")).status_code == 422
+
+
+def test_with_public_links_off_a_public_activity_is_not_found(client, make_owned_activity):
+    activity = make_owned_activity(_VISIBILITY.PUBLIC, stage=_stage)
+
+    assert client.get(_url(activity.id)).status_code == 404

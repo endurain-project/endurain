@@ -42,15 +42,16 @@ The server sends JSON text frames. The client sends nothing: a text or binary fr
 { "message": "NEW_ACTIVITY_NOTIFICATION", "notification_id": "0b8e5c1a-7d34-4f6e-9a21-3c5d8e1f2b47" }
 ```
 
-`message` says what changed. A notification message also carries `notification_id`, the stored notification, and means "fetch the first slice of your notifications again". `GEARS_CHANGED` and `HEALTH_CHANGED` carry nothing else and mean "fetch that data again". `JOB_STATUS_CHANGED` means "read that job's status again" through its status route. A client that keeps polling a job can poll slowly while it is connected, and read the status at once when the hint arrives; a hint can be lost, so keep a slow poll as the fallback.
+`message` says what changed. A notification message also carries `notification_id`, the stored notification, and means "fetch the first slice of your notifications again". `NEW_FOLLOWER_REQUEST_REMOVED_NOTIFICATION` is the exception: it says that the follow-request notification was deleted, so it carries only `message`. `GEARS_CHANGED` and `HEALTH_CHANGED` carry nothing else and mean "fetch that data again". `JOB_STATUS_CHANGED` means "read that job's status again" through its status route. A client that keeps polling a job can poll slowly while it is connected, and read the status at once when the hint arrives; a hint can be lost, so keep a slow poll as the fallback.
 
 | `message` | When |
 | --------- | ---- |
 | `NEW_ACTIVITY_NOTIFICATION` | An activity of yours was stored |
-| `NEW_DUPLICATE_ACTIVITY_START_TIME_NOTIFICATION` | A stored activity has the same start time as another |
 | `NEW_FOLLOWER_REQUEST_NOTIFICATION` | Someone asked to follow you |
-| `NEW_FOLLOWER_REQUEST_REMOVED_NOTIFICATION` | A follow request to you was withdrawn |
+| `NEW_FOLLOWER_REQUEST_REMOVED_NOTIFICATION` | A follow request to you was withdrawn and its notification deleted. The frame carries only `message` |
 | `NEW_FOLLOWER_REQUEST_ACCEPTED_NOTIFICATION` | Someone accepted your follow request |
+| `NEW_ACTIVITY_LIKE_NOTIFICATION` | Someone liked an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
+| `NEW_ACTIVITY_COMMENT_NOTIFICATION` | Someone commented on an activity of yours. Not sent again while you have an unread one from the same person about the same activity |
 | `GARMIN_TOKEN_EXPIRED_NOTIFICATION` | Garmin Connect was unlinked because its login expired |
 | `STRAVA_TOKEN_EXPIRED_NOTIFICATION` | Strava was unlinked because it rejected the stored token, or because access was revoked on Strava |
 | `STRAVA_DATA_DELETED_NOTIFICATION` | The Strava-synced activities and gear were deleted after access was revoked on Strava |

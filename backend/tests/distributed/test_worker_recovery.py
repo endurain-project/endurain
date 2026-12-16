@@ -61,7 +61,7 @@ def test_a_job_whose_worker_is_killed_is_finished_by_another_worker(cluster):
     assert [outcome for outcome, _worker in attempts] == ["lease_expired", "completed"]
     assert len({worker for _outcome, worker in attempts}) == 2, "the survivor, not the dead worker, finished it"
     assert cluster.scalar("SELECT count(*) FROM activities") == 1, "the import ran once, not twice"
-    assert cluster.wait_for_durable_jobs(4), "the upload job and its three activity.created subscribers completed"
+    assert cluster.wait_for_durable_jobs(5), "the upload job and its four activity.created subscribers completed"
 
 
 def test_a_handler_that_outlives_its_lease_is_not_taken_over(cluster):

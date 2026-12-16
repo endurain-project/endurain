@@ -17,7 +17,7 @@ import modules.activities.contributors as activities_contributors
 def _list_workout_steps_for_activities(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_workout_steps_schema.ActivityWorkoutStepsRead]:
+) -> list[activity_workout_steps_schema.ActivityWorkoutStepsExport]:
     """Return workout steps for activity IDs already scoped by the caller.
 
     Args:
@@ -77,7 +77,10 @@ def ingestion_contributor() -> activities_contributors.ActivityIngestionContribu
         The contributor.
     """
     return activities_contributors.child_ingestion_contributor(
-        key="workout_steps", payload=_PAYLOAD, store=_store_workout_steps
+        key="workout_steps",
+        payload=_PAYLOAD,
+        store=_store_workout_steps,
+        clear=activity_workout_steps_crud.delete_activity_workout_steps,
     )
 
 

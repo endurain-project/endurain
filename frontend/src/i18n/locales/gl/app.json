@@ -20,6 +20,15 @@
   },
   "staleError": "Isto cambiouse noutro lugar mentres o mirabas, así que non se gardou nada. Cargouse a versión actual. Revísaa e téntao de novo.",
   "sessionRestoreError": "Non puidemos comprobar se iniciaches sesión. Pode que o servidor ou a túa conexión non estean dispoñibles.",
+  "upgrade": {
+    "title": "Actualizando Endurain",
+    "message": "O servidor está a actualizar os teus datos para esta versión. Endurain non estará dispoñible ata que remate, e esta páxina recargarase soa cando o faga.",
+    "steps": {
+      "activityReprocess": "Actividades pendentes de recalcular: {remaining}",
+      "activityMerge": "Usuarios pendentes de revisar por actividades duplicadas: {remaining}"
+    },
+    "stepOther": "Pendentes neste paso: {remaining}"
+  },
   "fieldError": {
     "required": "Este campo é obrigatorio",
     "tooShort": "Este valor é demasiado curto",

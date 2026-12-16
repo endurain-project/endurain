@@ -215,6 +215,8 @@ describe('useRealtime', () => {
       'ACCOUNT_SECURITY_CHANGED_NOTIFICATION',
       'NEW_DEVICE_SIGN_IN_NOTIFICATION',
       'ADMIN_USER_PROMOTED_NOTIFICATION',
+      'NEW_ACTIVITY_LIKE_NOTIFICATION',
+      'NEW_ACTIVITY_COMMENT_NOTIFICATION',
     ])('refetches notifications for a %s hint', async (message) => {
       const socket = await openSocket()
       // Opening the socket refetches notifications on its own; only the hint's refetch counts here.
@@ -285,15 +287,35 @@ describe('useRealtime', () => {
       expect(
         keptAlone(activityCalls[0], [
           ['activities', 'detail', 5, 'streams'],
-          ['activities', 'exercise-titles'],
           ['activities', 'list', {}],
           ['activities', 'stats', 7, 'week'],
         ]),
-      ).toEqual([
-        ['activities', 'detail', 5, 'streams'],
-        ['activities', 'exercise-titles'],
-      ])
+      ).toEqual([['activities', 'detail', 5, 'streams']])
     })
+
+    it.each(['NEW_ACTIVITY_LIKE_NOTIFICATION', 'NEW_ACTIVITY_COMMENT_NOTIFICATION'])(
+      'refetches the activities and their likes and comments, but not their owners, for a %s hint',
+      async (message) => {
+        vi.useFakeTimers()
+        const socket = await openSocket()
+
+        send(socket, message)
+        send(socket, message)
+        await vi.advanceTimersByTimeAsync(1_000)
+
+        const activityCalls = invalidationsOf('activities')
+        expect(activityCalls).toHaveLength(1)
+        expect(
+          keptAlone(activityCalls[0], [
+            ['activities', 'detail', 5],
+            ['activities', 'detail', 5, 'likes'],
+            ['activities', 'detail', 5, 'comments'],
+            ['activities', 'list', {}],
+            ['activities', 'owner', 7],
+          ]),
+        ).toEqual([['activities', 'owner', 7]])
+      },
+    )
 
     it('refetches goal results, once per burst, when a new activity arrives', async () => {
       vi.useFakeTimers()
@@ -307,15 +329,23 @@ describe('useRealtime', () => {
       expect(invalidationsOf('goals')).toEqual([{ queryKey: ['goals', 'results'] }])
     })
 
+    it('no longer refetches activities or goals for the retired duplicate-activity message', async () => {
+      vi.useFakeTimers()
+      const socket = await openSocket()
+
+      send(socket, 'NEW_DUPLICATE_ACTIVITY_START_TIME_NOTIFICATION')
+      await vi.advanceTimersByTimeAsync(1_000)
+
+      expect(invalidationsOf('activities')).toEqual([])
+      expect(invalidationsOf('goals')).toEqual([])
+    })
+
     it('coalesces a burst of new-activity hints, as a bulk import sends, into one refetch', async () => {
       vi.useFakeTimers()
       const socket = await openSocket()
 
       for (let hint = 0; hint < 50; hint += 1) {
-        send(
-          socket,
-          hint % 2 ? 'NEW_ACTIVITY_NOTIFICATION' : 'NEW_DUPLICATE_ACTIVITY_START_TIME_NOTIFICATION',
-        )
+        send(socket, 'NEW_ACTIVITY_NOTIFICATION')
       }
       await vi.advanceTimersByTimeAsync(1_000)
 

@@ -15,7 +15,7 @@ from enum import StrEnum
 from typing import NoReturn
 
 from jasil.providers import StateBackendUnavailableError, StateProvider
-from pydantic import BaseModel, ValidationError, model_validator
+from pydantic import BaseModel
 
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
@@ -27,12 +27,25 @@ logger = core_logger.get_logger(__name__)
 LIST_BATCH_SIZE = 50
 
 
+#: Seconds a client is told to wait before retrying a request the state store could not serve.
+RETRY_AFTER_SECONDS = 5
+
+
 class StateUnavailableError(core_exceptions.ServiceUnavailableError):
     """Raised when the attempt state storage backend cannot be reached."""
 
+    def __init__(self, detail: str | None = None) -> None:
+        """Initialise the error with the ``Retry-After`` the client waits.
+
+        Args:
+            detail: Message returned to the client.
+        """
+        super().__init__(detail)
+        self.headers = {"Retry-After": str(RETRY_AFTER_SECONDS)}
+
 
 def raise_unavailable(operation: str, err: StateBackendUnavailableError) -> NoReturn:
-    """Log a storage outage and re-raise it as a state error.
+    """Log a storage outage as a degraded path and re-raise it as a state error.
 
     Args:
         operation: Storage operation that failed.
@@ -41,7 +54,10 @@ def raise_unavailable(operation: str, err: StateBackendUnavailableError) -> NoRe
     Raises:
         StateUnavailableError: Always raised.
     """
-    logger.error("Attempt state storage failed", exc_info=err, extra=core_logger.context(operation=operation))
+    logger.warning(
+        "Attempt state storage failed",
+        extra=core_logger.context(operation=operation, error=type(err).__name__),
+    )
     raise StateUnavailableError("State storage is unavailable") from err
 
 
@@ -250,11 +266,7 @@ class AttemptStateStore:
         value = self._state.get(self._state_key(subject))
         if value is None:
             return None
-        try:
-            return StoredJob.model_validate_json(value)
-        except ValidationError:
-            # A state the previous release wrote carries no job; it reads as none, and its claim still expires.
-            return None
+        return StoredJob.model_validate_json(value)
 
     def _running_job_id(self, subject: str) -> uuid.UUID | None:
         value = self._state.get(self._claim_key(subject))
@@ -349,8 +361,8 @@ class AttemptStateStore:
         holds this job's id, so an attempt superseded in between leaves the newer claim alone. A finished attempt
         stamps its job's ``finished_at`` and is announced. A failure to record is logged, not raised: the attempt
         itself must still finish, and the entries expire on their own. A state that a later decision depends on is
-        recorded ``strict``, so losing it raises instead. An attempt whose job has expired, or that the previous
-        release began, has no job to record against: only its claim is kept or released.
+        recorded ``strict``, so losing it raises instead. An attempt whose job has expired has no job to
+        record against: only its claim is kept or released.
 
         Args:
             subject: What the attempt is for.
@@ -463,19 +475,10 @@ class SyncState(BaseModel):
 
     status: core_job_status.JobState
 
-    @model_validator(mode="before")
-    @classmethod
-    def _read_stored_state(cls, data: object) -> object:
-        """Read a state stored before the shared job vocabulary as the current one."""
-        return core_job_status.upgrade_stored_state(data)
-
 
 #: Lifetime of a queued sync's claim and state: longer than any sync takes, shorter than a stuck claim should
 #: block the user.
 SYNC_TTL_SECONDS = 30 * 60
-
-_PENDING = (core_job_status.JobState.QUEUED, core_job_status.JobState.RUNNING)
-_FINISHED = tuple(core_job_status.TERMINAL_STATES)
 
 
 class SyncStateStore:
@@ -556,7 +559,10 @@ class SyncStateStore:
             job_id: The job the caller is running.
         """
         self._attempts.record(
-            self._subject(user_id, kind), job_id, SyncState(status=status), finished=status in _FINISHED
+            self._subject(user_id, kind),
+            job_id,
+            SyncState(status=status),
+            finished=status in core_job_status.TERMINAL_STATES,
         )
 
     def discard(self, user_id: uuid.UUID, kind: StrEnum) -> None:
@@ -620,7 +626,7 @@ class SyncStateStore:
             StateUnavailableError: When storage is unavailable.
         """
         state = self.get(user_id, kind, job_id=job_id)
-        if state is None or state.status not in _PENDING:
+        if state is None or state.status not in core_job_status.PENDING_STATES:
             return False
         self.set_status(user_id, kind, core_job_status.JobState.FAILED, job_id=job_id)
         return True

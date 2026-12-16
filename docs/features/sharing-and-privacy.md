@@ -1,6 +1,6 @@
 # Sharing, privacy and followers
 
-Endurain is private by default: new activities are Private until you choose otherwise. There is no public profile page. Other people on your server see only your name, username, city and photo, plus the activities you made visible to them, in the ways described here.
+Endurain is private by default: new activities are Private until you choose otherwise. There is no public profile page. Other signed-in users on your server see only your name, username, city and photo, and anonymous visitors of a [public link](#public-links) at most your name and photo, plus the activities you made visible to them, in the ways described here.
 
 ## Who can see an activity
 
@@ -16,11 +16,15 @@ Set the default for new activities in **Settings → My profile → Privacy → 
 
 ## Hiding details
 
-For activities that others can see, you can hide individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, and gear. Set your defaults under **Hide from shared activities** in your privacy settings. New activities, including imported ones, get these defaults. Each activity can override them in its edit dialog under **Hide from others**.
+For activities that others can see, you can hide individual details: start time, location, map, heart rate, power, cadence, elevation, speed, pace, laps, workout sets and steps, gear, and calories. Hiding speed or pace hides both, because either gives the other away, and others then see the charts against time instead of distance, since the distance at each moment gives the speed away too. Calories are shown unless you hide them; an estimated figure is worked out from your weight, so it can let others guess it. Set your defaults under **Hide from shared activities** in your privacy settings. New activities, including imported ones, get these defaults. Each activity can override them in its edit dialog under **Hide from others**.
 
 Hidden details are removed from what followers and public viewers receive. Hiding the start time also hides the activity's end time and its created and updated times, which would place the start within minutes. Hiding the location also hides the activity's time zone, so times are then shown in the viewer's own zone. Ids that tie an activity to a provider account (Garmin Connect, Strava) and the record of how it was imported are never shown to others, whatever you hide. You always see your own activities in full.
 
-An activity can also be hidden from everyone with **Hide this activity from everyone**. Endurain uses this itself when an import looks like a duplicate (see [Duplicate detection](importing.md#duplicate-detection)); you can switch it off in the activity's edit dialog if the activity is not a duplicate.
+Hiding speed or pace does not stop others from working them out. Distance and moving time stay visible, and average speed and pace follow from them. The route gives the same figures too, unless you also hide the map.
+
+In the following feed, activities are listed newest first by start time. An activity whose start time is hidden is placed by the time it was added to Endurain instead, so the feed does not show when it started. Activities that share a position are ordered by their id.
+
+An activity can also be hidden from everyone with **Hide this activity from everyone**. You can switch it on or off in the activity's edit dialog.
 
 ## Finding people
 
@@ -31,7 +35,7 @@ Signed-in users find each other by username in **Search**. A search by part of a
 Public links are controlled by an administrator in **Settings → Server settings → Public sharing**:
 
 - **Enable public shareable links:** off by default. When on, anyone with the link to a *public* activity can view it without signing in.
-- **Show user info on public links:** when on, the link also shows the owner's name and profile photo.
+- **Show user info on public links:** when on, the link also shows the owner's name and profile photo. That is all an anonymous visitor learns about the owner: never the username, city or account id. When off, the link shows nothing about the owner.
 
 An activity is served to anonymous visitors only if all of these hold: public links are enabled, the activity's visibility is public, and the activity is not hidden. Its laps, sets, streams and workout steps are served only if those details are not hidden. For anyone who may not see an activity, Endurain answers as if it did not exist, so nobody can find out which activity ids exist. A shared link names the activity by a random id that cannot be guessed.
 
@@ -47,6 +51,24 @@ Following is by request:
 3. Accepted followers can see your activities with visibility Followers or Public, with your hidden details removed.
 
 You can block a user from their profile or from **Settings → My profile → Blocked users**: they can no longer ask to follow you, every follow between you is removed and they are not told. After you decline a follow request, the same person cannot ask again for 7 days. You can remove a follower at any time. Your follower and following lists are visible only to you and to your accepted followers, and nobody else can list them.
+
+## Likes and comments
+
+Signed-in users can like an activity and comment on it.
+
+- Anyone signed in who can see an activity can like and comment on it. You cannot like your own activity, but you can comment on it, for example to reply.
+- A multisport activity is liked and commented on as a whole: its legs have no likes or comments of their own.
+- Likes and comments on activities that are later grouped into a multisport activity, for example when you import a multisport recording of activities you had stored on their own, move to the multisport activity. A person who liked several of them keeps one like, the earliest. The same holds when Endurain merges an activity into another of the same effort recorded twice: its likes and comments move to the activity that stays, and the like and comment notifications you got about it now point to that activity.
+- A comment shows your name and photo to everyone who can see the activity. If the owner later widens its visibility, for example from Followers to Public, the comments become visible to the wider audience too.
+- Only the activity's owner and the owner's accepted followers can see who liked. Everyone else who can see the activity sees the count and whether they liked it themselves, but not the list of who liked, not even their own place in it. The photos of the most recent likers that cards show next to the like count follow the same rule: only the people who may list the likers see them.
+- Likes and comments by accounts that are inactive or awaiting approval are not shown, but they stay in the like and comment counts for as long as the account stays so.
+- Blocking someone, in either direction, stops new likes and comments between you and deletes the existing ones, with the notifications they caused. They are not told, but may notice. Unblocking does not bring them back. A block covers only the two people's own activities: on a third person's activity, both still see each other's comments.
+- Public links show no likes or comments.
+- If you lose access to an activity, because you no longer follow its owner or it became private, your comments on it stay. You can no longer list them, and deleting your account removes them.
+- You can delete your own comments, and the owner of an activity can delete any comment on it. An administrator can also list and delete the comments any user wrote, after confirming with their own password or identity provider, and the deletion is recorded in the audit trail without the comment's text. A comment cannot be edited, and one person can leave at most 50 comments on one activity.
+- On a server with open sign-up, any account can comment on your public activities. Block someone to stop them.
+- The time of each like and comment is visible to the people who can see it, even on an activity whose start time is hidden.
+- Comments are plain text. [The export](export-import.md) holds the comments you wrote and the likes you gave, never other people's; an import skips them.
 
 ## For administrators
 

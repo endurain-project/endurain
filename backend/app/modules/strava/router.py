@@ -1,13 +1,16 @@
 """Strava routes: account linking, activity and gear sync, and gear CSV import."""
 
 from datetime import date
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response, Security, UploadFile, status
 
+import core.cache_control as core_cache_control
 import core.date_range as core_date_range
 import core.dependencies as core_dependencies
 import core.etag as core_etag
+import core.file_uploads as core_file_uploads
 import core.location as core_location
 import core.middleware_body_limit as core_middleware_body_limit
 import core.openapi_contract as core_openapi_contract
@@ -132,8 +135,9 @@ def import_gear_from_strava_export(
     db: core_dependencies.DbSession,
 ) -> strava_schema.StravaGearImportResult:
     """Create the gear listed in an uploaded Strava ``bikes.csv`` or ``shoes.csv`` and report how many."""
+    save_csv = partial(core_file_uploads.save_text_upload_sync, file, max_bytes=strava_constants.GEAR_CSV_MAX_BYTES)
     return strava_schema.StravaGearImportResult(
-        imported=strava_gear_service.import_gear(file, token_user_id, gears_schema.GearType[gear_type.name], db)
+        imported=strava_gear_service.import_gear(save_csv, token_user_id, gears_schema.GearType[gear_type.name], db)
     )
 
 
@@ -167,11 +171,13 @@ def strava_set_user_client(
     "/state",
     status_code=status.HTTP_201_CREATED,
     response_model=strava_schema.StravaState,
+    responses={201: {"headers": core_openapi_contract.NO_STORE_RESPONSE_HEADERS}},
     dependencies=[Security(auth_dependencies.check_scopes, scopes=["account:integrations"])],
 )
 @core_rate_limit.limiter.limit(core_rate_limit.WRITE)
 def strava_begin_state(
     request: Request,
+    response: Response,
     token_user_id: auth_dependencies.CurrentUserId,
     oauth_states: strava_dependencies.StravaOAuthStateStoreDep,
 ) -> strava_schema.StravaState:
@@ -179,6 +185,7 @@ def strava_begin_state(
 
     Replaces any state the user issued earlier.
     """
+    core_cache_control.set_no_store(response)
     return strava_schema.StravaState(state=strava_service.begin_state(token_user_id, oauth_states))
 
 

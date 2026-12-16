@@ -69,8 +69,9 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
     refreshTokenExpireDays: 7,
     apiKeyMaxLifetimeDays: 365,
     readNotificationRetentionDays: 90,
+    activityFileRetention: 'forever',
+    activityFileRetentionDays: 365,
     geocodingApiKeySet: false,
-    envManaged: {},
     stepUpFields: ['publicShareableLinksUserInfo', 'requireMfa'],
     logsViewerEnabled: false,
     ...overrides,
@@ -143,6 +144,58 @@ describe('GeneralTab audit trail retention', () => {
 
     expect(form.isStepUpOpen.value).toBe(false)
     expect(mutateAsync).toHaveBeenCalledOnce()
+  })
+
+  it('waits for the step-up, then saves it, when the original files stop being kept forever', async () => {
+    const { wrapper, form } = mountGeneralTab(
+      makeSettings({ stepUpFields: ['activityFileRetention', 'activityFileRetentionDays'] }),
+    )
+
+    await wrapper.get('[data-setting="retention-activity-files"] select').setValue('none')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(mutateAsync).not.toHaveBeenCalled()
+    expect(form.isStepUpOpen.value).toBe(true)
+
+    await form.confirmStepUp(STEP_UP)
+
+    expect(mutateAsync.mock.calls[0]?.[0].settings).toMatchObject({ activityFileRetention: 'none' })
+  })
+
+  it('takes the number of days only while the files are kept for a number of days', async () => {
+    const { wrapper } = mountGeneralTab()
+    const days = (): HTMLInputElement =>
+      wrapper.get<HTMLInputElement>('[data-setting="retention-activity-files-days"] input').element
+
+    expect(days().disabled).toBe(true)
+
+    await wrapper.get('[data-setting="retention-activity-files"] select').setValue('days')
+
+    expect(days().disabled).toBe(false)
+  })
+
+  it('warns that the files already stored are deleted, and that it cannot be undone', async () => {
+    const { wrapper } = mountGeneralTab()
+
+    expect(wrapper.text()).not.toContain('cannot be undone')
+
+    await wrapper.get('[data-setting="retention-activity-files"] select').setValue('none')
+
+    expect(wrapper.text()).toContain('already stored are deleted at the next daily run')
+    expect(wrapper.text()).toContain('cannot be undone')
+  })
+
+  it('refuses a number of days outside 1 to 3650', async () => {
+    const { wrapper, form } = mountGeneralTab(makeSettings({ stepUpFields: [] }))
+
+    await wrapper.get('[data-setting="retention-activity-files"] select').setValue('days')
+    await wrapper.get('[data-setting="retention-activity-files-days"] input').setValue('0')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(mutateAsync).not.toHaveBeenCalled()
+    expect(form.errors.value.activityFileRetentionDays).toBeTruthy()
   })
 
   it('saves a change to a setting that is not security-relevant without a step-up', async () => {

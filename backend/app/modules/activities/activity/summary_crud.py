@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, extract, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 import core.calendar as core_calendar
 import modules.activities.activity.constants as activity_constants
@@ -40,6 +40,55 @@ def _apply_activity_type_filter[*Ts](
     if activity_type is None:
         return stmt
     return stmt.where(activity_models.Activity.activity_type == activity_type.stored)
+
+
+def _measured(activity_type: activity_constants.ActivityType | None) -> ColumnElement[bool]:
+    """Match the activities whose measurements a summary adds up.
+
+    A multisport activity holds the sums of its legs, so adding it up beside them would count everything twice.
+    The summary of the multisport type itself adds up the multisport activities, which are all it holds.
+
+    Args:
+        activity_type: The type the summary is filtered to, or ``None`` for every activity.
+
+    Returns:
+        The condition; the multisport activities for the multisport type, every other activity otherwise.
+    """
+    if activity_type is activity_constants.ActivityType.MULTISPORT:
+        return ~activity_query.is_leaf()
+    return activity_query.is_leaf()
+
+
+def _measured_sum(
+    column: InstrumentedAttribute[Any], default: float, activity_type: activity_constants.ActivityType | None
+) -> ColumnElement[Any]:
+    """Add up a column over the activities that carry the measurements a summary reports.
+
+    Args:
+        column: The column to add up.
+        default: What the sum is when no activity matched.
+        activity_type: The type the summary is filtered to, or ``None`` for every activity.
+
+    Returns:
+        The aggregate expression.
+    """
+    return func.coalesce(func.sum(column).filter(_measured(activity_type)), default)
+
+
+def _activity_count(activity_type: activity_constants.ActivityType | None) -> ColumnElement[int]:
+    """Count the activities a summary reports.
+
+    Without a type filter a multisport activity counts once and its legs not at all. With one, each activity of
+    that type counts, so a leg is an activity of its sport and the multisport type counts the multisport activities.
+
+    Args:
+        activity_type: The type the summary is filtered to, or ``None`` for every activity.
+
+    Returns:
+        The aggregate expression.
+    """
+    counted = activity_query.is_top_level() if activity_type is None else _measured(activity_type)
+    return func.count(activity_models.Activity.id).filter(counted)
 
 
 def _get_type_breakdown(
@@ -72,7 +121,7 @@ def _get_type_breakdown(
         func.coalesce(func.sum(activity_models.Activity.elevation_gain), 0).label("total_elevation_gain"),
         func.coalesce(func.sum(activity_models.Activity.calories), 0).label("total_calories"),
         func.count(activity_models.Activity.id).label("activity_count"),
-    ).where(activity_models.Activity.user_id == user_id)
+    ).where(activity_models.Activity.user_id == user_id, _measured(activity_type))
 
     is_unbounded = start_date == date.min and end_date == date.max
     if not is_unbounded:
@@ -135,14 +184,11 @@ def get_weekly_summary(
 
     stmt = select(
         iso_dow.label("day_of_week"),
-        func.coalesce(func.sum(activity_models.Activity.distance), 0).label("total_distance"),
-        func.coalesce(
-            func.sum(activity_models.Activity.total_timer_time),
-            0.0,
-        ).label("total_duration"),
-        func.coalesce(func.sum(activity_models.Activity.elevation_gain), 0).label("total_elevation_gain"),
-        func.coalesce(func.sum(activity_models.Activity.calories), 0).label("total_calories"),
-        func.count(activity_models.Activity.id).label("activity_count"),
+        _measured_sum(activity_models.Activity.distance, 0, activity_type).label("total_distance"),
+        _measured_sum(activity_models.Activity.total_timer_time, 0.0, activity_type).label("total_duration"),
+        _measured_sum(activity_models.Activity.elevation_gain, 0, activity_type).label("total_elevation_gain"),
+        _measured_sum(activity_models.Activity.calories, 0, activity_type).label("total_calories"),
+        _activity_count(activity_type).label("activity_count"),
     ).where(
         activity_models.Activity.user_id == user_id,
         *activity_query.local_date_range_conditions(start_of_week, end_of_week, end_exclusive=True),
@@ -228,14 +274,11 @@ def get_monthly_summary(
 
     stmt = select(
         week_expr.label("week_number"),
-        func.coalesce(func.sum(activity_models.Activity.distance), 0).label("total_distance"),
-        func.coalesce(
-            func.sum(activity_models.Activity.total_timer_time),
-            0.0,
-        ).label("total_duration"),
-        func.coalesce(func.sum(activity_models.Activity.elevation_gain), 0).label("total_elevation_gain"),
-        func.coalesce(func.sum(activity_models.Activity.calories), 0).label("total_calories"),
-        func.count(activity_models.Activity.id).label("activity_count"),
+        _measured_sum(activity_models.Activity.distance, 0, activity_type).label("total_distance"),
+        _measured_sum(activity_models.Activity.total_timer_time, 0.0, activity_type).label("total_duration"),
+        _measured_sum(activity_models.Activity.elevation_gain, 0, activity_type).label("total_elevation_gain"),
+        _measured_sum(activity_models.Activity.calories, 0, activity_type).label("total_calories"),
+        _activity_count(activity_type).label("activity_count"),
     ).where(
         activity_models.Activity.user_id == user_id,
         *activity_query.local_date_range_conditions(start_of_month, end_of_month, end_exclusive=True),
@@ -308,14 +351,11 @@ def get_yearly_summary(
 
     stmt = select(
         month_expr.label("month_number"),
-        func.coalesce(func.sum(activity_models.Activity.distance), 0).label("total_distance"),
-        func.coalesce(
-            func.sum(activity_models.Activity.total_timer_time),
-            0.0,
-        ).label("total_duration"),
-        func.coalesce(func.sum(activity_models.Activity.elevation_gain), 0).label("total_elevation_gain"),
-        func.coalesce(func.sum(activity_models.Activity.calories), 0).label("total_calories"),
-        func.count(activity_models.Activity.id).label("activity_count"),
+        _measured_sum(activity_models.Activity.distance, 0, activity_type).label("total_distance"),
+        _measured_sum(activity_models.Activity.total_timer_time, 0.0, activity_type).label("total_duration"),
+        _measured_sum(activity_models.Activity.elevation_gain, 0, activity_type).label("total_elevation_gain"),
+        _measured_sum(activity_models.Activity.calories, 0, activity_type).label("total_calories"),
+        _activity_count(activity_type).label("activity_count"),
     ).where(
         activity_models.Activity.user_id == user_id,
         *activity_query.local_date_range_conditions(start_of_year, end_of_year, end_exclusive=True),
@@ -387,17 +427,11 @@ def get_lifetime_summary(
     """
     # Overall metrics
     metrics_stmt = select(
-        func.coalesce(func.sum(activity_models.Activity.distance), 0.0).label("total_distance"),
-        func.coalesce(
-            func.sum(activity_models.Activity.total_timer_time),
-            0.0,
-        ).label("total_duration"),
-        func.coalesce(
-            func.sum(activity_models.Activity.elevation_gain),
-            0.0,
-        ).label("total_elevation_gain"),
-        func.coalesce(func.sum(activity_models.Activity.calories), 0.0).label("total_calories"),
-        func.count(activity_models.Activity.id).label("activity_count"),
+        _measured_sum(activity_models.Activity.distance, 0.0, activity_type).label("total_distance"),
+        _measured_sum(activity_models.Activity.total_timer_time, 0.0, activity_type).label("total_duration"),
+        _measured_sum(activity_models.Activity.elevation_gain, 0.0, activity_type).label("total_elevation_gain"),
+        _measured_sum(activity_models.Activity.calories, 0.0, activity_type).label("total_calories"),
+        _activity_count(activity_type).label("activity_count"),
     ).where(activity_models.Activity.user_id == user_id)
 
     metrics_stmt = _apply_activity_type_filter(metrics_stmt, activity_type)
@@ -408,17 +442,11 @@ def get_lifetime_summary(
     year_expr = extract("year", activity_query.local_start_time_expression())
     yearly_stmt = select(
         year_expr.label("year_number"),
-        func.coalesce(func.sum(activity_models.Activity.distance), 0.0).label("total_distance"),
-        func.coalesce(
-            func.sum(activity_models.Activity.total_timer_time),
-            0.0,
-        ).label("total_duration"),
-        func.coalesce(
-            func.sum(activity_models.Activity.elevation_gain),
-            0.0,
-        ).label("total_elevation_gain"),
-        func.coalesce(func.sum(activity_models.Activity.calories), 0.0).label("total_calories"),
-        func.count(activity_models.Activity.id).label("activity_count"),
+        _measured_sum(activity_models.Activity.distance, 0.0, activity_type).label("total_distance"),
+        _measured_sum(activity_models.Activity.total_timer_time, 0.0, activity_type).label("total_duration"),
+        _measured_sum(activity_models.Activity.elevation_gain, 0.0, activity_type).label("total_elevation_gain"),
+        _measured_sum(activity_models.Activity.calories, 0.0, activity_type).label("total_calories"),
+        _activity_count(activity_type).label("activity_count"),
     ).where(activity_models.Activity.user_id == user_id)
 
     yearly_stmt = _apply_activity_type_filter(yearly_stmt, activity_type)

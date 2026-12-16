@@ -17,6 +17,7 @@ import core.pagination as core_pagination
 import modules.health.constants as health_constants
 import modules.health.health_weight.bmi as health_weight_bmi
 import modules.health.health_weight.crud as health_weight_crud
+import modules.health.health_weight.event_publishers as health_weight_event_publishers
 import modules.health.health_weight.schema as health_weight_schema
 import modules.health.record_service as health_record_service
 import modules.health.schema as health_schema
@@ -112,7 +113,9 @@ def stage_create_health_weight(
     Raises:
         ConflictError: If the user already has a record for that date.
     """
-    return health_weight_crud.create_health_weight(user_id, _with_bmi(health_weight, user_id, db), db)
+    created = health_weight_crud.create_health_weight(user_id, _with_bmi(health_weight, user_id, db), db)
+    health_weight_event_publishers.publish_weight_changed(user_id, [created.date], db)
+    return created
 
 
 def _stage_upsert_create(
@@ -136,7 +139,9 @@ def _stage_upsert_create(
     record: health_weight_schema.HealthWeightCreate = health_weight
     if health_weight.bmi is None:
         record = _with_bmi(health_weight, user_id, db)
-    return health_weight_crud.create_health_weight(user_id, record, db)
+    created = health_weight_crud.create_health_weight(user_id, record, db)
+    health_weight_event_publishers.publish_weight_changed(user_id, [created.date], db)
+    return created
 
 
 def stage_edit_health_weight(
@@ -170,7 +175,10 @@ def stage_edit_health_weight(
         health_weight = _with_bmi(health_weight, user_id, db)
     else:
         health_weight.model_fields_set.discard("bmi")
-    return health_weight_crud.edit_health_weight(user_id, health_weight_id, health_weight, db, if_match=if_match)
+    before = health_record_service.get_record(health_weight_crud.SPEC, health_weight_id, user_id, db)
+    updated = health_weight_crud.edit_health_weight(user_id, health_weight_id, health_weight, db, if_match=if_match)
+    health_weight_event_publishers.publish_weight_changed(user_id, [before.date, updated.date], db)
+    return updated
 
 
 def _stage_upsert_edit(
@@ -198,7 +206,10 @@ def _stage_upsert_edit(
     changes: health_weight_schema.HealthWeightUpdate = health_weight
     if health_weight.bmi is None and health_weight.weight_kg is not None:
         changes = _with_bmi(health_weight, user_id, db)
-    return health_weight_crud.edit_health_weight(user_id, health_weight_id, changes, db, if_match="*")
+    before = health_record_service.get_record(health_weight_crud.SPEC, health_weight_id, user_id, db)
+    updated = health_weight_crud.edit_health_weight(user_id, health_weight_id, changes, db, if_match="*")
+    health_weight_event_publishers.publish_weight_changed(user_id, [before.date, updated.date], db)
+    return updated
 
 
 def stage_upsert_health_weight(
@@ -333,10 +344,24 @@ def delete_health_weight(user_id: uuid.UUID, health_weight_id: uuid.UUID, db: Se
         health_weight_crud.SPEC,
         health_weight_id,
         user_id,
-        lambda: health_weight_crud.delete_health_weight(user_id, health_weight_id, db, if_match=if_match),
+        lambda: _stage_delete_health_weight(user_id, health_weight_id, db, if_match=if_match),
         db,
         log_message="Deleted a weight record",
     )
+
+
+def _stage_delete_health_weight(user_id: uuid.UUID, health_weight_id: uuid.UUID, db: Session, *, if_match: str) -> None:
+    """Stage the deletion of a weight record and the event that names its date.
+
+    Args:
+        user_id: The record's owner.
+        health_weight_id: The record to delete.
+        db: Database session.
+        if_match: The ``If-Match`` precondition.
+    """
+    before = health_record_service.get_record(health_weight_crud.SPEC, health_weight_id, user_id, db)
+    health_weight_crud.delete_health_weight(user_id, health_weight_id, db, if_match=if_match)
+    health_weight_event_publishers.publish_weight_changed(user_id, [before.date], db)
 
 
 def get_health_weight_chart(
@@ -398,7 +423,7 @@ def restore_profile_records(
             if field in health_weight and isinstance(health_weight[field], str):
                 try:
                     health_weight[field] = float(health_weight[field])
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     health_weight[field] = None
 
         # Convert integer fields
@@ -407,7 +432,7 @@ def restore_profile_records(
             if field in health_weight and isinstance(health_weight[field], str):
                 try:
                     health_weight[field] = int(health_weight[field])
-                except (ValueError, TypeError):
+                except ValueError, TypeError:
                     health_weight[field] = None
 
         try:

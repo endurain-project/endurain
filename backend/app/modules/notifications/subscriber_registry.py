@@ -154,4 +154,20 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
             "reaction with no independently reconcilable state."
         ),
     ),
+    DurableSubscriberNet(
+        notification_subscribers.ACTIVITY_LIKE_NOTIFICATION_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "The like row is the source of truth; its notification is a transient reaction "
+            "with no independently reconcilable state."
+        ),
+    ),
+    DurableSubscriberNet(
+        notification_subscribers.ACTIVITY_COMMENT_NOTIFICATION_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "The comment row is the source of truth; its notification is a transient reaction "
+            "with no independently reconcilable state."
+        ),
+    ),
 )

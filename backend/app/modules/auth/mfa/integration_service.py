@@ -24,7 +24,7 @@ def is_mfa_enabled_for_user(user_id: uuid.UUID, db: Session) -> bool:
     return mfa_service.is_mfa_enabled_for_user(user_id, db)
 
 
-def get_user_factors(user_id: uuid.UUID, db: Session) -> list[mfa_contracts.MFAFactorRead]:
+def get_user_factors(user_id: uuid.UUID, db: Session) -> list[mfa_contracts.MFAFactorState]:
     """Return every second factor a user has, oldest first."""
     return mfa_service.get_user_factors(user_id, db)
 

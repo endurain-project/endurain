@@ -32,11 +32,11 @@ Table below shows supported environment variables. Variables marked with optiona
 | DB_SSLMODE | *(empty)* | Yes | Optional TLS mode for the PostgreSQL connection. Leave empty to disable (default — keeps local Postgres without SSL working). Accepted values match libpq: `disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`. Recommended for any deployed environment: `require`. Most secure (validates CA + hostname): `verify-full` |
 | DB_POOL_SIZE | 20 | Yes | Connections each Endurain process keeps open to PostgreSQL. Must be at least `1`; an unusable value falls back to the default. See [Sizing](scaling-and-background-jobs.md#sizing) |
 | DB_MAX_OVERFLOW | 40 | Yes | Extra connections each process may open under load, on top of `DB_POOL_SIZE`. `0` or more; an unusable value falls back to the default. See [Sizing](scaling-and-background-jobs.md#sizing) |
-| DB_STATEMENT_TIMEOUT_SECONDS | 0 | Yes | Longest a single SQL statement may run before PostgreSQL cancels it, in seconds. `0` (default) disables the limit. Database migrations run on the same connection settings, so leave it unset for the start that upgrades the schema if a migration may run long |
+| DB_STATEMENT_TIMEOUT_SECONDS | 0 | Yes | Longest a single SQL statement may run before PostgreSQL cancels it, in seconds. `0` (default) disables the limit. Schema migrations at startup are not limited by it |
 | DB_POOL_TIMEOUT_SECONDS | 30 | Yes | Longest a request waits for a free pooled connection before it fails, in seconds. Must be at least `1`; an unusable value falls back to the default. See [Sizing](scaling-and-background-jobs.md#sizing) |
 | DB_LOCK_TIMEOUT_SECONDS | 30 | Yes | Longest a statement waits for a row lock before PostgreSQL fails it, in seconds. Must be at least `1`, so a lock can never be waited on forever; an unusable value falls back to the default |
 | SECRET_KEY | No default set | `No` | Run `openssl rand -hex 32` on a terminal or use the [Secret Generators](../tools.md#secret-generators) tool. Example output is `69b85208190c96821050d4ba980a8a95d928ab7e0ebf1a40b8ef6d09fd8367d3`. A key shorter than 32 characters, or with fewer than 10 distinct characters, stops the start. Alternatively, use `SECRET_KEY_FILE` for Docker secrets. To rotate the key, list several separated by commas: the first signs and all of them verify. See [Rotating the signing key](storage-and-backups.md#rotating-the-signing-key) |
-| FERNET_KEY | No default set | `No` | Run `openssl rand -base64 32` on a terminal or use the base64 tool in the [Secret Generators](../tools.md#secret-generators). Example output is `7NfMMRSCWcoNDSjqBX8WoYH9nTFk1VdQOdZY13po53Y=`. Alternatively, use `FERNET_KEY_FILE` for Docker secrets. To rotate the key, list several separated by commas: the first encrypts and all of them decrypt. See [Rotating the encryption key](storage-and-backups.md#rotating-the-encryption-key) |
+| FERNET_KEY | No default set | `No` | Run `openssl rand -base64 32 | tr '+/' '-_'` on a terminal or use the URL-safe base64 tool in the [Secret Generators](../tools.md#secret-generators). Example output is `7NfMMRSCWcoNDSjqBX8WoYH9nTFk1VdQOdZY13po53Y=`. Alternatively, use `FERNET_KEY_FILE` for Docker secrets. To rotate the key, list several separated by commas: the first encrypts and all of them decrypt. See [Rotating the encryption key](storage-and-backups.md#rotating-the-encryption-key) |
 | BEHIND_PROXY | false | Yes | Change to true if behind reverse proxy. Requires `TRUSTED_PROXIES`: the container refuses to start without a usable entry (a `FORWARDED_ALLOW_IPS` override also counts). |
 | ENVIRONMENT | production | Yes | `production`, `demo` and `development` allowed. `development` allows connections from localhost:8080, localhost:5173 and localhost:5174 at the CORS level and does not enforce a consistent deployment profile (see [Scaling and background jobs](scaling-and-background-jobs.md)). `demo` equals to `production` except it does not return user sessions. `demo` and `development` also serve the API documentation pages and the OpenAPI schema. **`production` and `demo` set the `Secure` flag on all authentication cookies (refresh token, OAuth/SSO session and device id), so Endurain must be served over HTTPS (directly or via a reverse proxy terminating TLS) for login, session refresh, and SSO to work** |
 | LOG_LEVEL | info | Yes | Supported levels: critical, error, warning, info, debug, trace |
@@ -98,14 +98,14 @@ environment:
 **Debug Output:**
 When the application starts, it logs resolved hostnames at startup:
 ```
-INFO: Resolved TRUSTED_PROXIES hostname 'caddy' to ['10.0.0.5']
+INFO: Resolved a TRUSTED_PROXIES hostname | hostname='caddy' addresses=['10.0.0.5']
 INFO: Allowed trusted proxies: ['caddy', '192.168.1.0/24']
 INFO: Resolved trusted proxy IPs: ['10.0.0.5']
 ```
 
 If a hostname cannot be resolved, a warning is logged but the application continues:
 ```
-WARNING: Failed to resolve TRUSTED_PROXIES hostname 'nonexistent': [Errno -3] Temporary failure in name resolution
+WARNING: Could not resolve a TRUSTED_PROXIES hostname | hostname='nonexistent' error='gaierror' reason='[Errno -3] Temporary failure in name resolution'
 ```
 
 **Uvicorn forwarded headers:** with `BEHIND_PROXY=true` the container entrypoint also translates `TRUSTED_PROXIES` into uvicorn's `FORWARDED_ALLOW_IPS`, which is what makes `request.client` and the uvicorn access log (visible in `docker logs`) show the real client address instead of the proxy. Hostnames are resolved once at container start for this list, so a proxy that changes IP afterwards is only picked up on the next Endurain restart — the application's own client IP detection (rate limiting, sessions, audit logs) keeps working because it re-resolves hostnames every minute. With `BEHIND_PROXY=true`, the container refuses to start (exit status 1, with an error in the log) when `TRUSTED_PROXIES` is unset or has no usable entry, such as a list holding only a hostname that does not resolve. Setting `FORWARDED_ALLOW_IPS` explicitly in the container environment overrides this translation.
@@ -215,7 +215,7 @@ Health entries, gear, goals, notifications, media, single activity uploads and d
 
 Each row says who acted, from which address, on what, and how it ended. Work that runs in the background names the system as the actor, with the id of the request that started it. A row never holds a password, token, code, key or email address: only ids, counts, reasons and the names of the fields that changed. A row is written in the same transaction as the change it describes, so a change is never saved without its row. Endurain has no screen for the trail; query the table directly.
 
-**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. A maintenance job runs at startup and every 5 minutes. It creates the table's daily partitions a week ahead and drops those older than 90 days, a whole day at a time.
+**Retention.** The trail is kept for 90 days and this is not configurable. The database refuses to drop anything younger than 30 days. Startup creates the table's missing daily partitions, a week ahead. A maintenance job runs every 5 minutes: it keeps the partitions a week ahead and drops those older than 90 days, a whole day at a time.
 
 **Tamper evidence.** The same job seals the trail every 15 minutes into a hash chain of checkpoints (`jasil_audit_checkpoints`). Updating, deleting or truncating rows is refused by the database. To sign the checkpoints, generate a key pair and set `AUDIT_SIGNING_KEY` to the private key:
 

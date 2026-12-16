@@ -21,7 +21,7 @@ Every `202` carries the job in its body and two headers:
 
 The only `202` whose job you cannot read is [your own account deletion](#delete-your-account).
 
-| Operation | Start | `kind` | Idempotency-Key |
+| Operation | Start | `kind` | [Idempotency-Key](idempotency.md) |
 | --------- | ----- | ------ | --------------- |
 | Upload an activity file | `POST /activities/upload` | `activity_upload` | Yes |
 | Import a ZIP archive of activity files | `POST /activities/bulk-import` | `activity_bulk_import` | Yes |
@@ -30,6 +30,7 @@ The only `202` whose job you cannot read is [your own account deletion](#delete-
 | Sync Garmin Connect or Strava activities for a date range | `POST /garmin/activities`, `POST /strava/activities` | `activity_refresh` | No |
 | Link Garmin Connect | `POST /garmin/link` | `garmin_link` | No |
 | Sync Garmin Connect gear or health | `POST /garmin/gear`, `POST /garmin/health` | `garmin_sync_gear`, `garmin_sync_health` | No |
+| Fetch an activity's original file from Garmin Connect again | `POST /garmin/activities/{activity_id}/refetch-file` | `garmin_sync_activity_file` | No |
 | Link Strava | `POST /strava/link` | `strava_link` | No |
 | Sync Strava gear | `POST /strava/gear` | `strava_gear` | No |
 | Unlink Strava | `POST /strava/unlink` | `strava_unlink` | No |
@@ -40,16 +41,16 @@ The only `202` whose job you cannot read is [your own account deletion](#delete-
 | Delete a user (administrators) | `POST /users/{user_id}/delete` | `user_deletion` | No |
 | Delete your account | `POST /profile/delete-account` | `user_deletion`, not readable, see [below](#delete-your-account) | No |
 
-The activity upload and the archive bulk import take an `Idempotency-Key`. Every other start route refuses a second request while one of the same kind is still running (see [`409`](#conflicts-409)), which is what protects a retry.
+The activity upload and the archive bulk import take an [`Idempotency-Key`](idempotency.md), a quoted string such as `"8e03978e-40d5-43e8-bc93"`. A repeat of the same request with the same key returns the first request's job, and the same key with another file is `422` with `urn:endurain:error:idempotency-key-reused`. Every other start route refuses a second request while one of the same kind is still running (see [`409`](#conflicts-409)), which is what protects a retry, except `POST /activities/refresh`, `POST /garmin/activities` and `POST /strava/activities`: each of their requests queues a job of its own.
 
 ## Reading a job
 
 `GET /jobs/{job_id}` reads one job. Poll the path that `Content-Location` names, and wait the seconds in `Retry-After` between polls (slower while a [realtime hint](realtime.md) connection is open). A job that is not finished sends `Retry-After` again; a final state, `succeeded` or `failed`, sends none, so stop there.
 
-- Reading a job needs the scope of the route that starts it: `activities:upload` for an activity upload, `activities:write` for a refresh, a bulk import or a bulk edit, `gears:write` for a gear deletion or a Garmin Connect or Strava gear sync, `health:write` for a Garmin Connect health sync, `account:integrations` for a Garmin Connect link or a Strava link or unlink, `account:export` for a profile export or import, and `users:read-all` for an account deletion. Without it the read is `403`.
+- Reading a job needs the scope of the route that starts it: `activities:upload` for an activity upload, `activities:write` for a refresh, a bulk import, a bulk edit or a fetch of an activity's original file from Garmin Connect, `gears:write` for a gear deletion or a Garmin Connect or Strava gear sync, `health:write` for a Garmin Connect health sync, `account:integrations` for a Garmin Connect link or a Strava link or unlink, `account:export` for a profile export or import, and `users:read-all` for an account deletion. Without it the read is `403`.
 - You read the jobs you started. Any administrator with `users:read-all` can also read an account deletion. Another user's job is `404`, never `403`, so an id cannot be probed.
 - An id that is not a UUID is `422`. An unknown well-formed id is `404`. So is a job whose record has expired. An activity ingestion job is kept for its retention period. Every other job is kept for a limited time after it starts: 7 minutes for a Garmin Connect link, 30 minutes for a Garmin Connect or Strava sync or a Strava link or unlink, 1 hour for a bulk edit or a gear deletion, 2 hours for a profile export or an account deletion and 4 hours for a profile import. Starting the next job of the same kind replaces it sooner. Poll until a final state and do not rely on reading the result later.
-- A `202` can also be refused with `503` when the server runs without a durable job worker and its in-process pool is full. Retry later.
+- A `202` can also be refused with `503` when the server runs without a durable job worker and its in-process pool is full. The Garmin Connect and Strava links and the folder import always run in an in-process pool, so they can answer this `503` even when the server has a durable job worker. Retry later.
 
 ## Listing your jobs
 
@@ -95,39 +96,44 @@ Reading an upload job needs the `activities:upload` scope. Starting a bulk impor
 
 `POST /activities/upload`, a multipart form with the file in `file`. It needs the `activities:upload` scope and accepts a bearer token or an [API key](api-keys.md). The file is stored and queued, then the route answers `202` with the job. Cheap refusals come back at once as errors instead of a job: an unsupported extension or a file whose content is not that type is `415`, a file over the limit is `413`, and a file that is empty or fails the other content checks is `400`.
 
+A FIT file the device recorded as one multisport activity (a triathlon) gives one `multisport` activity with its legs, not one activity per session. The job's `activity_ids` names the multisport activity only, the legs are listed under it by `parent_activity_id`, and the file is kept once, with the multisport activity. A file already imported leg by leg, before multisport activities existed, answers with those legs. See [Multisport activities](data-conventions.md#multisport-activities).
+
 A user may have at most 10 uploads open at once, counting those pending, processing or deferred. The 11th is `409` with `urn:endurain:error:conflict` and a `detail` that names the limit. It is refused before the file is stored, and no job is created. Poll your open uploads until one finishes, then upload again. A replay with an `Idempotency-Key` that already has a job answers with that job even at the limit.
 
-Send an `Idempotency-Key` header (up to 255 characters) to make a retry safe. A client that never saw the `202` has no job id to poll, and a replay without a key would import the file twice.
+Send an [`Idempotency-Key`](idempotency.md) header, a quoted string of up to 255 characters, to make a retry safe. A client that never saw the `202` has no job id to poll, and a replay without a key would import the file twice.
 
 - **A replay with the same key and the same file** answers `202` with the original job, in whatever state it has now, and does not import again.
-- **The same key with a different file** is `409`.
+- **The same key with a different file** is `422` with `urn:endurain:error:idempotency-key-reused`.
 - **A key is scoped to the user** and to uploads. The same key may also be used on a bulk import.
 - **A key is released** only when the job succeeded, recorded activities and every one of them has since been deleted. The same file can then be uploaded again under that key. A job that failed, is still running or created no activities keeps its key.
 
 ### Bulk import
 
-`POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export such as `strava`. `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes them from the folder once they are safely staged.
+`POST /activities/bulk-import?source=generic` takes a `.zip` archive in `file`. `source` is `generic` (the default, every supported activity file in the archive) or a provider export: `strava` (a Strava bulk export, named by its `activities.csv`) or `garmin` (a Garmin data export with its `UploadedFiles_*.zip` extracted, named by its `*_summarizedActivities.json`). `POST /activities/bulk-import/folder?source=...` imports the files that are in your own folder on the server instead, and removes them from the folder once they are safely staged.
 
 Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `files_total`. A file that cannot be read counts as failed and does not stop the import.
 
 - `409` when you already have a bulk import running. One runs per user. The problem document carries `job_id`, the running import, and the response carries `Content-Location` naming it, so a client that lost the `202` picks the import up again from there.
 - `400` for an unknown `source`, a name that is not `.zip`, an archive with no importable files, or an empty folder.
+- The job fails with `error_code` `invalid_file` when a provider export lacks the file that lists its activities (`activities.csv`, `*_summarizedActivities.json`) or that file cannot be read.
 
-`POST /activities/bulk-import` also takes an `Idempotency-Key` header (up to 255 characters), with the same rules as the [upload](#upload-an-activity-file): a repeat with the same key, the same archive and the same `source` answers `202` with the original import, in whatever state it has now (including while it is the import that is running), and does not start another. The same key with a different archive or `source` is `409`. A key is released only when its job record is removed. The folder import takes no key, because it has no request body to compare.
+`POST /activities/bulk-import` also takes an `Idempotency-Key` header, with the same rules as the [upload](#upload-an-activity-file): a repeat with the same key, the same archive and the same `source` answers `202` with the original import, in whatever state it has now (including while it is the import that is running), and does not start another. The same key with a different archive or `source` is `422` with `urn:endurain:error:idempotency-key-reused`. A key is released only when its job record is removed. The folder import takes no key, because it has no request body to compare.
 
 ### Provider refresh and range sync
 
-`POST /activities/refresh` queues a sync of the last 24 hours from the providers you have linked. `POST /garmin/activities` and `POST /strava/activities` take `start_date` and `end_date` (query parameters) and queue a sync of that range. The range may not be longer than 366 days, may not end in the future and may not start after its end, or it is `400`. A longer history is imported with several requests.
+`POST /activities/refresh` queues a sync of the last 24 hours from the providers you have linked. `POST /garmin/activities` and `POST /strava/activities` take `start_date` and `end_date` (query parameters) and queue a sync of that range. The range may not be longer than 366 days or end in the future, or it is `400`, and a range that starts after its end is `422`. A longer history is imported with several requests.
 
 ## Provider links and syncs
 
 **Garmin Connect link.** `POST /garmin/link` with the login starts the sign-in and answers `202` with a `garmin_link` job. Poll it. The status is `running` while it signs in, then `succeeded` or `failed`. While Garmin Connect wants a code the status stays `running` and `mfa_required` is `true`. A failed link carries `error_code`: `invalid_credentials`, `incorrect_mfa`, `too_many_requests` or `internal`. When `mfa_required` is `true`, send the code to `POST /garmin/mfa` (`204`) within 3 minutes and keep polling. `POST /garmin/mfa` is `409` when no login is waiting for a code. `POST /garmin/link` is `409` while an attempt is running.
 
-**Garmin Connect gear and health sync.** `POST /garmin/gear` and `POST /garmin/health` (with `start_date` and `end_date`, at most 31 days) answer `202` with a `garmin_sync_gear` or `garmin_sync_health` job. A second request of the same kind while one is queued or running is `409`.
+**Garmin Connect gear and health sync.** `POST /garmin/gear` and `POST /garmin/health` (with `start_date` and `end_date`, at most 31 days; a range that starts after its end is `422`) answer `202` with a `garmin_sync_gear` or `garmin_sync_health` job. A second request of the same kind while one is queued or running is `409`.
+
+**Fetching an activity's original file from Garmin Connect again.** `POST /garmin/activities/{activity_id}/refetch-file` (`activities:write`) answers `202` with a `garmin_sync_activity_file` job, for an activity of yours synced from Garmin Connect whose original file is missing: one whose `original_file_format` is `null`, or one whose `GET /activities/{activity_id}/file` answers `404` with `urn:endurain:error:original-file-missing`. The job downloads the original from Garmin Connect. Bytes the server recorded are written back as they were; any other file the activity takes, and it is recomputed from it, keeping your edits and its `version`. Activities synced before v0.22 as the separate legs of one Garmin Connect multisport activity are grouped under a new multisport activity that keeps the file, each keeping its `id` and getting its `parent_activity_id`; read the activity again to find it. An activity that still has its file is left as it is, and the job succeeds. The job `failed` when Garmin Connect is not linked, rejects the token, rate limits the account, or serves no file that records the activity. The route is `404` for an activity of another user, and `409` for a multisport leg (its file is the multisport activity's: fetch the multisport activity's), for an activity not synced from Garmin Connect, when the server keeps no original files (`activity_file_retention` `none`), and while another of these jobs of yours is queued or running.
 
 **Strava link, gear sync and unlink.** `POST /strava/link` (the `state`, `code` and `scope` from the Strava callback), `POST /strava/gear` and `POST /strava/unlink` (with the caller's [step-up](account-security.md#step-up-request-body)) answer `202` with a `strava_link`, `strava_gear` or `strava_unlink` job. A second request of the same kind while one is queued or running is `409`. A link whose granted scopes are too few is refused at once with `400` and `urn:endurain:error:provider-scope-insufficient`. Unlinking revokes the authorization with Strava and deletes the activities and gear imported from it. When the user withdraws Endurain's access on Strava instead, Endurain clears the tokens at the next sync and `GET /profile` carries two read-only fields until the user connects again or the data is deleted: `strava_revoked_at`, when Strava access ended, and `strava_data_deletion_at`, 7 days later, when the Strava-synced activities and gear are deleted. Both are `null` otherwise, and neither can be set by a client.
 
-A provider that answers with a rate limit makes the job `failed` (gear and health syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/gear`, `/garmin/health`, `/strava/activities` and `/strava/gear`) are limited to 6 requests per minute.
+A provider that answers with a rate limit makes the job `failed` (gear, health and activity file syncs) or `queued` with `retry_after` set (activity refreshes). The routes that start a provider sync (`/activities/refresh`, `/garmin/activities`, `/garmin/activities/{activity_id}/refetch-file`, `/garmin/gear`, `/garmin/health`, `/strava/activities` and `/strava/gear`) are limited to 6 requests per minute.
 
 ## Profile export and import
 
@@ -167,29 +173,29 @@ A provider that answers with a rate limit makes the job `failed` (gear and healt
 
 A start route answers `409` with `urn:endurain:error:conflict` while the same kind of work is already running for the user. The problem document carries the running job's id as `job_id`, and the response carries `Content-Location` naming it, so a client that lost the `202` of the first request picks the job up again from there:
 
-- a bulk import, a profile export, a profile import, a bulk visibility edit, a gear deletion, a Garmin Connect link, a Garmin Connect gear or health sync, a Strava link, gear sync or unlink, an account deletion.
+- a bulk import, a profile export, a profile import, a bulk visibility edit, a gear deletion, a Garmin Connect link, a Garmin Connect gear or health sync, a fetch of an activity's original file from Garmin Connect, a Strava link, gear sync or unlink, an account deletion.
 
 The same `409` code, with no job, also answers:
 
-- an upload or a bulk import whose `Idempotency-Key` was used for a different request;
 - an upload while the user already has 10 uploads open (pending, processing or deferred);
-- `POST /garmin/mfa` when no login waits for a code.
+- `POST /garmin/mfa` when no login waits for a code;
+- `POST /garmin/activities/{activity_id}/refetch-file` for a multisport leg, an activity not synced from Garmin Connect, or a server that keeps no original files (`activity_file_retention` `none`).
 
-Do not retry a `409` straight away. Poll the running job until it reaches a final state, then start again if you still need to. An activity upload is limited differently: you can queue several, up to 10 open at once, and each gets its own job. An upload past that is `409` with no job to name. A refresh has no such limit.
+Do not retry a `409` straight away. Poll the running job until it reaches a final state, then start again if you still need to. An activity upload is limited differently: you can queue several, up to 10 open at once, and each gets its own job. An upload past that is `409` with no job to name. A refresh and a Garmin Connect or Strava range sync have no such limit: each request queues its own job.
 
 ## Upload limits and formats
 
 An attachment a record has one of (a profile photo, a user's photo, an identity provider's icon, the login page photo) is replaced with `PUT` on its path (`/profile/photo`, `/users/{user_id}/photo`, `/identity-providers/{idp_id}/icon`, `/server-settings/login-photo`), a multipart form with the image in `file`. The route answers `201` when there was nothing there before and `200` when it replaced an image; `DELETE` on the same path removes it.
 
-Every upload route declares its body limit in the OpenAPI document as `x-max-body-bytes`: the largest file plus 1 MiB for the multipart framing. A body over the limit is `413` with `urn:endurain:error:payload-too-large`, refused before the route runs. A file of a type the route does not accept is `415` (`urn:endurain:error:unsupported-format` for an activity file, `urn:endurain:error:unsupported-media-type` for an image or media file); any other file the server cannot accept is `400`. See [Errors, concurrency and rate limits](errors-and-limits.md#upload-size-limits).
+Every upload route declares its body limit in the OpenAPI document as `x-max-body-bytes`: the largest file plus 1 MiB for the multipart framing. A body over the limit is `413` with `urn:endurain:error:payload-too-large`, refused before the route runs. A file of a type the route does not accept is `415`: `urn:endurain:error:unsupported-format` for an activity file whose name has no supported extension (or a `.gz` whose name gives no supported format), and `urn:endurain:error:unsupported-media-type` for an activity file whose content fails the file signature or media type check and for an image or media file; any other file the server cannot accept is `400`. See [Errors, concurrency and rate limits](errors-and-limits.md#upload-size-limits).
 
 | Route | Accepts | Largest file |
 | ----- | ------- | ------------ |
-| `POST /activities/upload` | `.gpx`, `.fit`, `.tcx`, or any of them gzipped (`.gz`) | 200 MiB |
-| `POST /activities/bulk-import` | A `.zip` of activity files (the same extensions, and `.fit.gz` entries). `source=strava` reads a Strava export | 500 MiB |
+| `POST /activities/upload` | `.gpx`, `.fit`, `.tcx`, or any of them gzipped and named for it (`.gpx.gz`, `.fit.gz`, `.tcx.gz`; a `.gz` whose name gives no such format is `415`) | 200 MiB |
+| `POST /activities/bulk-import` | A `.zip` of activity files (the same extensions, and `.fit.gz` entries). `source=strava` reads a Strava export, `source=garmin` a Garmin data export | 500 MiB |
 | `POST /profile/import` | A `.zip` made by `POST /profile/export` | 500 MiB |
 
-An archive may also hold at most 2 GiB once unpacked, and a bulk-import archive at most 2000 files of the same type (a profile archive at most 100000 entries). The upload routes in this table, and `POST /activities/bulk-import/folder`, are limited to 20 requests per minute. See [Supported types](supported-types.md) for the activity types a file can map to.
+A bulk-import archive may also hold at most 2 GiB once unpacked and at most 2000 files of the same type; a profile archive may unpack to at most 8 GiB and hold at most 100000 entries. The upload routes in this table, and `POST /activities/bulk-import/folder`, are limited to 20 requests per minute. See [Supported types](supported-types.md) for the activity types a file can map to.
 
 ## Realtime hint
 

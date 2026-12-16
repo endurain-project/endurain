@@ -13,8 +13,14 @@ import modules.health.health_steps.schema as steps_schema
 import modules.health.health_water.schema as water_schema
 import modules.health.health_weight.schema as weight_schema
 
-_NOW = datetime.now(UTC)
-_TODAY = _NOW.date()
+#: A fast's start, long past and fixed, for the cases that test its end.
+_FAST_START = datetime(2000, 1, 1, tzinfo=UTC)
+
+
+def _now() -> datetime:
+    """Read the clock when a test runs, not when the module is collected, so a run that crosses midnight holds."""
+    return datetime.now(UTC)
+
 
 # name -> (schema, required values, the field under test)
 _DATES = {
@@ -31,7 +37,7 @@ _DATETIMES = {
     "poop": (poop_schema.HealthPoopCreate, {}, "date_time"),
     "poop update": (poop_schema.HealthPoopUpdate, {}, "date_time"),
     "fasting start": (fasting_schema.HealthFastingCreate, {}, "fast_start_time"),
-    "fasting end": (fasting_schema.HealthFastingCreate, {"fast_start_time": _NOW}, "fast_end_time"),
+    "fasting end": (fasting_schema.HealthFastingCreate, {"fast_start_time": _FAST_START}, "fast_end_time"),
     "fasting update start": (fasting_schema.HealthFastingUpdate, {}, "fast_start_time"),
     "fasting update end": (fasting_schema.HealthFastingUpdate, {}, "fast_end_time"),
     "sleep start gmt": (sleep_schema.HealthSleepCreate, {}, "sleep_start_time_gmt"),
@@ -51,14 +57,15 @@ class TestRecordDate:
 
     def test_today_is_accepted(self, kind):
         schema, values, field = _DATES[kind]
+        today = _now().date()
 
-        assert getattr(schema(**values, **{field: _TODAY}), field) == _TODAY
+        assert getattr(schema(**values, **{field: today}), field) == today
 
     def test_two_days_ahead_is_rejected(self, kind):
         schema, values, field = _DATES[kind]
 
         with pytest.raises(ValidationError):
-            schema(**values, **{field: _TODAY + timedelta(days=2)})
+            schema(**values, **{field: _now().date() + timedelta(days=2)})
 
 
 @pytest.mark.parametrize("kind", list(_DATETIMES))
@@ -71,26 +78,28 @@ class TestRecordDateTime:
 
     def test_now_is_accepted(self, kind):
         schema, values, field = _DATETIMES[kind]
+        now = _now()
 
-        assert getattr(schema(**values, **{field: _NOW}), field) == _NOW
+        assert getattr(schema(**values, **{field: now}), field) == now
 
     def test_two_days_ahead_is_rejected(self, kind):
         schema, values, field = _DATETIMES[kind]
 
         with pytest.raises(ValidationError):
-            schema(**values, **{field: _NOW + timedelta(days=2)})
+            schema(**values, **{field: _now() + timedelta(days=2)})
 
 
 class TestSleepStages:
     @pytest.mark.parametrize("field", ["start_time_gmt", "end_time_gmt"])
     def test_a_stage_time_outside_the_range_is_rejected(self, field):
-        for bad in (datetime(1899, 1, 1, tzinfo=UTC), _NOW + timedelta(days=2)):
+        for bad in (datetime(1899, 1, 1, tzinfo=UTC), _now() + timedelta(days=2)):
             with pytest.raises(ValidationError):
                 sleep_schema.HealthSleepCreate(sleep_stages=[{"stage_type": "light", field: bad}])
 
     def test_stages_inside_the_range_are_accepted(self):
+        now = _now()
         record = sleep_schema.HealthSleepCreate(
-            sleep_stages=[{"stage_type": "light", "start_time_gmt": _NOW - timedelta(hours=1), "end_time_gmt": _NOW}]
+            sleep_stages=[{"stage_type": "light", "start_time_gmt": now - timedelta(hours=1), "end_time_gmt": now}]
         )
 
         assert record.sleep_stages is not None

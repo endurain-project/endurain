@@ -15,7 +15,8 @@ this necessary.
 """
 
 import uuid
-from typing import ClassVar
+from collections.abc import Callable
+from typing import Any, ClassVar
 
 from jasil.event_versioning import VersionedPayload
 from pydantic import ConfigDict, Field
@@ -43,6 +44,11 @@ ACTIVITY_DELETED = "activity.deleted"
 ACTIVITIES_VISIBILITY_EDIT_REQUESTED = "activities.visibility_edit_requested"
 
 
+def _drop_duplicate_start_time(payload: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade a v1 created payload, which carried ``duplicate_start_time``, to v2, which does not."""
+    return {key: value for key, value in payload.items() if key != "duplicate_start_time"}
+
+
 class ActivityCreatedPayload(VersionedPayload):
     """Validated payload for the ``activity.created`` event.
 
@@ -55,17 +61,18 @@ class ActivityCreatedPayload(VersionedPayload):
     Attributes:
         activity_id: The stored activity's ID.
         user_id: The owning user's ID (subscribers load the owner's data).
-        duplicate_start_time: Whether the activity duplicated an existing
-            activity's start time (marked hidden on store).
+        parent_activity_id: The multisport activity this one is a leg of;
+            ``None`` for the multisport activity itself and for any other.
     """
 
     model_config = ConfigDict(extra="ignore")
 
-    SCHEMA_VERSION: ClassVar[int] = 1
+    SCHEMA_VERSION: ClassVar[int] = 2
+    UPGRADERS: ClassVar[dict[int, Callable[[dict[str, Any]], dict[str, Any]]]] = {1: _drop_duplicate_start_time}
 
     activity_id: uuid.UUID
     user_id: uuid.UUID
-    duplicate_start_time: bool = False
+    parent_activity_id: uuid.UUID | None = None
 
 
 class ActivityDeletedPayload(VersionedPayload):
@@ -73,6 +80,8 @@ class ActivityDeletedPayload(VersionedPayload):
 
     Attributes:
         activity_id: The removed activity's ID.
+        file_id: The retained source file row the activity referenced; ``None`` for a leg, an activity with no file
+            row and an event published before the row existed.
     """
 
     model_config = ConfigDict(extra="ignore")
@@ -80,6 +89,7 @@ class ActivityDeletedPayload(VersionedPayload):
     SCHEMA_VERSION: ClassVar[int] = 1
 
     activity_id: uuid.UUID
+    file_id: uuid.UUID | None = None
 
 
 class ActivityUpdatedPayload(VersionedPayload):

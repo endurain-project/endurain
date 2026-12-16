@@ -143,6 +143,44 @@ describe('buildChartConfiguration', () => {
     expect(tooltip?.callbacks?.title?.([{ label: '0.7' }])).toBe('0.7 km')
   })
 
+  it('plots numeric x values on a titled linear axis that spans the data', () => {
+    const config = buildChartConfiguration({
+      kind: 'line',
+      series: [{ label: 'HR', data: [120, 130, 125] }],
+      xValues: [0, 1.5, Number.NaN],
+      xTitle: 'Distance (km)',
+      xUnit: 'km',
+      xFormat: (value) => `${value}!`,
+    })
+
+    expect(config.data.labels).toBeUndefined()
+    expect(config.data.datasets[0]?.data).toEqual([
+      { x: 0, y: 120 },
+      { x: 1.5, y: 130 },
+      { x: Number.NaN, y: 125 },
+    ])
+    const x = config.options?.scales?.x as Record<string, unknown> | undefined
+    expect(x?.type).toBe('linear')
+    expect(x?.bounds).toBe('data')
+    expect(x?.title).toEqual({ display: true, text: 'Distance (km)' })
+    const ticks = x?.ticks as { callback?: (value: number) => string } | undefined
+    expect(ticks?.callback?.(1.5)).toBe('1.5!')
+    const tooltip = config.options?.plugins?.tooltip as
+      { callbacks?: { title?: (items: { parsed: { x: number } }[]) => string } } | undefined
+    expect(tooltip?.callbacks?.title?.([{ parsed: { x: 1.5 } }])).toBe('1.5! km')
+  })
+
+  it('leaves a category axis untitled without a title', () => {
+    const config = buildChartConfiguration({
+      kind: 'bar',
+      labels: ['a'],
+      series: [{ label: 'A', data: [1] }],
+    })
+    const x = config.options?.scales?.x as Record<string, unknown> | undefined
+    expect(x?.type).toBeUndefined()
+    expect(x?.title).toEqual({ display: false, text: '' })
+  })
+
   it('leaves the y-axis upright without explicit options', () => {
     const config = buildChartConfiguration({ kind: 'line', series: [{ label: 'A', data: [1] }] })
     const y = config.options?.scales?.y as Record<string, unknown> | undefined

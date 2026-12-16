@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowLeft } from '@lucide/vue'
+import { ArrowLeft, Route } from '@lucide/vue'
 
-import type { ActivityOwner, HrZoneBucket } from '@/features/activities/types'
+import type { ActivityDownloads, ActivityOwner, HrZoneBucket } from '@/features/activities/types'
 import type { StreamChart } from '@/features/activities/utils/streams'
 
 import { Button } from '@/components/ui/button'
@@ -18,14 +18,20 @@ import ActivityDetailHeader from '@/features/activities/components/ActivityDetai
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
 import ActivityHrZones from '@/features/activities/components/ActivityHrZones.vue'
+import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwitcher.vue'
+import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
 import ActivityMetricsGrid from '@/features/activities/components/ActivityMetricsGrid.vue'
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
+import { useStreamChartBasis } from '@/features/activities/composables/useStreamChartBasis'
 import {
-  useActivityExerciseTitlesQuery,
   useActivityLapsQuery,
+  useActivityLegsQuery,
+  useActivityLegsTrack,
+  useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
   useActivitySetsQuery,
@@ -33,14 +39,19 @@ import {
   useActivityWorkoutStepsQuery,
   useDisplayUnits,
 } from '@/features/activities/composables/useActivityDetail'
+import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
 import {
   buildMetricVisibility,
   canViewField,
   isActivityOwner,
   streamMetricVisibility,
 } from '@/features/activities/utils/privacy'
-import { extractHrZones } from '@/features/activities/utils/hrZones'
-import { buildStreamCharts, extractTrackPoints } from '@/features/activities/utils/streams'
+import {
+  buildStreamCharts,
+  CHART_BASIS_LABEL_KEY,
+  chartBases,
+  extractTrackPoints,
+} from '@/features/activities/utils/streams'
 import { isUuid } from '@/utils/validation'
 
 const route = useRoute()
@@ -58,8 +69,13 @@ const activityId = computed(() => {
 const { data: activity, isLoading, isError, refetch } = useActivityQuery(activityId)
 
 const activityLoaded = computed(() => !!activity.value)
-const { data: streams } = useActivityStreamsQuery(activityId, activityLoaded)
-const { data: laps } = useActivityLapsQuery(activityId, activityLoaded)
+// A multisport activity has no streams of its own: its map is its legs' and the rest is its legs'.
+const isMultisport = computed(
+  () => !!activity.value && activityTypeIsMultisport(activity.value.activityType),
+)
+const ownDataLoaded = computed(() => activityLoaded.value && !isMultisport.value)
+const { data: streams } = useActivityStreamsQuery(activityId, ownDataLoaded)
+const { data: laps } = useActivityLapsQuery(activityId, ownDataLoaded)
 
 const currentUserId = computed(() => currentUser.value?.id ?? null)
 
@@ -78,7 +94,6 @@ const owner = computed<ActivityOwner | null>(() => {
   if (currentUser.value && isActivityOwner(activity.value, currentUserId.value)) {
     return {
       name: currentUser.value.name,
-      username: currentUser.value.username,
       avatarUrl: currentUser.value.avatarUrl,
     }
   }
@@ -91,24 +106,68 @@ const metricVisibility = computed(() =>
   activity.value ? buildMetricVisibility(activity.value, currentUserId.value) : null,
 )
 
-const trackPoints = computed(() => extractTrackPoints(streams.value ?? []))
-const showMap = computed(
-  () =>
-    !!activity.value &&
-    canViewField(activity.value, 'hideMap', currentUserId.value) &&
-    trackPoints.value.length > 0,
+// A leg opens under its multisport activity; the switcher and the legs table read the same legs. The parent's
+// detail seeds the legs, so a leg's legs query waits for it and reads the cache instead of requesting them again.
+const parentId = computed(() => activity.value?.parentActivityId ?? null)
+const { data: parentActivity } = useActivityQuery(parentId)
+const multisportId = computed(() => (isMultisport.value ? activityId.value : parentId.value))
+const hasLegsContext = computed(
+  // The parent reads as `null` when this viewer cannot read it; its legs are then not read either.
+  () => isMultisport.value || (parentId.value !== null && !!parentActivity.value),
+)
+const legsQuery = useActivityLegsQuery(multisportId, hasLegsContext)
+const legs = computed(() => legsQuery.data.value ?? [])
+/** The legs card shows while the legs load or fail to, and once loaded only when there are any. */
+const showLegsCard = computed(
+  () => isMultisport.value && (legsQuery.data.value === undefined || legs.value.length > 0),
 )
 
+const canViewMap = computed(
+  () => !!activity.value && canViewField(activity.value, 'hideMap', currentUserId.value),
+)
+const legsTrackPoints = useActivityLegsTrack(
+  () => legs.value.map((leg) => leg.id),
+  () => isMultisport.value && canViewMap.value,
+)
+const trackPoints = computed(() =>
+  isMultisport.value ? legsTrackPoints.value : extractTrackPoints(streams.value),
+)
+const showMap = computed(() => canViewMap.value && trackPoints.value.length > 0)
+
+const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
+const downloads = computed<ActivityDownloads>(() => ({
+  originalFormat: originalFileFormat.value ?? null,
+  canExportGpx: trackPoints.value.length > 0,
+  canRefetchFromGarmin:
+    !!activity.value?.garminActivityId &&
+    activity.value.parentActivityId === null &&
+    !!currentUser.value?.isGarminConnectLinked,
+}))
+
+const chartBasisOptions = computed(() => (streams.value ? chartBases(streams.value) : []))
+const chartBasis = useStreamChartBasis(chartBasisOptions)
+/** The switch's model: the tabs hand back a string, kept only when it names a basis on offer. */
+const chartBasisModel = computed<string>({
+  get: () => chartBasis.value,
+  set: (value) => {
+    const match = chartBasisOptions.value.find((basis) => basis === value)
+    if (match) {
+      chartBasis.value = match
+    }
+  },
+})
+
 const streamCharts = computed(() => {
-  if (!activity.value) {
+  if (!activity.value || !streams.value) {
     return []
   }
   return buildStreamCharts(
-    streams.value ?? [],
+    streams.value,
     activity.value,
     units.value,
     unitLabel,
     streamMetricVisibility(activity.value, currentUserId.value),
+    chartBasis.value,
   )
 })
 
@@ -120,15 +179,13 @@ const showLaps = computed(
 )
 
 // Workout steps/sets. Fetched for every activity (like laps/streams); the
-// section self-hides when there is no data, mirroring v1 which fetches these
-// regardless of activity type and lets data presence drive display.
-const { data: workoutSteps } = useActivityWorkoutStepsQuery(activityId, activityLoaded)
-const { data: workoutSets } = useActivitySetsQuery(activityId, activityLoaded)
+// section self-hides when there is no data, so data presence drives display
+// regardless of activity type.
+const { data: workoutSteps } = useActivityWorkoutStepsQuery(activityId, ownDataLoaded)
+const { data: workoutSets } = useActivitySetsQuery(activityId, ownDataLoaded)
 const hasWorkoutData = computed(
   () => (workoutSteps.value?.length ?? 0) > 0 || (workoutSets.value?.length ?? 0) > 0,
 )
-// The exercise-name catalogue is only needed once we know workout data exists.
-const { data: exerciseTitles } = useActivityExerciseTitlesQuery(hasWorkoutData)
 
 const showWorkout = computed(
   () =>
@@ -137,12 +194,12 @@ const showWorkout = computed(
     hasWorkoutData.value,
 )
 
-// Active tab when both laps and workout sets are available (v1's pill switch).
+// Active tab when both laps and workout sets are available.
 const splitsTab = ref('laps')
 
-// HR zones live on the HR stream; gate them by the same HR visibility as the
+// HR zones come with the streams; gate them by the same HR visibility as the
 // HR chart so a privacy-restricted viewer never sees them.
-const hrZones = computed(() => extractHrZones(streams.value ?? []))
+const hrZones = computed(() => streams.value?.hrZones ?? null)
 const showHrZones = computed(
   () =>
     !!activity.value &&
@@ -208,6 +265,11 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <Skeleton v-for="n in 6" :key="n" class="h-16 rounded-input" />
           </div>
+        </div>
+        <div class="flex items-center gap-4 border-t border-border pt-2">
+          <Skeleton class="size-8 rounded-input" />
+          <Skeleton class="h-4 w-20" />
+          <Skeleton class="h-4 w-24" />
         </div>
       </Card>
 
@@ -279,18 +341,43 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
     <!-- Content -->
     <template v-else-if="activity && metricVisibility">
-      <!-- Summary: title/user + at-a-glance metrics, before the map (v1 order). -->
+      <!-- A leg links back to the multisport activity it is part of. -->
+      <RouterLink
+        v-if="parentActivity"
+        :to="{ name: 'activity', params: { id: parentActivity.id } }"
+        class="flex items-center gap-1.5 self-start text-body hover:underline"
+      >
+        <Route class="size-4 shrink-0" aria-hidden="true" />
+        {{ t('activities.multisport.partOf', { name: parentActivity.name }) }}
+      </RouterLink>
+
+      <!-- Summary: title/user + at-a-glance metrics, before the map. -->
       <Card class="flex flex-col gap-3">
         <ActivityDetailHeader
           :activity="activity"
           :units="units"
           :current-user-id="currentUserId"
           :owner="owner"
+          :downloads="downloads"
         />
         <div class="border-t border-border pt-4">
           <ActivityMetricsGrid :activity="activity" :units="units" :visibility="metricVisibility" />
         </div>
+        <ActivitySocialBar
+          :activity="activity"
+          :current-user-id="currentUserId"
+          :owner="owner"
+          :open-comments="route.hash === '#comments'"
+        />
       </Card>
+
+      <!-- Leg switcher: Overview plus one tab per leg. -->
+      <ActivityLegSwitcher
+        v-if="multisportId && legs.length > 0"
+        :parent-id="multisportId"
+        :legs="legs"
+        :active-id="activity.id"
+      />
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
 
@@ -300,30 +387,64 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
         :is-owner="isOwner"
       />
 
-      <ActivityGearCard v-if="isOwner" :activity="activity" />
+      <Card v-if="showLegsCard" class="flex flex-col gap-3">
+        <h2 class="text-card-heading">{{ t('activities.multisport.legs') }}</h2>
+        <div v-if="legsQuery.isPending.value" class="space-y-2" aria-busy="true">
+          <Skeleton v-for="n in 3" :key="n" class="h-8 w-full" />
+        </div>
+        <ErrorState
+          v-else-if="legsQuery.isError.value"
+          :title="t('activities.multisport.error')"
+          class="py-4"
+        >
+          <template #action>
+            <Button variant="outline" size="sm" @click="legsQuery.refetch()">
+              {{ t('activities.error.retry') }}
+            </Button>
+          </template>
+        </ErrorState>
+        <ActivityLegsTable v-else :legs="legs" :units="units" :current-user-id="currentUserId" />
+      </Card>
 
-      <div v-if="chartPanels.length > 0" class="grid gap-3 lg:grid-cols-2">
-        <template v-for="panel in chartPanels" :key="panel.key">
-          <ActivityStreamChart
-            v-if="panel.kind === 'chart'"
-            :title="t(panel.chart.titleKey)"
-            :render="panel.chart.render"
-            :stats="panel.chart.stats"
-          />
-          <Card v-else class="flex min-w-0 flex-col gap-3">
-            <div class="flex items-center gap-2">
-              <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
-              <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
-            </div>
-            <div class="flex flex-1 items-center">
-              <ActivityHrZones :zones="panel.zones" class="w-full" />
-            </div>
-          </Card>
-        </template>
+      <ActivityGearCard v-if="isOwner && !isMultisport" :activity="activity" />
+
+      <div v-if="chartPanels.length > 0" class="flex flex-col gap-3">
+        <!-- Both bases available → switch every chart between distance and time. -->
+        <Tabs
+          v-if="chartBasisOptions.length > 1"
+          v-model="chartBasisModel"
+          class="self-end"
+          data-testid="chart-basis"
+        >
+          <TabsList :aria-label="t('activities.streams.basisLabel')">
+            <TabsTrigger v-for="basis in chartBasisOptions" :key="basis" :value="basis">
+              {{ t(CHART_BASIS_LABEL_KEY[basis]) }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div class="grid gap-3 lg:grid-cols-2">
+          <template v-for="panel in chartPanels" :key="panel.key">
+            <ActivityStreamChart
+              v-if="panel.kind === 'chart'"
+              :title="t(panel.chart.titleKey)"
+              :render="panel.chart.render"
+              :stats="panel.chart.stats"
+            />
+            <Card v-else class="flex min-w-0 flex-col gap-3">
+              <div class="flex items-center gap-2">
+                <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
+                <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
+              </div>
+              <div class="flex flex-1 items-center">
+                <ActivityHrZones :zones="panel.zones" class="w-full" />
+              </div>
+            </Card>
+          </template>
+        </div>
       </div>
 
       <Card v-if="showLaps || showWorkout" class="flex flex-col gap-3">
-        <!-- Both available → switch between Laps and Sets (mirrors v1's pills). -->
+        <!-- Both available → switch between Laps and Sets. -->
         <Tabs v-if="showLaps && showWorkout" v-model="splitsTab">
           <TabsList>
             <TabsTrigger value="laps">{{ t('activities.laps.title') }}</TabsTrigger>
@@ -336,7 +457,6 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
             <ActivityWorkoutSets
               :workout-steps="workoutSteps ?? []"
               :workout-sets="workoutSets ?? []"
-              :exercise-titles="exerciseTitles ?? []"
             />
           </TabsContent>
         </Tabs>
@@ -351,7 +471,6 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
           <ActivityWorkoutSets
             :workout-steps="workoutSteps ?? []"
             :workout-sets="workoutSets ?? []"
-            :exercise-titles="exerciseTitles ?? []"
           />
         </template>
       </Card>

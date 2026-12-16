@@ -6,13 +6,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ActivityIngestionJob } from '@/features/upload/types'
 
 import i18n from '@/i18n'
+import BulkImportCard from '@/features/import/components/BulkImportCard.vue'
 import BulkImportProgress from '@/features/import/components/BulkImportProgress.vue'
 import {
   useBulkImportFromArchiveMutation,
   useBulkImportFromFolderMutation,
   useBulkImportJob,
 } from '@/features/import/composables/useImport'
-import { bulkImportFromArchive, bulkImportFromFolder } from '@/features/import/services/import'
+import {
+  bulkImportFromArchive,
+  bulkImportFromFolder,
+  type BulkImportSource,
+} from '@/features/import/services/import'
 import { HttpError } from '@/services/http'
 import { fetchJob, listJobs } from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
@@ -48,7 +53,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-function mountComposables(queryClient: QueryClient, source: 'generic' | 'strava' = 'generic') {
+function mountComposables(queryClient: QueryClient, source: BulkImportSource = 'generic') {
   let job!: ReturnType<typeof useBulkImportJob>
   let archive!: ReturnType<typeof useBulkImportFromArchiveMutation>
   let folder!: ReturnType<typeof useBulkImportFromFolderMutation>
@@ -157,22 +162,6 @@ describe('useBulkImportJob scoping', () => {
   })
 })
 
-describe('archive import idempotency', () => {
-  it('sends a fresh key for every submit', async () => {
-    vi.mocked(bulkImportFromArchive).mockResolvedValue(running)
-    const { archive } = mountComposables(new QueryClient())
-    const file = new File(['x'], 'a.zip')
-
-    await archive.mutateAsync({ file, source: 'generic' })
-    await archive.mutateAsync({ file, source: 'strava' })
-
-    const keys = vi.mocked(bulkImportFromArchive).mock.calls.map((call) => call[2]?.idempotencyKey)
-    expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/)
-    expect(keys[1]).toMatch(/^[0-9a-f-]{36}$/)
-    expect(keys[0]).not.toBe(keys[1])
-  })
-})
-
 describe('BulkImportProgress', () => {
   function textFor(job: Partial<ActivityIngestionJob>): string {
     const view = mount(BulkImportProgress, {
@@ -202,5 +191,56 @@ describe('BulkImportProgress', () => {
     const generic = textFor({ status: 'failed', error_code: null })
     expect(generic).toBe('The import could not be completed.')
     expect(textFor({ status: 'failed', error_code: 'unheard_of' as never })).toBe(generic)
+  })
+})
+
+describe('BulkImportCard', () => {
+  function mountCard(source: Exclude<BulkImportSource, 'strava'>) {
+    wrapper = mount(BulkImportCard, {
+      props: { source },
+      global: { plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]] },
+    })
+    return wrapper
+  }
+
+  it('names a Garmin export import and starts it with the Garmin layout', async () => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    vi.mocked(bulkImportFromFolder).mockResolvedValue(running)
+    const card = mountCard('garmin')
+    await flushPromises()
+
+    expect(card.text()).toContain('Garmin import')
+    await card.get('[data-testid="bulk-import-folder"]').trigger('click')
+    await flushPromises()
+
+    expect(bulkImportFromFolder).toHaveBeenCalledWith('garmin')
+  })
+
+  it('uploads an archive with the layout of its source', async () => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [], num_records: 0 })
+    vi.mocked(bulkImportFromArchive).mockResolvedValue(running)
+    const card = mountCard('garmin')
+    const file = new File(['x'], 'export.zip')
+    const input = card.get('input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [file] })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(vi.mocked(bulkImportFromArchive).mock.calls[0]?.[0]).toBe(file)
+    expect(vi.mocked(bulkImportFromArchive).mock.calls[0]?.[1]).toBe('garmin')
+  })
+
+  it('shows the running import of its own source only', async () => {
+    vi.mocked(listJobs).mockResolvedValue({ items: [running], num_records: 1 } as never)
+    vi.mocked(fetchJob).mockResolvedValue(running as never)
+
+    const generic = mountCard('generic')
+    await flushPromises()
+    expect(generic.findComponent(BulkImportProgress).exists()).toBe(true)
+    generic.unmount()
+
+    const garmin = mountCard('garmin')
+    await flushPromises()
+    expect(garmin.findComponent(BulkImportProgress).exists()).toBe(false)
   })
 })

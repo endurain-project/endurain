@@ -22,7 +22,9 @@
     "rowing": "Aviron et paddle",
     "winterSports": "Sports d'hiver",
     "waterSports": "Sports nautiques",
-    "skating": "Patinage"
+    "skating": "Patinage",
+    "fitness": "Salle & fitness",
+    "multisport": "Multisport"
   },
   "idle": {
     "title": "Rechercher dans Endurain",

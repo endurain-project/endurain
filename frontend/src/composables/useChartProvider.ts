@@ -17,7 +17,7 @@ export type ChartKind = 'line' | 'area' | 'bar'
 export interface ChartSeries {
   /** Series label shown in legends/tooltips. */
   label: string
-  /** Numeric values aligned to {@link ChartRenderOptions.labels}. */
+  /** Numeric values aligned to {@link ChartRenderOptions.labels} or {@link ChartRenderOptions.xValues}. */
   data: number[]
   /** Optional explicit colour; providers may fall back to a palette. */
   color?: string
@@ -37,6 +37,16 @@ export interface ChartRenderOptions {
   series: ChartSeries[]
   /** X-axis category labels aligned to each series' values. */
   labels?: string[]
+  /**
+   * X positions aligned to each series' values, plotted on a linear axis in place of
+   * {@link ChartRenderOptions.labels}, so the samples sit at their real distance or time. `NaN`
+   * leaves a sample out.
+   */
+  xValues?: number[]
+  /** Title shown under the x-axis; omitted, the axis has none. */
+  xTitle?: string
+  /** Formatter for the x values of {@link ChartRenderOptions.xValues} on the ticks and in the tooltip. */
+  xFormat?: (value: number) => string
   /**
    * Optional unit suffix for x-axis values (e.g. `km`, `mi`). Appended to the
    * tooltip's x value so a hover reads `0.7 km` rather than a bare `0.7`; axis

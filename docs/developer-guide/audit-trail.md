@@ -19,7 +19,7 @@ An action that falls in one of these categories gets an audit action and a row.
 | Admin actions | Anything an administrator does to another user or to server settings | `users.user.update`, `auth.identity_provider.update`, `server_settings.settings.update`, `server_settings.logs.clear` |
 | Integrations | Linking or unlinking a third-party account, storing its secrets | `strava.account.link`, `garmin.account.revoke`, `strava.client.update` |
 | Data leaving or entering the system | Exports, downloads, imports | `users.profile_export.download`, `users.profile_import.request`, `activities.import.request` |
-| Who can see data | Privacy and visibility changes, followers | `users.privacy.update`, `activities.visibility.update`, `followers.follow.accept` |
+| Who can see data | Privacy and visibility changes, followers | `users.privacy.update`, `activities.visibility.update`, `activities.visibility.owner_only_end`, `followers.follow.accept` |
 
 These are not audited:
 
@@ -108,7 +108,7 @@ The package that owns the change writes it. A sibling package of the same top-le
 
 ## Testing
 
-Write the test first. `jasil.testing.capture_audit()` collects every row staged or recorded inside the block, with no database. `tests/conftest.py` calls `configure_audit()` with audit writes disabled, so the catalog is registered and a test needs no audit tables.
+Write the test first. `jasil.testing.capture_audit()` collects every row staged or recorded inside the block, with no database. `tests/conftest.py` registers the catalog for every test. Without the real database it calls `configure_audit()` with audit writes disabled, so a test needs no audit tables. With `real_database` it enables audit writes (`AuditSettings(enabled=True)`) and calls `configure_application()`, as the API and the worker do, so the rows reach the audit tables.
 
 ```python
 with jasil_testing.capture_audit() as audit:
@@ -138,6 +138,7 @@ assert entry.details == {"access_type": "regular"}
 | `test_every_write_route_is_classified` | A `POST`, `PUT`, `PATCH` or `DELETE` route is in none of the tables below. |
 | `test_every_entry_names_a_write_route_once` | A table entry names a route that no longer exists, or a route is classified twice. |
 | `test_a_mapped_route_names_declared_actions` | A mapped route names an action id no `audit_actions.py` declares, or none. |
+| `test_a_write_of_an_action_whose_details_have_required_fields_passes_them` | A `stage` or `record_detached` call of an action whose `details` model has required fields passes no `details`. |
 
 Every write route is classified in the same file, so adding one is a decision, not an oversight:
 

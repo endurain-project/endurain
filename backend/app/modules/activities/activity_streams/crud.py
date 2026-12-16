@@ -1,20 +1,16 @@
 """CRUD operations for activity stream data."""
 
 import uuid
-from typing import Any
+from dataclasses import asdict
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, Integer, column, delete, exists, func, select, text, true
 from sqlalchemy.orm import Session
 
-import core.logger as core_logger
-import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.models as activity_streams_models
 import modules.activities.activity_streams.schema as activity_streams_schema
 import modules.activities.activity_streams.serializers as activity_streams_serializers
-
-logger = core_logger.get_logger(__name__)
 
 
 def get_activity_streams(
@@ -41,125 +37,300 @@ def get_activity_streams(
     return activity_streams_serializers.to_read_schemas(activity_streams)
 
 
-def get_activities_streams(
+def delete_activity_streams(activity_id: uuid.UUID, db: Session) -> None:
+    """Stage the removal of every stream an activity stored before the columnar samples (flushed, not committed).
+
+    Args:
+        activity_id: The parent activity ID.
+        db: Database session.
+    """
+    db.execute(
+        delete(activity_streams_models.ActivityStreams).where(
+            activity_streams_models.ActivityStreams.activity_id == activity_id
+        )
+    )
+    db.flush()
+
+
+def create_activity_samples(
+    activity_id: uuid.UUID,
+    samples: activity_streams_contracts.ParsedSamples,
+    db: Session,
+) -> activity_streams_models.ActivitySamples:
+    """Stage the columnar samples of an activity and flush; the caller commits.
+
+    Args:
+        activity_id: The activity the samples belong to.
+        samples: The validated samples.
+        db: Database session.
+
+    Returns:
+        The staged row.
+    """
+    values = asdict(samples)
+    # The driver refuses an array that mixes ints and floats, and a whole-number sample is an int.
+    for name in activity_streams_constants.SAMPLE_CHANNELS:
+        if values[name] is not None:
+            values[name] = [None if value is None else float(value) for value in values[name]]
+    row = activity_streams_models.ActivitySamples(activity_id=activity_id, **values)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def get_activity_samples(
+    activity_id: uuid.UUID,
+    db: Session,
+) -> activity_streams_contracts.ParsedSamples | None:
+    """Get the columnar samples of an activity.
+
+    Performs no access check and no masking: both are decided by the service that reads them.
+
+    Args:
+        activity_id: The activity identifier.
+        db: Database session.
+
+    Returns:
+        The samples, or ``None`` when the activity has none.
+    """
+    row = db.get(activity_streams_models.ActivitySamples, activity_id)
+    return None if row is None else activity_streams_serializers.to_parsed_samples(row)
+
+
+def get_activities_samples(
     activity_ids: list[uuid.UUID],
     db: Session,
-) -> list[activity_streams_schema.ActivityStreamsRead]:
-    """Get streams for multiple activities.
+) -> dict[uuid.UUID, activity_streams_contracts.ParsedSamples]:
+    """Get the columnar samples of several activities in one query.
 
-    Performs no access check: which activities the caller may read is decided
-    before this is reached, by the activities integration service that owns them.
+    Performs no access check: which activities the caller may read is decided before this is reached.
 
     Args:
         activity_ids: The activities to read, already scoped to the caller.
         db: Database session.
 
     Returns:
-        List of activity streams.
-    """
-    if not activity_ids:
-        return []
-    stmt = select(activity_streams_models.ActivityStreams).where(
-        activity_streams_models.ActivityStreams.activity_id.in_(activity_ids)
-    )
-    all_streams: list[activity_streams_models.ActivityStreams] = list(db.scalars(stmt).all())
-
-    if not all_streams:
-        return []
-
-    return activity_streams_serializers.to_read_schemas(all_streams)
-
-
-def get_activity_stream_by_type(
-    activity_id: uuid.UUID,
-    stream_type: int,
-    db: Session,
-) -> activity_streams_schema.ActivityStreamsRead | None:
-    """Get a specific stream type for an activity.
-
-    Performs no access check and no masking: both are decided by
-    :mod:`modules.activities.activity_streams.service`.
-
-    Args:
-        activity_id: The activity identifier.
-        stream_type: The stream type constant.
-        db: Database session.
-
-    Returns:
-        The activity stream, or ``None`` when the activity has no such stream.
-    """
-    stmt = select(activity_streams_models.ActivityStreams).where(
-        activity_streams_models.ActivityStreams.activity_id == activity_id,
-        activity_streams_models.ActivityStreams.stream_type == stream_type,
-    )
-    activity_stream: activity_streams_models.ActivityStreams | None = db.scalars(stmt).first()
-
-    if not activity_stream:
-        return None
-
-    return activity_streams_serializers.to_read_schema(activity_stream)
-
-
-def get_gps_stream_waypoints_for_activities(
-    activity_ids: list[uuid.UUID],
-    db: Session,
-) -> dict[uuid.UUID, list[dict[str, Any]]]:
-    """Return each activity's GPS (map) stream waypoints, keyed by activity id.
-
-    Batch helper for the reverse-geocoding backfill: it fetches only the
-    ``STREAM_TYPE_MAP`` waypoints for the given activities in one query and keeps
-    the ORM confined to this module (returning plain lists, not ORM rows).
-    Activities without a GPS stream are simply absent from the result.
-
-    Args:
-        activity_ids: Activity ids to fetch GPS waypoints for.
-        db: Database session.
-
-    Returns:
-        Mapping of ``activity_id -> waypoints`` (empty when ``activity_ids`` is
-        empty).
+        The samples keyed by activity identifier; an activity without samples is absent.
     """
     if not activity_ids:
         return {}
-    stmt = select(
-        activity_streams_models.ActivityStreams.activity_id,
-        activity_streams_models.ActivityStreams.stream_waypoints,
-    ).where(
-        activity_streams_models.ActivityStreams.activity_id.in_(activity_ids),
-        activity_streams_models.ActivityStreams.stream_type == activity_streams_constants.STREAM_TYPE_MAP,
+    stmt = select(activity_streams_models.ActivitySamples).where(
+        activity_streams_models.ActivitySamples.activity_id.in_(activity_ids)
     )
-    return {activity_id: (waypoints or []) for activity_id, waypoints in db.execute(stmt).all()}
+    return {row.activity_id: activity_streams_serializers.to_parsed_samples(row) for row in db.scalars(stmt).all()}
 
 
-def create_activity_streams(
-    activity_streams: list[activity_streams_contracts.ActivityStreamsCreate],
-    activity: activity_schema.ActivityRead,
-    db: Session,
-) -> None:
-    """Stage activity streams (flushed, not committed).
+def delete_activity_samples(activity_id: uuid.UUID, db: Session) -> None:
+    """Delete the columnar samples of an activity; the caller commits.
 
     Args:
-        activity_streams: List of stream schemas.
-        activity: Activity schema to associate streams with.
+        activity_id: The activity identifier.
         db: Database session.
     """
-    if activity.user_id is None:
-        logger.warning(
-            "Failed to create activity streams: activity has no user_id",
-            extra=core_logger.context(activity_id=str(activity.id)),
+    db.execute(
+        delete(activity_streams_models.ActivitySamples).where(
+            activity_streams_models.ActivitySamples.activity_id == activity_id
         )
-        return
+    )
+    db.flush()
 
-    streams = [
-        activity_streams_models.ActivityStreams(
-            activity_id=stream.activity_id,
-            stream_type=stream.stream_type,
-            stream_waypoints=stream.stream_waypoints,
-            strava_activity_stream_id=stream.strava_activity_stream_id,
+
+def get_activities_positions(
+    activity_ids: list[uuid.UUID],
+    db: Session,
+) -> dict[uuid.UUID, tuple[list[float | None], list[float | None]]]:
+    """Get the latitude and longitude columns of several activities' samples in one query, and nothing else.
+
+    Performs no access check: which activities the caller may read is decided before this is reached.
+
+    Args:
+        activity_ids: The activities to read, already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        ``(latitudes, longitudes)`` by activity identifier; an activity without positioned samples is absent.
+    """
+    if not activity_ids:
+        return {}
+    model = activity_streams_models.ActivitySamples
+    stmt = select(model.activity_id, model.latitude, model.longitude).where(
+        model.activity_id.in_(activity_ids), model.latitude.is_not(None)
+    )
+    return {row.activity_id: (row.latitude, row.longitude) for row in db.execute(stmt)}
+
+
+def create_heatmap_track(
+    activity_id: uuid.UUID,
+    track: list[activity_streams_contracts.HeatmapTrackGrid],
+    db: Session,
+) -> None:
+    """Stage the heatmap track derived from an activity's samples and flush; the caller commits.
+
+    Args:
+        activity_id: The activity whose samples were just stored.
+        track: The track built from the samples.
+        db: Database session.
+    """
+    db.add_all(activity_streams_models.ActivityHeatmapTrack(activity_id=activity_id, **asdict(grid)) for grid in track)
+    db.flush()
+
+
+def lock_samples_missing_heatmap_track(activity_id: uuid.UUID, db: Session) -> bool:
+    """Lock an activity's samples row against deletion while its heatmap track is built, if it needs one.
+
+    The lock is the one a foreign key takes, so readers and writers of other columns go on; a deletion waits for the
+    caller's transaction and then deletes the track with the samples.
+
+    Args:
+        activity_id: The activity.
+        db: Database session; the lock is held until its transaction ends.
+
+    Returns:
+        Whether the samples are stored, have positions and have no track.
+    """
+    samples = activity_streams_models.ActivitySamples
+    stmt = (
+        select(samples.activity_id)
+        .where(samples.activity_id == activity_id, _missing_heatmap_track_condition())
+        .with_for_update(read=True, key_share=True)
+    )
+    return db.scalar(stmt) is not None
+
+
+def _missing_heatmap_track_condition() -> ColumnElement[bool]:
+    """Return the condition of a samples row with positions and no heatmap track.
+
+    Returns:
+        The SQL condition on ``activity_samples``.
+    """
+    samples = activity_streams_models.ActivitySamples
+    track = activity_streams_models.ActivityHeatmapTrack
+    # Every track has a row at the highest grid zoom, an empty one included.
+    return samples.latitude.is_not(None) & ~exists().where(
+        track.activity_id == samples.activity_id,
+        track.zoom == activity_streams_constants.HEATMAP_MAX_GRID_ZOOM,
+    )
+
+
+def count_samples_missing_heatmap_track(db: Session) -> int:
+    """Count the samples rows with positions that have no heatmap track.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The number of such rows.
+    """
+    stmt = (
+        select(func.count())
+        .select_from(activity_streams_models.ActivitySamples)
+        .where(_missing_heatmap_track_condition())
+    )
+    return db.scalar(stmt) or 0
+
+
+def list_activity_ids_missing_heatmap_track(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities whose samples have positions and no heatmap track, in id order.
+
+    Args:
+        after: The last id of the previous page, or ``None`` for the first page.
+        limit: The most ids to return.
+        db: Database session.
+
+    Returns:
+        The activity ids.
+    """
+    samples = activity_streams_models.ActivitySamples
+    stmt = select(samples.activity_id).where(_missing_heatmap_track_condition())
+    if after is not None:
+        stmt = stmt.where(samples.activity_id > after)
+    return list(db.scalars(stmt.order_by(samples.activity_id).limit(limit)))
+
+
+def aggregate_heatmap_cells(
+    activity_ids: list[uuid.UUID],
+    *,
+    zoom: int,
+    min_x: int,
+    max_x: int,
+    min_y: int,
+    max_y: int,
+    db: Session,
+) -> list[activity_streams_contracts.HeatmapCellCount]:
+    """Count, for each cell of a box of a grid, the activities whose route passes through it.
+
+    A track lists each of its cells once, so the activities through a cell are the rows that list it. A track whose
+    bounding box misses the box is skipped without reading its cells. Performs no access check: which activities count
+    is decided before this is reached.
+
+    Args:
+        activity_ids: The activities to aggregate, already scoped to the caller.
+        zoom: The zoom of the grid.
+        min_x: First column of the box.
+        max_x: Last column of the box.
+        min_y: First row of the box.
+        max_y: Last row of the box.
+        db: Database session.
+
+    Returns:
+        The cells of the box with at least one activity through them, in no particular order.
+    """
+    if not activity_ids:
+        return []
+    track = activity_streams_models.ActivityHeatmapTrack
+    cells = (
+        func.unnest(track.cell_x, track.cell_y)
+        .table_valued(column("x", Integer), column("y", Integer))
+        .render_derived("cells")
+    )
+    stmt = (
+        select(cells.c.x, cells.c.y, func.count().label("activities"))
+        .select_from(track)
+        .join(cells, true())
+        .where(
+            track.activity_id.in_(activity_ids),
+            track.zoom == zoom,
+            track.max_x >= min_x,
+            track.min_x <= max_x,
+            track.max_y >= min_y,
+            track.min_y <= max_y,
+            cells.c.x.between(min_x, max_x),
+            cells.c.y.between(min_y, max_y),
         )
-        for stream in activity_streams
+        .group_by(cells.c.x, cells.c.y)
+    )
+    # The planner does not know how many cells the arrays hold and expects a handful, for which it sorts; the millions a
+    # large account has are then sorted on disk, twice as slow as hashing them. Holds until the transaction ends.
+    db.execute(text("SET LOCAL enable_sort = off"))
+    return [
+        activity_streams_contracts.HeatmapCellCount(cell_x=row.x, cell_y=row.y, count=row.activities)
+        for row in db.execute(stmt)
     ]
 
-    if streams:
-        db.add_all(streams)
-        db.flush()
+
+def get_heatmap_extent(activity_ids: list[uuid.UUID], db: Session) -> tuple[int, int, int, int] | None:
+    """Return the box holding every cell of several activities' heatmap tracks.
+
+    Performs no access check: which activities count is decided before this is reached.
+
+    Args:
+        activity_ids: The activities, already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        ``(min_x, max_x, min_y, max_y)`` in cells of the ``HEATMAP_MAX_GRID_ZOOM`` grid, or ``None`` when no track has
+        a cell.
+    """
+    if not activity_ids:
+        return None
+    track = activity_streams_models.ActivityHeatmapTrack
+    row = db.execute(
+        select(func.min(track.min_x), func.max(track.max_x), func.min(track.min_y), func.max(track.max_y)).where(
+            track.activity_id.in_(activity_ids), track.zoom == activity_streams_constants.HEATMAP_MAX_GRID_ZOOM
+        )
+    ).one()
+    min_x, max_x, min_y, max_y = row
+    # The aggregates are NULL together, when no track has a cell.
+    if min_x is None or max_x is None or min_y is None or max_y is None:
+        return None
+    return min_x, max_x, min_y, max_y

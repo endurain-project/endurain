@@ -15,6 +15,7 @@ concrete component per resource.
 """
 
 import uuid
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Self
@@ -50,8 +51,21 @@ DEFAULT_CHILD_NUM_RECORDS = MAX_NUM_RECORDS
 DEFAULT_MAINTENANCE_BATCH_SIZE = 500
 
 #: Rows per maintenance scan whose consumer performs external I/O for each row,
-#: such as reverse geocoding or moving legacy files into managed storage.
+#: such as reverse geocoding.
 DEFAULT_EXTERNAL_IO_BATCH_SIZE = 200
+
+
+def page_offset(page_number: int, num_records: int) -> int:
+    """Return the number of rows before a 1-based page.
+
+    Args:
+        page_number: 1-based page number.
+        num_records: Page size.
+
+    Returns:
+        The ``OFFSET`` of the page.
+    """
+    return (page_number - 1) * num_records
 
 
 @dataclass(frozen=True)
@@ -66,13 +80,21 @@ class PageParams:
     page_number: int
     num_records: int
 
+    @property
+    def offset(self) -> int:
+        """Return the number of rows before this page.
+
+        Returns:
+            The ``OFFSET`` of the page.
+        """
+        return page_offset(self.page_number, self.num_records)
+
 
 def list_page_params(
     page_number: Annotated[int | None, Query(ge=1, le=MAX_PAGE_NUMBER)] = None,
     num_records: Annotated[int | None, Query(ge=1, le=MAX_NUM_RECORDS)] = None,
 ) -> PageParams:
-    """
-    Resolve the paging window for a browse-list route.
+    """Resolve the paging window for a browse-list route.
 
     The browse-list counterpart of :func:`child_page_params`: same bounds, but an
     omitted size means the small default window rather than the cap.
@@ -94,8 +116,7 @@ def child_page_params(
     page_number: Annotated[int | None, Query(ge=1, le=MAX_PAGE_NUMBER)] = None,
     num_records: Annotated[int | None, Query(ge=1, le=MAX_NUM_RECORDS)] = None,
 ) -> PageParams:
-    """
-    Resolve the paging window for a child-collection route.
+    """Resolve the paging window for a child-collection route.
 
     A FastAPI dependency rather than two parameters per handler: the bounds and
     the "omitted means the default" rule were repeated verbatim in every child
@@ -247,3 +268,29 @@ def decode_uuid_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         return datetime.fromisoformat(sort_value), uuid.UUID(tiebreak_id)
     except (ValueError, core_exceptions.UndecryptableError) as err:
         raise core_exceptions.InvalidInputError("Invalid pagination cursor") from err
+
+
+def iter_keyset_pages[T, K](
+    fetch_page: Callable[[K | None], Sequence[T]], key: Callable[[T], K], *, page_size: int | None = None
+) -> Iterator[Sequence[T]]:
+    """Yield the pages of a keyset scan until a fetch returns no rows.
+
+    The helper holds no session or transaction: ``fetch_page`` opens and closes whatever it needs for each
+    page, and the caller decides what happens between pages. The next page is fetched only when the caller
+    asks for it, so leaving the loop early reads nothing more.
+
+    Args:
+        fetch_page: Reads the page after the given key (None for the first page), ordered by key.
+        key: The key of a row, as ``fetch_page`` orders and filters by it.
+        page_size: The limit ``fetch_page`` applies. A page shorter than it is the last one, so no further
+            fetch is made; None fetches until a page comes back empty.
+
+    Yields:
+        Each non-empty page, in key order.
+    """
+    after: K | None = None
+    while page := fetch_page(after):
+        yield page
+        if page_size is not None and len(page) < page_size:
+            return
+        after = key(page[-1])

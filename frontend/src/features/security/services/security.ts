@@ -73,6 +73,7 @@ const API_KEY_SCOPE_GROUP: Record<ApiKeyScope, (typeof API_KEY_SCOPE_GROUPS)[num
   'activities:read': 'activities',
   'activities:write': 'activities',
   'activities:upload': 'activities',
+  'activity-interactions:write': 'activities',
   'followers:read': 'followers',
   'followers:write': 'followers',
   'gears:read': 'gears',

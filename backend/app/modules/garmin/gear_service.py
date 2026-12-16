@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.pagination as core_pagination
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
@@ -155,9 +156,10 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
     gears = gears_integration.get_gear_user(user_id, db)
 
     assigned = 0
-    after_id: uuid.UUID | None = None
-    while page := activity_integration.list_garminconnect_gear_activity_refs(user_id, db, after_id=after_id):
-        after_id = page[-1].id
+    for page in core_pagination.iter_keyset_pages(
+        lambda after_id: activity_integration.list_garminconnect_gear_activity_refs(user_id, db, after_id=after_id),
+        lambda activity: activity.id,
+    ):
         # {activity_id: gear_id} for the page's activities that have a match
         gear_assignments = {
             activity.id: matched_gear_id

@@ -40,8 +40,8 @@ class ActivitySetsBase(BaseModel):
     )
 
 
-class ActivitySetsRead(ActivitySetsBase):
-    """Schema for reading activity workout sets.
+class ActivitySetsExport(ActivitySetsBase):
+    """A stored workout set as the owner's profile export carries it.
 
     ``start_time`` crosses the API as a timezone-aware UTC instant, matching the
     parent activity. Clients localize it for display using that activity's
@@ -64,6 +64,22 @@ class ActivitySetsRead(ActivitySetsBase):
         extra="forbid",
         validate_assignment=True,
     )
+
+
+class ActivitySetsRead(ActivitySetsExport):
+    """A stored workout set, as the API returns it: the stored fields and the labels of its exercise codes.
+
+    The keys are the FIT profile's canonical names, resolved by the server; a client turns them into text.
+
+    Attributes:
+        category_key: Canonical key of ``category``, the FIT exercise category (``bench_press``), or None when the
+            set has no category or the profile has no such category.
+        category_subtype_key: Canonical key of ``category_subtype``, the exercise within that category
+            (``barbell_bench_press``), or None when the set has no exercise or the profile has no such exercise.
+    """
+
+    category_key: StrictStr | None = None
+    category_subtype_key: StrictStr | None = None
 
 
 #: One page of an activity's workout sets. A strength session's set count has no

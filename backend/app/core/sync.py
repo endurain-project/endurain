@@ -8,12 +8,12 @@ here, in ``(stamp, id)`` order.
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, DateTime, ForeignKey, delete, func, insert, select, tuple_
+from sqlalchemy import ColumnElement, DateTime, ForeignKey, delete, func, insert, select, text, tuple_
 from sqlalchemy.orm import InstrumentedAttribute, Mapped, Session, mapped_column
 
 #: How long a tombstone is kept. A cursor older than this may have missed a pruned deletion, so ``GET /sync``
@@ -82,7 +82,13 @@ class Deletion:
 
 
 def record_deletions(
-    db: Session, model: type[TombstoneMixin], user_id: uuid.UUID, record_ids: Sequence[uuid.UUID], **columns: Any
+    db: Session,
+    model: type[TombstoneMixin],
+    user_id: uuid.UUID,
+    record_ids: Sequence[uuid.UUID],
+    *,
+    record_columns: Mapping[uuid.UUID, Mapping[str, Any]] | None = None,
+    **columns: Any,
 ) -> None:
     """Stage a tombstone for each deleted record, in the transaction that deletes them.
 
@@ -91,10 +97,50 @@ def record_deletions(
         model: The owning module's tombstone table.
         user_id: The owner of the records.
         record_ids: The ids of the deleted records.
+        record_columns: Further columns that differ per record, by record id; every record of the call names the same
+            columns.
         **columns: Further columns the table has, such as the record type of a shared table.
     """
     if record_ids:
-        db.execute(insert(model), [{"user_id": user_id, "record_id": record_id, **columns} for record_id in record_ids])
+        per_record = record_columns or {}
+        db.execute(
+            insert(model),
+            [
+                {"user_id": user_id, "record_id": record_id, **columns, **per_record.get(record_id, {})}
+                for record_id in record_ids
+            ],
+        )
+
+
+#: The latest stamp a page may report: ``settle`` before the database's own clock, and never past the start of a
+#: transaction of this application still open elsewhere. Postgres stamps a row with the start of its transaction, so
+#: a transaction that commits after a page was read can only add rows stamped at or after its start, which keeps
+#: them ahead of the page's end however long it runs.
+_SETTLED_UNTIL = text(
+    """
+    SELECT LEAST(
+        now() - :settle,
+        (
+            SELECT min(xact_start) FROM pg_stat_activity
+            WHERE datname = current_database() AND usename = current_user AND pid <> pg_backend_pid()
+        )
+    )
+    """
+)
+
+
+def settled_until(db: Session, settle: timedelta) -> datetime:
+    """Return the instant a sync page reports changes up to, on the database clock.
+
+    Args:
+        db: Database session of the read.
+        settle: How long a change is held back even when no transaction is open.
+
+    Returns:
+        The earlier of ``now() - settle`` and the start of the oldest other open transaction of this application on
+        this database.
+    """
+    return db.execute(_SETTLED_UNTIL, {"settle": settle}).scalar_one()
 
 
 def _after(

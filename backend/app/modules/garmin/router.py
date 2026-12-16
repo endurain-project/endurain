@@ -1,4 +1,4 @@
-"""Garmin Connect routes: account linking, MFA, and activity, gear and health sync."""
+"""Garmin Connect routes: account linking, MFA, activity, gear and health sync, and fetching an activity file again."""
 
 from datetime import date
 
@@ -8,6 +8,7 @@ import core.date_range as core_date_range
 import core.dependencies as core_dependencies
 import core.location as core_location
 import core.rate_limit as core_rate_limit
+import modules.activities.activity.dependencies as activity_dependencies
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.auth.dependencies as auth_dependencies
@@ -95,6 +96,38 @@ def garminconnect_retrieve_activities_days(
     job = garmin_sync_service.request_activities_sync(token_user_id, start_date, end_date, storage, db)
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
+
+
+@router.post(
+    "/activities/{activity_id}/refetch-file",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=garmin_schema.GarminSyncStatus,
+    responses=core_location.ACCEPTED_RESPONSE,
+    dependencies=[Security(auth_dependencies.check_scopes, scopes=["activities:write"])],
+)
+@core_rate_limit.limiter.limit(core_rate_limit.PROVIDER_SYNC)
+def garminconnect_refetch_activity_file(
+    request: Request,
+    response: Response,
+    activity_id: activity_dependencies.ActivityId,
+    token_user_id: auth_dependencies.CurrentUserId,
+    db: core_dependencies.DbSession,
+    sync_states: garmin_dependencies.GarminSyncStateStoreDep,
+    rate_limits: garmin_dependencies.GarminRateLimitStoreDep,
+) -> garmin_schema.GarminSyncStatus:
+    """Queue fetching the original file of one of your Garmin Connect activities again; a background job runs it.
+
+    For an activity whose original file is missing: one synced before files were kept, the legs of a multisport
+    activity synced on their own before v0.22, which are regrouped under one multisport activity that keeps the file,
+    or a file gone from the server's storage (its download answers 404 with `original-file-missing`). An activity that
+    still has its file is left as it is. Poll `GET /jobs/{job_id}`: `succeeded` once the activity has its file,
+    `failed` when Garmin Connect is not linked or served no file that records the activity. Answers 404 for an
+    activity of another user, and 409 for a multisport leg (its file is the multisport activity's), an activity not
+    synced from Garmin Connect, a server that keeps no original files, and while another refetch is pending.
+    """
+    sync = garmin_sync_service.request_activity_file_refetch(token_user_id, activity_id, sync_states, rate_limits, db)
+    core_location.set_job_location(response, request, sync.id, garmin_constants.SYNC_POLL_SECONDS)
+    return sync
 
 
 @router.post(

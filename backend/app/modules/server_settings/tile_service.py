@@ -44,7 +44,7 @@ def reject_unsafe_tileserver(tile_url: str) -> None:
             "Tile server URL contains a placeholder the renderer cannot fill"
         ) from err
 
-    reason = core_network.url_rejection_reason_bounded(probe_url, purpose="activity_thumbnail_tile")
+    reason = core_network.url_rejection_reason(probe_url, purpose="activity_thumbnail_tile")
     if reason is None:
         return
     logger.warning(

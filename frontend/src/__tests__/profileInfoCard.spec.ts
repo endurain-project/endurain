@@ -77,6 +77,7 @@ function makeProfile(overrides: Partial<ProfileDetails> = {}): ProfileDetails {
       hideLaps: false,
       hideWorkoutSetsSteps: false,
       hideGear: false,
+      hideCalories: false,
       discoverable: true,
     },
     ...overrides,

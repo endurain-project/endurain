@@ -4,7 +4,7 @@ This guide explains how to install **Endurain** bare-metal on Debian without Doc
 
 ## Platform requirements
 
-- Python 3.13 or newer (`requires-python` in `backend/pyproject.toml`).
+- Python 3.15 or newer (`requires-python` in `backend/pyproject.toml`).
 - glibc 2.27 or newer on x86_64 and aarch64. The locked dependencies (`numpy`, `pillow`, `psycopg-binary`) ship prebuilt wheels for `manylinux_2_27` and later, so an older libc falls back to building them from source.
 - On musl (Alpine, the Docker image), musl 1.2 or newer (`musllinux_1_2`).
 
@@ -25,8 +25,8 @@ apt install -y \
 Install the required tools from their official sources:
 
 - uv (Python) → https://docs.astral.sh/uv/
-- Node.js 24 → https://nodejs.org/en/download
-- PostgreSQL 18 → https://www.postgresql.org/download/
+- Node.js 26 → https://nodejs.org/en/download
+- PostgreSQL 18 → https://www.postgresql.org/download/ (the build must include ICU, as the official packages and the `postgres` image do; Endurain's case-insensitive search relies on it, and it must be built with lz4, as they are, because the samples migration sets `COMPRESSION lz4`)
 
 ## 3. Download Endurain Release
 
@@ -60,11 +60,12 @@ Copy the provided example.
 cp /path/to/endurain/.env.example /path/to/endurain/.env
 ```
 
-Generate your `SECRET_KEY` and `FERNET_KEY`. These keys are required for Endurain to work, so be sure to paste them into your `.env` file. You can run the commands below or use the [Secret Generators](../tools.md#secret-generators) tool.
+The `DB_PASSWORD`, `SECRET_KEY` and `FERNET_KEY` values in `.env.example` are published, so anyone can read them, and Endurain refuses to start while any of them is still set. Generate your own and paste them into your `.env` file. You can run the commands below or use the [Secret Generators](../tools.md#secret-generators) tool. `DB_PASSWORD` is also the password you give the `endurain` database user in step 7.
 
 ```bash
+openssl rand -hex 32 # DB_PASSWORD
 openssl rand -hex 32 # SECRET_KEY
-openssl rand -base64 32 # FERNET_KEY
+openssl rand -base64 32 | tr '+/' '-_' # FERNET_KEY
 ```
 
 Edit `.env` file.

@@ -19,6 +19,7 @@ import core.config as core_config
 import core.dependencies as core_dependencies
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.scheduler as core_scheduler
 import core.utils as core_utils
 
 logger = core_logger.get_logger(__name__)
@@ -28,8 +29,7 @@ router = APIRouter()
 
 
 class LicenseInfo(BaseModel):
-    """
-    API license metadata.
+    """API license metadata.
 
     Attributes:
         name: License display name.
@@ -45,8 +45,7 @@ class LicenseInfo(BaseModel):
 
 
 class AboutResponse(BaseModel):
-    """
-    API metadata returned by the about endpoint.
+    """API metadata returned by the about endpoint.
 
     Attributes:
         name: API display name.
@@ -66,12 +65,7 @@ class AboutResponse(BaseModel):
     response_model=AboutResponse,
 )
 async def about() -> AboutResponse:
-    """
-    Returns metadata information about the Endurain API.
-
-    Returns:
-        API name, version, and license details.
-    """
+    """Returns metadata information about the Endurain API."""
     return AboutResponse(
         name="Endurain API",
         version=core_config.API_VERSION,
@@ -84,8 +78,7 @@ async def about() -> AboutResponse:
 
 
 class HealthResponse(BaseModel):
-    """
-    Health of the dependencies this process needs.
+    """Health of the dependencies this process needs.
 
     Attributes:
         status: ``ok``, or ``degraded`` when the shared state backend is unreachable or the audit trail
@@ -113,20 +106,39 @@ _STATE_PROBE_KEY = "endurain:health:probe"
 #: trail counts as degraded.
 _AUDIT_HEALTH_WINDOW = timedelta(hours=1)
 
+#: When this process started, to tell a first checkpoint still on its way from one that never comes.
+_PROCESS_STARTED_AT = datetime.now(UTC)
+
+
+def _first_checkpoint_deadline(audit: jasil_settings.AuditSettings) -> timedelta:
+    """How long after the start the first checkpoint is due: one window, its grace and one maintenance run.
+
+    Args:
+        audit: The audit settings, whose window and grace decide when a window can be sealed.
+
+    Returns:
+        The longest time a healthy instance runs without a sealed checkpoint.
+    """
+    return timedelta(
+        minutes=audit.checkpoint_window_minutes
+        + audit.checkpoint_grace_minutes
+        + core_scheduler.AUDIT_MAINTENANCE_MINUTES
+    )
+
 
 def _audit_degraded_reason() -> str | None:
-    """
-    Find why the audit trail is unhealthy.
+    """Find why the audit trail is unhealthy.
 
-    A checkpoint that was never sealed is not flagged: no timestamp tells how long the instance has run,
-    and maintenance records the partition and the checkpoint together, so a scheduler that never ran
-    already shows as a missing partition.
+    Startup creates the partitions without sealing a checkpoint, so a scheduler that never runs shows as a
+    checkpoint never sealed. That is flagged once the first one is overdue: the first start writes an
+    ``audit.catalog.sync`` row, so every instance has a window to seal.
 
     Returns:
         A fixed description of the first problem found, or ``None`` when the audit trail is healthy or
         disabled.
     """
-    if not jasil_settings.get_settings().audit.enabled:
+    audit = jasil_settings.get_settings().audit
+    if not audit.enabled:
         return None
     try:
         audit_health = jasil_audit.get_audit_health()
@@ -137,6 +149,8 @@ def _audit_degraded_reason() -> str | None:
     if furthest_partition_date is None or furthest_partition_date < now.date() + timedelta(days=1):
         return "tomorrow's audit partition does not exist"
     last_checkpoint_at = audit_health["last_checkpoint_at"]
+    if last_checkpoint_at is None and now - _PROCESS_STARTED_AT > _first_checkpoint_deadline(audit):
+        return "no audit checkpoint has ever been sealed"
     if last_checkpoint_at is not None and now - last_checkpoint_at > _AUDIT_HEALTH_WINDOW:
         return "the latest audit checkpoint is older than an hour"
     last_failure_at = audit_health["last_failure_at"]
@@ -147,8 +161,7 @@ def _audit_degraded_reason() -> str | None:
 
 @router.get(core_config.ROOT_PATH + "/health", response_model=HealthResponse)
 def health(db: core_dependencies.DbSession, state: core_dependencies.PlatformState) -> HealthResponse:
-    """
-    Liveness check that needs a database connection, and reports the shared state backend.
+    """Liveness check that needs a database connection, and reports the shared state backend.
 
     Unlike ``/about``, this fails when the connection pool is exhausted or the
     database is unreachable, so orchestrators can detect a wedged instance. A state
@@ -156,17 +169,6 @@ def health(db: core_dependencies.DbSession, state: core_dependencies.PlatformSta
     routes (rate limits fall back to per-process counters), and restarting or
     de-routing replicas would not bring the backend back. It answers 200 with
     ``degraded`` so a monitor can alert on the body. An unhealthy audit trail does the same.
-
-    Args:
-        db: Database session.
-        state: The platform state provider.
-
-    Returns:
-        ``ok`` when the database and the state backend answer and the audit trail is healthy,
-        ``degraded`` when only the state backend or the audit trail is not.
-
-    Raises:
-        ServiceUnavailableError: When no connection can be obtained or the query fails, with ``Retry-After``.
     """
     try:
         db.execute(text("SELECT 1"))
@@ -221,8 +223,7 @@ class _GetOnlyRoute(APIRoute):
 
 
 def serves_frontend(path: str) -> bool:
-    """
-    Tell whether a request path belongs to the frontend rather than to the API or ``.well-known``.
+    """Tell whether a request path belongs to the frontend rather than to the API or ``.well-known``.
 
     Args:
         path: The request path, with or without its leading slash.
@@ -238,18 +239,10 @@ def serves_frontend(path: str) -> bool:
 def frontend_not_found(
     path: str,
 ) -> FileResponse:
-    """
-    Return the requested frontend asset or app index.
+    """Return the requested frontend asset or the app index.
 
-    Args:
-        path (str): The requested resource path.
-
-    Returns:
-        Response: The frontend index file or the requested resource if found.
-
-    Raises:
-        NotFoundError: If the path is under the API prefix or ``.well-known``, since no route serves it.
-        HTTPException: If the requested resource is not found.
+    A path under the API prefix or ``.well-known`` is a 404, since no route serves it, and so is a requested
+    asset that does not exist.
     """
     if not serves_frontend(path):
         raise core_exceptions.NotFoundError("Resource not found")

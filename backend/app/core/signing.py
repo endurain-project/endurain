@@ -211,7 +211,20 @@ def blob_url(area: str, key: str, *, local_path: str, token: str) -> str:
             return platform_runtime.get_active_platform().storage.url(area, key)
         except RuntimeError:
             pass
-    return f"{core_config.ROOT_PATH}{local_path}?t={token}"
+    return served_url(local_path, token)
+
+
+def served_url(path: str, token: str) -> str:
+    """Return the URL of a token-gated route this server answers itself, whatever the storage.
+
+    Args:
+        path: Route path, relative to the API root.
+        token: The signed capability token the route verifies.
+
+    Returns:
+        The URL, relative to the server origin.
+    """
+    return f"{core_config.ROOT_PATH}{path}?t={token}"
 
 
 def blob_origin() -> str | None:

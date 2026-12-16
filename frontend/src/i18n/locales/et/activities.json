@@ -64,6 +64,29 @@
     "label": "Tegevuse marsruudi kaart",
     "recenter": "Tsentreeri kaart uuesti"
   },
+  "heatmap": {
+    "mapLabel": "Sinu tegevuste marsruutide soojuskaart",
+    "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Sinu soojuskaarti näed ainult sina.",
+    "loading": "Soojuskaardi laadimine…",
+    "fit": "Sobita minu tegevustega",
+    "empty": "Ükski sinu marsruudiga tegevus ei vasta neile filtritele.",
+    "filters": {
+      "type": "Tegevuse tüüp",
+      "allTypes": "Kõik tüübid",
+      "from": "Alates",
+      "to": "Kuni",
+      "invalidDates": "Kontrolli kuupäevi: „Alates“ ei tohi olla hilisem kui „Kuni“ ja kumbki ei tohi olla varasem kui 1900."
+    },
+    "unavailable": {
+      "title": "Kaardid pole saadaval",
+      "description": "See paigaldus ei sisalda kaardikuvajat."
+    },
+    "error": {
+      "title": "Soojuskaarti ei õnnestunud laadida",
+      "description": "Kontrolli ühendust ja proovi uuesti.",
+      "retry": "Proovi uuesti"
+    }
+  },
   "metrics": {
     "time": "Aeg",
     "distance": "Vahemaa",
@@ -82,6 +105,9 @@
     "avgCadence": "Keskmine kadents",
     "maxCadence": "Maksimaalne kadents",
     "calories": "Kalorid",
+    "caloriesFromPower": "Hinnatud võimsuse põhjal",
+    "caloriesFromHeartRate": "Hinnatud pulsi põhjal",
+    "caloriesFromActivity": "Hinnatud tegevuse tüübi ja kestuse põhjal",
     "jumps": "Hüpped"
   },
   "streams": {
@@ -91,7 +117,10 @@
     "elevation": "Kõrgus",
     "speed": "Kiirus",
     "pace": "Tempo",
-    "temperature": "Temperatuur"
+    "temperature": "Temperatuur",
+    "basisLabel": "Graafikute telg",
+    "basisDistance": "Vahemaa",
+    "basisTime": "Aeg"
   },
   "hrZones": {
     "title": "Pulsitsoonid",
@@ -124,7 +153,62 @@
     "reps": "Kordused",
     "exercise": "Harjutus",
     "stroke": "Tõmme",
-    "weight": "Raskus"
+    "weight": "Raskus",
+    "exerciseNeutral": "Harjutus",
+    "exerciseCategories": {
+      "banded_exercises": "Kummiribaga harjutused",
+      "battle_rope": "Võitlusköis",
+      "bench_press": "Rinnalt surumine",
+      "bike": "Jalgratas",
+      "bike_outdoor": "Välijalgratas",
+      "calf_raise": "Säärelihaste tõste",
+      "cardio": "Kardio",
+      "cardio_sensors": "Kardioandurid",
+      "carry": "Kandmine",
+      "chop": "Raiumine",
+      "core": "Keskkeha",
+      "crunch": "Kõhulihaste kõverdused",
+      "curl": "Kõverdus",
+      "deadlift": "Jõutõmme",
+      "elliptical": "Elliptiline trenažöör",
+      "floor_climb": "Korruste ronimine",
+      "flye": "Lahutused",
+      "hip_raise": "Puusatõste",
+      "hip_stability": "Puusa stabiilsus",
+      "hip_swing": "Puusa võnkumine",
+      "hyperextension": "Hüperekstensioon",
+      "indoor_bike": "Siserattasõit",
+      "indoor_row": "Sisesõudmine",
+      "ladder": "Redel",
+      "lateral_raise": "Küljetõste",
+      "leg_curl": "Jala kõverdus",
+      "leg_raise": "Jalatõste",
+      "lunge": "Väljaasted",
+      "move": "Liikumine",
+      "olympic_lift": "Olümpiatõste",
+      "plank": "Plank",
+      "plyo": "Plüomeetria",
+      "pose": "Poos",
+      "pull_up": "Lõuatõmme",
+      "push_up": "Kätekõverdus",
+      "row": "Sõudmine",
+      "run": "Jooks",
+      "run_indoor": "Sisejooks",
+      "sandbag": "Liivakott",
+      "shoulder_press": "Õlapress",
+      "shoulder_stability": "Õla stabiilsus",
+      "shrug": "Õlgade kehitus",
+      "sit_up": "Istessetõus",
+      "sled": "Kelk",
+      "sledge_hammer": "Suur vasar",
+      "squat": "Kükk",
+      "stair_stepper": "Trepitrenažöör",
+      "suspension": "Rippharjutused",
+      "tire": "Rehv",
+      "total_body": "Kogu keha",
+      "triceps_extension": "Triitsepsi sirutus",
+      "warm_up": "Soojendus"
+    }
   },
   "gear": {
     "title": "Varustus",
@@ -157,7 +241,19 @@
     "cancel": "Tühista",
     "close": "Sulge",
     "deleteSuccess": "Tegevus kustutatud",
-    "deleteError": "Tegevust ei õnnestunud kustutada"
+    "deleteError": "Tegevust ei õnnestunud kustutada",
+    "deleteMultisportBody": "Kas kustutada \"{name}\" ja kõik selle etapid? Seda toimingut ei saa tagasi võtta.",
+    "downloadOriginal": "Laadi alla algne fail ({format})",
+    "exportGpx": "Ekspordi GPX-ina",
+    "exportTcx": "Ekspordi TCX-ina",
+    "downloadError": "Faili allalaadimine ebaõnnestus",
+    "refetchFromGarmin": "Too originaalfail Garmin Connectist",
+    "refetchStarted": "Originaalfaili toomine Garmin Connectist…",
+    "refetchSuccess": "Originaalfail toodi Garmin Connectist",
+    "refetchGrouped": "Originaalfail toodi. Selle etapid on nüüd üks mitmespordiala tegevus",
+    "refetchError": "Originaalfaili ei õnnestunud Garmin Connectist tuua",
+    "originalMissingRefetch": "Originaalfail puudub serverist. Too see selles menüüs uuesti Garmin Connectist",
+    "originalMissingUpload": "Originaalfail puudub serverist. Selle taastamiseks laadi sama fail uuesti üles"
   },
   "media": {
     "alt": "Tegevuse foto",
@@ -181,6 +277,45 @@
     "goToSlide": "Mine slaidile {index}",
     "lightbox": "Fotovaatur",
     "close": "Sulge fotovaatur"
+  },
+  "social": {
+    "like": "Meeldib",
+    "likeCount": "{count} meeldimine | {count} meeldimist",
+    "commentCount": "{count} kommentaar | {count} kommentaari",
+    "likeError": "Sinu meeldimist ei saanud uuendada",
+    "unknownUser": "Tundmatu kasutaja",
+    "likes": {
+      "loadError": "Meeldimisi ei saanud laadida",
+      "empty": "Meeldimisi pole veel",
+      "loadMore": "Laadi rohkem"
+    },
+    "dialog": {
+      "description": "Selle tegevuse meeldimised ja kommentaarid.",
+      "likesTab": "Meeldimised ({count})",
+      "commentsTab": "Kommentaarid ({count})",
+      "close": "Sulge"
+    },
+    "comments": {
+      "loadError": "Kommentaare ei õnnestunud laadida",
+      "empty": "Kommentaare veel pole. Alusta vestlust.",
+      "showOlder": "Näita vanemaid kommentaare",
+      "label": "Lisa kommentaar",
+      "placeholder": "Kirjuta kommentaar…",
+      "charactersLeft": "{count} märk jäänud | {count} märki jäänud",
+      "post": "Postita kommentaar",
+      "posting": "Postitamine…",
+      "posted": "Kommentaar postitatud",
+      "postError": "Kommentaari postitamine ebaõnnestus",
+      "limitReached": "Oled jõudnud selle tegevuse kommentaaride piirini",
+      "delete": "Kustuta kommentaar",
+      "deleteTitle": "Kustuta kommentaar",
+      "deleteBody": "Kas kustutada see kommentaar? Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta",
+      "cancel": "Tühista",
+      "close": "Sulge",
+      "deleted": "Kommentaar kustutatud",
+      "deleteError": "Kommentaari kustutamine ebaõnnestus"
+    }
   },
   "edit": {
     "title": "Muuda tegevust",
@@ -209,13 +344,25 @@
     "hideLaps": "Peida ringid",
     "hideWorkoutSetsSteps": "Peida treeningu seeriad ja sammud",
     "hideGear": "Peida varustus",
+    "hideCalories": "Peida kalorid",
     "success": "Tegevus uuendatud",
     "error": "Tegevust ei õnnestunud uuendada",
-    "staleError": "Seda tegevust muudeti mujal, kui sa seda redigeerisid. Sinu muudatusi ei salvestatud. Ava see uuesti, et näha praegust versiooni."
+    "staleError": "Seda tegevust muudeti mujal, kui sa seda redigeerisid. Sinu muudatusi ei salvestatud. Ava see uuesti, et näha praegust versiooni.",
+    "legPrivacyNote": "Privaatsus määratakse mitmealatreeningul ja see kehtib igale etapile.",
+    "multisportPrivacyNote": "Privaatsus kehtib selle tegevuse igale etapile."
   },
   "alerts": {
     "hidden": "See tegevus on peidetud. Ainult sina näed seda.",
     "privacy": "Mõned üksikasjad on teiste eest peidetud."
+  },
+  "multisport": {
+    "switcher": "Lülitu etappide vahel",
+    "overview": "Ülevaade",
+    "numberedLeg": "{label} {number}",
+    "partOf": "Osa tegevusest {name}",
+    "legs": "Etapid",
+    "leg": "Etapp",
+    "error": "Etappe ei õnnestunud laadida"
   },
   "error": {
     "title": "Seda tegevust ei õnnestunud laadida",
@@ -274,6 +421,7 @@
     "snowShoeing": "Lumeräätsadega kõndimine",
     "inlineSkating": "Rulluisutamine",
     "hiit": "HIIT",
-    "jumpRope": "Nööri hüpamine"
+    "jumpRope": "Nööri hüpamine",
+    "multisport": "Mitmeala"
   }
 }

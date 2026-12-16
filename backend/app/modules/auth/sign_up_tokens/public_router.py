@@ -22,7 +22,7 @@ router = APIRouter()
         403: {"description": "Sign-up is not enabled on this server."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def signup(
     request: Request,
     user: users_schema.UserSignup,
@@ -43,7 +43,7 @@ def signup(
         },
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def cancel_email_change(
     request: Request,
     cancel_data: sign_up_schema.EmailChangeCancel,
@@ -76,7 +76,7 @@ def cancel_email_change(
         },
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def confirm_sign_up(
     request: Request,
     confirm_data: sign_up_schema.SignUpConfirm,
@@ -102,7 +102,7 @@ def confirm_sign_up(
         409: {"description": "Another account holds the new address now."},
     },
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def confirm_email_change(
     request: Request,
     confirm_data: sign_up_schema.EmailChangeConfirm,
@@ -117,7 +117,7 @@ def confirm_email_change(
     response_model=sign_up_schema.SignUpRead,
     responses={403: {"description": "Sign-up is not enabled on this server (the `permission-denied` problem type)."}},
 )
-@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE)
+@core_rate_limit.limiter.limit(core_rate_limit.SENSITIVE, key_func=core_rate_limit.client_network_key)
 def resend_verification_email(
     request: Request,
     resend_data: sign_up_schema.SignUpResend,

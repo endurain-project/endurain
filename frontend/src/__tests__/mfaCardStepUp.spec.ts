@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
 
@@ -27,6 +27,7 @@ async function mountCard() {
   useAuthStore(pinia).isAuthenticated = true
   const wrapper = mount(MfaCard, {
     props: { hasLocalPassword: true, resume: null },
+    attachTo: document.body,
     global: {
       plugins: [pinia, i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
       stubs: {
@@ -43,7 +44,7 @@ async function mountCard() {
   return wrapper
 }
 
-/** Opens the dialog behind a button and fills its step-up fields; returns the open dialog. */
+/** Opens the dialog behind a button and fills its password; returns the open dialog. */
 async function openDialog(wrapper: Awaited<ReturnType<typeof mountCard>>, buttonLabel: string) {
   await wrapper
     .findAll('button')
@@ -52,9 +53,10 @@ async function openDialog(wrapper: Awaited<ReturnType<typeof mountCard>>, button
   await flushPromises()
   const dialog = wrapper.get('div[open="true"]')
   await dialog.get('#stepup-password').setValue('pw')
-  await dialog.get('#stepup-mfa').setValue('123456')
   return dialog
 }
+
+enableAutoUnmount(afterEach)
 
 describe('MfaCard refused step-up', () => {
   beforeEach(() => {
@@ -84,7 +86,7 @@ describe('MfaCard refused step-up', () => {
       const wrapper = await mountCard()
 
       const dialog = await openDialog(wrapper, label)
-      await dialog.get('form').trigger('submit')
+      await dialog.get('#stepup-mfa').setValue('123456')
       await flushPromises()
 
       expect(mocks.toastError).toHaveBeenCalledWith(

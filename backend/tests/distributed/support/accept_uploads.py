@@ -29,7 +29,9 @@ import module_registry
 
 model_registry.import_all_models()
 substrate_settings = core_platform_settings.build_jasil_settings(
-    core_config.settings, plain_areas=module_registry.storage_plain_areas()
+    core_config.settings,
+    plain_areas=module_registry.storage_plain_areas(),
+    isolation_preload=module_registry.isolation_preload(),
 )
 jasil_settings.configure(substrate_settings)
 platform = container.build_platform(substrate_settings)
@@ -68,9 +70,10 @@ with SessionLocal() as db:
 
 
 def gpx(index: int) -> str:
-    """A small, valid track whose start time is unique to ``tag`` and ``index``."""
+    """A small, valid track that overlaps no other ``tag`` and ``index``, so no two are merged as one effort."""
     offset = sum(ord(char) for char in tag) % 300
-    start = datetime(2026, 1, 1, 8, 0, tzinfo=UTC) + timedelta(days=offset + index)
+    # Each tag has ten two-hour slots of its own, for tracks of twenty minutes.
+    start = datetime(2025, 1, 1, 8, 0, tzinfo=UTC) + timedelta(hours=2 * (10 * offset + index))
     points = "".join(
         f'<trkpt lat="{38.70 + step * 0.0005:.6f}" lon="{-9.14 + step * 0.0005:.6f}"><ele>{20 + step}</ele>'
         f"<time>{(start + timedelta(seconds=30 * step)).strftime('%Y-%m-%dT%H:%M:%SZ')}</time></trkpt>"
@@ -94,7 +97,13 @@ for index in range(count):
 
     with SessionLocal() as db:
         job = ingestion_service.accept_upload(
-            user_id, f"{tag}_{index}.gpx", save_upload, platform.storage, db, idempotency_key=f"{tag}-{index}"
+            user_id,
+            f"{tag}_{index}.gpx",
+            save_upload,
+            platform.storage,
+            platform.isolation,
+            db,
+            idempotency_key=f"{tag}-{index}",
         )
         job_ids.append(str(job.id))
 

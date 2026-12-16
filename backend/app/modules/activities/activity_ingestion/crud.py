@@ -12,6 +12,7 @@ from sqlalchemy import and_, delete, func, or_, select, tuple_, update
 from sqlalchemy.orm import Session
 
 import core.database as core_database
+import core.exceptions as core_exceptions
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 import modules.activities.activity_ingestion.models as activity_ingestion_models
@@ -23,9 +24,9 @@ def _get_open_job_for_update(job_id: uuid.UUID, db: Session) -> activity_ingesti
     """Load a job row under a row lock, unless it is unknown or already terminal.
 
     The lock serializes concurrent writers of the same job across processes, and
-    the terminal check keeps a late writer (a worker whose lease expired and was
-    reclaimed, or the stale-job reaper) from overwriting the outcome another
-    caller already recorded.
+    the terminal check keeps a late writer (a dead-lettered job's handler, a folder
+    import packed after the stale-job reaper closed it) from overwriting the outcome
+    another caller already recorded.
 
     Args:
         job_id: The job identifier.
@@ -37,6 +38,28 @@ def _get_open_job_for_update(job_id: uuid.UUID, db: Session) -> activity_ingesti
     orm_job = db.get(activity_ingestion_models.ActivityIngestionJob, job_id, with_for_update=True)
     if orm_job is None or orm_job.completed_at is not None:
         return None
+    return orm_job
+
+
+def _get_claimed_job_for_update(
+    job_id: uuid.UUID, claim_token: uuid.UUID, db: Session
+) -> activity_ingestion_models.ActivityIngestionJob:
+    """Load a job row under a row lock for a write by the worker holding the given claim.
+
+    Args:
+        job_id: The job identifier.
+        claim_token: The token :func:`mark_processing` returned to the caller.
+        db: Database session.
+
+    Returns:
+        The locked, non-terminal job row the caller still holds.
+
+    Raises:
+        JobClaimLostError: When the job is unknown or terminal, or a later claim replaced the caller's.
+    """
+    orm_job = _get_open_job_for_update(job_id, db)
+    if orm_job is None or orm_job.claim_token != claim_token:
+        raise core_exceptions.JobClaimLostError()
     return orm_job
 
 
@@ -434,6 +457,7 @@ def record_bulk_progress(
     files_failed: int,
     db: Session,
     *,
+    claim_token: uuid.UUID,
     release: bool = False,
 ) -> None:
     """Stage a bulk import's resume point and counters (not committed).
@@ -444,12 +468,14 @@ def record_bulk_progress(
         files_done: Files imported so far.
         files_failed: Files that could not be imported.
         db: Database session.
+        claim_token: The caller's claim on the job.
         release: Leave the job ``pending`` instead of ``processing``, so the
             continuation queued with this checkpoint can claim it.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
-    orm_job = _get_open_job_for_update(job_id, db)
-    if orm_job is None:
-        return
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
     orm_job.status = (
         activity_ingestion_constants.IngestionJobStatus.PENDING.value
         if release
@@ -462,7 +488,15 @@ def record_bulk_progress(
     db.flush()
 
 
-def mark_bulk_completed(job_id: uuid.UUID, cursor: str | None, files_done: int, files_failed: int, db: Session) -> None:
+def mark_bulk_completed(
+    job_id: uuid.UUID,
+    cursor: str | None,
+    files_done: int,
+    files_failed: int,
+    db: Session,
+    *,
+    claim_token: uuid.UUID,
+) -> None:
     """Stage a bulk import as finished (not committed).
 
     A finished import with failed files is still ``completed``: the counters say
@@ -474,10 +508,12 @@ def mark_bulk_completed(job_id: uuid.UUID, cursor: str | None, files_done: int, 
         files_done: Files imported.
         files_failed: Files that could not be imported.
         db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
-    orm_job = _get_open_job_for_update(job_id, db)
-    if orm_job is None:
-        return
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
     now = datetime.now(UTC)
     orm_job.status = activity_ingestion_constants.IngestionJobStatus.COMPLETED.value
     orm_job.error_code = None
@@ -490,13 +526,17 @@ def mark_bulk_completed(job_id: uuid.UUID, cursor: str | None, files_done: int, 
     db.flush()
 
 
-def mark_processing(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> bool:
+def mark_processing(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> uuid.UUID | None:
     """Stage the claim of a job for execution (not committed).
 
     One conditional ``UPDATE``, so of two concurrent deliveries of the same job
     only one claims it. A job is claimable while it is ``pending`` or while its
     last claim is older than ``lease`` (the worker died or its lease expired); a
     job that reached a terminal state never is.
+
+    Every claim stores a fresh token that the claimant's later writes must name.
+    A worker whose expired claim was taken over still holds the old token, so its
+    writes change nothing and raise ``JobClaimLostError``.
 
     Claim timestamps come from the database clock and the cutoff is derived from
     it, so replicas with skewed clocks agree on whether a claim has expired.
@@ -508,10 +548,11 @@ def mark_processing(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> bool
             as abandoned and may be claimed again.
 
     Returns:
-        ``True`` when this caller now owns the job, ``False`` when it is unknown,
-        finished, or being worked on by someone else.
+        The claim token when this caller now owns the job, ``None`` when it is
+        unknown, finished, or being worked on by someone else.
     """
     model = activity_ingestion_models.ActivityIngestionJob
+    claim_token = uuid.uuid4()
     stale_before = db.scalars(select(func.now())).one() - lease
     stmt = (
         update(model)
@@ -525,58 +566,77 @@ def mark_processing(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> bool
         )
         .values(
             status=activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
+            claim_token=claim_token,
             updated_at=func.now(),
         )
     )
     matched = core_database.rowcount(db, stmt)
     db.flush()
-    return matched == 1
+    return claim_token if matched == 1 else None
 
 
-def release_job(job_id: uuid.UUID, db: Session) -> None:
+def get_claim_lapse(job_id: uuid.UUID, db: Session, *, lease: timedelta) -> datetime | None:
+    """Return when the live claim on an open ``processing`` job runs out.
+
+    That is the instant :func:`mark_processing` could take the job over, read on the database clock it judges the
+    lease by.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+        lease: How long a claim stays valid after the job was last touched.
+
+    Returns:
+        The last touch plus ``lease``, or ``None`` when the job is unknown, finished, not ``processing`` or its claim
+        has already run out.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    return db.scalars(
+        select(model.updated_at + lease).where(
+            model.id == job_id,
+            model.completed_at.is_(None),
+            model.status == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
+            model.updated_at >= func.now() - lease,
+        )
+    ).one_or_none()
+
+
+def release_job(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> None:
     """Stage returning a claimed job to ``pending`` so a retry can claim it (not committed).
 
     Args:
         job_id: The job identifier.
         db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
-    model = activity_ingestion_models.ActivityIngestionJob
-    stmt = (
-        update(model)
-        .where(
-            model.id == job_id,
-            model.completed_at.is_(None),
-            model.status == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
-        )
-        .values(status=activity_ingestion_constants.IngestionJobStatus.PENDING.value, updated_at=func.now())
-    )
-    db.execute(stmt)
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.status = activity_ingestion_constants.IngestionJobStatus.PENDING.value
+    orm_job.updated_at = func.now()
     db.flush()
 
 
-def mark_deferred(job_id: uuid.UUID, retry_after: datetime, db: Session) -> None:
+def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session, *, claim_token: uuid.UUID) -> None:
     """Stage a claimed refresh waiting until a provider's rate limit clears (not committed).
+
+    The refresh is due ``wait`` after the database clock's now, the clock :func:`release_due_deferred_jobs` judges it
+    by, so a replica whose clock is ahead of or behind the database's neither lengthens nor shortens the wait.
 
     Args:
         job_id: The job identifier.
-        retry_after: When the refresh may run again.
+        wait: How long the refresh waits before it may run again.
         db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
-    model = activity_ingestion_models.ActivityIngestionJob
-    stmt = (
-        update(model)
-        .where(
-            model.id == job_id,
-            model.completed_at.is_(None),
-            model.status == activity_ingestion_constants.IngestionJobStatus.PROCESSING.value,
-        )
-        .values(
-            status=activity_ingestion_constants.IngestionJobStatus.DEFERRED.value,
-            retry_after=retry_after,
-            updated_at=func.now(),
-        )
-    )
-    db.execute(stmt)
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
+    orm_job.status = activity_ingestion_constants.IngestionJobStatus.DEFERRED.value
+    orm_job.retry_after = func.now() + wait
+    orm_job.updated_at = func.now()
     db.flush()
 
 
@@ -615,17 +675,19 @@ def release_due_deferred_jobs(limit: int, db: Session) -> list[tuple[uuid.UUID, 
     return released
 
 
-def mark_completed(job_id: uuid.UUID, activity_ids: list[uuid.UUID], db: Session) -> None:
+def mark_completed(job_id: uuid.UUID, activity_ids: list[uuid.UUID], db: Session, *, claim_token: uuid.UUID) -> None:
     """Stage a move of a job to the completed state and record what it created.
 
     Args:
         job_id: The job identifier.
         activity_ids: Ids of the activities the import created.
         db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
     """
-    orm_job = _get_open_job_for_update(job_id, db)
-    if orm_job is None:
-        return
+    orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
     now = datetime.now(UTC)
     orm_job.status = activity_ingestion_constants.IngestionJobStatus.COMPLETED.value
     orm_job.activity_ids = [str(activity_id) for activity_id in activity_ids]
@@ -653,6 +715,8 @@ def mark_failed(
     job_id: uuid.UUID,
     error_code: activity_ingestion_constants.IngestionJobErrorCode,
     db: Session,
+    *,
+    claim_token: uuid.UUID | None = None,
 ) -> tuple[uuid.UUID, activity_ingestion_constants.IngestionJobKind] | None:
     """Stage a move of a job to the failed state with a sanitized reason.
 
@@ -660,12 +724,21 @@ def mark_failed(
         job_id: The job identifier.
         error_code: Sanitized failure reason shown to the owner.
         db: Database session.
+        claim_token: The caller's claim on the job, when a worker holding it fails it. ``None`` closes a job the
+            caller does not hold: one the runner dead-lettered, the pool turned away or that never got its archive.
 
     Returns:
-        The owner's user id and the job's kind, or ``None`` when the job is unknown or already terminal
-        (nothing changed).
+        The owner's user id and the job's kind, or ``None`` when an unclaimed close finds the job unknown or
+        already terminal (nothing changed).
+
+    Raises:
+        JobClaimLostError: When ``claim_token`` is given and the caller no longer holds the job.
     """
-    orm_job = _get_open_job_for_update(job_id, db)
+    orm_job = (
+        _get_claimed_job_for_update(job_id, claim_token, db)
+        if claim_token is not None
+        else _get_open_job_for_update(job_id, db)
+    )
     if orm_job is None:
         return None
     _fail(orm_job, error_code, datetime.now(UTC))

@@ -20,6 +20,15 @@
   },
   "staleError": "Bunu baktığınız sırada başka bir yerde değiştirildi, bu yüzden hiçbir şey kaydedilmedi. Güncel sürüm yüklendi. Gözden geçirin ve yeniden deneyin.",
   "sessionRestoreError": "Oturum açıp açmadığınızı kontrol edemedik. Sunucu veya bağlantınız kullanılamıyor olabilir.",
+  "upgrade": {
+    "title": "Endurain yükseltiliyor",
+    "message": "Sunucu verilerinizi bu sürüm için güncelliyor. İşlem bitene kadar Endurain kullanılamaz; bittiğinde bu sayfa kendiliğinden yeniden yüklenir.",
+    "steps": {
+      "activityReprocess": "Yeniden hesaplanacak kalan etkinlikler: {remaining}",
+      "activityMerge": "Yinelenen etkinlikler için kontrol edilecek kalan kullanıcılar: {remaining}"
+    },
+    "stepOther": "Bu adımda kalan: {remaining}"
+  },
   "fieldError": {
     "required": "Bu alan zorunludur",
     "tooShort": "Bu değer çok kısa",

@@ -48,7 +48,7 @@ one backend selected by `DEPLOYMENT_PROFILE`.
 | Variable | Description | Default | Required |
 | -------- | ----------- | ------- | -------- |
 | `RATE_LIMIT_ENABLED` | Enable or disable API rate limiting. Set to `false` to disable for development or testing. | `true` | No |
-| `DEPLOYMENT_PROFILE` | Deployment shape selecting the backend for all shared state. `local` (default) uses in-process memory; `distributed` requires Redis. A `distributed` or multi-worker deployment wired to memory is rejected at startup. | `local` | No |
+| `DEPLOYMENT_PROFILE` | Deployment shape selecting the backend for all shared state. `local` (default) uses in-process memory; `distributed` requires Redis; `custom` has no defaults, so every backend is named explicitly. A `distributed` or multi-worker deployment wired to memory is rejected at startup, except with `ENVIRONMENT=development`, where it starts with a warning and each worker keeps its own state. | `local` | No |
 | `WEB_WORKERS` | Number of web-server worker processes. When `> 1`, shared state (Redis) is required even under the `local` profile. | `1` | No |
 | `STATE_URI` | Explicit override for the shared ephemeral-state backend. Takes precedence over `REDIS_URL`. `memory://` or `redis://…`. | *(profile default)* | No |
 | `REDIS_URL` | Shared Redis DSN backing every Redis capability with no explicit URI (including `STATE_URI`). Required for `distributed` or `WEB_WORKERS > 1`. | *(unset)* | No |
@@ -105,7 +105,7 @@ All errors, including authentication and authorization failures, use one problem
 3. **Include required headers:**
     - `Authorization: Bearer {access_token}` for all authenticated requests
     - `X-Client-Type: mobile` on the session routes under `/auth` (required); it is optional elsewhere and not sent on `/public` routes
-    - The refresh token goes in the JSON body (`{"refresh_token": "..."}`) of `/auth/refresh` and `/auth/logout`, never in the `Authorization` header
+    - The refresh token goes in the JSON body (`{"refresh_token": "..."}`) of `/auth/refresh` and `/auth/logout`, never in the `Authorization` header; a refresh token longer than 16384 characters is refused with `422` (in the body) or `401` (in the cookie)
 4. **Handle token refresh proactively** - Refresh before expiration
 5. **Implement secure token deletion** on logout, and open an `idp_logout_url` the logout answer carries in the system browser if the provider session should end too
 

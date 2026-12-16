@@ -29,6 +29,14 @@ sudo systemctl restart caddy
 sudo journalctl -u caddy
 ```
 
+Caddy on the host reaches Endurain through the published port, so Endurain sees each request coming from the gateway of its Docker network, not from `127.0.0.1`. A container service name such as `caddy` does not resolve here, and with `BEHIND_PROXY=true` the container refuses to start when `TRUSTED_PROXIES` has no usable entry. Look up the gateway of the stack's network (Compose names it after the folder, `endurain_default` for `/var/opt/endurain`):
+
+```bash
+sudo docker network inspect endurain_default --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}'
+```
+
+Set `TRUSTED_PROXIES` in `.env` to that address, for example `TRUSTED_PROXIES=172.18.0.1`, and run `sudo docker compose up -d`. The address stays the same while the network exists; if you remove and recreate the network, look it up again.
+
 ## Nginx Proxy Manager
 
 Nginx Proxy Manager is a pre-built Docker image. See its [installation guide](https://nginxproxymanager.com/guide/).

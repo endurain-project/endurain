@@ -1,12 +1,8 @@
 """Scheduled re-encryption of server-setting secrets after the FERNET_KEY list changes."""
 
-import core.database as core_database
+import core.key_rotation as core_key_rotation
 import modules.server_settings.service as server_settings_service
 
 REENCRYPT_LOCK_NAME = "server_settings_reencrypt"
 
-
-def reencrypt_stored_secrets() -> None:
-    """Re-encrypt server-setting secrets under the first FERNET_KEY; does nothing while one key is configured."""
-    with core_database.SessionLocal() as db:
-        server_settings_service.reencrypt_stored_secrets(db)
+reencrypt_stored_secrets = core_key_rotation.reencrypt_job(server_settings_service.reencrypt_stored_secrets)

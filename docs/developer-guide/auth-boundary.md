@@ -30,9 +30,12 @@ The credential is a discriminated union of `PasswordCred`, `AccessTokenCred`, `A
 | `credentials` | Local password hashes and password policy |
 | `identity_provider_links` | User-to-provider link persistence |
 | `identity_providers` | Provider configuration, OIDC flows, callbacks and provider tokens |
+| `known_devices` | Devices a user signs in from, forgetting them, and the new-device sign-in event |
 | `lockout` | Shared lockout-state operations |
+| `login_audit` | Sign-in audit actions shared by every package that signs a user in or refuses to: the refusal rows, a row's user target and acting as the signed-in user |
 | `mfa` and `mfa_backup_codes` | MFA factors, setup state and recovery codes |
 | `oauth_state` | OAuth state and nonce persistence |
+| `onboarding` | First-run onboarding: the one-time setup token, the onboarding status and creating the first administrator |
 | `password_reset_tokens` | Password-reset tokens and email workflow |
 | `rotated_refresh_tokens` | Refresh-token reuse detection |
 | `sessions` | Auth session lifecycle and refresh-cookie sessions |

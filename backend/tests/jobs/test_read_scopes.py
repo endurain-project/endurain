@@ -31,6 +31,7 @@ _STARTING_ROUTES = {
     _Kind.GARMIN_LINK: [(garmin_router, "POST", "/link")],
     _Kind.GARMIN_SYNC_GEAR: [(garmin_router, "POST", "/gear")],
     _Kind.GARMIN_SYNC_HEALTH: [(garmin_router, "POST", "/health")],
+    _Kind.GARMIN_SYNC_ACTIVITY_FILE: [(garmin_router, "POST", "/activities/{activity_id}/refetch-file")],
     _Kind.STRAVA_LINK: [(strava_router, "POST", "/link")],
     _Kind.STRAVA_GEAR: [(strava_router, "POST", "/gear")],
     _Kind.STRAVA_UNLINK: [(strava_router, "POST", "/unlink")],

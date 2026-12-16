@@ -33,16 +33,22 @@ let instance: ChartInstance | null = null
 const swatchColor = computed(() => props.render.series[0]?.color ?? 'var(--color-brand)')
 
 /**
- * Render options with series labels resolved through i18n. `buildStreamChart`
+ * Render options with series labels and the axis title resolved through i18n. `buildStreamChart`
  * stores each metric's i18n *key* as the series label, so the tooltip would
  * otherwise read e.g. `activities.streams.heartRate`. Translating here keeps the
  * stream util pure; `t()` returns non-key strings unchanged, so an
  * already-localized label passes through.
  */
-const chartRender = computed<ChartRenderOptions>(() => ({
-  ...props.render,
-  series: props.render.series.map((series) => ({ ...series, label: t(series.label) })),
-}))
+const chartRender = computed<ChartRenderOptions>(() => {
+  const { xTitle, xUnit } = props.render
+  const title = xTitle ? t(xTitle) : undefined
+  return {
+    ...props.render,
+    series: props.render.series.map((series) => ({ ...series, label: t(series.label) })),
+    // The axis ticks are unitless, so the title carries the unit: `Distance (km)`.
+    xTitle: title && xUnit ? `${title} (${xUnit})` : title,
+  }
+})
 
 /** Mounts the chart once the provider is ready and the container exists. */
 function mountChart(): void {

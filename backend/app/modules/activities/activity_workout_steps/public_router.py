@@ -16,7 +16,7 @@ router = APIRouter()
     "/workout-steps",
     response_model=activity_workout_steps_schema.ActivityWorkoutStepsPage,
 )
-@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ)
+@core_rate_limit.limiter.limit(core_rate_limit.PUBLIC_READ, key_func=core_rate_limit.client_network_key)
 def list_public_activity_workout_steps(
     request: Request,
     activity_id: activity_dependencies.ActivityId,

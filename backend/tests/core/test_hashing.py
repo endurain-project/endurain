@@ -19,3 +19,11 @@ class TestLogFingerprint:
 
         assert core_hashing.log_fingerprint(first) != core_hashing.log_fingerprint(second)
         assert first[:8] not in core_hashing.log_fingerprint(first)
+
+
+class TestSha256Hex:
+    def test_hashes_a_string_as_its_utf8_bytes(self):
+        assert core_hashing.sha256_hex("é") == hashlib.sha256("é".encode()).hexdigest()
+
+    def test_hashes_bytes_unchanged(self):
+        assert core_hashing.sha256_hex(b"\x00\xff") == hashlib.sha256(b"\x00\xff").hexdigest()

@@ -22,7 +22,9 @@
     "rowing": "Rowing & paddling",
     "winterSports": "Winter sports",
     "waterSports": "Water sports",
-    "skating": "Skating"
+    "skating": "Skating",
+    "fitness": "Gym & fitness",
+    "multisport": "Multisport"
   },
   "idle": {
     "title": "Search Endurain",

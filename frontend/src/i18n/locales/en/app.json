@@ -20,6 +20,15 @@
   },
   "staleError": "This was changed elsewhere while you were looking at it, so nothing was saved. The current version has been loaded. Review it and try again.",
   "sessionRestoreError": "We couldn't check whether you are signed in. The server or your connection may be unavailable.",
+  "upgrade": {
+    "title": "Upgrading Endurain",
+    "message": "The server is updating your data for this version. Endurain is unavailable until it finishes, and this page reloads by itself when it does.",
+    "steps": {
+      "activityReprocess": "Activities left to recalculate: {remaining}",
+      "activityMerge": "Users left to check for duplicate activities: {remaining}"
+    },
+    "stepOther": "Left in this step: {remaining}"
+  },
   "fieldError": {
     "required": "This field is required",
     "tooShort": "This value is too short",
