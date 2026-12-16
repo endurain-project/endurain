@@ -16,6 +16,7 @@ import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.import_service as import_service
 import modules.users.users_profile.subscribers as profile_subscribers
 import modules.users.users_profile.transfer_pool as transfer_pool
+from tests._factories import strava as strava_factories
 from tests._factories.profile import png, profile_archive
 from tests._factories.server_settings import edit_mail_settings
 from tests._factories.tokens import confirm_email_change
@@ -79,7 +80,10 @@ class TestReadProfile:
 
         with committed_sessions() as db:
             strava_crud.link_strava_account(
-                user.id, {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000}, db
+                user.id,
+                strava_factories.CLIENT,
+                {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000},
+                db,
             )
             refresh = strava_crud.require_strava_integration(user.id, db).refresh_token
             strava_crud.unlink_strava_tokens_if_refresh_token(

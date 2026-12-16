@@ -24,6 +24,7 @@ import modules.users.users_privacy_settings.schema as privacy_schema
 import modules.users.users_profile.constants as profile_constants
 import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.service as profile_service
+from tests._factories import strava as strava_factories
 from tests._factories.profile import FaultyStorage
 from tests._factories.users import PASSWORD, make_admin, make_user
 from tests._helpers.pools import DrainedPool
@@ -58,7 +59,7 @@ def _version(committed_sessions, user_id):
 class TestGetProfile:
     def test_the_profile_assembles_the_account_its_links_and_its_privacy_settings(self, db):
         user = make_user(db, name="Ada")
-        strava_crud.link_strava_account(user.id, _TOKENS, db)
+        strava_crud.link_strava_account(user.id, strava_factories.CLIENT, _TOKENS, db)
         garmin_crud.link_garminconnect_account(user.id, {"di_token": "x"}, db)
         privacy_integration.edit_privacy_settings(
             user.id,
@@ -76,11 +77,11 @@ class TestGetProfile:
         assert profile.default_activity_visibility == "private"
         assert (profile.has_local_password, profile.mfa_enabled) == (True, False)
         assert profile.pending_email is None
-        assert profile.strava_client_version >= 1 and profile.privacy_settings_version >= 1
+        assert profile.privacy_settings_version >= 1
 
     def test_a_revoked_strava_link_names_when_its_data_will_be_deleted(self, db):
         user = make_user(db)
-        strava_crud.link_strava_account(user.id, _TOKENS, db)
+        strava_crud.link_strava_account(user.id, strava_factories.CLIENT, _TOKENS, db)
         refresh = strava_crud.require_strava_integration(user.id, db).refresh_token
         revoked_at = datetime(2025, 3, 1, tzinfo=UTC)
         strava_crud.unlink_strava_tokens_if_refresh_token(user.id, refresh, db, revoked_at=revoked_at)

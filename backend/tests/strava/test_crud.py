@@ -10,12 +10,14 @@ from sqlalchemy import delete
 import core.cryptography as core_cryptography
 import core.exceptions as core_exceptions
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as crud
 import modules.strava.integration_service as strava_integration
 import modules.users.users.models as users_models
 from tests._factories.users import make_user
 
 _EXPIRES_AT = 1_900_000_000
+_CLIENT = strava_contracts.StravaClient(client_id="client", client_secret="secret")
 
 
 @pytest.fixture
@@ -33,10 +35,9 @@ def _read(db, user_id):
 
 
 class TestCreateAndRead:
-    def test_a_new_account_has_an_unlinked_strava_at_the_first_version(self, db, user):
+    def test_a_new_account_has_an_unlinked_strava_without_an_application(self, db, user):
         stored = _read(db, user.id)
 
-        assert stored.client_version == 1
         assert (stored.access_token, stored.refresh_token, stored.client_id, stored.client_secret) == (
             None,
             None,
@@ -61,18 +62,13 @@ class TestCreateAndRead:
 
 
 class TestProfileStatus:
-    def test_an_unlinked_user_shows_the_first_client_version_and_no_revocation(self, db, user):
+    def test_an_unlinked_user_shows_no_link_and_no_revocation(self, db, user):
         status = strava_integration.get_profile_status(user.id, db)
 
-        assert (status.is_linked, status.revoked_at, status.data_deletion_at, status.client_version) == (
-            False,
-            None,
-            None,
-            1,
-        )
+        assert (status.is_linked, status.revoked_at, status.data_deletion_at) == (False, None, None)
 
     def test_a_revoked_user_shows_when_the_data_is_deleted(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         moment = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
         crud.unlink_strava_tokens_if_refresh_token(user.id, _read(db, user.id).refresh_token, db, revoked_at=moment)
 
@@ -81,17 +77,10 @@ class TestProfileStatus:
         assert (status.is_linked, status.revoked_at) == (False, moment)
         assert status.data_deletion_at == moment + timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)
 
-    def test_a_linked_user_shows_linked_and_the_version_moves_only_with_the_client(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
-        crud.set_strava_sync_gear_if_linked(user.id, True, db)
-        crud.replace_strava_tokens_if_refresh_token(user.id, _read(db, user.id).refresh_token, _tokens("b"), db)
-        db.flush()
-        assert strava_integration.get_profile_status(user.id, db).client_version == 1
+    def test_a_linked_user_shows_linked(self, db, user):
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
 
-        crud.set_user_strava_client(user.id, "client", "secret", db, if_match='"1"')
-
-        status = strava_integration.get_profile_status(user.id, db)
-        assert (status.is_linked, status.client_version) == (True, 2)
+        assert strava_integration.get_profile_status(user.id, db).is_linked is True
 
     def test_a_user_without_strava_rows_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
@@ -99,51 +88,48 @@ class TestProfileStatus:
 
 
 class TestStravaLink:
-    def test_the_tokens_are_stored_encrypted_with_their_expiry(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
+    def test_the_application_and_the_tokens_are_stored_encrypted_with_the_expiry(self, db, user):
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
 
         stored = _read(db, user.id)
+        assert stored.client_id != "client"
+        assert core_cryptography.decrypt_token_fernet(stored.client_id) == "client"
+        assert core_cryptography.decrypt_token_fernet(stored.client_secret) == "secret"
         assert stored.access_token != "access-a"
         assert core_cryptography.decrypt_token_fernet(stored.access_token) == "access-a"
         assert core_cryptography.decrypt_token_fernet(stored.refresh_token) == "refresh-a"
         assert stored.token_expires_at == datetime.fromtimestamp(_EXPIRES_AT, tz=UTC)
 
     def test_relinking_clears_the_revocation_mark(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         crud.unlink_strava_tokens_if_refresh_token(
             user.id, _read(db, user.id).refresh_token, db, revoked_at=datetime.now(UTC)
         )
         assert _read(db, user.id).revoked_at is not None
 
-        crud.link_strava_account(user.id, _tokens("b"), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens("b"), db)
 
         assert _read(db, user.id).revoked_at is None
 
     def test_linking_without_strava_rows_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
-            crud.link_strava_account(uuid.uuid4(), _tokens(), db)
+            crud.link_strava_account(uuid.uuid4(), _CLIENT, _tokens(), db)
 
-    def test_the_client_credentials_are_stored_encrypted_under_the_version_the_client_read(self, db, user):
-        crud.set_user_strava_client(user.id, "client", "secret", db, if_match='"1"')
+    def test_a_relink_through_another_application_replaces_both(self, db, user):
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
+
+        other = strava_contracts.StravaClient(client_id="other", client_secret="other-secret")
+        crud.link_strava_account(user.id, other, _tokens("b"), db)
 
         stored = _read(db, user.id)
-        assert core_cryptography.decrypt_token_fernet(stored.client_id) == "client"
-        assert core_cryptography.decrypt_token_fernet(stored.client_secret) == "secret"
-        assert stored.client_version == 2
-
-    def test_a_stale_version_leaves_the_client_credentials_alone(self, db, user):
-        with pytest.raises(core_exceptions.PreconditionFailedError):
-            crud.set_user_strava_client(user.id, "client", "secret", db, if_match='"4"')
-
-        assert _read(db, user.id).client_id is None
-
-    def test_setting_the_client_of_a_missing_user_is_not_found(self, db):
-        with pytest.raises(core_exceptions.NotFoundError):
-            crud.set_user_strava_client(uuid.uuid4(), "c", "s", db, if_match="*")
+        assert [core_cryptography.decrypt_token_fernet(value) for value in (stored.client_id, stored.access_token)] == [
+            "other",
+            "access-b",
+        ]
 
     @pytest.mark.parametrize("sync_gear", [True, False])
     def test_the_gear_sync_preference_of_a_linked_account_is_stored(self, db, user, sync_gear):
-        crud.link_strava_account(user.id, _tokens(), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
 
         assert crud.set_strava_sync_gear_if_linked(user.id, sync_gear, db) is True
 
@@ -161,8 +147,7 @@ class TestStravaLink:
 
 class TestStravaUnlink:
     def test_an_unlink_clears_everything_including_the_client(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
-        crud.set_user_strava_client(user.id, "client", "secret", db, if_match="*")
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         crud.set_strava_sync_gear_if_linked(user.id, True, db)
 
         crud.unlink_strava_account(user.id, db)
@@ -176,8 +161,7 @@ class TestStravaUnlink:
             crud.unlink_strava_account(uuid.uuid4(), db)
 
     def test_a_rejected_refresh_token_clears_the_tokens_and_keeps_the_client(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
-        crud.set_user_strava_client(user.id, "client", "secret", db, if_match="*")
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         crud.set_strava_sync_gear_if_linked(user.id, True, db)
         refresh = _read(db, user.id).refresh_token
 
@@ -191,7 +175,7 @@ class TestStravaUnlink:
         assert stored.revoked_at is None
 
     def test_a_revocation_stores_its_time_with_the_cleared_tokens(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         moment = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
 
         crud.unlink_strava_tokens_if_refresh_token(user.id, _read(db, user.id).refresh_token, db, revoked_at=moment)
@@ -200,9 +184,9 @@ class TestStravaUnlink:
         assert _read(db, user.id).revoked_at == moment
 
     def test_a_token_linked_since_is_kept(self, db, user):
-        crud.link_strava_account(user.id, _tokens("old"), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens("old"), db)
         old = _read(db, user.id).refresh_token
-        crud.link_strava_account(user.id, _tokens("new"), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens("new"), db)
 
         assert crud.unlink_strava_tokens_if_refresh_token(user.id, old, db) is False
         assert _read(db, user.id).access_token is not None
@@ -211,7 +195,7 @@ class TestStravaUnlink:
         assert crud.unlink_strava_tokens_if_refresh_token(uuid.uuid4(), "x", db) is False
 
     def test_the_refresh_replaces_the_tokens_while_the_refresh_token_is_the_one_it_came_from(self, db, user):
-        crud.link_strava_account(user.id, _tokens("old"), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens("old"), db)
         old = _read(db, user.id).refresh_token
 
         replaced = crud.replace_strava_tokens_if_refresh_token(user.id, old, _tokens("new"), db)
@@ -222,9 +206,9 @@ class TestStravaUnlink:
         assert core_cryptography.decrypt_token_fernet(stored.refresh_token) == "refresh-new"
 
     def test_a_refresh_from_a_replaced_token_is_dropped(self, db, user):
-        crud.link_strava_account(user.id, _tokens("old"), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens("old"), db)
         old = _read(db, user.id).refresh_token
-        crud.link_strava_account(user.id, _tokens("new"), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens("new"), db)
 
         assert crud.replace_strava_tokens_if_refresh_token(user.id, old, _tokens("late"), db) is False
         assert core_cryptography.decrypt_token_fernet(_read(db, user.id).refresh_token) == "refresh-new"
@@ -239,11 +223,11 @@ class TestStravaRevocation:
         due = [make_user(db).id for _ in range(3)]
         recent, relinked, never = make_user(db).id, make_user(db).id, make_user(db).id
         for user_id, age in [(due[0], 40), (due[1], 35), (due[2], 31), (recent, 5)]:
-            crud.link_strava_account(user_id, _tokens(), db)
+            crud.link_strava_account(user_id, _CLIENT, _tokens(), db)
             crud.unlink_strava_tokens_if_refresh_token(
                 user_id, _read(db, user_id).refresh_token, db, revoked_at=now - timedelta(days=age)
             )
-        crud.link_strava_account(relinked, _tokens(), db)
+        crud.link_strava_account(relinked, _CLIENT, _tokens(), db)
         db.flush()
         cutoff = now - timedelta(days=30)
 
@@ -256,7 +240,7 @@ class TestStravaRevocation:
         assert recent not in listed and relinked not in listed and never not in listed
 
     def test_clearing_the_mark_after_the_data_was_deleted(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         crud.unlink_strava_tokens_if_refresh_token(
             user.id, _read(db, user.id).refresh_token, db, revoked_at=datetime.now(UTC)
         )
@@ -270,7 +254,7 @@ class TestStravaRevocation:
             crud.clear_strava_revoked_at(uuid.uuid4(), db)
 
     def test_an_in_app_unlink_clears_the_mark(self, db, user):
-        crud.link_strava_account(user.id, _tokens(), db)
+        crud.link_strava_account(user.id, _CLIENT, _tokens(), db)
         crud.unlink_strava_tokens_if_refresh_token(
             user.id, _read(db, user.id).refresh_token, db, revoked_at=datetime.now(UTC)
         )
@@ -285,7 +269,7 @@ class TestStravaLinkedListing:
         linked = [make_user(db).id for _ in range(3)]
         make_user(db)
         for user_id in linked:
-            crud.link_strava_account(user_id, _tokens(), db)
+            crud.link_strava_account(user_id, _CLIENT, _tokens(), db)
 
         everyone = crud.list_user_ids_with_strava_linked(None, 100, db)
         first = crud.list_user_ids_with_strava_linked(None, 2, db)

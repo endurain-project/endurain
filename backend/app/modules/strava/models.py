@@ -10,17 +10,13 @@ from core.database import Base
 
 
 class StravaClients(Base):
-    """A user's Strava API application, the only Strava row a client edits.
-
-    It is versioned on its own, so a token refresh or a gear sync setting never stales the version a client read
-    before setting the application.
+    """A user's Strava API application, stored by the link that was made through it.
 
     Attributes:
         id: Primary key, a random UUID.
         user_id: The user the application belongs to (unique).
         client_id: Encrypted Strava client ID.
         client_secret: Encrypted Strava client secret.
-        version: Optimistic-concurrency counter.
     """
 
     __tablename__ = "strava_clients"
@@ -45,16 +41,6 @@ class StravaClients(Base):
         nullable=True,
         comment="Strava client secret encrypted at rest with Fernet key",
     )
-    version: Mapped[int] = mapped_column(
-        nullable=False,
-        server_default="1",
-        default=1,
-        comment="Optimistic-concurrency counter, surfaced to clients as the ETag",
-    )
-
-    # SQLAlchemy bumps ``version`` on each ORM flush and adds it to the UPDATE's
-    # WHERE clause, raising StaleDataError when the row moved underneath.
-    __mapper_args__ = {"version_id_col": version}  # noqa: RUF012
 
 
 class StravaLinks(Base):

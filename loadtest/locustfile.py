@@ -1197,28 +1197,18 @@ class LifecycleUser(UploadMixin, ApiUser):
         if _burst_overlaps(started_at):
             strava["outcome"] = "skipped: a 429 burst is on"
             return
-        step_up = {"current_password": password}
-        profile = self.api("GET", "/profile", "lifecycle GET /profile")
-        if profile.status_code != 200:
-            return
-        client = self.api(
-            "PUT",
-            "/strava/client",
-            "lifecycle PUT /strava/client",
-            ok=(204,),
+        state = self.api(
+            "POST",
+            "/strava/state",
+            "lifecycle POST /strava/state",
+            ok=(201,),
             json={
                 "client_id": strava["client_id"],
                 "client_secret": f"lt-secret-{strava['client_id']}",
-                "step_up": step_up,
+                "step_up": {"current_password": password},
             },
-            headers={"If-Match": f'"{profile.json()["strava_client_version"]}"'},
         )
-        state = (
-            self.api("POST", "/strava/state", "lifecycle POST /strava/state", ok=(201,))
-            if client.status_code == 204
-            else None
-        )
-        if state is None or state.status_code != 201:
+        if state.status_code != 201:
             return
         link = self.api(
             "POST",

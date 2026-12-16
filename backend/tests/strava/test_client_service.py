@@ -20,6 +20,7 @@ import modules.notifications.constants as notifications_constants
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
 from tests._factories import strava as strava_factories
@@ -94,7 +95,8 @@ class TestStoredCredentials:
         assert strava_client_service.get_client_secret(integrations) == strava_factories.CLIENT_SECRET
 
     def test_a_user_without_a_stored_client_is_told_to_reconnect(self, db):
-        user = _linked(db, client_id=None)
+        user = make_user(db)
+        db.flush()
 
         with pytest.raises(core_exceptions.DependencyFailedError):
             strava_client_service.get_client_id(_stored(user.id))
@@ -180,7 +182,10 @@ class TestRefreshUserStravaToken:
         def relinked_meanwhile(_call):
             with core_database.SessionLocal() as session:
                 strava_crud.link_strava_account(
-                    user.id, strava_factories.token_payload("relinked-access", "relinked-refresh"), session
+                    user.id,
+                    strava_factories.CLIENT,
+                    strava_factories.token_payload("relinked-access", "relinked-refresh"),
+                    session,
                 )
                 session.commit()
             return _refresh_answer()
@@ -202,7 +207,11 @@ class TestRefreshUserStravaToken:
 
     def test_a_limited_application_skips_the_refresh_but_another_application_does_not(self, db, strava, rate_limits):
         limited = _linked(db, expires_in=timedelta(minutes=30))
-        other = _linked(db, expires_in=timedelta(minutes=30), client_id="777")
+        other = _linked(
+            db,
+            expires_in=timedelta(minutes=30),
+            client=strava_contracts.StravaClient(client_id="777", client_secret=strava_factories.CLIENT_SECRET),
+        )
         rate_limits.mark_rate_limited(strava_factories.CLIENT_ID)
         strava.on("POST", "/oauth/token", _refresh_answer())
 
@@ -358,7 +367,10 @@ class _RefreshedByAnotherProcess(strava_rate_limit_store.StravaRateLimitStore):
     def claim_token_refresh(self, user_id):
         with core_database.SessionLocal() as session:
             strava_crud.link_strava_account(
-                self._user_id, strava_factories.token_payload("theirs", "their-refresh"), session
+                self._user_id,
+                strava_factories.CLIENT,
+                strava_factories.token_payload("theirs", "their-refresh"),
+                session,
             )
             session.commit()
         return super().claim_token_refresh(user_id)
@@ -422,7 +434,9 @@ class TestHandleRejectedToken:
         user = _linked(db)
         stale = _stored(user.id).refresh_token
         with core_database.SessionLocal() as session:
-            strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "relinked"), session)
+            strava_crud.link_strava_account(
+                user.id, strava_factories.CLIENT, strava_factories.token_payload("a", "relinked"), session
+            )
             session.commit()
 
         strava_client_service.handle_rejected_token(user.id, stale, AccessUnauthorized())
@@ -566,7 +580,9 @@ class TestCallStrava:
     def test_a_refresh_token_another_process_already_replaced_is_not_refreshed_again(self, user, strava, rate_limits):
         stale = _stored(user.id)
         with core_database.SessionLocal() as session:
-            strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "relinked"), session)
+            strava_crud.link_strava_account(
+                user.id, strava_factories.CLIENT, strava_factories.token_payload("a", "relinked"), session
+            )
             session.commit()
         strava.on(
             "GET", "/athlete", strava_factories.refused(401), strava_factories.ok(strava_factories.athlete_payload())
@@ -690,7 +706,7 @@ class TestClientConstruction:
         script = (
             "import modules.strava.client_service as client_service\n"
             "import modules.strava.contracts as contracts\n"
-            "integration = contracts.StravaIntegration(client_version=1)\n"
+            "integration = contracts.StravaIntegration()\n"
             "client_service.create_strava_client(integration)\n"
         )
 

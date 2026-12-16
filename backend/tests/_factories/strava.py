@@ -28,6 +28,8 @@ import modules.strava.crud as strava_crud
 #: The Strava application id and secret a linked user is given.
 CLIENT_ID = "424242"
 CLIENT_SECRET = "strava-client-secret"
+#: The Strava application a test link is made through.
+CLIENT = strava_contracts.StravaClient(client_id=CLIENT_ID, client_secret=CLIENT_SECRET)
 ACCESS_TOKEN = "strava-access-token"
 REFRESH_TOKEN = "strava-refresh-token"
 
@@ -203,10 +205,10 @@ def link_strava(
     expires_in: timedelta = timedelta(hours=6),
     access_token: str = ACCESS_TOKEN,
     refresh_token: str = REFRESH_TOKEN,
-    client_id: str | None = CLIENT_ID,
+    client: strava_contracts.StravaClient = CLIENT,
     sync_gear: bool = False,
 ) -> None:
-    """Store a user's Strava client and tokens through the Strava crud (flushed, not committed).
+    """Store a user's Strava application and tokens through the Strava crud (flushed, not committed).
 
     Args:
         db: Database session.
@@ -214,12 +216,10 @@ def link_strava(
         expires_in: How long from now the access token stays valid; negative for an expired one.
         access_token: The access token.
         refresh_token: The refresh token.
-        client_id: The Strava application id, or ``None`` to store no client.
+        client: The Strava application the tokens were issued through.
         sync_gear: Whether the user syncs Strava gear.
     """
-    if client_id is not None:
-        strava_crud.set_user_strava_client(user_id, client_id, CLIENT_SECRET, db, if_match="*")
-    strava_crud.link_strava_account(user_id, token_payload(access_token, refresh_token, expires_in), db)
+    strava_crud.link_strava_account(user_id, client, token_payload(access_token, refresh_token, expires_in), db)
     if sync_gear:
         strava_crud.set_strava_sync_gear_if_linked(user_id, True, db)
 

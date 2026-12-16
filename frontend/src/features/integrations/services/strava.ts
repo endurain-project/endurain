@@ -11,7 +11,6 @@ import type {
 import type { StepUpInput, StepUpRequestDto } from '@/features/security/types'
 
 import { followJob, JobTimeoutError } from '@/services/jobStatus'
-import { ifMatchHeaders } from '@/services/ifMatch'
 import { apiFetch } from '@/services/http'
 import { getRuntimeBackendHost } from '@/services/runtime'
 import { toStepUpWire } from '@/features/security/services/security'
@@ -54,40 +53,28 @@ async function followStravaSync(queued: StravaSyncStatus, label: string): Promis
 
 /**
  * Asks the server for a one-time CSRF `state` that correlates the OAuth callback back to this
- * account. The server generates it, keeps it briefly and accepts it once.
- *
- * @returns The opaque state to send to Strava.
- * @throws {HttpError} When the request fails.
- */
-export async function beginStravaState(): Promise<string> {
-  const { state } = await apiFetch<StravaStateDto>('/strava/state', { method: 'POST' })
-  return state
-}
-
-/**
- * Stores the user's Strava API client id + secret ahead of the OAuth round-trip (step-up gated).
+ * account, handing it the Strava application to link through (step-up gated). The server keeps
+ * both briefly and stores the application only when the link completes, together with its tokens.
  *
  * @param input - The Strava application's client id and secret.
  * @param stepUp - The step-up credentials.
- * @param version - The Strava client version the profile was read at, for `If-Match`.
- * @throws {HttpError} When the request fails, including 403 step-up and 412 when the Strava client changed meanwhile.
+ * @returns The opaque state to send to Strava.
+ * @throws {HttpError} When the request fails, including 403 step-up.
  */
-export async function setStravaClient(
+export async function beginStravaState(
   input: StravaClientInput,
   stepUp: StepUpInput,
-  version: number,
-): Promise<void> {
+): Promise<string> {
   const payload: StravaClientDto = {
     client_id: input.clientId,
     client_secret: input.clientSecret,
     step_up: toStepUpWire(stepUp),
   }
-  await apiFetch('/strava/client', {
-    method: 'PUT',
-    headers: ifMatchHeaders(version),
+  const { state } = await apiFetch<StravaStateDto>('/strava/state', {
+    method: 'POST',
     body: JSON.stringify(payload),
-    responseType: 'void',
   })
+  return state
 }
 
 /**

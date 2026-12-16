@@ -231,7 +231,7 @@ class TestDeleteRevokedData:
     def test_a_user_who_relinked_is_left_alone(self, db):
         user = self._revoked(db, _GRACE + timedelta(days=1))
         imported, own = _with_imported_data(db, user)
-        strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
+        strava_crud.link_strava_account(user.id, strava_factories.CLIENT, strava_factories.token_payload("a", "b"), db)
 
         assert strava_service.delete_revoked_data(user.id) is False
 
@@ -262,7 +262,9 @@ class TestDeleteRevokedData:
         monkeypatch.setattr(strava_crud, "lock_strava_link_if_revoked_before", check_revoked_after_the_relink)
 
         def relink_and_import(db):
-            strava_crud.link_strava_account(user.id, strava_factories.token_payload("a", "b"), db)
+            strava_crud.link_strava_account(
+                user.id, strava_factories.CLIENT, strava_factories.token_payload("a", "b"), db
+            )
             db.commit()
             relinked.set()
             imported = make_activity(

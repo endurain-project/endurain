@@ -714,7 +714,7 @@ one pattern. Recorded here so a review does not reopen them.
   (`core.etag.require_if_match`). An HTTP route refuses `If-Match: *` with 400; only in-process code that is a system writer (the profile
   importer) passes `*` to a service as "overwrite whatever is there". Today versioning covers
   activities, gears, gear components, identity-provider configuration, server and mail settings, every health
-  table, the users, privacy settings, default gear and goals tables, and the Strava client (`strava_clients`). A full-record write is a `PUT` and a partial
+  table, and the users, privacy settings, default gear and goals tables. A full-record write is a `PUT` and a partial
   one a `PATCH`; a singleton the caller owns (`/health/targets`, `/profile`, `/profile/privacy`,
   `/profile/default-gear`) names no id.
   How each layer takes part, and the checklist for a new resource, is in

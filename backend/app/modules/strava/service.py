@@ -1,4 +1,4 @@
-"""Strava account linking: the OAuth state and client, the code exchange and unlinking."""
+"""Strava account linking: the OAuth state and the application it carries, unlinking and revoked data."""
 
 import secrets
 import uuid
@@ -12,7 +12,6 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.database as core_database
-import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.key_rotation as core_key_rotation
 import core.logger as core_logger
@@ -25,6 +24,7 @@ import modules.notifications.schema as notifications_schema
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.client_service as strava_client_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.strava.oauth_state_store as strava_oauth_state_store
 import modules.strava.rate_limit_store as strava_rate_limit_store
@@ -34,68 +34,42 @@ import modules.users.users_profile.contracts as users_profile_contracts
 logger = core_logger.get_logger(__name__)
 
 
-def set_client(
+def begin_state(
     user_id: uuid.UUID,
     credentials: strava_schema.StravaClientCredentials,
     verify_step_up: identity_providers_contracts.StepUpVerifier,
+    oauth_states: strava_oauth_state_store.StravaOAuthStateStore,
     db: Session,
-    *,
-    if_match: str,
-) -> int:
-    """Store the user's Strava API client id and secret after the user's step-up, and commit.
+) -> str:
+    """Issue the one-time state that correlates the OAuth callback with the user, after the user's step-up.
 
-    The step-up is verified, and committed so a spent backup code stays spent, before the client is touched.
+    The application the user entered is held with the state and stored only when the link completes, together with
+    the tokens issued through it, so a sign-in the user abandons changes nothing. The step-up is verified, and
+    committed so a spent backup code stays spent, before the state is issued.
 
     Args:
         user_id: The authenticated user.
         credentials: The Strava application's client id and secret, and the user's step-up.
         verify_step_up: Verifies the step-up for the calling user.
-        db: Database session.
-        if_match: The ``If-Match`` precondition.
-
-    Returns:
-        The Strava application's new version, which a later write echoes in ``If-Match``.
-
-    Raises:
-        StepUpFailedError: If the step-up does not verify.
-        NotFoundError: If the user has no Strava application.
-        PreconditionFailedError: If the Strava application changed since the client read it.
-    """
-    verify_step_up(credentials.step_up, identity_providers_constants.StepUpAction.STRAVA_CLIENT_SET)
-    db.commit()
-    with core_etag.refuse_stale_write(
-        db,
-        "Strava client",
-        lambda: strava_crud.get_strava_integration(user_id, db) is not None,
-        "Strava integration not found",
-    ):
-        strava_crud.set_user_strava_client(
-            user_id, str(credentials.client_id), credentials.client_secret.get_secret_value(), db, if_match=if_match
-        )
-        jasil_audit.stage(
-            db,
-            strava_audit_actions.CLIENT_UPDATE,
-            target_type="user",
-            target_id=str(user_id),
-            target_owner_id=str(user_id),
-        )
-        db.commit()
-    logger.info("Strava client stored", extra=core_logger.context(user_id=user_id))
-    return strava_crud.require_strava_integration(user_id, db).client_version
-
-
-def begin_state(user_id: uuid.UUID, oauth_states: strava_oauth_state_store.StravaOAuthStateStore) -> str:
-    """Issue the one-time state that correlates the OAuth callback with the user.
-
-    Args:
-        user_id: The authenticated user.
         oauth_states: The one-time OAuth state store.
+        db: Database session.
 
     Returns:
         The opaque state, to be sent to Strava and handed back with the authorization code.
+
+    Raises:
+        StepUpFailedError: If the step-up does not verify.
     """
+    verify_step_up(credentials.step_up, identity_providers_constants.StepUpAction.STRAVA_CLIENT_SET)
+    db.commit()
     state = secrets.token_urlsafe(strava_constants.OAUTH_STATE_BYTES)
-    oauth_states.begin(user_id, state)
+    oauth_states.begin(
+        user_id,
+        state,
+        strava_contracts.StravaClient(
+            client_id=str(credentials.client_id), client_secret=credentials.client_secret.get_secret_value()
+        ),
+    )
     logger.debug("Strava state stored", extra=core_logger.context(user_id=user_id))
     return state
 

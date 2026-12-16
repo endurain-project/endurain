@@ -4102,29 +4102,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/strava/client": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Strava Set User Client
-         * @description Store the user's Strava API client id and secret, after the user's step-up verification in `step_up`.
-         *
-         *     Replacing the client changes which Strava application the account is linked through. It needs a signed-in
-         *     session: an API key cannot step up. Send the `strava_client_version` read from `GET /profile` in `If-Match`.
-         */
-        put: operations["strava_set_user_client"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/strava/gear": {
         parameters: {
             query?: never;
@@ -4205,9 +4182,11 @@ export interface paths {
         put?: never;
         /**
          * Strava Begin State
-         * @description Issue the one-time state that correlates the OAuth callback with the user.
+         * @description Issue the one-time state that correlates the OAuth callback with the user, after the step-up in `step_up`.
          *
-         *     Replaces any state the user issued earlier.
+         *     The Strava application's client id and secret are held with the state and stored only when `POST /strava/link`
+         *     completes, together with the tokens issued through them, so a sign-in the user abandons changes nothing. Replaces
+         *     any state the user issued earlier. It needs a signed-in session: an API key cannot step up.
          */
         post: operations["strava_begin_state"];
         delete?: never;
@@ -14401,7 +14380,6 @@ export interface components {
          *
          *     Attributes:
          *         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-         *         strava_client_version: Version of the Strava client, for ``If-Match`` when it is set.
          *         is_strava_linked: Strava integration status.
          *         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
          *         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
@@ -14627,11 +14605,6 @@ export interface components {
              * @description Version of the privacy settings, sent back in If-Match when they are edited
              */
             privacy_settings_version?: number | null;
-            /**
-             * Strava Client Version
-             * @description Version of the Strava client, sent back in If-Match when it is set
-             */
-            strava_client_version?: number | null;
             /**
              * Strava Data Deletion At
              * @description When Strava-synced activities and gear are deleted unless Strava is relinked
@@ -37134,141 +37107,6 @@ export interface operations {
             };
         };
     };
-    strava_set_user_client: {
-        parameters: {
-            query?: never;
-            header: {
-                "If-Match": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StravaClientCredentials"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
-                    ETag?: string;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The request is refused, for example `If-Match: *`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The credential is missing, invalid or no longer valid. */
-            401: {
-                headers: {
-                    /** @description The authentication challenge. */
-                    "WWW-Authenticate"?: string;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The caller is signed in but not allowed, for example a scope is missing. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The request conflicts with the current state. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
-            412: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The body is larger than the route accepts. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The `If-Match` header is missing. */
-            428: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description The rate limit was reached. */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    /** @description The number of requests the limit that was reached allows in its window. */
-                    "X-RateLimit-Limit"?: number;
-                    /** @description The requests left in the window: always 0 on a 429. */
-                    "X-RateLimit-Remaining"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description A dependency is unavailable for a moment. */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before the request can succeed. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-            /** @description Unexpected error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetail"];
-                };
-            };
-        };
-    };
     strava_retrieve_gear: {
         parameters: {
             query?: never;
@@ -37592,7 +37430,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StravaClientCredentials"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -37629,6 +37471,24 @@ export interface operations {
             };
             /** @description The request conflicts with the current state. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

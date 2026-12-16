@@ -22,7 +22,6 @@ def to_integration(
     return strava_contracts.StravaIntegration(
         client_id=client.client_id,
         client_secret=client.client_secret,
-        client_version=client.version,
         access_token=link.access_token,
         refresh_token=link.refresh_token,
         token_expires_at=link.token_expires_at,

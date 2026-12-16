@@ -87,7 +87,6 @@ def get_profile(
             **user.model_dump(),
             "pending_email": pending_email.email if pending_email else None,
             "pending_email_expires_at": pending_email.expires_at if pending_email else None,
-            "strava_client_version": strava_status.client_version,
             "is_strava_linked": strava_status.is_linked,
             "strava_revoked_at": strava_status.revoked_at,
             "strava_data_deletion_at": strava_status.data_deletion_at,

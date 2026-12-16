@@ -78,11 +78,6 @@ class StravaStatus(Protocol):
         """When the Strava data is deleted unless the user relinks, ``None`` while access is intact."""
         ...
 
-    @property
-    def client_version(self) -> int:
-        """The Strava application's version, which setting it echoes in ``If-Match``."""
-        ...
-
 
 #: ``(user_id, db)`` -> the user's Strava status for the profile.
 StravaStatusReader = Callable[[uuid.UUID, Session], StravaStatus]

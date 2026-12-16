@@ -15,6 +15,7 @@ import modules.users.users.constants as users_constants
 import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.export_service as export_service
+from tests._factories import strava as strava_factories
 from tests._factories.gears import make_gear
 from tests._factories.goals import make_goal
 from tests._factories.profile import FaultyStorage, png
@@ -71,7 +72,10 @@ class TestArchiveContents:
     def test_only_the_gear_sync_settings_of_the_providers_are_exported(self, committed_sessions, storage, owner):
         with committed_sessions() as db:
             strava_crud.link_strava_account(
-                owner.id, {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000}, db
+                owner.id,
+                strava_factories.CLIENT,
+                {"access_token": "a", "refresh_token": "r", "expires_at": 1_900_000_000},
+                db,
             )
             garmin_crud.link_garminconnect_account(owner.id, {"di_token": "secret"}, db)
             strava_crud.set_strava_sync_gear_if_linked(owner.id, True, db)

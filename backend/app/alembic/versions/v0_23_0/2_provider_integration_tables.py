@@ -1,24 +1,24 @@
 """Move the Strava and Garmin Connect data into tables of their own
 
 ``users_integrations`` held every provider's data on one row versioned for ``PUT /strava/client``, so a token
-refresh or a gear sync setting staled the version a client read before setting its Strava application. The row is
+refresh or a gear sync setting staled the version a client read before setting its Strava application. The Strava
+application is now stored by the link made through it, so no client edits it and nothing is versioned. The row is
 split into three tables, each owned by its provider:
 
-- ``strava_clients``: the Strava application (client id and secret) and its version, the only row a client edits.
-- ``strava_links``: the Strava tokens, their expiry, the revocation time and the gear sync setting, unversioned.
-- ``garmin_links``: the Garmin Connect token and the gear sync setting, unversioned.
+- ``strava_clients``: the Strava application (client id and secret).
+- ``strava_links``: the Strava tokens, their expiry, the revocation time and the gear sync setting.
+- ``garmin_links``: the Garmin Connect token and the gear sync setting.
 
 Every user gets one row in each, taken from their ``users_integrations`` row when they have one. The encrypted
-values are copied as stored, so no secret is decrypted, and ``strava_clients.version`` keeps the old row's version,
-so a client's ``If-Match`` read before the upgrade still holds. A Garmin token cleared by an unlink was stored as a
-JSON ``null``; it becomes SQL ``NULL``. ``users_integrations`` is then dropped.
+values are copied as stored, so no secret is decrypted. A Garmin token cleared by an unlink was stored as a JSON
+``null``; it becomes SQL ``NULL``. ``users_integrations`` is then dropped.
 
 Each direction locks the tables it copies from before reading them, so a process of the other release still running
 during the upgrade cannot commit a token write after the copy that the drop would then lose: a write in flight
 commits first and is copied, and a later one waits and then fails on the dropped table.
 
 The downgrade recreates ``users_integrations`` as the v0.21 baseline declared it, fills one row per user from the
-three tables (``version`` from ``strava_clients``), and drops them.
+three tables (``version`` back at 1), and drops them.
 
 Revision ID: 304dc6e88eb3
 Revises: 3f6b2d8a9c41
@@ -62,13 +62,6 @@ def upgrade() -> None:
         _user_id_column("User the Strava application belongs to"),
         sa.Column("client_id", sa.String(length=512), nullable=True, comment=f"Strava client ID {_ENCRYPTED}"),
         sa.Column("client_secret", sa.String(length=512), nullable=True, comment=f"Strava client secret {_ENCRYPTED}"),
-        sa.Column(
-            "version",
-            sa.Integer(),
-            server_default="1",
-            nullable=False,
-            comment="Optimistic-concurrency counter, surfaced to clients as the ETag",
-        ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_strava_clients_user_id", "strava_clients", ["user_id"], unique=True)
@@ -130,8 +123,8 @@ def upgrade() -> None:
 
     op.execute("LOCK TABLE users_integrations IN ACCESS EXCLUSIVE MODE")
     op.execute(
-        "INSERT INTO strava_clients (id, user_id, client_id, client_secret, version) "
-        "SELECT gen_random_uuid(), u.id, i.strava_client_id, i.strava_client_secret, COALESCE(i.version, 1) "
+        "INSERT INTO strava_clients (id, user_id, client_id, client_secret) "
+        "SELECT gen_random_uuid(), u.id, i.strava_client_id, i.strava_client_secret "
         "FROM users u LEFT JOIN users_integrations i ON i.user_id = u.id"
     )
     op.execute(
@@ -216,8 +209,7 @@ def downgrade() -> None:
         "strava_refresh_token, strava_token_expires_at, strava_revoked_at, strava_sync_gear, garminconnect_token, "
         "garminconnect_sync_gear, version) "
         "SELECT gen_random_uuid(), u.id, c.client_id, c.client_secret, l.access_token, l.refresh_token, "
-        "l.token_expires_at, l.revoked_at, COALESCE(l.sync_gear, false), g.token, COALESCE(g.sync_gear, false), "
-        "COALESCE(c.version, 1) "
+        "l.token_expires_at, l.revoked_at, COALESCE(l.sync_gear, false), g.token, COALESCE(g.sync_gear, false), 1 "
         "FROM users u "
         "LEFT JOIN strava_clients c ON c.user_id = u.id "
         "LEFT JOIN strava_links l ON l.user_id = u.id "

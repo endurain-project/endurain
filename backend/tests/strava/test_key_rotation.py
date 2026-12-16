@@ -68,16 +68,6 @@ def test_every_secret_moves_to_the_first_key_and_keeps_its_value(db, keys):
         assert Fernet(_NEW_KEY.encode()).decrypt(secret.encode()).decode() == plain
 
 
-def test_rotating_the_keys_leaves_the_client_version_alone(db, keys):
-    user = make_user(db)
-    _link_under_old_key(db, user.id)
-    keys()
-
-    service.reencrypt_stored_secrets(db)
-
-    assert crud.require_strava_integration(user.id, db).client_version == 1
-
-
 def test_nothing_changes_while_one_key_is_configured(db, keys):
     user = make_user(db)
     _link_under_old_key(db, user.id)

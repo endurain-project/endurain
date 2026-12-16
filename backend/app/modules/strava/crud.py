@@ -8,7 +8,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import core.cryptography as core_cryptography
-import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.key_rotation as core_key_rotation
 import modules.strava.contracts as strava_contracts
@@ -21,9 +20,7 @@ _NOT_FOUND = "Strava integration not found"
 def _lock_client_or_404(user_id: uuid.UUID, db: Session) -> strava_models.StravaClients:
     """Lock and return a user's Strava application row for a write.
 
-    The row is versioned, so a write on a copy read before another transaction committed would fail with
-    ``StaleDataError``. Locking it makes the write wait for that transaction and then apply to the row as committed;
-    an ``If-Match`` check compares against that same version.
+    Locking it makes the write wait for a transaction that holds the row and then apply to the row as committed.
 
     Args:
         user_id: The user whose application is written.
@@ -164,18 +161,27 @@ def list_user_ids_with_strava_linked(after_id: uuid.UUID | None, limit: int, db:
     return list(db.scalars(stmt).all())
 
 
-def link_strava_account(user_id: uuid.UUID, tokens: strava_contracts.StravaTokens, db: Session) -> None:
-    """Link a Strava account by storing OAuth tokens (flushed, not committed).
+def link_strava_account(
+    user_id: uuid.UUID, client: strava_contracts.StravaClient, tokens: strava_contracts.StravaTokens, db: Session
+) -> None:
+    """Link a Strava account by storing the application and the OAuth tokens issued through it (flushed, not committed).
+
+    The two are written together, so the stored tokens always belong to the stored application. The application is
+    locked before the link, the order every write that takes both follows.
 
     Args:
         user_id: The user to update.
+        client: The application the tokens were issued through.
         tokens: The tokens Strava returned.
         db: SQLAlchemy database session.
 
     Raises:
-        NotFoundError: If the user has no Strava link row.
+        NotFoundError: If the user has no Strava rows.
     """
+    stored_client = _lock_client_or_404(user_id, db)
     link = _lock_link_or_404(user_id, db)
+    stored_client.client_id = core_cryptography.encrypt_token_fernet(client.client_id)
+    stored_client.client_secret = core_cryptography.encrypt_token_fernet(client.client_secret)
     link.access_token = core_cryptography.encrypt_token_fernet(tokens["access_token"])
     link.refresh_token = core_cryptography.encrypt_token_fernet(tokens["refresh_token"])
     link.token_expires_at = datetime.fromtimestamp(tokens["expires_at"], tz=UTC)
@@ -342,30 +348,6 @@ def clear_strava_revoked_at(user_id: uuid.UUID, db: Session) -> None:
     """
     link = _lock_link_or_404(user_id, db)
     link.revoked_at = None
-    db.flush()
-
-
-def set_user_strava_client(
-    user_id: uuid.UUID, client_id: str, client_secret: str, db: Session, *, if_match: str
-) -> None:
-    """Set a user's Strava application (flushed, not committed).
-
-    Args:
-        user_id: The user.
-        client_id: Strava client ID to encrypt and store.
-        client_secret: Strava client secret to encrypt and store.
-        db: SQLAlchemy database session.
-        if_match: The ``If-Match`` precondition.
-
-    Raises:
-        NotFoundError: If the user has no Strava application row.
-        PreconditionFailedError: When ``if_match`` does not name the application's version.
-    """
-    client = _lock_client_or_404(user_id, db)
-    core_etag.require_if_match(if_match, client.version, "Strava client")
-
-    client.client_id = core_cryptography.encrypt_token_fernet(client_id)
-    client.client_secret = core_cryptography.encrypt_token_fernet(client_secret)
     db.flush()
 
 

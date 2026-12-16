@@ -17,7 +17,6 @@ import {
   completeStravaLink,
   retrieveStravaActivities,
   retrieveStravaGear,
-  setStravaClient,
   beginStravaState,
   unlinkStrava,
 } from '@/features/integrations/services/strava'
@@ -73,27 +72,21 @@ describe('strava service', () => {
     vi.mocked(apiFetch).mockResolvedValue(undefined)
   })
 
-  it('beginStravaState POSTs and returns the server-issued state', async () => {
+  it('beginStravaState POSTs the client credentials and step-up and returns the server-issued state', async () => {
     vi.mocked(apiFetch).mockResolvedValueOnce({ state: 'issued-by-server' })
-    await expect(beginStravaState()).resolves.toBe('issued-by-server')
-    expect(apiFetch).toHaveBeenCalledWith('/strava/state', { method: 'POST' })
-  })
-
-  it('setStravaClient PUTs the client credentials and step-up with the version it read', async () => {
-    await setStravaClient(
-      { clientId: 123456, clientSecret: 'sekret' },
-      { currentPassword: 'pw', mfaCode: null },
-      4,
-    )
-    expect(apiFetch).toHaveBeenCalledWith('/strava/client', {
-      method: 'PUT',
-      headers: { 'If-Match': '"4"' },
+    await expect(
+      beginStravaState(
+        { clientId: 123456, clientSecret: 'sekret' },
+        { currentPassword: 'pw', mfaCode: null },
+      ),
+    ).resolves.toBe('issued-by-server')
+    expect(apiFetch).toHaveBeenCalledWith('/strava/state', {
+      method: 'POST',
       body: JSON.stringify({
         client_id: 123456,
         client_secret: 'sekret',
         step_up: { current_password: 'pw', mfa_code: null },
       }),
-      responseType: 'void',
     })
   })
 

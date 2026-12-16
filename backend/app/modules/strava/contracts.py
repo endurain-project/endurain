@@ -1,14 +1,14 @@
 """Strava data shapes that are never serialized.
 
-They are what the module exchanges with Strava's token endpoint, what it hands the profile reader, and the shape its
-services read a user's Strava rows as.
+They are what the module exchanges with Strava's token endpoint, the application a sign-in carries until its link
+completes, what it hands the profile reader, and the shape its services read a user's Strava rows as.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TypedDict
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr
 
 
 class StravaTokens(TypedDict):
@@ -26,6 +26,19 @@ class StravaTokens(TypedDict):
 
 
 @dataclass(frozen=True, kw_only=True)
+class StravaClient:
+    """A Strava application's credentials in plain text, held from the sign-in until its link stores them.
+
+    Attributes:
+        client_id: The application's client id.
+        client_secret: The application's client secret.
+    """
+
+    client_id: str
+    client_secret: str = field(repr=False)
+
+
+@dataclass(frozen=True, kw_only=True)
 class StravaProfileStatus:
     """What a user's profile shows of their Strava link.
 
@@ -33,13 +46,11 @@ class StravaProfileStatus:
         is_linked: Whether a Strava token is stored.
         revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
         data_deletion_at: When the Strava data is deleted unless the user relinks, ``None`` while access is intact.
-        client_version: The Strava application's version, which setting it echoes in ``If-Match``.
     """
 
     is_linked: bool
     revoked_at: datetime | None
     data_deletion_at: datetime | None
-    client_version: int
 
 
 class StravaIntegration(BaseModel):
@@ -50,7 +61,6 @@ class StravaIntegration(BaseModel):
     Attributes:
         client_id: Encrypted Strava client ID.
         client_secret: Encrypted Strava client secret.
-        client_version: The application's optimistic-concurrency counter.
         access_token: Encrypted Strava access token.
         refresh_token: Encrypted Strava refresh token.
         token_expires_at: When the access token expires.
@@ -62,7 +72,6 @@ class StravaIntegration(BaseModel):
 
     client_id: StrictStr | None = None
     client_secret: StrictStr | None = None
-    client_version: StrictInt = Field(ge=1)
     access_token: StrictStr | None = None
     refresh_token: StrictStr | None = None
     token_expires_at: datetime | None = None

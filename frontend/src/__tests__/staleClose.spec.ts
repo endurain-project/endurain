@@ -173,7 +173,6 @@ const profile = {
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,
-  stravaClientVersion: 1,
   privacy: {},
 } as unknown as ProfileDetails
 

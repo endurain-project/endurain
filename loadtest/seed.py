@@ -59,6 +59,7 @@ import modules.health.health_weight.contracts as weight_contracts
 import modules.notifications.constants as notifications_constants
 import modules.notifications.crud as notifications_crud
 import modules.notifications.schema as notifications_schema
+import modules.strava.contracts as strava_contracts
 import modules.strava.crud as strava_crud
 import modules.users.users.crud as users_crud
 import modules.users.users.models as users_models
@@ -130,9 +131,9 @@ def _link_strava(db: Session, user_id: uuid.UUID, index: int) -> None:
     """
     client_id = str(STRAVA_CLIENT_BASE + index)
     expires_in = timedelta(minutes=20) if index % 2 else timedelta(hours=6)
-    strava_crud.set_user_strava_client(user_id, client_id, f"lt-secret-{client_id}", db, if_match="*")
     strava_crud.link_strava_account(
         user_id,
+        strava_contracts.StravaClient(client_id=client_id, client_secret=f"lt-secret-{client_id}"),
         {
             "access_token": f"lt-{client_id}-access-0",
             "refresh_token": f"lt-{client_id}-refresh-0",

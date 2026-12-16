@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
@@ -31,20 +30,14 @@ import {
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { MAX_ACTIVITIES_RANGE_DAYS } from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
-import { isStaleWrite } from '@/services/ifMatch'
 import { formatMediumDate } from '@/utils/datetime'
-import { queryKeys } from '@/services/queryKeys'
 import {
   useRetrievalOutcome,
   useRetrieveStravaActivitiesMutation,
   useRetrieveStravaGearMutation,
   useUnlinkStravaMutation,
 } from '@/features/integrations/composables/useIntegrations'
-import {
-  buildStravaAuthUrl,
-  setStravaClient,
-  beginStravaState,
-} from '@/features/integrations/services/strava'
+import { buildStravaAuthUrl, beginStravaState } from '@/features/integrations/services/strava'
 
 const props = defineProps<{
   /** Whether a Strava account is currently connected. */
@@ -53,15 +46,12 @@ const props = defineProps<{
   revokedAt: string | null
   /** When Strava-synced activities and gear are deleted unless Strava is reconnected, or `null`. */
   dataDeletionAt: string | null
-  /** The Strava client version the profile was read at, sent as `If-Match` with the client. */
-  stravaClientVersion: number
   /** The identity-provider sign-in the browser just returned from, if any. */
   resume: IdpStepUpResume | null
 }>()
 
 const { t, locale } = useI18n()
 const toasts = useToasts()
-const queryClient = useQueryClient()
 const retrieval = useRetrievalOutcome('Strava')
 
 const activitiesMutation = useRetrieveStravaActivitiesMutation()
@@ -107,24 +97,18 @@ function reportStepUpError(error: unknown): boolean {
 const isConnecting = ref(false)
 
 /**
- * Obtains the state, stores the client credentials, then sends the browser to Strava's
- * OAuth page. Strava redirects back to `/strava/callback` to finish linking.
+ * Obtains the state, handing the server the client credentials to link through, then sends the
+ * browser to Strava's OAuth page. Strava redirects back to `/strava/callback` to finish linking,
+ * and only then are the credentials stored, with the tokens.
  */
 async function connectStrava(input: StravaClientInput, stepUp: StepUpInput): Promise<void> {
   isConnecting.value = true
   try {
-    const state = await beginStravaState()
-    await setStravaClient(input, stepUp, props.stravaClientVersion)
+    const state = await beginStravaState(input, stepUp)
     window.location.assign(buildStravaAuthUrl(state, input.clientId))
   } catch (error) {
     isConnecting.value = false
-    if (isStaleWrite(error)) {
-      // The Strava client changed since the profile was read; reload it and close the dialog so
-      // the retry starts from the current version.
-      void queryClient.invalidateQueries({ queryKey: queryKeys.profile.all() })
-      isConnectOpen.value = false
-      toasts.error(t('app.staleError'))
-    } else if (!reportStepUpError(error)) {
+    if (!reportStepUpError(error)) {
       toasts.error(t('settings.integrations.strava.connectError'))
     }
   }

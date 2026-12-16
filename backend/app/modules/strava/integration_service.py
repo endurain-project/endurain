@@ -106,7 +106,7 @@ def get_profile_status(user_id: uuid.UUID, db: Session) -> strava_contracts.Stra
         db: Database session.
 
     Returns:
-        Whether Strava is linked, when access was revoked and the data is deleted, and the application's version.
+        Whether Strava is linked, and when access was revoked and the data is deleted.
 
     Raises:
         NotFoundError: If the user has no Strava rows.
@@ -119,7 +119,6 @@ def get_profile_status(user_id: uuid.UUID, db: Session) -> strava_contracts.Stra
         data_deletion_at=(
             revoked_at + timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS) if revoked_at is not None else None
         ),
-        client_version=integration.client_version,
     )
 
 

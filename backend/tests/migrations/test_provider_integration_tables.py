@@ -94,10 +94,10 @@ def test_the_upgrade_copies_every_users_data_as_stored_into_the_provider_tables(
 
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
-    assert _rows(upgrade_db, "SELECT user_id, client_id, client_secret, version FROM strava_clients") == {
-        _LINKED: ("gAAAA-client-id", "gAAAA-client-secret", 7),
-        _UNLINKED: (None, None, 1),
-        _WITHOUT_ROW: (None, None, 1),
+    assert _rows(upgrade_db, "SELECT user_id, client_id, client_secret FROM strava_clients") == {
+        _LINKED: ("gAAAA-client-id", "gAAAA-client-secret"),
+        _UNLINKED: (None, None),
+        _WITHOUT_ROW: (None, None),
     }
     assert _rows(
         upgrade_db,
@@ -154,7 +154,7 @@ def test_the_downgrade_copies_a_token_write_that_commits_while_it_runs(upgrade_d
     assert _rows(upgrade_db, "SELECT user_id, strava_token FROM users_integrations")[_LINKED] == ("gAAAA-refreshed",)
 
 
-def test_the_downgrade_restores_one_users_integrations_row_per_user(upgrade_db):
+def test_the_downgrade_restores_one_users_integrations_row_per_user_at_the_first_version(upgrade_db):
     _arrange(upgrade_db)
     alembic_chain.upgrade(upgrade_db, _REVISION)
 
@@ -176,7 +176,7 @@ def test_the_downgrade_restores_one_users_integrations_row_per_user(upgrade_db):
             True,
             _GARMIN_TOKEN,
             True,
-            7,
+            1,
         ),
         _UNLINKED: (None, None, None, None, None, None, False, None, False, 1),
         _WITHOUT_ROW: (None, None, None, None, None, None, False, None, False, 1),
