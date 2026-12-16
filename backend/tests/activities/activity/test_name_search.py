@@ -144,6 +144,12 @@ class TestNameSearchThroughTheCaseInsensitiveCollation:
 
         assert _found(db, user_id, "caf\u00c9") == ["Cafe\u0301 Ride"]
 
+    def test_a_letter_whose_upper_case_has_no_composed_form_is_found_by_it(self, db, user_id):
+        _add(db, user_id, "\u01f0ugo Ride", 800, town="\u01f0abal")
+
+        assert _found(db, user_id, "J\u030cUGO") == ["\u01f0ugo Ride"]
+        assert _found(db, user_id, "J\u030cABAL") == ["\u01f0ugo Ride"]
+
     def test_an_accent_still_tells_letters_apart(self, db, user_id):
         _add(db, user_id, "Cafe Ride", 800)
 

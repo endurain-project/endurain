@@ -173,9 +173,15 @@ def escape_like(term: str) -> str:
 
 
 def _folded(text: SQLColumnExpression[str | None]) -> ColumnElement[str]:
-    """Return ``text`` in NFKC normal form, lower-cased by ICU, with every final sigma made a plain one."""
-    normalized = func.normalize(text, literal_column("NFKC")).collate(_ICU_ROOT_COLLATION)
-    return func.translate(func.lower(normalized), "\u03c2", "\u03c3")
+    """Return ``text`` lower-cased by ICU, with every final sigma made a plain one, in NFKC normal form.
+
+    It is normalized before lower-casing, so that a compatibility form lower-cases like its plain one, and again
+    after, because lower-casing can leave a letter decomposed (``J`` with a combining caron lower-cases to ``j``
+    and the caron, where the stored ``ǰ`` is one code point).
+    """
+    nfkc: ColumnElement[str] = literal_column("NFKC")
+    lowered = func.lower(func.normalize(text, nfkc).collate(_ICU_ROOT_COLLATION))
+    return func.normalize(func.translate(lowered, "\u03c2", "\u03c3"), nfkc)
 
 
 def contains_ignoring_case(column: SQLColumnExpression[str | None], term: str) -> ColumnElement[bool]:
@@ -185,6 +191,10 @@ def contains_ignoring_case(column: SQLColumnExpression[str | None], term: str) -
     ``Σ`` matches ``ς``, composed matches decomposed and full-width matches ASCII, while accents and ``ß`` against
     ``ss`` stay different. PostgreSQL before 18 refuses ``LIKE`` on that nondeterministic collation, so the search
     folds instead. ``%`` and ``_`` in the term match literally, and a ``NULL`` column matches nothing.
+
+    Unlike the collation, the match is on code points, so a term that ends on a base letter also matches that letter
+    when it carries a combining mark with no composed form: ``İ`` lower-cases to ``i`` and a combining dot, so ``i``
+    finds ``İstanbul``. Nickname equality and uniqueness use the collation and keep the two apart.
 
     Args:
         column: The text column to search.
