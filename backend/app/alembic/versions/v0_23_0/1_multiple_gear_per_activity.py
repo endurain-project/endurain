@@ -4,13 +4,16 @@
 activity that had a gear keeps it as its one row. ``users_default_gear_assignments`` holds the default gear of each
 activity type, one row per gear, and replaces the fifteen ``*_gear_id`` columns of ``users_default_gear``: each column
 becomes a row for its activity type, the walking column one for walks and one for indoor walks, as it applied to both.
-Both tables cascade with their parent and with the gear. No ``version`` moves: the gear each record holds is the same.
-An activity with gear gets its ``updated_at`` stamped, so ``/sync`` sends it again with its ``gear_ids``.
+Both tables cascade with their parent and with the gear. ``activities.garminconnect_gear_id`` becomes
+``garminconnect_gear_ids``, a list of every Garmin Connect gear the activity was recorded with. No ``version`` moves:
+the gear each record holds is the same. An activity with gear or a Garmin Connect gear id gets its ``updated_at``
+stamped, so ``/sync`` sends it again with the lists.
 ``gear.gear_type`` gains treadmill (9) and bike trainer (10), which its comment states.
 
 The downgrade puts one gear back on each activity and each default gear column, the one with the lowest id when there
 are several, and drops both tables; the other gear is lost. The walking column takes the walk default first and the
-indoor walk default only when walks have none. A treadmill or bike trainer stays as stored.
+indoor walk default only when walks have none. An activity keeps its first Garmin Connect gear id. A treadmill or
+bike trainer stays as stored.
 
 Revision ID: 5e8b2c7d1f40
 Revises: a7d3e91c5b20
@@ -22,6 +25,7 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "5e8b2c7d1f40"
@@ -112,8 +116,30 @@ def upgrade() -> None:
             "WHERE gear_id IS NOT NULL"
         )
     )
-    # A synced copy of an activity holds its gear as ``gear_id``; stamping it makes ``/sync`` send ``gear_ids``.
-    op.execute(sa.text("UPDATE activities SET updated_at = now() WHERE gear_id IS NOT NULL"))
+    op.add_column(
+        "activities",
+        sa.Column(
+            "garminconnect_gear_ids",
+            postgresql.ARRAY(sa.String(45)),
+            nullable=False,
+            server_default="{}",
+            comment="Garmin Connect gear IDs the activity was recorded with, in Garmin's order",
+        ),
+    )
+    op.execute(
+        sa.text(
+            "UPDATE activities SET garminconnect_gear_ids = ARRAY[garminconnect_gear_id] "
+            "WHERE garminconnect_gear_id IS NOT NULL"
+        )
+    )
+    # A synced copy of an activity holds its gear as ``gear_id`` and ``garminconnect_gear_id``; stamping it makes
+    # ``/sync`` send the lists.
+    op.execute(
+        sa.text(
+            "UPDATE activities SET updated_at = now() WHERE gear_id IS NOT NULL OR garminconnect_gear_id IS NOT NULL"
+        )
+    )
+    op.drop_column("activities", "garminconnect_gear_id")
     op.drop_index("ix_activities_gear_id", table_name="activities")
     op.drop_column("activities", "gear_id")
 
@@ -215,6 +241,13 @@ def downgrade() -> None:
     )
     op.drop_index("ix_activity_gears_gear_id_activity_id", table_name="activity_gears")
     op.drop_table("activity_gears")
+
+    op.add_column(
+        "activities",
+        sa.Column("garminconnect_gear_id", sa.String(45), nullable=True, comment="Garmin Connect gear ID"),
+    )
+    op.execute(sa.text("UPDATE activities SET garminconnect_gear_id = garminconnect_gear_ids[1]"))
+    op.drop_column("activities", "garminconnect_gear_ids")
 
     op.alter_column(
         "gear",

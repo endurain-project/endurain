@@ -120,6 +120,48 @@ def test_the_upgrade_turns_each_default_gear_column_into_a_row_and_keeps_the_ver
     assert _rows(upgrade_db, "SELECT version FROM users_default_gear") == {(3,)}
 
 
+def _set_garmin_gear_id(engine, activity_id: uuid.UUID, garmin_gear_id: str) -> None:
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("UPDATE activities SET garminconnect_gear_id = :garmin WHERE id = :id").bindparams(
+                garmin=garmin_gear_id, id=activity_id
+            )
+        )
+
+
+def test_the_upgrade_turns_the_garmin_gear_id_into_a_list_and_stamps_the_activity(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    with_garmin_gear = _insert_activity(upgrade_db, _RUN, None)
+    without = _insert_activity(upgrade_db, _RUN, None)
+    with upgrade_db.begin() as connection:
+        connection.execute(sa.text("UPDATE activities SET updated_at = '2026-01-01T00:00:00Z'"))
+    _set_garmin_gear_id(upgrade_db, with_garmin_gear, "g-1")
+
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    assert _rows(upgrade_db, "SELECT id, array_to_string(garminconnect_gear_ids, ',') FROM activities") == {
+        (with_garmin_gear, "g-1"),
+        (without, ""),
+    }
+    assert _rows(upgrade_db, "SELECT id FROM activities WHERE updated_at > '2026-01-01T00:00:00Z'") == {
+        (with_garmin_gear,)
+    }
+
+
+def test_the_downgrade_puts_the_first_garmin_gear_id_back(upgrade_db):
+    alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
+    _insert_user(upgrade_db)
+    activity_id = _insert_activity(upgrade_db, _RUN, None)
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+    with upgrade_db.begin() as connection:
+        connection.execute(sa.text("UPDATE activities SET garminconnect_gear_ids = ARRAY['g-1', 'g-2']"))
+
+    alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD)
+
+    assert _rows(upgrade_db, "SELECT id, garminconnect_gear_id FROM activities") == {(activity_id, "g-1")}
+
+
 def test_the_downgrade_puts_the_gear_with_the_lowest_id_back(upgrade_db):
     alembic_chain.upgrade(upgrade_db, _PREVIOUS_HEAD)
     _insert_user(upgrade_db)

@@ -150,7 +150,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         return 0
 
     # A page at a time, so a long history is never held in memory; only the matched ids are kept.
-    gear_assignments: dict[uuid.UUID, uuid.UUID] = {}
+    gear_assignments: dict[uuid.UUID, list[uuid.UUID]] = {}
     page_number = 1
     while page := activity_integration.list_user_activities_page(
         user_id, db, page_number=page_number, num_records=_ACTIVITY_PAGE_SIZE
@@ -158,7 +158,7 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         for activity in page:
             matched_gear_id = match_gear_for_activity(activity, gears)
             if matched_gear_id is not None:
-                gear_assignments[activity.id] = matched_gear_id
+                gear_assignments[activity.id] = [matched_gear_id]
         if len(page) < _ACTIVITY_PAGE_SIZE:
             break
         page_number += 1

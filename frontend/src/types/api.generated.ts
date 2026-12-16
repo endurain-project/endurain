@@ -5869,8 +5869,11 @@ export interface components {
             end_time?: string | null;
             /** Garminconnect Activity Id */
             garminconnect_activity_id?: number | null;
-            /** Garminconnect Gear Id */
-            garminconnect_gear_id?: string | null;
+            /**
+             * Garminconnect Gear Ids
+             * @description The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order
+             */
+            garminconnect_gear_ids?: string[];
             /**
              * Gear Ids
              * @description The gear the activity was done with, at most one of each gear type, in id order
@@ -6367,8 +6370,11 @@ export interface components {
             end_time?: string | null;
             /** Garminconnect Activity Id */
             garminconnect_activity_id?: number | null;
-            /** Garminconnect Gear Id */
-            garminconnect_gear_id?: string | null;
+            /**
+             * Garminconnect Gear Ids
+             * @description The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order
+             */
+            garminconnect_gear_ids?: string[];
             /**
              * Gear Ids
              * @description The gear the activity was done with, at most one of each gear type, in id order

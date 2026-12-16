@@ -73,7 +73,7 @@ def list_garminconnect_gear_activity_refs(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityGarminGearRef]:
-    """Return one bounded page of a user's activities that carry a Garmin Connect gear id.
+    """Return one bounded page of a user's activities that carry Garmin Connect gear ids.
 
     Args:
         user_id: The owning user id.
@@ -83,23 +83,24 @@ def list_garminconnect_gear_activity_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        The activity id and Garmin gear id of each match, in id order; empty when the page is past the end.
+        The activity id and Garmin gear ids of each match, in id order; empty when the page is past the end.
     """
     return activity_crud.get_garminconnect_gear_activity_refs(user_id, db, after_id=after_id, limit=limit)
 
 
 def assign_activities_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
     db: Session,
 ) -> int:
-    """Give many of a user's activities one gear each, in place of the gear of its type they carry.
+    """Give many of a user's activities gear, each in place of the gear of its type they carry.
 
     Stages the change and its events; the caller commits.
 
     Args:
         user_id: The owning user id (ownership is enforced by the update).
-        gear_assignments: The gear each activity takes, by activity id; every gear is the user's.
+        gear_assignments: The gear each activity takes, in order of preference, by activity id; every gear is the
+            user's. The first gear of each type the activity type takes is kept.
         db: Database session.
 
     Returns:

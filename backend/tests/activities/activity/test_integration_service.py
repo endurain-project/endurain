@@ -48,7 +48,8 @@ class TestProviderLookups:
 
     def test_the_garmin_gear_refs_page_in_id_order(self, db, owner):
         ids = sorted(
-            make_activity_at(db, owner.id, _DAY + timedelta(days=n), garminconnect_gear_id=f"g{n}").id for n in range(3)
+            make_activity_at(db, owner.id, _DAY + timedelta(days=n), garminconnect_gear_ids=[f"g{n}"]).id
+            for n in range(3)
         )
 
         first = activity_integration.list_garminconnect_gear_activity_refs(owner.id, db, limit=2)
@@ -73,7 +74,7 @@ class TestGearWrites:
         gear = make_gear(db, owner.id, gear_type="shoes")
         activity = make_activity(db, owner.id)
 
-        assert activity_integration.assign_activities_gear(owner.id, {activity.id: gear.id}, db) == 1
+        assert activity_integration.assign_activities_gear(owner.id, {activity.id: [gear.id]}, db) == 1
         db.commit()
 
         assert db.get(activity_models.Activity, activity.id).gear_ids == [gear.id]

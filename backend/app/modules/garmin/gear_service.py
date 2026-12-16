@@ -101,18 +101,10 @@ def process_gear(gear: dict[str, Any], user_id: uuid.UUID, db: Session) -> gears
 def match_gear_for_activity(
     activity: activity_contracts.ActivityGarminGearRef,
     gears: list[gears_schema.GearRead],
-) -> uuid.UUID | None:
-    """Return the local gear ID matching this activity's Garmin gear, else None."""
-    if activity.garminconnect_gear_id is None:
-        return None
-    for gear in gears:
-        if activity.garminconnect_gear_id == gear.garminconnect_gear_id:
-            logger.debug(
-                "Gear found",
-                extra=core_logger.context(gear_nickname=gear.nickname),
-            )
-            return gear.id
-    return None
+) -> list[uuid.UUID]:
+    """Return the local gear IDs matching this activity's Garmin gear, in Garmin's order; empty when none match."""
+    by_garmin_id = {gear.garminconnect_gear_id: gear.id for gear in gears if gear.garminconnect_gear_id is not None}
+    return [by_garmin_id[garmin_id] for garmin_id in activity.garminconnect_gear_ids if garmin_id in by_garmin_id]
 
 
 def resolve_synced_gear_ids(
@@ -163,11 +155,11 @@ def set_activities_gear(user_id: uuid.UUID, db: Session) -> int:
         lambda after_id: activity_integration.list_garminconnect_gear_activity_refs(user_id, db, after_id=after_id),
         lambda activity: activity.id,
     ):
-        # {activity_id: gear_id} for the page's activities that have a match
+        # {activity_id: [gear_id, ...]} for the page's activities that have a match
         gear_assignments = {
-            activity.id: matched_gear_id
+            activity.id: matched_gear_ids
             for activity in page
-            if (matched_gear_id := match_gear_for_activity(activity, gears)) is not None
+            if (matched_gear_ids := match_gear_for_activity(activity, gears))
         }
         if gear_assignments:
             assigned += activity_integration.assign_activities_gear(user_id, gear_assignments, db)

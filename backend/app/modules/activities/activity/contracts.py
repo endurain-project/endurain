@@ -116,11 +116,11 @@ class ActivityGarminGearRef:
 
     Attributes:
         id: The activity id.
-        garminconnect_gear_id: The Garmin Connect gear UUID the activity carries.
+        garminconnect_gear_ids: The Garmin Connect gear UUIDs the activity was recorded with, in Garmin's order.
     """
 
     id: uuid.UUID
-    garminconnect_gear_id: str
+    garminconnect_gear_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)

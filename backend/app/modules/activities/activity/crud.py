@@ -325,7 +325,7 @@ def get_garminconnect_gear_activity_refs(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityGarminGearRef]:
-    """Return one bounded page of a user's activities that carry a Garmin gear id.
+    """Return one bounded page of a user's activities that carry Garmin gear ids.
 
     Ordered by id and paged via ``after_id``, so assigning gear walks the user's
     history in bounded batches of two columns instead of loading every activity.
@@ -337,17 +337,17 @@ def get_garminconnect_gear_activity_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        The activity id and Garmin gear id of each matching row, empty when there are none.
+        The activity id and Garmin gear ids of each matching row, empty when there are none.
     """
-    stmt = select(activity_models.Activity.id, activity_models.Activity.garminconnect_gear_id).where(
+    stmt = select(activity_models.Activity.id, activity_models.Activity.garminconnect_gear_ids).where(
         activity_models.Activity.user_id == user_id,
-        activity_models.Activity.garminconnect_gear_id.isnot(None),
+        func.cardinality(activity_models.Activity.garminconnect_gear_ids) > 0,
     )
     if after_id is not None:
         stmt = stmt.where(activity_models.Activity.id > after_id)
     stmt = stmt.order_by(activity_models.Activity.id).limit(limit)
     return [
-        activity_contracts.ActivityGarminGearRef(id=row.id, garminconnect_gear_id=row.garminconnect_gear_id)
+        activity_contracts.ActivityGarminGearRef(id=row.id, garminconnect_gear_ids=tuple(row.garminconnect_gear_ids))
         for row in db.execute(stmt)
     ]
 
@@ -2597,18 +2597,18 @@ def edit_user_activities_visibility_batch(
 
 def assign_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
     replaced_gear_ids: Mapping[uuid.UUID, Collection[uuid.UUID]],
     db: Session,
 ) -> list[uuid.UUID]:
-    """Stage giving many of a user's activities one gear each, in place of the gear it replaces.
+    """Stage giving many of a user's activities gear, each gear in place of the gear it replaces.
 
     Each activity's ``version`` moves. Ownership is enforced in the ``WHERE`` clause, so another user's activities are
     silently ignored.
 
     Args:
         user_id: Owner user ID.
-        gear_assignments: The gear each activity takes, by activity id.
+        gear_assignments: The gear each activity takes, at most one of each gear type, by activity id.
         replaced_gear_ids: For each assigned gear, the gear an activity that takes it no longer carries.
         db: Database session.
 
@@ -2634,7 +2634,8 @@ def assign_gear(
     )
     by_gear: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
     for activity_id in updated_ids:
-        by_gear[gear_assignments[activity_id]].append(activity_id)
+        for gear_id in gear_assignments[activity_id]:
+            by_gear[gear_id].append(activity_id)
     for gear_id, activity_ids in by_gear.items():
         replaced = set(replaced_gear_ids.get(gear_id, ())) - {gear_id}
         if replaced:

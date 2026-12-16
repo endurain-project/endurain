@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
 import modules.garmin.gear_service as garmin_gear_service
 import modules.gears.gear.integration_service as gears_integration
@@ -175,8 +176,8 @@ class TestGearOfActivities:
         self, account, linked, rate_limits, committed_sessions
     ):
         with committed_sessions() as db:
-            matched = make_activity(db, linked.id, garminconnect_gear_id="g-1")
-            unmatched = make_activity(db, linked.id, garminconnect_gear_id="g-other", start_time=matched.start_time)
+            matched = make_activity(db, linked.id, garminconnect_gear_ids=["g-1"])
+            unmatched = make_activity(db, linked.id, garminconnect_gear_ids=["g-other"], start_time=matched.start_time)
             plain = make_activity(db, linked.id)
             db.commit()
         account.gear = [garmin_factories.gear_payload("g-1")]
@@ -194,7 +195,7 @@ class TestGearOfActivities:
         self, account, linked, rate_limits, committed_sessions
     ):
         with committed_sessions() as db:
-            activity = make_activity(db, linked.id, garminconnect_gear_id="g-other")
+            activity = make_activity(db, linked.id, garminconnect_gear_ids=["g-other"])
             db.commit()
         account.gear = [garmin_factories.gear_payload("g-1")]
 
@@ -219,6 +220,32 @@ class TestSetActivitiesGear:
         gears_integration.create_multiple_gears(
             [gear_payload("Bike", user_id=user.id, garminconnect_gear_id="g-bike")], user.id, db
         )
-        make_activity(db, user.id, garminconnect_gear_id="g-bike")
+        make_activity(db, user.id, garminconnect_gear_ids=["g-bike"])
 
         assert garmin_gear_service.set_activities_gear(user.id, db) == 0
+
+    def test_every_garmin_gear_of_an_activity_is_linked_the_first_of_each_type_it_takes(self, db):
+        user = make_user(db)
+        gears_integration.create_multiple_gears(
+            [
+                gear_payload("Shoes", user_id=user.id, garminconnect_gear_id="g-shoes", gear_type="shoes"),
+                gear_payload("Treadmill", user_id=user.id, garminconnect_gear_id="g-mill", gear_type="treadmill"),
+                gear_payload("Spare", user_id=user.id, garminconnect_gear_id="g-spare", gear_type="shoes"),
+            ],
+            user.id,
+            db,
+        )
+        by_garmin_id = {gear.garminconnect_gear_id: gear.id for gear in gears_integration.get_gear_user(user.id, db)}
+        activity = make_activity(
+            db,
+            user.id,
+            activity_type=activity_constants.ActivityType.TREADMILL_RUN.stored,
+            garminconnect_gear_ids=["g-shoes", "g-mill", "g-spare"],
+        )
+
+        assert garmin_gear_service.set_activities_gear(user.id, db) == 1
+
+        db.expire_all()
+        assert sorted(db.get(activity_models.Activity, activity.id).gear_ids) == sorted(
+            [by_garmin_id["g-shoes"], by_garmin_id["g-mill"]]
+        )

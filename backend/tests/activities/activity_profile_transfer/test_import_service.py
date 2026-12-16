@@ -340,6 +340,16 @@ class TestRestoreActivities:
         [activity] = _restored(db, user.id)
         assert activity.gear_ids == [gear.id]
 
+    def test_the_garmin_gear_id_of_an_archive_from_before_v0_23_becomes_a_list(self, db: Session, storage) -> None:
+        user = make_user(db)
+
+        support.import_activities(
+            db, user.id, storage, {"data/activities.json": [_activity_row(garminconnect_gear_id="g-1")]}
+        )
+
+        [activity] = _restored(db, user.id)
+        assert activity.garminconnect_gear_ids == ["g-1"]
+
     def test_a_restored_gear_the_activity_type_does_not_take_is_dropped(self, db: Session, storage) -> None:
         user = make_user(db)
         shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")

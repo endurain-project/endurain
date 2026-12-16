@@ -43,8 +43,8 @@ class TestGarminSource:
     def test_carries_the_gear_ids_the_provider_already_resolved(self):
         # Ingestion never asks a provider module which local gear a Garmin UUID
         # maps to; the provider resolves it and hands the ids over.
-        source = sources.GarminSource(activity_id=1, gear_ids=(_GEAR_ID,), provider_gear_id="uuid-1")
-        assert (source.gear_ids, source.provider_gear_id) == ((_GEAR_ID,), "uuid-1")
+        source = sources.GarminSource(activity_id=1, gear_ids=(_GEAR_ID,), provider_gear_ids=("uuid-1",))
+        assert (source.gear_ids, source.provider_gear_ids) == ((_GEAR_ID,), ("uuid-1",))
 
 
 class TestMetadataFor:

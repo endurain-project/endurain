@@ -18,6 +18,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.database import Base
@@ -69,7 +70,7 @@ class Activity(UpdatedAtMixin, Base):
         legacy_strava_activity_id: Legacy Strava activity ID column, written but not read; ``strava_activity_id``
             reads the sources.
         legacy_garminconnect_activity_id: Legacy Garmin Connect activity ID column, likewise.
-        garminconnect_gear_id: Garmin Connect gear ID.
+        garminconnect_gear_ids: The Garmin Connect gear IDs the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide start time from others.
         hide_location: Hide location from others.
@@ -336,10 +337,12 @@ class Activity(UpdatedAtMixin, Base):
         nullable=True,
         comment="Garmin Connect activity ID",
     )
-    garminconnect_gear_id: Mapped[str | None] = mapped_column(
-        String(45),
-        nullable=True,
-        comment="Garmin Connect gear ID",
+    garminconnect_gear_ids: Mapped[list[str]] = mapped_column(
+        ARRAY(String(45)),
+        nullable=False,
+        default=list,
+        server_default="{}",
+        comment="Garmin Connect gear IDs the activity was recorded with, in Garmin's order",
     )
     is_hidden: Mapped[bool] = mapped_column(
         nullable=False,

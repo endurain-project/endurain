@@ -206,7 +206,7 @@ def test_the_baseline_alone_differs_from_the_models_only_where_later_releases_ch
         *(("remove_index", f"ix_users_default_gear_{column}") for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
-    # retention setting for them, no workout step name and no ingestion job claim token.
+    # retention setting for them, no workout step name, no ingestion job claim token and no list of Garmin gear ids.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
@@ -221,11 +221,13 @@ def test_the_baseline_alone_differs_from_the_models_only_where_later_releases_ch
         ("add_column", "activity_ingestion_jobs", "claim_token"),
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
+        ("add_column", "activities", "garminconnect_gear_ids"),
     }
     # The baseline still holds the import record that v0.22 drops and the gear columns that v0.23 drops.
     assert removed == {
         ("remove_column", "activities", "import_info"),
         ("remove_column", "activities", "gear_id"),
+        ("remove_column", "activities", "garminconnect_gear_id"),
         *(("remove_column", "users_default_gear", column) for column in _LEGACY_DEFAULT_GEAR_COLUMNS),
     }
     assert foreign_keys == ["add_fk", "add_fk"]

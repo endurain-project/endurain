@@ -105,11 +105,11 @@ class LegGear:
 
     Attributes:
         gear_ids: Internal gear ids the Garmin sync resolved from the leg's synced gear.
-        provider_gear_id: The Garmin Connect gear UUID of the leg's first gear.
+        provider_gear_ids: The Garmin Connect gear UUIDs of the leg, in Garmin's order.
     """
 
     gear_ids: tuple[uuid.UUID, ...] = ()
-    provider_gear_id: str | None = None
+    provider_gear_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -125,15 +125,15 @@ class GarminSource:
             activity's synced gear, when the athlete has gear sync enabled.
             Resolved provider-side so ingestion never has to ask a provider
             module anything.
-        provider_gear_id: The Garmin Connect gear UUID of the activity's first gear, recorded on the activity.
+        provider_gear_ids: The Garmin Connect gear UUIDs of the activity, in Garmin's order, recorded on the activity.
         activity_name: Optional override for the parsed activity's name.
         leg_gear: For a multisport activity, the gear of each leg in leg order; empty for any other activity.
-            A multisport activity's own ``gear_ids`` and ``provider_gear_id`` are not spread over its legs.
+            A multisport activity's own ``gear_ids`` and ``provider_gear_ids`` are not spread over its legs.
     """
 
     activity_id: int
     gear_ids: tuple[uuid.UUID, ...] = ()
-    provider_gear_id: str | None = None
+    provider_gear_ids: tuple[str, ...] = ()
     activity_name: str | None = None
     leg_gear: tuple[LegGear, ...] = ()
 

@@ -99,7 +99,7 @@ class TestAWriterLocksTopLevelActivitiesBeforeLegs:
         holding = _held_by_the_writer(
             committed_sessions,
             parent.id,
-            lambda db: activity_crud.assign_gear(owner.id, {parent.id: gear.id, leg.id: gear.id}, {}, db),
+            lambda db: activity_crud.assign_gear(owner.id, {parent.id: [gear.id], leg.id: [gear.id]}, {}, db),
             [leg.id],
         )
 

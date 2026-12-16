@@ -97,14 +97,14 @@ class TestWhatIsNeverSharedWithAReader:
             visibility=activity_constants.ActivityVisibility.PUBLIC,
             private_notes="mine",
             strava_gear_id="s1",
-            garminconnect_gear_id="g1",
+            garminconnect_gear_ids=["g1"],
             garminconnect_activity_id=5,
         )
 
         read = _read(db, activity, reader.id)
         own = _read(db, activity, owner.id)
 
-        assert (read.private_notes, read.strava_gear_id, read.garminconnect_gear_id) == (None, None, None)
+        assert (read.private_notes, read.strava_gear_id, read.garminconnect_gear_ids) == (None, None, [])
         assert (read.garminconnect_activity_id, read.sources) == (None, [])
         assert (own.private_notes, own.garminconnect_activity_id) == ("mine", 5)
         assert [source.kind for source in own.sources] == ["garmin"]

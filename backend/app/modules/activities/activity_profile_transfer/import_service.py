@@ -145,6 +145,10 @@ def _restore_activities(
             activity_data["gear_ids"] = [
                 gears_id_mapping[gear_id] for gear_id in archived if gear_id is not None and gear_id in gears_id_mapping
             ]
+            # ... and one ``garminconnect_gear_id`` instead of ``garminconnect_gear_ids``.
+            legacy_garmin_gear_id = activity_data.pop("garminconnect_gear_id", None)
+            if "garminconnect_gear_ids" not in activity_data:
+                activity_data["garminconnect_gear_ids"] = [legacy_garmin_gear_id] if legacy_garmin_gear_id else []
 
             original_activity_id = users_profile_contracts.archived_id(activity_data.get("id"))
             archived_parent_id = users_profile_contracts.archived_id(activity_data.get(constants.ACTIVITY_PARENT_FIELD))

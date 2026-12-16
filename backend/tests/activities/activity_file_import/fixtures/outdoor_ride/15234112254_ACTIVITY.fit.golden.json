@@ -18,7 +18,7 @@
         "elevation_loss": 716,
         "end_time": "2024-05-05T10:22:57Z",
         "garminconnect_activity_id": null,
-        "garminconnect_gear_id": null,
+        "garminconnect_gear_ids": [],
         "gear_ids": [],
         "hide_cadence": null,
         "hide_calories": null,

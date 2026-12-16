@@ -436,7 +436,7 @@ class TestBulkWrites:
 
         updated = activity_crud.assign_gear(
             owner.id,
-            {first.id: new_shoes.id, second.id: new_shoes.id, theirs.id: new_shoes.id},
+            {first.id: [new_shoes.id], second.id: [new_shoes.id], theirs.id: [new_shoes.id]},
             {new_shoes.id: [old_shoes.id, new_shoes.id]},
             db,
         )
@@ -462,7 +462,10 @@ class TestBulkWrites:
 
     def test_the_garmin_gear_refs_page_by_id_and_skip_activities_without_one(self, db, owner):
         with_gear = sorted(
-            (make_activity_at(db, owner.id, _NOW + timedelta(days=n), garminconnect_gear_id=f"g{n}") for n in range(2)),
+            (
+                make_activity_at(db, owner.id, _NOW + timedelta(days=n), garminconnect_gear_ids=[f"g{n}"])
+                for n in range(2)
+            ),
             key=lambda activity: activity.id,
         )
         make_activity_at(db, owner.id, _NOW + timedelta(days=9))
@@ -471,7 +474,7 @@ class TestBulkWrites:
         rest = activity_crud.get_garminconnect_gear_activity_refs(owner.id, db, after_id=first_page[0].id)
 
         assert [ref.id for ref in first_page + rest] == [activity.id for activity in with_gear]
-        assert first_page[0].garminconnect_gear_id in {"g0", "g1"}
+        assert first_page[0].garminconnect_gear_ids in {("g0",), ("g1",)}
 
 
 _START = {"start_latitude": 38.7, "start_longitude": -9.1}

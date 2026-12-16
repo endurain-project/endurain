@@ -620,7 +620,7 @@ class TestWritesFromOtherModules:
         theirs = make_activity(db, viewer.id)
 
         count = activity_service.assign_gear(
-            owner.id, {**{a.id: new_shoes.id for a in mine}, theirs.id: new_shoes.id}, db, source="test:gear"
+            owner.id, {**{a.id: [new_shoes.id] for a in mine}, theirs.id: [new_shoes.id]}, db, source="test:gear"
         )
         db.commit()
 
@@ -638,7 +638,9 @@ class TestWritesFromOtherModules:
         run = make_activity(db, owner.id)
         ride = make_activity(db, owner.id, activity_type=_Type.RIDE.stored)
 
-        count = activity_service.assign_gear(owner.id, {run.id: shoes.id, ride.id: shoes.id}, db, source="test:gear")
+        count = activity_service.assign_gear(
+            owner.id, {run.id: [shoes.id], ride.id: [shoes.id]}, db, source="test:gear"
+        )
         db.commit()
 
         assert count == 1

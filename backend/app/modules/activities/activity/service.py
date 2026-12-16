@@ -1456,14 +1456,15 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
 
 def assign_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
     db: Session,
     *,
     source: str,
 ) -> int:
-    """Give many of a user's activities one gear each, in place of the gear of its type they carry.
+    """Give many of a user's activities gear, each in place of the gear of its type they carry.
 
-    An activity whose type does not take its gear is left as it is.
+    Each activity takes the first gear of each type its activity type takes; one that takes none of its gear is left
+    as it is.
 
     Publishes one ``activity.updated`` per changed row, staged with the updates.
     A provider re-syncing gear mutates activities from outside the activities
@@ -1472,7 +1473,8 @@ def assign_gear(
 
     Args:
         user_id: The owning user id (ownership is enforced by the update).
-        gear_assignments: The gear each activity takes, by activity id; every gear is the user's.
+        gear_assignments: The gear each activity takes, in order of preference, by activity id; every gear is the
+            user's.
         db: Database session.
         source: The caller recorded on the published events.
 
@@ -1488,14 +1490,15 @@ def assign_gear(
     gear_types = gears_integration.get_gear_types(
         user_id, [gear.id for gear in gears_integration.get_gear_user(user_id, db)], db
     )
-    gear_assignments = {
-        activity_id: gear_id
-        for activity_id, gear_id in gear_assignments.items()
-        if fitting_gear_ids(activity_types.get(activity_id), [gear_id], gear_types)
+    fitting = {
+        activity_id: fitting_gear_ids(activity_types.get(activity_id), gear_ids, gear_types)
+        for activity_id, gear_ids in gear_assignments.items()
     }
+    gear_assignments = {activity_id: gear_ids for activity_id, gear_ids in fitting.items() if gear_ids}
     replaced_gear_ids = {
         gear_id: [other_id for other_id, gear_type in gear_types.items() if gear_type == gear_types.get(gear_id)]
-        for gear_id in set(gear_assignments.values())
+        for gear_ids in gear_assignments.values()
+        for gear_id in gear_ids
     }
     updated_ids = activity_crud.assign_gear(user_id, gear_assignments, replaced_gear_ids, db)
     activity_event_publishers.publish_activities_updated(

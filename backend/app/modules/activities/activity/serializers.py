@@ -78,7 +78,7 @@ def apply_visibility_mask(
     # Provider and import identifiers belong to the owner's accounts and files, never to a viewer.
     schema.garminconnect_activity_id = None
     schema.strava_activity_id = None
-    schema.garminconnect_gear_id = None
+    schema.garminconnect_gear_ids = []
     schema.strava_gear_id = None
     schema.sources = []
     if schema.hide_start_time:
@@ -277,7 +277,7 @@ def to_orm(
         strava_gear_id=activity.strava_gear_id,
         legacy_strava_activity_id=activity.strava_activity_id,
         legacy_garminconnect_activity_id=activity.garminconnect_activity_id,
-        garminconnect_gear_id=activity.garminconnect_gear_id,
+        garminconnect_gear_ids=activity.garminconnect_gear_ids,
         is_hidden=activity.is_hidden if activity.is_hidden is not None else False,
         hide_start_time=activity.hide_start_time,
         hide_location=activity.hide_location,

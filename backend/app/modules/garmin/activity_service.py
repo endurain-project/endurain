@@ -64,7 +64,7 @@ def _leg_gear(
             gear_ids = garmin_gear_service.resolve_synced_gear_ids(user_id, gear, db)
         leg_gear.append(
             activity_ingestion_integration.LegGear(
-                gear_ids=gear_ids, provider_gear_id=gear[0]["uuid"] if gear else None
+                gear_ids=gear_ids, provider_gear_ids=tuple(item["uuid"] for item in gear)
             )
         )
     return tuple(leg_gear)
@@ -172,7 +172,7 @@ def _download_and_ingest_activity(
                             # a Garmin UUID maps to (and whether gear sync is even on) is
                             # this module's knowledge, not the pipeline's.
                             gear_ids=garmin_gear_service.resolve_synced_gear_ids(user_id, activity_gear, db),
-                            provider_gear_id=activity_gear[0]["uuid"] if activity_gear else None,
+                            provider_gear_ids=tuple(item["uuid"] for item in activity_gear),
                             activity_name=activity_name,
                             leg_gear=leg_gear,
                         ),

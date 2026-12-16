@@ -83,7 +83,7 @@ def _shoes_become_a_bike(owner: _Owner) -> Callable[[Session], None]:
 
 
 def _shoes_on_the_run(owner: _Owner) -> Callable[[Session], Any]:
-    return lambda db: activity_service.assign_gear(owner.id, {owner.run: owner.shoes}, db, source="test")
+    return lambda db: activity_service.assign_gear(owner.id, {owner.run: [owner.shoes]}, db, source="test")
 
 
 class TestAGearTypeChangeCommittedMeanwhile:

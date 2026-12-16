@@ -106,7 +106,7 @@ def enrich_parsed_activity(
     db: Session,
     from_garmin: bool = False,
     provider_gear_ids: Sequence[uuid.UUID] = (),
-    garminconnect_gear_id: str | None = None,
+    garminconnect_gear_ids: Sequence[str] = (),
     garmin_connect_activity_id: int | None = None,
 ) -> None:
     """Populate owner privacy defaults, gear, and Garmin ids on a parsed activity in place.
@@ -122,7 +122,7 @@ def enrich_parsed_activity(
         db: Database session.
         from_garmin: Whether the activity originates from a Garmin Connect sync.
         provider_gear_ids: Gear ids the source resolved, when it had any.
-        garminconnect_gear_id: The Garmin Connect gear UUID recorded on the
+        garminconnect_gear_ids: The Garmin Connect gear UUIDs recorded on the
             activity, for a Garmin sync.
         garmin_connect_activity_id: The Garmin Connect activity id, for a Garmin
             sync.
@@ -144,7 +144,7 @@ def enrich_parsed_activity(
 
     if from_garmin:
         activity.garminconnect_activity_id = garmin_connect_activity_id
-        activity.garminconnect_gear_id = garminconnect_gear_id if has_gear else None
+        activity.garminconnect_gear_ids = list(garminconnect_gear_ids) if has_gear else []
         logger.debug(
             "Attached Garmin provider ids to a parsed activity",
             extra=core_logger.context(

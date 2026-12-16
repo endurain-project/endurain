@@ -17,6 +17,7 @@ from pydantic import (
     Field,
     StrictBool,
     StrictStr,
+    StringConstraints,
     field_validator,
 )
 
@@ -128,7 +129,7 @@ class ActivityFields(BaseModel):
         strava_activity_id: Strava activity identifier.
         garminconnect_activity_id: Garmin Connect activity
             identifier.
-        garminconnect_gear_id: Garmin Connect gear identifier.
+        garminconnect_gear_ids: The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order.
         is_hidden: Whether the activity is hidden.
         hide_start_time: Hide the start time from others.
         hide_location: Hide location data from others.
@@ -204,7 +205,10 @@ class ActivityFields(BaseModel):
     strava_gear_id: str | None = Field(default=None, max_length=45)
     strava_activity_id: int | None = None
     garminconnect_activity_id: int | None = None
-    garminconnect_gear_id: str | None = Field(default=None, max_length=45)
+    garminconnect_gear_ids: list[Annotated[str, StringConstraints(max_length=45)]] = Field(
+        default_factory=list,
+        description="The Garmin Connect gear identifiers the activity was recorded with, in Garmin's order",
+    )
     is_hidden: bool = False
     hide_start_time: bool | None = None
     hide_location: bool | None = None
