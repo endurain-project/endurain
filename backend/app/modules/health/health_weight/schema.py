@@ -139,28 +139,3 @@ class HealthWeightUpdate(core_partial_update.NotClearable, HealthWeightWrite):
     not_clearable: ClassVar[tuple[str, ...]] = ("date", "weight_kg")
 
     weight_kg: WeightKg | None = Field(default=None, description="Weight in kilograms")
-
-
-class HealthWeightImport(HealthWeightCreate):
-    """Weight record written by the server itself: a provider sync or a profile import.
-
-    Unlike :class:`HealthWeightCreate` it carries the provenance, which a client never sets. Every
-    server-side writer of ``source`` takes ``Health<Kind>Import`` (create) or ``Health<Kind>ImportUpdate``.
-
-    Attributes:
-        source (Source): The source the record came from; ``manual`` when none is given.
-    """
-
-    source: Source = Field(default=Source.MANUAL, validate_default=True, description="Source of the weight data")
-
-
-class HealthWeightImportUpdate(HealthWeightUpdate):
-    """Fields a provider sync or a profile import changes on a weight record, provenance included.
-
-    Attributes:
-        source (Source | None): The source the record came from.
-    """
-
-    not_clearable: ClassVar[tuple[str, ...]] = (*HealthWeightUpdate.not_clearable, "source")
-
-    source: Source | None = Field(default=None, description="Source of the weight data")

@@ -132,7 +132,6 @@ import modules.users.users.integration_service as users_integration
 import modules.users.users.scheduled_jobs as users_scheduled_jobs
 import modules.users.users.subscriber_registry as users_subscriber_registry
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
-import modules.users.users_integrations.scheduled_jobs as users_integrations_scheduled_jobs
 import modules.users.users_profile.audit_actions as users_profile_audit_actions
 import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
@@ -532,6 +531,12 @@ MODULES: tuple[RuntimeModule, ...] = (
                 "Scheduling the last day health stats pull from Garmin Connect",
                 garmin_scheduled_jobs.schedule_recent_health,
             ),
+            StartupTask(
+                "reencrypt_garmin_secrets",
+                "Re-encrypting Garmin Connect tokens under the first FERNET_KEY",
+                garmin_scheduled_jobs.reencrypt_stored_secrets,
+                lock_name=garmin_scheduled_jobs.REENCRYPT_LOCK_NAME,
+            ),
         ),
         audit_actions=garmin_audit_actions.ACTIONS,
         shutdown=garmin_integration.shutdown_pools,
@@ -541,6 +546,14 @@ MODULES: tuple[RuntimeModule, ...] = (
         register_durable=strava_subscriber_registry.register_durable_handlers,
         nets=strava_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
         recurring_jobs=strava_scheduled_jobs.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "reencrypt_strava_secrets",
+                "Re-encrypting Strava clients and tokens under the first FERNET_KEY",
+                strava_scheduled_jobs.reencrypt_stored_secrets,
+                lock_name=strava_scheduled_jobs.REENCRYPT_LOCK_NAME,
+            ),
+        ),
         audit_actions=strava_audit_actions.ACTIONS,
         shutdown=strava_integration.shutdown_pools,
     ),
@@ -555,17 +568,6 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         audit_actions=server_settings_audit_actions.ACTIONS,
-    ),
-    RuntimeModule(
-        name="users_integrations",
-        startup_tasks=(
-            StartupTask(
-                "reencrypt_integration_secrets",
-                "Re-encrypting Strava and Garmin secrets under the first FERNET_KEY",
-                users_integrations_scheduled_jobs.reencrypt_stored_secrets,
-                lock_name=users_integrations_scheduled_jobs.REENCRYPT_LOCK_NAME,
-            ),
-        ),
     ),
     RuntimeModule(name="followers", audit_actions=followers_audit_actions.ACTIONS),
     RuntimeModule(name="activity_social", audit_actions=activity_social_audit_actions.ACTIONS),
@@ -739,12 +741,20 @@ def configure_user_contributors() -> None:
     )
     users_contributor_registry.register_lifecycle_hooks(
         users_contributors.UserLifecycleHooks(
-            stage_new_user=health_targets_integration.create_health_targets,
+            new_user_stagers=(
+                health_targets_integration.create_health_targets,
+                strava_integration.create_strava_rows,
+                garmin_integration.create_garmin_link,
+            ),
             stage_height_change=health_weight_integration.recalculate_bmi_for_user,
         )
     )
     users_contributor_registry.register_profile_readers(
-        users_contributors.ProfileReaders(follow_counts=followers_integration.get_profile_follow_counts)
+        users_contributors.ProfileReaders(
+            follow_counts=followers_integration.get_profile_follow_counts,
+            strava_status=strava_integration.get_profile_status,
+            is_garminconnect_linked=garmin_integration.is_linked,
+        )
     )
     # Sections run in this order on import, so a section follows the ones whose ids it reads.
     users_contributor_registry.register_profile_section(
@@ -771,6 +781,8 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(health_water_integration.profile_section())
     users_contributor_registry.register_profile_section(health_fasting_integration.profile_section())
     users_contributor_registry.register_profile_section(health_poop_integration.profile_section())
+    users_contributor_registry.register_profile_section(strava_integration.profile_section())
+    users_contributor_registry.register_profile_section(garmin_integration.profile_section())
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:

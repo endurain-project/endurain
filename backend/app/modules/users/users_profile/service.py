@@ -6,7 +6,7 @@ links) stay behind the auth boundary and are called straight from the router.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import date
 from typing import TYPE_CHECKING
 
 import jasil.audit as jasil_audit
@@ -28,8 +28,6 @@ import modules.server_settings.integration_service as server_settings_integratio
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.users.integration_service as users_integration
 import modules.users.users.schema as users_schema
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
 import modules.users.users_privacy_settings.integration_service as users_privacy_settings_integration
 import modules.users.users_privacy_settings.schema as users_privacy_settings_schema
 import modules.users.users_profile.audit_actions as profile_audit_actions
@@ -72,13 +70,11 @@ def get_profile(
         The user with their integration links, privacy settings and authentication status.
 
     Raises:
-        NotFoundError: If the user, their integrations or their privacy settings are missing.
+        NotFoundError: If the user, their Strava or Garmin Connect rows or their privacy settings are missing.
     """
     user = users_integration.require_user(user_id, db)
-
-    user_integrations = user_integrations_integration.get_user_integrations(user.id, db)
-    if user_integrations is None:
-        raise core_exceptions.NotFoundError("User integrations not found")
+    profile_readers = users_contributor_registry.profile_readers()
+    strava_status = profile_readers.strava_status(user.id, db)
 
     privacy_settings = users_privacy_settings_integration.get_privacy_settings(user.id, db)
     if privacy_settings is None:
@@ -91,16 +87,10 @@ def get_profile(
             **user.model_dump(),
             "pending_email": pending_email.email if pending_email else None,
             "pending_email_expires_at": pending_email.expires_at if pending_email else None,
-            "integrations_version": user_integrations.version,
-            "is_strava_linked": bool(user_integrations.strava_token),
-            "strava_revoked_at": user_integrations.strava_revoked_at,
-            "strava_data_deletion_at": (
-                user_integrations.strava_revoked_at
-                + timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)
-                if user_integrations.strava_revoked_at
-                else None
-            ),
-            "is_garminconnect_linked": bool(user_integrations.garminconnect_token),
+            "is_strava_linked": strava_status.is_linked,
+            "strava_revoked_at": strava_status.revoked_at,
+            "strava_data_deletion_at": strava_status.data_deletion_at,
+            "is_garminconnect_linked": profile_readers.is_garminconnect_linked(user.id, db),
             "privacy_settings_version": privacy_settings.version,
             "default_activity_visibility": privacy_settings.default_activity_visibility,
             "hide_activity_start_time": privacy_settings.hide_activity_start_time,

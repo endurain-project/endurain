@@ -9,6 +9,7 @@ import sqlalchemy as sa
 import core.etag as core_etag
 import core.exceptions as core_exceptions
 import modules.health.constants as health_constants
+import modules.health.health_poop.contracts as health_poop_contracts
 import modules.health.health_poop.crud as health_poop_crud
 import modules.health.health_poop.models as health_poop_models
 import modules.health.health_poop.schema as health_poop_schema
@@ -37,7 +38,7 @@ class TestCreate:
     def test_the_record_is_stored_for_the_user_with_its_values(self, db, user):
         created = health_poop_crud.create_health_poop(
             user.id,
-            health_poop_schema.HealthPoopImport(date_time=_AT, bristol_type=4, color="brown", notes="fine"),
+            health_poop_contracts.HealthPoopImport(date_time=_AT, bristol_type=4, color="brown", notes="fine"),
             db,
         )
 

@@ -50,13 +50,6 @@ The profile router also serves the privacy settings routes (`/profile/privacy`).
     options:
       docstring_style: google
 
-## Users integrations
-
-::: backend.app.modules.users.users_integrations.schema
-    handler: python
-    options:
-      docstring_style: google
-
 ## Users privacy settings
 
 ::: backend.app.modules.users.users_privacy_settings.schema

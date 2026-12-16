@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "3f6b2d8a9c41"
+_HEAD_REVISION = "304dc6e88eb3"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -131,7 +131,7 @@ def test_a_fresh_install_upgrades_to_head_and_matches_the_models(upgrade_db):
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
 
 
-def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the_schema_and_makes_no_substrate_table(
+def test_the_baseline_differs_from_the_models_only_where_later_releases_change_the_schema_and_makes_no_substrate_table(
     upgrade_db,
 ):
     alembic_chain.upgrade(upgrade_db, alembic_chain.V0_21_HEAD)
@@ -181,6 +181,11 @@ def test_the_baseline_alone_differs_from_the_models_only_where_v0_22_changes_the
         ("add_index", "ix_activity_comments_activity_created"),
         ("add_index", "ix_activity_comments_owner_user"),
         ("add_index", "ix_activity_comments_user_id"),
+        # v0.23 moves ``users_integrations`` into the provider tables.
+        ("remove_index", "ix_users_integrations_user_id"),
+        ("add_index", "ix_strava_clients_user_id"),
+        ("add_index", "ix_strava_links_user_id"),
+        ("add_index", "ix_garmin_links_user_id"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name and no ingestion job claim token.
@@ -300,13 +305,15 @@ def test_each_revision_commits_on_its_own_so_a_failure_rolls_back_only_the_revis
 
 def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves_it_in_place(upgrade_db):
     # DB_STATEMENT_TIMEOUT_SECONDS reaches every pooled connection as a startup option, the one Alembic runs on too.
-    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=10ms"})
+    # The timeout also bounds the dialect's own queries when the engine first connects, so it leaves them room on a
+    # busy database; the slowed revision statement runs twice as long.
+    engine = sa.create_engine(upgrade_db.url, connect_args={"options": "-c statement_timeout=500ms"})
     alembic_chain.upgrade(engine, alembic_chain.V0_21_HEAD)
 
     @sa.event.listens_for(engine, "before_cursor_execute")
     def slow_the_start_time_index(_connection, cursor, statement, *_args):
         if statement.startswith(f"CREATE INDEX {_START_TIME_INDEX}"):
-            cursor.execute("SELECT pg_sleep(0.05)")
+            cursor.execute("SELECT pg_sleep(1)")
 
     try:
         with engine.connect() as connection:
@@ -316,7 +323,7 @@ def test_a_revision_runs_past_the_statement_timeout_of_the_connection_and_leaves
         engine.dispose()
 
     assert _scalar(upgrade_db, "SELECT version_num FROM alembic_version") == _HEAD_REVISION
-    assert timeout == "10ms"
+    assert timeout == "500ms"
 
 
 def test_startup_refuses_a_database_at_an_unknown_revision_before_any_revision_runs(upgrade_db, monkeypatch):

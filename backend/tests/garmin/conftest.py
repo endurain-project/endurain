@@ -18,12 +18,12 @@ import core.sync_runner as core_sync_runner
 import modules.garmin.link_service as garmin_link_service
 import modules.garmin.link_state_store as garmin_link_state_store
 import modules.garmin.mfa_code_store as garmin_mfa_code_store
+import modules.garmin.models as garmin_models
 import modules.garmin.sync_service as garmin_sync_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
 import modules.garmin.token_utils as garmin_token_utils
 import modules.notifications.models as notifications_models
 import modules.users.users.schema as users_schema
-import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.users import make_user
 from tests._helpers.pools import DrainedPool
@@ -213,9 +213,7 @@ def stored_token(sessions: sessionmaker[Session], user_id: uuid.UUID) -> dict[st
     """
     with sessions() as db:
         return db.scalars(
-            select(user_integrations_models.UsersIntegrations.garminconnect_token).where(
-                user_integrations_models.UsersIntegrations.user_id == user_id
-            )
+            select(garmin_models.GarminLinks.token).where(garmin_models.GarminLinks.user_id == user_id)
         ).one()
 
 

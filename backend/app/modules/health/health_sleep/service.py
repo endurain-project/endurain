@@ -16,6 +16,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.crud as health_sleep_crud
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.health_sleep.sleep_scoring as health_sleep_sleep_scoring
@@ -30,7 +31,7 @@ logger = core_logger.get_logger(__name__)
 _TOLERANCE_SECONDS = 60
 
 
-def _require_consistent(sleep: health_sleep_schema.HealthSleepBase | health_sleep_schema.HealthSleepNew) -> None:
+def _require_consistent(sleep: health_sleep_schema.HealthSleepBase | health_sleep_contracts.HealthSleepNew) -> None:
     """Refuse a sleep record whose stages, total or readings contradict each other.
 
     The total is the time asleep, as Garmin Connect reports it: deep, light and REM sleep, with awake time
@@ -120,7 +121,7 @@ def list_health_sleep(
 def stage_edit_health_sleep(
     user_id: uuid.UUID,
     health_sleep_id: uuid.UUID,
-    health_sleep: health_sleep_schema.HealthSleepChange,
+    health_sleep: health_sleep_contracts.HealthSleepChange,
     db: Session,
     *,
     if_match: str,
@@ -145,7 +146,7 @@ def stage_edit_health_sleep(
 
 
 def stage_upsert_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepImport, db: Session
+    user_id: uuid.UUID, health_sleep: health_sleep_contracts.HealthSleepImport, db: Session
 ) -> health_sleep_schema.HealthSleepRead:
     """Stage a sleep record, or an update to the user's record for the same date.
 
@@ -168,7 +169,7 @@ def stage_upsert_health_sleep(
     return health_record_service.upsert_dated(
         user_id,
         health_sleep,
-        health_sleep_schema.HealthSleepImportUpdate,
+        health_sleep_contracts.HealthSleepImportUpdate,
         lambda day: health_sleep_crud.get_health_sleep_by_date_and_user_id(user_id, day, db),
         lambda record: health_sleep_crud.create_health_sleep(user_id, record, db),
         lambda record_id, update: stage_edit_health_sleep(user_id, record_id, update, db, if_match="*"),
@@ -392,7 +393,7 @@ def restore_profile_records(
     """
     return health_record_service.restore_archived_records(
         records,
-        health_sleep_schema.HealthSleepImport,
+        health_sleep_contracts.HealthSleepImport,
         stage_upsert_health_sleep,
         user_id,
         db,

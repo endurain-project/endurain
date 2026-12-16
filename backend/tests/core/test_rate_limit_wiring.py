@@ -280,7 +280,6 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(strava_router.import_gear_from_strava_export, core_rate_limit.UPLOAD, id="strava-import-gear"),
     pytest.param(strava_router.strava_link, core_rate_limit.WRITE, id="strava-link"),
-    pytest.param(strava_router.strava_set_user_client, core_rate_limit.WRITE, id="strava-set-client"),
     pytest.param(strava_router.strava_begin_state, core_rate_limit.WRITE, id="strava-begin-state"),
     pytest.param(strava_router.strava_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="strava-retrieve-gear"),
     pytest.param(strava_router.strava_unlink, core_rate_limit.WRITE, id="strava-unlink"),

@@ -20,9 +20,8 @@ Without this a `PATCH` is last-writer-wins: the app open on a phone and a laptop
 
 The version travels as an HTTP entity tag, the standard mechanism for this, so no bespoke field is needed in every payload. The tag is the version in quotes (`"3"`), a *strong* tag.
 
-The Strava client credentials are versioned with the rest of the user's integrations: `GET /profile` carries
-`integrations_version`, and `PUT /strava/client` requires it in `If-Match`. Ending a fast with
-`POST /health/fasting/{id}/complete` changes the session, so it requires the session's version too.
+Ending a fast with `POST /health/fasting/{id}/complete` changes the session, so it requires the session's version
+too.
 
 The identity-provider administration form edits a stored provider with `PATCH /identity-providers/{idp_id}`. Its list items carry the
 version, the create and update responses return an `ETag`, and the update requires that tag in `If-Match`.
@@ -108,10 +107,11 @@ Choose the verb by what the body is: a partial update is a `PATCH` (an omitted f
 
 ## What bumps the version
 
-Any ORM flush that changes the row, whoever makes it: another client, an administrator, a Garmin Connect sync, the profile importer. A form opened before that change gets a `412`, which is the point. A write that changes nothing, such as saving a form with the values it already holds, emits no `UPDATE` and keeps the version. Two cases need care:
+Any ORM flush that changes the row, whoever makes it: another client, an administrator, a Garmin Connect sync, the profile importer. A form opened before that change gets a `412`, which is the point. A write that changes nothing, such as saving a form with the values it already holds, emits no `UPDATE` and keeps the version. Three cases need care:
 
 - **A bulk `UPDATE` skips the ORM's bump.** A statement such as `UPDATE ... SET amount_ml = amount_ml + :n` changes the row without raising or incrementing anything, so it must set `version = version + 1` itself (the weight BMI recalculation and the default-gear clearing when a gear is deleted do).
 - **Derived values do not.** Things the system computes after the fact, such as an activity's thumbnail key, are written without touching the version, so a background job never invalidates the edit form someone has open.
+- **Re-encryption does not.** Rewriting a secret under a new key (`core.key_rotation`, which re-encrypts the mail settings' password in `mail_settings`) changes no value a client reads, so its bulk `UPDATE` leaves the version alone and a form opened before the rotation keeps its `If-Match`.
 
 ## Writers that are not a client
 

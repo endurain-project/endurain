@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.record_crud as health_record_crud
@@ -215,7 +216,7 @@ def get_health_sleep_by_date_and_user_id(
 
 
 def create_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepNew, db: Session
+    user_id: uuid.UUID, health_sleep: health_sleep_contracts.HealthSleepNew, db: Session
 ) -> health_sleep_schema.HealthSleepRead:
     """Stage a new sleep record for a user.
 
@@ -238,7 +239,7 @@ def create_health_sleep(
 def edit_health_sleep(
     user_id: uuid.UUID,
     health_sleep_id: uuid.UUID,
-    health_sleep: health_sleep_schema.HealthSleepChange,
+    health_sleep: health_sleep_contracts.HealthSleepChange,
     db: Session,
     *,
     if_match: str,

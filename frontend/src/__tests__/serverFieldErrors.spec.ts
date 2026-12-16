@@ -181,7 +181,6 @@ const profile: ProfileDetails = {
   ...user,
   timezone: 'UTC',
   hasLocalPassword: true,
-  integrationsVersion: 1,
   stravaLinked: false,
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,

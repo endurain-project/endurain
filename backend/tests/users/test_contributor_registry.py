@@ -30,11 +30,11 @@ def _erasers() -> users_contributors.UserErasers:
 
 
 def _hooks() -> users_contributors.UserLifecycleHooks:
-    return users_contributors.UserLifecycleHooks(stage_new_user=_noop, stage_height_change=_noop)
+    return users_contributors.UserLifecycleHooks(new_user_stagers=(_noop,), stage_height_change=_noop)
 
 
 def _readers() -> users_contributors.ProfileReaders:
-    return users_contributors.ProfileReaders(follow_counts=_noop)
+    return users_contributors.ProfileReaders(follow_counts=_noop, strava_status=_noop, is_garminconnect_linked=_noop)
 
 
 def _section(key: str) -> users_profile_contracts.ProfileRecordsSection:

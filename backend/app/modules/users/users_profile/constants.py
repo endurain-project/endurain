@@ -127,6 +127,9 @@ class ExportFailure(StrEnum):
     PROCESSING_FAILED = "processing_failed"
 
 
+#: The entry that held every provider integration's settings, before each provider had a section of its own.
+LEGACY_INTEGRATIONS_ARCHIVE_ENTRY = "data/user_integrations.json"
+
 #: Transfers run at once on the in-process pool: one, because an archive is held in memory.
 TRANSFER_POOL_WORKERS = 1
 

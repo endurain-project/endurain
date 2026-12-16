@@ -124,7 +124,7 @@ class TestJobDeclarations:
             if task.name.startswith("reencrypt_")
         ]
 
-        assert len(locks) == 6 and all(locks) and len(set(locks)) == len(locks)
+        assert len(locks) == 7 and all(locks) and len(set(locks)) == len(locks)
 
     def test_mfa_has_no_recurring_job(self):
         assert _module("mfa").recurring_jobs is None

@@ -11,6 +11,7 @@ import core.database as core_database
 import core.etag as core_etag
 import core.sync as core_sync
 import modules.health.computation as health_computation
+import modules.health.health_fasting.contracts as health_fasting_contracts
 import modules.health.health_fasting.models as health_fasting_models
 import modules.health.health_fasting.schema as health_fasting_schema
 import modules.health.record_crud as health_record_crud
@@ -241,7 +242,7 @@ def health_fasting_exists_at(user_id: uuid.UUID, fast_start_time: datetime, db: 
 
 def create_health_fasting(
     user_id: uuid.UUID,
-    health_fasting: health_fasting_schema.HealthFastingImport,
+    health_fasting: health_fasting_contracts.HealthFastingImport,
     db: Session,
     *,
     actual_duration_seconds: int | None,
