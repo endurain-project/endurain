@@ -1139,6 +1139,19 @@ def list_activities_with_thumbnail(
     return activity_crud.get_activities_with_thumbnail(db, after_id=after_id, limit=limit)
 
 
+def count_activities_with_thumbnail_after(after_id: uuid.UUID | None, db: Session) -> int:
+    """Count the activities carrying a stored thumbnail key, after a position in id order.
+
+    Args:
+        after_id: Count only activities with an ID greater than this; ``None`` counts from the first.
+        db: Database session.
+
+    Returns:
+        The number of such activities.
+    """
+    return activity_crud.count_activities_with_thumbnail_after(after_id, db)
+
+
 def list_activities_without_thumbnail(
     db: Session,
     *,

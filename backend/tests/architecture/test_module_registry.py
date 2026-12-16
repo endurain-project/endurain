@@ -56,6 +56,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.activity_merge",
     "migrations.activity_heatmap_tracks",
     "migrations.track_overviews",
+    "migrations.thumbnail_colors",
 }
 
 

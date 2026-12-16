@@ -208,6 +208,18 @@ class TestDerivedArtifactWritesStageOnly:
             activity.id
         ]
 
+    def test_the_activities_with_a_thumbnail_after_a_position_are_counted(self, db, owner):
+        first, second = sorted(
+            (make_activity_at(db, owner.id, _DAY + timedelta(days=n)) for n in range(2)), key=lambda a: a.id
+        )
+        make_activity_at(db, owner.id, _DAY + timedelta(days=3))
+        for activity in (first, second):
+            activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+
+        assert activity_integration.count_activities_with_thumbnail_after(None, db) == 2
+        assert activity_integration.count_activities_with_thumbnail_after(first.id, db) == 1
+        assert activity_integration.count_activities_with_thumbnail_after(second.id, db) == 0
+
     def test_a_deferred_thumbnail_attempt_waits_for_its_time(self, db, owner):
         activity = make_activity(db, owner.id, start_latitude=38.7, start_longitude=-9.1)
         activity_integration.defer_thumbnail_attempts([activity.id], _NOW + timedelta(hours=1), db)

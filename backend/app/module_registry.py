@@ -22,6 +22,7 @@ import core.scheduler as core_scheduler
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.thumbnail_colors as migrations_thumbnail_colors
 import migrations.track_overviews as migrations_track_overviews
 import migrations.upgrade_service as migrations_upgrade_service
 import modules.activities.activity.audit_actions as activity_audit_actions
@@ -627,6 +628,20 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_track_overviews.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_thumbnail_colors",
+        register_durable=migrations_thumbnail_colors.register_durable_handlers,
+        nets=migrations_thumbnail_colors.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_thumbnail_colors.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_thumbnail_colors",
+                "Requesting the recolouring of the stored map thumbnails",
+                migrations_thumbnail_colors.request_thumbnail_colors,
+            ),
+        ),
+        shutdown=migrations_thumbnail_colors.shutdown_pool,
     ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(

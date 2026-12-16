@@ -2297,6 +2297,22 @@ def get_activities_with_thumbnail(
     ]
 
 
+def count_activities_with_thumbnail_after(after_id: uuid.UUID | None, db: Session) -> int:
+    """Count the activities that have a map thumbnail, after a position in id order.
+
+    Args:
+        after_id: Count only activities with ``id`` greater than this; ``None`` counts from the first row.
+        db: Database session.
+
+    Returns:
+        The number of such activities.
+    """
+    stmt = select(func.count()).where(activity_models.Activity.map_thumbnail_path.isnot(None))
+    if after_id is not None:
+        stmt = stmt.where(activity_models.Activity.id > after_id)
+    return db.scalar(stmt) or 0
+
+
 def get_activity_thumbnail_keys(db: Session) -> list[tuple[uuid.UUID, str]]:
     """Return the id and stored thumbnail key of every activity that has one.
 
