@@ -159,6 +159,38 @@ class TestEdit:
         assert stored is not None
         assert (stored.value, stored.version) == (190, 1)
 
+    def test_a_stale_version_wins_over_a_value_outside_the_bounds(self, me, make_owned):
+        threshold = make_owned(metric="resting_hr", value=50)
+
+        response = me.client.patch(f"{_URL}/{threshold.id}", json={"value": 200}, headers={"If-Match": '"9"'})
+
+        assert response.status_code == 412
+
+    def test_a_stale_version_wins_over_a_date_after_today(self, me, make_owned):
+        threshold = make_owned()
+        tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+
+        response = me.client.patch(
+            f"{_URL}/{threshold.id}", json={"effective_from": tomorrow}, headers={"If-Match": '"9"'}
+        )
+
+        assert response.status_code == 412
+
+    def test_moving_the_date_onto_another_value_of_the_same_metric_and_sport_is_a_conflict(
+        self, me, user, make_owned, committed_sessions
+    ):
+        make_owned(effective_from=date(2024, 1, 1))
+        moved = make_owned(effective_from=date(2025, 1, 1))
+
+        response = me.client.patch(
+            f"{_URL}/{moved.id}", json={"effective_from": "2024-01-01"}, headers={"If-Match": '"1"'}
+        )
+
+        assert response.status_code == 409
+        stored = _stored(committed_sessions, user.id, moved.id)
+        assert stored is not None
+        assert (stored.effective_from, stored.version) == (date(2025, 1, 1), 1)
+
     def test_the_metric_cannot_be_changed(self, me, make_owned):
         threshold = make_owned()
 

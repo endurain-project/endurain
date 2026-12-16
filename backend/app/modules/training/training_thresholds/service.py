@@ -120,6 +120,9 @@ def update_threshold(
 ) -> training_thresholds_schema.TrainingThresholdRead:
     """Change a user's threshold value and commit.
 
+    The precondition is checked before the body is validated, so a stale ``If-Match`` answers 412 whatever the
+    body holds.
+
     Args:
         user_id: The user who owns the value.
         threshold_id: The value to change.
@@ -132,12 +135,13 @@ def update_threshold(
 
     Raises:
         NotFoundError: If the user has no such value.
+        PreconditionFailedError: If the value changed since the client read it.
         InvalidInputError: If the new value is outside its metric's bounds, or the new date is after the
             user's local today.
         ConflictError: If the new date matches another of the user's values for the threshold and sport.
-        PreconditionFailedError: If the value changed since the client read it.
     """
     stored = training_thresholds_crud.get_threshold(user_id, threshold_id, db)
+    core_etag.require_if_match(if_match, stored.version, "training threshold")
     if data.value is not None:
         try:
             training_thresholds_schema.check_value(stored.metric, data.value)
