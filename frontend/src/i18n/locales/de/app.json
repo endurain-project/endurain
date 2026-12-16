@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Zu viele Versuche. Versuche es in {seconds} Sekunden erneut.",
     "unavailable": "Die Anmeldung ist vorübergehend nicht verfügbar. Versuche es in {seconds} Sekunden erneut."
+  },
+  "photoCrop": {
+    "title": "Foto zuschneiden",
+    "description": "Ziehe das Foto, um festzulegen, was im Kreis zu sehen ist, und zoome mit dem Schieberegler.",
+    "area": "Zuschneidebereich des Fotos. Verschiebe das Foto mit den Pfeiltasten und zoome mit + oder -.",
+    "zoom": "Zoom",
+    "save": "Foto speichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "loadError": "Dieses Bild konnte nicht geöffnet werden. Wähle ein JPEG-, PNG- oder WebP-Bild.",
+    "exportError": "Das Foto konnte nicht vorbereitet werden. Bitte versuche es erneut."
   }
 }

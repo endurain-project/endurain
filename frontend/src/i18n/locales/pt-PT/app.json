@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Demasiadas tentativas. Tenta novamente dentro de {seconds} segundos.",
     "unavailable": "A autenticação está temporariamente indisponível. Tenta novamente dentro de {seconds} segundos."
+  },
+  "photoCrop": {
+    "title": "Recortar foto",
+    "description": "Arrasta a foto para escolheres o que aparece no círculo e faz zoom com o controlo deslizante.",
+    "area": "Área de recorte da foto. Usa as setas para mover a foto e + ou - para fazer zoom.",
+    "zoom": "Zoom",
+    "save": "Guardar foto",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "loadError": "Não foi possível abrir esta imagem. Escolhe uma imagem JPEG, PNG ou WebP.",
+    "exportError": "Não foi possível preparar a foto. Tenta novamente."
   }
 }

@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Túl sok próbálkozás. Próbáld újra {seconds} másodperc múlva.",
     "unavailable": "A hitelesítés átmenetileg nem érhető el. Próbáld újra {seconds} másodperc múlva."
+  },
+  "photoCrop": {
+    "title": "Fénykép körbevágása",
+    "description": "Húzd a fényképet, hogy kiválaszd, mi látszódjon a körben, és nagyíts a csúszkával.",
+    "area": "A fénykép körbevágási területe. A nyílbillentyűkkel mozgathatod a fényképet, a + és - billentyűkkel nagyíthatsz vagy kicsinyíthetsz.",
+    "zoom": "Nagyítás",
+    "save": "Fénykép mentése",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "loadError": "Ezt a képet nem sikerült megnyitni. Válassz JPEG, PNG vagy WebP formátumú képet.",
+    "exportError": "Nem sikerült előkészíteni a fényképet. Próbáld újra."
   }
 }

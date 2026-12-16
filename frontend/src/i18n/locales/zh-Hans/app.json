@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "尝试次数过多，请在 {seconds} 秒后重试。",
     "unavailable": "身份验证暂时不可用，请在 {seconds} 秒后重试。"
+  },
+  "photoCrop": {
+    "title": "裁剪照片",
+    "description": "拖动照片以选择圆圈中显示的内容，并用滑块缩放。",
+    "area": "照片裁剪区域。使用方向键移动照片，使用 + 或 - 缩放。",
+    "zoom": "缩放",
+    "save": "保存照片",
+    "cancel": "取消",
+    "close": "关闭",
+    "loadError": "无法打开此图片。请选择 JPEG、PNG 或 WebP 图片。",
+    "exportError": "无法处理照片，请重试。"
   }
 }

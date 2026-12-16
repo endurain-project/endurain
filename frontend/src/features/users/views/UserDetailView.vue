@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
+import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import UserActivityCommentsList from '@/features/activitySocial/components/UserActivityCommentsList.vue'
 import UserCredentialActionDialog from '@/features/users/components/UserCredentialActionDialog.vue'
@@ -110,17 +111,20 @@ function onDeleted(): void {
   void router.push({ name: 'settings-users' })
 }
 
-// Photo management: a hidden file input drives the upload. The backend validates
-// the image authoritatively, so the client check is just fail-fast UX.
+// Photo management: a hidden file input picks the image, the crop dialog chooses its square, and the
+// cropped photo is uploaded. The backend validates the image authoritatively, so the client check is just
+// fail-fast UX.
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploadPhotoMutation = useUploadUserPhotoMutation()
 const deletePhotoMutation = useDeleteUserPhotoMutation()
 const isRemovePhotoOpen = ref(false)
+const cropFile = ref<File | null>(null)
+const isCropOpen = ref(false)
 
 /** Largest image the client will attempt to upload (the backend re-checks). */
 const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
-/** Validates and uploads the selected image, then clears the input. */
+/** Validates the selected image and opens the crop dialog on it, then clears the input. */
 function onPhotoSelected(event: Event): void {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0] ?? null
@@ -134,10 +138,27 @@ function onPhotoSelected(event: Event): void {
     toasts.error(t('settings.users.photo.invalid'))
     return
   }
+  cropFile.value = file
+  isCropOpen.value = true
+}
+
+/**
+ * Uploads the cropped photo for the user and closes the crop dialog once it is saved.
+ *
+ * @param file - The square photo the crop dialog produced.
+ */
+function uploadCroppedPhoto(file: File): void {
+  const target = user.value
+  if (!target) {
+    return
+  }
   uploadPhotoMutation.mutate(
     { userId: target.id, file },
     {
-      onSuccess: () => toasts.success(t('settings.users.photo.uploadSuccess')),
+      onSuccess: () => {
+        isCropOpen.value = false
+        toasts.success(t('settings.users.photo.uploadSuccess'))
+      },
       onError: () => toasts.error(t('settings.users.photo.uploadError')),
     },
   )
@@ -409,6 +430,13 @@ function approve(): void {
         :username="user.username"
         variant="mfa-reset"
         :resume="resume"
+      />
+
+      <PhotoCropDialog
+        v-model:open="isCropOpen"
+        :file="cropFile"
+        :pending="uploadPhotoMutation.isPending.value"
+        @confirm="uploadCroppedPhoto"
       />
 
       <ConfirmDialog

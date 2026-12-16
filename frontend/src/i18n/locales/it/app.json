@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Troppi tentativi. Riprova tra {seconds} secondi.",
     "unavailable": "L'autenticazione non è temporaneamente disponibile. Riprova tra {seconds} secondi."
+  },
+  "photoCrop": {
+    "title": "Ritaglia foto",
+    "description": "Trascina la foto per scegliere cosa si vede nel cerchio e usa il cursore per lo zoom.",
+    "area": "Area di ritaglio della foto. Usa le frecce per spostare la foto e + o - per lo zoom.",
+    "zoom": "Zoom",
+    "save": "Salva foto",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "loadError": "Impossibile aprire questa immagine. Scegli un'immagine JPEG, PNG o WebP.",
+    "exportError": "Impossibile preparare la foto. Riprova."
   }
 }
