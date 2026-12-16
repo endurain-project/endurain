@@ -177,7 +177,8 @@ def put_user_image(
 ) -> users_schema.UserPhotoRead:
     """Set a user's profile image.
 
-    Answers 201 when the user had no photo and 200 when it replaced one.
+    Answers 201 when the user had no photo and 200 when it replaced one. The image is cropped to its centred
+    square, reduced to at most 512 by 512 pixels and stored as WebP.
     """
     replaced = users_photo_service.upload_photo(
         user_id,

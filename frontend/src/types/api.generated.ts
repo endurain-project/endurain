@@ -3118,7 +3118,8 @@ export interface paths {
          * Put Profile Image
          * @description Set the authenticated user's profile image, with security validation.
          *
-         *     Answers 201 when the user had no photo and 200 when it replaced one.
+         *     Answers 201 when the user had no photo and 200 when it replaced one. The image is cropped to its centred
+         *     square, reduced to at most 512 by 512 pixels and stored as WebP.
          */
         put: operations["put_profile_image"];
         post?: never;
@@ -4826,7 +4827,8 @@ export interface paths {
          * Put User Image
          * @description Set a user's profile image.
          *
-         *     Answers 201 when the user had no photo and 200 when it replaced one.
+         *     Answers 201 when the user had no photo and 200 when it replaced one. The image is cropped to its centred
+         *     square, reduced to at most 512 by 512 pixels and stored as WebP.
          */
         put: operations["put_user_image"];
         post?: never;

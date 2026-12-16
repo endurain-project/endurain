@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Previše pokušaja. Pokušajte ponovno za {seconds} sekundi.",
     "unavailable": "Autentifikacija je privremeno nedostupna. Pokušajte ponovno za {seconds} sekundi."
+  },
+  "photoCrop": {
+    "title": "Obreži fotografiju",
+    "description": "Povucite fotografiju kako biste odabrali što se vidi u krugu i zumirajte klizačem.",
+    "area": "Područje obrezivanja fotografije. Strelicama pomičite fotografiju, a tipkama + i - zumirajte.",
+    "zoom": "Zumiranje",
+    "save": "Spremi fotografiju",
+    "cancel": "Odustani",
+    "close": "Zatvori",
+    "loadError": "Ovu sliku nije moguće otvoriti. Odaberite sliku u formatu JPEG, PNG ili WebP.",
+    "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovno."
   }
 }

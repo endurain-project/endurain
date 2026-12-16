@@ -6,12 +6,17 @@ import { mount } from '@vue/test-utils'
 import type { ManagedUser } from '@/features/users/types'
 
 import i18n from '@/i18n'
+import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserDetailView from '@/features/users/views/UserDetailView.vue'
 import { userUuid } from './fixtures/activity'
 
 const state = vi.hoisted(() => ({
   requireVerification: false,
   user: null as unknown,
+  uploadPhoto:
+    vi.fn<
+      (variables: { userId: string; file: File }, options: { onSuccess: () => void }) => void
+    >(),
 }))
 
 vi.mock('vue-router', () => ({
@@ -35,7 +40,7 @@ vi.mock('@/features/security/composables/useIdpStepUp', () => ({
 vi.mock('@/features/users/composables/useUsers', () => ({
   useApproveUserMutation: () => ({ isPending: ref(false), mutate: vi.fn<() => void>() }),
   useDeleteUserPhotoMutation: () => ({ isPending: ref(false), mutate: vi.fn<() => void>() }),
-  useUploadUserPhotoMutation: () => ({ isPending: ref(false), mutate: vi.fn<() => void>() }),
+  useUploadUserPhotoMutation: () => ({ isPending: ref(false), mutate: state.uploadPhoto }),
   useUserQuery: () => ({
     data: ref(state.user),
     isPending: ref(false),
@@ -89,6 +94,7 @@ function mountView() {
         UserActivityCommentsList: true,
         UserStatusBadges: true,
         ConfirmDialog: true,
+        PhotoCropDialog: true,
       },
     },
   })
@@ -131,5 +137,50 @@ describe('UserDetailView pending sign-up actions', () => {
     expect(wrapper.text()).not.toContain(
       i18n.global.t('settings.users.approval.emailUnverifiedHint'),
     )
+  })
+})
+
+describe('UserDetailView photo upload', () => {
+  beforeEach(() => {
+    state.uploadPhoto.mockReset()
+  })
+
+  /** Picks a file in the view's hidden photo input. */
+  async function pickFile(wrapper: ReturnType<typeof mountView>, file: File): Promise<void> {
+    const input = wrapper.get('input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    await input.trigger('change')
+  }
+
+  it('opens the crop dialog on a picked image and uploads the cropped photo for the user', async () => {
+    state.user = pendingUser(true)
+    const wrapper = mountView()
+    const picked = new File(['picked'], 'me.jpg', { type: 'image/jpeg' })
+    const cropped = new File(['cropped'], 'photo.png', { type: 'image/png' })
+
+    await pickFile(wrapper, picked)
+    const dialog = wrapper.getComponent(PhotoCropDialog)
+    expect(dialog.props()).toMatchObject({ open: true, file: picked })
+    expect(state.uploadPhoto).not.toHaveBeenCalled()
+
+    dialog.vm.$emit('confirm', cropped)
+    expect(state.uploadPhoto).toHaveBeenCalledWith(
+      { userId: userUuid(2), file: cropped },
+      expect.anything(),
+    )
+
+    state.uploadPhoto.mock.calls[0]![1].onSuccess()
+    await wrapper.vm.$nextTick()
+    expect(dialog.props('open')).toBe(false)
+  })
+
+  it('does not open the crop dialog for a file that is not an image', async () => {
+    state.user = pendingUser(true)
+    const wrapper = mountView()
+
+    await pickFile(wrapper, new File(['notes'], 'notes.txt', { type: 'text/plain' }))
+
+    expect(wrapper.getComponent(PhotoCropDialog).props('open')).toBe(false)
+    expect(state.uploadPhoto).not.toHaveBeenCalled()
   })
 })

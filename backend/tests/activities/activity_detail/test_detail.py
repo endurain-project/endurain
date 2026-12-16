@@ -380,7 +380,7 @@ class TestTheSharedLinkNeverNamesTheOwnersAccount:
 
         assert photo.startswith(f"{_PUBLIC_URL}/{shared.id}/owner-photo?t=")
         served = client.get(photo)
-        assert (served.status_code, served.headers["content-type"]) == (200, "image/png")
+        assert (served.status_code, served.headers["content-type"]) == (200, "image/webp")
 
         arrange(lambda db: edit_server_settings(db, public_shareable_links_user_info=False))
         assert client.get(photo).status_code == 404

@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Massa intents. Torna-ho a provar d'aquí a {seconds} segons.",
     "unavailable": "L'autenticació no està disponible temporalment. Torna-ho a provar d'aquí a {seconds} segons."
+  },
+  "photoCrop": {
+    "title": "Retalla la foto",
+    "description": "Arrossega la foto per triar què es veu dins del cercle i fes zoom amb el control lliscant.",
+    "area": "Àrea de retall de la foto. Fes servir les fletxes per moure la foto i + o - per fer zoom.",
+    "zoom": "Zoom",
+    "save": "Desa la foto",
+    "cancel": "Cancel·la",
+    "close": "Tanca",
+    "loadError": "No s'ha pogut obrir aquesta imatge. Tria una imatge JPEG, PNG o WebP.",
+    "exportError": "No s'ha pogut preparar la foto. Torna-ho a provar."
   }
 }

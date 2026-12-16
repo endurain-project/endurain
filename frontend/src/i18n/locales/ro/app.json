@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Prea multe încercări. Încearcă din nou peste {seconds} secunde.",
     "unavailable": "Autentificarea este temporar indisponibilă. Încearcă din nou peste {seconds} secunde."
+  },
+  "photoCrop": {
+    "title": "Decupează fotografia",
+    "description": "Trage fotografia pentru a alege ce se vede în cerc și mărește cu glisorul.",
+    "area": "Zona de decupare a fotografiei. Folosește săgețile pentru a muta fotografia și + sau - pentru zoom.",
+    "zoom": "Zoom",
+    "save": "Salvează fotografia",
+    "cancel": "Anulează",
+    "close": "Închide",
+    "loadError": "Această imagine nu a putut fi deschisă. Alege o imagine JPEG, PNG sau WebP.",
+    "exportError": "Fotografia nu a putut fi pregătită. Încearcă din nou."
   }
 }

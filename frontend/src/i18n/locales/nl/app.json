@@ -78,5 +78,16 @@
   "retryAfter": {
     "tooManyAttempts": "Te veel pogingen. Probeer het over {seconds} seconden opnieuw.",
     "unavailable": "Authenticatie is tijdelijk niet beschikbaar. Probeer het over {seconds} seconden opnieuw."
+  },
+  "photoCrop": {
+    "title": "Foto bijsnijden",
+    "description": "Sleep de foto om te kiezen wat er in de cirkel te zien is, en zoom met de schuifregelaar.",
+    "area": "Bijsnijgebied van de foto. Gebruik de pijltjestoetsen om de foto te verplaatsen en + of - om te zoomen.",
+    "zoom": "Zoom",
+    "save": "Foto opslaan",
+    "cancel": "Annuleren",
+    "close": "Sluiten",
+    "loadError": "Deze afbeelding kan niet worden geopend. Kies een JPEG-, PNG- of WebP-afbeelding.",
+    "exportError": "De foto kon niet worden voorbereid. Probeer het opnieuw."
   }
 }

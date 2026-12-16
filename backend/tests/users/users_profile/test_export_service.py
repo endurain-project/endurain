@@ -126,9 +126,9 @@ class TestArchiveContents:
 
         entries = _build(committed_sessions, storage, owner.id)
 
-        stored = storage.get(users_constants.USER_IMAGE_STORAGE_AREA, f"{owner.id}.png")
+        stored = storage.get(users_constants.USER_IMAGE_STORAGE_AREA, f"{owner.id}.webp")
         assert stored is not None
-        assert entries[f"user_images/{owner.id}.png"] == stored
+        assert entries[f"user_images/{owner.id}.webp"] == stored
         assert _rows(entries, "counts.json")[0]["user_images"] == 1
 
     def test_the_database_part_ends_before_the_storage_part_begins(self, committed_sessions, storage, owner):

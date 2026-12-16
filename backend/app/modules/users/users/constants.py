@@ -11,17 +11,23 @@ import core.job_status as core_job_status
 USER_IMAGE_STORAGE_AREA = "user_images"
 
 
-def photo_key(user_id: uuid.UUID, extension: str) -> str:
+#: Side, in pixels, of the square a stored profile photo is cropped to; a smaller photo keeps its size.
+USER_IMAGE_SIZE = 512
+
+#: Extension every stored profile photo has: photos are re-encoded as WebP.
+USER_IMAGE_EXTENSION = ".webp"
+
+
+def photo_key(user_id: uuid.UUID) -> str:
     """Return the storage key of a user's profile photo.
 
     Args:
         user_id: The user the photo belongs to.
-        extension: The image file extension, with its leading dot.
 
     Returns:
         The key in the photo area.
     """
-    return f"{user_id}{extension}"
+    return f"{user_id}{USER_IMAGE_EXTENSION}"
 
 
 #: Fields a user may change on their own account through the self-service profile endpoint.
@@ -42,10 +48,6 @@ PROFILE_SELF_SERVICE_FIELDS: frozenset[str] = frozenset(
         "timezone",
     }
 )
-
-#: Longest edge, in pixels, a stored profile photo is reduced to.
-USER_IMAGE_MAX_DIMENSION = 512
-
 
 #: Lifetime of a queued deletion's claim and state: longer than any deletion takes, shorter than a stuck claim
 #: should block an administrator from queueing it again.
