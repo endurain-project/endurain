@@ -569,6 +569,9 @@ def apply_recomputed_analysis(
 ) -> bool:
     """Stage the values a better source of the activity computed, and its start; the caller commits.
 
+    Publishes ``activity.updated`` on commit, naming every column written: the derived ones, ``analysis_version`` and
+    ``start_time``, and the name, description and ``version`` when the activity takes the source's text.
+
     Args:
         activity_id: The activity.
         parsed: The activity as the better source parsed it; its ``user_id`` must be the owner's.
@@ -579,7 +582,7 @@ def apply_recomputed_analysis(
     Returns:
         ``True`` when the owner's activity exists and was updated.
     """
-    return activity_crud.update_recomputed_values(activity_id, parsed, analysis_version, take_text=take_text, db=db)
+    return activity_service.apply_recomputed_analysis(activity_id, parsed, analysis_version, take_text=take_text, db=db)
 
 
 def replace_file_id(
@@ -955,8 +958,8 @@ def apply_reprocessed_analysis(
     """Stage the values a fresh analysis of the activity's file computed, and stamp the analysis version.
 
     Only the derived columns are written: whatever the owner, a provider or geocoding owns stays as it is, and
-    ``version`` does not change. Publishes no event: the activity is not new and nothing the owner edited moved,
-    and the thumbnail backfill re-renders a map whose key the reprocess cleared. The caller commits.
+    ``version`` does not change. Publishes ``activity.updated`` on commit, naming the derived columns and
+    ``analysis_version``, so a subscriber that depends on the analysis settles again. The caller commits.
 
     Args:
         activity_id: ID of the activity.
@@ -970,7 +973,7 @@ def apply_reprocessed_analysis(
         True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
         updated, False otherwise.
     """
-    return activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
+    return activity_service.apply_reprocessed_analysis(activity_id, parsed, analysis_version, expected_file_id, db)
 
 
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:

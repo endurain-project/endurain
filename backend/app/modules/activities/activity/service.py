@@ -1049,6 +1049,97 @@ def regroup_restored_legs(parent_id: uuid.UUID, leg_ids: Collection[uuid.UUID], 
             )
 
 
+def _publish_analysis_applied(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    extra_fields: Sequence[str],
+    source: str,
+    db: Session,
+) -> None:
+    """Stage ``activity.updated`` for an activity that took the values of an analysis.
+
+    Args:
+        activity_id: The activity.
+        parsed: The activity as the analysis parsed it; its ``user_id`` is the owner's.
+        extra_fields: The columns written besides the derived ones and ``analysis_version``.
+        source: The event's origin label.
+        db: Database session.
+    """
+    activity_event_publishers.publish_activity_updated(
+        activity_id,
+        parsed.user_id,
+        db,
+        changed_fields=[*activity_serializers.to_derived_values(parsed), "analysis_version", *extra_fields],
+        source=source,
+    )
+
+
+def apply_recomputed_analysis(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    *,
+    take_text: bool,
+    db: Session,
+) -> bool:
+    """Stage the values a better source of the activity computed, and its start; the caller commits.
+
+    Publishes ``activity.updated`` on commit, naming every column written: the derived ones, ``analysis_version`` and
+    ``start_time``, and the name, description and ``version`` when the activity takes the source's text.
+
+    Args:
+        activity_id: The activity.
+        parsed: The activity as the better source parsed it; its ``user_id`` must be the owner's.
+        analysis_version: The version of the analysis that computed the values.
+        take_text: Whether the activity also takes the source's name and description, bumping ``version``.
+        db: Database session.
+
+    Returns:
+        ``True`` when the owner's activity exists and was updated.
+    """
+    updated = activity_crud.update_recomputed_values(activity_id, parsed, analysis_version, take_text=take_text, db=db)
+    if updated:
+        _publish_analysis_applied(
+            activity_id,
+            parsed,
+            ["start_time", *(("description", "name", "version") if take_text else ())],
+            "ingest:recompute",
+            db,
+        )
+    return updated
+
+
+def apply_reprocessed_analysis(
+    activity_id: uuid.UUID,
+    parsed: activity_contracts.ActivityCore,
+    analysis_version: int,
+    expected_file_id: uuid.UUID | None,
+    db: Session,
+) -> bool:
+    """Stage the values a fresh analysis of the activity's file computed, and stamp the analysis version.
+
+    Only the derived columns are written: whatever the owner, a provider or geocoding owns stays as it is, and
+    ``version`` does not change. Publishes ``activity.updated`` on commit, naming the derived columns and
+    ``analysis_version``, so a subscriber that depends on the analysis settles again. The caller commits.
+
+    Args:
+        activity_id: ID of the activity.
+        parsed: The activity as the analysis parsed it; its ``user_id`` must be the activity's owner.
+        analysis_version: The version of the analysis that computed the values.
+        expected_file_id: The file row the analysis read; the write is refused when the activity references another
+            since, or is no longer below ``analysis_version``, which a better source recomputed it from.
+        db: Database session.
+
+    Returns:
+        True when the owner's activity exists, still references that file, is below ``analysis_version`` and was
+        updated, False otherwise.
+    """
+    updated = activity_crud.update_derived_values(activity_id, parsed, analysis_version, expected_file_id, db)
+    if updated:
+        _publish_analysis_applied(activity_id, parsed, [], "migration:reprocess", db)
+    return updated
+
+
 def lock_for_recompute(
     activity_id: uuid.UUID, expected_file_id: uuid.UUID | None, incoming_precedence: int, db: Session
 ) -> bool:

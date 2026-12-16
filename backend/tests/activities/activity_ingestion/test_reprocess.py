@@ -19,6 +19,7 @@ import core.exceptions as core_exceptions
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
+import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
@@ -134,7 +135,7 @@ def other(db: Session):
 
 @pytest.fixture
 def published(monkeypatch) -> MagicMock:
-    """A spy on the event facade, so a test can say nothing was published."""
+    """A spy on the event facade, so a test can say what was published."""
     spy = MagicMock()
     monkeypatch.setattr(platform_publisher, "publish_on_commit", spy)
     return spy
@@ -409,14 +410,21 @@ class TestReprocessingOneActivity:
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert (_values(db, activity_id, _DERIVED), _children(db, activity_id)) == once
 
-    def test_publishes_no_event(self, db, owner, storage, isolation, tmp_path, published):
+    def test_publishes_activity_updated_naming_the_derived_columns_and_the_analysis_version(
+        self, db, owner, storage, isolation, tmp_path, published
+    ):
         [activity_id] = import_fixture(db, owner.id, RUN, tmp_path, storage)
         published.reset_mock()
         degrade(db, activity_id)
 
         migration_service.reprocess_activity(activity_id, storage, isolation)
 
-        published.assert_not_called()
+        [call] = published.call_args_list
+        assert call.args[0] == activity_events.ACTIVITY_UPDATED
+        assert call.kwargs["source"] == "migration:reprocess"
+        assert call.args[1]["activity_id"] == str(activity_id)
+        assert call.args[1]["user_id"] == str(owner.id)
+        assert call.args[1]["changed_fields"] == sorted({*_DERIVED, "calories_method", "analysis_version"})
 
     def test_an_activity_stored_without_a_zone_takes_the_owners_timezone(self, db, storage, isolation, tmp_path):
         tokyo = make_user(db, timezone="Asia/Tokyo")
@@ -1363,10 +1371,14 @@ class TestRegroupingLegacyLegs:
             assert {_parent_of(db, leg) for leg in legs} == {None}
             assert _row(db, legs[0]).file_id is not None
 
-    def test_publishes_no_event(self, db, owner, storage, isolation, tmp_path, monkeypatch, published):
+    def test_publishes_activity_updated_for_each_leg_and_nothing_else(
+        self, db, owner, storage, isolation, tmp_path, monkeypatch, published
+    ):
         legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
         published.reset_mock()
 
         migration_service.reprocess_activity(legs[0], storage, isolation)
 
-        published.assert_not_called()
+        assert {call.args[0] for call in published.call_args_list} == {activity_events.ACTIVITY_UPDATED}
+        assert {call.kwargs["source"] for call in published.call_args_list} == {"migration:reprocess"}
+        assert sorted(call.args[1]["activity_id"] for call in published.call_args_list) == sorted(map(str, legs))
