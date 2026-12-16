@@ -238,10 +238,11 @@ def clear_gears(gear_ids: Collection[uuid.UUID], user_id: uuid.UUID, db: Session
     """
     if not gear_ids:
         return
+    # The settings row is locked before its assignments, the order an edit of the default gear takes them in.
     default_gear_id = db.scalar(
-        select(users_default_gear_models.UsersDefaultGear.id).where(
-            users_default_gear_models.UsersDefaultGear.user_id == user_id
-        )
+        select(users_default_gear_models.UsersDefaultGear.id)
+        .where(users_default_gear_models.UsersDefaultGear.user_id == user_id)
+        .with_for_update()
     )
     if default_gear_id is None:
         return
