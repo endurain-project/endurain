@@ -68,6 +68,27 @@ The table below details the gear types supported by Endurain. `gear_type` in a g
 | snowboard          | N/A                                     |
 | windsurf           | N/A                                     |
 | water_sports_board | Example: stand up paddle and surf board |
+| treadmill          | N/A                                     |
+| bike_trainer       | Example: smart trainer and rollers      |
+
+### Gear an activity type takes
+
+An activity carries the gear in its `gear_ids`, at most one gear of each gear type, and only of the gear types its activity type takes. A default gear assignment (`PATCH /profile/default-gear`) follows the same rule. A gear of another type, or two gears of one type, is `400` with `urn:endurain:error:invalid-input`. An activity type not listed takes no gear, and a multisport activity carries none of its own: its legs do.
+
+| Activity types | Gear types |
+| -------------- | ---------- |
+| `run`, `trail_run`, `track_run`, `walk`, `hike`, `snow_shoeing` | `shoes` |
+| `virtual_run`, `treadmill_run`, `indoor_walk` | `shoes`, `treadmill` |
+| `ride`, `gravel_ride`, `mtb_ride`, `commuting_ride`, `mixed_surface_ride`, `ebike_ride`, `ebike_mountain_ride` | `bike` |
+| `virtual_ride`, `indoor_ride` | `bike`, `bike_trainer` |
+| `lap_swimming`, `open_water_swimming` | `wetsuit` |
+| `tennis`, `table_tennis`, `badminton`, `squash`, `racquetball`, `pickleball`, `padel` | `racquet` |
+| `alpine_ski`, `nordic_ski` | `ski` |
+| `snowboard` | `snowboard` |
+| `windsurf` | `windsurf` |
+| `stand_up_paddling`, `surf` | `water_sports_board` |
+
+Gear that a provider sync or an import names is stored as the provider recorded it, one gear of each type.
 
 
 ## Supported bike component gear types
