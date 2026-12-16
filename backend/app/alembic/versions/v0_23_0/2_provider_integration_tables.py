@@ -13,6 +13,10 @@ values are copied as stored, so no secret is decrypted, and ``strava_clients.ver
 so a client's ``If-Match`` read before the upgrade still holds. A Garmin token cleared by an unlink was stored as a
 JSON ``null``; it becomes SQL ``NULL``. ``users_integrations`` is then dropped.
 
+Each direction locks the tables it copies from before reading them, so a process of the other release still running
+during the upgrade cannot commit a token write after the copy that the drop would then lose: a write in flight
+commits first and is copied, and a later one waits and then fails on the dropped table.
+
 The downgrade recreates ``users_integrations`` as the v0.21 baseline declared it, fills one row per user from the
 three tables (``version`` from ``strava_clients``), and drops them.
 
@@ -124,6 +128,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_garmin_links_user_id", "garmin_links", ["user_id"], unique=True)
 
+    op.execute("LOCK TABLE users_integrations IN ACCESS EXCLUSIVE MODE")
     op.execute(
         "INSERT INTO strava_clients (id, user_id, client_id, client_secret, version) "
         "SELECT gen_random_uuid(), u.id, i.strava_client_id, i.strava_client_secret, COALESCE(i.version, 1) "
@@ -205,6 +210,7 @@ def downgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="users_integrations_pkey"),
     )
     op.create_index("ix_users_integrations_user_id", "users_integrations", ["user_id"], unique=True)
+    op.execute("LOCK TABLE strava_clients, strava_links, garmin_links IN ACCESS EXCLUSIVE MODE")
     op.execute(
         "INSERT INTO users_integrations (id, user_id, strava_client_id, strava_client_secret, strava_token, "
         "strava_refresh_token, strava_token_expires_at, strava_revoked_at, strava_sync_gear, garminconnect_token, "

@@ -6,8 +6,10 @@ import uuid
 from datetime import UTC, datetime
 
 import sqlalchemy as sa
+from sqlalchemy.orm import sessionmaker
 
 from tests._helpers import alembic_chain
+from tests._helpers.concurrency import Worker, wait_until_a_session_waits_for_a_lock
 
 _PREVIOUS_HEAD = "3f6b2d8a9c41"
 _REVISION = "304dc6e88eb3"
@@ -113,6 +115,43 @@ def test_the_upgrade_copies_every_users_data_as_stored_into_the_provider_tables(
         _WITHOUT_ROW: (None, True, None, False),
     }
     assert "users_integrations" not in sa.inspect(upgrade_db).get_table_names()
+
+
+def _migrate_while_a_write_is_open(engine, migrate, write: str) -> None:
+    """Run ``migrate`` while a process of the other release holds ``write`` uncommitted, then commit the write."""
+    with engine.connect() as writer:
+        transaction = writer.begin()
+        writer.execute(sa.text(write).bindparams(user_id=_LINKED))
+        migration = Worker(migrate)
+        wait_until_a_session_waits_for_a_lock(sessionmaker(bind=engine), unless_done=migration)
+        transaction.commit()
+    migration.join()
+    assert migration.error is None
+
+
+def test_the_upgrade_copies_a_token_write_that_commits_while_it_runs(upgrade_db):
+    _arrange(upgrade_db)
+
+    _migrate_while_a_write_is_open(
+        upgrade_db,
+        lambda: alembic_chain.upgrade(upgrade_db, _REVISION),
+        "UPDATE users_integrations SET strava_token = 'gAAAA-refreshed' WHERE user_id = :user_id",
+    )
+
+    assert _rows(upgrade_db, "SELECT user_id, access_token FROM strava_links")[_LINKED] == ("gAAAA-refreshed",)
+
+
+def test_the_downgrade_copies_a_token_write_that_commits_while_it_runs(upgrade_db):
+    _arrange(upgrade_db)
+    alembic_chain.upgrade(upgrade_db, _REVISION)
+
+    _migrate_while_a_write_is_open(
+        upgrade_db,
+        lambda: alembic_chain.downgrade(upgrade_db, _PREVIOUS_HEAD),
+        "UPDATE strava_links SET access_token = 'gAAAA-refreshed' WHERE user_id = :user_id",
+    )
+
+    assert _rows(upgrade_db, "SELECT user_id, strava_token FROM users_integrations")[_LINKED] == ("gAAAA-refreshed",)
 
 
 def test_the_downgrade_restores_one_users_integrations_row_per_user(upgrade_db):
