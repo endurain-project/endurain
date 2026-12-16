@@ -173,7 +173,8 @@ export function buildChartConfiguration(
           },
         },
         // Interactive pan/zoom along the distance axis; wheel + drag on
-        // desktop, pinch on touch (the plugin handles pinch natively).
+        // desktop, pinch on touch (the plugin handles pinch natively). Zooming
+        // out and panning stop at the axis range the chart first drew.
         zoom: options.zoom
           ? {
               zoom: {
@@ -182,6 +183,7 @@ export function buildChartConfiguration(
                 mode: 'x',
               },
               pan: { enabled: true, mode: 'x' },
+              limits: { x: { min: 'original', max: 'original' } },
             }
           : undefined,
       },

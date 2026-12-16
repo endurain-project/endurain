@@ -193,8 +193,11 @@ describe('buildChartConfiguration', () => {
       series: [{ label: 'HR', data: [1] }],
       zoom: true,
     })
-    const zoom = zoomed.options?.plugins?.zoom as { pan?: { enabled?: boolean } } | undefined
+    const zoom = zoomed.options?.plugins?.zoom as
+      { pan?: { enabled?: boolean }; limits?: unknown } | undefined
     expect(zoom?.pan?.enabled).toBe(true)
+    // Zooming out or panning stops at the data's own range.
+    expect(zoom?.limits).toEqual({ x: { min: 'original', max: 'original' } })
 
     const plain = buildChartConfiguration({ kind: 'line', series: [{ label: 'A', data: [1] }] })
     expect(plain.options?.plugins?.zoom).toBeUndefined()
