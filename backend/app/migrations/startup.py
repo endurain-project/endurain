@@ -108,14 +108,15 @@ def require_server_features(connection: Connection) -> None:
             f"{_MINIMUM_SERVER_VERSION_NUM // 10000} or later. Upgrade the server (a major-version change needs a dump "
             "and restore), then start again."
         )
+    # The text search lower-cases through ICU's root collation, which a server built with ICU predefines.
     has_icu = connection.execute(
-        text("SELECT EXISTS (SELECT 1 FROM pg_collation WHERE collprovider = 'i')")
+        text("SELECT EXISTS (SELECT 1 FROM pg_collation WHERE collname = 'und-x-icu' AND collprovider = 'i')")
     ).scalar_one()
     # The setting lists lz4 among its values only on a server built with it.
     has_lz4 = connection.execute(
         text("SELECT 'lz4' = ANY(enumvals) FROM pg_settings WHERE name = 'default_toast_compression'")
     ).scalar_one()
-    missing = [name for name, present in (("ICU", has_icu), ("lz4", has_lz4)) if not present]
+    missing = [name for name, present in (("ICU (its und-x-icu collation)", has_icu), ("lz4", has_lz4)) if not present]
     if missing:
         raise RuntimeError(
             f"This PostgreSQL server was built without {' and '.join(missing)}, which Endurain v0.22 needs: the "
