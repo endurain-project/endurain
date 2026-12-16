@@ -186,6 +186,7 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Request the thumbnail colours | 60 min | yes | Net for drawing the thumbnails stored before v0.23 again in the colours of their sports: while that data migration is not executed, requests a pass, which draws the thumbnail of each activity that has one again, one activity at a time, each replacing the stored image in place. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Request the training efforts | 60 min | yes | Net for the training efforts of the activities stored before v0.23: while that data migration is not executed, requests a pass, which computes the effort of each activity with samples that has none or a stale one, one activity at a time, each committed on its own. Requests made in the same hour, by the tick or by replicas starting, share one pass, and while one request's pass walks, a later request's pass ends at once |
 | Settle training efforts | 60 min | yes | Net for the training effort of new activities: settles at most 200 activities per pass, in id order, among those with samples whose effort is missing, was computed by an older version of the algorithm, or was computed from samples that have since been replaced; the data migration, not this net, fills the activities stored before v0.23 |
+| Settle activity calories | 24 h | yes | Net for the calorie estimates: estimates again every activity of every user whose calories were not recorded, writes only the estimates that changed, then adds up each user's multisport activities |
 | Report an upgrade no worker can finish | 60 min | yes | With dedicated workers, while a walk that closes the API is pending and no running worker serves the `enrichment` queue its passes run on, logs an error naming the queue |
 | Remove retained activity files nothing references, and those past the retention | 24 h | yes | Net for file cleanup, and the retention of original files. When an administrator keeps original files for a number of days, or not at all, a database query first clears the file of every activity whose file is older than that, and moves those files to `deleting`; a file an activity below the current analysis version references is never expired. A database query moves crashed uploads (`pending` over a day), files no activity references and failed deletions to `deleting`, then deletes each blob and row; it lists no storage. A second pass lists the `processed/` files stored before v0.22 and deletes those no file row names whose activity is gone or already has a file row of its own |
 | Remove orphaned activity photos | 24 h | yes | Net for photo cleanup |
@@ -220,7 +221,7 @@ The two platform jobs run on every replica's scheduler each interval. Each takes
 
 Strava's hourly activity pull is the provider refresh fan-out above; its only scheduled job of its own is the deletion of revoked data.
 
-Startup also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess and merge, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
+Startup also queues a catch-up run of the thumbnail backfill request and the location, calorie, provider refresh and Garmin health jobs, and one run of the bookkeeping prune, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess and merge, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
 
 ## Module by module
 
@@ -245,6 +246,15 @@ Each section says what triggers the work, what happens locally and when distribu
 | If dropped | The hourly net settles up to 200 activities per pass, in id order, among those with samples whose effort is missing, from an older version of the algorithm, or computed from samples that have since been replaced (every write of samples is stamped, and an effort keeps the stamp of the samples it read), so a lost job is filled within the hour or, when more than 200 wait, in the passes that follow. Until then the activity's load comes from its summary alone: the heart-rate method uses its average heart rate and the pace method its distance over time |
 
 After the v0.23 upgrade, data migration 21 settles the effort of the activities stored before it, in bounded passes on the `enrichment` queue, with the API open. It does not close the API: an activity it has not reached has a load computed from its summary, which the walk then refines. It resumes where it stopped after a restart, and the hourly request is its net. The hourly effort net only tops up: raising the algorithm version needs a data migration that walks the efforts again, as this one does.
+
+### Activity calories
+
+| | |
+| --- | --- |
+| Triggers | `activity.created` (estimate the activity, then add up the multisport activity it is a leg of), `users.body_profile_changed`, which a change of the owner's birthdate or gender publishes (estimate every activity of the owner again), and `health_weight.changed` (estimate again the activities whose weight the change moved: those from the changed day up to the next weight record, and every earlier one when no record is earlier) |
+| Local | The handler runs on the 2-thread subscriber pool, after the request has returned. Only an activity whose calories were not recorded is estimated: recorded calories never change. A user's activities are estimated a page at a time, each page committed on its own, and only the estimates that changed are written |
+| Distributed | One durable job per subscriber on a worker, with retries |
+| If dropped | The daily sweep estimates again every activity of every user whose calories were not recorded, and writes the estimates that changed, so a lost estimate, or one a lost profile or weight change left stale, is corrected within a day. Startup also queues one sweep |
 
 ### Reverse geocoding
 
@@ -369,6 +379,9 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_thumbnail.sport_changed` | `activity.sport_changed` | Bus | Nothing: the previous thumbnail stays | Nothing |
 | `training_load.settle_effort_created` | `activity.created` | Bus | Hourly training effort net | Net fills the gap |
 | `training_load.settle_effort_updated` | `activity.updated` | Bus | Hourly training effort net | Net fills the gap |
+| `activity_calories.settle_created` | `activity.created` | Bus | Daily calorie sweep | Net fills the gap |
+| `activity_calories.settle_body_profile_changed` | `users.body_profile_changed` | Bus | Daily calorie sweep | Net fills the gap |
+| `activity_calories.settle_weight_changed` | `health_weight.changed` | Bus | Daily calorie sweep | Net fills the gap |
 | `activity_geocoding.reverse_geocode` | `activity.created` | Bus | Hourly location backfill | Net fills the gap |
 | `activity_file_storage.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
 | `activity_media.cleanup` | `activity.deleted` | Bus | Daily orphan sweep | Net fills the gap |
