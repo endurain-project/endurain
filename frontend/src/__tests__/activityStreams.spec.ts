@@ -246,6 +246,23 @@ describe('buildStreamChart', () => {
     expect(chart?.render.xValues).toEqual([0, 5 / 60, 10 / 60, 70 / 60, 70 / 60, 75 / 60])
   })
 
+  it('takes the mean of the two middle spacings as the median of an even count', () => {
+    // Spacings 1, 1, 20 and 50 s: the median is 10.5 s, so the line breaks past 31.5 s.
+    const offsetsMs = [0, 1_000, 2_000, 22_000, 72_000]
+    const chart = buildStreamChart(
+      { ...samples({ heartRate: [120, 121, 122, 123, 124] }), offsetsMs },
+      'hr',
+      makeActivity({ activityType: 'walk', distance: 1000 }),
+      'metric',
+      unitLabel,
+      'time',
+    )
+    const data = chart?.render.series[0]?.data ?? []
+    expect(data.slice(0, 4)).toEqual([120, 121, 122, 123])
+    expect(Number.isNaN(data[4])).toBe(true)
+    expect(data[5]).toBe(124)
+  })
+
   it('keeps a short dropout of a channel sampled every second joined', () => {
     const offsetsMs = [0, 1_000, 2_000, 8_000, 9_000, 30_000]
     const chart = buildStreamChart(

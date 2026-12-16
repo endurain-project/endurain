@@ -284,7 +284,9 @@ function gapThresholdMs(offsetsMs: readonly number[]): number {
     .slice(1)
     .map((offset, index) => offset - (offsetsMs[index] ?? offset))
     .sort((a, b) => a - b)
-  const median = spacings[Math.floor(spacings.length / 2)] ?? 0
+  const middle = Math.floor(spacings.length / 2)
+  const upper = spacings[middle] ?? 0
+  const median = spacings.length % 2 === 0 ? ((spacings[middle - 1] ?? upper) + upper) / 2 : upper
   return Math.max(MIN_GAP_MS, GAP_SPACING_FACTOR * median)
 }
 
