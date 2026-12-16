@@ -94,6 +94,29 @@ export function invalidateHeightDependentQueries(
 }
 
 /**
+ * Invalidates the training thresholds and the activities when the birthdate
+ * changed, since the estimated max heart rate derives from the age and the
+ * activity heart-rate zones derive from that.
+ *
+ * @param client - The active query client.
+ * @param birthdate - Successfully persisted birthdate, or `null`.
+ */
+export function invalidateBirthdateDependentQueries(
+  client: ReturnType<typeof useQueryClient>,
+  birthdate: ProfileEditInput['birthdate'] | undefined,
+): void {
+  if (birthdate === undefined) {
+    return
+  }
+  const profile = client.getQueryData<ProfileDetails>(queryKeys.profile.detail())
+  if (profile?.birthdate === birthdate) {
+    return
+  }
+  void client.invalidateQueries({ queryKey: queryKeys.training.all() })
+  void client.invalidateQueries({ queryKey: queryKeys.activities.all() })
+}
+
+/**
  * Switches the interface to a newly saved preferred language, so a profile
  * edit takes effect without a reload.
  *
@@ -128,6 +151,7 @@ export function useUpdateProfileMutation() {
     onSuccess: async (_data, { input }) => {
       invalidateWeekDependentQueries(client, input.firstDayOfWeek)
       invalidateHeightDependentQueries(client, input.height)
+      invalidateBirthdateDependentQueries(client, input.birthdate)
       await applyChangedLanguage(client, input.preferredLanguage)
     },
     onSettled: () => invalidateProfileAndShell(client),

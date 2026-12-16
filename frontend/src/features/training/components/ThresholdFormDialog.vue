@@ -329,7 +329,6 @@ watch(open, (isOpen) => {
             v-model="values.value"
             :class="inputFieldClass"
             type="text"
-            inputmode="numeric"
             placeholder="4:05"
             :aria-describedby="describedBy"
             :aria-invalid="invalid"

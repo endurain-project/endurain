@@ -47,37 +47,42 @@ export function useEffectiveThresholdsQuery() {
 
 /**
  * Create mutation. Invalidates every training query on settle so the history and the effective
- * values refetch.
+ * values refetch, and the activities, whose heart-rate zones derive from the thresholds.
  *
  * @returns The TanStack Query mutation for recording a threshold.
  */
 export function useCreateThresholdMutation() {
   return useInvalidatingMutation<Threshold, ThresholdInput>({
     mutationKey: queryKeys.training.all(),
+    alsoInvalidate: [queryKeys.activities.all()],
     mutationFn: (input) => createThreshold(input),
   })
 }
 
 /**
- * Update mutation. Invalidates every training query on settle.
+ * Update mutation. Invalidates every training query on settle, and the activities, whose
+ * heart-rate zones derive from the thresholds.
  *
  * @returns The TanStack Query mutation for changing a threshold.
  */
 export function useUpdateThresholdMutation() {
   return useInvalidatingMutation<Threshold, { id: string; edit: ThresholdEdit; version: number }>({
     mutationKey: queryKeys.training.all(),
+    alsoInvalidate: [queryKeys.activities.all()],
     mutationFn: ({ id, edit, version }) => updateThreshold(id, edit, version),
   })
 }
 
 /**
- * Delete mutation. Invalidates every training query on settle.
+ * Delete mutation. Invalidates every training query on settle, and the activities, whose
+ * heart-rate zones derive from the thresholds.
  *
  * @returns The TanStack Query mutation for deleting a threshold.
  */
 export function useDeleteThresholdMutation() {
   return useInvalidatingMutation<void, { id: string; version: number }>({
     mutationKey: queryKeys.training.all(),
+    alsoInvalidate: [queryKeys.activities.all()],
     mutationFn: ({ id, version }) => deleteThreshold(id, version),
   })
 }
