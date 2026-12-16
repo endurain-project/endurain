@@ -123,7 +123,7 @@ def restore_profile_default_gear(
 ) -> bool:
     """Stage the default gear of a profile archive, moved onto the restored gears; the caller commits.
 
-    An assignment whose gear does not fit its activity type is left out.
+    The archive's default gear replaces the user's: an activity type the archive gives no fitting gear has none.
 
     Args:
         record: The archived default gear settings.
@@ -134,9 +134,10 @@ def restore_profile_default_gear(
     Returns:
         True when the settings were staged; False when the archive's were invalid.
     """
-    if users_default_gear_crud.get_user_default_gear_by_user_id(user_id, db) is None:
+    current = users_default_gear_crud.get_user_default_gear_by_user_id(user_id, db)
+    if current is None:
         logger.debug("No existing user default gear, creating new record")
-        users_default_gear_crud.create_user_default_gear(user_id, db)
+        current = users_default_gear_crud.create_user_default_gear(user_id, db)
 
     # The archive's record and owner are the exporting account's; the update names neither.
     if not set(record) <= _ARCHIVED_FIELDS:
@@ -166,8 +167,14 @@ def restore_profile_default_gear(
             )
             continue
         fitting.append(assignment)
+    restored_types = {assignment.activity_type for assignment in fitting}
+    cleared = [
+        users_default_gear_schema.DefaultGearAssignment(activity_type=assignment.activity_type, gear_ids=[])
+        for assignment in current.assignments
+        if assignment.activity_type not in restored_types
+    ]
     users_default_gear_crud.edit_user_default_gear(
-        users_default_gear_schema.UserDefaultGearUpdate(assignments=fitting), user_id, db, if_match="*"
+        users_default_gear_schema.UserDefaultGearUpdate(assignments=[*fitting, *cleared]), user_id, db, if_match="*"
     )
     logger.debug("Imported user default gear")
     return True

@@ -137,6 +137,19 @@ class TestRestoreProfileDefaultGear:
         assert restored is True
         assert _stored(db, user) == {"hike": [shoes.id]}
 
+    @pytest.mark.parametrize(
+        "record",
+        [{"run_gear_id": None, "ride_gear_id": None}, {"assignments": []}],
+        ids=["before-v0.23", "v0.23"],
+    )
+    def test_the_archives_default_gear_replaces_the_users_own(self, db, user, record):
+        shoes = make_gear(db, user.id, nickname="Shoes", gear_type="shoes")
+        service.edit_default_gear(_update(run=[shoes.id]), user.id, db, if_match="*")
+
+        assert service.restore_profile_default_gear(record, {}, user.id, db) is True
+
+        assert _stored(db, user) == {}
+
     def test_the_settings_are_created_when_the_user_has_none(self, db, user):
         db.execute(crud.users_default_gear_models.UsersDefaultGear.__table__.delete())
         assert crud.get_user_default_gear_by_user_id(user.id, db) is None
