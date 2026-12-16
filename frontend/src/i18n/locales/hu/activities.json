@@ -219,8 +219,6 @@
     "remove": "Felszerelés eltávolítása",
     "addTitle": "Felszerelés hozzáadása",
     "changeTitle": "Felszerelés módosítása",
-    "selectLabel": "Felszerelés",
-    "selectPlaceholder": "Válassz felszerelést",
     "noGears": "Nem található kompatibilis felszerelés. Először adj hozzá felszerelést a felszerelés oldalon.",
     "save": "Mentés",
     "cancel": "Mégse",

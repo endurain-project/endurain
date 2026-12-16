@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfplank",
     "waterSportsBoard": "Watersportplank",
+    "treadmill": "Loopband",
+    "bikeTrainer": "Fietstrainer",
     "unknown": "Uitrusting"
   },
   "actions": {

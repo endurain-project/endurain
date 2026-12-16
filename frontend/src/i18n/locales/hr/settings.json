@@ -1266,21 +1266,7 @@
       "waterActivities": "Vodene aktivnosti",
       "racquetActivities": "Reketne aktivnosti",
       "snowActivities": "Snježne aktivnosti",
-      "run": "Trčanje",
-      "trailRun": "Trail trčanje",
-      "virtualRun": "Virtualno trčanje",
-      "walk": "Hodanje",
-      "hike": "Planinarenje",
-      "ride": "Vožnja",
-      "mtbRide": "Brdski biciklizam",
-      "gravelRide": "Gravel vožnja",
-      "virtualRide": "Virtualna vožnja",
-      "ows": "Plivanje na otvorenom",
-      "windsurf": "Jedrenje na dasci",
-      "tennis": "Tenis",
-      "alpineSki": "Alpsko skijanje",
-      "nordicSki": "Nordijsko skijanje",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Vaši podaci",

@@ -219,8 +219,6 @@
     "remove": "Elimină echipamentul",
     "addTitle": "Adaugă echipament",
     "changeTitle": "Schimbă echipamentul",
-    "selectLabel": "Echipament",
-    "selectPlaceholder": "Selectează un echipament",
     "noGears": "Niciun echipament compatibil găsit. Adaugă mai întâi echipament din pagina de echipament.",
     "save": "Salvează",
     "cancel": "Anulează",

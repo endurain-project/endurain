@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfbräda",
     "waterSportsBoard": "Vattensportbräda",
+    "treadmill": "Löpband",
+    "bikeTrainer": "Cykeltrainer",
     "unknown": "Utrustning"
   },
   "actions": {

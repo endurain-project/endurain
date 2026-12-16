@@ -18,6 +18,8 @@
     "snowboard": "Σνόουμπορντ",
     "windsurf": "Σανίδα γουίντσερφ",
     "waterSportsBoard": "Σανίδα θαλάσσιων αθλημάτων",
+    "treadmill": "Διάδρομος",
+    "bikeTrainer": "Προπονητήριο ποδηλάτου",
     "unknown": "Εξοπλισμός"
   },
   "actions": {

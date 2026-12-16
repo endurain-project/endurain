@@ -1266,21 +1266,7 @@
       "waterActivities": "Activități nautice",
       "racquetActivities": "Activități cu rachetă",
       "snowActivities": "Activități pe zăpadă",
-      "run": "Alergare",
-      "trailRun": "Alergare pe traseu",
-      "virtualRun": "Alergare virtuală",
-      "walk": "Mers",
-      "hike": "Drumeție",
-      "ride": "Tură cu bicicleta",
-      "mtbRide": "Tură cu mountain bike",
-      "gravelRide": "Tură pe pietriș",
-      "virtualRide": "Tură virtuală",
-      "ows": "Înot în ape deschise",
-      "windsurf": "Windsurf",
-      "tennis": "Tenis",
-      "alpineSki": "Schi alpin",
-      "nordicSki": "Schi fond",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Datele tale",

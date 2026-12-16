@@ -1266,21 +1266,7 @@
       "waterActivities": "水上活动",
       "racquetActivities": "球拍活动",
       "snowActivities": "雪地活动",
-      "run": "跑步",
-      "trailRun": "越野跑",
-      "virtualRun": "虚拟跑步",
-      "walk": "步行",
-      "hike": "徒步",
-      "ride": "骑行",
-      "mtbRide": "山地车骑行",
-      "gravelRide": "砾石路骑行",
-      "virtualRide": "虚拟骑行",
-      "ows": "公开水域游泳",
-      "windsurf": "帆板",
-      "tennis": "网球",
-      "alpineSki": "高山滑雪",
-      "nordicSki": "越野滑雪",
-      "snowboard": "单板滑雪"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "您的数据",

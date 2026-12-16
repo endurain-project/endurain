@@ -47,7 +47,7 @@ vi.mock('@/features/activities/services/activities', async (importOriginal) => (
 
 vi.mock('@/features/activities/composables/useActivityDetail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/activities/composables/useActivityDetail')>()),
-  useActivityGearOptionsQuery: () => ({ data: ref([]) }),
+  useActivityGearOptionsQuery: () => ref({}),
 }))
 
 vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
@@ -308,7 +308,7 @@ describe('ActivityGearCard', () => {
   function mountCard() {
     const activity: Activity = makeActivity({
       id: activityUuid(5),
-      gearId: '00000000-0000-4000-8000-000000000002',
+      gearIds: ['00000000-0000-4000-8000-000000000002'],
       activityType: 'run',
     })
     return mount(ActivityGearCard, {

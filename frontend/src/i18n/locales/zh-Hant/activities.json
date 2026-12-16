@@ -219,8 +219,6 @@
     "remove": "移除裝備",
     "addTitle": "新增裝備",
     "changeTitle": "更換裝備",
-    "selectLabel": "裝備",
-    "selectPlaceholder": "選擇裝備",
     "noGears": "找不到相容的裝備。請先從裝備頁面新增裝備。",
     "save": "儲存",
     "cancel": "取消",

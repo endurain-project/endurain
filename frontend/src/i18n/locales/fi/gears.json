@@ -18,6 +18,8 @@
     "snowboard": "Lumilauta",
     "windsurf": "Purjelauta",
     "waterSportsBoard": "Vesiurheilulauta",
+    "treadmill": "Juoksumatto",
+    "bikeTrainer": "Trainer",
     "unknown": "Varuste"
   },
   "actions": {

@@ -219,8 +219,6 @@
     "remove": "Noņemt inventāru",
     "addTitle": "Pievienot inventāru",
     "changeTitle": "Mainīt inventāru",
-    "selectLabel": "Inventārs",
-    "selectPlaceholder": "Atlasiet inventāru",
     "noGears": "Nav atrasts saderīgs inventārs. Vispirms pievienojiet inventāru inventāra lapā.",
     "save": "Saglabāt",
     "cancel": "Atcelt",

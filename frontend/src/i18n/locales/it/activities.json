@@ -219,8 +219,6 @@
     "remove": "Rimuovi attrezzatura",
     "addTitle": "Aggiungi attrezzatura",
     "changeTitle": "Cambia attrezzatura",
-    "selectLabel": "Attrezzatura",
-    "selectPlaceholder": "Seleziona un'attrezzatura",
     "noGears": "Nessuna attrezzatura compatibile trovata. Aggiungi prima l'attrezzatura dalla pagina attrezzatura.",
     "save": "Salva",
     "cancel": "Annulla",

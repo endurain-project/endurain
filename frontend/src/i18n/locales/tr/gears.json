@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Rüzgar sörfü tahtası",
     "waterSportsBoard": "Su sporları tahtası",
+    "treadmill": "Koşu bandı",
+    "bikeTrainer": "Bisiklet antrenmanı makinesi",
     "unknown": "Ekipman"
   },
   "actions": {

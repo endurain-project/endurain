@@ -219,8 +219,6 @@
     "remove": "Remove gear",
     "addTitle": "Add gear",
     "changeTitle": "Change gear",
-    "selectLabel": "Gear",
-    "selectPlaceholder": "Select a gear",
     "noGears": "No compatible gear found. Add gear from the gear page first.",
     "save": "Save",
     "cancel": "Cancel",

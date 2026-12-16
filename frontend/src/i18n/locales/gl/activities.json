@@ -219,8 +219,6 @@
     "remove": "Eliminar equipamento",
     "addTitle": "Engadir equipamento",
     "changeTitle": "Cambiar equipamento",
-    "selectLabel": "Equipamento",
-    "selectPlaceholder": "Selecciona un equipamento",
     "noGears": "Non se atopou equipamento compatible. Engade equipamento dende a páxina de equipamento primeiro.",
     "save": "Gardar",
     "cancel": "Cancelar",

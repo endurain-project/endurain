@@ -219,8 +219,6 @@
     "remove": "Eliminar equipamiento",
     "addTitle": "Añadir equipamiento",
     "changeTitle": "Cambiar equipamiento",
-    "selectLabel": "Equipamiento",
-    "selectPlaceholder": "Selecciona un equipamiento",
     "noGears": "No se encontró equipamiento compatible. Añade equipamiento desde la página de equipamiento primero.",
     "save": "Guardar",
     "cancel": "Cancelar",

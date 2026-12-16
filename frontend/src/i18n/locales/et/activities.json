@@ -219,8 +219,6 @@
     "remove": "Eemalda varustus",
     "addTitle": "Lisa varustus",
     "changeTitle": "Muuda varustust",
-    "selectLabel": "Varustus",
-    "selectPlaceholder": "Vali varustus",
     "noGears": "Sobivat varustust ei leitud. Lisa esmalt varustus varustuse lehel.",
     "save": "Salvesta",
     "cancel": "Tühista",

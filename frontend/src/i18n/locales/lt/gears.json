@@ -18,6 +18,8 @@
     "snowboard": "Snieglentė",
     "windsurf": "Burlentė",
     "waterSportsBoard": "Vandens sporto lenta",
+    "treadmill": "Bėgimo takelis",
+    "bikeTrainer": "Dviračio treniruoklis",
     "unknown": "Įranga"
   },
   "actions": {

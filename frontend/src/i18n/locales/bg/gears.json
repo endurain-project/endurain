@@ -18,6 +18,8 @@
     "snowboard": "Сноуборд",
     "windsurf": "Уиндсърф дъска",
     "waterSportsBoard": "Дъска за водни спортове",
+    "treadmill": "Бягаща пътека",
+    "bikeTrainer": "Велотренажор",
     "unknown": "Екипировка"
   },
   "actions": {

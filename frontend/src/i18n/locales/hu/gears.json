@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Szörfdeszka",
     "waterSportsBoard": "Vízisportdeszka",
+    "treadmill": "Futópad",
+    "bikeTrainer": "Görgős edzőpad",
     "unknown": "Felszerelés"
   },
   "actions": {

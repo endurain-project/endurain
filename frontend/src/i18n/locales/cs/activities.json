@@ -219,8 +219,6 @@
     "remove": "Odebrat vybavení",
     "addTitle": "Přidat vybavení",
     "changeTitle": "Změnit vybavení",
-    "selectLabel": "Vybavení",
-    "selectPlaceholder": "Vyberte vybavení",
     "noGears": "Nebylo nalezeno žádné kompatibilní vybavení. Nejprve přidejte vybavení na stránce vybavení.",
     "save": "Uložit",
     "cancel": "Zrušit",

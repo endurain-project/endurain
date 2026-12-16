@@ -18,6 +18,8 @@
     "snowboard": "Lumelaud",
     "windsurf": "Purjelaud",
     "waterSportsBoard": "Veespordilaud",
+    "treadmill": "Jooksulint",
+    "bikeTrainer": "Rattatrenažöör",
     "unknown": "Varustus"
   },
   "actions": {

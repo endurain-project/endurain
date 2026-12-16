@@ -550,41 +550,40 @@ describe('fetchActivityLegs', () => {
 })
 
 describe('setActivityGear', () => {
-  it('sends the required edit fields plus the gear id and maps the result', async () => {
+  it('sends the gear ids alone and maps the result', async () => {
+    const gearIds = ['00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000043']
     const activity = mapActivity(activityDto)
-    vi.mocked(apiFetch).mockResolvedValueOnce({
-      ...activityDto,
-      gear_id: '00000000-0000-4000-8000-000000000042',
-    })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_ids: gearIds })
 
-    const updated = await setActivityGear(activity, '00000000-0000-4000-8000-000000000042')
+    const updated = await setActivityGear(activity, gearIds)
 
     expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}`, {
       method: 'PATCH',
-      body: JSON.stringify({ gear_id: '00000000-0000-4000-8000-000000000042' }),
+      body: JSON.stringify({ gear_ids: gearIds }),
       headers: { 'If-Match': '"3"' },
     })
-    expect(updated.gearId).toBe('00000000-0000-4000-8000-000000000042')
+    expect(updated.gearIds).toEqual(gearIds)
   })
 
-  it('clears the association when the gear id is null', async () => {
+  it('clears every association with an empty list', async () => {
     const activity = mapActivity(activityDto)
-    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_id: null })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_ids: [] })
 
-    await setActivityGear(activity, null)
+    const updated = await setActivityGear(activity, [])
 
     expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}`, {
       method: 'PATCH',
-      body: JSON.stringify({ gear_id: null }),
+      body: JSON.stringify({ gear_ids: [] }),
       headers: { 'If-Match': '"3"' },
     })
+    expect(updated.gearIds).toEqual([])
   })
 
   it('sends a version no stored row has when the copy carries none, so the backend refuses it', async () => {
     const activity = mapActivity({ ...activityDto, version: null })
     vi.mocked(apiFetch).mockResolvedValueOnce(activityDto)
 
-    await setActivityGear(activity, '00000000-0000-4000-8000-000000000042')
+    await setActivityGear(activity, ['00000000-0000-4000-8000-000000000042'])
 
     expect(vi.mocked(apiFetch).mock.lastCall?.[1]?.headers).toEqual({ 'If-Match': '"0"' })
   })

@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Deska do windsurfingu",
     "waterSportsBoard": "Deska do sportów wodnych",
+    "treadmill": "Bieżnia",
+    "bikeTrainer": "Trenażer rowerowy",
     "unknown": "Sprzęt"
   },
   "actions": {

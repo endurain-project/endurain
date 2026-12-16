@@ -219,8 +219,6 @@
     "remove": "Ukloni opremu",
     "addTitle": "Dodaj opremu",
     "changeTitle": "Promijeni opremu",
-    "selectLabel": "Oprema",
-    "selectPlaceholder": "Odaberi opremu",
     "noGears": "Nije pronađena kompatibilna oprema. Prvo dodajte opremu sa stranice opreme.",
     "save": "Spremi",
     "cancel": "Odustani",

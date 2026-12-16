@@ -219,8 +219,6 @@
     "remove": "Fjern utstyr",
     "addTitle": "Legg til utstyr",
     "changeTitle": "Endre utstyr",
-    "selectLabel": "Utstyr",
-    "selectPlaceholder": "Velg et utstyr",
     "noGears": "Ingen kompatibelt utstyr funnet. Legg til utstyr fra utstyrssiden først.",
     "save": "Lagre",
     "cancel": "Avbryt",

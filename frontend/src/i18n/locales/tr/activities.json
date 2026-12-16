@@ -219,8 +219,6 @@
     "remove": "Ekipmanı kaldır",
     "addTitle": "Ekipman ekle",
     "changeTitle": "Ekipmanı değiştir",
-    "selectLabel": "Ekipman",
-    "selectPlaceholder": "Bir ekipman seçin",
     "noGears": "Uyumlu ekipman bulunamadı. Önce ekipman sayfasından ekipman ekleyin.",
     "save": "Kaydet",
     "cancel": "İptal",

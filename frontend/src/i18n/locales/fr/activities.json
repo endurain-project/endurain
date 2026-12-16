@@ -219,8 +219,6 @@
     "remove": "Retirer l'équipement",
     "addTitle": "Ajouter un équipement",
     "changeTitle": "Changer l'équipement",
-    "selectLabel": "Équipement",
-    "selectPlaceholder": "Sélectionner un équipement",
     "noGears": "Aucun équipement compatible trouvé. Ajoutez d'abord un équipement depuis la page équipements.",
     "save": "Enregistrer",
     "cancel": "Annuler",

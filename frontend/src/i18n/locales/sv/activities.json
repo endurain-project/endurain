@@ -219,8 +219,6 @@
     "remove": "Ta bort utrustning",
     "addTitle": "Lägg till utrustning",
     "changeTitle": "Byt utrustning",
-    "selectLabel": "Utrustning",
-    "selectPlaceholder": "Välj utrustning",
     "noGears": "Ingen kompatibel utrustning hittades. Lägg till utrustning från utrustningssidan först.",
     "save": "Spara",
     "cancel": "Avbryt",

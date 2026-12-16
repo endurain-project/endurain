@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import { Pencil, Plus, Trash2 } from '@lucide/vue'
 
 import type { Activity } from '@/features/activities/types'
+import type { GearType } from '@/features/gears/types'
 
+import ActivityGearLink from '@/features/activities/components/ActivityGearLink.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -18,53 +19,63 @@ import {
   useActivityGearOptionsQuery,
   useSetActivityGearMutation,
 } from '@/features/activities/composables/useActivityDetail'
-import { activityTypeToGearType } from '@/features/activities/utils/activityType'
-import { useGearQuery } from '@/features/gears/composables/useGears'
+import { activityTypeGearTypes } from '@/features/activities/utils/activityType'
+import { presentGearType } from '@/features/gears/utils/gearType'
 
 const props = defineProps<{
-  /** The activity whose gear association is shown and (owner-only) edited. */
+  /** The activity whose gear associations are shown and (owner-only) edited. */
   activity: Activity
 }>()
 
 const { t } = useI18n()
 const toasts = useToasts()
 
-/** The gear type compatible with this activity, or `null` when none applies. */
-const gearType = computed(() => activityTypeToGearType(props.activity.activityType))
-const gearId = computed(() => props.activity.gearId)
+/** The gear types this activity takes, one gear of each at most; empty when it takes none. */
+const gearTypes = computed(() => activityTypeGearTypes(props.activity.activityType))
+const gearIds = computed(() => props.activity.gearIds)
 
-// The currently associated gear, for its nickname + deep link. Gated by
-// useGearQuery on a valid id, so it stays idle when no gear is set.
-const { data: currentGear } = useGearQuery(gearId)
-const optionsQuery = useActivityGearOptionsQuery(gearType)
-const options = computed(() => optionsQuery.data.value ?? [])
+const options = useActivityGearOptionsQuery(gearTypes)
+const hasOptions = computed(() =>
+  gearTypes.value.some((type) => (options.value[type] ?? []).length > 0),
+)
 
 const setGearMutation = useSetActivityGearMutation()
 const isSaving = computed(() => setGearMutation.isPending.value)
 
 const isPickerOpen = ref(false)
 const isRemoveOpen = ref(false)
-const selectedGearId = ref<string | null>(props.activity.gearId)
+/** The gear picked for each gear type the activity takes, or `null` for none. */
+const selected = ref<Partial<Record<GearType, string | null>>>({})
 
-// Whether the card has anything to show: the activity supports gear, or one is
-// already set (e.g. after the activity type changed). Otherwise it is hidden.
-const showCard = computed(() => gearType.value !== null || gearId.value !== null)
-const canSubmit = computed(() => selectedGearId.value !== null)
+const selectedGearIds = computed(() =>
+  gearTypes.value.flatMap((type) => selected.value[type] ?? []),
+)
 
-// Re-seed the picker with the activity's current gear each time it opens.
+// Whether the card has anything to show: the activity takes gear, or carries some
+// (e.g. after the activity type changed). Otherwise it is hidden.
+const showCard = computed(() => gearTypes.value.length > 0 || gearIds.value.length > 0)
+const canSubmit = computed(
+  () =>
+    selectedGearIds.value.length !== gearIds.value.length ||
+    selectedGearIds.value.some((id) => !gearIds.value.includes(id)),
+)
+
+// Re-seed the picker with the activity's current gear of each type each time it opens.
 watch(isPickerOpen, (open) => {
   if (open) {
-    selectedGearId.value = props.activity.gearId
+    selected.value = Object.fromEntries(
+      gearTypes.value.map((type) => [
+        type,
+        (options.value[type] ?? []).find((gear) => gearIds.value.includes(gear.id))?.id ?? null,
+      ]),
+    )
   }
 })
 
-/** Assigns or changes the activity's gear, then closes the picker. */
+/** Replaces the activity's gear with the picked gear, then closes the picker. */
 async function submitGear(): Promise<void> {
-  if (selectedGearId.value === null) {
-    return
-  }
   try {
-    await setGearMutation.mutateAsync({ activity: props.activity, gearId: selectedGearId.value })
+    await setGearMutation.mutateAsync({ activity: props.activity, gearIds: selectedGearIds.value })
     isPickerOpen.value = false
     toasts.success(t('activities.gear.saveSuccess'))
   } catch (error) {
@@ -75,10 +86,10 @@ async function submitGear(): Promise<void> {
   }
 }
 
-/** Removes the gear association from the activity, then closes the dialog. */
+/** Removes every gear association from the activity, then closes the dialog. */
 async function removeGear(): Promise<void> {
   try {
-    await setGearMutation.mutateAsync({ activity: props.activity, gearId: null })
+    await setGearMutation.mutateAsync({ activity: props.activity, gearIds: [] })
     isRemoveOpen.value = false
     toasts.success(t('activities.gear.removeSuccess'))
   } catch (error) {
@@ -94,9 +105,9 @@ async function removeGear(): Promise<void> {
   <Card v-if="showCard" class="flex flex-col gap-3">
     <div class="flex items-center justify-between gap-3">
       <h2 class="text-card-heading">{{ t('activities.gear.title') }}</h2>
-      <div v-if="activity.gearId" class="flex items-center gap-1">
+      <div v-if="gearIds.length > 0" class="flex items-center gap-1">
         <Button
-          v-if="gearType !== null"
+          v-if="gearTypes.length > 0"
           variant="ghost"
           size="sm"
           :aria-label="t('activities.gear.change')"
@@ -115,17 +126,13 @@ async function removeGear(): Promise<void> {
       </div>
     </div>
 
-    <RouterLink
-      v-if="activity.gearId"
-      :to="{ name: 'gear', params: { id: activity.gearId } }"
-      class="self-start text-body text-brand hover:underline"
-    >
-      {{ currentGear?.nickname ?? t('activities.gear.loading') }}
-    </RouterLink>
+    <div v-if="gearIds.length > 0" class="flex flex-col gap-2">
+      <ActivityGearLink v-for="id in gearIds" :key="id" :gear-id="id" />
+    </div>
 
     <div v-else class="flex flex-col items-start gap-3">
       <p class="text-hint">{{ t('activities.gear.notSet') }}</p>
-      <Button v-if="gearType !== null" variant="outline" size="sm" @click="isPickerOpen = true">
+      <Button v-if="gearTypes.length > 0" variant="outline" size="sm" @click="isPickerOpen = true">
         <Plus class="size-4" />
         {{ t('activities.gear.add') }}
       </Button>
@@ -134,7 +141,7 @@ async function removeGear(): Promise<void> {
     <!-- Add / change gear -->
     <FormDialog
       v-model:open="isPickerOpen"
-      :title="activity.gearId ? t('activities.gear.changeTitle') : t('activities.gear.addTitle')"
+      :title="gearIds.length > 0 ? t('activities.gear.changeTitle') : t('activities.gear.addTitle')"
       :submit-label="t('activities.gear.save')"
       :cancel-label="t('activities.gear.cancel')"
       :close-label="t('activities.gear.close')"
@@ -142,17 +149,22 @@ async function removeGear(): Promise<void> {
       :can-submit="canSubmit"
       @submit="submitGear"
     >
-      <FormField :label="t('activities.gear.selectLabel')">
+      <FormField v-for="type in gearTypes" :key="type" :label="t(presentGearType(type).labelKey)">
         <template #default="{ fieldId }">
-          <Select :id="fieldId" v-model="selectedGearId" :disabled="isSaving">
-            <option :value="null" disabled>{{ t('activities.gear.selectPlaceholder') }}</option>
-            <option v-for="gear in options" :key="gear.id" :value="gear.id">
+          <Select
+            :id="fieldId"
+            :model-value="selected[type] ?? null"
+            :disabled="isSaving"
+            @update:model-value="(gearId: string | null) => (selected[type] = gearId)"
+          >
+            <option :value="null">{{ t('activities.gear.notSet') }}</option>
+            <option v-for="gear in options[type] ?? []" :key="gear.id" :value="gear.id">
               {{ gear.nickname }}
             </option>
           </Select>
         </template>
       </FormField>
-      <p v-if="options.length === 0" class="text-hint">{{ t('activities.gear.noGears') }}</p>
+      <p v-if="!hasOptions" class="text-hint">{{ t('activities.gear.noGears') }}</p>
     </FormDialog>
 
     <!-- Remove gear -->

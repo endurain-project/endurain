@@ -1266,21 +1266,7 @@
       "waterActivities": "Vandens veiklos",
       "racquetActivities": "Raketės veiklos",
       "snowActivities": "Sniego veiklos",
-      "run": "Bėgimas",
-      "trailRun": "Bėgimas takais",
-      "virtualRun": "Virtualus bėgimas",
-      "walk": "Ėjimas",
-      "hike": "Žygis",
-      "ride": "Važiavimas dviračiu",
-      "mtbRide": "Kalnų dviratis",
-      "gravelRide": "Važiavimas žvyrkeliais",
-      "virtualRide": "Virtualus važiavimas",
-      "ows": "Plaukimas atvirame vandenyje",
-      "windsurf": "Burlentės",
-      "tennis": "Tenisas",
-      "alpineSki": "Kalnų slidinėjimas",
-      "nordicSki": "Šiaurietiškas slidinėjimas",
-      "snowboard": "Snieglentės"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Jūsų duomenys",

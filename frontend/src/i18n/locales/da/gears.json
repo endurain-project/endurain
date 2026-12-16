@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfbræt",
     "waterSportsBoard": "Vandsportsbræt",
+    "treadmill": "Løbebånd",
+    "bikeTrainer": "Hometrainer",
     "unknown": "Udstyr"
   },
   "actions": {

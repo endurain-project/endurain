@@ -219,8 +219,6 @@
     "remove": "Odstrani opremo",
     "addTitle": "Dodaj opremo",
     "changeTitle": "Zamenjaj opremo",
-    "selectLabel": "Oprema",
-    "selectPlaceholder": "Izberi opremo",
     "noGears": "Ni združljive opreme. Najprej dodaj opremo na strani za opremo.",
     "save": "Shrani",
     "cancel": "Prekliči",

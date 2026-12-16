@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfingová doska",
     "waterSportsBoard": "Doska na vodné športy",
+    "treadmill": "Bežecký pás",
+    "bikeTrainer": "Cyklotrenažér",
     "unknown": "Vybavenie"
   },
   "actions": {

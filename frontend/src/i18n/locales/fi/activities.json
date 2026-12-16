@@ -219,8 +219,6 @@
     "remove": "Poista varuste",
     "addTitle": "Lisää varuste",
     "changeTitle": "Vaihda varuste",
-    "selectLabel": "Varuste",
-    "selectPlaceholder": "Valitse varuste",
     "noGears": "Yhteensopivia varusteita ei löytynyt. Lisää varuste ensin varustesivulta.",
     "save": "Tallenna",
     "cancel": "Peruuta",

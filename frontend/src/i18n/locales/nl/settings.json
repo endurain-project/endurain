@@ -1266,21 +1266,7 @@
       "waterActivities": "Wateractiviteiten",
       "racquetActivities": "Racketactiviteiten",
       "snowActivities": "Sneeuwactiviteiten",
-      "run": "Hardlopen",
-      "trailRun": "Trailrun",
-      "virtualRun": "Virtueel hardlopen",
-      "walk": "Wandelen",
-      "hike": "Wandeltocht",
-      "ride": "Fietsen",
-      "mtbRide": "Mountainbiken",
-      "gravelRide": "Gravelrijden",
-      "virtualRide": "Virtueel fietsen",
-      "ows": "Openwaterzwemmen",
-      "windsurf": "Windsurfen",
-      "tennis": "Tennis",
-      "alpineSki": "Alpineskiën",
-      "nordicSki": "Langlaufen",
-      "snowboard": "Snowboarden"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Jouw gegevens",

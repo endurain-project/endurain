@@ -18,6 +18,8 @@
     "snowboard": "Сноуборд",
     "windsurf": "Дошка для віндсерфінгу",
     "waterSportsBoard": "Дошка для водних видів спорту",
+    "treadmill": "Бігова доріжка",
+    "bikeTrainer": "Велотренажер",
     "unknown": "Спорядження"
   },
   "actions": {

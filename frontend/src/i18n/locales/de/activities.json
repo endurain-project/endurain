@@ -219,8 +219,6 @@
     "remove": "Ausrüstung entfernen",
     "addTitle": "Ausrüstung hinzufügen",
     "changeTitle": "Ausrüstung ändern",
-    "selectLabel": "Ausrüstung",
-    "selectPlaceholder": "Ausrüstung auswählen",
     "noGears": "Keine kompatible Ausrüstung gefunden. Füge zuerst Ausrüstung auf der Ausrüstungsseite hinzu.",
     "save": "Speichern",
     "cancel": "Abbrechen",

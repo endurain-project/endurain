@@ -18,6 +18,8 @@
     "snowboard": "Snežna deska",
     "windsurf": "Windsurf deska",
     "waterSportsBoard": "Deska za vodne športe",
+    "treadmill": "Tekalna steza",
+    "bikeTrainer": "Kolesarski trenažer",
     "unknown": "Oprema"
   },
   "actions": {

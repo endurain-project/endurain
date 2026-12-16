@@ -18,6 +18,8 @@
     "snowboard": "滑雪板（單板）",
     "windsurf": "帆板",
     "waterSportsBoard": "水上運動板",
+    "treadmill": "跑步機",
+    "bikeTrainer": "騎行台",
     "unknown": "裝備"
   },
   "actions": {

@@ -219,8 +219,6 @@
     "remove": "Fjern udstyr",
     "addTitle": "Tilføj udstyr",
     "changeTitle": "Skift udstyr",
-    "selectLabel": "Udstyr",
-    "selectPlaceholder": "Vælg udstyr",
     "noGears": "Intet kompatibelt udstyr fundet. Tilføj udstyr fra udstyrssiden først.",
     "save": "Gem",
     "cancel": "Annullér",

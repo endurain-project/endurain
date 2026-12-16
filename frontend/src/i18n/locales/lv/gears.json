@@ -18,6 +18,8 @@
     "snowboard": "Snovbords",
     "windsurf": "Vindsērfinga dēlis",
     "waterSportsBoard": "Ūdenssporta dēlis",
+    "treadmill": "Skrejceliņš",
+    "bikeTrainer": "Velotrenažieris",
     "unknown": "Inventārs"
   },
   "actions": {

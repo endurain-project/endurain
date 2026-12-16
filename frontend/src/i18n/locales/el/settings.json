@@ -1266,21 +1266,7 @@
       "waterActivities": "Δραστηριότητες στο νερό",
       "racquetActivities": "Δραστηριότητες με ρακέτα",
       "snowActivities": "Δραστηριότητες στο χιόνι",
-      "run": "Τρέξιμο",
-      "trailRun": "Τρέξιμο σε μονοπάτι",
-      "virtualRun": "Εικονικό τρέξιμο",
-      "walk": "Περπάτημα",
-      "hike": "Πεζοπορία",
-      "ride": "Ποδηλασία",
-      "mtbRide": "Ποδηλασία βουνού",
-      "gravelRide": "Ποδηλασία gravel",
-      "virtualRide": "Εικονική ποδηλασία",
-      "ows": "Κολύμβηση σε ανοιχτό νερό",
-      "windsurf": "Ιστιοσανίδα",
-      "tennis": "Τένις",
-      "alpineSki": "Αλπικό σκι",
-      "nordicSki": "Σκι αντοχής",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Τα δεδομένα σας",

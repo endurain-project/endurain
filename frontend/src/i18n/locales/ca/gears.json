@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Taula de windsurf",
     "waterSportsBoard": "Taula d'esports aquàtics",
+    "treadmill": "Cinta de córrer",
+    "bikeTrainer": "Rodet",
     "unknown": "Equipament"
   },
   "actions": {

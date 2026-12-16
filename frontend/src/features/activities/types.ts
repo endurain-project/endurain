@@ -222,7 +222,7 @@ export interface ActivitySummary {
   activityType: ActivityType
   visibility: ActivityVisibility
   isHidden: boolean
-  gearId: string | null
+  gearIds: string[]
   /**
    * The multisport activity this activity is a leg of, or `null` for every other activity (a
    * multisport activity included).

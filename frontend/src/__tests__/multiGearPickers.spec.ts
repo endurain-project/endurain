@@ -1,0 +1,200 @@
+import { ref } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type { Activity } from '@/features/activities/types'
+import type { DefaultGear } from '@/features/profile/types'
+import type { Gear, GearType } from '@/features/gears/types'
+import type { setActivityGear } from '@/features/activities/services/activities'
+import type { updateDefaultGear } from '@/features/profile/services/defaultGear'
+
+import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
+import DefaultGearForm from '@/features/profile/components/DefaultGearForm.vue'
+import i18n from '@/i18n'
+import { FormDialog } from '@/components/ui/form-dialog'
+import { setActivityGear as setActivityGearMock } from '@/features/activities/services/activities'
+import { updateDefaultGear as updateDefaultGearMock } from '@/features/profile/services/defaultGear'
+import { activityUuid, makeActivity, userUuid } from './fixtures/activity'
+
+const SHOES = '00000000-0000-4000-8000-000000000010'
+const TREADMILL = '00000000-0000-4000-8000-000000000011'
+const BIKE = '00000000-0000-4000-8000-000000000020'
+
+/** Builds a gear of a type. */
+function makeGear(id: string, gearType: GearType, nickname: string): Gear {
+  return {
+    id,
+    userId: userUuid(1),
+    gearType,
+    nickname,
+    brand: null,
+    model: null,
+    active: true,
+    acquiredOn: null,
+    initialKms: null,
+    purchaseValue: null,
+    stravaGearId: null,
+    garminConnectGearId: null,
+    version: 1,
+  }
+}
+
+const OPTIONS: Partial<Record<GearType, Gear[]>> = {
+  shoes: [makeGear(SHOES, 'shoes', 'Road shoes')],
+  treadmill: [makeGear(TREADMILL, 'treadmill', 'Gym treadmill')],
+  bike: [makeGear(BIKE, 'bike', 'Road bike')],
+}
+
+vi.mock('@/features/activities/services/activities', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/activities/services/activities')>()),
+  setActivityGear: vi.fn<typeof setActivityGear>(),
+}))
+
+vi.mock('@/features/profile/services/defaultGear', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/profile/services/defaultGear')>()),
+  updateDefaultGear: vi.fn<typeof updateDefaultGear>(),
+}))
+
+vi.mock('@/features/activities/composables/useActivityDetail', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/activities/composables/useActivityDetail')>()),
+  useActivityGearOptionsQuery: () => ref(OPTIONS),
+}))
+
+vi.mock('@/features/gears/composables/useGears', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/gears/composables/useGears')>()),
+  useGearQuery: () => ({ data: ref(undefined) }),
+}))
+
+/** Passthrough stub so the reka-ui portal/focus-trap is skipped. */
+const passthrough = { template: '<div><slot /></div>' }
+const stubs = {
+  Dialog: passthrough,
+  DialogContent: passthrough,
+  DialogHeader: passthrough,
+  DialogTitle: passthrough,
+  DialogDescription: passthrough,
+  DialogFooter: passthrough,
+  RouterLink: { props: ['to'], template: '<a><slot /></a>' },
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+describe('ActivityGearCard', () => {
+  function mountCard(activity: Activity) {
+    return mount(ActivityGearCard, {
+      props: { activity },
+      global: {
+        plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
+        stubs,
+      },
+    })
+  }
+
+  it('offers one picker per gear type a treadmill run takes, seeded with the gear it carries', async () => {
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'treadmill_run', gearIds: [SHOES] }),
+    )
+    wrapper.findComponent(FormDialog).vm.$emit('update:open', true)
+    await flushPromises()
+
+    const [shoes, treadmill, ...rest] = wrapper.findAll('select')
+    expect(rest).toEqual([])
+    expect((shoes?.element as HTMLSelectElement | undefined)?.value).toBe(SHOES)
+    expect(treadmill?.findAll('option').map((option) => option.text())).toEqual([
+      i18n.global.t('activities.gear.notSet'),
+      'Gym treadmill',
+    ])
+  })
+
+  it('saves the shoes and the treadmill together', async () => {
+    const activity = makeActivity({
+      id: activityUuid(5),
+      activityType: 'treadmill_run',
+      gearIds: [SHOES],
+    })
+    vi.mocked(setActivityGearMock).mockResolvedValue({ ...activity, gearIds: [SHOES, TREADMILL] })
+    const wrapper = mountCard(activity)
+    const picker = wrapper.findComponent(FormDialog)
+    picker.vm.$emit('update:open', true)
+    await flushPromises()
+
+    await wrapper.findAll('select')[1]?.setValue(TREADMILL)
+    picker.vm.$emit('submit')
+    await flushPromises()
+
+    expect(setActivityGearMock).toHaveBeenCalledWith(activity, [SHOES, TREADMILL])
+  })
+
+  it('lists the gear of an activity whose type no longer takes any, without offering to change it', () => {
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'strength_training', gearIds: [BIKE] }),
+    )
+
+    expect(wrapper.findAll('a')).toHaveLength(1)
+    expect(wrapper.find(`[aria-label="${i18n.global.t('activities.gear.change')}"]`).exists()).toBe(
+      false,
+    )
+  })
+
+  it('hides itself for an activity that takes no gear and carries none', () => {
+    const wrapper = mountCard(
+      makeActivity({ id: activityUuid(5), activityType: 'strength_training', gearIds: [] }),
+    )
+
+    expect(wrapper.html()).toBe('<!--v-if-->')
+  })
+})
+
+describe('DefaultGearForm', () => {
+  const defaultGear: DefaultGear = {
+    id: userUuid(3),
+    userId: userUuid(1),
+    version: 4,
+    assignments: { treadmill_run: [SHOES], ride: [BIKE] },
+  }
+
+  function mountForm() {
+    return mount(DefaultGearForm, {
+      props: { defaultGear, options: OPTIONS },
+      global: { plugins: [i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]], stubs },
+    })
+  }
+
+  /** The select labelled with the given text. */
+  function selectLabelled(wrapper: ReturnType<typeof mountForm>, label: string) {
+    const target = wrapper.findAll('label').find((node) => node.text() === label)
+    return wrapper.find(`#${target?.attributes('for') ?? 'missing'}`)
+  }
+
+  it('shows a selector for each gear type of a treadmill run, seeded from its default gear', () => {
+    const wrapper = mountForm()
+    const shoes = selectLabelled(wrapper, 'Treadmill run (Shoes)')
+    const treadmill = selectLabelled(wrapper, 'Treadmill run (Treadmill)')
+
+    expect((shoes.element as HTMLSelectElement).value).toBe(SHOES)
+    expect(treadmill.exists()).toBe(true)
+    expect(selectLabelled(wrapper, 'Ride').exists()).toBe(true)
+  })
+
+  it('saves every activity type, the picked gear of a treadmill run together and the cleared ones empty', async () => {
+    vi.mocked(updateDefaultGearMock).mockResolvedValue(defaultGear)
+    const wrapper = mountForm()
+
+    await selectLabelled(wrapper, 'Treadmill run (Treadmill)').setValue(TREADMILL)
+    const ride = selectLabelled(wrapper, 'Ride')
+    ;(ride.element as HTMLSelectElement).selectedIndex = 0
+    await ride.trigger('change')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const saved = vi.mocked(updateDefaultGearMock).mock.lastCall?.[0]
+    expect(saved?.version).toBe(4)
+    expect(saved?.assignments.treadmill_run).toEqual([SHOES, TREADMILL])
+    expect(saved?.assignments.ride).toEqual([])
+    expect(saved?.assignments.run).toEqual([])
+    expect(Object.keys(saved?.assignments ?? {})).toHaveLength(33)
+  })
+})

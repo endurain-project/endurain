@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Placă de windsurf",
     "waterSportsBoard": "Placă pentru sporturi nautice",
+    "treadmill": "Bandă de alergare",
+    "bikeTrainer": "Trainer pentru bicicletă",
     "unknown": "Echipament"
   },
   "actions": {

@@ -1266,21 +1266,7 @@
       "waterActivities": "Su etkinlikleri",
       "racquetActivities": "Raket etkinlikleri",
       "snowActivities": "Kar etkinlikleri",
-      "run": "Koşu",
-      "trailRun": "Patika koşusu",
-      "virtualRun": "Sanal koşu",
-      "walk": "Yürüyüş",
-      "hike": "Doğa yürüyüşü",
-      "ride": "Sürüş",
-      "mtbRide": "Dağ bisikleti sürüşü",
-      "gravelRide": "Çakıl yolu sürüşü",
-      "virtualRide": "Sanal sürüş",
-      "ows": "Açık su yüzmesi",
-      "windsurf": "Rüzgar sörfü",
-      "tennis": "Tenis",
-      "alpineSki": "Alp disiplini kayağı",
-      "nordicSki": "Kuzey disiplini kayağı",
-      "snowboard": "Snowboard"
+      "activityGear": "{activity} ({gear})"
     },
     "dataTransfer": {
       "title": "Verileriniz",
