@@ -13,13 +13,13 @@ A threshold is a value that marks a limit of your effort, such as the heart rate
 | Threshold pace | The pace you hold at threshold | per km or per mile; per 500 m for rowing and stand-up paddling | One sport, but not swimming |
 | CSS | Critical swim speed | per 100 m or per 100 yd | Swimming |
 
-A value for all sports applies to every sport that has no value of its own for that threshold. A value for one sport applies to that sport only.
+A value for all sports applies to every sport on the days when that sport has no value of its own in force. A value for one sport applies to that sport only, from its start date.
 
 ## Values are dated
 
 Each value has a start date. It applies from that day until you record a newer one. Recording a new FTP today does not change the FTP your older activities were measured against, because they fall before the new start date. A value cannot start in the future.
 
-If the first value you record starts after an activity, that first value is used for the activity too. A single maximum heart rate you enter once therefore applies to all your activities.
+If no value was in force on the day of an activity, the value with the earliest start date is used for it. A single maximum heart rate for all sports that you enter once therefore applies to all your activities.
 
 ## Heart-rate zones
 

@@ -149,12 +149,14 @@ Endurain tries three steps in order and returns the first value it finds.
 
 ### Which entered value applies
 
-For a metric, sport and date:
+For a metric, sport and date, the first of these that has a value applies. When no sport is given, only the values for all sports count, so only steps 2 and 4 apply.
 
-1. **Scope.** When a sport is given and the athlete has any value for that metric and sport, only those values count. Otherwise the values for all sports count.
-2. **In force.** Of those, the one with the latest `effective_from` on or before the date.
-3. **Before the first value.** When every value starts after the date, the one with the earliest `effective_from` applies. A value entered today then still holds for older activities.
-4. **None.** No value in scope means no entered value, and step 2 or 3 above follows.
+1. **In force for the sport.** The value for the sport with the latest `effective_from` on or before the date.
+2. **In force for all sports.** The value for all sports with the latest `effective_from` on or before the date.
+3. **Before the first value for the sport.** The value for the sport with the earliest `effective_from`.
+4. **Before the first value for all sports.** The value for all sports with the earliest `effective_from`. A value entered today then still holds for older activities.
+
+A value for a sport never changes the value that was in force on dates before it. If there is no entered value at all, the measured or estimated value above follows.
 
 ## Scopes
 

@@ -43,6 +43,25 @@ class TestResolveEntered:
 
         assert crud.resolve_entered(user.id, "max_hr", "bike", date(2025, 6, 1), db) == bike
 
+    def test_a_later_row_for_the_sport_leaves_the_all_sports_value_in_force_before_it(self, db, user):
+        every = make_threshold(db, user.id, value=190, effective_from=date(2022, 1, 1))
+        run = make_threshold(db, user.id, sport="run", value=185, effective_from=date(2026, 12, 1))
+
+        assert crud.resolve_entered(user.id, "max_hr", "run", date(2025, 6, 1), db) == every
+        assert crud.resolve_entered(user.id, "max_hr", "run", date(2026, 12, 10), db) == run
+
+    def test_with_nothing_in_force_the_earliest_row_for_the_sport_wins_over_the_earliest_for_all_sports(self, db, user):
+        make_threshold(db, user.id, value=190, effective_from=date(2026, 6, 1))
+        run = make_threshold(db, user.id, sport="run", value=185, effective_from=date(2026, 12, 1))
+
+        assert crud.resolve_entered(user.id, "max_hr", "run", date(2025, 6, 1), db) == run
+
+    def test_a_row_for_the_sport_in_force_wins_over_a_newer_all_sports_row_in_force(self, db, user):
+        make_threshold(db, user.id, value=190, effective_from=date(2025, 1, 1))
+        run = make_threshold(db, user.id, sport="run", value=185, effective_from=date(2023, 1, 1))
+
+        assert crud.resolve_entered(user.id, "max_hr", "run", date(2025, 6, 1), db) == run
+
     def test_another_sport_falls_back_to_the_row_for_all_sports(self, db, user):
         make_threshold(db, user.id, sport="bike", value=175)
         every = make_threshold(db, user.id, value=190)
