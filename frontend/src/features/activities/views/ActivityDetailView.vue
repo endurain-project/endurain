@@ -4,9 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
 
+import type { MapTrack } from '@/composables/useMapProvider'
 import type { ActivityDownloads, ActivityOwner, HrZoneBucket } from '@/features/activities/types'
 import type { StreamChart } from '@/features/activities/utils/streams'
 
+import { activityTrackColors } from '@/components/ui/activity-type-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
@@ -30,7 +32,7 @@ import { useStreamChartBasis } from '@/features/activities/composables/useStream
 import {
   useActivityLapsQuery,
   useActivityLegsQuery,
-  useActivityLegsTrack,
+  useActivityLegsRoutes,
   useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
@@ -39,6 +41,7 @@ import {
   useActivityWorkoutStepsQuery,
   useDisplayUnits,
 } from '@/features/activities/composables/useActivityDetail'
+import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
 import {
   buildMetricVisibility,
@@ -69,7 +72,7 @@ const activityId = computed(() => {
 const { data: activity, isLoading, isError, refetch } = useActivityQuery(activityId)
 
 const activityLoaded = computed(() => !!activity.value)
-// A multisport activity has no streams of its own: its map is its legs' and the rest is its legs'.
+// A multisport activity has no streams of its own: its map draws its legs and the rest is its legs'.
 const isMultisport = computed(
   () => !!activity.value && activityTypeIsMultisport(activity.value.activityType),
 )
@@ -125,19 +128,44 @@ const showLegsCard = computed(
 const canViewMap = computed(
   () => !!activity.value && canViewField(activity.value, 'hideMap', currentUserId.value),
 )
-const legsTrackPoints = useActivityLegsTrack(
+/** The track colour of each activity category, from the same tokens as the activity badges. */
+const trackColors = activityTrackColors()
+
+// The legs' routes are read on the multisport activity's page and on each leg's page, which shows the whole race.
+const legRoutes = useActivityLegsRoutes(
   () => legs.value.map((leg) => leg.id),
-  () => isMultisport.value && canViewMap.value,
+  () => hasLegsContext.value && canViewMap.value,
 )
-const trackPoints = computed(() =>
-  isMultisport.value ? legsTrackPoints.value : extractTrackPoints(streams.value),
-)
-const showMap = computed(() => canViewMap.value && trackPoints.value.length > 0)
+const ownPoints = computed(() => extractTrackPoints(streams.value))
+
+const mapTrack = computed<MapTrack | null>(() => {
+  if (!activity.value || !canViewMap.value) {
+    return null
+  }
+  if (hasLegsContext.value && legs.value.length > 0) {
+    return legsRouteTrack(
+      legs.value.map((leg, index) => ({
+        id: leg.id,
+        activityType: leg.activityType,
+        points: legRoutes.value[index] ?? [],
+      })),
+      isMultisport.value ? null : activity.value.id,
+      trackColors,
+    )
+  }
+  // A leg whose multisport activity this viewer cannot read, or whose legs are still loading, shows its own route.
+  return isMultisport.value
+    ? null
+    : singleRouteTrack(activity.value.activityType, ownPoints.value, trackColors)
+})
+
+/** The points a GPX export holds: the activity's own, or a multisport activity's legs' joined. */
+const exportPoints = computed(() => (isMultisport.value ? legRoutes.value.flat() : ownPoints.value))
 
 const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
 const downloads = computed<ActivityDownloads>(() => ({
   originalFormat: originalFileFormat.value ?? null,
-  canExportGpx: trackPoints.value.length > 0,
+  canExportGpx: exportPoints.value.length > 0,
   canRefetchFromGarmin:
     !!activity.value?.garminActivityId &&
     activity.value.parentActivityId === null &&
@@ -381,11 +409,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
 
-      <ActivityGallery
-        :points="showMap ? trackPoints : []"
-        :activity-id="activity.id"
-        :is-owner="isOwner"
-      />
+      <ActivityGallery :track="mapTrack" :activity-id="activity.id" :is-owner="isOwner" />
 
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
         <h2 class="text-card-heading">{{ t('activities.multisport.legs') }}</h2>

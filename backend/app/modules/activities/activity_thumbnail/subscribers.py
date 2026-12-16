@@ -40,6 +40,7 @@ THUMBNAIL_GENERATE_SUBSCRIBER_ID = "activity_thumbnail.generate"
 THUMBNAIL_CLEANUP_SUBSCRIBER_ID = "activity_thumbnail.cleanup"
 THUMBNAIL_SETTINGS_CHANGED_SUBSCRIBER_ID = "activity_thumbnail.settings_changed"
 THUMBNAIL_BACKFILL_SUBSCRIBER_ID = "activity_thumbnail.backfill"
+THUMBNAIL_SPORT_CHANGED_SUBSCRIBER_ID = "activity_thumbnail.sport_changed"
 
 
 def generate_activity_thumbnail_for_event(event: Event) -> None:
@@ -93,6 +94,32 @@ def cleanup_activity_thumbnail_for_event(event: Event) -> None:
 # Bus subscriber: deletes a deleted activity's thumbnail, swallowing any error so
 # a cleanup failure never breaks activity deletion.
 on_activity_deleted_cleanup_thumbnail = best_effort(cleanup_activity_thumbnail_for_event)
+
+
+def rerender_thumbnails_for_sport_change_event(event: Event) -> None:
+    """Draw the thumbnail of an activity whose sport changed again, and its multisport activity's; raises on failure.
+
+    The durable-job handler for ``activity.sport_changed``: errors propagate so the runner retries. Each thumbnail
+    is rendered from the current route and replaces the stored one in place; the multisport activity's is drawn
+    again because it draws this leg in its sport's colour.
+
+    Args:
+        event: The ``activity.sport_changed`` event.
+    """
+    payload = platform_event_versioning.parse_payload(activity_events.ActivitySportChangedPayload, event)
+    storage = platform_runtime.get_active_platform().storage
+    with core_database.SessionLocal() as db:
+        for activity_id in (payload.activity_id, payload.parent_activity_id):
+            if activity_id is not None:
+                activity_thumbnail_service.render_thumbnail(activity_id, payload.user_id, storage, db)
+    logger.debug(
+        "Handled activity.sport_changed for thumbnails",
+        extra=core_logger.context(activity_id=payload.activity_id, parent_activity_id=payload.parent_activity_id),
+    )
+
+
+# Bus subscriber: swallows any error so a failed re-render never breaks the edit; the previous thumbnail stays.
+on_activity_sport_changed_rerender = best_effort(rerender_thumbnails_for_sport_change_event)
 
 
 def _schedule_thumbnail_regeneration() -> None:
@@ -168,6 +195,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     """
     events.subscribe(activity_events.ACTIVITY_CREATED, on_activity_created_generate_thumbnail)
     events.subscribe(activity_events.ACTIVITY_DELETED, on_activity_deleted_cleanup_thumbnail)
+    events.subscribe(activity_events.ACTIVITY_SPORT_CHANGED, on_activity_sport_changed_rerender)
     events.subscribe(server_settings_events.TILE_SETTINGS_CHANGED, on_tile_settings_changed_regenerate)
     events.subscribe(activity_thumbnail_events.THUMBNAIL_BACKFILL_REQUESTED, on_backfill_requested)
 
@@ -193,6 +221,12 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         activity_events.ACTIVITY_DELETED,
         THUMBNAIL_CLEANUP_SUBSCRIBER_ID,
         cleanup_activity_thumbnail_for_event,
+    )
+    registry.register(
+        activity_events.ACTIVITY_SPORT_CHANGED,
+        THUMBNAIL_SPORT_CHANGED_SUBSCRIBER_ID,
+        rerender_thumbnails_for_sport_change_event,
+        queue=core_job_queues.ENRICHMENT,
     )
     registry.register(
         server_settings_events.TILE_SETTINGS_CHANGED,

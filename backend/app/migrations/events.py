@@ -68,3 +68,19 @@ class TrackOverviewsRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while the thumbnails stored before they were drawn in the colours of their
+# sports may be left, to queue one pass of the walk that draws them again for a worker.
+THUMBNAIL_COLORS_REQUESTED = "migrations.thumbnail_colors_requested"
+
+
+class ThumbnailColorsRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.thumbnail_colors_requested`` event.
+
+    The request names no activity: the pass walks the thumbnails from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1

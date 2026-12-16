@@ -1357,16 +1357,22 @@ def edit_activity(
                 field for field in changed_fields if activity_privacy_service.is_visibility_field(field)
             ]
             before = (
-                activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db) if visibility_fields else None
+                activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+                if visibility_fields or "activity_type" in changed_fields
+                else None
             )
             updated = activity_crud.edit_activity(user_id, activity_id, activity_attributes, db, if_match=if_match)
-            if before is not None:
+            if before is not None and visibility_fields:
                 activity_privacy_service.stage_visibility_update(
                     activity_id, user_id, before, updated, visibility_fields, db
                 )
             activity_event_publishers.publish_activity_updated(
                 activity_id, user_id, db, changed_fields=changed_fields, source="api:edit_activity"
             )
+            if before is not None and before.activity_type != updated.activity_type:
+                activity_event_publishers.publish_activity_sport_changed(
+                    activity_id, user_id, updated.parent_activity_id, db, source="api:edit_activity"
+                )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
             if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:
                 _apply_privacy_to_legs(activity_id, user_id, activity_attributes, privacy_fields, db)

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as activity_streams_constants
 
 
@@ -145,3 +146,16 @@ class TrackOverview:
 
     activity_id: uuid.UUID
     track: str
+
+
+@dataclass(frozen=True)
+class RouteLine:
+    """One line of an activity's route, in the sport it was recorded in.
+
+    Attributes:
+        activity_type: The sport of the activity or leg the line is from.
+        points: The ``(latitude, longitude)`` of its samples that have a position, in order.
+    """
+
+    activity_type: activity_constants.ActivityType
+    points: tuple[tuple[float, float], ...]

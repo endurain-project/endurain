@@ -152,6 +152,15 @@ class TestReadsForOtherModules:
 
         assert (by_default.count, with_hidden.count) == (1, 2)
 
+    def test_the_types_of_several_activities_of_any_owner_are_read_together(self, db, owner, other):
+        run = make_activity(db, owner.id)
+        ride = make_activity(db, other.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+
+        types = activity_integration.get_types_of_activities([run.id, ride.id, uuid.uuid4()], db)
+
+        assert types == {run.id: activity_constants.ActivityType.RUN, ride.id: activity_constants.ActivityType.RIDE}
+        assert activity_integration.get_types_of_activities([], db) == {}
+
     def test_the_profile_summary_is_the_services(self, db, owner):
         make_activity_at(db, owner.id, _DAY)
 
@@ -198,6 +207,18 @@ class TestDerivedArtifactWritesStageOnly:
         assert [ref.id for ref in activity_integration.list_activities_without_thumbnail(db, due_at=_NOW)] == [
             activity.id
         ]
+
+    def test_the_activities_with_a_thumbnail_after_a_position_are_counted(self, db, owner):
+        first, second = sorted(
+            (make_activity_at(db, owner.id, _DAY + timedelta(days=n)) for n in range(2)), key=lambda a: a.id
+        )
+        make_activity_at(db, owner.id, _DAY + timedelta(days=3))
+        for activity in (first, second):
+            activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+
+        assert activity_integration.count_activities_with_thumbnail_after(None, db) == 2
+        assert activity_integration.count_activities_with_thumbnail_after(first.id, db) == 1
+        assert activity_integration.count_activities_with_thumbnail_after(second.id, db) == 0
 
     def test_a_deferred_thumbnail_attempt_waits_for_its_time(self, db, owner):
         activity = make_activity(db, owner.id, start_latitude=38.7, start_longitude=-9.1)

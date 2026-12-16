@@ -16,6 +16,7 @@ from PIL import Image
 from sqlalchemy import delete
 
 import core.exceptions as core_exceptions
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_thumbnail.constants as thumbnail_constants
@@ -156,6 +157,27 @@ class TestGenerateForActivity:
         assert key == f"{activity.id}.webp"
         assert (tiles.requests, storage.get(_AREA, f"{activity.id}.webp")) == ([], b"existing")
 
+    def test_a_render_replaces_the_stored_thumbnail_in_place(self, db, owner, storage, tiles):
+        activity = _routed(db, owner)
+        activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+        storage.save(_AREA, f"{activity.id}.webp", b"existing")
+
+        key = thumbnail_service.render_thumbnail(activity.id, owner.id, storage, db)
+
+        assert key == _key_of(db, activity) == f"{activity.id}.webp"
+        with Image.open(io.BytesIO(storage.get(_AREA, key))) as image:
+            assert image.format == "WEBP"
+
+    def test_a_render_of_an_activity_without_a_route_keeps_the_stored_thumbnail(self, db, owner, storage, tiles):
+        activity = _plain(db, owner)
+        activity_integration.set_thumbnail_key(activity.id, f"{activity.id}.webp", db)
+        storage.save(_AREA, f"{activity.id}.webp", b"existing")
+
+        assert thumbnail_service.render_thumbnail(activity.id, None, storage, db) is None
+
+        key = f"{activity.id}.webp"
+        assert (_key_of(db, activity), storage.get(_AREA, key)) == (key, b"existing")
+
     @pytest.mark.parametrize("route", [None, _ROUTE[:1], "heart rate only"])
     def test_an_activity_without_a_route_of_two_points_stores_nothing_and_asks_for_no_tiles(
         self, db, owner, storage, tiles, route
@@ -208,13 +230,13 @@ class TestGenerateForActivity:
 
 
 class _Renders:
-    """Stands in for the renderer: keeps the route it was asked to draw for each activity and draws nothing."""
+    """Stands in for the renderer: keeps the lines it was asked to draw for each activity and draws nothing."""
 
     def __init__(self) -> None:
-        self.routes: dict[uuid.UUID, list[tuple[float, float]]] = {}
+        self.routes: dict[uuid.UUID, list[tuple[activity_constants.ActivityType, list[tuple[float, float]]]]] = {}
 
-    def __call__(self, activity_id, route, **_kwargs):
-        self.routes[activity_id] = list(route)
+    def __call__(self, activity_id, lines, **_kwargs):
+        self.routes[activity_id] = [(line.activity_type, list(line.points)) for line in lines]
 
 
 @pytest.fixture
@@ -227,6 +249,8 @@ def renders(monkeypatch):
 _SWIM = [(1.0, 1.0), (1.1, 1.1)]
 _RIDE = [(2.0, 2.0), (2.1, 2.1)]
 _RUN = [(3.0, 3.0), (3.1, 3.1)]
+_TYPE = activity_constants.ActivityType
+_TRIATHLON_LINES = [(_TYPE.OPEN_WATER_SWIMMING, _SWIM), (_TYPE.RIDE, _RIDE), (_TYPE.RUN, _RUN)]
 
 
 def _triathlon(db, owner):
@@ -238,12 +262,12 @@ def _triathlon(db, owner):
 
 
 class TestAMultisportActivity:
-    def test_its_thumbnail_is_drawn_from_the_routes_of_its_legs_in_start_order(self, db, owner, storage, renders):
+    def test_its_thumbnail_draws_each_leg_in_its_sport_in_start_order(self, db, owner, storage, renders):
         parent, _legs = _triathlon(db, owner)
 
         thumbnail_service.generate_thumbnail_for_activity(parent.id, owner.id, storage, db)
 
-        assert renders.routes[parent.id] == [*_SWIM, *_RIDE, *_RUN]
+        assert renders.routes[parent.id] == _TRIATHLON_LINES
 
     def test_a_multisport_activity_whose_legs_have_no_map_stores_nothing(self, db, owner, storage, tiles):
         parent, _legs = make_multisport(db, owner.id)
@@ -259,9 +283,9 @@ class TestAMultisportActivity:
 
         thumbnail_service.generate_missing_activity_thumbnails(storage, lock, clock, db)
 
-        assert renders.routes[parent.id] == [*_SWIM, *_RIDE, *_RUN]
-        assert renders.routes[legs[0].id] == _SWIM
-        assert renders.routes[legs[2].id] == _RIDE
+        assert renders.routes[parent.id] == _TRIATHLON_LINES
+        assert renders.routes[legs[0].id] == [(_TYPE.OPEN_WATER_SWIMMING, _SWIM)]
+        assert renders.routes[legs[2].id] == [(_TYPE.RIDE, _RIDE)]
         assert legs[1].id not in renders.routes
 
 

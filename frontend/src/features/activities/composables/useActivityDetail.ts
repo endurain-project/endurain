@@ -242,15 +242,15 @@ export function useActivityLegsQuery(
 }
 
 /**
- * The route of a multisport activity: the map tracks of its legs joined in leg order. Each leg's
- * streams are read through the same query (and key) as the leg's own page, so a leg page opened
- * afterwards finds them cached.
+ * The routes of the legs of a multisport activity, one per leg in leg order (empty for a leg without GPS or whose map
+ * the viewer may not see). Each leg's streams are read through the same query (and key) as the leg's own page, so
+ * either page finds them cached.
  *
  * @param legIds - Reactive ids of the legs, in leg order.
- * @param enabled - Reactive gate (typically "the viewer may see the map").
- * @returns A reactive list of the joined track points; empty until the streams have loaded.
+ * @param enabled - Reactive gate (typically "there are legs to show and the viewer may see the map").
+ * @returns A reactive list of each leg's track points, index-aligned with `legIds`; each empty until loaded.
  */
-export function useActivityLegsTrack(
+export function useActivityLegsRoutes(
   legIds: MaybeRefOrGetter<string[]>,
   enabled: MaybeRefOrGetter<boolean>,
 ) {
@@ -266,7 +266,7 @@ export function useActivityLegsTrack(
         staleTime: 5 * 60_000,
       })),
     ),
-    combine: (results): GeoPoint[] => results.flatMap((result) => extractTrackPoints(result.data)),
+    combine: (results): GeoPoint[][] => results.map((result) => extractTrackPoints(result.data)),
   })
 }
 

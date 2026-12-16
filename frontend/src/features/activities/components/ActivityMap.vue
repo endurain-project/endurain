@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
-import type { GeoPoint } from '@/composables/useMapProvider'
+import type { MapTrack } from '@/composables/useMapProvider'
 
 import MapRecenterButton from '@/features/activities/components/MapRecenterButton.vue'
 import { useMountedMap } from '@/features/activities/composables/useMountedMap'
 
 const props = withDefaults(
   defineProps<{
-    /** Ordered GPS coordinates forming the route polyline. */
-    points: GeoPoint[]
+    /** The lines of the activity and its start/finish markers. */
+    track: MapTrack
     /** Whether the map responds to pan/zoom. */
     interactive?: boolean
   }>(),
@@ -18,39 +18,24 @@ const props = withDefaults(
 
 const container = ref<HTMLElement | null>(null)
 
-/** Resolves the start/finish emphasis points from the track ends. */
-function endpoints(points: GeoPoint[]): { start?: GeoPoint; finish?: GeoPoint } {
-  const first = points[0]
-  const last = points[points.length - 1]
-  return first && last ? { start: first, finish: last } : {}
-}
-
 const { instance, mountMap } = useMountedMap(container, (target, provider) =>
-  props.points.length === 0
-    ? null
-    : provider.mount(target, {
-        track: { points: props.points, ...endpoints(props.points) },
-        interactive: props.interactive,
-      }),
+  provider.mount(target, { track: props.track, interactive: props.interactive }),
 )
 
-/** Re-fits the map to the whole track after the user has panned or zoomed. */
+/** Re-fits the map to the lines that are not muted after the user has panned or zoomed. */
 function recenter(): void {
   instance()?.recenter()
 }
 
 watch(
-  () => props.points,
-  (points) => {
+  () => props.track,
+  (track) => {
     const map = instance()
     if (!map) {
       mountMap()
       return
     }
-    map.update({
-      track: { points, ...endpoints(points) },
-      interactive: props.interactive,
-    })
+    map.update({ track, interactive: props.interactive })
   },
 )
 </script>
@@ -68,7 +53,7 @@ watch(
       :aria-label="$t('activities.map.label')"
     />
     <MapRecenterButton
-      v-if="interactive && points.length > 0"
+      v-if="interactive"
       :label="$t('activities.map.recenter')"
       @click="recenter"
     />

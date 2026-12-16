@@ -1127,6 +1127,29 @@ def get_leg_ids_by_parent(
     return legs
 
 
+def get_types_of_activities(
+    activity_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Get the sport of several activities, with one query that reads only the id and type.
+
+    Args:
+        activity_ids: IDs of the activities.
+        db: Database session.
+
+    Returns:
+        The type by activity ID; an activity that does not exist is absent.
+    """
+    if not activity_ids:
+        return {}
+    stmt = select(activity_models.Activity.id, activity_models.Activity.activity_type).where(
+        activity_models.Activity.id.in_(activity_ids)
+    )
+    return {
+        activity_id: activity_constants.ActivityType.from_stored(activity_type)
+        for activity_id, activity_type in db.execute(stmt)
+    }
+
+
 def get_standalone_activities_starting_between(
     user_id: uuid.UUID, earliest: datetime, latest: datetime, db: Session
 ) -> list[activity_schema.ActivityRead]:
@@ -2272,6 +2295,22 @@ def get_activities_with_thumbnail(
         activity_contracts.ActivityThumbnailRef(id=row.id, map_thumbnail_path=row.map_thumbnail_path)
         for row in db.execute(stmt)
     ]
+
+
+def count_activities_with_thumbnail_after(after_id: uuid.UUID | None, db: Session) -> int:
+    """Count the activities that have a map thumbnail, after a position in id order.
+
+    Args:
+        after_id: Count only activities with ``id`` greater than this; ``None`` counts from the first row.
+        db: Database session.
+
+    Returns:
+        The number of such activities.
+    """
+    stmt = select(func.count()).where(activity_models.Activity.map_thumbnail_path.isnot(None))
+    if after_id is not None:
+        stmt = stmt.where(activity_models.Activity.id > after_id)
+    return db.scalar(stmt) or 0
 
 
 def get_activity_thumbnail_keys(db: Session) -> list[tuple[uuid.UUID, str]]:

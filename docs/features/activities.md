@@ -15,14 +15,14 @@ flowchart LR
     N --> D[Thumbnail, location and notifications follow in the background]
 ```
 
-Whatever the source, an activity goes through the same steps, so duplicates are caught the same way: the same effort recorded twice becomes one activity, with each recording kept as a source (see [Duplicate detection](importing.md#duplicate-detection)). The thumbnail, the reverse-geocoded location and notifications arrive a little later, because they are produced in the background (see [Background work and failure handling](../getting-started/background-work-by-module.md)).
+Whatever the source, an activity goes through the same steps, so duplicates are caught the same way: the same effort recorded twice becomes one activity, with each recording kept as a source (see [Duplicate detection](importing.md#duplicate-detection)). The thumbnail, the reverse-geocoded location and notifications arrive a little later, because they are produced in the background (see [Background work and failure handling](../getting-started/background-work-by-module.md)). The thumbnail draws the route in the colour of its sport, and a multisport activity's one line per leg in the colour of the leg's sport; changing an activity's type draws it again.
 
 ## The activity page
 
 | Section | What it shows |
 | ------- | ------------- |
 | Header | Name, type, start time, location, owner and, for you, the actions menu |
-| Map | The route, when the activity has GPS and its map is not hidden |
+| Map | The route, drawn in the colour of its sport as on the global map, when the activity has GPS and its map is not hidden |
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
 | Heart-rate zones | Time spent in each zone |
@@ -60,7 +60,7 @@ Zones are computed when you open the activity, not stored, so recording a maximu
 
 A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded as the FIT activity type `auto_multi_sport`) becomes one **multisport** activity made of its **legs**, one per sport. The transitions between sports are legs too.
 
-- **The parent page** shows the totals of the whole effort, one map that joins the routes of the legs, a table of the legs and a switcher to open each leg. A leg's page has the usual sections for its own sport and links back to the parent.
+- **The parent page** shows the totals of the whole effort, one map that draws each leg in the colour of its sport, a table of the legs and a switcher to open each leg. A leg's page has the usual sections for its own sport and links back to the parent; its map shows the whole race with that leg highlighted and the other legs faded.
 - **Privacy is set on the parent** and applies to every leg. A leg's visibility and hide switches cannot be edited on their own.
 - **Deleting.** A leg cannot be deleted on its own; deleting the parent deletes all of its legs.
 - **Lists and feeds** show the multisport activity once, not its legs.

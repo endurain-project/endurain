@@ -917,6 +917,21 @@ def get_leg_ids_by_parent(
     return activity_crud.get_leg_ids_by_parent(parent_ids, db, without_live_strava=without_live_strava)
 
 
+def get_types_of_activities(
+    activity_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Return the sport of several activities, with one query that reads only the id and type.
+
+    Args:
+        activity_ids: IDs of the activities.
+        db: Database session.
+
+    Returns:
+        The type by activity ID; an activity that does not exist is absent.
+    """
+    return activity_crud.get_types_of_activities(activity_ids, db)
+
+
 def get_activity(activity_id: uuid.UUID, db: Session) -> activity_schema.ActivityRead | None:
     """Return an activity without a permission check, for a system-level caller that has no requester.
 
@@ -1122,6 +1137,19 @@ def list_activities_with_thumbnail(
         One bounded page of activity references carrying a stored thumbnail key.
     """
     return activity_crud.get_activities_with_thumbnail(db, after_id=after_id, limit=limit)
+
+
+def count_activities_with_thumbnail_after(after_id: uuid.UUID | None, db: Session) -> int:
+    """Count the activities carrying a stored thumbnail key, after a position in id order.
+
+    Args:
+        after_id: Count only activities with an ID greater than this; ``None`` counts from the first.
+        db: Database session.
+
+    Returns:
+        The number of such activities.
+    """
+    return activity_crud.count_activities_with_thumbnail_after(after_id, db)
 
 
 def list_activities_without_thumbnail(

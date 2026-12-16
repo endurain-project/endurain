@@ -19,10 +19,27 @@ export interface GeoPoint {
   lng: number
 }
 
-/** A polyline track plus optional start/finish emphasis markers. */
-export interface MapTrack {
-  /** Ordered coordinates forming the route polyline. */
+/** One line of a map, in its own colour. */
+export interface MapOverviewLine {
+  /** Ordered coordinates of the line. */
   points: GeoPoint[]
+  /** Line colour. */
+  color: string
+}
+
+/** One line of a single-activity map, in its own colour. */
+export interface MapTrackLine extends MapOverviewLine {
+  /**
+   * Context rather than the subject: drawn thinner and faded, under the other lines, and left out of the view the map
+   * fits to. The other legs of a multisport activity on one leg's page.
+   */
+  muted?: boolean
+}
+
+/** The lines of one activity plus optional start/finish emphasis markers. */
+export interface MapTrack {
+  /** The lines, drawn in order: one for most activities, one per leg for a multisport activity. */
+  lines: MapTrackLine[]
   /** Optional start point, emphasised with a distinct (green) marker. */
   start?: GeoPoint
   /** Optional finish point, emphasised with a distinct (red) marker. */
@@ -41,7 +58,7 @@ export interface MapRenderOptions {
 export interface MapInstance {
   /** Re-renders the map with new options (e.g. after data refresh). */
   update(options: MapRenderOptions): void
-  /** Re-fits the viewport to the current track (e.g. after the user panned). */
+  /** Re-fits the viewport to the track's lines that are not muted (e.g. after the user panned). */
   recenter(): void
   /** Tears down the map and releases resources. */
   destroy(): void
@@ -90,14 +107,6 @@ export interface HeatmapInstance {
   fitBounds(bounds: [[number, number], [number, number]]): void
   /** Tears down the map and releases resources. */
   destroy(): void
-}
-
-/** One line of an overview track, in its own colour. */
-export interface MapOverviewLine {
-  /** Ordered coordinates of the line. */
-  points: GeoPoint[]
-  /** Line colour. */
-  color: string
 }
 
 /** One track of an overview map, drawn among many others. */

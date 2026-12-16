@@ -50,11 +50,13 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.generate",
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
+    "activity_thumbnail.sport_changed",
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
     "migrations.activity_merge",
     "migrations.activity_heatmap_tracks",
     "migrations.track_overviews",
+    "migrations.thumbnail_colors",
 }
 
 
