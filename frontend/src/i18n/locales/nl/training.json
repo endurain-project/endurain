@@ -1,6 +1,6 @@
 {
-  "title": "Trainingsdrempels",
-  "subtitle": "De waarden die Endurain gebruikt voor hartslagzones en, later, trainingsbelasting.",
+  "title": "Training",
+  "subtitle": "Je trainingsbelasting en de drempels die Endurain gebruikt voor de belasting en voor hartslagzones.",
   "buttonAdd": "Waarde toevoegen",
   "allSports": "Alle sporten",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Waarde bijgewerkt",
     "saveError": "Waarde kon niet worden opgeslagen. Probeer het opnieuw.",
     "duplicate": "Je hebt op die datum al een waarde voor deze drempel en sport."
+  },
+  "thresholdsTitle": "Drempels",
+  "load": {
+    "title": "Trainingsbelasting",
+    "rangeLabel": "Tijdsbereik",
+    "range": {
+      "weeks6": "6 weken",
+      "months3": "3 maanden",
+      "year1": "1 jaar"
+    },
+    "fitness": "Conditie",
+    "fatigue": "Vermoeidheid",
+    "form": "Vorm",
+    "fitnessHint": "Je belasting van de afgelopen 6 weken",
+    "fatigueHint": "Je belasting van de afgelopen week",
+    "formHint": "Conditie min vermoeidheid, aan het begin van vandaag",
+    "dailyLoad": "Belasting",
+    "curveTitle": "Conditie, vermoeidheid en vorm",
+    "dailyTitle": "Dagelijkse belasting",
+    "empty": {
+      "title": "Nog geen trainingsbelasting",
+      "description": "Voeg hieronder je drempels toe, dan krijgen je activiteiten er een trainingsbelasting van."
+    },
+    "error": {
+      "title": "Je trainingsbelasting kon niet worden geladen",
+      "description": "Er ging iets mis bij het laden van je trainingsbelasting. Je kunt het opnieuw proberen."
+    },
+    "activityTitle": "Trainingsbelasting",
+    "load": "Belasting",
+    "intensityFactor": "Intensiteitsfactor",
+    "methodLabel": "Gebaseerd op",
+    "method": {
+      "power": "Vermogen",
+      "swim": "Zwemtempo",
+      "pace": "Tempo",
+      "heart_rate": "Hartslag"
+    },
+    "metricShort": {
+      "max_hr": "maximale hartslag",
+      "resting_hr": "rusthartslag",
+      "threshold_hr": "drempelhartslag",
+      "ftp": "FTP",
+      "threshold_pace": "drempeltempo",
+      "css": "kritieke zwemsnelheid"
+    },
+    "thresholdSource": {
+      "entered": "ingevoerd",
+      "measured": "gemeten uit slaap",
+      "estimated": "geschat op basis van je leeftijd"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Vanaf {metric} {value}, {source}",
+    "missing": "Geen trainingsbelasting voor deze activiteit. Voeg een waarde toe voor {thresholds} om die te krijgen.",
+    "missingLink": "Ga naar trainingsdrempels"
   }
 }

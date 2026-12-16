@@ -1,6 +1,6 @@
 {
-  "title": "Soglie di allenamento",
-  "subtitle": "I valori che Endurain usa per le zone di frequenza cardiaca e, in seguito, per il carico di allenamento.",
+  "title": "Allenamento",
+  "subtitle": "Il tuo carico di allenamento e le soglie che Endurain usa per calcolarlo e per le zone di frequenza cardiaca.",
   "buttonAdd": "Aggiungi valore",
   "allSports": "Tutti gli sport",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valore aggiornato",
     "saveError": "Impossibile salvare il valore. Riprova.",
     "duplicate": "Hai già un valore per questa soglia e questo sport in quella data."
+  },
+  "thresholdsTitle": "Soglie",
+  "load": {
+    "title": "Carico di allenamento",
+    "rangeLabel": "Intervallo di tempo",
+    "range": {
+      "weeks6": "6 settimane",
+      "months3": "3 mesi",
+      "year1": "1 anno"
+    },
+    "fitness": "Condizione",
+    "fatigue": "Fatica",
+    "form": "Forma",
+    "fitnessHint": "Il tuo carico delle ultime 6 settimane",
+    "fatigueHint": "Il tuo carico dell'ultima settimana",
+    "formHint": "Condizione meno fatica, in vista di oggi",
+    "dailyLoad": "Carico",
+    "curveTitle": "Condizione, fatica e forma",
+    "dailyTitle": "Carico giornaliero",
+    "empty": {
+      "title": "Nessun carico di allenamento ancora",
+      "description": "Aggiungi le tue soglie qui sotto e le tue attività riceveranno un carico di allenamento da esse."
+    },
+    "error": {
+      "title": "Impossibile caricare il tuo carico di allenamento",
+      "description": "Si è verificato un errore durante il caricamento del carico di allenamento. Puoi riprovare."
+    },
+    "activityTitle": "Carico di allenamento",
+    "load": "Carico",
+    "intensityFactor": "Fattore di intensità",
+    "methodLabel": "Basato su",
+    "method": {
+      "power": "Potenza",
+      "swim": "Ritmo di nuoto",
+      "pace": "Ritmo",
+      "heart_rate": "Frequenza cardiaca"
+    },
+    "metricShort": {
+      "max_hr": "FC massima",
+      "resting_hr": "FC a riposo",
+      "threshold_hr": "FC di soglia",
+      "ftp": "FTP",
+      "threshold_pace": "ritmo di soglia",
+      "css": "velocità critica di nuoto"
+    },
+    "thresholdSource": {
+      "entered": "inserito",
+      "measured": "misurato dal sonno",
+      "estimated": "stimato in base all'età"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Da {metric} {value}, {source}",
+    "missing": "Nessun carico di allenamento per questa attività. Aggiungi un valore per {thresholds} per ottenerlo.",
+    "missingLink": "Vai alle soglie di allenamento"
   }
 }

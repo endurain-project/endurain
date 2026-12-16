@@ -1,6 +1,6 @@
 {
-  "title": "Treniruočių ribos",
-  "subtitle": "Reikšmės, kurias Endurain naudoja pulso zonoms ir vėliau treniruočių apkrovai.",
+  "title": "Treniruotė",
+  "subtitle": "Jūsų treniruočių apkrova ir ribos, kurias Endurain naudoja ją skaičiuodamas bei pulso zonoms.",
   "buttonAdd": "Pridėti reikšmę",
   "allSports": "Visos sporto šakos",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Reikšmė atnaujinta",
     "saveError": "Nepavyko išsaugoti reikšmės. Bandykite dar kartą.",
     "duplicate": "Šią ribą ir sporto šaką tą dieną jau turite reikšmę."
+  },
+  "thresholdsTitle": "Ribos",
+  "load": {
+    "title": "Treniruočių apkrova",
+    "rangeLabel": "Laikotarpis",
+    "range": {
+      "weeks6": "6 savaitės",
+      "months3": "3 mėnesiai",
+      "year1": "1 metai"
+    },
+    "fitness": "Kondicija",
+    "fatigue": "Nuovargis",
+    "form": "Forma",
+    "fitnessHint": "Jūsų apkrova per paskutines 6 savaites",
+    "fatigueHint": "Jūsų apkrova per paskutinę savaitę",
+    "formHint": "Kondicija minus nuovargis iki šios dienos",
+    "dailyLoad": "Apkrova",
+    "curveTitle": "Kondicija, nuovargis ir forma",
+    "dailyTitle": "Dienos apkrova",
+    "empty": {
+      "title": "Treniruočių apkrovos dar nėra",
+      "description": "Žemiau pridėkite savo ribas, ir jūsų veikla gaus treniruočių apkrovą pagal jas."
+    },
+    "error": {
+      "title": "Nepavyko įkelti treniruočių apkrovos",
+      "description": "Įkeliant treniruočių apkrovą įvyko klaida. Galite bandyti dar kartą."
+    },
+    "activityTitle": "Treniruočių apkrova",
+    "load": "Apkrova",
+    "intensityFactor": "Intensyvumo koeficientas",
+    "methodLabel": "Pagrįsta",
+    "method": {
+      "power": "Galia",
+      "swim": "Plaukimo tempas",
+      "pace": "Tempas",
+      "heart_rate": "Pulsas"
+    },
+    "metricShort": {
+      "max_hr": "maksimalus pulsas",
+      "resting_hr": "ramybės pulsas",
+      "threshold_hr": "slenksčio pulsas",
+      "ftp": "FTP",
+      "threshold_pace": "slenksčio tempas",
+      "css": "kritinis plaukimo greitis"
+    },
+    "thresholdSource": {
+      "entered": "įvesta",
+      "measured": "išmatuota pagal miegą",
+      "estimated": "įvertinta pagal amžių"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Nuo {metric} {value}, {source}",
+    "missing": "Šiai veiklai treniruočių apkrovos nėra. Pridėkite reikšmę {thresholds}, kad ją gautumėte.",
+    "missingLink": "Eiti į treniruočių ribas"
   }
 }

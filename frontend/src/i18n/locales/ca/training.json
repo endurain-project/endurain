@@ -1,6 +1,6 @@
 {
-  "title": "Llindars d'entrenament",
-  "subtitle": "Els valors que Endurain fa servir per a les zones de freqüència cardíaca i, més endavant, per a la càrrega d'entrenament.",
+  "title": "Entrenament",
+  "subtitle": "La teva càrrega d'entrenament i els llindars que Endurain fa servir per a aquesta i per a les zones de freqüència cardíaca.",
   "buttonAdd": "Afegeix un valor",
   "allSports": "Tots els esports",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valor actualitzat",
     "saveError": "No s'ha pogut desar el valor. Torna-ho a intentar.",
     "duplicate": "Ja tens un valor per a aquest llindar i esport en aquesta data."
+  },
+  "thresholdsTitle": "Llindars",
+  "load": {
+    "title": "Càrrega d'entrenament",
+    "rangeLabel": "Interval de temps",
+    "range": {
+      "weeks6": "6 setmanes",
+      "months3": "3 mesos",
+      "year1": "1 any"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Fatiga",
+    "form": "Forma",
+    "fitnessHint": "La teva càrrega de les últimes 6 setmanes",
+    "fatigueHint": "La teva càrrega de l'última setmana",
+    "formHint": "Fitness menys fatiga fins avui",
+    "dailyLoad": "Càrrega",
+    "curveTitle": "Fitness, fatiga i forma",
+    "dailyTitle": "Càrrega diària",
+    "empty": {
+      "title": "Encara no hi ha càrrega d'entrenament",
+      "description": "Afegeix els teus llindars a sota i les teves activitats rebran una càrrega d'entrenament a partir d'ells."
+    },
+    "error": {
+      "title": "No s'ha pogut carregar la teva càrrega d'entrenament",
+      "description": "Hi ha hagut un error en carregar la teva càrrega d'entrenament. Pots tornar-ho a provar."
+    },
+    "activityTitle": "Càrrega d'entrenament",
+    "load": "Càrrega",
+    "intensityFactor": "Factor d'intensitat",
+    "methodLabel": "Basat en",
+    "method": {
+      "power": "Potència",
+      "swim": "Ritme de natació",
+      "pace": "Ritme",
+      "heart_rate": "Freqüència cardíaca"
+    },
+    "metricShort": {
+      "max_hr": "freqüència cardíaca màxima",
+      "resting_hr": "freqüència cardíaca en repòs",
+      "threshold_hr": "freqüència cardíaca llindar",
+      "ftp": "FTP",
+      "threshold_pace": "ritme llindar",
+      "css": "velocitat crítica de natació"
+    },
+    "thresholdSource": {
+      "entered": "introduït",
+      "measured": "mesurat a partir del son",
+      "estimated": "estimat a partir de la teva edat"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Des de {metric} {value}, {source}",
+    "missing": "Aquesta activitat no té càrrega d'entrenament. Afegeix un valor per a {thresholds} per obtenir-ne una.",
+    "missingLink": "Ves als llindars d'entrenament"
   }
 }

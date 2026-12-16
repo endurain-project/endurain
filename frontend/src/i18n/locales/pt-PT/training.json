@@ -1,6 +1,6 @@
 {
-  "title": "Limiares de treino",
-  "subtitle": "Os valores que o Endurain usa para as zonas de frequência cardíaca e, mais tarde, para a carga de treino.",
+  "title": "Treino",
+  "subtitle": "A tua carga de treino e os limiares que o Endurain usa para a calcular e para as zonas de frequência cardíaca.",
   "buttonAdd": "Adicionar valor",
   "allSports": "Todos os desportos",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valor atualizado",
     "saveError": "Não foi possível guardar o valor. Tenta novamente.",
     "duplicate": "Já tens um valor para este limiar e desporto nessa data."
+  },
+  "thresholdsTitle": "Limiares",
+  "load": {
+    "title": "Carga de treino",
+    "rangeLabel": "Período",
+    "range": {
+      "weeks6": "6 semanas",
+      "months3": "3 meses",
+      "year1": "1 ano"
+    },
+    "fitness": "Condição física",
+    "fatigue": "Fadiga",
+    "form": "Forma",
+    "fitnessHint": "A tua carga nas últimas 6 semanas",
+    "fatigueHint": "A tua carga na última semana",
+    "formHint": "Condição física menos fadiga, no início de hoje",
+    "dailyLoad": "Carga",
+    "curveTitle": "Condição física, fadiga e forma",
+    "dailyTitle": "Carga diária",
+    "empty": {
+      "title": "Ainda não há carga de treino",
+      "description": "Adiciona os teus limiares abaixo e as tuas atividades passam a ter carga de treino com base neles."
+    },
+    "error": {
+      "title": "Não foi possível carregar a tua carga de treino",
+      "description": "Ocorreu um erro ao carregar a tua carga de treino. Podes tentar novamente."
+    },
+    "activityTitle": "Carga de treino",
+    "load": "Carga",
+    "intensityFactor": "Fator de intensidade",
+    "methodLabel": "Com base em",
+    "method": {
+      "power": "Potência",
+      "swim": "Ritmo de natação",
+      "pace": "Ritmo",
+      "heart_rate": "Frequência cardíaca"
+    },
+    "metricShort": {
+      "max_hr": "FC máxima",
+      "resting_hr": "FC em repouso",
+      "threshold_hr": "FC de limiar",
+      "ftp": "FTP",
+      "threshold_pace": "ritmo de limiar",
+      "css": "velocidade crítica de natação"
+    },
+    "thresholdSource": {
+      "entered": "introduzido",
+      "measured": "medido a partir do sono",
+      "estimated": "estimado pela tua idade"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Desde {metric} {value}, {source}",
+    "missing": "Não há carga de treino para esta atividade. Adiciona um valor para {thresholds} para a obter.",
+    "missingLink": "Ir para os limiares de treino"
   }
 }

@@ -1,6 +1,6 @@
 {
-  "title": "Tréninkové prahy",
-  "subtitle": "Hodnoty, které Endurain používá pro zóny tepové frekvence a později i pro tréninkovou zátěž.",
+  "title": "Trénink",
+  "subtitle": "Vaše tréninková zátěž a prahy, které Endurain pro ni a pro zóny tepové frekvence používá.",
   "buttonAdd": "Přidat hodnotu",
   "allSports": "Všechny sporty",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Hodnota byla aktualizována",
     "saveError": "Hodnotu se nepodařilo uložit. Zkuste to prosím znovu.",
     "duplicate": "Pro tento práh a sport už k tomuto datu máte hodnotu."
+  },
+  "thresholdsTitle": "Prahy",
+  "load": {
+    "title": "Tréninková zátěž",
+    "rangeLabel": "Časové období",
+    "range": {
+      "weeks6": "6 týdnů",
+      "months3": "3 měsíce",
+      "year1": "1 rok"
+    },
+    "fitness": "Kondice",
+    "fatigue": "Únava",
+    "form": "Forma",
+    "fitnessHint": "Vaše zátěž za posledních 6 týdnů",
+    "fatigueHint": "Vaše zátěž za poslední týden",
+    "formHint": "Kondice minus únava k dnešnímu dni",
+    "dailyLoad": "Zátěž",
+    "curveTitle": "Kondice, únava a forma",
+    "dailyTitle": "Denní zátěž",
+    "empty": {
+      "title": "Zatím žádná tréninková zátěž",
+      "description": "Přidejte níže své prahy a vaše aktivity z nich získají tréninkovou zátěž."
+    },
+    "error": {
+      "title": "Tréninkovou zátěž se nepodařilo načíst",
+      "description": "Při načítání tréninkové zátěže nastala chyba. Můžete to zkusit znovu."
+    },
+    "activityTitle": "Tréninková zátěž",
+    "load": "Zátěž",
+    "intensityFactor": "Faktor intenzity",
+    "methodLabel": "Založeno na",
+    "method": {
+      "power": "Výkon",
+      "swim": "Tempo plavání",
+      "pace": "Tempo",
+      "heart_rate": "Tepová frekvence"
+    },
+    "metricShort": {
+      "max_hr": "maximální tepová frekvence",
+      "resting_hr": "klidová tepová frekvence",
+      "threshold_hr": "prahová tepová frekvence",
+      "ftp": "FTP",
+      "threshold_pace": "prahové tempo",
+      "css": "kritická rychlost plavání"
+    },
+    "thresholdSource": {
+      "entered": "zadáno",
+      "measured": "naměřeno ze spánku",
+      "estimated": "odhadnuto z vašeho věku"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Z {metric} {value}, {source}",
+    "missing": "Pro tuto aktivitu není tréninková zátěž. Pro její výpočet přidejte hodnotu pro {thresholds}.",
+    "missingLink": "Přejít na tréninkové prahy"
   }
 }

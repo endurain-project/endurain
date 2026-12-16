@@ -1,6 +1,6 @@
 {
-  "title": "Treeningulävid",
-  "subtitle": "Väärtused, mida Endurain kasutab pulsitsoonide ja hiljem treeningkoormuse jaoks.",
+  "title": "Treening",
+  "subtitle": "Sinu treeningkoormus ning künnised, mida Endurain selle ja pulsitsoonide jaoks kasutab.",
   "buttonAdd": "Lisa väärtus",
   "allSports": "Kõik spordialad",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Väärtus uuendatud",
     "saveError": "Väärtuse salvestamine ebaõnnestus. Palun proovi uuesti.",
     "duplicate": "Sul on sellel kuupäeval selle läve ja spordiala jaoks juba väärtus."
+  },
+  "thresholdsTitle": "Künnised",
+  "load": {
+    "title": "Treeningkoormus",
+    "rangeLabel": "Ajavahemik",
+    "range": {
+      "weeks6": "6 nädalat",
+      "months3": "3 kuud",
+      "year1": "1 aasta"
+    },
+    "fitness": "Kondition",
+    "fatigue": "Väsimus",
+    "form": "Vorm",
+    "fitnessHint": "Sinu koormus viimase 6 nädala jooksul",
+    "fatigueHint": "Sinu koormus viimase nädala jooksul",
+    "formHint": "Kondition miinus väsimus tänaseks",
+    "dailyLoad": "Koormus",
+    "curveTitle": "Kondition, väsimus ja vorm",
+    "dailyTitle": "Päevane koormus",
+    "empty": {
+      "title": "Treeningkoormust pole veel",
+      "description": "Lisa allpool oma künnised ja sinu tegevused saavad nende põhjal treeningkoormuse."
+    },
+    "error": {
+      "title": "Treeningkoormust ei õnnestunud laadida",
+      "description": "Treeningkoormuse laadimisel läks midagi valesti. Võid proovida uuesti."
+    },
+    "activityTitle": "Treeningkoormus",
+    "load": "Koormus",
+    "intensityFactor": "Intensiivsustegur",
+    "methodLabel": "Põhineb",
+    "method": {
+      "power": "Võimsus",
+      "swim": "Ujumistempo",
+      "pace": "Tempo",
+      "heart_rate": "Pulss"
+    },
+    "metricShort": {
+      "max_hr": "maksimaalne pulss",
+      "resting_hr": "puhkepulss",
+      "threshold_hr": "lävepulss",
+      "ftp": "FTP",
+      "threshold_pace": "lävitempo",
+      "css": "kriitiline ujumiskiirus"
+    },
+    "thresholdSource": {
+      "entered": "sisestatud",
+      "measured": "mõõdetud une põhjal",
+      "estimated": "hinnatud sinu vanuse põhjal"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Sellel tegevusel pole treeningkoormust. Arvutamiseks lisa väärtus: {thresholds}.",
+    "missingLink": "Mine treeningkünniste juurde"
   }
 }

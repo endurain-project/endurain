@@ -1,6 +1,6 @@
 {
-  "title": "Pragovi treninga",
-  "subtitle": "Vrijednosti koje Endurain koristi za zone otkucaja srca i, kasnije, trenažno opterećenje.",
+  "title": "Trening",
+  "subtitle": "Tvoje trenažno opterećenje i pragovi koje Endurain koristi za njega i za zone otkucaja srca.",
   "buttonAdd": "Dodaj vrijednost",
   "allSports": "Svi sportovi",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Vrijednost je ažurirana",
     "saveError": "Nije moguće spremiti vrijednost. Pokušajte ponovno.",
     "duplicate": "Već imate vrijednost za ovaj prag i sport na taj datum."
+  },
+  "thresholdsTitle": "Pragovi",
+  "load": {
+    "title": "Trenažno opterećenje",
+    "rangeLabel": "Vremensko razdoblje",
+    "range": {
+      "weeks6": "6 tjedana",
+      "months3": "3 mjeseca",
+      "year1": "1 godina"
+    },
+    "fitness": "Kondicija",
+    "fatigue": "Umor",
+    "form": "Forma",
+    "fitnessHint": "Tvoje opterećenje u posljednjih 6 tjedana",
+    "fatigueHint": "Tvoje opterećenje u posljednjih tjedan dana",
+    "formHint": "Kondicija umanjena za umor do danas",
+    "dailyLoad": "Opterećenje",
+    "curveTitle": "Kondicija, umor i forma",
+    "dailyTitle": "Dnevno opterećenje",
+    "empty": {
+      "title": "Još nema trenažnog opterećenja",
+      "description": "Dodaj svoje pragove ispod i tvoje aktivnosti dobit će trenažno opterećenje na temelju njih."
+    },
+    "error": {
+      "title": "Trenažno opterećenje nije moguće učitati",
+      "description": "Nešto je pošlo po krivu pri učitavanju trenažnog opterećenja. Možeš pokušati ponovno."
+    },
+    "activityTitle": "Trenažno opterećenje",
+    "load": "Opterećenje",
+    "intensityFactor": "Faktor intenziteta",
+    "methodLabel": "Temeljeno na",
+    "method": {
+      "power": "Snaga",
+      "swim": "Tempo plivanja",
+      "pace": "Tempo",
+      "heart_rate": "Otkucaji srca"
+    },
+    "metricShort": {
+      "max_hr": "maksimalni broj otkucaja",
+      "resting_hr": "otkucaji u mirovanju",
+      "threshold_hr": "otkucaji na pragu",
+      "ftp": "FTP",
+      "threshold_pace": "tempo na pragu",
+      "css": "kritična brzina plivanja"
+    },
+    "thresholdSource": {
+      "entered": "uneseno",
+      "measured": "izmjereno iz sna",
+      "estimated": "procijenjeno prema vašoj dobi"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Iz {metric} {value}, {source}",
+    "missing": "Za ovu aktivnost nema trenažnog opterećenja. Dodaj vrijednost za {thresholds} da bi se izračunalo.",
+    "missingLink": "Idi na pragove treninga"
   }
 }

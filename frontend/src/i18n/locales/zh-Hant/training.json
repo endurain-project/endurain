@@ -1,6 +1,6 @@
 {
-  "title": "訓練閾值",
-  "subtitle": "Endurain 用於心率區間以及日後訓練負荷的數值。",
+  "title": "訓練",
+  "subtitle": "您的訓練負荷，以及 Endurain 用於計算訓練負荷與心率區間的閾值。",
   "buttonAdd": "新增數值",
   "allSports": "所有運動",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "已更新數值",
     "saveError": "無法儲存數值。請再試一次。",
     "duplicate": "您在該日期已有此閾值與運動的數值。"
+  },
+  "thresholdsTitle": "閾值",
+  "load": {
+    "title": "訓練負荷",
+    "rangeLabel": "時間範圍",
+    "range": {
+      "weeks6": "6 週",
+      "months3": "3 個月",
+      "year1": "1 年"
+    },
+    "fitness": "體能",
+    "fatigue": "疲勞",
+    "form": "狀態",
+    "fitnessHint": "您最近 6 週的負荷",
+    "fatigueHint": "您最近一週的負荷",
+    "formHint": "截至今日的體能減去疲勞",
+    "dailyLoad": "負荷",
+    "curveTitle": "體能、疲勞與狀態",
+    "dailyTitle": "每日負荷",
+    "empty": {
+      "title": "尚無訓練負荷",
+      "description": "在下方新增閾值後，您的活動將據此取得訓練負荷。"
+    },
+    "error": {
+      "title": "無法載入訓練負荷",
+      "description": "載入訓練負荷時發生錯誤。您可以再試一次。"
+    },
+    "activityTitle": "訓練負荷",
+    "load": "負荷",
+    "intensityFactor": "強度係數",
+    "methodLabel": "依據",
+    "method": {
+      "power": "功率",
+      "swim": "游泳配速",
+      "pace": "配速",
+      "heart_rate": "心率"
+    },
+    "metricShort": {
+      "max_hr": "最大心率",
+      "resting_hr": "靜息心率",
+      "threshold_hr": "閾值心率",
+      "ftp": "FTP",
+      "threshold_pace": "閾值配速",
+      "css": "臨界游泳速度"
+    },
+    "thresholdSource": {
+      "entered": "手動輸入",
+      "measured": "由睡眠測得",
+      "estimated": "根據年齡估算"
+    },
+    "listSeparator": "、",
+    "thresholdLine": "來自 {metric} {value}，{source}",
+    "missing": "此活動沒有訓練負荷。請新增 {thresholds} 的數值以取得訓練負荷。",
+    "missingLink": "前往訓練閾值"
   }
 }

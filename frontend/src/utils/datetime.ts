@@ -188,8 +188,19 @@ export function weekEnd(iso: string, firstDayOfWeek: Schemas['WeekDay']): string
  * @returns The shifted date as `YYYY-MM-DD`.
  */
 export function shiftWeeks(iso: string, delta: number): string {
+  return shiftDays(iso, delta * 7)
+}
+
+/**
+ * Shifts a `YYYY-MM-DD` date by whole days.
+ *
+ * @param iso - The `YYYY-MM-DD` date to shift.
+ * @param delta - Number of days to add or subtract.
+ * @returns The shifted date as `YYYY-MM-DD`.
+ */
+export function shiftDays(iso: string, delta: number): string {
   const date = parseIsoDate(iso)
-  return toIsoDate(new Date(date.getTime() + delta * 7 * MS_PER_DAY))
+  return toIsoDate(new Date(date.getTime() + delta * MS_PER_DAY))
 }
 
 /** An inclusive `[startDate, endDate]` range as `YYYY-MM-DD` strings. */

@@ -1,6 +1,6 @@
 {
-  "title": "Training thresholds",
-  "subtitle": "The values Endurain uses for heart-rate zones and, later, training load.",
+  "title": "Training",
+  "subtitle": "Your training load, and the thresholds Endurain uses for it and for heart-rate zones.",
   "buttonAdd": "Add value",
   "allSports": "All sports",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Value updated",
     "saveError": "Couldn't save the value. Please try again.",
     "duplicate": "You already have a value for this threshold and sport on that date."
+  },
+  "thresholdsTitle": "Thresholds",
+  "load": {
+    "title": "Training load",
+    "rangeLabel": "Time range",
+    "range": {
+      "weeks6": "6 weeks",
+      "months3": "3 months",
+      "year1": "1 year"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Fatigue",
+    "form": "Form",
+    "fitnessHint": "Your load over the last 6 weeks",
+    "fatigueHint": "Your load over the last week",
+    "formHint": "Fitness minus fatigue going into today",
+    "dailyLoad": "Load",
+    "curveTitle": "Fitness, fatigue and form",
+    "dailyTitle": "Daily load",
+    "empty": {
+      "title": "No training load yet",
+      "description": "Add your thresholds below, and your activities get a training load from them."
+    },
+    "error": {
+      "title": "Couldn't load your training load",
+      "description": "Something went wrong while loading your training load. You can try again."
+    },
+    "activityTitle": "Training load",
+    "load": "Load",
+    "intensityFactor": "Intensity factor",
+    "methodLabel": "Based on",
+    "method": {
+      "power": "Power",
+      "swim": "Swim pace",
+      "pace": "Pace",
+      "heart_rate": "Heart rate"
+    },
+    "metricShort": {
+      "max_hr": "max heart rate",
+      "resting_hr": "resting heart rate",
+      "threshold_hr": "threshold heart rate",
+      "ftp": "FTP",
+      "threshold_pace": "threshold pace",
+      "css": "critical swim speed"
+    },
+    "thresholdSource": {
+      "entered": "entered",
+      "measured": "measured from sleep",
+      "estimated": "estimated from your age"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "From {metric} {value}, {source}",
+    "missing": "No training load for this activity. Add a value for {thresholds} to get one.",
+    "missingLink": "Go to training thresholds"
   }
 }

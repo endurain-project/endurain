@@ -1,6 +1,6 @@
 {
-  "title": "Seuils d'entraînement",
-  "subtitle": "Les valeurs qu'Endurain utilise pour les zones de fréquence cardiaque et, plus tard, pour la charge d'entraînement.",
+  "title": "Entraînement",
+  "subtitle": "Votre charge d'entraînement, ainsi que les seuils qu'Endurain utilise pour celle-ci et pour les zones de fréquence cardiaque.",
   "buttonAdd": "Ajouter une valeur",
   "allSports": "Tous les sports",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valeur mise à jour",
     "saveError": "Impossible d'enregistrer la valeur. Veuillez réessayer.",
     "duplicate": "Vous avez déjà une valeur pour ce seuil et ce sport à cette date."
+  },
+  "thresholdsTitle": "Seuils",
+  "load": {
+    "title": "Charge d'entraînement",
+    "rangeLabel": "Période",
+    "range": {
+      "weeks6": "6 semaines",
+      "months3": "3 mois",
+      "year1": "1 an"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Fatigue",
+    "form": "Forme",
+    "fitnessHint": "Votre charge des 6 dernières semaines",
+    "fatigueHint": "Votre charge de la dernière semaine",
+    "formHint": "Fitness moins fatigue à ce jour",
+    "dailyLoad": "Charge",
+    "curveTitle": "Fitness, fatigue et forme",
+    "dailyTitle": "Charge quotidienne",
+    "empty": {
+      "title": "Pas encore de charge d'entraînement",
+      "description": "Ajoutez vos seuils ci-dessous, et vos activités recevront une charge d'entraînement à partir de ceux-ci."
+    },
+    "error": {
+      "title": "Impossible de charger votre charge d'entraînement",
+      "description": "Une erreur s'est produite lors du chargement de votre charge d'entraînement. Vous pouvez réessayer."
+    },
+    "activityTitle": "Charge d'entraînement",
+    "load": "Charge",
+    "intensityFactor": "Facteur d'intensité",
+    "methodLabel": "Basé sur",
+    "method": {
+      "power": "Puissance",
+      "swim": "Allure de nage",
+      "pace": "Allure",
+      "heart_rate": "Fréquence cardiaque"
+    },
+    "metricShort": {
+      "max_hr": "FC max.",
+      "resting_hr": "FC au repos",
+      "threshold_hr": "FC au seuil",
+      "ftp": "FTP",
+      "threshold_pace": "allure au seuil",
+      "css": "vitesse critique de nage"
+    },
+    "thresholdSource": {
+      "entered": "saisie",
+      "measured": "mesurée à partir du sommeil",
+      "estimated": "estimée à partir de votre âge"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Aucune charge d'entraînement pour cette activité. Ajoutez une valeur pour {thresholds} pour en obtenir une.",
+    "missingLink": "Aller aux seuils d'entraînement"
   }
 }

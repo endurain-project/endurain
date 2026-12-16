@@ -1,6 +1,6 @@
 {
-  "title": "Harjoittelun kynnysarvot",
-  "subtitle": "Arvot, joita Endurain käyttää sykealueisiin ja myöhemmin harjoituskuormaan.",
+  "title": "Harjoittelu",
+  "subtitle": "Harjoituskuormasi sekä kynnysarvot, joita Endurain käyttää sen ja sykealueiden laskemiseen.",
   "buttonAdd": "Lisää arvo",
   "allSports": "Kaikki lajit",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Arvo päivitetty",
     "saveError": "Arvoa ei voitu tallentaa. Yritä uudelleen.",
     "duplicate": "Sinulla on jo arvo tälle kynnysarvolle ja lajille kyseisenä päivänä."
+  },
+  "thresholdsTitle": "Kynnysarvot",
+  "load": {
+    "title": "Harjoituskuorma",
+    "rangeLabel": "Aikaväli",
+    "range": {
+      "weeks6": "6 viikkoa",
+      "months3": "3 kuukautta",
+      "year1": "1 vuosi"
+    },
+    "fitness": "Kunto",
+    "fatigue": "Väsymys",
+    "form": "Muoto",
+    "fitnessHint": "Kuormituksesi viimeisen 6 viikon ajalta",
+    "fatigueHint": "Kuormituksesi viimeisen viikon ajalta",
+    "formHint": "Kunto miinus väsymys tähän päivään",
+    "dailyLoad": "Kuormitus",
+    "curveTitle": "Kunto, väsymys ja muoto",
+    "dailyTitle": "Päivittäinen kuormitus",
+    "empty": {
+      "title": "Harjoituskuormaa ei ole vielä",
+      "description": "Lisää kynnysarvot alle, niin aktiviteeteillesi lasketaan niiden perusteella harjoituskuorma."
+    },
+    "error": {
+      "title": "Harjoituskuormaa ei voitu ladata",
+      "description": "Harjoituskuorman lataamisessa tapahtui virhe. Voit yrittää uudelleen."
+    },
+    "activityTitle": "Harjoituskuorma",
+    "load": "Kuormitus",
+    "intensityFactor": "Intensiteettikerroin",
+    "methodLabel": "Perustuu",
+    "method": {
+      "power": "Teho",
+      "swim": "Uintivauhti",
+      "pace": "Vauhti",
+      "heart_rate": "Syke"
+    },
+    "metricShort": {
+      "max_hr": "maksimisyke",
+      "resting_hr": "leposyke",
+      "threshold_hr": "kynnyssyke",
+      "ftp": "FTP",
+      "threshold_pace": "kynnysvauhti",
+      "css": "kriittinen uintinopeus"
+    },
+    "thresholdSource": {
+      "entered": "syötetty",
+      "measured": "mitattu unesta",
+      "estimated": "arvioitu iästäsi"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "{metric} {value}, {source}",
+    "missing": "Tälle aktiviteetille ei ole harjoituskuormaa. Lisää arvo kohteelle {thresholds}, niin sitä lasketaan.",
+    "missingLink": "Siirry harjoittelun kynnysarvoihin"
   }
 }

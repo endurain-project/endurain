@@ -1,6 +1,6 @@
 {
-  "title": "Límites de adestramento",
-  "subtitle": "Os valores que Endurain usa para as zonas de frecuencia cardíaca e, máis adiante, a carga de adestramento.",
+  "title": "Adestramento",
+  "subtitle": "A túa carga de adestramento e os límites que Endurain usa para ela e para as zonas de frecuencia cardíaca.",
   "buttonAdd": "Engadir valor",
   "allSports": "Todos os deportes",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valor actualizado",
     "saveError": "Non se puido gardar o valor. Por favor, téntao de novo.",
     "duplicate": "Xa tes un valor para este límite e deporte nesa data."
+  },
+  "thresholdsTitle": "Límites",
+  "load": {
+    "title": "Carga de adestramento",
+    "rangeLabel": "Intervalo de tempo",
+    "range": {
+      "weeks6": "6 semanas",
+      "months3": "3 meses",
+      "year1": "1 ano"
+    },
+    "fitness": "Condición",
+    "fatigue": "Fatiga",
+    "form": "Forma",
+    "fitnessHint": "A túa carga durante as últimas 6 semanas",
+    "fatigueHint": "A túa carga durante a última semana",
+    "formHint": "Condición menos fatiga ao comezo de hoxe",
+    "dailyLoad": "Carga",
+    "curveTitle": "Condición, fatiga e forma",
+    "dailyTitle": "Carga diaria",
+    "empty": {
+      "title": "Aínda non hai carga de adestramento",
+      "description": "Engade os teus límites máis abaixo e as túas actividades recibirán unha carga de adestramento a partir deles."
+    },
+    "error": {
+      "title": "Non se puido cargar a túa carga de adestramento",
+      "description": "Algo fallou ao cargar a túa carga de adestramento. Podes tentalo de novo."
+    },
+    "activityTitle": "Carga de adestramento",
+    "load": "Carga",
+    "intensityFactor": "Factor de intensidade",
+    "methodLabel": "Baseado en",
+    "method": {
+      "power": "Potencia",
+      "swim": "Ritmo de natación",
+      "pace": "Ritmo",
+      "heart_rate": "Frecuencia cardíaca"
+    },
+    "metricShort": {
+      "max_hr": "FC máxima",
+      "resting_hr": "FC en repouso",
+      "threshold_hr": "FC limiar",
+      "ftp": "FTP",
+      "threshold_pace": "ritmo limiar",
+      "css": "velocidade crítica de natación"
+    },
+    "thresholdSource": {
+      "entered": "introducido",
+      "measured": "medido a partir do sono",
+      "estimated": "estimado pola túa idade"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Desde {metric} {value}, {source}",
+    "missing": "Non hai carga de adestramento para esta actividade. Engade un valor para {thresholds} para obtela.",
+    "missingLink": "Ir aos límites de adestramento"
   }
 }

@@ -1,6 +1,6 @@
 {
-  "title": "Treniņu sliekšņi",
-  "subtitle": "Vērtības, ko Endurain izmanto sirdsdarbības zonām un vēlāk treniņu slodzei.",
+  "title": "Treniņi",
+  "subtitle": "Jūsu treniņa slodze un sliekšņi, ko Endurain izmanto tās aprēķināšanai un sirdsdarbības zonām.",
   "buttonAdd": "Pievienot vērtību",
   "allSports": "Visi sporta veidi",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Vērtība atjaunināta",
     "saveError": "Neizdevās saglabāt vērtību. Lūdzu, mēģiniet vēlreiz.",
     "duplicate": "Jums jau ir vērtība šim slieksnim un sporta veidam šajā datumā."
+  },
+  "thresholdsTitle": "Sliekšņi",
+  "load": {
+    "title": "Treniņa slodze",
+    "rangeLabel": "Laika posms",
+    "range": {
+      "weeks6": "6 nedēļas",
+      "months3": "3 mēneši",
+      "year1": "1 gads"
+    },
+    "fitness": "Sagatavotība",
+    "fatigue": "Nogurums",
+    "form": "Forma",
+    "fitnessHint": "Jūsu slodze pēdējo 6 nedēļu laikā",
+    "fatigueHint": "Jūsu slodze pēdējās nedēļas laikā",
+    "formHint": "Sagatavotība mīnus nogurums pirms šodienas",
+    "dailyLoad": "Slodze",
+    "curveTitle": "Sagatavotība, nogurums un forma",
+    "dailyTitle": "Dienas slodze",
+    "empty": {
+      "title": "Treniņa slodzes vēl nav",
+      "description": "Pievienojiet zemāk savus sliekšņus, un jūsu aktivitātes saņems treniņa slodzi, pamatojoties uz tiem."
+    },
+    "error": {
+      "title": "Neizdevās ielādēt treniņa slodzi",
+      "description": "Ielādējot treniņa slodzi, radās kļūda. Varat mēģināt vēlreiz."
+    },
+    "activityTitle": "Treniņa slodze",
+    "load": "Slodze",
+    "intensityFactor": "Intensitātes faktors",
+    "methodLabel": "Pamatojoties uz",
+    "method": {
+      "power": "Jauda",
+      "swim": "Peldēšanas temps",
+      "pace": "Temps",
+      "heart_rate": "Sirdsdarbība"
+    },
+    "metricShort": {
+      "max_hr": "maksimālā sirdsdarbība",
+      "resting_hr": "miera sirdsdarbība",
+      "threshold_hr": "sliekšņa sirdsdarbība",
+      "ftp": "FTP",
+      "threshold_pace": "sliekšņa temps",
+      "css": "kritiskais peldēšanas ātrums"
+    },
+    "thresholdSource": {
+      "entered": "ievadīts",
+      "measured": "izmērīts no miega",
+      "estimated": "aprēķināts pēc vecuma"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "No {metric} {value}, {source}",
+    "missing": "Šai aktivitātei nav treniņa slodzes. Pievienojiet vērtību {thresholds}, lai to saņemtu.",
+    "missingLink": "Doties uz treniņu sliekšņiem"
   }
 }

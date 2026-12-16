@@ -1,6 +1,6 @@
 {
-  "title": "Praguri de antrenament",
-  "subtitle": "Valorile pe care Endurain le folosește pentru zonele de puls și, mai târziu, pentru încărcarea de antrenament.",
+  "title": "Antrenament",
+  "subtitle": "Încărcarea ta de antrenament și pragurile pe care Endurain le folosește pentru ea și pentru zonele de puls.",
   "buttonAdd": "Adaugă valoare",
   "allSports": "Toate sporturile",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valoare actualizată",
     "saveError": "Nu am putut salva valoarea. Încearcă din nou.",
     "duplicate": "Ai deja o valoare pentru acest prag și sport la acea dată."
+  },
+  "thresholdsTitle": "Praguri",
+  "load": {
+    "title": "Încărcare de antrenament",
+    "rangeLabel": "Interval de timp",
+    "range": {
+      "weeks6": "6 săptămâni",
+      "months3": "3 luni",
+      "year1": "1 an"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Oboseală",
+    "form": "Formă",
+    "fitnessHint": "Încărcarea ta din ultimele 6 săptămâni",
+    "fatigueHint": "Încărcarea ta din ultima săptămână",
+    "formHint": "Fitness minus oboseală, la începutul zilei de azi",
+    "dailyLoad": "Încărcare",
+    "curveTitle": "Fitness, oboseală și formă",
+    "dailyTitle": "Încărcare zilnică",
+    "empty": {
+      "title": "Nicio încărcare de antrenament încă",
+      "description": "Adaugă pragurile de mai jos, iar activitățile tale primesc o încărcare de antrenament pe baza lor."
+    },
+    "error": {
+      "title": "Nu am putut încărca încărcarea de antrenament",
+      "description": "A apărut o problemă la încărcarea datelor de antrenament. Poți încerca din nou."
+    },
+    "activityTitle": "Încărcare de antrenament",
+    "load": "Încărcare",
+    "intensityFactor": "Factor de intensitate",
+    "methodLabel": "Bazat pe",
+    "method": {
+      "power": "Putere",
+      "swim": "Ritm de înot",
+      "pace": "Ritm",
+      "heart_rate": "Puls"
+    },
+    "metricShort": {
+      "max_hr": "puls maxim",
+      "resting_hr": "puls în repaus",
+      "threshold_hr": "puls la prag",
+      "ftp": "FTP",
+      "threshold_pace": "ritm la prag",
+      "css": "viteză critică de înot"
+    },
+    "thresholdSource": {
+      "entered": "introdus",
+      "measured": "măsurat din somn",
+      "estimated": "estimat după vârsta ta"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Din {metric} {value}, {source}",
+    "missing": "Nicio încărcare de antrenament pentru această activitate. Adaugă o valoare pentru {thresholds} ca să obții una.",
+    "missingLink": "Mergi la pragurile de antrenament"
   }
 }

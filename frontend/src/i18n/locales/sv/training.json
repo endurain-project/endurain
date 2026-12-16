@@ -1,6 +1,6 @@
 {
-  "title": "Träningströsklar",
-  "subtitle": "Värdena som Endurain använder för pulszoner och senare träningsbelastning.",
+  "title": "Träning",
+  "subtitle": "Din träningsbelastning och de tröskelvärden Endurain använder för den och för pulszoner.",
   "buttonAdd": "Lägg till värde",
   "allSports": "Alla sporter",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Värde uppdaterat",
     "saveError": "Kunde inte spara värdet. Försök igen.",
     "duplicate": "Du har redan ett värde för den här tröskeln och sporten på det datumet."
+  },
+  "thresholdsTitle": "Tröskelvärden",
+  "load": {
+    "title": "Träningsbelastning",
+    "rangeLabel": "Tidsperiod",
+    "range": {
+      "weeks6": "6 veckor",
+      "months3": "3 månader",
+      "year1": "1 år"
+    },
+    "fitness": "Kondition",
+    "fatigue": "Trötthet",
+    "form": "Form",
+    "fitnessHint": "Din belastning under de senaste 6 veckorna",
+    "fatigueHint": "Din belastning under den senaste veckan",
+    "formHint": "Kondition minus trötthet inför idag",
+    "dailyLoad": "Belastning",
+    "curveTitle": "Kondition, trötthet och form",
+    "dailyTitle": "Daglig belastning",
+    "empty": {
+      "title": "Ingen träningsbelastning ännu",
+      "description": "Lägg till dina tröskelvärden nedan, så får dina aktiviteter en träningsbelastning utifrån dem."
+    },
+    "error": {
+      "title": "Kunde inte läsa in din träningsbelastning",
+      "description": "Något gick fel när din träningsbelastning skulle läsas in. Du kan försöka igen."
+    },
+    "activityTitle": "Träningsbelastning",
+    "load": "Belastning",
+    "intensityFactor": "Intensitetsfaktor",
+    "methodLabel": "Baserat på",
+    "method": {
+      "power": "Effekt",
+      "swim": "Simtempo",
+      "pace": "Tempo",
+      "heart_rate": "Puls"
+    },
+    "metricShort": {
+      "max_hr": "maxpuls",
+      "resting_hr": "vilopuls",
+      "threshold_hr": "tröskelpuls",
+      "ftp": "FTP",
+      "threshold_pace": "tröskeltempo",
+      "css": "kritisk simhastighet"
+    },
+    "thresholdSource": {
+      "entered": "angivet",
+      "measured": "mätt från sömn",
+      "estimated": "uppskattat utifrån din ålder"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Från {metric} {value}, {source}",
+    "missing": "Ingen träningsbelastning för den här aktiviteten. Lägg till ett värde för {thresholds} för att få en.",
+    "missingLink": "Gå till träningströsklar"
   }
 }

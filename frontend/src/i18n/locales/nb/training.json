@@ -1,6 +1,6 @@
 {
-  "title": "Treningsterskler",
-  "subtitle": "Verdiene Endurain bruker til pulssoner og, senere, treningsbelastning.",
+  "title": "Trening",
+  "subtitle": "Treningsbelastningen din, og tersklene Endurain bruker til den og til pulssonene.",
   "buttonAdd": "Legg til verdi",
   "allSports": "Alle idretter",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Verdi oppdatert",
     "saveError": "Kunne ikke lagre verdien. Vennligst prøv igjen.",
     "duplicate": "Du har allerede en verdi for denne terskelen og idretten på den datoen."
+  },
+  "thresholdsTitle": "Terskler",
+  "load": {
+    "title": "Treningsbelastning",
+    "rangeLabel": "Tidsperiode",
+    "range": {
+      "weeks6": "6 uker",
+      "months3": "3 måneder",
+      "year1": "1 år"
+    },
+    "fitness": "Kondisjon",
+    "fatigue": "Utmattelse",
+    "form": "Form",
+    "fitnessHint": "Belastningen din de siste 6 ukene",
+    "fatigueHint": "Belastningen din den siste uken",
+    "formHint": "Kondisjon minus utmattelse ved starten av i dag",
+    "dailyLoad": "Belastning",
+    "curveTitle": "Kondisjon, utmattelse og form",
+    "dailyTitle": "Daglig belastning",
+    "empty": {
+      "title": "Ingen treningsbelastning ennå",
+      "description": "Legg til tersklene dine nedenfor, så får aktivitetene dine en treningsbelastning basert på dem."
+    },
+    "error": {
+      "title": "Kunne ikke laste treningsbelastningen",
+      "description": "Noe gikk galt under lasting av treningsbelastningen. Du kan prøve igjen."
+    },
+    "activityTitle": "Treningsbelastning",
+    "load": "Belastning",
+    "intensityFactor": "Intensitetsfaktor",
+    "methodLabel": "Basert på",
+    "method": {
+      "power": "Effekt",
+      "swim": "Svømmetempo",
+      "pace": "Tempo",
+      "heart_rate": "Puls"
+    },
+    "metricShort": {
+      "max_hr": "makspuls",
+      "resting_hr": "hvilepuls",
+      "threshold_hr": "terskelpuls",
+      "ftp": "FTP",
+      "threshold_pace": "terskeltempo",
+      "css": "kritisk svømmefart"
+    },
+    "thresholdSource": {
+      "entered": "lagt inn",
+      "measured": "målt ut fra søvn",
+      "estimated": "anslått ut fra alderen din"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Fra {metric} {value}, {source}",
+    "missing": "Ingen treningsbelastning for denne aktiviteten. Legg til en verdi for {thresholds} for å få den.",
+    "missingLink": "Gå til treningsterskler"
   }
 }

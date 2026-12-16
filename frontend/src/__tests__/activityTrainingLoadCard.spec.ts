@@ -1,0 +1,91 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import type { ActivityTrainingLoad } from '@/features/training/types'
+
+import i18n from '@/i18n'
+import ActivityTrainingLoadCard from '@/features/training/components/ActivityTrainingLoadCard.vue'
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: [{ path: '/training', name: 'training', component: { template: '<div />' } }],
+})
+
+const base: ActivityTrainingLoad = {
+  activityId: 'a',
+  load: null,
+  intensityFactor: null,
+  method: null,
+  threshold: null,
+  missingThresholds: [],
+  sport: null,
+}
+
+function mountCard(load: Partial<ActivityTrainingLoad>, units: 'metric' | 'imperial' = 'metric') {
+  return mount(ActivityTrainingLoadCard, {
+    props: { load: { ...base, ...load }, units },
+    global: { plugins: [i18n, router] },
+  })
+}
+
+describe('ActivityTrainingLoadCard', () => {
+  it('shows the load, the factor, the method and the threshold it came from', () => {
+    const text = mountCard({
+      load: 72.5,
+      intensityFactor: 0.85,
+      method: 'power',
+      threshold: { metric: 'ftp', value: 250, source: 'entered' },
+    }).text()
+
+    expect(text).toContain('72.5')
+    expect(text).toContain('0.85')
+    expect(text).toContain('Power')
+    expect(text).toContain('From FTP 250 W, entered')
+  })
+
+  it('formats a pace threshold in the viewer units', () => {
+    const load = {
+      load: 60,
+      method: 'pace' as const,
+      threshold: { metric: 'threshold_pace' as const, value: 300, source: 'measured' as const },
+    }
+
+    expect(mountCard(load, 'metric').text()).toContain('From threshold pace 5:00 min/km, measured')
+    expect(mountCard(load, 'imperial').text()).toContain('min/mi')
+  })
+
+  it('formats a rowing pace threshold per 500 m', () => {
+    const text = mountCard({
+      load: 60,
+      method: 'pace',
+      threshold: { metric: 'threshold_pace', value: 300, source: 'measured' },
+      sport: 'rowing',
+    }).text()
+
+    expect(text).toContain('min/500m')
+    expect(text).not.toContain('min/km')
+  })
+
+  it('names the missing thresholds and links to the training page when there is no load', () => {
+    const wrapper = mountCard({ missingThresholds: ['threshold_pace', 'threshold_hr'] })
+
+    expect(wrapper.find('[data-testid="training-load-missing"]').text()).toContain(
+      'threshold pace, threshold heart rate',
+    )
+    expect(wrapper.find('a').attributes('href')).toBe('/training')
+  })
+
+  it('renders nothing without a load or missing thresholds', () => {
+    expect(mountCard({}).find('[data-testid="activity-training-load"]').exists()).toBe(false)
+  })
+
+  it('shows a multisport sum without a method, a factor or a threshold', () => {
+    const wrapper = mountCard({ load: 140 })
+
+    expect(wrapper.text()).toContain('140')
+    expect(wrapper.text()).not.toContain('Based on')
+    expect(wrapper.text()).not.toContain('Intensity factor')
+    expect(wrapper.find('[data-testid="training-load-threshold"]').exists()).toBe(false)
+  })
+})

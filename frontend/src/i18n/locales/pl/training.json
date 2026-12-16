@@ -1,6 +1,6 @@
 {
-  "title": "Progi treningowe",
-  "subtitle": "Wartości, których Endurain używa do stref tętna, a w przyszłości do obciążenia treningowego.",
+  "title": "Trening",
+  "subtitle": "Obciążenie treningowe oraz progi, których Endurain używa do jego obliczania i do stref tętna.",
   "buttonAdd": "Dodaj wartość",
   "allSports": "Wszystkie sporty",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Wartość zaktualizowana",
     "saveError": "Nie udało się zapisać wartości. Spróbuj ponownie.",
     "duplicate": "Masz już wartość dla tego progu i sportu w tym dniu."
+  },
+  "thresholdsTitle": "Progi",
+  "load": {
+    "title": "Obciążenie treningowe",
+    "rangeLabel": "Zakres czasu",
+    "range": {
+      "weeks6": "6 tygodni",
+      "months3": "3 miesiące",
+      "year1": "1 rok"
+    },
+    "fitness": "Wydolność",
+    "fatigue": "Zmęczenie",
+    "form": "Forma",
+    "fitnessHint": "Twoje obciążenie z ostatnich 6 tygodni",
+    "fatigueHint": "Twoje obciążenie z ostatniego tygodnia",
+    "formHint": "Wydolność minus zmęczenie na początku dzisiejszego dnia",
+    "dailyLoad": "Obciążenie",
+    "curveTitle": "Wydolność, zmęczenie i forma",
+    "dailyTitle": "Dzienne obciążenie",
+    "empty": {
+      "title": "Brak jeszcze obciążenia treningowego",
+      "description": "Dodaj progi poniżej, a Twoje aktywności otrzymają na ich podstawie obciążenie treningowe."
+    },
+    "error": {
+      "title": "Nie udało się wczytać obciążenia treningowego",
+      "description": "Podczas wczytywania obciążenia treningowego wystąpił błąd. Spróbuj ponownie."
+    },
+    "activityTitle": "Obciążenie treningowe",
+    "load": "Obciążenie",
+    "intensityFactor": "Współczynnik intensywności",
+    "methodLabel": "Oparte na",
+    "method": {
+      "power": "Moc",
+      "swim": "Tempo pływania",
+      "pace": "Tempo",
+      "heart_rate": "Tętno"
+    },
+    "metricShort": {
+      "max_hr": "tętno maksymalne",
+      "resting_hr": "tętno spoczynkowe",
+      "threshold_hr": "tętno progowe",
+      "ftp": "FTP",
+      "threshold_pace": "tempo progowe",
+      "css": "krytyczna prędkość pływania"
+    },
+    "thresholdSource": {
+      "entered": "wprowadzono",
+      "measured": "zmierzono na podstawie snu",
+      "estimated": "oszacowano na podstawie wieku"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Z {metric} {value}, {source}",
+    "missing": "Brak obciążenia treningowego dla tej aktywności. Dodaj wartość dla {thresholds}, aby je otrzymać.",
+    "missingLink": "Przejdź do progów treningowych"
   }
 }

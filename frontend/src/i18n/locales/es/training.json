@@ -1,6 +1,6 @@
 {
-  "title": "Umbrales de entrenamiento",
-  "subtitle": "Los valores que Endurain usa para las zonas de frecuencia cardíaca y, más adelante, para la carga de entrenamiento.",
+  "title": "Entrenamiento",
+  "subtitle": "Tu carga de entrenamiento y los umbrales que Endurain usa para ella y para las zonas de frecuencia cardíaca.",
   "buttonAdd": "Añadir valor",
   "allSports": "Todos los deportes",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Valor actualizado",
     "saveError": "No se pudo guardar el valor. Inténtalo de nuevo.",
     "duplicate": "Ya tienes un valor para este umbral y deporte en esa fecha."
+  },
+  "thresholdsTitle": "Umbrales",
+  "load": {
+    "title": "Carga de entrenamiento",
+    "rangeLabel": "Periodo",
+    "range": {
+      "weeks6": "6 semanas",
+      "months3": "3 meses",
+      "year1": "1 año"
+    },
+    "fitness": "Fitness",
+    "fatigue": "Fatiga",
+    "form": "Forma",
+    "fitnessHint": "Tu carga de las últimas 6 semanas",
+    "fatigueHint": "Tu carga de la última semana",
+    "formHint": "Fitness menos fatiga hasta hoy",
+    "dailyLoad": "Carga",
+    "curveTitle": "Fitness, fatiga y forma",
+    "dailyTitle": "Carga diaria",
+    "empty": {
+      "title": "Aún no hay carga de entrenamiento",
+      "description": "Añade tus umbrales abajo y tus actividades recibirán una carga de entrenamiento a partir de ellos."
+    },
+    "error": {
+      "title": "No se pudo cargar tu carga de entrenamiento",
+      "description": "Se produjo un error al cargar tu carga de entrenamiento. Puedes intentarlo de nuevo."
+    },
+    "activityTitle": "Carga de entrenamiento",
+    "load": "Carga",
+    "intensityFactor": "Factor de intensidad",
+    "methodLabel": "Basado en",
+    "method": {
+      "power": "Potencia",
+      "swim": "Ritmo de natación",
+      "pace": "Ritmo",
+      "heart_rate": "Frecuencia cardíaca"
+    },
+    "metricShort": {
+      "max_hr": "frecuencia cardíaca máxima",
+      "resting_hr": "frecuencia cardíaca en reposo",
+      "threshold_hr": "frecuencia cardíaca umbral",
+      "ftp": "FTP",
+      "threshold_pace": "ritmo umbral",
+      "css": "velocidad crítica de natación"
+    },
+    "thresholdSource": {
+      "entered": "introducido",
+      "measured": "medido a partir del sueño",
+      "estimated": "estimado a partir de tu edad"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "De {metric} {value}, {source}",
+    "missing": "No hay carga de entrenamiento para esta actividad. Añade un valor para {thresholds} para obtenerla.",
+    "missingLink": "Ir a los umbrales de entrenamiento"
   }
 }

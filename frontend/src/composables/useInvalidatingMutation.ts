@@ -28,7 +28,8 @@ export function invalidateExcept(
 
 /**
  * Marks activity-derived data stale after activities were added, changed or
- * removed: the activities domain plus the goal results, which count them.
+ * removed: the activities domain plus the goal results, which count them and the training load, which is summed
+ * from them.
  *
  * @param client - The active query client.
  * @param excludedKeys - Activity key prefixes the change cannot have affected.
@@ -39,6 +40,7 @@ export function invalidateActivityData(
   excludedKeys: ReadonlyArray<readonly unknown[]> = [],
 ): Promise<void> {
   void client.invalidateQueries({ queryKey: queryKeys.goals.results() })
+  void client.invalidateQueries({ queryKey: queryKeys.training.loads() })
   return invalidateExcept(client, queryKeys.activities.all(), excludedKeys)
 }
 

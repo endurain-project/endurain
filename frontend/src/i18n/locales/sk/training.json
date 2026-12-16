@@ -1,6 +1,6 @@
 {
-  "title": "Tréningové prahy",
-  "subtitle": "Hodnoty, ktoré Endurain používa pre zóny tepovej frekvencie a neskôr aj pre tréningovú záťaž.",
+  "title": "Tréning",
+  "subtitle": "Vaša tréningová záťaž a prahy, ktoré Endurain používa na jej výpočet a na zóny tepovej frekvencie.",
   "buttonAdd": "Pridať hodnotu",
   "allSports": "Všetky športy",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Hodnota bola aktualizovaná",
     "saveError": "Hodnotu sa nepodarilo uložiť. Skúste to prosím znova.",
     "duplicate": "Pre tento prah a šport už na daný deň máte hodnotu."
+  },
+  "thresholdsTitle": "Prahy",
+  "load": {
+    "title": "Tréningová záťaž",
+    "rangeLabel": "Časové obdobie",
+    "range": {
+      "weeks6": "6 týždňov",
+      "months3": "3 mesiace",
+      "year1": "1 rok"
+    },
+    "fitness": "Kondícia",
+    "fatigue": "Únava",
+    "form": "Forma",
+    "fitnessHint": "Vaša záťaž za posledných 6 týždňov",
+    "fatigueHint": "Vaša záťaž za posledný týždeň",
+    "formHint": "Kondícia mínus únava k dnešnému dňu",
+    "dailyLoad": "Záťaž",
+    "curveTitle": "Kondícia, únava a forma",
+    "dailyTitle": "Denná záťaž",
+    "empty": {
+      "title": "Zatiaľ žiadna tréningová záťaž",
+      "description": "Pridajte nižšie svoje prahy a vaše aktivity dostanú tréningovú záťaž podľa nich."
+    },
+    "error": {
+      "title": "Tréningovú záťaž sa nepodarilo načítať",
+      "description": "Pri načítaní tréningovej záťaže sa niečo pokazilo. Môžete to skúsiť znova."
+    },
+    "activityTitle": "Tréningová záťaž",
+    "load": "Záťaž",
+    "intensityFactor": "Faktor intenzity",
+    "methodLabel": "Založené na",
+    "method": {
+      "power": "Výkon",
+      "swim": "Tempo plávania",
+      "pace": "Tempo",
+      "heart_rate": "Tepová frekvencia"
+    },
+    "metricShort": {
+      "max_hr": "maximálna tepová frekvencia",
+      "resting_hr": "kľudová tepová frekvencia",
+      "threshold_hr": "prahová tepová frekvencia",
+      "ftp": "FTP",
+      "threshold_pace": "prahové tempo",
+      "css": "kritická rýchlosť plávania"
+    },
+    "thresholdSource": {
+      "entered": "zadané",
+      "measured": "namerané zo spánku",
+      "estimated": "odhadnuté podľa veku"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Z {metric} {value}, {source}",
+    "missing": "Pre túto aktivitu nie je tréningová záťaž. Pridajte hodnotu pre {thresholds}, aby sa dala vypočítať.",
+    "missingLink": "Prejsť na tréningové prahy"
   }
 }

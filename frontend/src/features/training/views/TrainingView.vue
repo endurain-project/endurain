@@ -5,17 +5,24 @@ import { Plus } from '@lucide/vue'
 
 import type { Threshold, ThresholdMetric } from '@/features/training/types'
 
+import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
+import TrainingLoadSummary from '@/features/training/components/TrainingLoadSummary.vue'
 import ThresholdFormDialog from '@/features/training/components/ThresholdFormDialog.vue'
 import ThresholdMetricCard from '@/features/training/components/ThresholdMetricCard.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToasts } from '@/composables/useToasts'
+import { todayIsoDate } from '@/utils/datetime'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { THRESHOLD_METRICS } from '@/features/training/constants'
+import { LOAD_RANGES, loadRangeFor, type LoadRangeKey } from '@/features/training/utils/loadRange'
+import { useTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 import {
   useDeleteThresholdMutation,
   useEffectiveThresholdsQuery,
@@ -27,6 +34,23 @@ const toasts = useToasts()
 
 const { data: currentUser } = useCurrentUser()
 const units = computed(() => currentUser.value?.units ?? 'metric')
+
+// The load window ends today; it is fixed for the life of the view so a switch changes only its start.
+const today = todayIsoDate()
+const rangeKey = ref<LoadRangeKey>('months3')
+const loadQuery = useTrainingLoadQuery(() => loadRangeFor(rangeKey.value, today))
+const loadDays = computed(() => loadQuery.data.value?.days ?? [])
+const lastDay = computed(() => loadDays.value[loadDays.value.length - 1] ?? null)
+const hasLoad = computed(() => loadDays.value.some((day) => day.load > 0 || day.fitness > 0))
+
+/**
+ * Switches the load window.
+ *
+ * @param value - The tab value the switcher emitted.
+ */
+function selectRange(value: string | number): void {
+  rangeKey.value = value as LoadRangeKey
+}
 
 const thresholdsQuery = useThresholdsQuery()
 const effectiveQuery = useEffectiveThresholdsQuery()
@@ -124,6 +148,49 @@ function confirmDelete(): void {
         {{ t('training.buttonAdd') }}
       </Button>
     </div>
+
+    <section class="flex flex-col gap-3" :aria-label="t('training.load.title')">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-section-heading">{{ t('training.load.title') }}</h2>
+        <Tabs :model-value="rangeKey" data-testid="load-range" @update:model-value="selectRange">
+          <TabsList :aria-label="t('training.load.rangeLabel')">
+            <TabsTrigger v-for="key in LOAD_RANGES" :key="key" :value="key">
+              {{ t(`training.load.range.${key}`) }}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <Card v-if="loadQuery.isError.value">
+        <ErrorState
+          :title="t('training.load.error.title')"
+          :description="t('training.load.error.description')"
+        >
+          <template #action>
+            <Button variant="outline" @click="loadQuery.refetch()">
+              {{ t('training.error.retry') }}
+            </Button>
+          </template>
+        </ErrorState>
+      </Card>
+      <div v-else-if="loadQuery.isPending.value" class="flex flex-col gap-3" aria-busy="true">
+        <Skeleton class="h-24 rounded-card" />
+        <Skeleton class="h-72 rounded-card" />
+      </div>
+      <Card v-else-if="!hasLoad" data-testid="training-load-empty">
+        <EmptyState
+          :title="t('training.load.empty.title')"
+          :description="t('training.load.empty.description')"
+        />
+      </Card>
+      <template v-else>
+        <TrainingLoadSummary v-if="lastDay" :day="lastDay" />
+        <TrainingLoadChart :days="loadDays" variant="curve" />
+        <TrainingLoadChart :days="loadDays" variant="daily" />
+      </template>
+    </section>
+
+    <h2 class="text-section-heading">{{ t('training.thresholdsTitle') }}</h2>
 
     <Card v-if="isError">
       <ErrorState

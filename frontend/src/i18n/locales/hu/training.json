@@ -1,6 +1,6 @@
 {
-  "title": "Edzésküszöbök",
-  "subtitle": "Azok az értékek, amelyeket az Endurain a pulzuszónákhoz és később az edzésterheléshez használ.",
+  "title": "Edzés",
+  "subtitle": "Az edzésterhelésed, valamint az Endurain ehhez és a pulzuszónákhoz használt küszöbértékek.",
   "buttonAdd": "Érték hozzáadása",
   "allSports": "Minden sport",
   "metric": {
@@ -102,5 +102,59 @@
     "updateSuccess": "Érték frissítve",
     "saveError": "Nem sikerült menteni az értéket. Kérjük, próbáld újra.",
     "duplicate": "Ehhez a küszöbhöz és sporthoz már van értéked ezen a napon."
+  },
+  "thresholdsTitle": "Küszöbök",
+  "load": {
+    "title": "Edzésterhelés",
+    "rangeLabel": "Időtartam",
+    "range": {
+      "weeks6": "6 hét",
+      "months3": "3 hónap",
+      "year1": "1 év"
+    },
+    "fitness": "Kondíció",
+    "fatigue": "Fáradtság",
+    "form": "Forma",
+    "fitnessHint": "Az elmúlt 6 hét terhelése",
+    "fatigueHint": "Az elmúlt egy hét terhelése",
+    "formHint": "A kondíció mínusz a fáradtság a mai nap elejére",
+    "dailyLoad": "Terhelés",
+    "curveTitle": "Kondíció, fáradtság és forma",
+    "dailyTitle": "Napi terhelés",
+    "empty": {
+      "title": "Még nincs edzésterhelés",
+      "description": "Add meg lent a küszöbértékeidet, és a tevékenységeid ezek alapján edzésterhelést kapnak."
+    },
+    "error": {
+      "title": "Nem sikerült betölteni az edzésterhelést",
+      "description": "Hiba történt az edzésterhelés betöltésekor. Próbáld újra."
+    },
+    "activityTitle": "Edzésterhelés",
+    "load": "Terhelés",
+    "intensityFactor": "Intenzitástényező",
+    "methodLabel": "Alapja",
+    "method": {
+      "power": "Teljesítmény",
+      "swim": "Úszótempó",
+      "pace": "Tempó",
+      "heart_rate": "Pulzus"
+    },
+    "metricShort": {
+      "max_hr": "max. pulzus",
+      "resting_hr": "nyugalmi pulzus",
+      "threshold_hr": "küszöbpulzus",
+      "ftp": "FTP",
+      "threshold_pace": "küszöbtempó",
+      "css": "kritikus úszósebesség"
+    },
+    "thresholdSource": {
+      "entered": "megadva",
+      "measured": "alvásból mérve",
+      "estimated": "az életkor alapján becsülve"
+    },
+    "listSeparator": ", ",
+    "thresholdLine": "Ettől: {metric} {value}, {source}",
+    "missing": "Ehhez a tevékenységhez nincs edzésterhelés. Adj meg értéket ezekhez: {thresholds}, hogy legyen.",
+    "missingLink": "Ugrás az edzésküszöbökre"
   }
 }
