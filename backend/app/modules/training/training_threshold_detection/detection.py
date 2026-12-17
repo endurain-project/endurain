@@ -106,8 +106,9 @@ def _best_by_day(
 ) -> dict[_Scope, dict[date, _DayBest]]:
     """Return, for each scope, the best value of each day and the activity that gave it.
 
-    An activity without peaks is skipped, and one with no sport feeds only the scopes for all sports. On a tie the
-    smallest activity id is kept, so the result does not depend on the order of the activities.
+    An activity without peaks or of a type no threshold is detected from is skipped, and one with no sport feeds only
+    the scopes for all sports. On a tie the smallest activity id is kept, so the result does not depend on the order
+    of the activities.
 
     Args:
         day_refs: The user's activities.
@@ -119,7 +120,7 @@ def _best_by_day(
     best: dict[_Scope, dict[date, _DayBest]] = {}
     for ref in day_refs:
         activity_peaks = peaks.get(ref.id)
-        if activity_peaks is None:
+        if activity_peaks is None or ref.activity_type in detection_constants.UNDETECTED_ACTIVITY_TYPES:
             continue
         sport = activity_constants.SPORT_BY_ACTIVITY_TYPE.get(ref.activity_type.stored)
         for metric, sports in detection_constants.DETECTED_SPORTS.items():

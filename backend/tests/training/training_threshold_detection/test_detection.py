@@ -88,6 +88,14 @@ class TestMaxHr:
 
         assert [(row.metric, row.sport) for row in rows] == [(_METRIC.MAX_HR, None)]
 
+    def test_a_transition_feeds_nothing_so_its_spike_is_not_a_max_heart_rate(self):
+        rows = _detect(
+            [_ref(1, date(2025, 9, 21), _TYPE.TRANSITION), _ref(2, date(2025, 9, 21))],
+            {1: _peaks(heart_rate_5s=200.2), 2: _peaks(heart_rate_5s=176.0)},
+        )
+
+        assert _of(rows, _METRIC.MAX_HR) == [_row(_METRIC.MAX_HR, None, 176, date(2025, 9, 21), 2)]
+
     def test_a_sport_max_heart_rate_entered_does_not_stop_it(self):
         rows = _detect(
             [_ref(1, date(2026, 1, 1))],

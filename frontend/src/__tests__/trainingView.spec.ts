@@ -124,6 +124,37 @@ describe('TrainingView', () => {
     expect(text).toContain('250 W')
   })
 
+  it('shows no value in use for all sports when only sports have values, as each sport shows its own', async () => {
+    serve(
+      [
+        {
+          ...base,
+          id: 'r',
+          metric: 'threshold_hr',
+          sport: 'run',
+          value: 167,
+          effective_from: '2000-01-01',
+        },
+        {
+          ...base,
+          id: 'b',
+          metric: 'threshold_hr',
+          sport: 'bike',
+          value: 148,
+          effective_from: '2000-01-01',
+        },
+      ],
+      { threshold_hr: null },
+    )
+
+    const card = (await mountView()).find('section[aria-label="Threshold heart rate"]').text()
+
+    expect(card).not.toContain(i18n.global.t('training.card.inUse'))
+    expect(card).not.toContain(i18n.global.t('training.card.notSet'))
+    expect(card).toContain('167 bpm')
+    expect(card).toContain('148 bpm')
+  })
+
   it('shows a detected value with its activity link and no edit or delete buttons', async () => {
     const activityId = '00000000-0000-4000-8000-000000000009'
     serve(

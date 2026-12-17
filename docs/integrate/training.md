@@ -177,7 +177,7 @@ Endurain detects a value from the athlete's activities in the background and rec
 
 | `metric` | `sport` | Rule |
 | -------- | ------- | ---- |
-| `max_hr` | `null` | The best mean heart rate over 5 seconds, from every activity, recorded only above the `220 - age` estimate on its day when the athlete has a birthdate |
+| `max_hr` | `null` | The best mean heart rate over 5 seconds, from every activity except a multisport transition, recorded only above the `220 - age` estimate on its day when the athlete has a birthdate |
 | `threshold_hr` | `run`, `bike` | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
 | `ftp` | `bike`, `run` | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
 | `threshold_pace` | `run` | The best 45-minute mean pace |

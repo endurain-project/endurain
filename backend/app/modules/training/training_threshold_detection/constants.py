@@ -2,6 +2,7 @@
 
 from typing import Final
 
+import modules.activities.activity.constants as activity_constants
 import modules.training.training_thresholds.constants as training_thresholds_constants
 
 _METRIC = training_thresholds_constants.ThresholdMetric
@@ -21,3 +22,9 @@ DETECTED_SPORTS: Final[dict[training_thresholds_constants.ThresholdMetric, froze
     _METRIC.FTP: frozenset({_SPORT.BIKE, _SPORT.RUN}),
     _METRIC.THRESHOLD_PACE: frozenset({_SPORT.RUN}),
 }
+
+#: The activity types no threshold is detected from. A multisport transition is a few minutes of changing kit, when a
+#: wrist or chest sensor loses contact and reads spikes no effort explains, and a detected value is never lowered.
+UNDETECTED_ACTIVITY_TYPES: Final[frozenset[activity_constants.ActivityType]] = frozenset(
+    {activity_constants.ActivityType.TRANSITION}
+)

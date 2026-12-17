@@ -43,7 +43,7 @@ Endurain reads your activities and records the best value they show for these th
 
 | Threshold | Sports | Detected as |
 | --------- | ------ | ----------- |
-| Maximum heart rate | All sports | The best mean heart rate over 5 seconds, from every activity, once it is above the 220 minus age estimate on that day (when your birthdate is set) |
+| Maximum heart rate | All sports | The best mean heart rate over 5 seconds, from every activity except a multisport transition, once it is above the 220 minus age estimate on that day (when your birthdate is set) |
 | Threshold heart rate | Running and cycling | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
 | FTP | Cycling and running | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
 | Threshold pace | Running | The best 45-minute mean pace |
