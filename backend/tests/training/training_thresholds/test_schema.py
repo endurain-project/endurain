@@ -32,19 +32,26 @@ class TestSportRules:
         with pytest.raises(ValidationError):
             _create(metric="resting_hr", sport="run", value=50)
 
-    def test_ftp_is_accepted_for_a_sport(self):
-        assert _create(metric="ftp", sport="bike", value=250).sport == "bike"
+    @pytest.mark.parametrize("sport", ["bike", "run"])
+    def test_ftp_is_accepted_for_cycling_and_running(self, sport):
+        assert _create(metric="ftp", sport=sport, value=250).sport == sport
 
     def test_ftp_is_refused_for_all_sports(self):
         with pytest.raises(ValidationError):
             _create(metric="ftp", sport=None, value=250)
 
+    @pytest.mark.parametrize("sport", ["swim", "walk", "hike", "rowing", "snow_ski", "kayaking"])
+    def test_ftp_is_refused_for_the_other_sports(self, sport):
+        with pytest.raises(ValidationError):
+            _create(metric="ftp", sport=sport, value=250)
+
     def test_threshold_pace_is_accepted_for_running(self):
         assert _create(metric="threshold_pace", sport="run", value=300).sport == "run"
 
-    def test_threshold_pace_is_refused_for_swimming(self):
+    @pytest.mark.parametrize("sport", ["swim", "bike", "walk", "hike", "rowing", "kayaking"])
+    def test_threshold_pace_is_refused_for_the_other_sports(self, sport):
         with pytest.raises(ValidationError):
-            _create(metric="threshold_pace", sport="swim", value=300)
+            _create(metric="threshold_pace", sport=sport, value=300)
 
     def test_threshold_pace_is_refused_for_all_sports(self):
         with pytest.raises(ValidationError):

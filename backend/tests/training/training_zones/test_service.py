@@ -28,19 +28,28 @@ class TestDefaultZoneSet:
     def test_heart_rate_has_the_max_heart_rate_default_for_every_sport(self, sport):
         assert service.default_zone_set(_KIND.HEART_RATE, sport) == (_METHOD.PERCENT_MAX_HR, (60, 70, 80, 90))
 
-    @pytest.mark.parametrize("sport", [None, "run", "bike", "swim"])
-    def test_power_has_the_coggan_default_for_every_sport_and_for_none(self, sport):
-        assert service.default_zone_set(_KIND.POWER, sport) == (_METHOD.PERCENT_FTP, (56, 76, 91, 106, 121, 151))
+    @pytest.mark.parametrize("sport", [None, "walk", "rowing", "snow_ski"])
+    def test_heart_rate_has_the_default_for_all_sports_and_the_sports_without_a_sport_specific_zone(self, sport):
+        assert service.default_zone_set(_KIND.HEART_RATE, sport) == (_METHOD.PERCENT_MAX_HR, (60, 70, 80, 90))
 
-    @pytest.mark.parametrize("sport", ["run", "bike", "walk"])
-    def test_pace_has_the_friel_default_for_a_sport_but_swimming(self, sport):
-        assert service.default_zone_set(_KIND.PACE, sport) == (
+    def test_power_has_the_coggan_default_for_cycling(self):
+        assert service.default_zone_set(_KIND.POWER, "bike") == (_METHOD.PERCENT_FTP, (56, 76, 91, 106, 121, 151))
+
+    def test_power_has_the_stryd_default_for_running(self):
+        assert service.default_zone_set(_KIND.POWER, "run") == (_METHOD.PERCENT_FTP, (80, 90, 100, 115))
+
+    @pytest.mark.parametrize("sport", [None, "swim", "walk", "rowing"])
+    def test_power_has_no_default_for_the_other_sports_or_for_all_sports(self, sport):
+        assert service.default_zone_set(_KIND.POWER, sport) is None
+
+    def test_pace_has_the_friel_default_for_running(self):
+        assert service.default_zone_set(_KIND.PACE, "run") == (
             _METHOD.PERCENT_THRESHOLD_PACE,
             (129, 113, 105, 100, 96, 89),
         )
 
-    @pytest.mark.parametrize("sport", [None, "swim"])
-    def test_pace_has_no_default_without_a_sport_or_for_swimming(self, sport):
+    @pytest.mark.parametrize("sport", [None, "swim", "bike", "walk", "rowing"])
+    def test_pace_has_no_default_for_the_other_sports_or_for_all_sports(self, sport):
         assert service.default_zone_set(_KIND.PACE, sport) is None
 
 
@@ -150,7 +159,7 @@ class TestZonesInForce:
 
         service.zones_in_force(user.id, "swim", _ON, db)
 
-        assert sorted(asked) == [("ftp", "swim"), ("threshold_hr", "swim")]
+        assert asked == [("threshold_hr", "swim")]
 
     def test_without_a_setting_the_heart_rate_default_is_a_share_of_the_max_heart_rate(self, db, user):
         make_threshold(db, user.id, metric="max_hr", value=190)
@@ -169,7 +178,9 @@ class TestZonesInForce:
         assert zones.heart_rate is not None
         assert zones.heart_rate.edges == pytest.approx((111.6, 130.2, 148.8, 167.4))
 
-    def test_without_a_setting_the_run_pace_and_power_defaults_apply_with_their_thresholds(self, db, user):
+    def test_without_a_setting_the_run_pace_and_stryd_power_defaults_apply_with_a_threshold_pace_and_an_ftp(
+        self, db, user
+    ):
         make_threshold(db, user.id, metric="threshold_pace", sport="run", value=300)
         make_threshold(db, user.id, metric="ftp", sport="run", value=200)
 
@@ -179,7 +190,36 @@ class TestZonesInForce:
         assert zones.pace.method == _METHOD.PERCENT_THRESHOLD_PACE
         assert zones.pace.edges == pytest.approx(tuple(100_000 / (300 * edge) for edge in (129, 113, 105, 100, 96, 89)))
         assert zones.power is not None
+        assert zones.power.method == _METHOD.PERCENT_FTP
+        assert zones.power.edges == pytest.approx((160.0, 180.0, 200.0, 230.0))
+
+    def test_a_saved_power_set_gives_run_power_zones_from_the_run_ftp(self, db, user):
+        make_threshold(db, user.id, metric="ftp", sport="run", value=200)
+        make_zone_set(db, user.id, kind="power", sport=None, method="percent_ftp", edges_percent=[80, 100])
+
+        power = service.zones_in_force(user.id, "run", _ON, db).power
+
+        assert power is not None
+        assert power.edges == pytest.approx((160.0, 200.0))
+
+    def test_without_a_setting_the_bike_power_default_applies_with_an_ftp_and_there_is_no_pace_default(self, db, user):
+        make_threshold(db, user.id, metric="ftp", sport="bike", value=200)
+
+        zones = service.zones_in_force(user.id, "bike", _ON, db)
+
+        assert zones.power is not None
+        assert zones.power.method == _METHOD.PERCENT_FTP
         assert zones.power.edges == pytest.approx((112.0, 152.0, 182.0, 212.0, 242.0, 302.0))
+        assert zones.pace is None
+
+    @pytest.mark.parametrize("sport", ["walk", "rowing"])
+    def test_a_sport_without_a_default_has_heart_rate_zones_only(self, db, user, sport):
+        make_threshold(db, user.id, metric="max_hr", value=190)
+
+        zones = service.zones_in_force(user.id, sport, _ON, db)
+
+        assert zones.heart_rate is not None
+        assert (zones.power, zones.pace) == (None, None)
 
     def test_swim_pace_has_no_zones_without_a_set_and_has_them_with_one(self, db, user):
         make_threshold(db, user.id, metric="css", sport="swim", value=100)
@@ -254,18 +294,33 @@ class TestEffectiveZones:
 
         assert read.heart_rate is not None
         assert (read.heart_rate.is_default, read.heart_rate.edges) == (True, None)
-        assert read.power is not None and read.power.edges is None
         assert read.pace is not None and read.pace.edges is None
+        assert read.power is not None and read.power.edges is None
 
-    def test_power_without_a_sport_is_the_default_with_no_edges(self, db, user):
+    def test_an_unknown_ftp_keeps_the_cycling_power_entry_with_no_edges(self, db, user):
+        read = service.effective_zones(user.id, "bike", _ON, db)
+
+        assert read.power is not None and read.power.edges is None
+
+    def test_power_for_cycling_is_the_coggan_default(self, db, user):
         make_threshold(db, user.id, metric="ftp", sport="bike", value=250)
 
-        read = service.effective_zones(user.id, None, _ON, db)
+        read = service.effective_zones(user.id, "bike", _ON, db)
 
-        assert read.sport is None
         assert read.power is not None
-        assert (read.power.is_default, read.power.edges) == (True, None)
-        assert read.power.edges_percent == [56, 76, 91, 106, 121, 151]
+        assert (read.power.is_default, read.power.edges_percent) == (True, [56, 76, 91, 106, 121, 151])
+        assert read.pace is None
+
+    def test_power_without_a_sport_is_none_without_a_set_and_has_no_edges_with_one(self, db, user):
+        make_threshold(db, user.id, metric="ftp", sport="bike", value=250)
+
+        assert service.effective_zones(user.id, None, _ON, db).power is None
+
+        make_zone_set(db, user.id, kind="power", sport=None, method="percent_ftp", edges_percent=[80, 100])
+
+        power = service.effective_zones(user.id, None, _ON, db).power
+        assert power is not None
+        assert (power.is_default, power.edges) == (False, None)
 
     def test_pace_without_a_sport_is_none(self, db, user):
         assert service.effective_zones(user.id, None, _ON, db).pace is None

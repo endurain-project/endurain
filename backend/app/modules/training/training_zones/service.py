@@ -201,8 +201,9 @@ def default_zone_set(
 ) -> tuple[training_zones_constants.ZoneMethod, tuple[int, ...]] | None:
     """Return the zones that apply to a kind and sport when the athlete set nothing.
 
-    Heart rate and power have a default for every sport and for all sports. Pace has one for every sport but
-    swimming, which has no standard, and none without a sport, because a pace threshold is always for a sport.
+    Each kind lists its defaults with the sports they apply to, and the one whose sports contain the sport is
+    returned: heart rate has one for every sport and for all sports, power has Coggan's for cycling and Stryd's for
+    running, and pace has one for running. Any other sport, and all sports for power and pace, has none.
 
     Args:
         kind: What the zones divide.
@@ -211,11 +212,10 @@ def default_zone_set(
     Returns:
         The method and its edges in whole percent, or ``None`` when there is no default.
     """
-    if kind is training_zones_constants.ZoneKind.PACE and (
-        sport is None or sport == training_thresholds_constants.TrainingSport.SWIM
-    ):
-        return None
-    return training_zones_constants.DEFAULT_EDGES[kind]
+    for default in training_zones_constants.DEFAULT_ZONES[kind]:
+        if sport in default.sports:
+            return default.method, default.edges_percent
+    return None
 
 
 def _zones_of_kind(

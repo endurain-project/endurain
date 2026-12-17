@@ -97,6 +97,9 @@ class TestCreate:
             {"method": "percent_ftp"},
             {"kind": "pace", "method": "percent_threshold_pace", "sport": "swim", "edges_percent": [120, 100]},
             {"kind": "pace", "method": "percent_threshold_pace", "sport": None, "edges_percent": [120, 100]},
+            {"kind": "pace", "method": "percent_threshold_pace", "sport": "bike", "edges_percent": [120, 100]},
+            {"kind": "power", "method": "percent_ftp", "sport": "swim", "edges_percent": [56, 76]},
+            {"kind": "power", "method": "percent_ftp", "sport": "rowing", "edges_percent": [56, 76]},
             {"kind": "power", "method": "percent_ftp", "edges_percent": [100, 80]},
             {"kind": "pace", "method": "percent_css", "sport": "swim", "edges_percent": [80, 100]},
             {"kind": "cadence"},
@@ -111,6 +114,9 @@ class TestCreate:
             "method-of-another-kind",
             "threshold-pace-for-swim",
             "pace-for-all-sports",
+            "threshold-pace-for-bike",
+            "power-for-swim",
+            "power-for-rowing",
             "decreasing-power",
             "increasing-pace",
             "unknown-kind",
@@ -330,6 +336,7 @@ class TestEffective:
         with committed_sessions() as db:
             make_threshold(db, user.id, metric="max_hr", value=190)
             make_threshold(db, user.id, metric="threshold_pace", sport="run", value=300)
+            make_threshold(db, user.id, metric="ftp", sport="run", value=300)
             db.commit()
 
         response = me.client.get(f"{_URL}/effective", params={"sport": "run", "date": "2025-03-20"})
@@ -345,9 +352,31 @@ class TestEffective:
             "zone_set_id": None,
             "edges": [114.0, 133.0, 152.0, 171.0],
         }
-        assert body["power"]["is_default"] is True and body["power"]["edges"] is None
+        assert body["power"] == {
+            "method": "percent_ftp",
+            "edges_percent": [80, 90, 100, 115],
+            "is_default": True,
+            "zone_set_id": None,
+            "edges": [240.0, 270.0, 300.0, 345.0],
+        }
         assert body["pace"]["method"] == "percent_threshold_pace"
         assert body["pace"]["edges"] == sorted(body["pace"]["edges"])
+
+    def test_cycling_gets_the_power_default_and_no_pace_and_all_sports_get_no_power_default(
+        self, me, user, committed_sessions
+    ):
+        with committed_sessions() as db:
+            make_threshold(db, user.id, metric="ftp", sport="bike", value=200)
+            db.commit()
+
+        bike = me.client.get(f"{_URL}/effective", params={"sport": "bike", "date": "2025-03-20"}).json()
+        everything = me.client.get(f"{_URL}/effective", params={"date": "2025-03-20"}).json()
+
+        assert bike["power"]["method"] == "percent_ftp"
+        assert bike["power"]["is_default"] is True
+        assert bike["power"]["edges"] == [112.0, 152.0, 182.0, 212.0, 242.0, 302.0]
+        assert bike["pace"] is None
+        assert everything["power"] is None
 
     def test_a_saved_set_is_reported_with_its_id(self, me, user, make_owned):
         saved = make_owned(sport="run")

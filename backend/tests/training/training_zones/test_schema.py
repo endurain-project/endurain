@@ -51,8 +51,13 @@ class TestMethodAndSportRules:
     def test_run_pace_is_accepted_for_running(self):
         assert _create(kind="pace", method="percent_threshold_pace", sport="run", edges_percent=[120, 100])
 
-    @pytest.mark.parametrize("sport", [None, "swim"])
-    def test_threshold_pace_is_refused_for_all_sports_and_swimming(self, sport):
+    @pytest.mark.parametrize("sport", ["swim", "walk", "hike", "rowing", "snow_ski"])
+    def test_power_is_refused_for_the_other_sports(self, sport):
+        with pytest.raises(ValidationError, match="cannot be set for"):
+            _create(kind="power", method="percent_ftp", sport=sport, edges_percent=[55, 75])
+
+    @pytest.mark.parametrize("sport", [None, "swim", "bike", "walk", "hike", "rowing", "snow_ski"])
+    def test_threshold_pace_is_refused_for_all_sports_and_every_sport_but_running(self, sport):
         with pytest.raises(ValidationError, match="cannot be set for"):
             _create(kind="pace", method="percent_threshold_pace", sport=sport, edges_percent=[120, 100])
 

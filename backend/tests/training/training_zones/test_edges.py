@@ -95,7 +95,7 @@ def test_an_unknown_anchor_gives_no_edges(method, edges, anchors) -> None:
 
 
 @pytest.mark.parametrize(
-    "edge", training_zones_constants.DEFAULT_EDGES[training_zones_constants.ZoneKind.HEART_RATE][1]
+    "edge", training_zones_constants.DEFAULT_ZONES[training_zones_constants.ZoneKind.HEART_RATE][0].edges_percent
 )
 def test_a_whole_bpm_falls_in_the_same_zone_as_the_integer_ceiling_of_the_edge(edge) -> None:
     # Before zones were settable, the lowest whole bpm in the zone above an edge was the integer ceiling of

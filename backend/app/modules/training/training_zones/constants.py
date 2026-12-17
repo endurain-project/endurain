@@ -1,5 +1,6 @@
 """Constants of the training zones module."""
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
@@ -117,15 +118,59 @@ EDGE_BOUNDS: Final[dict[ZoneMethod, tuple[int, int]]] = {
     ZoneMethod.PERCENT_CSS: (1, 300),
 }
 
-#: The zones in force when the athlete set nothing: Garmin and Polar's %max HR zones at 60, 70, 80 and 90 %
-#: (https://www.polar.com/en/guide/heart-rate-zones), Coggan's power levels
-#: (https://www.trainingpeaks.com/learn/articles/power-training-levels/) and Friel's run pace zones as a percentage
-#: of threshold pace (https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/). The
-#: pace entry applies to every sport but swimming, which has no standard and so no default.
-DEFAULT_EDGES: Final[dict[ZoneKind, tuple[ZoneMethod, tuple[int, ...]]]] = {
-    ZoneKind.HEART_RATE: (ZoneMethod.PERCENT_MAX_HR, (60, 70, 80, 90)),
-    ZoneKind.POWER: (ZoneMethod.PERCENT_FTP, (56, 76, 91, 106, 121, 151)),
-    ZoneKind.PACE: (ZoneMethod.PERCENT_THRESHOLD_PACE, (129, 113, 105, 100, 96, 89)),
+
+@dataclass(frozen=True)
+class DefaultZones:
+    """The zones in force for a kind when the athlete set nothing.
+
+    Attributes:
+        method: How the edges are read.
+        edges_percent: The edges, in whole percent.
+        sports: The sports the default applies to; ``None`` is the scope for all sports. A sport outside it has no
+            default zones of the kind.
+    """
+
+    method: ZoneMethod
+    edges_percent: tuple[int, ...]
+    sports: frozenset[training_thresholds_constants.TrainingSport | None]
+
+
+#: The zones in force when the athlete set nothing: the defaults of each kind, whose sports never overlap. Heart rate
+#: is Garmin and Polar's %max HR zones at 60, 70, 80 and 90 % (https://www.polar.com/en/guide/heart-rate-zones), for
+#: every sport. Power is Coggan's levels for cycling, a cycling standard
+#: (https://www.trainingpeaks.com/learn/articles/power-training-levels/), and Stryd's five running power zones
+#: (Easy, Moderate, Threshold, Interval, Repetition) for running, read from the run FTP in place of Stryd's critical
+#: power (https://the5krunner.com/wp-content/uploads/2018/08/stryd-power-manual-3.pdf). Pace is Friel's pace zones
+#: as a percentage of threshold pace, a running standard
+#: (https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/), so only for running.
+#: Swimming and the all-sports power scope have no standard and so no power default.
+DEFAULT_ZONES: Final[dict[ZoneKind, tuple[DefaultZones, ...]]] = {
+    ZoneKind.HEART_RATE: (
+        DefaultZones(
+            ZoneMethod.PERCENT_MAX_HR,
+            (60, 70, 80, 90),
+            frozenset(training_thresholds_constants.TrainingSport) | {None},
+        ),
+    ),
+    ZoneKind.POWER: (
+        DefaultZones(
+            ZoneMethod.PERCENT_FTP,
+            (56, 76, 91, 106, 121, 151),
+            frozenset({training_thresholds_constants.TrainingSport.BIKE}),
+        ),
+        DefaultZones(
+            ZoneMethod.PERCENT_FTP,
+            (80, 90, 100, 115),
+            frozenset({training_thresholds_constants.TrainingSport.RUN}),
+        ),
+    ),
+    ZoneKind.PACE: (
+        DefaultZones(
+            ZoneMethod.PERCENT_THRESHOLD_PACE,
+            (129, 113, 105, 100, 96, 89),
+            frozenset({training_thresholds_constants.TrainingSport.RUN}),
+        ),
+    ),
 }
 
 #: Name of the profile archive section, and its count key.

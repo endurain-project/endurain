@@ -362,12 +362,20 @@ def _seconds(breakdown: streams_schema.ZoneBreakdown) -> list[int]:
 
 @pytest.fixture
 def athlete(db):
-    """A user with a max heart rate for all sports and an FTP and a threshold pace for running."""
+    """A user with a max heart rate for all sports, an FTP for cycling and running and a threshold pace for running."""
     user = make_user(db)
     make_threshold(db, user.id, value=200)
+    make_threshold(db, user.id, metric="ftp", sport="bike", value=250)
     make_threshold(db, user.id, metric="ftp", sport="run", value=250)
     make_threshold(db, user.id, metric="threshold_pace", sport="run", value=300)
     return user
+
+
+def _ride(db, user):
+    """A ride with every channel, for the zones that default for cycling."""
+    ride = make_activity(db, user.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+    make_samples(db, ride, _OFFSETS, **{name: values for name, (values, _) in _CHANNELS.items()})
+    return ride
 
 
 class TestHeartRateZoneSettings:
@@ -430,10 +438,10 @@ class TestHeartRateZoneSettings:
 
 
 class TestPowerAndPaceZones:
-    def test_power_zones_appear_with_an_ftp_for_the_sport(self, db, athlete):
-        activity = _shared(db, athlete, _VISIBILITY.PRIVATE)
+    def test_a_ride_gets_the_default_power_zones_with_an_ftp_for_cycling(self, db, athlete):
+        ride = _ride(db, athlete)
 
-        zones = streams_service.get_activity_streams(activity.id, athlete.id, db).power_zones
+        zones = streams_service.get_activity_streams(ride.id, athlete.id, db).power_zones
 
         assert zones is not None
         assert zones.method == "percent_ftp"
@@ -443,7 +451,7 @@ class TestPowerAndPaceZones:
         assert _seconds(zones) == [0, 0, 0, 5, 0, 0, 0]
 
     def test_zero_power_counts_in_zone_1(self, db, athlete):
-        activity = make_activity(db, athlete.id)
+        activity = make_activity(db, athlete.id, activity_type=activity_constants.ActivityType.RIDE.stored)
         make_samples(db, activity, _OFFSETS, power=[0.0, 0.0, 0.0, 250.0, 250.0, 250.0])
 
         zones = streams_service.get_activity_streams(activity.id, athlete.id, db).power_zones
@@ -453,9 +461,39 @@ class TestPowerAndPaceZones:
         assert [zone.percent for zone in zones.zones] == [60.0, 0.0, 0.0, 40.0, 0.0, 0.0, 0.0]
 
     def test_power_zones_are_absent_without_an_ftp_for_the_sport(self, db, owner):
-        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+        ride = _ride(db, owner)
 
-        assert streams_service.get_activity_streams(activity.id, owner.id, db).power_zones is None
+        assert streams_service.get_activity_streams(ride.id, owner.id, db).power_zones is None
+
+    def test_a_run_with_power_and_a_run_ftp_gets_the_stryd_power_zones_without_a_set(self, db, athlete):
+        run = _shared(db, athlete, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(run.id, athlete.id, db).power_zones
+
+        assert zones is not None
+        assert zones.method == "percent_ftp"
+        assert [zone.low for zone in zones.zones] == [None, 200.0, 225.0, 250.0, 287.5]
+        assert len(zones.zones) == 5
+        # Every sample is between 250 and 255 W, at the FTP of 250: Stryd's interval zone, zone 4.
+        assert _seconds(zones) == [0, 0, 0, 5, 0]
+
+    @pytest.mark.parametrize("sport", [None, "run"])
+    def test_a_saved_power_set_gives_a_run_power_zones_from_the_run_ftp(self, db, athlete, sport):
+        make_zone_set(db, athlete.id, kind="power", sport=sport, method="percent_ftp", edges_percent=[80, 100])
+        run = _shared(db, athlete, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(run.id, athlete.id, db).power_zones
+
+        assert zones is not None
+        assert zones.method == "percent_ftp"
+        assert [zone.low for zone in zones.zones] == [None, 200.0, 250.0]
+        # Every sample is between 250 and 255 W, at or above the FTP of 250: the top zone for the five seconds.
+        assert _seconds(zones) == [0, 0, 5]
+
+    def test_a_ride_with_speed_gets_no_pace_zones(self, db, athlete):
+        ride = _ride(db, athlete)
+
+        assert streams_service.get_activity_streams(ride.id, athlete.id, db).pace_zones is None
 
     def test_run_pace_zones_appear_with_a_threshold_pace_and_ascend_in_metres_per_second(self, db, athlete):
         activity = _shared(db, athlete, _VISIBILITY.PRIVATE)

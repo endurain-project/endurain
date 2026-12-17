@@ -42,6 +42,13 @@ def test_percent_ftp_is_the_ftp_sports_and_all_sports() -> None:
     )
 
 
+def test_power_zones_are_for_cycling_running_and_all_sports_and_pace_zones_for_running_and_swimming() -> None:
+    allowed = training_zones_constants.ALLOWED_SPORTS_BY_METHOD
+    assert allowed[_Method.PERCENT_FTP] == {_Sport.BIKE, _Sport.RUN, None}
+    assert allowed[_Method.PERCENT_THRESHOLD_PACE] == {_Sport.RUN}
+    assert allowed[_Method.PERCENT_CSS] == {_Sport.SWIM}
+
+
 def test_percent_hrr_is_the_max_hr_sports() -> None:
     # The resting heart rate is for all sports only, so the max heart rate's sports decide.
     assert (
@@ -68,25 +75,47 @@ def test_the_descending_methods_are_the_pace_methods() -> None:
 
 
 def test_every_default_states_a_method_of_its_kind() -> None:
-    assert set(training_zones_constants.DEFAULT_EDGES) == set(_Kind)
-    for kind, (method, _) in training_zones_constants.DEFAULT_EDGES.items():
-        assert method in training_zones_constants.METHODS_BY_KIND[kind]
+    assert set(training_zones_constants.DEFAULT_ZONES) == set(_Kind)
+    for kind, defaults in training_zones_constants.DEFAULT_ZONES.items():
+        assert defaults
+        for default in defaults:
+            assert default.method in training_zones_constants.METHODS_BY_KIND[kind]
 
 
 @pytest.mark.parametrize("kind", list(_Kind))
 def test_every_default_passes_the_zone_set_rules_for_every_sport_it_applies_to(kind) -> None:
-    method, edges = training_zones_constants.DEFAULT_EDGES[kind]
-    sports = training_zones_constants.ALLOWED_SPORTS_BY_METHOD[method]
-    if kind is _Kind.PACE:
-        # Swimming has no default pace zones, and a pace method is never set for all sports.
-        sports = sports - {_Sport.SWIM}
-    assert sports
-    for sport in sports:
-        training_zones_schema.check_zone_set(kind, sport, method, edges)
+    for default in training_zones_constants.DEFAULT_ZONES[kind]:
+        assert default.sports
+        assert default.sports <= training_zones_constants.ALLOWED_SPORTS_BY_METHOD[default.method]
+        for sport in default.sports:
+            training_zones_schema.check_zone_set(kind, sport, default.method, default.edges_percent)
+
+
+@pytest.mark.parametrize("kind", list(_Kind))
+def test_the_defaults_of_a_kind_never_share_a_sport(kind) -> None:
+    sports = [sport for default in training_zones_constants.DEFAULT_ZONES[kind] for sport in default.sports]
+    assert len(sports) == len(set(sports))
 
 
 def test_the_default_heart_rate_zones_are_the_ones_before_zones_were_settable() -> None:
-    assert training_zones_constants.DEFAULT_EDGES[_Kind.HEART_RATE] == (_Method.PERCENT_MAX_HR, (60, 70, 80, 90))
+    (default,) = training_zones_constants.DEFAULT_ZONES[_Kind.HEART_RATE]
+    assert (default.method, default.edges_percent) == (_Method.PERCENT_MAX_HR, (60, 70, 80, 90))
+    assert default.sports == set(_Sport) | {None}
+
+
+def test_the_default_power_zones_are_coggans_for_cycling_and_stryds_for_running() -> None:
+    by_sports = {default.sports: default for default in training_zones_constants.DEFAULT_ZONES[_Kind.POWER]}
+    assert set(by_sports) == {frozenset({_Sport.BIKE}), frozenset({_Sport.RUN})}
+    coggan = by_sports[frozenset({_Sport.BIKE})]
+    stryd = by_sports[frozenset({_Sport.RUN})]
+    assert (coggan.method, coggan.edges_percent) == (_Method.PERCENT_FTP, (56, 76, 91, 106, 121, 151))
+    assert (stryd.method, stryd.edges_percent) == (_Method.PERCENT_FTP, (80, 90, 100, 115))
+
+
+def test_the_default_pace_zones_are_friels_for_running_only() -> None:
+    (default,) = training_zones_constants.DEFAULT_ZONES[_Kind.PACE]
+    assert (default.method, default.edges_percent) == (_Method.PERCENT_THRESHOLD_PACE, (129, 113, 105, 100, 96, 89))
+    assert default.sports == {_Sport.RUN}
 
 
 def test_the_edge_counts_make_three_to_ten_zones() -> None:
