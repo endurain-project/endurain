@@ -64,6 +64,7 @@ import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
 import modules.sync.router as sync_router
 import modules.training.training_thresholds.router as training_thresholds_router
+import modules.training.training_zones.router as training_zones_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as user_default_gear_router
@@ -140,6 +141,7 @@ OPENAPI_TAGS = [
     {"name": "strava", "description": "Link a Strava account and import its gear."},
     {"name": "sync", "description": "What changed in your records since a cursor, for a local copy."},
     {"name": "training_thresholds", "description": "Training thresholds of the signed-in user."},
+    {"name": "training_zones", "description": "Training zones of the signed-in user."},
     {"name": "users", "description": "Users: list, read, edit, create, delete and their photos."},
     {"name": "websocket", "description": "Tickets to open the notification websocket."},
 ]
@@ -477,6 +479,12 @@ router.include_router(
     training_thresholds_router.router,
     prefix=core_config.ROOT_PATH + "/training/thresholds",
     tags=["training_thresholds"],
+    dependencies=[Depends(auth_dependencies.authenticate)],
+)
+router.include_router(
+    training_zones_router.router,
+    prefix=core_config.ROOT_PATH + "/training/zone-sets",
+    tags=["training_zones"],
     dependencies=[Depends(auth_dependencies.authenticate)],
 )
 router.include_router(

@@ -275,6 +275,7 @@ class TestConfigureApplication:
             "strava_integration",
             "garmin_integration",
             "training_thresholds",
+            "training_zone_sets",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
@@ -340,6 +341,7 @@ class TestConfigureUserContributors:
             "strava_integration",
             "garmin_integration",
             "training_thresholds",
+            "training_zone_sets",
         ]
         assert len({section.key for section in sections}) == len(sections)
 

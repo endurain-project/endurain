@@ -43,6 +43,7 @@ import modules.health.health_water.models as water_models
 import modules.health.health_weight.models as weight_models
 import modules.notifications.models as notification_models
 import modules.training.training_thresholds.models as training_threshold_models
+import modules.training.training_zones.models as training_zone_models
 import modules.users.users.models as user_models
 import modules.users.users_goals.models as goal_models
 from tests._factories import activities as activity_factories
@@ -145,6 +146,7 @@ def world(committed_sessions, sign_in) -> World:
         fasting = health_factories.make_health_fasting(db, a.id)
         goal = goal_factories.make_goal(db, a.id)
         threshold = training_factories.make_threshold(db, a.id)
+        zone_set = training_factories.make_zone_set(db, a.id)
         notification = notification_factories.make_notification(db, a.id)
         follower_factories.make_follow(db, follower.id, a.id, accepted=True)
         follower_factories.make_follow(db, requester.id, a.id, accepted=False)
@@ -172,6 +174,7 @@ def world(committed_sessions, sign_in) -> World:
         "health_fasting_id": fasting.id,
         "goal_id": goal.id,
         "threshold_id": threshold.id,
+        "zone_set_id": zone_set.id,
         "notification_id": notification.id,
         "session_id": a_second_session.session_id,
         "device_id": device_id,
@@ -207,6 +210,7 @@ def world(committed_sessions, sign_in) -> World:
         (fasting_models.HealthFasting, "id", fasting.id),
         (goal_models.UsersGoal, "id", goal.id),
         (training_threshold_models.TrainingThreshold, "id", threshold.id),
+        (training_zone_models.TrainingZoneSet, "id", zone_set.id),
         (notification_models.Notification, "id", notification.id),
         (session_models.UsersSessions, "id", a_second_session.session_id),
         (device_models.KnownDevice, "id", device_id),
@@ -312,6 +316,9 @@ CASES: list[Case] = [
     Case("GET /training/thresholds/{threshold_id}"),
     Case("PATCH /training/thresholds/{threshold_id}", body={"value": 1}),
     Case("DELETE /training/thresholds/{threshold_id}"),
+    Case("GET /training/zone-sets/{zone_set_id}"),
+    Case("PUT /training/zone-sets/{zone_set_id}", body={"method": "percent_hrr", "edges_percent": [50, 60]}),
+    Case("DELETE /training/zone-sets/{zone_set_id}"),
     Case("GET /notifications/{notification_id}"),
     Case("POST /notifications/{notification_id}/read"),
     Case("DELETE /notifications/{notification_id}"),

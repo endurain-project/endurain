@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "8630bb8a0dbd"
+_HEAD_REVISION = "277505822c77"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -216,6 +216,10 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_training_thresholds_activity_id"),
         ("add_index", "uq_training_thresholds_sport"),
         ("add_index", "uq_training_thresholds_all_sports"),
+        # v0.23 adds the training zone sets.
+        ("add_index", "ix_training_zone_sets_user_id"),
+        ("add_index", "uq_training_zone_sets_sport"),
+        ("add_index", "uq_training_zone_sets_all_sports"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
     # retention setting for them, no workout step name, no ingestion job claim token and no list of Garmin gear ids.

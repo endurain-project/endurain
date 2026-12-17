@@ -34,13 +34,14 @@ def test_revision_graph_has_exactly_one_head(script_directory: ScriptDirectory) 
     )
 
 
-def test_the_head_is_the_v0_23_detected_training_thresholds_revision() -> None:
-    assert alembic_chain.script_directory().get_heads() == ["8630bb8a0dbd"]
+def test_the_head_is_the_v0_23_training_zone_sets_revision() -> None:
+    assert alembic_chain.script_directory().get_heads() == ["277505822c77"]
 
 
-def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_eight_v0_23_ones() -> None:
+def test_the_history_is_the_baseline_the_twenty_nine_v0_22_revisions_and_the_nine_v0_23_ones() -> None:
     script = alembic_chain.script_directory()
     assert [revision.revision for revision in script.walk_revisions()] == [
+        "277505822c77",
         "8630bb8a0dbd",
         "f7ee54cd9e8e",
         "b7d41e9a3c62",
@@ -147,6 +148,11 @@ def test_the_detected_training_thresholds_revision_follows_the_activity_peaks_re
     assert script.get_revision("8630bb8a0dbd").down_revision == "f7ee54cd9e8e"
 
 
+def test_the_training_zone_sets_revision_follows_the_detected_training_thresholds_revision() -> None:
+    script = alembic_chain.script_directory()
+    assert script.get_revision("277505822c77").down_revision == "8630bb8a0dbd"
+
+
 def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None:
     script = alembic_chain.script_directory()
     directories = {
@@ -156,6 +162,7 @@ def test_every_revision_since_the_baseline_is_in_its_release_directory() -> None
     }
     assert set(directories.values()) == {"v0_22_0", "v0_23_0"}
     assert [revision for revision, directory in directories.items() if directory == "v0_23_0"] == [
+        "277505822c77",
         "8630bb8a0dbd",
         "f7ee54cd9e8e",
         "b7d41e9a3c62",

@@ -211,6 +211,18 @@ _VERSIONED = [
         deletable=True,
     ),
     Versioned(
+        "training zone set",
+        "/training/zone-sets",
+        lambda c: _created(
+            c.client,
+            "/training/zone-sets",
+            {"kind": "heart_rate", "method": "percent_max_hr", "edges_percent": [60, 70, 80, 90]},
+        ),
+        "PUT",
+        lambda c: {"method": "percent_hrr", "edges_percent": [50, 60]},
+        deletable=True,
+    ),
+    Versioned(
         "goal",
         "/profile/goals",
         lambda c: _created(c.client, "/profile/goals", _GOAL),

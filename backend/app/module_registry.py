@@ -130,6 +130,7 @@ import modules.strava.subscriber_registry as strava_subscriber_registry
 import modules.training.training_threshold_detection.scheduled_jobs as threshold_detection_scheduled_jobs
 import modules.training.training_threshold_detection.subscriber_registry as threshold_detection_subscriber_registry
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
+import modules.training.training_zones.integration_service as training_zones_integration
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.contributors as users_contributors
 import modules.users.users.audit_actions as users_audit_actions
@@ -841,6 +842,7 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(strava_integration.profile_section())
     users_contributor_registry.register_profile_section(garmin_integration.profile_section())
     users_contributor_registry.register_profile_section(training_thresholds_integration.profile_section())
+    users_contributor_registry.register_profile_section(training_zones_integration.profile_section())
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
