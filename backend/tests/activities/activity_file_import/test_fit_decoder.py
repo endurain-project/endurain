@@ -758,6 +758,18 @@ class TestParseFrameWorkoutStep:
         frame = _ExerciseTitleFrame(duration_type="reps", exercise_category=28)
         assert fit_decoder.parse_frame_workout_step(frame).exercise_name is None
 
+    def test_unnamed_target_type_is_none(self):
+        frame = _ExerciseTitleFrame(duration_type="time", target_type=24, target_value=5)
+        step = fit_decoder.parse_frame_workout_step(frame)
+        assert step.target_type is None
+        assert step.duration_type == "time"
+
+    def test_unnamed_duration_type_is_none(self):
+        frame = _ExerciseTitleFrame(duration_type=99, target_type="heart_rate")
+        step = fit_decoder.parse_frame_workout_step(frame)
+        assert step.duration_type is None
+        assert step.target_type == "heart_rate"
+
 
 _WORKOUT_STEP = 27
 
