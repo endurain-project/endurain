@@ -12816,6 +12816,8 @@ export interface components {
          *         allowed_redirect_uris: Exact redirect addresses (ALLOWED_REDIRECT_URIS) that
          *             SSO redirects may target, so the frontend validates the same allow-list
          *             as the backend.
+         *         mail_configured: Whether a mail server is set, so the sign-in page offers a
+         *             password reset only when one can be sent.
          */
         ServerSettingsReadPublic: {
             /**
@@ -12835,6 +12837,11 @@ export interface components {
              * @description Is login photo set (true - yes, false - no)
              */
             login_photo_set: boolean;
+            /**
+             * Mail Configured
+             * @description Is a mail server set, so password reset emails can be sent (true - yes, false - no)
+             */
+            mail_configured: boolean;
             /**
              * Map Background Color
              * @description Background color for the map (hex format)

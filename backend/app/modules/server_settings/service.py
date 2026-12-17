@@ -21,6 +21,7 @@ import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.contracts as server_settings_contracts
 import modules.server_settings.crud as server_settings_crud
 import modules.server_settings.event_publishers as server_settings_publishers
+import modules.server_settings.mail_service as server_settings_mail_service
 import modules.server_settings.schema as server_settings_schema
 import modules.server_settings.tile_service as server_settings_tile_service
 
@@ -129,7 +130,7 @@ def get_server_settings_for_public(db: Session) -> server_settings_schema.Server
         db: Database session.
 
     Returns:
-        The public settings, with the configured SSO redirect schemes.
+        The public settings, with the configured SSO redirect schemes and whether mail is configured.
 
     Raises:
         ServiceUnavailableError: If the settings row does not exist.
@@ -141,6 +142,7 @@ def get_server_settings_for_public(db: Session) -> server_settings_schema.Server
     return server_settings_schema.ServerSettingsReadPublic(
         **public_fields,
         allowed_redirect_uris=sorted(core_config.settings.ALLOWED_REDIRECT_URIS),
+        mail_configured=server_settings_mail_service.is_mail_configured(db),
     )
 
 
