@@ -86,5 +86,5 @@ python3 .github/scripts/check_conventional_commits.py "feat(scope): your header"
 
 ## Pull requests
 
-Opening or updating a PR (title, template, feature freeze, `gh pr create`): read `references/pull-requests.md`.
+Opening or updating a PR (title, template, `gh pr create`): read `references/pull-requests.md`.
 A PR title must itself be a valid header; every non-merge commit subject on the branch is validated too.
