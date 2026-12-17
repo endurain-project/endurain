@@ -55,7 +55,7 @@ const profileRoute = computed<RouteLocationRaw>(() =>
         </RouterLink>
         <hr class="border-border" />
         <RouterLink
-          :to="{ name: 'training' }"
+          :to="{ name: 'training-thresholds' }"
           class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
         >
           <Gauge class="size-4" />

@@ -58,7 +58,12 @@ export function useNavigation() {
           },
           { name: 'gears', label: t('nav.gear'), icon: Bike },
           { name: 'health', label: t('nav.health'), icon: Heart },
-          { name: 'training', label: t('nav.training'), icon: Gauge },
+          {
+            name: 'training',
+            label: t('nav.training'),
+            icon: Gauge,
+            children: [{ name: 'training-thresholds', label: t('nav.thresholds'), icon: Gauge }],
+          },
           { name: 'search', label: t('nav.search'), icon: Search },
         ]
       : [],
