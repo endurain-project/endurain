@@ -1,26 +1,44 @@
-"""Heart-rate zone maths."""
+"""Time-in-zone maths."""
+
+import math
 
 import pytest
 
-import modules.activities.activity_streams.hr_zones as hr_zones
+import modules.activities.activity_streams.zones as activity_streams_zones
+import modules.training.training_thresholds.constants as training_thresholds_constants
+import modules.training.training_zones.constants as training_zones_constants
+import modules.training.training_zones.edges as training_zones_edges
 
 
-def _series(*samples: tuple[float, int | None]) -> tuple[list[int], list[int | None]]:
-    """Build ``(offsets_ms, heart_rate)`` from ``(seconds from the start, hr)`` pairs."""
-    return [round(seconds * 1000) for seconds, _ in samples], [hr for _, hr in samples]
+def _hr_edges(max_heart_rate: int) -> tuple[float, ...]:
+    """The default heart-rate edges: 60, 70, 80 and 90 percent of the max heart rate."""
+    edges = training_zones_edges.absolute_edges(
+        training_zones_constants.ZoneMethod.PERCENT_MAX_HR,
+        [60, 70, 80, 90],
+        {training_thresholds_constants.ThresholdMetric.MAX_HR: max_heart_rate},
+    )
+    assert edges is not None
+    return edges
 
 
-def _zones(series, max_heart_rate=200):
-    offsets_ms, heart_rate = series
-    return hr_zones.compute_hr_zone_breakdown_sync(offsets_ms, heart_rate, max_heart_rate)
+def _series(*samples: tuple[float, float | None]) -> tuple[list[int], list[float | None]]:
+    """Build ``(offsets_ms, values)`` from ``(seconds from the start, value)`` pairs."""
+    return [round(seconds * 1000) for seconds, _ in samples], [value for _, value in samples]
+
+
+def _zones(series, max_heart_rate=200, *, edges=None, zero_counts=False):
+    offsets_ms, values = series
+    return activity_streams_zones.compute_zone_breakdown_sync(
+        offsets_ms, values, edges if edges is not None else _hr_edges(max_heart_rate), zero_counts=zero_counts
+    )
 
 
 def _seconds(result) -> list[int]:
-    return [result[f"zone_{n}"]["time_seconds"] for n in range(1, 6)]
+    return list(result.time_seconds)
 
 
 def _percents(result) -> list[float]:
-    return [result[f"zone_{n}"]["percent"] for n in range(1, 6)]
+    return list(result.percent)
 
 
 _EVEN = _series((0, 100), (1, 130), (2, 150), (3, 170), (4, 190), (5, 190))
@@ -30,13 +48,9 @@ class TestZoneBreakdown:
     def test_samples_one_second_apart_split_the_time_by_the_seconds_each_is_held(self):
         result = _zones(_EVEN)
 
-        assert result == {
-            "zone_1": {"percent": 20.0, "hr": "< 120", "time_seconds": 1},
-            "zone_2": {"percent": 20.0, "hr": "120 - 139", "time_seconds": 1},
-            "zone_3": {"percent": 20.0, "hr": "140 - 159", "time_seconds": 1},
-            "zone_4": {"percent": 20.0, "hr": "160 - 179", "time_seconds": 1},
-            "zone_5": {"percent": 20.0, "hr": ">= 180", "time_seconds": 1},
-        }
+        assert result is not None
+        assert _seconds(result) == [1, 1, 1, 1, 1]
+        assert _percents(result) == [20.0, 20.0, 20.0, 20.0, 20.0]
 
     def test_a_sample_on_a_boundary_belongs_to_the_zone_above_it(self):
         hrs = (119, 120, 139, 140, 159, 160, 179, 180, 199, 199)
@@ -130,25 +144,65 @@ class TestZoneBreakdown:
         assert _zones(series) is None
 
 
+class TestZeroAndNegativeValues:
+    _POWER_EDGES = (140.0, 190.0, 228.0, 265.0, 303.0, 378.0)
+
+    def test_a_zero_counts_in_zone_1_when_zeros_count(self):
+        # Coasting is real zero power: the zero holds its two seconds in zone 1.
+        series = _series((0, 0), (2, 200), (3, 200))
+
+        result = _zones(series, edges=self._POWER_EDGES, zero_counts=True)
+
+        assert result is not None
+        assert _seconds(result) == [2, 0, 1, 0, 0, 0, 0]
+
+    def test_a_zero_is_left_out_with_its_time_when_zeros_do_not_count(self):
+        series = _series((0, 0), (2, 200), (3, 200))
+
+        result = _zones(series, edges=self._POWER_EDGES, zero_counts=False)
+
+        assert result is not None
+        assert _seconds(result) == [0, 0, 1, 0, 0, 0, 0]
+
+    @pytest.mark.parametrize("zero_counts", [True, False])
+    def test_a_negative_value_is_left_out_with_its_time(self, zero_counts):
+        series = _series((0, 200), (1, -5), (3, 200), (4, 200))
+
+        result = _zones(series, edges=self._POWER_EDGES, zero_counts=zero_counts)
+
+        assert result is not None
+        assert _seconds(result) == [0, 0, 2, 0, 0, 0, 0]
+        assert _percents(result) == [0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 0.0]
+
+    def test_a_series_of_zeros_has_a_breakdown_only_when_zeros_count(self):
+        series = _series((0, 0), (1, 0), (2, 0))
+
+        assert _zones(series, edges=self._POWER_EDGES, zero_counts=True) is not None
+        assert _zones(series, edges=self._POWER_EDGES, zero_counts=False) is None
+
+    def test_the_number_of_zones_is_one_more_than_the_edges(self):
+        result = _zones(_EVEN, edges=(120.0, 160.0))
+
+        assert result is not None
+        assert _seconds(result) == [1, 2, 2]
+
+
 class TestZoneBounds:
     @pytest.mark.parametrize(
-        ("max_heart_rate", "labels"),
-        [
-            (170, ["< 102", "102 - 118", "119 - 135", "136 - 152", ">= 153"]),
-            (180, ["< 108", "108 - 125", "126 - 143", "144 - 161", ">= 162"]),
-        ],
+        ("max_heart_rate", "bounds"),
+        [(170, [102, 119, 136, 153]), (180, [108, 126, 144, 162])],
     )
-    def test_the_labels_are_the_exact_whole_number_bounds(self, max_heart_rate, labels):
-        result = _zones(_EVEN, max_heart_rate)
-
-        assert [result[f"zone_{n}"]["hr"] for n in range(1, 6)] == labels
+    def test_the_whole_number_bounds_are_the_ceiling_of_the_edges(self, max_heart_rate, bounds):
+        assert [math.ceil(edge) for edge in _hr_edges(max_heart_rate)] == bounds
 
     @pytest.mark.parametrize("max_heart_rate", [170, 175, 180])
-    def test_the_label_and_the_classification_agree_on_every_heart_rate(self, max_heart_rate):
+    def test_the_zone_a_heart_rate_lands_in_is_the_one_whose_whole_number_bounds_hold_it(self, max_heart_rate):
+        edges = _hr_edges(max_heart_rate)
         for hr in range(60, 200):
             result = _zones(_series((0, hr), (1, hr), (2, hr)), max_heart_rate)
-            (zone,) = [n for n in range(1, 6) if result[f"zone_{n}"]["time_seconds"]]
-            label = result[f"zone_{zone}"]["hr"]
-            first = int(label.removeprefix(">= ").split(" - ")[0]) if zone > 1 else 0
-            last = int(label.split(" - ")[1]) if " - " in label else (hr if zone == 5 else int(label[2:]) - 1)
-            assert first <= hr <= last, (max_heart_rate, hr, label)
+            assert result is not None
+            (zone,) = [number for number, seconds in enumerate(result.time_seconds, start=1) if seconds]
+            low = edges[zone - 2] if zone > 1 else None
+            high = edges[zone - 1] if zone <= len(edges) else None
+            assert low is None or math.ceil(low) <= hr, (max_heart_rate, hr, zone)
+            assert high is None or hr < math.ceil(high), (max_heart_rate, hr, zone)

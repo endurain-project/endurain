@@ -9,7 +9,7 @@ still publishing its route; a hidden channel is ``null`` for a non-owner. ``hide
 offsets count from the start and show only the duration, which the activity shows anyway.
 
 The samples are read whole and masked, then optionally averaged into ``max_points`` buckets, so a client can ask for a
-chart-sized series of a long activity. The heart-rate zones are always computed from every sample.
+chart-sized series of a long activity. The heart-rate, power and pace zones always count every sample.
 """
 
 import uuid
@@ -28,11 +28,11 @@ import modules.activities.activity_streams.constants as activity_streams_constan
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.crud as activity_streams_crud
 import modules.activities.activity_streams.heatmap as activity_streams_heatmap
-import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
 import modules.activities.activity_streams.samples as activity_streams_samples
 import modules.activities.activity_streams.schema as activity_streams_schema
-import modules.training.training_thresholds.constants as training_thresholds_constants
-import modules.training.training_thresholds.integration_service as training_thresholds_integration
+import modules.activities.activity_streams.zones as activity_streams_zones
+import modules.training.training_zones.contracts as training_zones_contracts
+import modules.training.training_zones.integration_service as training_zones_integration
 import modules.users.users.integration_service as users_integration
 
 #: The parent ``hide_*`` flags that each withhold a served channel from a non-owner; any one set withholds it. A channel
@@ -72,27 +72,6 @@ def _is_channel_hidden(activity: activity_schema.ActivityRead, channel: str) -> 
     return any(getattr(activity, flag) for flag in _CHANNEL_HIDE_FLAGS[channel])
 
 
-def _max_heart_rate_of(activity: activity_schema.ActivityRead, user_id: uuid.UUID, db: Session) -> int | None:
-    """Return the owner's max heart rate in force on the activity's day and sport.
-
-    Args:
-        activity: The activity.
-        user_id: The activity's owner.
-        db: Database session.
-
-    Returns:
-        The max heart rate, entered or estimated from the owner's age that day, or ``None`` when neither is known.
-    """
-    resolved = training_thresholds_integration.effective_threshold(
-        user_id,
-        training_thresholds_constants.ThresholdMetric.MAX_HR,
-        activity_constants.SPORT_BY_ACTIVITY_TYPE.get(activity.activity_type.stored),
-        _local_day_of(activity, user_id, db),
-        db,
-    )
-    return int(resolved.value) if resolved is not None else None
-
-
 def _local_day_of(activity: activity_schema.ActivityRead, user_id: uuid.UUID, db: Session) -> date:
     """Return the day an activity took place on, in the zone it was recorded in.
 
@@ -118,34 +97,91 @@ def _local_day_of(activity: activity_schema.ActivityRead, user_id: uuid.UUID, db
     return stored.start_time.astimezone(zone).date()
 
 
+def _breakdown_of(
+    scale: training_zones_contracts.ZoneScale,
+    offsets_ms: Sequence[int],
+    values: Sequence[float | None],
+    *,
+    zero_counts: bool,
+) -> activity_streams_schema.ZoneBreakdown | None:
+    """Bin one channel's samples into the zones of a scale.
+
+    Args:
+        scale: The zones in force for the channel.
+        offsets_ms: Each sample's time, in milliseconds from the activity start.
+        values: Each sample's value, ``None`` where it has none.
+        zero_counts: Whether a value of 0 is a measurement.
+
+    Returns:
+        The breakdown, or ``None`` when no zone holds any time.
+    """
+    times = activity_streams_zones.compute_zone_breakdown_sync(offsets_ms, values, scale.edges, zero_counts=zero_counts)
+    if times is None:
+        return None
+    bounds = (None, *scale.edges, None)
+    return activity_streams_schema.ZoneBreakdown(
+        method=scale.method,
+        zones=[
+            activity_streams_schema.ZoneTime(
+                zone=number, low=bounds[number - 1], high=bounds[number], time_seconds=seconds, percent=percent
+            )
+            for number, (seconds, percent) in enumerate(zip(times.time_seconds, times.percent, strict=True), start=1)
+        ],
+    )
+
+
 def _zones_of(
     samples: activity_streams_contracts.ParsedSamples,
     activity: activity_schema.ActivityRead,
+    hidden: set[str],
     db: Session,
-) -> activity_streams_hr_zones.HrZoneBreakdown | None:
-    """Compute the heart-rate zone breakdown of an activity's samples.
+) -> dict[str, activity_streams_schema.ZoneBreakdown | None]:
+    """Compute the heart-rate, power and pace zone breakdowns of an activity's samples.
 
-    Zones are a function of the samples and the owner's max heart rate in force on the activity's day and sport
-    (entered, or ``220 - age`` that day), so they are computed per read rather than stored: a stored value would be
-    stale the moment the owner records a new max heart rate.
+    Zones are a function of the samples and the owner's zones and thresholds in force on the activity's day and
+    sport, so they are computed per read rather than stored: a stored value would be stale the moment the owner
+    changes a threshold or a set of zones. Pace zones bin the speed, so a zone's bounds ascend in metres per second.
 
     Args:
         samples: Every sample of the activity.
         activity: The parent activity, for its owner.
+        hidden: The served channels the viewer may not read.
         db: Database session.
 
     Returns:
-        The breakdown, or ``None`` when the samples have no heart rate, the activity has no owner or the owner's max
-        heart rate is unknown.
+        A breakdown by response field, each ``None`` when the channel is absent or hidden, the activity has no owner,
+        the zones cannot be worked out (an unknown threshold) or the channel holds no time.
     """
-    if samples.heart_rate is None or activity.user_id is None:
-        return None
-    max_heart_rate = _max_heart_rate_of(activity, activity.user_id, db)
-    if not max_heart_rate:
-        return None
-    return activity_streams_hr_zones.compute_hr_zone_breakdown_sync(
-        samples.offsets_ms, samples.heart_rate, max_heart_rate
+    # Each channel to bin: its response field, samples, hidden channel and whether a zero is a measurement.
+    channels = (
+        ("heart_rate_zones", samples.heart_rate, "heart_rate", False),
+        ("power_zones", samples.power, "power", True),
+        ("pace_zones", samples.speed, "pace", False),
     )
+    wanted = [
+        (field, values, zero)
+        for field, values, channel, zero in channels
+        if values is not None and channel not in hidden
+    ]
+    zones: dict[str, activity_streams_schema.ZoneBreakdown | None] = {field: None for field, *_ in channels}
+    if not wanted or activity.user_id is None:
+        return zones
+    in_force = training_zones_integration.zones_in_force(
+        activity.user_id,
+        activity_constants.SPORT_BY_ACTIVITY_TYPE.get(activity.activity_type.stored),
+        _local_day_of(activity, activity.user_id, db),
+        db,
+    )
+    scales = {
+        "heart_rate_zones": in_force.heart_rate,
+        "power_zones": in_force.power,
+        "pace_zones": in_force.pace,
+    }
+    for field, values, zero_counts in wanted:
+        scale = scales[field]
+        if scale is not None:
+            zones[field] = _breakdown_of(scale, samples.offsets_ms, values, zero_counts=zero_counts)
+    return zones
 
 
 def stored_samples_of(
@@ -199,7 +235,7 @@ def _serve(
     """
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
     samples = stored_samples_of(activity, db) or activity_streams_contracts.ParsedSamples(offsets_ms=[])
-    zones = None if "heart_rate" in hidden else _zones_of(samples, activity, db)
+    zones = _zones_of(samples, activity, hidden, db)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 
     channels: dict[str, list[float | None] | None] = {
@@ -208,7 +244,9 @@ def _serve(
     channels["pace"] = None if served.speed is None else activity_streams_samples.pace_from_speed(served.speed)
     return activity_streams_schema.ActivitySamplesRead(
         offsets_ms=served.offsets_ms,
-        heart_rate_zones=zones,
+        heart_rate_zones=zones["heart_rate_zones"],
+        power_zones=zones["power_zones"],
+        pace_zones=zones["pace_zones"],
         **{name: None if name in hidden else values for name, values in channels.items()},
     )
 

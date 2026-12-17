@@ -7,6 +7,7 @@ import pytest
 import core.config as core_config
 import modules.activities.activity.constants as activity_constants
 from tests._factories.activities import make_activity, make_samples
+from tests._factories.training import make_threshold
 from tests._factories.users import make_user
 
 _ROOT = core_config.ROOT_PATH
@@ -53,7 +54,13 @@ def _compact(value: object) -> bytes:
 
 def _expected(offsets_ms, **channels) -> dict:
     """The body in the key order it is served in: the timeline, the channels, then the zones."""
-    return {"offsets_ms": offsets_ms, **{name: channels.get(name) for name in _CHANNELS}, "heart_rate_zones": None}
+    return {
+        "offsets_ms": offsets_ms,
+        **{name: channels.get(name) for name in _CHANNELS},
+        "heart_rate_zones": None,
+        "power_zones": None,
+        "pace_zones": None,
+    }
 
 
 class TestWire:
@@ -79,6 +86,28 @@ class TestWire:
                 longitude=[-9.5, None, -9.25],
             )
         )
+
+    def test_a_zone_breakdown_is_served_as_its_method_and_its_zones_in_their_documented_order(
+        self, sign_in, committed_sessions
+    ):
+        with committed_sessions() as db:
+            athlete = make_user(db, timezone="UTC")
+            make_threshold(db, athlete.id, value=200)
+            activity = make_activity(db, athlete.id)
+            make_samples(db, activity, [0, 1000, 2000], heart_rate=[100.0, 190.0, 190.0])
+            db.commit()
+
+        response = sign_in(athlete).client.get(f"{_ROOT}/activities/{activity.id}/streams")
+
+        zones = [
+            {"zone": 1, "low": None, "high": 120.0, "time_seconds": 1, "percent": 50.0},
+            {"zone": 2, "low": 120.0, "high": 140.0, "time_seconds": 0, "percent": 0.0},
+            {"zone": 3, "low": 140.0, "high": 160.0, "time_seconds": 0, "percent": 0.0},
+            {"zone": 4, "low": 160.0, "high": 180.0, "time_seconds": 0, "percent": 0.0},
+            {"zone": 5, "low": 180.0, "high": None, "time_seconds": 1, "percent": 50.0},
+        ]
+        assert _compact({"method": "percent_max_hr", "zones": zones}) in response.content
+        assert response.content.endswith(b',"power_zones":null,"pace_zones":null}')
 
     @pytest.mark.usefixtures("public_links")
     def test_the_public_body_has_the_same_shape(self, client, activity_of):
@@ -110,11 +139,20 @@ class TestOpenApi:
     def test_every_channel_is_a_required_nullable_list_that_states_its_unit(self, app):
         schema = app.openapi()["components"]["schemas"]["ActivitySamplesRead"]
 
-        assert set(schema["required"]) == {"offsets_ms", "heart_rate_zones", *_CHANNELS}
+        assert set(schema["required"]) == {"offsets_ms", "heart_rate_zones", "power_zones", "pace_zones", *_CHANNELS}
         for name in _CHANNELS:
             assert {"type": "null"} in schema["properties"][name]["anyOf"]
             assert "per sample" in schema["properties"][name]["description"]
         assert "milliseconds" in schema["properties"]["offsets_ms"]["description"]
+
+    def test_the_zone_bounds_state_their_units_and_the_zone_number_is_a_position(self, app):
+        schemas = app.openapi()["components"]["schemas"]
+
+        for bound in ("low", "high"):
+            description = schemas["ZoneTime"]["properties"][bound]["description"]
+            assert all(unit in description for unit in ("bpm", "watts", "metres per second"))
+        assert "position" in schemas["ZoneTime"]["properties"]["zone"]["description"]
+        assert set(schemas["ZoneBreakdown"]["required"]) == {"method", "zones"}
 
     @staticmethod
     def _max_points(app, path):

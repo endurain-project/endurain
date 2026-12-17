@@ -21,6 +21,7 @@ _CHANNELS = (
     "temperature",
     "distance",
 )
+_ZONES = ("heart_rate_zones", "power_zones", "pace_zones")
 
 
 def _url(activity_id: uuid.UUID | str) -> str:
@@ -48,14 +49,23 @@ class TestRead:
 
         assert response.status_code == 200
         body = response.json()
-        assert set(body) == {"offsets_ms", "heart_rate_zones", *_CHANNELS}
+        assert set(body) == {"offsets_ms", *_ZONES, *_CHANNELS}
         assert body["offsets_ms"] == [0, 1000, 2000]
         assert body["heart_rate"] == [100.0, 190.0, 190.0]
         assert body["power"] == [250.5, 260.0, 270.0]
         assert body["speed"] == [4.0, 0.0, 2.0]
         assert body["pace"] == [0.25, None, 0.5]
         assert [body[name] for name in ("latitude", "longitude", "elevation", "cadence", "temperature")] == [None] * 5
-        assert body["heart_rate_zones"]["zone_5"] == {"percent": 50.0, "hr": ">= 180", "time_seconds": 1}
+        assert body["heart_rate_zones"]["method"] == "percent_max_hr"
+        assert body["heart_rate_zones"]["zones"][4] == {
+            "zone": 5,
+            "low": 180.0,
+            "high": None,
+            "time_seconds": 1,
+            "percent": 50.0,
+        }
+        # Neither an FTP nor a threshold pace is recorded, so there are no power or pace zones.
+        assert (body["power_zones"], body["pace_zones"]) == (None, None)
 
     def test_a_value_is_served_as_recorded_not_with_the_noise_of_its_single_precision_storage(
         self, sign_in, people, make_owned_activity
@@ -94,7 +104,7 @@ class TestRead:
         response = sign_in(people.owner).client.get(_url(activity.id))
 
         assert response.status_code == 200
-        assert response.json() == {"offsets_ms": [], "heart_rate_zones": None} | {name: None for name in _CHANNELS}
+        assert response.json() == {"offsets_ms": []} | {name: None for name in (*_ZONES, *_CHANNELS)}
 
     def test_a_stranger_gets_the_404_a_missing_activity_gets(self, sign_in, people, make_owned_activity):
         shared = make_owned_activity(_VISIBILITY.PRIVATE, stage=_stage)
