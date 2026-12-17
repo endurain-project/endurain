@@ -46,7 +46,9 @@ def settle_user(user_id: uuid.UUID, db: Session) -> int:
     day_refs: list[activity_contracts.ActivityDayRef] = []
     peaks: dict[uuid.UUID, activity_streams_contracts.ActivityPeaks] = {}
     for page in core_pagination.iter_keyset_pages(
-        lambda after_id: activity_integration.list_day_refs(user_id, db, after_id=after_id),
+        lambda after_id: activity_integration.list_day_refs(
+            user_id, db, after_id=after_id, limit=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+        ),
         lambda ref: ref.id,
         page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
     ):
@@ -84,7 +86,9 @@ def sweep(db: Session) -> int:
     """
     changed = 0
     for owners in core_pagination.iter_keyset_pages(
-        lambda after_id: activity_integration.list_activity_owner_ids(db, after_id=after_id),
+        lambda after_id: activity_integration.list_activity_owner_ids(
+            db, after_id=after_id, limit=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE
+        ),
         lambda user_id: user_id,
         page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
     ):
