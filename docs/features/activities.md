@@ -56,13 +56,14 @@ A workout step shows the name you gave it on your device when its file carries o
 
 An activity shows the time spent in each heart-rate, power and pace zone, for each of these it recorded. Zones are computed when you open the activity, not stored, so recording a threshold with an earlier start date, or changing your zones, updates old activities too. A zone holds the time spent in it, not a count of samples, and the zones count every sample, however the charts are reduced.
 
-The edges come from your [zones](training.md#zones): the set you saved for the activity's sport, else the default, applied to the thresholds in force on the activity's day. By default the heart-rate zones are 60, 70, 80 and 90 % of your maximum heart rate, which without a recorded one is 220 minus your age on that day. A kind with no zones for the activity, because a threshold it needs is unknown, shows none, and so does a kind the activity has no recording for.
+The edges come from your [zones](training.md#zones): the set you saved for the activity's sport, else, for heart rate and power, the set you saved for all sports, else the default (pace zones never use a set for all sports), applied to the thresholds in force on the activity's day. By default the heart-rate zones are 60, 70, 80 and 90 % of your maximum heart rate, which without a recorded one is 220 minus your age on that day. A kind with no zones for the activity, because a threshold it needs is unknown, shows none, and so does a kind the activity has no recording for.
 
 - **Heart rate.** A heart rate of 0 is a dropout: it adds no time to any zone.
 - **Power.** A power of 0 counts, as coasting is real zero power, and lands in zone 1.
 - **Pace.** The zones bin the recorded speed, and a speed of 0 adds no time, as the pace chart has no value there. A run recorded with GPS jitter while standing still can put small speeds in zone 1.
 - **Pauses.** Each sample counts the time until the next one, at most the pause threshold of its recording, so a pause does not inflate a zone.
 - **Hidden details.** The zones follow the hide settings of the data they are made from. When you hide the heart rate from others, they see no heart-rate zones; the same for power. Hiding the speed or the pace hides the pace zones, since each gives the other away. You always see your own.
+- **Bounds stay private.** Other people, including anyone with a public link, see the time in each zone but not where the zone starts and ends, as the bounds would reveal your thresholds (maximum heart rate, FTP, threshold pace). You always see the bounds of your own activities.
 
 ## Multisport activities
 

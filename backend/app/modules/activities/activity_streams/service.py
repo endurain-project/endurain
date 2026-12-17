@@ -9,7 +9,8 @@ still publishing its route; a hidden channel is ``null`` for a non-owner. ``hide
 offsets count from the start and show only the duration, which the activity shows anyway.
 
 The samples are read whole and masked, then optionally averaged into ``max_points`` buckets, so a client can ask for a
-chart-sized series of a long activity. The heart-rate, power and pace zones always count every sample.
+chart-sized series of a long activity. The heart-rate, power and pace zones always count every sample. A viewer other
+than the owner gets the time in each zone without its bounds, as the bounds give the owner's thresholds away.
 """
 
 import uuid
@@ -103,6 +104,7 @@ def _breakdown_of(
     values: Sequence[float | None],
     *,
     zero_counts: bool,
+    with_bounds: bool,
 ) -> activity_streams_schema.ZoneBreakdown | None:
     """Bin one channel's samples into the zones of a scale.
 
@@ -111,6 +113,8 @@ def _breakdown_of(
         offsets_ms: Each sample's time, in milliseconds from the activity start.
         values: Each sample's value, ``None`` where it has none.
         zero_counts: Whether a value of 0 is a measurement.
+        with_bounds: Whether to give each zone's bounds. They let a reader work out the owner's thresholds, so only
+            the owner gets them.
 
     Returns:
         The breakdown, or ``None`` when no zone holds any time.
@@ -118,7 +122,7 @@ def _breakdown_of(
     times = activity_streams_zones.compute_zone_breakdown_sync(offsets_ms, values, scale.edges, zero_counts=zero_counts)
     if times is None:
         return None
-    bounds = (None, *scale.edges, None)
+    bounds = (None, *scale.edges, None) if with_bounds else (None,) * (len(scale.edges) + 2)
     return activity_streams_schema.ZoneBreakdown(
         method=scale.method,
         zones=[
@@ -135,6 +139,8 @@ def _zones_of(
     activity: activity_schema.ActivityRead,
     hidden: set[str],
     db: Session,
+    *,
+    is_owner: bool,
 ) -> dict[str, activity_streams_schema.ZoneBreakdown | None]:
     """Compute the heart-rate, power and pace zone breakdowns of an activity's samples.
 
@@ -147,6 +153,8 @@ def _zones_of(
         activity: The parent activity, for its owner.
         hidden: The served channels the viewer may not read.
         db: Database session.
+        is_owner: Whether the viewer owns the activity. Any other viewer gets the time in each zone but not its
+            bounds, which would give the owner's thresholds away.
 
     Returns:
         A breakdown by response field, each ``None`` when the channel is absent or hidden, the activity has no owner,
@@ -180,7 +188,9 @@ def _zones_of(
     for field, values, zero_counts in wanted:
         scale = scales[field]
         if scale is not None:
-            zones[field] = _breakdown_of(scale, samples.offsets_ms, values, zero_counts=zero_counts)
+            zones[field] = _breakdown_of(
+                scale, samples.offsets_ms, values, zero_counts=zero_counts, with_bounds=is_owner
+            )
     return zones
 
 
@@ -235,7 +245,7 @@ def _serve(
     """
     hidden = set() if is_owner else {channel for channel in _SERVED_CHANNELS if _is_channel_hidden(activity, channel)}
     samples = stored_samples_of(activity, db) or activity_streams_contracts.ParsedSamples(offsets_ms=[])
-    zones = _zones_of(samples, activity, hidden, db)
+    zones = _zones_of(samples, activity, hidden, db, is_owner=is_owner)
     served = activity_streams_samples.downsample(samples, max_points) if max_points else samples
 
     channels: dict[str, list[float | None] | None] = {

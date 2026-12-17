@@ -711,8 +711,9 @@ export interface paths {
          *     activity does not have, or hides from the caller, is `null`. A longer activity is averaged over `max_points`
          *     equal-time buckets (10000 when omitted); the heart-rate, power and pace zones always count every sample. A zone
          *     breakdown is `null` when its channel is absent or hidden, or when a threshold its zones need is unknown on the
-         *     activity's day. The activity is `404` when it does not exist or the caller cannot read it, and an activity with no
-         *     samples has an empty `offsets_ms` and every channel `null`.
+         *     activity's day. A caller other than the owner gets the zones without their bounds: `low` and `high` are `null` in
+         *     every zone, as the bounds would give the owner's thresholds away. The activity is `404` when it does not exist or
+         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -3398,9 +3399,9 @@ export interface paths {
          * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-         *     10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`. The activity is
-         *     `404` when it is not public, public links are disabled or it does not exist, indistinguishably, since this
-         *     endpoint is unauthenticated.
+         *     10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`, and the zones that
+         *     remain have no bounds: `low` and `high` are `null` in every zone. The activity is `404` when it is not public,
+         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
          */
         get: operations["read_public_activity_streams"];
         put?: never;
@@ -15983,20 +15984,22 @@ export interface components {
          *
          *     Attributes:
          *         zone: The zone's position, counting from 1 for the easiest zone.
-         *         low: The zone's lower bound, in the channel's unit; ``null`` for zone 1.
-         *         high: The zone's upper bound, in the channel's unit; ``null`` for the last zone.
+         *         low: The zone's lower bound, in the channel's unit; ``null`` for zone 1, and in every zone for a viewer other
+         *             than the owner.
+         *         high: The zone's upper bound, in the channel's unit; ``null`` for the last zone, and in every zone for a viewer
+         *             other than the owner.
          *         time_seconds: The time in the zone, in seconds.
          *         percent: The share of the counted time spent in the zone, 0-100.
          */
         ZoneTime: {
             /**
              * High
-             * @description The zone's upper bound, exclusive: bpm for heart-rate zones, watts for power zones, metres per second for pace zones; null for the last zone
+             * @description The zone's upper bound, exclusive: bpm for heart-rate zones, watts for power zones, metres per second for pace zones; null for the last zone, and in every zone for a viewer other than the owner
              */
             high: number | null;
             /**
              * Low
-             * @description The zone's lower bound, inclusive: bpm for heart-rate zones, watts for power zones, metres per second for pace zones; null for zone 1
+             * @description The zone's lower bound, inclusive: bpm for heart-rate zones, watts for power zones, metres per second for pace zones; null for zone 1, and in every zone for a viewer other than the owner
              */
             low: number | null;
             /**

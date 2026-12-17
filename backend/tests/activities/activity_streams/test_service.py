@@ -311,7 +311,35 @@ class TestHeartRateZones:
         streams = streams_service.get_activity_streams(activity.id, follower.id, db)
 
         assert streams.heart_rate_zones is not None
-        assert streams.heart_rate_zones.zones[0] == _ZONE_1
+        assert streams.heart_rate_zones.zones[0] == _ZONE_1.model_copy(update={"high": None})
+
+    def test_the_owner_gets_the_bounds_of_every_zone_but_the_open_ends(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones
+
+        assert zones is not None
+        assert [(z.low, z.high) for z in zones.zones] == [
+            (None, 120.0),
+            (120.0, 140.0),
+            (140.0, 160.0),
+            (160.0, 180.0),
+            (180.0, None),
+        ]
+
+    def test_a_follower_gets_the_time_in_each_zone_without_any_bound(self, db, owner, follower):
+        activity = _shared(db, owner)
+
+        seen = streams_service.get_activity_streams(activity.id, follower.id, db).heart_rate_zones
+        own = streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones
+
+        assert seen is not None
+        assert own is not None
+        assert seen.method == own.method
+        assert all(zone.low is None and zone.high is None for zone in seen.zones)
+        assert [(z.zone, z.time_seconds, z.percent) for z in seen.zones] == [
+            (z.zone, z.time_seconds, z.percent) for z in own.zones
+        ]
 
     def test_hiding_the_heart_rate_hides_its_zones_from_a_follower_and_not_from_the_owner(self, db, owner, follower):
         activity = _shared(db, owner, hide_hr=True)
@@ -633,30 +661,35 @@ class TestPublic:
         self, db
     ):
         user = make_user(db, birthdate=date(1990, 3, 11))
-        # 23:30 UTC on 10 March is 11 March in Tokyo: the owner's 35th birthday, so 220 - 35.
-        activity = _shared(
+        # 23:30 UTC on 10 March is 11 March in Tokyo: the owner's 35th birthday, so 220 - 35 = 185 and zone 5 starts
+        # at 166.5 bpm. Read on 10 March, the max would be 186 and zone 5 would start at 167.4 bpm.
+        activity = make_activity(
             db,
-            user,
-            _VISIBILITY.PUBLIC,
+            user.id,
+            visibility=_VISIBILITY.PUBLIC,
+            total_timer_time=100.0,
             hide_start_time=True,
             hide_location=True,
             start_time=datetime(2025, 3, 10, 23, 30, tzinfo=UTC),
             end_time=datetime(2025, 3, 11, 0, 30, tzinfo=UTC),
             timezone="Asia/Tokyo",
         )
+        make_samples(db, activity, [0, 1000, 2000], heart_rate=[100.0, 167.0, 167.0])
 
         zones = streams_service.get_public_activity_streams(activity.id, db).heart_rate_zones
 
+        # The bounds are withheld, but the time in each zone still shows the day: 167 bpm is zone 5 only on 11 March.
         assert zones is not None
-        assert zones.zones[-1].low == 166.5
+        assert [zone.time_seconds for zone in zones.zones] == [1, 0, 0, 0, 1]
+        assert all(zone.low is None and zone.high is None for zone in zones.zones)
 
-    def test_a_public_reader_gets_the_zones_when_the_start_time_is_hidden(self, db, owner):
+    def test_a_public_reader_gets_the_zones_without_bounds_when_the_start_time_is_hidden(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_start_time=True)
 
         streams = streams_service.get_public_activity_streams(activity.id, db)
 
         assert streams.heart_rate_zones is not None
-        assert streams.heart_rate_zones.zones[0] == _ZONE_1
+        assert streams.heart_rate_zones.zones[0] == _ZONE_1.model_copy(update={"high": None})
 
     def test_a_legacy_activity_with_a_hidden_start_time_serves_its_converted_streams_and_no_start(self, db, owner):
         activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, hide_start_time=True)

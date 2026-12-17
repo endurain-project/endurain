@@ -89,11 +89,12 @@ Weight, steps, sleep, water, poop and fasting each have a list (`GET /health/{me
 | `method` | How the edges were read: `percent_max_hr`, `percent_hrr`, `percent_threshold_hr`, `percent_ftp`, `percent_threshold_pace` or `percent_css`. See [Zones](training.md#zones). |
 | `zones` | 3 to 10 entries, one per zone, easiest first. |
 | `zone` | The position, counting from 1. It is a position, not a measurement: Friel's zones 5a, 5b and 5c are 5, 6 and 7. |
-| `low` | The lower bound of the zone, inclusive; `null` for zone 1. |
-| `high` | The upper bound of the zone, exclusive; `null` for the last zone. |
+| `low` | The lower bound of the zone, inclusive; `null` for zone 1, and in every zone when the caller is not the owner. |
+| `high` | The upper bound of the zone, exclusive; `null` for the last zone, and in every zone when the caller is not the owner. |
 | `time_seconds` | The time spent in the zone, in whole seconds. |
 | `percent` | The share of the counted time spent in the zone, 0 to 100, two decimals. |
 
+- **Only the owner gets the bounds.** Any other caller, a follower or an unauthenticated reader of a public activity, gets `method`, `zone`, `time_seconds` and `percent`, with `low` and `high` `null` in every zone, because the bounds would reveal the owner's thresholds, which only the owner can read.
 - **The unit of `low` and `high` follows the channel:** beats per minute for `heart_rate_zones`, watts for `power_zones`, metres per second for `pace_zones`. The bounds are numbers, not display strings. They are the edges applied to the thresholds in force on the activity's day, so they are not whole numbers in general; a value equal to a bound is in the zone that starts there.
 - **Pace bounds are speeds, ascending.** `pace_zones` bins the `speed` channel, so `low` is below `high` in every zone and zone 1 is the slowest. Convert a bound to a pace as `1 / speed` seconds per metre, for example `1000 / speed` seconds per kilometre.
 - **Zones are computed when you ask and always count every sample**, whatever `max_points` says. They are never stored, so they follow a threshold or a set of zones the owner changes, also for old activities. The edges are the owner's set of zones for the activity's sport, else for all sports (heart rate and power), else the default, applied to the thresholds in force on the activity's day and sport; see [Zones](training.md#zones) and [Training thresholds](training.md#how-the-value-in-force-is-chosen).

@@ -38,6 +38,10 @@ describe('formatWholeRange', () => {
     expect(formatWholeRange(bucket(1, null, 101.5))).toBe('< 102')
     expect(formatWholeRange(bucket(6, 150.2, null))).toBe('≥ 151')
   })
+
+  it('gives no label to a zone without bounds', () => {
+    expect(formatWholeRange(bucket(2, null, null))).toBe('')
+  })
 })
 
 describe('formatPaceRange', () => {
@@ -55,6 +59,10 @@ describe('formatPaceRange', () => {
 
   it('formats the bounds in the user units', () => {
     expect(formatPaceRange(zones[1]!, 'run', 'imperial')).toBe('10:44 - 8:56')
+  })
+
+  it('gives no label to a zone without bounds', () => {
+    expect(formatPaceRange(bucket(2, null, null), 'run', 'metric')).toBe('')
   })
 })
 
@@ -109,6 +117,15 @@ describe('ActivityZones', () => {
 
   it('renders nothing for an empty list', () => {
     expect(mountZones([]).findAll('[role="progressbar"]')).toHaveLength(0)
+  })
+
+  it('shows the share and time but no range for a viewer other than the owner, who gets no bounds', () => {
+    const wrapper = mountZones(HR_ZONES.map((zone) => ({ ...zone, low: null, high: null })))
+
+    expect(wrapper.findAll('.text-caption').map((caption) => caption.text())).not.toContain('')
+    expect(wrapper.text()).not.toMatch(/[<≥]|\d+ - \d+/)
+    expect(wrapper.findAll('[role="progressbar"]')).toHaveLength(5)
+    expect(wrapper.text()).toContain('10:00')
   })
 
   it('hides the time of a zone without any', () => {

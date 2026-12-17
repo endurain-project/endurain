@@ -59,8 +59,10 @@ class ZoneTime(BaseModel):
 
     Attributes:
         zone: The zone's position, counting from 1 for the easiest zone.
-        low: The zone's lower bound, in the channel's unit; ``null`` for zone 1.
-        high: The zone's upper bound, in the channel's unit; ``null`` for the last zone.
+        low: The zone's lower bound, in the channel's unit; ``null`` for zone 1, and in every zone for a viewer other
+            than the owner.
+        high: The zone's upper bound, in the channel's unit; ``null`` for the last zone, and in every zone for a viewer
+            other than the owner.
         time_seconds: The time in the zone, in seconds.
         percent: The share of the counted time spent in the zone, 0-100.
     """
@@ -73,13 +75,13 @@ class ZoneTime(BaseModel):
     low: float | None = Field(
         description=(
             "The zone's lower bound, inclusive: bpm for heart-rate zones, watts for power zones, metres per second "
-            "for pace zones; null for zone 1"
+            "for pace zones; null for zone 1, and in every zone for a viewer other than the owner"
         )
     )
     high: float | None = Field(
         description=(
             "The zone's upper bound, exclusive: bpm for heart-rate zones, watts for power zones, metres per second "
-            "for pace zones; null for the last zone"
+            "for pace zones; null for the last zone, and in every zone for a viewer other than the owner"
         )
     )
     time_seconds: StrictInt = Field(

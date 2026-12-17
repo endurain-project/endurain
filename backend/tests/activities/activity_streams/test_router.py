@@ -129,6 +129,23 @@ class TestRead:
         assert body["heart_rate_zones"] is None
         assert body["power"] == [250.5, 260.0, 270.0]
 
+    def test_a_follower_gets_the_time_in_each_zone_without_its_bounds_the_owner_gets(
+        self, sign_in, people, make_owned_activity
+    ):
+        activity = make_owned_activity(_VISIBILITY.FOLLOWERS, stage=_stage, total_timer_time=100.0)
+
+        owner_body = sign_in(people.owner).client.get(_url(activity.id)).json()
+        follower_body = sign_in(people.follower).client.get(_url(activity.id)).json()
+
+        owner_zones = owner_body["heart_rate_zones"]
+        follower_zones = follower_body["heart_rate_zones"]
+        assert owner_zones["zones"][4]["low"] == 180.0
+        assert follower_zones["method"] == owner_zones["method"]
+        assert all(zone["low"] is None and zone["high"] is None for zone in follower_zones["zones"])
+        assert [(z["zone"], z["time_seconds"], z["percent"]) for z in follower_zones["zones"]] == [
+            (z["zone"], z["time_seconds"], z["percent"]) for z in owner_zones["zones"]
+        ]
+
     def test_the_old_per_type_route_is_gone(self, sign_in, people, make_owned_activity):
         activity = make_owned_activity(stage=_stage)
 

@@ -26,8 +26,8 @@ def read_public_activity_streams(
     """Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
 
     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-    10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`. The activity is
-    `404` when it is not public, public links are disabled or it does not exist, indistinguishably, since this
-    endpoint is unauthenticated.
+    10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`, and the zones that
+    remain have no bounds: `low` and `high` are `null` in every zone. The activity is `404` when it is not public,
+    public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
     """
     return activity_streams_service.get_public_activity_streams(activity_id, db, max_points=max_points)
