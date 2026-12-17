@@ -1,7 +1,13 @@
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useQuery } from '@tanstack/vue-query'
 
-import type { Threshold, ThresholdEdit, ThresholdInput } from '@/features/training/types'
+import type {
+  Threshold,
+  ThresholdEdit,
+  ThresholdInput,
+  TrainingSport,
+} from '@/features/training/types'
 
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { queryKeys } from '@/services/queryKeys'
@@ -33,14 +39,15 @@ export function useThresholdsQuery() {
 /**
  * The threshold values in force today, with their source. Gated on authentication.
  *
+ * @param sport - The sport the values are for, reactive; all sports when absent or `null`.
  * @returns The TanStack Query result for the effective values.
  */
-export function useEffectiveThresholdsQuery() {
+export function useEffectiveThresholdsQuery(sport?: MaybeRefOrGetter<TrainingSport | null>) {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useQuery({
-    queryKey: queryKeys.training.effective(),
-    queryFn: ({ signal }) => fetchEffectiveThresholds(signal),
+    queryKey: computed(() => queryKeys.training.effective(toValue(sport))),
+    queryFn: ({ signal }) => fetchEffectiveThresholds(signal, toValue(sport)),
     enabled: isAuthenticated,
   })
 }

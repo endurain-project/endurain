@@ -68,3 +68,70 @@ export interface EffectiveThreshold {
 
 /** Every effective value for a date and sport; a metric is `null` when none is known. */
 export type EffectiveThresholds = Record<ThresholdMetric, EffectiveThreshold | null>
+
+/** Raw zone set payload (snake_case wire shape). */
+export type ZoneSetDto = Schemas['TrainingZoneSetRead']
+/** Create body. */
+export type ZoneSetCreateDto = Schemas['TrainingZoneSetCreate']
+/** PUT body. */
+export type ZoneSetReplaceDto = Schemas['TrainingZoneSetReplace']
+/** Raw effective-zones payload. */
+export type EffectiveZonesDto = Schemas['TrainingZonesEffectiveRead']
+
+/** What a set of zones divides. */
+export type ZoneKind = Schemas['ZoneKind']
+/** How the edges of a set of zones are read. */
+export type ZoneMethod = Schemas['ZoneMethod']
+
+/**
+ * A saved set of zones, mapped from {@link ZoneSetDto}.
+ *
+ * @property id - Stable unique identifier.
+ * @property version - The row version, sent back in `If-Match`.
+ * @property kind - What the zones divide.
+ * @property sport - The sport it is for, `null` for all sports.
+ * @property method - How the edges are read.
+ * @property edgesPercent - The edges, in whole percent of the method's anchor.
+ */
+export interface ZoneSet {
+  id: string
+  version: number
+  kind: ZoneKind
+  sport: TrainingSport | null
+  method: ZoneMethod
+  edgesPercent: number[]
+}
+
+/** The fields the form sends on create. */
+export interface ZoneSetInput {
+  kind: ZoneKind
+  sport: TrainingSport | null
+  method: ZoneMethod
+  edgesPercent: number[]
+}
+
+/** The fields the form sends on replace; the kind and sport of a set never change. */
+export interface ZoneSetEdit {
+  method: ZoneMethod
+  edgesPercent: number[]
+}
+
+/**
+ * The zones in force for one kind.
+ *
+ * @property method - How the edges are read.
+ * @property edgesPercent - The edges, in whole percent of the method's anchor.
+ * @property isDefault - Whether the athlete set nothing and the default applies.
+ * @property zoneSetId - The saved set in force, `null` for a default.
+ * @property edges - The edges in bpm, watts or metres per second, ascending; `null` when a threshold the method needs is unknown.
+ */
+export interface EffectiveZones {
+  method: ZoneMethod
+  edgesPercent: number[]
+  isDefault: boolean
+  zoneSetId: string | null
+  edges: number[] | null
+}
+
+/** The zones in force per kind; a kind is `null` when no set and no default applies. */
+export type EffectiveZonesByKind = Record<ZoneKind, EffectiveZones | null>

@@ -105,5 +105,91 @@
     "updateSuccess": "Значення оновлено",
     "saveError": "Не вдалося зберегти значення. Спробуйте ще раз.",
     "duplicate": "Для цього порогу й виду спорту на цю дату у вас уже є значення."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "default": "Default",
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one in the thresholds above.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them in the thresholds above.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one in the thresholds above.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one in the thresholds above.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one in the thresholds above.",
+      "percent_css": "These zones need your critical swim speed. Add one in the thresholds above."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set for this sport yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset to default",
+      "resetFor": "Reset {kind} to default"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset to default",
+      "body": "Delete your zones for this sport and go back to the default zones? This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset to default",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edge": "Edge {n}",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "usePreset": "Use preset",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
   }
 }

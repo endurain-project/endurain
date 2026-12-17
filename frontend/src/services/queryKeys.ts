@@ -513,8 +513,22 @@ export const queryKeys = {
     all: () => ['training'] as const,
     /** Every recorded threshold value. */
     thresholds: () => ['training', 'thresholds'] as const,
-    /** The values in force today, with their source. */
-    effective: () => ['training', 'effective'] as const,
+    /**
+     * The values in force today, with their source.
+     *
+     * @param sport - The sport the values are for; all sports when absent.
+     */
+    effective: (sport?: string | null) =>
+      sport ? (['training', 'effective', sport] as const) : (['training', 'effective'] as const),
+    /** Every saved zone set. */
+    zoneSets: () => ['training', 'zone-sets'] as const,
+    /**
+     * The zones in force today for a sport.
+     *
+     * @param sport - The sport, `null` for all sports.
+     */
+    zonesEffective: (sport: string | null) =>
+      ['training', 'zones-effective', sport ?? 'all'] as const,
   },
 
   /**
