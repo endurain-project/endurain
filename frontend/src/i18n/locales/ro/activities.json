@@ -124,8 +124,10 @@
     "basisDistance": "Distanță",
     "basisTime": "Timp"
   },
-  "hrZones": {
-    "title": "Zone de puls",
+  "zones": {
+    "heartRate": "Zone de puls",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zonă"
   },
   "laps": {

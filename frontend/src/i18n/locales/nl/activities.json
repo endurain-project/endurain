@@ -124,8 +124,10 @@
     "basisDistance": "Afstand",
     "basisTime": "Tijd"
   },
-  "hrZones": {
-    "title": "Hartslagzones",
+  "zones": {
+    "heartRate": "Hartslagzones",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {

@@ -50,15 +50,17 @@ export type ActivitySportKey = keyof ActivityStats
 export type StreamMetric =
   'hr' | 'power' | 'cadence' | 'elevation' | 'velocity' | 'pace' | 'temperature'
 
-/** A single heart-rate zone bucket (zones 1–5). */
-export interface HrZoneBucket {
-  /** Zone number, 1–5. */
+/** Time spent in one zone of a heart-rate, power or pace breakdown. */
+export interface ZoneBucket {
+  /** Zone number, 1 for the easiest zone. */
   zone: number
   /** Share of time spent in the zone, 0–100. */
   percent: number
-  /** Human-readable bpm range for the zone (e.g. `120 - 139`). */
-  hrRange: string
-  /** Seconds spent in the zone (0 when unknown). */
+  /** Lower bound, inclusive (bpm, watts or metres per second); `null` for zone 1. */
+  low: number | null
+  /** Upper bound, exclusive (bpm, watts or metres per second); `null` for the last zone. */
+  high: number | null
+  /** Seconds spent in the zone. */
   timeSeconds: number
 }
 
@@ -93,7 +95,11 @@ export interface ActivityStreams {
   /** Distance from the activity start in metres. */
   distance: StreamChannel | null
   /** Heart-rate zone buckets, or `null` when none are available. */
-  hrZones: HrZoneBucket[] | null
+  hrZones: ZoneBucket[] | null
+  /** Power zone buckets, or `null` when none are available. */
+  powerZones: ZoneBucket[] | null
+  /** Pace zone buckets (bounds in metres per second), or `null` when none are available. */
+  paceZones: ZoneBucket[] | null
 }
 
 /** A single lap/split within an activity. */

@@ -124,8 +124,10 @@
     "basisDistance": "Vahemaa",
     "basisTime": "Aeg"
   },
-  "hrZones": {
-    "title": "Pulsitsoonid",
+  "zones": {
+    "heartRate": "Pulsitsoonid",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Tsoon"
   },
   "laps": {

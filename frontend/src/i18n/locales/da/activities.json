@@ -124,8 +124,10 @@
     "basisDistance": "Distance",
     "basisTime": "Tid"
   },
-  "hrZones": {
-    "title": "Pulszoner",
+  "zones": {
+    "heartRate": "Pulszoner",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {

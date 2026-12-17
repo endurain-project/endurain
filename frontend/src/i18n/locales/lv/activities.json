@@ -124,8 +124,10 @@
     "basisDistance": "Attālums",
     "basisTime": "Laiks"
   },
-  "hrZones": {
-    "title": "Sirdsdarbības zonas",
+  "zones": {
+    "heartRate": "Sirdsdarbības zonas",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {

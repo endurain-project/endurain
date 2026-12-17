@@ -124,8 +124,10 @@
     "basisDistance": "Razdalja",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Cone srčnega utripa",
+  "zones": {
+    "heartRate": "Cone srčnega utripa",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Cona"
   },
   "laps": {

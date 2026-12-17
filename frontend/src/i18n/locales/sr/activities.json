@@ -124,8 +124,10 @@
     "basisDistance": "Udaljenost",
     "basisTime": "Vreme"
   },
-  "hrZones": {
-    "title": "Zone pulsa",
+  "zones": {
+    "heartRate": "Zone pulsa",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {

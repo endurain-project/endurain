@@ -124,8 +124,10 @@
     "basisDistance": "距離",
     "basisTime": "時間"
   },
-  "hrZones": {
-    "title": "心率區間",
+  "zones": {
+    "heartRate": "心率區間",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "區間"
   },
   "laps": {

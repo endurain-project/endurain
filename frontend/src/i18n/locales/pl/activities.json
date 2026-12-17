@@ -124,8 +124,10 @@
     "basisDistance": "Dystans",
     "basisTime": "Czas"
   },
-  "hrZones": {
-    "title": "Strefy tętna",
+  "zones": {
+    "heartRate": "Strefy tętna",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Strefa"
   },
   "laps": {

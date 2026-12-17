@@ -124,8 +124,10 @@
     "basisDistance": "Atstumas",
     "basisTime": "Laikas"
   },
-  "hrZones": {
-    "title": "Pulso zonos",
+  "zones": {
+    "heartRate": "Pulso zonos",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {

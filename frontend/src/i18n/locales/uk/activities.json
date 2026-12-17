@@ -124,8 +124,10 @@
     "basisDistance": "Дистанція",
     "basisTime": "Час"
   },
-  "hrZones": {
-    "title": "Зони пульсу",
+  "zones": {
+    "heartRate": "Зони пульсу",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Зона"
   },
   "laps": {

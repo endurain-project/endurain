@@ -124,8 +124,10 @@
     "basisDistance": "Táv",
     "basisTime": "Idő"
   },
-  "hrZones": {
-    "title": "Pulzuszónák",
+  "zones": {
+    "heartRate": "Pulzuszónák",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {

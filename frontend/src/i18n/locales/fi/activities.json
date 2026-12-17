@@ -124,8 +124,10 @@
     "basisDistance": "Matka",
     "basisTime": "Aika"
   },
-  "hrZones": {
-    "title": "Sykealueet",
+  "zones": {
+    "heartRate": "Sykealueet",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Alue"
   },
   "laps": {
