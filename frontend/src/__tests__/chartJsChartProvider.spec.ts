@@ -184,6 +184,38 @@ describe('buildChartConfiguration', () => {
     expect(tooltip?.callbacks?.title?.([{ parsed: { x: 1.5 } }])).toBe('1.5! km')
   })
 
+  describe('x-axis bound ticks', () => {
+    /** Runs the linear x scale's `afterBuildTicks` over ticks at the given values. */
+    function thin(values: number[]): number[] {
+      const config = buildChartConfiguration({
+        kind: 'line',
+        series: [{ label: 'HR', data: values }],
+        xValues: values,
+      })
+      const x = config.options?.scales?.x as
+        { afterBuildTicks?: (scale: { ticks: { value: number }[] }) => void } | undefined
+      const scale = { ticks: values.map((value) => ({ value })) }
+      x?.afterBuildTicks?.(scale)
+      return scale.ticks.map((tick) => tick.value)
+    }
+
+    it('drops the round tick crowding the end label and keeps the end', () => {
+      expect(thin([0, 10, 20, 30, 40, 50, 60, 62])).toEqual([0, 10, 20, 30, 40, 50, 62])
+    })
+
+    it('drops the round tick crowding the start label and keeps the start', () => {
+      expect(thin([3, 5, 15, 25, 35])).toEqual([3, 15, 25, 35])
+    })
+
+    it('keeps ticks that are a fair distance from the bounds', () => {
+      expect(thin([0, 10, 20, 30, 35])).toEqual([0, 10, 20, 30, 35])
+    })
+
+    it('leaves fewer than three ticks alone', () => {
+      expect(thin([0, 1])).toEqual([0, 1])
+    })
+  })
+
   it('leaves a category axis untitled without a title', () => {
     const config = buildChartConfiguration({
       kind: 'bar',
