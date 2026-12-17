@@ -7,15 +7,16 @@ while it runs: a user whose thresholds are not settled yet only has none detecte
 
 It runs once no walk it reads is pending: the detection reads the peaks the peaks walk (row 22) computes and the
 activities the reprocess (row 15) and the merge (row 16) settle, so a detection that ran earlier would read peaks that
-are missing or activities that are about to change. The peaks walk requests it when it ends. The walk visits the users
-who own activities in id order, one at a time, each in its own transaction, and keeps the last one it finished in the
-platform state, so the next pass resumes after it. Settling a user is idempotent, so a user settled twice, such as when
-the walk's position is lost and it starts over, ends with the same values. The migration is marked executed when no user
-is left after the position. A dependency that is out of reach or busy (:func:`migrations.outages.is_outage`) stops the
-pass with the user it hit not finished, so a later pass settles that user; any other failure is logged and the walk
-moves on. A busy dependency is counted per user (:func:`migrations.outages.is_retried`): a user it stops
-:data:`migrations.outages.MAX_RETRIED_FAILURES` times is counted as failed and the walk moves on, so one user whose
-settling always meets, say, a statement timeout does not hold back the users after them.
+are missing or activities that are about to change. The peaks walk and the merge request it when they end, as either
+may end last. The walk visits the users who own activities in id order, one at a time, each in its own transaction, and
+keeps the last one it finished in the platform state, so the next pass resumes after it. Settling a user is idempotent,
+so a user settled twice, such as when the walk's position is lost and it starts over, ends with the same values. The
+migration is marked executed when no user is left after the position. A dependency that is out of reach or busy
+(:func:`migrations.outages.is_outage`) stops the pass with the user it hit not finished, so a later pass settles that
+user; any other failure is logged and the walk moves on. A busy dependency is counted per user
+(:func:`migrations.outages.is_retried`): a user it stops :data:`migrations.outages.MAX_RETRIED_FAILURES` times is
+counted as failed and the walk moves on, so one user whose settling always meets, say, a statement timeout does not
+hold back the users after them.
 """
 
 import time

@@ -13,7 +13,8 @@ executed when no user is left. A dependency that is out of reach or busy (:func:
 the pass with the user it hit not finished, so a later pass merges that user; any other failure is logged and the walk
 moves on. A busy dependency or a storage refusal is counted per user (:func:`migrations.outages.is_retried`): a user
 it stops :data:`migrations.outages.MAX_RETRIED_FAILURES` times is counted as failed and the walk moves on, so one user
-whose merge always meets, say, a statement timeout does not hold back the users after them.
+whose merge always meets, say, a statement timeout does not hold back the users after them. When the walk ends it
+requests the threshold detection (row 23), which reads the merged activities.
 """
 
 import time
@@ -32,6 +33,7 @@ import core.scheduler as core_scheduler
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
+import migrations.threshold_detection as migrations_threshold_detection
 import migrations.walk as migrations_walk
 import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 
@@ -151,6 +153,7 @@ def run_batch(
             "Activity merge finished with users whose activities could not be merged",
             extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
+    migrations_threshold_detection.request_threshold_detection()
     return False
 
 
