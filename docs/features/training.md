@@ -9,9 +9,11 @@ A threshold is a value that marks a limit of your effort, such as the heart rate
 | Maximum heart rate | The highest heart rate you reach | bpm | All sports, or one |
 | Resting heart rate | Your heart rate at rest | bpm | All sports |
 | Threshold heart rate | Lactate threshold heart rate (LTHR) | bpm | All sports, or one |
-| FTP | Functional threshold power | W | One sport |
-| Threshold pace | The pace you hold at threshold | per km or per mile; per 500 m for rowing and stand-up paddling | One sport, but not swimming |
+| FTP | Functional threshold power | W | Cycling or running (running power) |
+| Threshold pace | The pace you hold at threshold | per km or per mile | Running |
 | CSS | Critical swim speed | per 100 m or per 100 yd | Swimming |
+
+Power is a cycling threshold, and also a running one for athletes with a running power meter. Pace is a running threshold, and swimming has its own, CSS. Other sports have heart-rate thresholds only. This is how Strava, Polar and TrainingPeaks split them. An FTP, a threshold pace or a CSS is never for all sports, and Endurain refuses one for any other sport. For running, enter the critical power (CP) your running power meter, such as Stryd, reports.
 
 A value for all sports applies to every sport on the days when that sport has no value of its own in force. A value for one sport applies to that sport only, from its start date.
 
@@ -34,15 +36,15 @@ You choose a **method** and the **edges** between the zones. The edges are whole
 | Heart rate | `percent_max_hr` | Maximum heart rate | All sports, or one |
 | Heart rate | `percent_hrr` | Heart-rate reserve: resting heart rate plus that share of (maximum minus resting) | All sports, or one |
 | Heart rate | `percent_threshold_hr` | Threshold heart rate | All sports, or one |
-| Power | `percent_ftp` | FTP | All sports, or one |
-| Pace | `percent_threshold_pace` | Threshold pace, as a time per km | One sport, but not swimming |
+| Power | `percent_ftp` | FTP | All sports, cycling or running |
+| Pace | `percent_threshold_pace` | Threshold pace, as a time per km | Running |
 | Pace | `percent_css` | CSS, as a time per 100 m | Swimming |
 
 A set has 2 to 9 edges, so 3 to 10 zones, and zones are numbered 1 to n. Edges go from 1 % up to 100 % for maximum heart rate and heart-rate reserve, and up to 300 % for the other methods. Heart-rate and power edges increase with the zone number. Pace edges are percentages of a *pace*, so a harder zone has a smaller percentage and the edges decrease: 110 % of your threshold pace is slower than your threshold pace, not faster. X % of a pace is not X % of a speed.
 
 ### Changing zones
 
-Pick a sport on a card and choose **Edit zones**. Heart-rate and power cards offer **All sports** as well as each sport; pace cards offer the sports that have a pace method, starting on Run. In the form you pick the method the sport allows and type the edges, adding or removing edges between 2 and 9. The form refuses edges that are not whole numbers, are out of bounds for the method, or do not increase (decrease, for pace). A preview shows the zones in your units from the thresholds in force today for the sport.
+Pick a sport on a card and choose **Edit zones**. Heart-rate cards offer **All sports** as well as each sport; power cards offer **All sports**, Bike and Run; pace cards offer Run and Swim, starting on Run. In the form you pick the method the sport allows and type the edges, adding or removing edges between 2 and 9. The form refuses edges that are not whole numbers, are out of bounds for the method, or do not increase (decrease, for pace). A preview shows the zones in your units from the thresholds in force today for the sport.
 
 Saving creates the set for that kind and sport, or replaces the one you already saved. If the set changed elsewhere in the meantime, nothing is saved and the current zones are loaded. **Reset to default** deletes your set for the selected sport, after you confirm, so the next setting in [Which setting applies](#which-setting-applies) takes over. It appears only when you saved a set for that exact sport.
 
@@ -60,19 +62,30 @@ Pace zones are always set for one sport, since the pace thresholds are never for
 
 When you saved nothing, these apply:
 
-| Kind | Method | Edges | Source |
-| ---- | ------ | ----- | ------ |
-| Heart rate | Maximum heart rate | 60, 70, 80, 90 % | [Garmin](https://www.garmin.com/en-SG/blog/fitness/train-by-heart-rate-zones-using-garmin/) and [Polar](https://www.polar.com/en/guide/heart-rate-zones) |
-| Power | FTP | 56, 76, 91, 106, 121, 151 % | [Coggan power levels](https://www.trainingpeaks.com/learn/articles/power-training-levels/) |
-| Pace | Threshold pace | 129, 113, 105, 100, 96, 89 % | [Friel's run pace zones](https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/) |
+| Kind | Method | Edges | Applies to | Source |
+| ---- | ------ | ----- | ---------- | ------ |
+| Heart rate | Maximum heart rate | 60, 70, 80, 90 % | Every sport | [Garmin](https://www.garmin.com/en-SG/blog/fitness/train-by-heart-rate-zones-using-garmin/) and [Polar](https://www.polar.com/en/guide/heart-rate-zones) |
+| Power | FTP | 56, 76, 91, 106, 121, 151 % | Cycling | [Coggan power levels](https://www.trainingpeaks.com/learn/articles/power-training-levels/) |
+| Power | FTP | 80, 90, 100, 115 % | Running | [Stryd running power zones](https://the5krunner.com/wp-content/uploads/2018/08/stryd-power-manual-3.pdf) |
+| Pace | Threshold pace | 129, 113, 105, 100, 96, 89 % | Running | [Friel's run pace zones](https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/) |
 
-- **Swimming has no default pace zones.** No standard exists, so swim pace zones appear once you save your own set. The Friel pace default applies to every other sport.
-- **The power and pace defaults have seven zones, the heart-rate default five.** Friel's zones 5a, 5b and 5c are numbered 5, 6 and 7.
+- **Only cycling and running have default power zones, and only running has default pace zones.** Coggan's levels are a cycling standard, Stryd's zones a running power standard and Friel's pace zones a running standard. Stryd bases its zones on critical power, and Endurain reads them from your running FTP. Swimming has no default pace zones, and a set for all sports is never a default, so those zones appear once you save your own set. Every other sport has heart-rate zones only.
+- **The cycling power default and the pace default have seven zones, the running power default and the heart-rate default five.** Friel's zones 5a, 5b and 5c are numbered 5, 6 and 7 outside the Training zones page.
+- **Zone names show on the Training zones page** for Coggan, Stryd and the standard maximum heart-rate zones, for example "Zone 1 · Active Recovery". Friel's zones are numbered 1 to 4, 5a, 5b and 5c there. Custom edges show plain zone numbers.
+- **Zones show their model name.** A default shows as, for example, "Default: Coggan", and a set you saved shows the name of the preset its edges match, or "Custom" when they match none.
 - **A zone edge belongs to the harder zone.** A value exactly on an edge counts in the zone above it. Published tables are in whole percentages with gaps between them (Friel gives 85-89 % and 90-94 %). The edge is the easiest whole percentage of the harder zone, so a value between two published ranges, such as 89.5 %, goes to the easier zone.
 
 ### Presets
 
-In the form on the Zones page, **Use preset** fills the edges for the selected method and sport. They are the published tables above: Friel's for threshold heart rate (cycling 81, 90, 94, 100, 103, 107 %, other sports 85, 90, 95, 100, 103, 107 %), Coggan for FTP and Friel for threshold pace. Critical swim speed has no preset, so you start from an empty list.
+The zones dialog offers named presets for the selected method. Choosing one fills the edges:
+
+- **Heart rate, % of maximum heart rate and % of heart-rate reserve:** "Standard", 5 zones.
+- **Heart rate, % of threshold heart rate:** "Friel (run)" and "Friel (bike)", 7 zones each (cycling 81, 90, 94, 100, 103, 107 %, running 85, 90, 95, 100, 103, 107 %).
+- **Power, % of FTP:** "Coggan", 7 zones, and "Stryd", 5 zones.
+- **Pace, % of threshold pace:** "Friel", 7 zones.
+- **Pace, % of critical swim speed:** no preset, so you start from an empty list.
+
+Edges that match no preset show as "Custom".
 
 There is no published default for heart-rate reserve. Its preset reuses the maximum heart rate edges, 60, 70, 80 and 90 %, which on a reserve are not the same effort, so check them against the zones you want.
 
@@ -81,8 +94,8 @@ There is no published default for heart-rate reserve. Its preset reuses the maxi
 A method whose threshold is unknown on the day of an activity gives that kind no zones for the activity. Endurain never switches to another method to fill the gap.
 
 - **Heart-rate reserve needs two values.** A resting heart rate you enter, or else one measured from your sleep in the 14 nights before the activity (see [When you enter nothing](#when-you-enter-nothing)), together with a maximum heart rate. Activities older than your sleep data therefore have no heart-rate reserve zones. Enter a resting heart rate with an early start date to fix them.
-- **Power zones need an FTP for the activity's sport.** An FTP has no fallback.
-- **Pace zones need a threshold pace**, or a CSS for swimming, for the sport.
+- **Power zones need an FTP for the activity's sport**, cycling or running. An FTP has no fallback, so a set for all sports gives power zones only to the activities of a sport with an FTP.
+- **Pace zones need a threshold pace for running**, or a CSS for swimming.
 
 ## When you enter nothing
 

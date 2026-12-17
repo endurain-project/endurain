@@ -11,12 +11,13 @@ A threshold is a physiological value that marks a limit of the athlete's effort,
 | `max_hr` | Maximum heart rate | bpm | `null` (all sports) or any sport |
 | `resting_hr` | Resting heart rate | bpm | `null` only |
 | `threshold_hr` | Lactate threshold heart rate | bpm | `null` or any sport |
-| `ftp` | Functional threshold power | watts | any sport; `null` is refused |
-| `threshold_pace` | Threshold pace | seconds per kilometer | any sport except `swim`; `null` is refused |
+| `ftp` | Functional threshold power | watts | `bike` or `run`; `null` is refused |
+| `threshold_pace` | Threshold pace | seconds per kilometer | `run` only; `null` is refused |
 | `css` | Critical swim speed, as a pace | seconds per 100 meters | `swim` only |
 
 - **Values are whole numbers.** Convert a pace given in miles to seconds per kilometer and round it to the nearest second.
 - **`sport` is one of** `run`, `bike`, `swim`, `walk`, `hike`, `rowing`, `snow_ski`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing` and `inline_skating`. `null` means all sports.
+- **A `metric` recorded for a `sport` it does not allow is `422`.** For example `ftp` for `swim` or `rowing`, and `threshold_pace` for `bike`.
 - **A value has a start date.** `effective_from` is the first day the value applies, as a local date `YYYY-MM-DD`. It is not in the future: a date after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A date before 1900 or more than a day ahead of UTC is `422`.
 - **One value per day.** An athlete has one value for each `metric`, `sport` and `effective_from`. A second one is `409`.
 
@@ -198,22 +199,23 @@ A set of zones is the athlete's choice of a method and the edges between the zon
 | `heart_rate` | `percent_max_hr` | `max_hr` | `null` or any sport | 1 to 100 |
 | `heart_rate` | `percent_hrr` | heart-rate reserve: `resting_hr` plus that share of (`max_hr` minus `resting_hr`) | `null` or any sport | 1 to 100 |
 | `heart_rate` | `percent_threshold_hr` | `threshold_hr` | `null` or any sport | 1 to 300 |
-| `power` | `percent_ftp` | `ftp` | `null` or any sport | 1 to 300 |
-| `pace` | `percent_threshold_pace` | `threshold_pace`, as a time per kilometer | any sport except `swim`; `null` is refused | 1 to 300 |
+| `power` | `percent_ftp` | `ftp` | `null`, `bike` or `run` | 1 to 300 |
+| `pace` | `percent_threshold_pace` | `threshold_pace`, as a time per kilometer | `run` only; `null` is refused | 1 to 300 |
 | `pace` | `percent_css` | `css`, as a time per 100 meters | `swim` only | 1 to 300 |
 
 - **An athlete has one set per `kind` and `sport`.** `sport` is `null` for all sports.
 - **`edges_percent` has 2 to 9 whole numbers**, so 3 to 10 zones. The edges of the heart-rate and power methods strictly increase. The edges of the pace methods strictly decrease, because they are percentages of a pace (a time): a harder zone has a smaller percentage, so zone 1 is always the easiest. X % of a pace is not X % of a speed.
 - **A value on an edge goes to the harder zone.** An edge is the easiest whole percentage of the harder zone.
-- **Which set applies to a sport.** The set for the sport, else for heart rate and power the set for all sports, else the default. A pace set never falls back to all sports. Without a set:
+- **Which set applies to a sport.** The set for the sport, else for heart rate and power the set for all sports, else the default for the sport. A pace set never falls back to all sports. Without a set:
 
-| `kind` | Default | `edges_percent` | Source |
-| ------ | ------- | --------------- | ------ |
-| `heart_rate` | `percent_max_hr` | 60, 70, 80, 90 | Garmin and Polar |
-| `power` | `percent_ftp` | 56, 76, 91, 106, 121, 151 | Coggan |
-| `pace` | `percent_threshold_pace` | 129, 113, 105, 100, 96, 89 | Friel, for every sport except `swim` |
+| `kind` | Default | `edges_percent` | `sport` it applies to | Source |
+| ------ | ------- | --------------- | --------------------- | ------ |
+| `heart_rate` | `percent_max_hr` | 60, 70, 80, 90 | `null` and every sport | Garmin and Polar |
+| `power` | `percent_ftp` | 56, 76, 91, 106, 121, 151 | `bike` only | Coggan |
+| `power` | `percent_ftp` | 80, 90, 100, 115 | `run` only | Stryd |
+| `pace` | `percent_threshold_pace` | 129, 113, 105, 100, 96, 89 | `run` only | Friel |
 
-Swimming has no default pace zones, and neither has pace without a sport.
+There is no default power for `swim`, the other sports or `null`, and no default pace for `swim`, the other sports or `null`. The `run` power default is read from the athlete's `run` FTP, so a run FTP of 300 W gives `edges` 240, 270, 300 and 345.
 
 - **A method whose threshold is unknown on the day gives no zones.** Endurain never falls back to another method. For `percent_hrr` the resting heart rate is the one in force, else the one measured from sleep in the 14 nights before (see [How the value in force is chosen](#how-the-value-in-force-is-chosen)), so an activity older than the athlete's sleep data can have no heart-rate reserve zones until a resting heart rate is entered.
 
@@ -317,13 +319,7 @@ The answer is `200` with the set, its new `version` and the new `ETag`.
     "zone_set_id": null,
     "edges": [140.0, 190.0, 227.5, 265.0, 302.5, 377.5]
   },
-  "pace": {
-    "method": "percent_threshold_pace",
-    "edges_percent": [129, 113, 105, 100, 96, 89],
-    "is_default": true,
-    "zone_set_id": null,
-    "edges": null
-  }
+  "pace": null
 }
 ```
 
@@ -334,8 +330,8 @@ The answer is `200` with the set, its new `version` and the new `ETag`.
 | `zone_set_id` | The set in force, or `null` for a default. |
 | `edges` | The edges between neighbouring zones, ascending, in beats per minute (`heart_rate`), watts (`power`) or meters per second (`pace`). |
 
-- **`edges` is `null`** when a threshold the method needs is unknown on the date: no recorded value and no measured or estimated one. In the example the athlete has no threshold pace for `bike`. The `edges_percent` are still returned. `power` without a `sport` has `edges` `null`, because an FTP is always for a sport.
-- **A kind is `null`** when neither a set nor a default applies: `pace` without a `sport`, and `pace` for `swim` while the athlete has no swim set.
+- **`edges` is `null`** when a threshold the method needs is unknown on the date: no recorded value and no measured or estimated one. For `run`, an athlete with no threshold pace gets the default `percent_threshold_pace` with `edges` `null`. The `edges_percent` are still returned. A saved `power` set for all sports has `edges` `null` without a `sport`, because an FTP is always for a sport.
+- **A kind is `null`** when neither a set nor a default applies: `power` for any sport but `bike` and `run`, and `pace` for any sport but `run`, while the athlete has no set in scope, and both without a `sport`. A saved `power` set for all sports applies to `bike` and `run`.
 - **Pace edges are speeds.** The percentages are of a pace, and `edges` is converted to meters per second, so it ascends whatever the method. A pace in seconds per meter is `1 / speed`.
 
 ## Scopes
