@@ -1,4 +1,5 @@
-"""Thresholds are detected when an activity is created or changes sport and when the entered values change."""
+"""Thresholds are detected when an activity is created or changes sport, when the entered values change, and when the
+athlete's birthdate changes."""
 
 from datetime import UTC, date, datetime
 
@@ -12,6 +13,7 @@ import modules.training.training_threshold_detection.subscribers as detection_su
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.events as training_thresholds_events
+import modules.users.users.events as users_events
 from tests._factories.activities import make_activity_at, make_samples
 from tests._factories.users import make_user
 
@@ -51,6 +53,11 @@ def _entered_changed(activity):
     )
 
 
+def _body_profile_changed(activity):
+    payload = users_events.BodyProfileChangedPayload(user_id=activity.user_id)
+    return new_event(users_events.USERS_BODY_PROFILE_CHANGED, payload.model_dump(mode="json"), source="test")
+
+
 def _detected_metrics(db, activity) -> set[_METRIC]:
     db.expire_all()
     return {
@@ -84,12 +91,18 @@ class TestDurableHandlers:
 
         assert _detected_metrics(db, activity) == _BOTH
 
+    def test_a_change_to_the_birthdate_settles_the_user(self, db, activity):
+        detection_subscribers.settle_body_profile_changed_for_event(_body_profile_changed(activity))
+
+        assert _detected_metrics(db, activity) == _BOTH
+
     @pytest.mark.parametrize(
         "handler",
         [
             detection_subscribers.settle_created_for_event,
             detection_subscribers.settle_sport_changed_for_event,
             detection_subscribers.settle_entered_changed_for_event,
+            detection_subscribers.settle_body_profile_changed_for_event,
         ],
     )
     def test_a_malformed_event_raises_so_the_runner_retries_it(self, db, handler):
@@ -120,12 +133,20 @@ class TestBus:
 
         assert _detected_metrics(db, activity) == _BOTH
 
+    def test_a_change_to_the_birthdate_published_on_the_bus_settles_the_user(self, db, events, activity):
+        detection_subscribers.register_bus_subscribers(events)
+
+        events.publish(_body_profile_changed(activity))
+
+        assert _detected_metrics(db, activity) == _BOTH
+
     @pytest.mark.parametrize(
         "handler",
         [
             detection_subscribers.on_activity_created_settle_thresholds,
             detection_subscribers.on_activity_sport_changed_settle_thresholds,
             detection_subscribers.on_entered_thresholds_changed_settle_thresholds,
+            detection_subscribers.on_body_profile_changed_settle_thresholds,
         ],
     )
     def test_a_failure_in_the_handler_never_reaches_the_publisher(self, db, handler):
@@ -139,8 +160,10 @@ def test_the_subscriber_ids_are_stable():
         detection_subscribers.CREATED_SUBSCRIBER_ID,
         detection_subscribers.SPORT_CHANGED_SUBSCRIBER_ID,
         detection_subscribers.ENTERED_CHANGED_SUBSCRIBER_ID,
+        detection_subscribers.BODY_PROFILE_SUBSCRIBER_ID,
     ) == (
         "training_threshold_detection.settle_created",
         "training_threshold_detection.settle_sport_changed",
         "training_threshold_detection.settle_entered_changed",
+        "training_threshold_detection.settle_body_profile_changed",
     )

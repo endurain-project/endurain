@@ -57,7 +57,7 @@ Endurain reads your activities and records the best value they show for these th
 ### Limits
 
 - A false high stays. If a sensor gave a wrong reading, for example an optical sensor that locked on your cadence, the detected value stays high and later activities cannot lower it. Record your own value from that date to correct it.
-- Detection runs in the background. It starts shortly after an activity is imported, and a daily pass catches what that missed, so a new value can take a little while to appear.
+- Detection runs in the background. It starts shortly after an activity is imported or you change your birthdate, and a daily pass catches what that missed, so a new value can take a little while to appear.
 - After you upgrade to v0.23, Endurain analyses your existing activities in the background, so detected values for your past activities appear gradually.
 
 Your thresholds are part of your [data export](export-import.md). For the API, see [Training thresholds](../integrate/training.md).

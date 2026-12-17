@@ -415,6 +415,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `training_threshold_detection.settle_created` | `activity.created` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_sport_changed` | `activity.sport_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `training_threshold_detection.settle_entered_changed` | `training_thresholds.entered_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
+| `training_threshold_detection.settle_body_profile_changed` | `users.body_profile_changed` | Bus | [Daily threshold detection sweep](#scheduled-jobs) | Net fills the gap |
 | `migrations.activity_reprocess` | `migrations.activity_reprocess_requested` | Reprocess pool | [Hourly reprocess request](#scheduled-jobs) | Net fills the gap |
 | `migrations.activity_merge` | `migrations.activity_merge_requested` | Merge pool | [Hourly merge request](#scheduled-jobs) | Net fills the gap |
 | `migrations.activity_peaks` | `migrations.activity_peaks_requested` | Activity peaks pool | [Hourly activity peaks request](#scheduled-jobs) | Net fills the gap |

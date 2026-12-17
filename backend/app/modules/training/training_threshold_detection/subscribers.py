@@ -1,5 +1,8 @@
 """Event subscribers detecting training thresholds off the ingestion path.
 
+They settle the user when an activity is created or changes sport, when the athlete's entered values change, and when
+their birthdate changes, which sets the age estimate a max heart rate must exceed.
+
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
 ``on_*`` bus subscriber **swallows** so a failed detection never breaks activity import. The daily sweep
 (``scheduled_jobs.run_detection_sweep``) is the reconciliation net for whatever these miss.
@@ -16,6 +19,7 @@ import core.logger as core_logger
 import modules.activities.activity.events as activity_events
 import modules.training.training_threshold_detection.service as detection_service
 import modules.training.training_thresholds.events as training_thresholds_events
+import modules.users.users.events as users_events
 
 logger = core_logger.get_logger(__name__)
 
@@ -23,6 +27,7 @@ logger = core_logger.get_logger(__name__)
 CREATED_SUBSCRIBER_ID = "training_threshold_detection.settle_created"
 SPORT_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_sport_changed"
 ENTERED_CHANGED_SUBSCRIBER_ID = "training_threshold_detection.settle_entered_changed"
+BODY_PROFILE_SUBSCRIBER_ID = "training_threshold_detection.settle_body_profile_changed"
 
 
 def settle_created_for_event(event: Event) -> None:
@@ -74,11 +79,29 @@ def settle_entered_changed_for_event(event: Event) -> None:
     )
 
 
+def settle_body_profile_changed_for_event(event: Event) -> None:
+    """Settle the detected thresholds of a user whose birthdate or gender changed; raises on failure.
+
+    A max heart rate is detected only above the age estimate, which the birthdate sets.
+
+    Args:
+        event: The ``users.body_profile_changed`` event.
+    """
+    payload = platform_event_versioning.parse_payload(users_events.BodyProfileChangedPayload, event)
+    with core_database.SessionLocal() as db:
+        changed = detection_service.settle_user(payload.user_id, db)
+    logger.debug(
+        "Handled thresholds for a changed birthdate or gender",
+        extra=core_logger.context(user_id=payload.user_id, changed=changed),
+    )
+
+
 # Bus subscribers: swallow any error so a failed detection never breaks the write that published the event; the sweep
 # settles what they miss.
 on_activity_created_settle_thresholds = best_effort(settle_created_for_event)
 on_activity_sport_changed_settle_thresholds = best_effort(settle_sport_changed_for_event)
 on_entered_thresholds_changed_settle_thresholds = best_effort(settle_entered_changed_for_event)
+on_body_profile_changed_settle_thresholds = best_effort(settle_body_profile_changed_for_event)
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:
@@ -92,6 +115,7 @@ def register_bus_subscribers(events: EventBusProvider) -> None:
     events.subscribe(
         training_thresholds_events.TRAINING_THRESHOLDS_ENTERED_CHANGED, on_entered_thresholds_changed_settle_thresholds
     )
+    events.subscribe(users_events.USERS_BODY_PROFILE_CHANGED, on_body_profile_changed_settle_thresholds)
 
 
 def register_durable_handlers(registry: JobHandlerRegistry) -> None:
@@ -108,4 +132,7 @@ def register_durable_handlers(registry: JobHandlerRegistry) -> None:
         training_thresholds_events.TRAINING_THRESHOLDS_ENTERED_CHANGED,
         ENTERED_CHANGED_SUBSCRIBER_ID,
         settle_entered_changed_for_event,
+    )
+    registry.register(
+        users_events.USERS_BODY_PROFILE_CHANGED, BODY_PROFILE_SUBSCRIBER_ID, settle_body_profile_changed_for_event
     )
