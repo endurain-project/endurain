@@ -39,7 +39,7 @@ Back up the database and the `data` folder first.
 - **`GET /activities?gear_id=` finds an activity whatever other gear it carries,** and a gear's `total_distance` and `total_time` count every activity that carries it, so an activity with shoes and a treadmill counts in full for both.
 - **A threshold read carries `source` and `activity_id`.** `GET /training/thresholds` and `GET /training/thresholds/{threshold_id}` (and the answers of `POST` and `PATCH`) add `source`, `entered` or `detected`, and `activity_id`, the activity a detected value came from, `null` for an entered one. Request bodies do not accept either member. See [Training thresholds](training.md#detected-values).
 - **`GET /training/thresholds/effective` can answer `source: detected`.** A threshold in force can now be a value detected from the athlete's activities, for `max_hr`, `threshold_hr`, `ftp` and `threshold_pace`.
-- **`PATCH` and `DELETE` of a detected threshold are `409`** with `urn:endurain:error:conflict`. Recording or moving an entered value deletes the detected values it overrides, and detection runs again when an entered value is recorded, moved or deleted.
+- **`PATCH` and `DELETE` of a detected threshold are `409`** with `urn:endurain:error:conflict`. Recording or moving an entered value deletes the detected values it overrides, and detection runs again when an entered value is recorded, changed or deleted, measuring the activities after it against it.
 - **Thresholds are detected in the background after the upgrade.** Detection analyses each user's existing activities in the background after the upgrade, so detected values appear over time and a threshold list can change while it runs.
 
 ## Profile archive

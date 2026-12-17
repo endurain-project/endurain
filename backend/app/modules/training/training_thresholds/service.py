@@ -6,9 +6,9 @@ measured or estimated for an athlete with none.
 
 A detected value is derived from the athlete's activities, so a client can neither change nor delete it. A value
 the athlete enters overrides the detected ones it covers: recording one, or moving it to another date, deletes the
-detected values on or after its date in its scope. Recording, moving or deleting one publishes
-``training_thresholds.entered_changed`` for the detection to run again, which detects again the values a deleted or
-later-dated one no longer covers. Every write takes the user's thresholds lock, which the detection takes too.
+detected values on or after its date in its scope. Recording, changing or deleting one publishes
+``training_thresholds.entered_changed`` for the detection to run again, which measures the activities after each
+entered value against it. Every write takes the user's thresholds lock, which the detection takes too.
 """
 
 import uuid
@@ -144,9 +144,9 @@ def update_threshold(
     """Change a user's entered threshold value and commit.
 
     The precondition is checked before the body is validated, so a stale ``If-Match`` answers 412 whatever the
-    body holds. A new date deletes the detected values on or after it that the value now overrides and publishes
-    ``training_thresholds.entered_changed``; a new value alone does neither, as the detection reads only the dates
-    of the entered values.
+    body holds. A new date deletes the detected values on or after it that the value now overrides. Every change
+    publishes ``training_thresholds.entered_changed``, as the detection measures the activities after an entered
+    value against it.
 
     Args:
         user_id: The user who owns the value.
@@ -186,8 +186,7 @@ def update_threshold(
         if moved_to is not None:
             training_thresholds_crud.delete_detected_from(user_id, stored.metric, stored.sport, moved_to, db)
         updated = training_thresholds_crud.update_threshold(user_id, threshold_id, data, db, if_match=if_match)
-        if moved_to is not None:
-            training_thresholds_event_publishers.publish_entered_changed(user_id, db)
+        training_thresholds_event_publishers.publish_entered_changed(user_id, db)
         db.commit()
     logger.info("Training threshold updated", extra=core_logger.context(user_id=user_id, threshold_id=threshold_id))
     return updated

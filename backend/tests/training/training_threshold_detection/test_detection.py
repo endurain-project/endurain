@@ -105,15 +105,6 @@ class TestMaxHr:
 
         assert len(_of(rows, _METRIC.MAX_HR)) == 1
 
-    def test_an_all_sports_max_heart_rate_entered_stops_it_from_its_date(self):
-        rows = _detect(
-            [_ref(1, date(2026, 1, 1)), _ref(2, date(2026, 2, 1)), _ref(3, date(2026, 3, 1))],
-            {1: _peaks(heart_rate_5s=170.0), 2: _peaks(heart_rate_5s=175.0), 3: _peaks(heart_rate_5s=190.0)},
-            [_entered(_METRIC.MAX_HR, None, date(2026, 2, 1))],
-        )
-
-        assert _of(rows, _METRIC.MAX_HR) == [_row(_METRIC.MAX_HR, None, 170, date(2026, 1, 1), 1)]
-
 
 class TestMaxHrAboveTheEstimate:
     def test_a_peak_not_above_the_estimate_is_not_a_max_heart_rate(self):
@@ -350,45 +341,95 @@ class TestTheValue:
         assert _detect([_ref(1, date(2026, 1, 1))], {1: _peaks(speed_45m=20.0)}) == []
 
 
-_CUT_OFF_REFS = (_ref(1, date(2026, 1, 1)), _ref(2, date(2026, 2, 1)), _ref(3, date(2026, 3, 1)))
-_CUT_OFF_PEAKS = {1: _peaks(heart_rate_60m=150.0), 2: _peaks(heart_rate_60m=155.0), 3: _peaks(heart_rate_60m=160.0)}
+_RUNS = (_ref(1, date(2026, 1, 1)), _ref(2, date(2026, 2, 1)), _ref(3, date(2026, 3, 1)))
+_RUN_PEAKS = {1: _peaks(heart_rate_60m=150.0), 2: _peaks(heart_rate_60m=155.0), 3: _peaks(heart_rate_60m=160.0)}
 
 
-class TestTheCutOff:
-    def test_a_sport_value_entered_stops_that_sport_from_its_date(self):
-        rows = _detect(_CUT_OFF_REFS, _CUT_OFF_PEAKS, [_entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 3, 1))])
+def _run_values(entered):
+    return [
+        (row.value, row.effective_from)
+        for row in _of(_detect(_RUNS, _RUN_PEAKS, entered), _METRIC.THRESHOLD_HR, _SPORT.RUN)
+    ]
 
-        assert [row.value for row in _of(rows, _METRIC.THRESHOLD_HR, _SPORT.RUN)] == [150, 155]
 
-    def test_an_all_sports_value_entered_stops_every_sport_from_its_date(self):
-        rows = _detect(_CUT_OFF_REFS, _CUT_OFF_PEAKS, [_entered(_METRIC.THRESHOLD_HR, None, date(2026, 2, 1))])
+class TestAnEnteredValueResetsTheBaseline:
+    def test_a_lower_value_entered_lets_the_next_better_activity_raise_it_again(self):
+        rides = [
+            _ref(1, date(2025, 1, 10), _TYPE.RIDE),
+            _ref(2, date(2026, 12, 18), _TYPE.RIDE),
+            _ref(3, date(2026, 12, 20), _TYPE.RIDE),
+        ]
+        peaks = {
+            1: _peaks(normalized_power_60m=203.0),
+            2: _peaks(normalized_power_60m=151.0),
+            3: _peaks(normalized_power_60m=149.0),
+        }
 
-        assert [row.value for row in _of(rows, _METRIC.THRESHOLD_HR, _SPORT.RUN)] == [150]
+        rows = _detect(
+            rides, peaks, [_entered(_METRIC.FTP, _SPORT.BIKE, date(2026, 12, 17), value=150)], today=date(2026, 12, 20)
+        )
 
-    def test_the_earliest_entered_value_is_the_cut_off(self):
-        entered = [
-            _entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 3, 1)),
-            _entered(_METRIC.THRESHOLD_HR, None, date(2026, 2, 1)),
+        assert _of(rows, _METRIC.FTP, _SPORT.BIKE) == [
+            _row(_METRIC.FTP, _SPORT.BIKE, 203, date(2025, 1, 10), 1),
+            _row(_METRIC.FTP, _SPORT.BIKE, 151, date(2026, 12, 18), 2),
         ]
 
-        rows = _detect(_CUT_OFF_REFS, _CUT_OFF_PEAKS, entered)
+    def test_an_activity_after_it_counts_only_when_it_beats_it(self):
+        assert _run_values([_entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 2, 15), value=158)]) == [
+            (150, date(2026, 1, 1)),
+            (155, date(2026, 2, 1)),
+            (160, date(2026, 3, 1)),
+        ]
+        assert _run_values([_entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 2, 15), value=165)]) == [
+            (150, date(2026, 1, 1)),
+            (155, date(2026, 2, 1)),
+        ]
 
-        assert [row.value for row in _of(rows, _METRIC.THRESHOLD_HR, _SPORT.RUN)] == [150]
+    def test_it_takes_the_day_it_is_entered_on_from_an_activity_that_day(self):
+        assert _run_values([_entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 1, 1), value=140)]) == [
+            (155, date(2026, 2, 1)),
+            (160, date(2026, 3, 1)),
+        ]
 
-    def test_a_value_entered_on_the_day_of_an_activity_stops_that_day(self):
-        rows = _detect(_CUT_OFF_REFS, _CUT_OFF_PEAKS, [_entered(_METRIC.THRESHOLD_HR, _SPORT.RUN, date(2026, 1, 1))])
+    def test_an_all_sports_value_is_the_baseline_of_a_sport_without_a_value_of_its_own(self):
+        assert _run_values([_entered(_METRIC.THRESHOLD_HR, None, date(2025, 12, 1), value=152)]) == [
+            (155, date(2026, 2, 1)),
+            (160, date(2026, 3, 1)),
+        ]
 
-        assert not _of(rows, _METRIC.THRESHOLD_HR, _SPORT.RUN)
+    def test_a_sports_own_value_stays_its_baseline_over_a_later_all_sports_one(self):
+        # A value for the sport is in force over one for all sports, so the bar is the sport's own last value.
+        assert _run_values([_entered(_METRIC.THRESHOLD_HR, None, date(2026, 1, 15), value=170)]) == [
+            (150, date(2026, 1, 1)),
+            (155, date(2026, 2, 1)),
+            (160, date(2026, 3, 1)),
+        ]
 
-    def test_a_value_entered_for_another_sport_does_not_stop_it(self):
-        rows = _detect(_CUT_OFF_REFS, _CUT_OFF_PEAKS, [_entered(_METRIC.THRESHOLD_HR, _SPORT.BIKE, date(2026, 1, 1))])
+    def test_a_value_entered_for_another_sport_or_metric_changes_nothing(self):
+        assert len(_run_values([_entered(_METRIC.THRESHOLD_HR, _SPORT.BIKE, date(2026, 1, 1), value=200)])) == 3
+        assert len(_run_values([_entered(_METRIC.FTP, _SPORT.RUN, date(2026, 1, 1), value=200)])) == 3
 
-        assert len(_of(rows, _METRIC.THRESHOLD_HR, _SPORT.RUN)) == 3
+    def test_a_max_heart_rate_entered_for_all_sports_is_its_baseline(self):
+        rows = _detect(
+            [_ref(1, date(2026, 1, 1)), _ref(2, date(2026, 2, 1)), _ref(3, date(2026, 3, 1))],
+            {1: _peaks(heart_rate_5s=170.0), 2: _peaks(heart_rate_5s=175.0), 3: _peaks(heart_rate_5s=190.0)},
+            [_entered(_METRIC.MAX_HR, None, date(2026, 2, 1), value=180)],
+        )
 
-    def test_a_value_entered_for_another_metric_does_not_stop_it(self):
-        rows = _detect(_CUT_OFF_REFS, _CUT_OFF_PEAKS, [_entered(_METRIC.FTP, _SPORT.RUN, date(2026, 1, 1))])
+        assert _of(rows, _METRIC.MAX_HR) == [
+            _row(_METRIC.MAX_HR, None, 170, date(2026, 1, 1), 1),
+            _row(_METRIC.MAX_HR, None, 190, date(2026, 3, 1), 3),
+        ]
 
-        assert len(_of(rows, _METRIC.THRESHOLD_HR, _SPORT.RUN)) == 3
+    def test_a_max_heart_rate_entered_below_the_estimate_is_the_bar_instead_of_it(self):
+        rows = _detect(
+            [_ref(1, date(2026, 2, 1))],
+            {1: _peaks(heart_rate_5s=183.0)},
+            [_entered(_METRIC.MAX_HR, None, date(2026, 1, 1), value=180)],
+            max_hr_estimate=lambda _day: 185,
+        )
+
+        assert _of(rows, _METRIC.MAX_HR) == [_row(_METRIC.MAX_HR, None, 183, date(2026, 2, 1), 1)]
 
 
 def test_every_row_is_returned_by_metric_then_sport_then_date():

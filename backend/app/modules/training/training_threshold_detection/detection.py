@@ -137,23 +137,22 @@ def _best_by_day(
     return best
 
 
-def _cut_off(entered: Sequence[training_thresholds_schema.TrainingThresholdRead], scope: _Scope) -> date | None:
-    """Return the first day the athlete's own values take over from detection in a scope.
-
-    It is the earliest entered value of the metric for the scope's sport or for all sports. The scope for all sports
-    is cut off only by a value for all sports.
+def _entered_by_day(
+    entered: Sequence[training_thresholds_schema.TrainingThresholdRead],
+    metric: training_thresholds_constants.ThresholdMetric,
+    sport: training_thresholds_constants.TrainingSport | None,
+) -> dict[date, int]:
+    """Return the values the athlete entered for a metric and sport, by the day each takes effect.
 
     Args:
         entered: The values the athlete entered.
-        scope: The metric and sport.
+        metric: The metric.
+        sport: The sport, or ``None`` for the values for all sports.
 
     Returns:
-        The date, or ``None`` when the athlete entered no value that applies.
+        The values by day; one per day, as the athlete has one value per metric, sport and date.
     """
-    metric, sport = scope
-    return min(
-        (row.effective_from for row in entered if row.metric == metric and row.sport in (None, sport)), default=None
-    )
+    return {row.effective_from: row.value for row in entered if row.metric == metric and row.sport == sport}
 
 
 def detect(
@@ -166,10 +165,13 @@ def detect(
 ) -> list[training_thresholds_contracts.DetectedThreshold]:
     """Return the detected values a user should have, replaying their activities oldest to newest.
 
-    In each scope a day gives a value only when it is strictly better than every earlier day's, so a value never goes
-    down. Detection in a scope stops at the athlete's first entered value that applies to it, and ignores the days
-    after today. A max heart rate is recorded only above the age estimate on its day, when there is one, so an easy
-    first activity does not set a value lower than the estimate it would replace.
+    In each scope a day gives a value only when it is strictly better than the value in force that day, so a value
+    never goes down by itself. The value in force is the scope's latest value, entered or detected, as the value of a
+    date is resolved: for a sport, its own latest value, else the latest one entered for all sports. A value the
+    athlete enters therefore resets the baseline, lower or higher, and the activities after it are measured against
+    it. A day on which the athlete entered a value for the scope is theirs, so no activity that day gives one. With no
+    value in force, a max heart rate must beat the age estimate on its day, when there is one, so an easy first
+    activity does not set a value lower than the estimate it would replace. The days after today are ignored.
 
     Args:
         day_refs: The user's stand-alone activities and legs, in any order.
@@ -185,18 +187,27 @@ def detect(
     best = _best_by_day(day_refs, peaks)
     for scope in sorted(best, key=lambda scope: (scope[0].value, scope[1].value if scope[1] else "")):
         metric, sport = scope
-        cut_off = _cut_off(entered, scope)
-        current: int | None = None
-        for day, (value, activity_id) in sorted(best[scope].items()):
-            if day > today or (cut_off is not None and day >= cut_off):
+        better = _RULES[metric].better
+        own_entered = _entered_by_day(entered, metric, sport)
+        shared_entered = _entered_by_day(entered, metric, None) if sport is not None else {}
+        own: int | None = None
+        shared: int | None = None
+        for day in sorted(best[scope].keys() | own_entered.keys() | shared_entered.keys()):
+            if day > today:
+                break
+            own = own_entered.get(day, own)
+            shared = shared_entered.get(day, shared)
+            if day in own_entered or day not in best[scope]:
                 continue
-            if metric is _METRIC.MAX_HR and max_hr_estimate is not None and value <= max_hr_estimate(day):
-                continue
-            if current is None or _RULES[metric].better(value, current):
+            value, activity_id = best[scope][day]
+            in_force = own if own is not None else shared
+            if in_force is None and metric is _METRIC.MAX_HR and max_hr_estimate is not None:
+                in_force = max_hr_estimate(day)
+            if in_force is None or better(value, in_force):
                 detected.append(
                     training_thresholds_contracts.DetectedThreshold(
                         metric=metric, sport=sport, value=value, effective_from=day, activity_id=activity_id
                     )
                 )
-                current = value
+                own = value
     return detected
