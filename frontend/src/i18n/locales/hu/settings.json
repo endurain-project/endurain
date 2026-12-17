@@ -501,7 +501,7 @@
       "add": "Bejelentkezési fénykép feltöltése",
       "replace": "Bejelentkezési fénykép cseréje",
       "delete": "Bejelentkezési fénykép eltávolítása",
-      "invalidType": "Kérjük, válassz egy PNG-képet.",
+      "invalidType": "Kérjük, válassz egy képfájlt.",
       "uploadSuccess": "Bejelentkezési fénykép frissítve",
       "uploadError": "Nem sikerült feltölteni a bejelentkezési fényképet. Kérjük, próbáld újra.",
       "deleteTitle": "Bejelentkezési fénykép eltávolítása",

@@ -3992,8 +3992,10 @@ export interface paths {
          * Put Login Photo
          * @description Set the custom login page photo.
          *
-         *     Requires admin authentication with server-settings:write scope. Answers 201 when there was no
-         *     custom photo and 200 when it replaced one.
+         *     Accepts a JPEG, PNG or WebP image at least 1000 pixels on each side; it is cropped to its
+         *     centred square and stored as a 1000 by 1000 pixel WebP. Requires admin authentication with
+         *     server-settings:write scope. Answers 201 when there was no custom photo and 200 when it
+         *     replaced one, and 400 when the image is smaller.
          */
         put: operations["put_login_photo"];
         post?: never;
@@ -35689,7 +35691,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "image/*": string;
+                    "image/webp": string;
                 };
             };
             /** @description Not modified */

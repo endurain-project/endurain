@@ -26,7 +26,7 @@ Both choices are irrevocable. Pick CC BY only if you want to be credited.
 - It shows no identifiable people, trademarks or logos. A copyright license does not cover privacy or personality rights.
 - Photos from stock sites such as Unsplash or Pexels are not accepted, because their licenses do not allow redistributing the file on its own.
 - Strip EXIF data, including GPS coordinates, before uploading.
-- Landscape orientation, at least 1920x1080, is preferred.
+- At least 1000x1000 pixels. The login page shows a square, so the subject should sit in the centre.
 
 ## For maintainers
 
@@ -34,7 +34,7 @@ When accepting a photo:
 
 1. Download the original file from the issue. Attachment URLs can change, so do not link to them.
 2. Check the issue for the ticked license and authorship boxes.
-3. Add the photo to [`frontend/src/assets/CREDITS.md`](https://github.com/endurain-project/endurain/blob/master/frontend/src/assets/CREDITS.md) with its author, license and issue link. CC BY photos require the credit.
+3. Crop it to a 1000x1000 square, save it as WebP (quality 85) without metadata in `frontend/src/assets/`, and add it to [`frontend/src/assets/CREDITS.md`](https://github.com/endurain-project/endurain/blob/master/frontend/src/assets/CREDITS.md) with its author, license and issue link. CC BY photos require the credit.
 4. Reference the issue in the commit message, so the consent stays linked to the file.
 
 This page is not legal advice.

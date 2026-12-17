@@ -501,7 +501,7 @@
       "add": "Lataa kirjautumiskuva",
       "replace": "Vaihda kirjautumiskuva",
       "delete": "Poista kirjautumiskuva",
-      "invalidType": "Valitse PNG-kuva.",
+      "invalidType": "Valitse kuvatiedosto.",
       "uploadSuccess": "Kirjautumiskuva päivitetty",
       "uploadError": "Kirjautumiskuvaa ei voitu ladata. Yritä uudelleen.",
       "deleteTitle": "Poista kirjautumiskuva",

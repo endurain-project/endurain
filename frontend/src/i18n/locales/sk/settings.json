@@ -501,7 +501,7 @@
       "add": "Nahrať prihlasovaciu fotku",
       "replace": "Nahradiť prihlasovaciu fotku",
       "delete": "Odstrániť prihlasovaciu fotku",
-      "invalidType": "Vyberte obrázok PNG.",
+      "invalidType": "Vyberte obrazový súbor.",
       "uploadSuccess": "Prihlasovacia fotka aktualizovaná",
       "uploadError": "Prihlasovaciu fotku sa nepodarilo nahrať. Skúste to znova.",
       "deleteTitle": "Odstrániť prihlasovaciu fotku",

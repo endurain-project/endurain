@@ -743,7 +743,7 @@ def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> by
 _SQUARE_WEBP_QUALITY = 85
 
 
-def encode_square_webp(data: bytes, *, max_side: int) -> bytes:
+def encode_square_webp(data: bytes, *, max_side: int, min_side: int = 1) -> bytes:
     """Crop an image to its centred square and re-encode it as WebP without its metadata.
 
     The EXIF orientation is applied first, so the square is taken from the upright picture. The square is reduced
@@ -753,16 +753,19 @@ def encode_square_webp(data: bytes, *, max_side: int) -> bytes:
     Args:
         data: The image bytes, already accepted by the byte-level validator.
         max_side: The longest side, in pixels, the square may have.
+        min_side: The shortest side, in pixels, the image may have.
 
     Returns:
         The WebP bytes.
 
     Raises:
         UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
-        InvalidInputError: When the bytes cannot be decoded as an image.
+        InvalidInputError: When the bytes cannot be decoded as an image, or its shorter side is under ``min_side``.
         PayloadTooLargeError: When the image would decode to more than the pixel cap.
     """
     with _open_upright_image(data) as (image, _, icc_profile):
+        if min(image.width, image.height) < min_side:
+            raise core_exceptions.InvalidInputError(f"The image must be at least {min_side} pixels on each side")
         mode = "RGBA" if image.has_transparency_data else "RGB"
         upright = image if image.mode == mode else image.convert(mode)
         side = min(upright.width, upright.height, max_side)

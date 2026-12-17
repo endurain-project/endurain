@@ -501,7 +501,7 @@
       "add": "Încarcă fotografia de autentificare",
       "replace": "Înlocuiește fotografia de autentificare",
       "delete": "Elimină fotografia de autentificare",
-      "invalidType": "Te rugăm să alegi o imagine PNG.",
+      "invalidType": "Te rugăm să alegi un fișier imagine.",
       "uploadSuccess": "Fotografie de autentificare actualizată",
       "uploadError": "Nu am putut încărca fotografia de autentificare. Te rugăm să încerci din nou.",
       "deleteTitle": "Elimină fotografia de autentificare",

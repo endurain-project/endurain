@@ -501,7 +501,7 @@
       "add": "Carregar foto de início de sessão",
       "replace": "Substituir foto de início de sessão",
       "delete": "Remover foto de início de sessão",
-      "invalidType": "Escolhe uma imagem PNG.",
+      "invalidType": "Escolhe um ficheiro de imagem.",
       "uploadSuccess": "Foto de início de sessão atualizada",
       "uploadError": "Não foi possível carregar a foto de início de sessão. Tenta novamente.",
       "deleteTitle": "Remover foto de início de sessão",

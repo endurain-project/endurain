@@ -501,7 +501,7 @@
       "add": "Upload login photo",
       "replace": "Replace login photo",
       "delete": "Remove login photo",
-      "invalidType": "Please choose a PNG image.",
+      "invalidType": "Please choose an image file.",
       "uploadSuccess": "Login photo updated",
       "uploadError": "Couldn't upload the login photo. Please try again.",
       "deleteTitle": "Remove login photo",

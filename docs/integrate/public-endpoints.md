@@ -75,7 +75,7 @@ You do not build these URLs. The API puts a ready-to-use URL in the field of the
 | `GET /public/server-settings` | The public subset of the server settings: units, currency, records per page, whether sign-up, SSO and local login are on, whether a new sign-up must verify its email address (`signup_require_email_verification`), the SSO auto-redirect flag, the public sharing flags, the tile server URL, attribution and background colour, the minimum password lengths (so the sign-up form can validate), whether a login photo is set, the allowed SSO redirect addresses and whether a mail server is set (`mail_configured`), which a password reset needs. The sign-up approval switch, geocoding, session and retention settings, API keys and every other secret are not included |
 | `GET /public/server-settings/tile-maps-templates` | The map tile presets an administrator can pick |
 | `GET /public/idp/{slug}/icon` | The image uploaded for an identity provider, or `404` if it has none. Supports `ETag` and `If-None-Match` |
-| `GET /public/server-settings/login-photo` | The login page photo, or `404` if none is set. Supports `ETag` and `If-None-Match`, so a client that has the photo gets `304` |
+| `GET /public/server-settings/login-photo` | The login page photo as `image/webp`, or `404` if none is set. Supports `ETag` and `If-None-Match`, so a client that has the photo gets `304` |
 
 The server settings are public by design: the login page needs them before anyone signs in. That includes the tile URL, so do not put a secret in it. See [Map tile server](../getting-started/advanced-setup.md#map-tile-server).
 

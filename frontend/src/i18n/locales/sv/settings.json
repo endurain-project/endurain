@@ -501,7 +501,7 @@
       "add": "Ladda upp inloggningsbild",
       "replace": "Ersätt inloggningsbild",
       "delete": "Ta bort inloggningsbild",
-      "invalidType": "Välj en PNG-bild.",
+      "invalidType": "Välj en bildfil.",
       "uploadSuccess": "Inloggningsbild uppdaterad",
       "uploadError": "Kunde inte ladda upp inloggningsbilden. Försök igen.",
       "deleteTitle": "Ta bort inloggningsbild",

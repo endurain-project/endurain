@@ -82,12 +82,14 @@
   "photoCrop": {
     "title": "Apgriezt fotoattēlu",
     "description": "Velciet fotoattēlu, lai izvēlētos, kas būs redzams aplī, un tuviniet ar slīdni.",
+    "descriptionSquare": "Velciet fotoattēlu, lai izvēlētos, kas būs redzams, un tuviniet ar slīdni.",
     "area": "Fotoattēla apgriešanas apgabals. Pārvietojiet fotoattēlu ar bulttaustiņiem un tuviniet vai tāliniet ar + vai -.",
     "zoom": "Tālummaiņa",
     "save": "Saglabāt fotoattēlu",
     "cancel": "Atcelt",
     "close": "Aizvērt",
     "loadError": "Šo attēlu neizdevās atvērt. Izvēlieties JPEG, PNG vai WebP attēlu.",
-    "exportError": "Fotoattēlu neizdevās sagatavot. Mēģiniet vēlreiz."
+    "exportError": "Fotoattēlu neizdevās sagatavot. Mēģiniet vēlreiz.",
+    "tooSmall": "Šis fotoattēls ir pārāk mazs. Izvēlieties vismaz {size} × {size} pikseļu fotoattēlu."
   }
 }

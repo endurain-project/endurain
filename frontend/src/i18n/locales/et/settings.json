@@ -501,7 +501,7 @@
       "add": "Laadi sisselogimise foto üles",
       "replace": "Asenda sisselogimise foto",
       "delete": "Eemalda sisselogimise foto",
-      "invalidType": "Palun vali PNG-pilt.",
+      "invalidType": "Palun vali pildifail.",
       "uploadSuccess": "Sisselogimise foto uuendatud",
       "uploadError": "Sisselogimise fotot ei õnnestunud üles laadida. Palun proovi uuesti.",
       "deleteTitle": "Eemalda sisselogimise foto",

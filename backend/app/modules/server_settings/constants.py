@@ -5,7 +5,11 @@ from typing import TypedDict
 #: Storage area and key of the custom login-page photo. On the local backend the area is the
 #: ``{DATA_DIR}/server_images`` directory.
 LOGIN_PHOTO_STORAGE_AREA = "server_images"
-LOGIN_PHOTO_STORAGE_KEY = "login.png"
+LOGIN_PHOTO_STORAGE_KEY = "login.webp"
+
+#: Side, in pixels, of the stored login photo: an upload is cropped to its centred square, reduced to this size and
+#: stored as WebP, and an upload whose shorter side is under it is refused.
+LOGIN_PHOTO_SIZE = 1000
 
 #: Largest accepted login-photo upload, in bytes. The login page shows it full-bleed to
 #: every anonymous visitor, so it is capped well below the generic image upload limit.

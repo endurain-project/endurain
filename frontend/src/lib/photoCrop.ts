@@ -1,11 +1,11 @@
 /**
- * Square crop of a profile photo. The crop is a square inside the image, held in
- * image pixels (its centre and a zoom level), so it does not depend on how large
- * the crop area is on screen. The pure helpers do the maths; `loadImage` and
+ * Square crop of a photo. The crop is a square inside the image, held in image
+ * pixels (its centre and a zoom level), so it does not depend on how large the
+ * crop area is on screen. The pure helpers do the maths; `loadImage` and
  * `renderCroppedPhoto` are the only browser-bound parts.
  */
 
-/** Side, in pixels, of the photo the crop dialog produces (the backend stores photos of at most this size). */
+/** Side, in pixels, of a profile photo the crop dialog produces (the backend stores photos of at most this size). */
 export const PHOTO_CROP_SIZE = 512
 
 /** Largest zoom the crop dialog allows. */
@@ -55,6 +55,18 @@ export interface CropRect {
  */
 export function cropSide(image: ImageSize, zoom: number): number {
   return Math.min(image.width, image.height) / zoom
+}
+
+/**
+ * Largest zoom that keeps the square at least `minSize` pixels a side, capped at
+ * {@link MAX_ZOOM} and never under 1.
+ *
+ * @param image - The image size.
+ * @param minSize - The shortest side, in image pixels, the square may have.
+ * @returns The largest zoom level allowed.
+ */
+export function maxZoom(image: ImageSize, minSize: number): number {
+  return Math.max(1, Math.min(MAX_ZOOM, Math.min(image.width, image.height) / minSize))
 }
 
 /**
@@ -123,13 +135,14 @@ export function cropRect(image: ImageSize, zoom: number, center: Point): CropRec
 }
 
 /**
- * Side of the output photo: the crop side, capped at {@link PHOTO_CROP_SIZE} and never enlarged.
+ * Side of the output photo: the crop side, capped at `size` and never enlarged.
  *
  * @param rect - The source square.
+ * @param size - The largest side, in pixels, of the output photo.
  * @returns The output side in pixels, at least 1.
  */
-export function outputSide(rect: CropRect): number {
-  return Math.max(1, Math.min(PHOTO_CROP_SIZE, Math.round(rect.side)))
+export function outputSide(rect: CropRect, size: number): number {
+  return Math.max(1, Math.min(size, Math.round(rect.side)))
 }
 
 /**
@@ -182,11 +195,16 @@ export async function loadImage(file: File): Promise<{ image: HTMLImageElement; 
  *
  * @param image - The decoded image.
  * @param rect - The source square, in image pixels.
- * @returns A square PNG of at most {@link PHOTO_CROP_SIZE} pixels a side.
+ * @param size - The largest side, in pixels, of the output photo.
+ * @returns A square PNG of at most `size` pixels a side.
  * @throws {Error} When the canvas cannot draw or encode the photo.
  */
-export async function renderCroppedPhoto(image: HTMLImageElement, rect: CropRect): Promise<File> {
-  const side = outputSide(rect)
+export async function renderCroppedPhoto(
+  image: HTMLImageElement,
+  rect: CropRect,
+  size: number,
+): Promise<File> {
+  const side = outputSide(rect, size)
   const canvas = document.createElement('canvas')
   canvas.width = side
   canvas.height = side

@@ -501,7 +501,7 @@
       "add": "Subir foto de inicio de sesión",
       "replace": "Substituír foto de inicio de sesión",
       "delete": "Eliminar foto de inicio de sesión",
-      "invalidType": "Por favor, escolle unha imaxe PNG.",
+      "invalidType": "Por favor, escolle un ficheiro de imaxe.",
       "uploadSuccess": "Foto de inicio de sesión actualizada",
       "uploadError": "Non se puido subir a foto de inicio de sesión. Por favor, téntao de novo.",
       "deleteTitle": "Eliminar foto de inicio de sesión",

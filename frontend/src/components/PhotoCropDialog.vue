@@ -15,10 +15,12 @@ import {
 import { Slider } from '@/components/ui/slider'
 import {
   MAX_ZOOM,
+  PHOTO_CROP_SIZE,
   clampCenter,
   cropRect,
   initialCenter,
   loadImage,
+  maxZoom,
   panCenter,
   previewStyle,
   renderCroppedPhoto,
@@ -28,21 +30,32 @@ import {
 
 /**
  * Lets the user choose the square part of a picked photo to keep: drag (or the
- * arrow keys) moves the photo, the slider (or `+`/`-`) zooms, and a circle
- * shows what an avatar will show. Saving emits a square PNG of at most
- * 512×512; the parent uploads it and closes the dialog once it is saved.
+ * arrow keys) moves the photo, the slider (or `+`/`-`) zooms, and for an avatar
+ * a circle shows what it will show. Zoom stops where the square would fall
+ * under `minSize`, and a photo smaller than that cannot be saved. Saving emits
+ * a square PNG of at most `size` pixels a side; the parent uploads it and
+ * closes the dialog once it is saved.
  */
 const open = defineModel<boolean>('open', { required: true })
 
-const props = defineProps<{
-  /** The picked image to crop; the dialog loads it when it opens. */
-  file: File | null
-  /** Whether the upload is in flight; disables the buttons and shows a spinner. */
-  pending?: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    /** The picked image to crop; the dialog loads it when it opens. */
+    file: File | null
+    /** Whether the upload is in flight; disables the buttons and shows a spinner. */
+    pending?: boolean
+    /** Largest side, in pixels, of the photo saved. */
+    size?: number
+    /** Shortest side, in image pixels, the chosen square may have. */
+    minSize?: number
+    /** `circle` dims what an avatar leaves out; `square` shows the whole square that is kept. */
+    shape?: 'circle' | 'square'
+  }>(),
+  { pending: false, size: PHOTO_CROP_SIZE, minSize: 1, shape: 'circle' },
+)
 
 const emit = defineEmits<{
-  /** The user saved the crop: a square PNG of at most 512×512. */
+  /** The user saved the crop: a square PNG of at most `size` pixels a side. */
   confirm: [file: File]
 }>()
 
@@ -60,10 +73,22 @@ const center = ref<Point>({ x: 0, y: 0 })
 const error = ref<string | null>(null)
 const dragFrom = ref<{ x: number; y: number } | null>(null)
 
-const size = computed<ImageSize | null>(() =>
+const imageSize = computed<ImageSize | null>(() =>
   loaded.value
     ? { width: loaded.value.image.naturalWidth, height: loaded.value.image.naturalHeight }
     : null,
+)
+
+/** Largest zoom of the loaded image that keeps the square at least `minSize` pixels a side. */
+const zoomLimit = computed(() =>
+  imageSize.value ? maxZoom(imageSize.value, props.minSize) : MAX_ZOOM,
+)
+
+/** Whether the loaded image is too small to give a square of `minSize` pixels. */
+const tooSmall = computed(
+  () =>
+    imageSize.value !== null &&
+    Math.min(imageSize.value.width, imageSize.value.height) < props.minSize,
 )
 
 /** Revokes the object URL of the loaded image, if any. */
@@ -117,14 +142,14 @@ onBeforeUnmount(release)
 /**
  * Sets the zoom and keeps the crop inside the image.
  *
- * @param value - The new zoom, clamped to 1 – {@link MAX_ZOOM}.
+ * @param value - The new zoom, clamped to 1 – the zoom limit.
  */
 function setZoom(value: number): void {
-  if (!size.value) {
+  if (!imageSize.value) {
     return
   }
-  zoom.value = Math.min(Math.max(value, 1), MAX_ZOOM)
-  center.value = clampCenter(size.value, zoom.value, center.value)
+  zoom.value = Math.min(Math.max(value, 1), zoomLimit.value)
+  center.value = clampCenter(imageSize.value, zoom.value, center.value)
 }
 
 /**
@@ -134,10 +159,17 @@ function setZoom(value: number): void {
  * @param dy - Vertical drag in screen pixels.
  */
 function pan(dx: number, dy: number): void {
-  if (!size.value || !area.value) {
+  if (!imageSize.value || !area.value) {
     return
   }
-  center.value = panCenter(size.value, zoom.value, center.value, dx, dy, area.value.clientWidth)
+  center.value = panCenter(
+    imageSize.value,
+    zoom.value,
+    center.value,
+    dx,
+    dy,
+    area.value.clientWidth,
+  )
 }
 
 /**
@@ -195,14 +227,15 @@ function onKeydown(event: KeyboardEvent): void {
 
 /** Draws the chosen square and emits it as the photo to upload. */
 async function save(): Promise<void> {
-  if (!loaded.value || !size.value) {
+  if (!loaded.value || !imageSize.value || tooSmall.value) {
     return
   }
   error.value = null
   try {
     const file = await renderCroppedPhoto(
       loaded.value.image,
-      cropRect(size.value, zoom.value, center.value),
+      cropRect(imageSize.value, zoom.value, center.value),
+      props.size,
     )
     emit('confirm', file)
   } catch {
@@ -216,7 +249,13 @@ async function save(): Promise<void> {
     <DialogContent :close-label="t('app.photoCrop.close')">
       <DialogHeader>
         <DialogTitle>{{ t('app.photoCrop.title') }}</DialogTitle>
-        <DialogDescription>{{ t('app.photoCrop.description') }}</DialogDescription>
+        <DialogDescription>
+          {{
+            shape === 'circle'
+              ? t('app.photoCrop.description')
+              : t('app.photoCrop.descriptionSquare')
+          }}
+        </DialogDescription>
       </DialogHeader>
 
       <div
@@ -233,15 +272,16 @@ async function save(): Promise<void> {
       >
         <!-- A local blob URL: a plain <img>, not <Image>, since the image-source seam may rewrite URLs to a CDN. -->
         <img
-          v-if="loaded && size"
+          v-if="loaded && imageSize"
           :src="loaded.url"
           alt=""
           draggable="false"
           class="pointer-events-none absolute max-w-none"
-          :style="previewStyle(size, zoom, center)"
+          :style="previewStyle(imageSize, zoom, center)"
         />
         <!-- Dims everything outside the circle an avatar shows. -->
         <svg
+          v-if="shape === 'circle'"
           viewBox="0 0 100 100"
           class="pointer-events-none absolute inset-0 size-full"
           aria-hidden="true"
@@ -254,10 +294,12 @@ async function save(): Promise<void> {
         </svg>
       </div>
 
+      <!-- An image with no room to zoom has no slider: its range would be empty. -->
       <Slider
+        v-if="zoomLimit > 1"
         :model-value="[zoom]"
         :min="1"
-        :max="MAX_ZOOM"
+        :max="zoomLimit"
         :step="0.01"
         :disabled="!loaded"
         :thumb-label="t('app.photoCrop.zoom')"
@@ -266,12 +308,15 @@ async function save(): Promise<void> {
       />
 
       <p v-if="error" class="text-field-error" aria-live="polite">{{ error }}</p>
+      <p v-else-if="tooSmall" class="text-field-error" aria-live="polite">
+        {{ t('app.photoCrop.tooSmall', { size: minSize }) }}
+      </p>
 
       <DialogFooter class="mt-1">
         <Button type="button" variant="ghost" :disabled="pending" @click="open = false">
           {{ t('app.photoCrop.cancel') }}
         </Button>
-        <Button type="button" :disabled="!loaded || pending" @click="save">
+        <Button type="button" :disabled="!loaded || tooSmall || pending" @click="save">
           <LoaderCircle v-if="pending" class="size-4 animate-spin" aria-hidden="true" />
           <span>{{ t('app.photoCrop.save') }}</span>
         </Button>

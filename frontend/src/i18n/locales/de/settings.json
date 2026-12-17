@@ -501,7 +501,7 @@
       "add": "Anmeldefoto hochladen",
       "replace": "Anmeldefoto ersetzen",
       "delete": "Anmeldefoto entfernen",
-      "invalidType": "Bitte wähle ein PNG-Bild.",
+      "invalidType": "Bitte wähle eine Bilddatei aus.",
       "uploadSuccess": "Anmeldefoto aktualisiert",
       "uploadError": "Das Anmeldefoto konnte nicht hochgeladen werden. Bitte versuche es erneut.",
       "deleteTitle": "Anmeldefoto entfernen",

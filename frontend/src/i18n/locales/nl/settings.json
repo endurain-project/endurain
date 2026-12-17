@@ -501,7 +501,7 @@
       "add": "Inlogfoto uploaden",
       "replace": "Inlogfoto vervangen",
       "delete": "Inlogfoto verwijderen",
-      "invalidType": "Kies een PNG-afbeelding.",
+      "invalidType": "Kies een afbeeldingsbestand.",
       "uploadSuccess": "Inlogfoto bijgewerkt",
       "uploadError": "Inlogfoto kon niet worden geüpload. Probeer het opnieuw.",
       "deleteTitle": "Inlogfoto verwijderen",
