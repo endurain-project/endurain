@@ -89,7 +89,7 @@ def is_leaf() -> ColumnElement[bool]:
 
 
 def name_search_condition(name_search: str, *, mask_hidden_location: bool) -> ColumnElement[bool]:
-    """A case-insensitive LIKE search (through the ICU collation) across an activity's name and location.
+    """A case-insensitive search across an activity's name and location.
 
     Args:
         name_search: The search term, already URL-decoded by the framework, so ``+`` and ``%`` are literal text.
@@ -99,18 +99,16 @@ def name_search_condition(name_search: str, *, mask_hidden_location: bool) -> Co
 
     Returns:
         A SQLAlchemy condition matching the term against name, town, city or
-        country, with ``%``/``_`` escaped so user input cannot inject wildcards.
+        country; ``%`` and ``_`` in the term match literally.
     """
-    pattern = f"%{core_sanitization.escape_like(name_search)}%"
-    collation = core_sanitization.CASE_INSENSITIVE_COLLATION
     location_match = or_(
-        activity_models.Activity.town.collate(collation).like(pattern, escape="\\"),
-        activity_models.Activity.city.collate(collation).like(pattern, escape="\\"),
-        activity_models.Activity.country.collate(collation).like(pattern, escape="\\"),
+        core_sanitization.contains_ignoring_case(activity_models.Activity.town, name_search),
+        core_sanitization.contains_ignoring_case(activity_models.Activity.city, name_search),
+        core_sanitization.contains_ignoring_case(activity_models.Activity.country, name_search),
     )
     if mask_hidden_location:
         location_match = and_(activity_models.Activity.hide_location.is_(False), location_match)
-    return or_(activity_models.Activity.name.collate(collation).like(pattern, escape="\\"), location_match)
+    return or_(core_sanitization.contains_ignoring_case(activity_models.Activity.name, name_search), location_match)
 
 
 def local_time_expression(instant: InstrumentedAttribute[datetime]) -> ColumnElement[datetime]:

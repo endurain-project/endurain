@@ -1,8 +1,9 @@
 """Sanitization utilities for user-generated content.
 
 Provides functions to sanitize markdown and HTML content
-to prevent XSS attacks while preserving safe formatting, and to
-escape search text before it goes into a SQL ``LIKE`` pattern.
+to prevent XSS attacks while preserving safe formatting, to
+escape search text before it goes into a SQL ``LIKE`` pattern, and to
+match search text case-insensitively in SQL.
 
 Backed by ``nh3`` (Rust ``ammonia``) rather than ``bleach``, which is
 unmaintained. Beyond maintenance, ``nh3`` validates attribute *values* and not
@@ -12,6 +13,7 @@ only their names: ``bleach`` let ``<a href="javascript:...">`` through, because
 """
 
 import nh3
+from sqlalchemy import ColumnElement, SQLColumnExpression, String, func, literal, literal_column
 
 # Allowed HTML tags for markdown content
 ALLOWED_TAGS = {
@@ -56,6 +58,10 @@ ALLOWED_URL_SCHEMES = {"http", "https", "mailto"}
 #: The PostgreSQL ICU collation (created by an Alembic revision) that compares text case-insensitively at the
 #: secondary level: ``Σ`` equals ``ς``, composed equals decomposed, accents and ``ß`` stay different.
 CASE_INSENSITIVE_COLLATION = "case_insensitive"
+
+#: PostgreSQL's predefined root-locale ICU collation, which lower-cases every script (the database's own collation
+#: may be ``C``, which lower-cases only ASCII).
+_ICU_ROOT_COLLATION = "und-x-icu"
 
 # Maximum length for markdown fields
 MAX_MARKDOWN_LENGTH = 2500
@@ -164,3 +170,37 @@ def escape_like(term: str) -> str:
         Escaped search term safe for use inside a ``LIKE`` pattern.
     """
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _folded(text: SQLColumnExpression[str | None]) -> ColumnElement[str]:
+    """Return ``text`` lower-cased by ICU, with every final sigma made a plain one, in NFKC normal form.
+
+    It is normalized before lower-casing, so that a compatibility form lower-cases like its plain one, and again
+    after, because lower-casing can leave a letter decomposed (``J`` with a combining caron lower-cases to ``j``
+    and the caron, where the stored ``ǰ`` is one code point).
+    """
+    nfkc: ColumnElement[str] = literal_column("NFKC")
+    lowered = func.lower(func.normalize(text, nfkc).collate(_ICU_ROOT_COLLATION))
+    return func.normalize(func.translate(lowered, "\u03c2", "\u03c3"), nfkc)
+
+
+def contains_ignoring_case(column: SQLColumnExpression[str | None], term: str) -> ColumnElement[bool]:
+    """Match the rows whose ``column`` contains ``term``, ignoring case and Unicode form.
+
+    Both sides are folded the same way in SQL, so they compare much as :data:`CASE_INSENSITIVE_COLLATION` does:
+    ``Σ`` matches ``ς``, composed matches decomposed and full-width matches ASCII, while accents and ``ß`` against
+    ``ss`` stay different. PostgreSQL before 18 refuses ``LIKE`` on that nondeterministic collation, so the search
+    folds instead. ``%`` and ``_`` in the term match literally, and a ``NULL`` column matches nothing.
+
+    Unlike the collation, the match is on code points, so a term that ends on a base letter also matches that letter
+    when it carries a combining mark with no composed form: ``İ`` lower-cases to ``i`` and a combining dot, so ``i``
+    finds ``İstanbul``. Nickname equality and uniqueness use the collation and keep the two apart.
+
+    Args:
+        column: The text column to search.
+        term: The search text, as the user typed it.
+
+    Returns:
+        The condition.
+    """
+    return func.strpos(_folded(column), _folded(literal(term, String))) > 0

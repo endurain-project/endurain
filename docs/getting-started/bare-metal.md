@@ -26,7 +26,7 @@ Install the required tools from their official sources:
 
 - uv (Python) → https://docs.astral.sh/uv/
 - Node.js 26 → https://nodejs.org/en/download
-- PostgreSQL 18 → https://www.postgresql.org/download/ (the build must include ICU, as the official packages and the `postgres` image do; Endurain's case-insensitive search relies on it, and it must be built with lz4, as they are, because the samples migration sets `COMPRESSION lz4`)
+- PostgreSQL 17 or later → https://www.postgresql.org/download/ (the build must include ICU, as the official packages and the `postgres` image do; Endurain's case-insensitive search relies on it, and it must be built with lz4, as they are, because the samples migration sets `COMPRESSION lz4`)
 
 ## 3. Download Endurain Release
 
@@ -117,24 +117,16 @@ Run the following commands to create a PostgreSQL user and database for Endurain
 
 ```bash
 sudo -u postgres createuser -P endurain
-sudo -u postgres createdb -O endurain endurain
+sudo -u postgres createdb -O endurain -E UTF8 -T template0 endurain
 ```
 
-Check that the PostgreSQL client and server encodings are set to UTF-8.
+Check that the database is encoded in UTF8:
 
 ```bash
-sudo -u postgres psql -c "SHOW client_encoding;"
-sudo -u postgres psql -c "SHOW server_encoding;"
+sudo -u postgres psql -d endurain -c "SHOW server_encoding;"
 ```
 
-If either value is SQL_ASCII, set UTF-8 explicitly for the user and the database.
-
-```bash
-sudo -u postgres psql -c "ALTER ROLE endurain SET client_encoding = 'UTF8';"
-sudo -u postgres psql -c "ALTER DATABASE endurain SET client_encoding = 'UTF8';"
-```
-
-This ensures that all connections to the endurain database default to proper UTF-8 encoding.
+Endurain's text search needs a UTF8 database and refuses to start on any other encoding (such as `SQL_ASCII` or `LATIN1`). A database's encoding is fixed when it is created, and setting `client_encoding` does not change it: create a new database with `-E UTF8 -T template0` as above, and move an existing one by dumping it and restoring the dump into the new database.
 
 ## 8. Systemd Service
 
