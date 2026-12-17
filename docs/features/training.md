@@ -15,6 +15,8 @@ A threshold is a value that marks a limit of your effort, such as the heart rate
 
 A value for all sports applies to every sport on the days when that sport has no value of its own in force. A value for one sport applies to that sport only, from its start date.
 
+A value you enter for all sports also overrides the values Endurain detected for one sport, from its start date on: once your threshold heart rate for all sports is in force, a detected running threshold heart rate no longer applies to your runs. The detected values before that date still apply.
+
 ## Values are dated
 
 Each value has a start date. It applies from that day until you record a newer one. Recording a new FTP today does not change the FTP your older activities were measured against, because they fall before the new start date. A value cannot start in the future.
@@ -27,11 +29,35 @@ Heart-rate zones use your maximum heart rate. The boundaries are 60, 70, 80 and 
 
 ## When you enter nothing
 
-Endurain fills in what it can, and the Training page shows where each value came from: entered, measured or estimated.
+Endurain fills in what it can, and the Training page shows where each value came from: entered, detected, measured or estimated.
 
+- **Detected** values come from your activities (see [Detected from your activities](#detected-from-your-activities)).
 - **Resting heart rate** is the median of the resting heart rate from your [sleep](health.md) over the last 14 days. It needs at least 3 nights with one.
 - **Maximum heart rate** is 220 minus your age on the day it is used. It needs your birthdate in your profile.
 
-Other thresholds have no fallback. A value you enter always wins. Delete your entries to go back to the measured or estimated value.
+Critical swim speed (CSS) has no fallback: it stays manual only. A value you enter always wins. Delete your entries to go back to the detected, measured or estimated value.
+
+## Detected from your activities
+
+Endurain reads your activities and records the best value they show for these thresholds. You do not have to do anything.
+
+| Threshold | Sports | Detected as |
+| --------- | ------ | ----------- |
+| Maximum heart rate | All sports | The best mean heart rate over 5 seconds, from every activity, once it is above the 220 minus age estimate on that day (when your birthdate is set) |
+| Threshold heart rate | Running and cycling | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
+| FTP | Cycling and running | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
+| Threshold pace | Running | The best 45-minute mean pace |
+
+- **A value only goes up.** An activity records a value only when it beats every earlier one. For threshold pace that means a faster pace. Each increase starts on the day of the activity. If several activities on one day improve the value, the best one is kept.
+- **Pauses and dropouts are left out.** A window never runs across a pause, and a heart rate of 0 counts as a lost reading, not as a value. A value outside the accepted range (see the bounds in [Training thresholds](../integrate/training.md#what-a-threshold-is)) is ignored.
+- **Your own value stops detection.** Detection stops at your first value you enter for the same sport, or for all sports. For maximum heart rate only a value for all sports stops it. From that day on only the values you enter count, and the detected values before it still apply. Recording or moving a value you enter deletes the detected values it overrides, those on or after its date, and detection runs again in the background after any change to your values, deleting one included.
+- **You cannot edit or delete a detected value.** Record your own value instead, with the date from which it should apply.
+- **The history shows what set each increase.** Each detected value in the history on the Training page links to the activity that set it.
+
+### Limits
+
+- A false high stays. If a sensor gave a wrong reading, for example an optical sensor that locked on your cadence, the detected value stays high and later activities cannot lower it. Record your own value from that date to correct it.
+- Detection runs in the background. It starts shortly after an activity is imported, and a daily pass catches what that missed, so a new value can take a little while to appear.
+- After you upgrade to v0.23, Endurain analyses your existing activities in the background, so detected values for your past activities appear gradually.
 
 Your thresholds are part of your [data export](export-import.md). For the API, see [Training thresholds](../integrate/training.md).

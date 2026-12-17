@@ -13,7 +13,7 @@ Export asks you to confirm your identity first: enter your password (or sign in 
 - activities with their laps, sets, streams, workout steps and other detail
 - the original activity files that are still kept (an administrator can remove them after a number of days or not keep them, see [Data retention](server-settings.md#data-retention)) and activity media
 - weight, sleep, steps, water, fasting and bowel movement records, and health targets
-- your [training thresholds](training.md)
+- your [training thresholds](training.md), including the ones detected from your activities
 - the comments you wrote and the likes you gave, on any activity, including other people's. They are never other users' comments or likes, and an import skips them (see below)
 - your profile photo
 
@@ -30,7 +30,7 @@ Choose **Import data** and select a `.zip` archive created by an export. An arch
 - creates new gear and activities, and relinks activities to the imported gear.
 - adds health records. Weight, sleep, steps and water replace your record for the same date; fasting sessions and bowel movements you already have at the same time are skipped.
 - updates your profile fields, goals and privacy settings from the archive.
-- adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. An archive made before v0.23 held your maximum heart rate in the profile; it comes in as a maximum heart rate for all sports, starting on the day your account was created.
+- adds your training thresholds. One you already have for the same threshold, sport and start date is skipped. An archive made before v0.23 held your maximum heart rate in the profile; it comes in as a maximum heart rate for all sports, starting on the day your account was created. Detected thresholds in the archive are not imported: they are detected again from the activities. A threshold you enter replaces the detected ones it overrides.
 - sets the Strava and Garmin Connect gear sync settings from the archive only for an integration that is connected when the import runs, since disconnecting clears that setting. Connect the integration before importing, or use **Retrieve gear** after connecting it.
 - skips your comments and likes: they point at other people's activities and users, so they stay in the archive as a record only and an import never recreates them.
 - finishes with a count of what was imported. An archive with nothing importable is rejected with an error.

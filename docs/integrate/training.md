@@ -4,7 +4,7 @@ How to read and write an athlete's training thresholds, and how Endurain picks t
 
 ## What a threshold is
 
-A threshold is a physiological value that marks a limit of the athlete's effort, recorded per sport and dated. Endurain keeps six.
+A threshold is a physiological value that marks a limit of the athlete's effort, recorded per sport and dated. Endurain keeps six. The athlete enters them, and Endurain also detects four of them from the athlete's activities (see [Detected values](#detected-values)).
 
 | `metric` | Meaning | Unit | `sport` it allows |
 | -------- | ------- | ---- | ----------------- |
@@ -42,11 +42,18 @@ All routes act on the signed-in athlete's own values. They need `training:read` 
 | `DELETE /training/thresholds/{threshold_id}` | Delete a value. Needs `If-Match`. | `204` |
 | `GET /training/thresholds/effective` | The value in force for each metric, and where it came from. | `200` |
 
-Another athlete's value is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
+A detected value is listed and read like an entered one, but it cannot be changed or deleted; see [Detected values](#detected-values). Another athlete's value is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
 
 ### List
 
 `GET /training/thresholds?metric=ftp` answers a page, as other collections do (see [Data conventions](data-conventions.md)). The values are ordered by metric, then by sport with all sports first, then newest `effective_from` first. An unknown `metric` is `422`.
+
+Each value carries two members that say where it came from.
+
+| Member | Meaning |
+| ------ | ------- |
+| `source` | `entered` for a value the athlete recorded, `detected` for a value Endurain detected from an activity. |
+| `activity_id` | The activity a detected value came from, or `null` for an entered value. |
 
 ```json
 {
@@ -58,6 +65,8 @@ Another athlete's value is `404`. A body field the server owns (`id`, `user_id`,
       "sport": "bike",
       "value": 250,
       "effective_from": "2026-03-01",
+      "source": "entered",
+      "activity_id": null,
       "version": 1
     }
   ],
@@ -89,6 +98,7 @@ The answer is `201` with the value as in the list, a `Location` header and an `E
 - **An invalid create is `422`.** That covers a sport the metric does not allow, a value outside its bounds, an unknown metric or sport, a non-integer value and a field the request may not carry.
 - **A date in the future is `400`.**
 - **A value already recorded** for the same `metric`, `sport` and `effective_from` is `409`. Change that one with `PATCH`.
+- **The body does not accept `source` or `activity_id`.** A value created through the API is always `entered`; either member in a request is `422`.
 
 ### Change
 
@@ -110,8 +120,9 @@ The answer is `200` with the value, its new `version` and the new `ETag`.
 - **A value outside the bounds of the stored metric is `400`.** The body has no `metric`, so the server checks the value against the one stored.
 - **A date in the future is `400`.** A new date that another value of the same metric and sport already has is `409`.
 - **A field set to `null` is `422`.** Leave a field out to keep it.
+- **A detected value is `409`.** Only entered values can be changed.
 
-`DELETE` also needs `If-Match`: missing is `428` and stale is `412`.
+`DELETE` also needs `If-Match`: missing is `428` and stale is `412`. A detected value is `409`.
 
 ### Effective values
 
@@ -128,7 +139,7 @@ The answer is `200` with the value, its new `version` and the new `ETag`.
   "sport": "bike",
   "max_hr": { "value": 188.0, "source": "entered", "as_of": "2026-01-10" },
   "resting_hr": { "value": 51.5, "source": "measured", "as_of": "2026-04-11" },
-  "threshold_hr": null,
+  "threshold_hr": { "value": 171.0, "source": "detected", "as_of": "2026-04-02" },
   "ftp": { "value": 250.0, "source": "entered", "as_of": "2026-03-01" },
   "threshold_pace": null,
   "css": null
@@ -141,22 +152,42 @@ A metric with no known value is `null`. `value` is a number that can have a frac
 
 Endurain tries three steps in order and returns the first value it finds.
 
-1. **Entered.** The value the athlete recorded. `source` is `entered` and `as_of` is its `effective_from`.
+1. **Recorded.** The value the athlete entered or Endurain detected. `source` is `entered` or `detected` and `as_of` is its `effective_from`.
 2. **Measured.** Only for `resting_hr`. The median resting heart rate of the athlete's sleep records from the 14 days up to and including the date, counting only the nights that have one. It needs at least 3 such nights. `source` is `measured` and `as_of` is the latest night counted. The median is not rounded: 50 and 53 give 51.5.
 3. **Estimated.** Only for `max_hr`. 220 minus the athlete's age in completed years on the date asked, not today. It needs a birthdate. `source` is `estimated` and `as_of` is the date asked.
 
-`threshold_hr`, `ftp`, `threshold_pace` and `css` stop after step 1. An entered value always wins. To go back to the measured or estimated value, delete the entered rows.
+`threshold_hr`, `ftp`, `threshold_pace` and `css` stop after step 1. A recorded value always wins. The measured or estimated value applies only while the athlete has no recorded value, entered or detected, in scope.
 
-### Which entered value applies
+### Which recorded value applies
 
-For a metric, sport and date, the first of these that has a value applies. When no sport is given, only the values for all sports count, so only steps 2 and 4 apply.
+For a metric, sport and date, the first of these that has a value applies. Entered and detected values count alike, with one exception below. When no sport is given, only the values for all sports count, so only steps 2 and 4 apply.
 
 1. **In force for the sport.** The value for the sport with the latest `effective_from` on or before the date.
 2. **In force for all sports.** The value for all sports with the latest `effective_from` on or before the date.
 3. **Before the first value for the sport.** The value for the sport with the earliest `effective_from`.
 4. **Before the first value for all sports.** The value for all sports with the earliest `effective_from`. A value entered today then still holds for older activities.
 
-A value for a sport never changes the value that was in force on dates before it. If there is no entered value at all, the measured or estimated value above follows.
+A value for a sport never changes the value that was in force on dates before it. If there is no recorded value at all, the measured or estimated value above follows.
+
+**Entered wins.** A detected value for a sport does not count on a date once the athlete has an entered value for all sports in force on that date (an `effective_from` on or before it). Take a detected `threshold_hr` for `run` from March and an entered `threshold_hr` for all sports from June: a run in June uses the entered value, and a run in April still uses the detected one.
+
+## Detected values
+
+Endurain detects a value from the athlete's activities in the background and records it with `source` `detected` and the `activity_id` of the activity that set it. This is what it detects.
+
+| `metric` | `sport` | Rule |
+| -------- | ------- | ---- |
+| `max_hr` | `null` | The best mean heart rate over 5 seconds, from every activity, recorded only above the `220 - age` estimate on its day when the athlete has a birthdate |
+| `threshold_hr` | `run`, `bike` | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
+| `ftp` | `bike`, `run` | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
+| `threshold_pace` | `run` | The best 45-minute mean pace |
+
+- **A value only goes up.** A new detected value is recorded only when it beats every earlier one; for `threshold_pace`, when it is faster. There is one detected value per metric, sport and day. A window never spans a pause, a heart rate of 0 is a dropout, and a value outside the bounds above is ignored. `resting_hr` and `css` are never detected.
+- **A client cannot change a detected value.** `PATCH` and `DELETE` answer `409` with `urn:endurain:error:conflict`. Record an entered value instead.
+- **An entered value stops detection from its date.** Detection in a scope stops at the athlete's first entered value in that scope, that is, for the same sport or for all sports. For `max_hr` only an entered value for all sports stops it. Recording an entered value, or moving its `effective_from`, deletes the detected values it overrides, those of its metric and sport on or after its date (for an entered value for all sports, those of every sport). Detection then runs again in the background whenever the athlete records, changes or deletes an entered value; after a delete it can cover the days that value held. A list read before the change can therefore hold rows that no longer exist.
+- **Detection is asynchronous.** It runs shortly after an activity is created or changes sport, and a daily pass catches what that missed. A new detected value is not in the answer of the request that imported the activity.
+
+A detected value can be replaced or deleted as the activities change, so keep its `id` only for as long as it is in a list.
 
 ## Scopes
 
@@ -169,4 +200,4 @@ Every user holds both. An [API key](api-keys.md) holds them only when it was cre
 
 ## Where thresholds are used
 
-The maximum heart rate in force on an activity's day and sport sets the boundaries of its heart-rate zones; see [Health data and activity streams](health-and-streams.md#activity-streams). A [profile export](../features/export-import.md) carries the thresholds.
+The maximum heart rate in force on an activity's day and sport sets the boundaries of its heart-rate zones; see [Health data and activity streams](health-and-streams.md#activity-streams). A [profile export](../features/export-import.md) carries the thresholds, detected ones too, and an import detects them again from the activities.
