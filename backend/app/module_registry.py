@@ -125,6 +125,8 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_threshold_detection.scheduled_jobs as threshold_detection_scheduled_jobs
+import modules.training.training_threshold_detection.subscriber_registry as threshold_detection_subscriber_registry
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.contributors as users_contributors
@@ -327,6 +329,13 @@ MODULES: tuple[RuntimeModule, ...] = (
                 activity_calories_scheduled_jobs.schedule_calorie_sweep,
             ),
         ),
+    ),
+    RuntimeModule(
+        name="training_threshold_detection",
+        register_bus=threshold_detection_subscriber_registry.register_bus_subscribers,
+        register_durable=threshold_detection_subscriber_registry.register_durable_handlers,
+        nets=threshold_detection_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=threshold_detection_scheduled_jobs.recurring_jobs,
     ),
     RuntimeModule(name="activity_export", audit_actions=activity_export_audit_actions.ACTIONS),
     RuntimeModule(

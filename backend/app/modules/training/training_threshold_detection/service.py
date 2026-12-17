@@ -1,0 +1,101 @@
+"""Settle a user's detected training thresholds: replay their activities and store the values the rules give.
+
+Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, an
+activity that changed sport, a change to the athlete's entered values, and the daily sweep. The sweep is the
+reconciliation net that also catches a reprocess, a better source, a profile restore, a merge and a delete, which
+publish nothing the detection listens to.
+"""
+
+import functools
+import uuid
+
+from sqlalchemy.orm import Session
+
+import core.database as core_database
+import core.logger as core_logger
+import core.pagination as core_pagination
+import modules.activities.activity.contracts as activity_contracts
+import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_streams.contracts as activity_streams_contracts
+import modules.activities.activity_streams.integration_service as activity_streams_integration
+import modules.training.training_threshold_detection.detection as detection
+import modules.training.training_thresholds.integration_service as training_thresholds_integration
+import modules.users.users.integration_service as users_integration
+
+logger = core_logger.get_logger(__name__)
+
+#: Advisory-lock namespace of a user's settling. A bulk import settles the same user once per created activity,
+#: possibly on several workers at once; the lock serialises them so two runs neither insert the same detected value
+#: twice nor let a run computed from older activities overwrite a newer one, and it is released at the commit.
+_DETECTION_LOCK_NAMESPACE = 7307
+
+
+def settle_user(user_id: uuid.UUID, db: Session) -> int:
+    """Detect a user's thresholds from all their activities and store them in place of the ones stored.
+
+    The user's lock is taken first and held until the one commit at the end, so the reads, the computation and the
+    write are one step no other settling of the user can interleave with.
+
+    Args:
+        user_id: The athlete.
+        db: Database session.
+
+    Returns:
+        The number of detected values inserted, updated or deleted; 0 when nothing changed or the user is gone.
+    """
+    user = users_integration.get_user(user_id, db)
+    if user is None:
+        return 0
+    core_database.lock_user_scope(_DETECTION_LOCK_NAMESPACE, user_id, db)
+    day_refs: list[activity_contracts.ActivityDayRef] = []
+    peaks: dict[uuid.UUID, activity_streams_contracts.ActivityPeaks] = {}
+    for page in core_pagination.iter_keyset_pages(
+        lambda after_id: activity_integration.list_day_refs(user_id, db, after_id=after_id),
+        lambda ref: ref.id,
+        page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    ):
+        day_refs.extend(page)
+        peaks.update(activity_streams_integration.get_peaks([ref.id for ref in page], db))
+    birthdate = user.birthdate
+    detected = detection.detect(
+        day_refs,
+        peaks,
+        training_thresholds_integration.list_entered_thresholds(user_id, db),
+        users_integration.local_today(user_id, db),
+        max_hr_estimate=None
+        if birthdate is None
+        else functools.partial(training_thresholds_integration.estimate_max_hr, birthdate),
+    )
+    changed = training_thresholds_integration.replace_detected_thresholds(user_id, detected, db)
+    db.commit()
+    logger.debug("Settled a user's detected thresholds", extra=core_logger.context(user_id=user_id, changed=changed))
+    return changed
+
+
+def sweep(db: Session) -> int:
+    """Settle the detected thresholds of every user who has activities.
+
+    Reconciliation net for the detection subscribers: it reaches an activity whose event was missed, and the effects
+    of a reprocess, a better source, a profile restore, a merge or a delete, none of which publish an event the
+    detection listens to.
+
+    Args:
+        db: Database session.
+
+    Returns:
+        The number of detected values inserted, updated or deleted.
+    """
+    changed = 0
+    for owners in core_pagination.iter_keyset_pages(
+        lambda after_id: activity_integration.list_activity_owner_ids(db, after_id=after_id),
+        lambda user_id: user_id,
+        page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    ):
+        for user_id in owners:
+            changed += settle_user(user_id, db)
+    extra = core_logger.context(changed=changed)
+    if changed:
+        logger.info("Threshold detection sweep complete", extra=extra)
+    else:
+        logger.debug("Threshold detection sweep complete", extra=extra)
+    return changed

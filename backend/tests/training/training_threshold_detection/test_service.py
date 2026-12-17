@@ -1,0 +1,247 @@
+"""What settling does to a user's detected thresholds, on PostgreSQL."""
+
+import uuid
+from datetime import UTC, date, datetime
+from unittest import mock
+
+from sqlalchemy import delete
+
+import core.database as core_database
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.models as activity_models
+import modules.training.training_threshold_detection.service as detection_service
+import modules.training.training_thresholds.constants as training_thresholds_constants
+import modules.training.training_thresholds.crud as training_thresholds_crud
+from tests._factories.activities import make_activity_at, make_samples
+from tests._factories.training import make_threshold
+from tests._factories.users import make_user
+
+_METRIC = training_thresholds_constants.ThresholdMetric
+_SPORT = training_thresholds_constants.TrainingSport
+_DETECTED = training_thresholds_constants.ThresholdSource.DETECTED
+
+#: One sample a minute for an hour: a gap well under the pause threshold, and a window as long as the longest peak.
+_HOUR_OF_SAMPLES = list(range(0, 3_600_001, 60_000))
+
+#: A run a month or so apart over two years, each with a constant heart rate: the max heart rate and the threshold
+#: heart rate for running both rise at the first, second, fourth and fifth, and the third is lower than the second.
+_RUNS = [
+    (date(2024, 1, 10), 150.0),
+    (date(2024, 6, 10), 160.0),
+    (date(2024, 9, 10), 155.0),
+    (date(2025, 3, 10), 165.0),
+    (date(2025, 11, 10), 170.0),
+]
+
+
+def _run(db, user_id: uuid.UUID, day: date, heart_rate: float, *, activity_type=activity_constants.ActivityType.RUN):
+    """Stage an hour-long activity on a day with a constant heart rate."""
+    activity = make_activity_at(
+        db, user_id, datetime(day.year, day.month, day.day, 8, tzinfo=UTC), activity_type=activity_type.stored
+    )
+    make_samples(db, activity, _HOUR_OF_SAMPLES, heart_rate=[heart_rate] * len(_HOUR_OF_SAMPLES))
+    return activity
+
+
+def _detected(db, user_id: uuid.UUID) -> set[tuple[_METRIC, _SPORT | None, int, date]]:
+    return {
+        (row.metric, row.sport, row.value, row.effective_from)
+        for row in training_thresholds_crud.list_thresholds(user_id, db)
+        if row.source == _DETECTED
+    }
+
+
+def _history(metric: _METRIC, sport: _SPORT | None, values: list[tuple[int, date]]):
+    return {(metric, sport, value, day) for value, day in values}
+
+
+_FULL_HISTORY = {
+    *_history(
+        _METRIC.MAX_HR,
+        None,
+        [(150, date(2024, 1, 10)), (160, date(2024, 6, 10)), (165, date(2025, 3, 10)), (170, date(2025, 11, 10))],
+    ),
+    *_history(
+        _METRIC.THRESHOLD_HR,
+        _SPORT.RUN,
+        [(150, date(2024, 1, 10)), (160, date(2024, 6, 10)), (165, date(2025, 3, 10)), (170, date(2025, 11, 10))],
+    ),
+}
+
+
+class TestMaxHrWithABirthdate:
+    def test_only_a_peak_above_the_age_estimate_on_its_day_is_a_max_heart_rate(self, db):
+        # Born mid-1990: 220 - 33 = 187 in January 2024, 220 - 35 = 185 in November 2025.
+        user = make_user(db, timezone="UTC", birthdate=date(1990, 6, 15))
+        for day, heart_rate in _RUNS:
+            _run(db, user.id, day, heart_rate)
+        _run(db, user.id, date(2025, 12, 1), 190.0)
+
+        detection_service.settle_user(user.id, db)
+
+        detected = _detected(db, user.id)
+        assert {row for row in detected if row[0] == _METRIC.MAX_HR} == {(_METRIC.MAX_HR, None, 190, date(2025, 12, 1))}
+        assert {row for row in detected if row[0] == _METRIC.THRESHOLD_HR} == {
+            row for row in _FULL_HISTORY if row[0] == _METRIC.THRESHOLD_HR
+        } | {(_METRIC.THRESHOLD_HR, _SPORT.RUN, 190, date(2025, 12, 1))}
+
+
+class TestSettleUser:
+    def test_two_years_of_activities_give_dated_increasing_values(self, db, user):
+        for day, heart_rate in _RUNS:
+            _run(db, user.id, day, heart_rate)
+
+        changed = detection_service.settle_user(user.id, db)
+
+        assert changed == len(_FULL_HISTORY)
+        assert _detected(db, user.id) == _FULL_HISTORY
+
+    def test_each_value_names_the_activity_that_set_it(self, db, user):
+        activities = {day: _run(db, user.id, day, heart_rate) for day, heart_rate in _RUNS}
+
+        detection_service.settle_user(user.id, db)
+
+        by_day = {
+            row.effective_from: row.activity_id
+            for row in training_thresholds_crud.list_thresholds(user.id, db)
+            if row.metric == _METRIC.MAX_HR
+        }
+        assert by_day == {
+            day: activities[day].id
+            for day in (date(2024, 1, 10), date(2024, 6, 10), date(2025, 3, 10), date(2025, 11, 10))
+        }
+
+    def test_a_second_settle_writes_nothing(self, db, user):
+        for day, heart_rate in _RUNS:
+            _run(db, user.id, day, heart_rate)
+        detection_service.settle_user(user.id, db)
+        versions = {row.id: row.version for row in training_thresholds_crud.list_thresholds(user.id, db)}
+
+        assert detection_service.settle_user(user.id, db) == 0
+
+        assert {row.id: row.version for row in training_thresholds_crud.list_thresholds(user.id, db)} == versions
+
+    def test_deleting_the_activity_that_set_a_value_removes_it_and_the_next_settle_restores_the_history(self, db, user):
+        activities = {day: _run(db, user.id, day, heart_rate) for day, heart_rate in _RUNS}
+        detection_service.settle_user(user.id, db)
+
+        db.execute(
+            delete(activity_models.Activity).where(activity_models.Activity.id == activities[date(2024, 6, 10)].id)
+        )
+        db.flush()
+        assert not {row for row in _detected(db, user.id) if row[3] == date(2024, 6, 10)}
+
+        changed = detection_service.settle_user(user.id, db)
+
+        assert changed == 2
+        assert _detected(db, user.id) == {
+            *_history(
+                _METRIC.MAX_HR,
+                None,
+                [
+                    (150, date(2024, 1, 10)),
+                    (155, date(2024, 9, 10)),
+                    (165, date(2025, 3, 10)),
+                    (170, date(2025, 11, 10)),
+                ],
+            ),
+            *_history(
+                _METRIC.THRESHOLD_HR,
+                _SPORT.RUN,
+                [
+                    (150, date(2024, 1, 10)),
+                    (155, date(2024, 9, 10)),
+                    (165, date(2025, 3, 10)),
+                    (170, date(2025, 11, 10)),
+                ],
+            ),
+        }
+
+    def test_an_entered_value_cuts_detection_from_its_date(self, db, user):
+        for day, heart_rate in _RUNS:
+            _run(db, user.id, day, heart_rate)
+        make_threshold(db, user.id, metric="max_hr", sport=None, value=185, effective_from=date(2025, 1, 1))
+
+        detection_service.settle_user(user.id, db)
+
+        assert _detected(db, user.id) == {
+            *_history(_METRIC.MAX_HR, None, [(150, date(2024, 1, 10)), (160, date(2024, 6, 10))]),
+            *{row for row in _FULL_HISTORY if row[0] == _METRIC.THRESHOLD_HR},
+        }
+
+    def test_a_value_entered_after_detection_removes_the_detected_values_from_its_date(self, db, user):
+        for day, heart_rate in _RUNS:
+            _run(db, user.id, day, heart_rate)
+        detection_service.settle_user(user.id, db)
+        make_threshold(db, user.id, metric="max_hr", sport=None, value=185, effective_from=date(2025, 1, 1))
+
+        changed = detection_service.settle_user(user.id, db)
+
+        assert changed == 2
+        assert _detected(db, user.id) == {
+            *_history(_METRIC.MAX_HR, None, [(150, date(2024, 1, 10)), (160, date(2024, 6, 10))]),
+            *{row for row in _FULL_HISTORY if row[0] == _METRIC.THRESHOLD_HR},
+        }
+
+    def test_a_user_who_is_gone_has_nothing_to_settle(self, db):
+        assert detection_service.settle_user(uuid.uuid4(), db) == 0
+
+    def test_a_user_without_activities_gets_nothing(self, db, user):
+        assert detection_service.settle_user(user.id, db) == 0
+        assert _detected(db, user.id) == set()
+
+    def test_another_users_activities_do_not_count(self, db, user):
+        other = make_user(db, timezone="UTC")
+        _run(db, other.id, date(2024, 1, 10), 190.0)
+
+        detection_service.settle_user(user.id, db)
+
+        assert _detected(db, user.id) == set()
+
+    def test_takes_the_users_lock_before_it_reads_and_commits_once(self, db, user):
+        _run(db, user.id, date(2024, 1, 10), 150.0)
+        events: list[str] = []
+        real_lock = core_database.lock_user_scope
+        real_commit = db.commit
+
+        def lock(namespace, user_id, session):
+            events.append(f"lock {user_id}")
+            real_lock(namespace, user_id, session)
+
+        def commit():
+            events.append("commit")
+            real_commit()
+
+        with (
+            mock.patch.object(core_database, "lock_user_scope", side_effect=lock),
+            mock.patch.object(db, "commit", side_effect=commit),
+        ):
+            detection_service.settle_user(user.id, db)
+
+        assert events == [f"lock {user.id}", "commit"]
+
+
+class TestSweep:
+    def test_settles_every_owner_of_activities(self, db, user):
+        other = make_user(db, timezone="UTC")
+        make_user(db, timezone="UTC")
+        _run(db, user.id, date(2024, 1, 10), 150.0)
+        _run(db, other.id, date(2024, 2, 10), 170.0)
+
+        changed = detection_service.sweep(db)
+
+        assert changed == 4
+        assert _detected(db, user.id) == {
+            (_METRIC.MAX_HR, None, 150, date(2024, 1, 10)),
+            (_METRIC.THRESHOLD_HR, _SPORT.RUN, 150, date(2024, 1, 10)),
+        }
+        assert _detected(db, other.id) == {
+            (_METRIC.MAX_HR, None, 170, date(2024, 2, 10)),
+            (_METRIC.THRESHOLD_HR, _SPORT.RUN, 170, date(2024, 2, 10)),
+        }
+
+    def test_a_second_sweep_changes_nothing(self, db, user):
+        _run(db, user.id, date(2024, 1, 10), 150.0)
+        detection_service.sweep(db)
+
+        assert detection_service.sweep(db) == 0

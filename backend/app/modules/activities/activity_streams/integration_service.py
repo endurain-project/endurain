@@ -404,3 +404,18 @@ def get_samples(activity: activity_schema.ActivityRead, db: Session) -> activity
         The samples, or ``None`` when the activity has none.
     """
     return activity_streams_service.stored_samples_of(activity, db)
+
+
+def get_peaks(activity_ids: list[uuid.UUID], db: Session) -> dict[uuid.UUID, activity_streams_contracts.ActivityPeaks]:
+    """Return the peaks of several activities' samples, for the training threshold detection.
+
+    Performs no access check: which activities the caller may read is decided before this is reached.
+
+    Args:
+        activity_ids: IDs of the activities to read, already scoped to the caller.
+        db: Database session.
+
+    Returns:
+        The peaks by activity ID; an activity without samples is absent.
+    """
+    return activity_streams_crud.get_activities_peaks(activity_ids, db)

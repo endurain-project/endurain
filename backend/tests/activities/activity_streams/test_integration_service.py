@@ -354,3 +354,16 @@ class TestHeatmapTrackIsStoredWithTheSamples:
         db.expire_all()
 
         assert _track(db, activity.id) is None
+
+
+class TestGetPeaks:
+    def test_the_peaks_are_returned_by_activity_and_an_activity_without_samples_is_absent(self, db, activity):
+        without = make_activity(db, activity.user_id)
+        make_samples(db, activity, list(range(0, 11000, 1000)), heart_rate=[150.0] * 11)
+
+        found = streams_integration.get_peaks([activity.id, without.id], db)
+
+        assert found == {activity.id: stream_contracts.ActivityPeaks(150.0, None, None, None, None, None)}
+
+    def test_no_activities_give_no_peaks(self, db):
+        assert streams_integration.get_peaks([], db) == {}

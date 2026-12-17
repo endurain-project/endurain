@@ -311,3 +311,14 @@ class TestHeatmapActivityIds:
         make_activity(db, owner.id, start_time=_DAY + timedelta(days=2), end_time=_DAY + timedelta(days=2, hours=1))
 
         assert self._ids(db, owner.id, start_date=_DAY.date(), end_date=_DAY.date()) == {inside.id}
+
+
+class TestDayRefs:
+    def test_the_day_refs_are_the_cruds_page_through_the_surface(self, db, owner, other):
+        mine = make_activity_at(db, owner.id, datetime(2026, 7, 15, 23, 30, tzinfo=UTC), timezone="Europe/Athens")
+        make_activity(db, other.id)
+
+        refs = activity_integration.list_day_refs(owner.id, db, limit=10)
+
+        assert [(ref.id, ref.local_date.isoformat()) for ref in refs] == [(mine.id, "2026-07-16")]
+        assert activity_integration.list_day_refs(owner.id, db, after_id=mine.id) == []

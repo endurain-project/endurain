@@ -1558,6 +1558,29 @@ def list_activity_deletions(
     return activity_crud.get_activity_deletions(user_id, after, until, limit, db)
 
 
+def list_day_refs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+) -> list[activity_contracts.ActivityDayRef]:
+    """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
+
+    Threshold detection reads which day each stand-alone activity and leg took place on.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+
+    Returns:
+        Each activity's id, type and local start date.
+    """
+    return activity_crud.list_day_refs(user_id, db, after_id=after_id, limit=limit)
+
+
 def list_calorie_inputs(
     user_id: uuid.UUID,
     db: Session,
