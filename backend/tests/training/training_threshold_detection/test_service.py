@@ -260,3 +260,52 @@ class TestSweep:
         detection_service.sweep(db)
 
         assert detection_service.sweep(db) == 0
+
+    def test_a_user_whose_settling_fails_is_logged_and_the_sweep_goes_on(self, committed_sessions, monkeypatch, caplog):
+        bad, good = _committed_runners(committed_sessions)
+        error = RuntimeError("boom")
+        _failing_for(monkeypatch, bad, error)
+
+        with committed_sessions() as db, caplog.at_level("INFO"):
+            changed = detection_service.sweep(db)
+
+        assert changed == 2
+        with committed_sessions() as db:
+            assert len(_detected(db, bad)) == 0
+            assert len(_detected(db, good)) == 2
+        [record] = [r for r in caplog.records if getattr(r, "user_id", None) == bad]
+        assert record.levelname == "ERROR" and record.exc_info[1] is error
+
+    def test_a_database_out_of_reach_stops_the_sweep(self, committed_sessions, monkeypatch):
+        bad, good = _committed_runners(committed_sessions)
+        outage = OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True)
+        _failing_for(monkeypatch, bad, outage)
+
+        with committed_sessions() as db, pytest.raises(OperationalError):
+            detection_service.sweep(db)
+
+        with committed_sessions() as db:
+            assert len(_detected(db, good)) == 0
+
+
+def _committed_runners(committed_sessions) -> tuple[uuid.UUID, uuid.UUID]:
+    """Commit two users with one run each; return their ids, the first in the order the sweep visits them."""
+    with committed_sessions() as db:
+        users = [make_user(db, timezone="UTC").id for _ in range(2)]
+        for user_id in users:
+            _run(db, user_id, date(2024, 1, 10), 150.0)
+        db.commit()
+    first, second = sorted(users)
+    return first, second
+
+
+def _failing_for(monkeypatch, failing_user_id: uuid.UUID, error: Exception) -> None:
+    """Make settling one user raise an error; every other user settles as usual."""
+    settle = detection_service.settle_user
+
+    def settle_or_fail(user_id, db):
+        if user_id == failing_user_id:
+            raise error
+        return settle(user_id, db)
+
+    monkeypatch.setattr(detection_service, "settle_user", settle_or_fail)

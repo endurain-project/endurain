@@ -9,6 +9,7 @@ publish nothing the detection listens to.
 import functools
 import uuid
 
+import jasil.orm as jasil_orm
 from sqlalchemy.orm import Session
 
 import core.logger as core_logger
@@ -72,7 +73,8 @@ def sweep(db: Session) -> int:
 
     Reconciliation net for the detection subscribers: it reaches an activity whose event was missed, and the effects
     of a reprocess, a better source, a profile restore, a merge or a delete, none of which publish an event the
-    detection listens to.
+    detection listens to. A user whose settling fails is rolled back and logged, and the sweep moves on to the next;
+    the next sweep tries them again. A database out of reach stops the sweep, as every later user would fail too.
 
     Args:
         db: Database session.
@@ -87,7 +89,17 @@ def sweep(db: Session) -> int:
         page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
     ):
         for user_id in owners:
-            changed += settle_user(user_id, db)
+            try:
+                changed += settle_user(user_id, db)
+            except Exception as err:
+                db.rollback()
+                if jasil_orm.is_database_unavailable(err):
+                    raise
+                logger.error(
+                    "Could not settle a user's detected thresholds; the sweep moves on",
+                    exc_info=err,
+                    extra=core_logger.context(user_id=user_id),
+                )
     extra = core_logger.context(changed=changed)
     if changed:
         logger.info("Threshold detection sweep complete", extra=extra)
