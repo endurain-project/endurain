@@ -25,7 +25,7 @@ Whatever the source, an activity goes through the same steps, so duplicates are 
 | Map | The route, drawn in the colour of its sport as on the global map, when the activity has GPS and its map is not hidden |
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
-| Heart-rate zones | Time spent in each zone |
+| Zones | Time spent in each heart-rate, power and pace zone |
 | Laps | A table of laps |
 | Workout sets and steps | Sets, and the steps of a structured workout |
 | Gear | The gear used, linking to its page |
@@ -52,9 +52,17 @@ Activities that recorded no calories, including those imported before v0.22, get
 
 A workout step shows the name you gave it on your device when its file carries one; otherwise Endurain shows the exercise name from the FIT exercise profile, and the exercise category when only that is known. A set shows the name of the step with the same exercise, or the profile name when there is none. A custom step name is part of the activity: it follows the activity's visibility and the Hide workout sets and steps setting, and it is included in your own profile export only.
 
-### Heart-rate zones
+### Zones
 
-Zones are computed when you open the activity, not stored, so recording a maximum heart rate with an earlier start date updates old activities too. A zone holds the time spent in it, not a count of samples. The boundaries are 60, 70, 80 and 90 % of your maximum heart rate. The maximum is the one in force on the activity's day and sport in your [training thresholds](training.md); without one, Endurain uses 220 minus your age on that day. Without either there are no zones.
+An activity shows the time spent in each heart-rate, power and pace zone, for each of these it recorded. Zones are computed when you open the activity, not stored, so recording a threshold with an earlier start date, or changing your zones, updates old activities too. A zone holds the time spent in it, not a count of samples, and the zones count every sample, however the charts are reduced.
+
+The edges come from your [zones](training.md#zones): the set you saved for the activity's sport, else the default, applied to the thresholds in force on the activity's day. By default the heart-rate zones are 60, 70, 80 and 90 % of your maximum heart rate, which without a recorded one is 220 minus your age on that day. A kind with no zones for the activity, because a threshold it needs is unknown, shows none, and so does a kind the activity has no recording for.
+
+- **Heart rate.** A heart rate of 0 is a dropout: it adds no time to any zone.
+- **Power.** A power of 0 counts, as coasting is real zero power, and lands in zone 1.
+- **Pace.** The zones bin the recorded speed, and a speed of 0 adds no time, as the pace chart has no value there. A run recorded with GPS jitter while standing still can put small speeds in zone 1.
+- **Pauses.** Each sample counts the time until the next one, at most the pause threshold of its recording, so a pause does not inflate a zone.
+- **Hidden details.** The zones follow the hide settings of the data they are made from. When you hide the heart rate from others, they see no heart-rate zones; the same for power. Hiding the speed or the pace hides the pace zones, since each gives the other away. You always see your own.
 
 ## Multisport activities
 
