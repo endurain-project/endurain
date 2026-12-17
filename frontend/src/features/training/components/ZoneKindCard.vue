@@ -15,10 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import ZoneRangeList from '@/features/training/components/ZoneRangeList.vue'
 import {
   ALLOWED_SPORTS_BY_METHOD,
+  DEFAULT_ZONE_SPORTS,
   METHODS_BY_KIND,
   TRAINING_SPORTS,
 } from '@/features/training/constants'
 import { useEffectiveZonesQuery } from '@/features/training/composables/useZones'
+import { matchPreset } from '@/features/training/utils/zoneEdges'
 import { unresolvedZonesKey } from '@/features/training/utils/zoneFormat'
 
 const props = defineProps<{
@@ -51,8 +53,16 @@ const sportOptions = computed(() =>
   ),
 )
 
-/** The selected sport; `''` is all sports. Starts on the first sport the kind allows. */
-const sport = ref<TrainingSport | ''>(sportOptions.value[0] ?? '')
+/**
+ * The selected sport; `''` is all sports. Starts on the first option with default zones, so the
+ * card opens on zones that exist (all sports for heart rate, cycling for power, running for pace).
+ */
+const withDefaults = sportOptions.value.filter((option) =>
+  DEFAULT_ZONE_SPORTS[props.kind].includes(option),
+)
+const sport = ref<TrainingSport | ''>(
+  (withDefaults.length > 0 ? withDefaults[0] : sportOptions.value[0]) ?? '',
+)
 const sportOrNull = computed<TrainingSport | null>(() => sport.value || null)
 
 const effectiveQuery = useEffectiveZonesQuery(sportOrNull)
@@ -73,6 +83,24 @@ const isInherited = computed(
 )
 
 const kindName = computed(() => t(`training.zones.kind.${props.kind}.name`))
+
+/** The preset the zones in force are exactly, `null` for custom edges. */
+const preset = computed(() =>
+  entry.value ? matchPreset(entry.value.method, entry.value.edgesPercent) : null,
+)
+
+/** The badge text: the preset the zones are, "Default: " before it for default zones, else "Custom". */
+const presetBadge = computed(() => {
+  if (!entry.value) {
+    return ''
+  }
+  if (!entry.value.isDefault) {
+    return t(`training.zones.preset.${preset.value?.id ?? 'custom'}`)
+  }
+  return preset.value
+    ? t('training.zones.defaultPreset', { name: t(`training.zones.preset.${preset.value.id}`) })
+    : t('training.zones.default')
+})
 
 /** Asks the parent to open the form for the selected kind and sport. */
 function edit(): void {
@@ -128,9 +156,8 @@ function edit(): void {
               })
             }}
           </p>
-          <Badge v-if="entry.isDefault" variant="secondary">{{
-            t('training.zones.default')
-          }}</Badge>
+          <Badge v-if="entry.isDefault" variant="secondary">{{ presetBadge }}</Badge>
+          <Badge v-else variant="outline">{{ presetBadge }}</Badge>
         </div>
         <p v-if="isInherited" class="text-hint">{{ t('training.zones.card.inherited') }}</p>
 
@@ -139,6 +166,7 @@ function edit(): void {
         </p>
         <ZoneRangeList
           v-else
+          :preset="preset"
           :kind="kind"
           :sport="sportOrNull"
           :edges="entry.edges"

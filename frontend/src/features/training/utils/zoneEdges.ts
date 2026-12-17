@@ -1,4 +1,9 @@
-import type { ThresholdMetric, TrainingSport, ZoneMethod } from '@/features/training/types'
+import type {
+  ThresholdMetric,
+  TrainingSport,
+  ZoneMethod,
+  ZonePreset,
+} from '@/features/training/types'
 
 import {
   ANCHORS_BY_METHOD,
@@ -11,21 +16,54 @@ import {
 export type EdgesIssue = 'incomplete' | 'bounds' | 'increasing' | 'decreasing'
 
 /**
- * The edges "Use preset" fills for a method and sport.
+ * The presets of a method, the one preferred for the sport first.
  *
  * @param method - How the edges are read.
  * @param sport - The sport the set is for, `null` for all sports.
- * @returns The preset edges (bike's own for threshold heart rate), or `null` when the method has none.
+ * @returns The method's presets, empty when it has none.
  */
-export function presetEdges(
-  method: ZoneMethod,
-  sport: TrainingSport | null,
-): readonly number[] | null {
-  const preset = ZONE_PRESETS[method]
-  if (!preset) {
-    return null
+export function presetsFor(method: ZoneMethod, sport: TrainingSport | null): ZonePreset[] {
+  const offered = ZONE_PRESETS.filter((preset) => preset.method === method)
+  return [
+    ...offered.filter((preset) => preset.preferredFor.includes(sport)),
+    ...offered.filter((preset) => !preset.preferredFor.includes(sport)),
+  ]
+}
+
+/**
+ * The preset a method and edges are exactly.
+ *
+ * @param method - How the edges are read.
+ * @param edges - The edges, in whole percent, in order.
+ * @returns The matching preset, or `null` for custom edges.
+ */
+export function matchPreset(method: ZoneMethod, edges: readonly number[]): ZonePreset | null {
+  return (
+    ZONE_PRESETS.find(
+      (preset) =>
+        preset.method === method &&
+        preset.edges.length === edges.length &&
+        preset.edges.every((edge, index) => edge === edges[index]),
+    ) ?? null
+  )
+}
+
+/**
+ * What a zone is called under a preset's model.
+ *
+ * @param preset - The preset the zones are, `null` for custom edges.
+ * @param zone - The zone number, from 1.
+ * @returns The label the `training.zones.zone` text takes, and the key of the zone's name when the
+ *   model names its zones.
+ */
+export function zoneLabel(
+  preset: ZonePreset | null,
+  zone: number,
+): { label: string; nameKey: string | null } {
+  return {
+    label: preset?.zoneLabels?.[zone - 1] ?? String(zone),
+    nameKey: preset?.hasZoneNames ? `training.zones.zoneName.${preset.id}.${zone}` : null,
   }
-  return sport === 'bike' && preset.bike ? preset.bike : preset.edges
 }
 
 /**

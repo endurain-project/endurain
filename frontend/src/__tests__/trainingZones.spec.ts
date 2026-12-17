@@ -104,14 +104,16 @@ describe('ZoneKindCard', () => {
     const wrapper = await mountCard('heart_rate')
     const text = wrapper.text()
 
-    expect(text).toContain(t('training.zones.default'))
+    expect(text).toContain(
+      t('training.zones.defaultPreset', { name: t('training.zones.preset.standard_max_hr') }),
+    )
     expect(text).toContain('< 108')
     expect(text).toContain('108 - 125')
     expect(text).toContain('≥ 162')
     expect(text.split(t('units.bpm')).length - 1).toBe(1)
   })
 
-  it('shows no Default badge for a saved set', async () => {
+  it('shows the preset name, not Default, for a saved set that matches a preset', async () => {
     serveEffective({
       all: {
         heart_rate: {
@@ -126,7 +128,53 @@ describe('ZoneKindCard', () => {
 
     const wrapper = await mountCard('heart_rate', [zoneSet])
 
+    expect(wrapper.text()).toContain(t('training.zones.preset.standard_max_hr'))
     expect(wrapper.text()).not.toContain(t('training.zones.default'))
+    expect(wrapper.text()).not.toContain(t('training.zones.preset.custom'))
+  })
+
+  it('shows Custom for a saved set whose edges match no preset', async () => {
+    serveEffective({
+      all: {
+        heart_rate: {
+          method: 'percent_max_hr',
+          edges_percent: [55, 70, 80, 90],
+          is_default: false,
+          zone_set_id: SET_ID,
+          edges: [99, 126, 144, 162],
+        },
+      },
+    })
+
+    const wrapper = await mountCard('heart_rate', [zoneSet])
+
+    expect(wrapper.text()).toContain(t('training.zones.preset.custom'))
+    expect(wrapper.text()).not.toContain(t('training.zones.default'))
+  })
+
+  it.each([
+    ['bike', [56, 76, 91, 106, 121, 151], 'coggan'],
+    ['run', [80, 90, 100, 115], 'stryd'],
+  ] as const)('names the %s default power zones after their preset', async (sport, edges, id) => {
+    serveEffective({
+      [sport]: {
+        power: {
+          method: 'percent_ftp',
+          edges_percent: edges,
+          is_default: true,
+          zone_set_id: null,
+          edges: null,
+        },
+      },
+    })
+
+    const wrapper = await mountCard('power')
+    await wrapper.get('select').setValue(sport)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(
+      t('training.zones.defaultPreset', { name: t(`training.zones.preset.${id}`) }),
+    )
   })
 
   it('names the missing threshold when the edges are unknown', async () => {
@@ -150,20 +198,58 @@ describe('ZoneKindCard', () => {
     expect(wrapper.text()).not.toContain(`${t('training.zones.zone', { zone: 1 })}`)
   })
 
+  it('offers all sports, run and bike for power zones, starting on run, which has default zones', async () => {
+    serveEffective({})
+    const wrapper = await mountCard('power')
+
+    const options = wrapper
+      .get('select')
+      .findAll('option')
+      .map((option) => option.element.value)
+
+    expect(options).toEqual(['', 'run', 'bike'])
+    expect(wrapper.get<HTMLSelectElement>('select').element.value).toBe('run')
+  })
+
+  it.each([
+    ['heart_rate', ''],
+    ['pace', 'run'],
+  ] as const)(
+    'starts the %s card on the first option with default zones',
+    async (kind, selected) => {
+      serveEffective({})
+      const wrapper = await mountCard(kind)
+
+      expect(wrapper.get<HTMLSelectElement>('select').element.value).toBe(selected)
+    },
+  )
+
+  it('invites to set all-sports power zones, which have no default', async () => {
+    serveEffective({ all: {} })
+    const wrapper = await mountCard('power')
+    await wrapper.get('select').setValue('')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(t('training.zones.card.empty'))
+    expect(wrapper.text()).not.toContain(t('training.zones.allSportsFtp'))
+  })
+
   it('explains that all-sports power zones use each sport FTP instead of asking for one', async () => {
     serveEffective({
       all: {
         power: {
           method: 'percent_ftp',
           edges_percent: [56, 76, 91, 106, 121, 151],
-          is_default: true,
-          zone_set_id: null,
+          is_default: false,
+          zone_set_id: SET_ID,
           edges: null,
         },
       },
     })
 
     const wrapper = await mountCard('power')
+    await wrapper.get('select').setValue('')
+    await flushPromises()
 
     expect(wrapper.text()).toContain(t('training.zones.allSportsFtp'))
     expect(wrapper.text()).not.toContain(t('training.zones.missing.percent_ftp'))
@@ -312,6 +398,111 @@ describe('ZoneKindCard', () => {
   })
 })
 
+describe('ZoneKindCard zone names', () => {
+  beforeEach(() => {
+    vi.mocked(apiFetch).mockReset()
+  })
+
+  function effectivePower(edgesPercent: number[], edges: number[]) {
+    return {
+      power: {
+        method: 'percent_ftp',
+        edges_percent: edgesPercent,
+        is_default: true,
+        zone_set_id: null,
+        edges,
+      },
+    }
+  }
+
+  it('names the Coggan levels for the bike default', async () => {
+    serveEffective({
+      bike: effectivePower([56, 76, 91, 106, 121, 151], [140, 190, 228, 265, 303, 378]),
+    })
+    const wrapper = await mountCard('power')
+    await wrapper.get('select').setValue('bike')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Zone 1 · Active Recovery')
+    expect(wrapper.text()).toContain('Zone 7 · Neuromuscular Power')
+  })
+
+  it('names the Stryd zones for the run default', async () => {
+    serveEffective({ run: effectivePower([80, 90, 100, 115], [200, 225, 250, 288]) })
+    const wrapper = await mountCard('power')
+
+    expect(wrapper.text()).toContain('Zone 1 · Easy')
+    expect(wrapper.text()).toContain('Zone 5 · Repetition')
+  })
+
+  it('names the standard max heart-rate zones', async () => {
+    serveEffective({
+      all: {
+        heart_rate: {
+          method: 'percent_max_hr',
+          edges_percent: [60, 70, 80, 90],
+          is_default: true,
+          zone_set_id: null,
+          edges: [108, 126, 144, 162],
+        },
+      },
+    })
+    const wrapper = await mountCard('heart_rate')
+
+    expect(wrapper.text()).toContain('Zone 1 · Very Light')
+    expect(wrapper.text()).toContain('Zone 5 · Maximum')
+  })
+
+  it('names no heart-rate reserve zone', async () => {
+    serveEffective({
+      all: {
+        heart_rate: {
+          method: 'percent_hrr',
+          edges_percent: [60, 70, 80, 90],
+          is_default: false,
+          zone_set_id: SET_ID,
+          edges: [108, 126, 144, 162],
+        },
+      },
+    })
+    const wrapper = await mountCard('heart_rate')
+
+    expect(wrapper.text()).toContain('Zone 1')
+    expect(wrapper.text()).not.toContain('·')
+  })
+
+  it('labels the Friel pace zones 5a, 5b and 5c without names', async () => {
+    serveEffective({
+      run: {
+        pace: {
+          method: 'percent_threshold_pace',
+          edges_percent: [129, 113, 105, 100, 96, 89],
+          is_default: true,
+          zone_set_id: null,
+          edges: [2.5, 3, 3.5, 4, 4.5, 5],
+        },
+      },
+    })
+    const text = (await mountCard('pace')).text()
+
+    expect(text).toContain('Zone 4')
+    expect(text).toContain('Zone 5a')
+    expect(text).toContain('Zone 5c')
+    expect(text).not.toContain('Zone 6')
+    expect(text).not.toContain('·')
+  })
+
+  it('keeps plain numbered zones for custom edges', async () => {
+    serveEffective({ run: effectivePower([80, 90, 100, 116], [200, 225, 250, 290]) })
+    const text = (await mountCard('power')).text()
+
+    expect(text).toContain('Zone 1')
+    expect(text).toContain('Zone 5')
+    expect(text).not.toContain('Easy')
+    expect(text).not.toContain('·')
+  })
+})
+
 describe('missing-threshold hints', () => {
   it.each([
     'percent_max_hr',
@@ -332,7 +523,7 @@ describe('ZoneRangeList', () => {
     const root = document.documentElement
     root.style.setProperty('--color-info', 'rgb(1, 2, 3)')
     const wrapper = mount(ZoneRangeList, {
-      props: { kind: 'heart_rate', sport: null, edges: [120], units: 'metric' },
+      props: { preset: null, kind: 'heart_rate', sport: null, edges: [120], units: 'metric' },
       global: { plugins: [i18n] },
     })
     const dot = () => wrapper.get('li span').attributes('style') ?? ''
@@ -406,6 +597,31 @@ async function chooseMethod(wrapper: DialogWrapper, method: string) {
   await flushPromises()
 }
 
+/** The preset select, the second one after the method select. */
+function presetSelect(wrapper: DialogWrapper) {
+  return wrapper.findAll('select')[1]!
+}
+
+/** The values of the preset select's options, `custom` included. */
+function presetOptions(wrapper: DialogWrapper): string[] {
+  return presetSelect(wrapper)
+    .findAll('option')
+    .map((option) => option.element.value)
+}
+
+async function choosePreset(wrapper: DialogWrapper, id: string) {
+  await presetSelect(wrapper).setValue(id)
+  await flushPromises()
+}
+
+/** The visible text of each edge's label. */
+function edgeLabels(wrapper: DialogWrapper): string[] {
+  return wrapper
+    .findAll('label')
+    .filter((label) => label.find('input[type="number"]').exists())
+    .map((label) => label.text())
+}
+
 /** Serves the thresholds the preview reads and echoes a zone set for the writes. */
 function serveDialog(thresholds: Record<string, unknown> = {}) {
   vi.mocked(apiFetch).mockImplementation((path: string) =>
@@ -455,18 +671,6 @@ describe('ZoneSetFormDialog', () => {
     expect((wrapper.get('select').element as HTMLSelectElement).value).toBe('percent_max_hr')
   })
 
-  it('fills the Friel bike heart-rate zones for bike and the run ones for run', async () => {
-    const bike = await mountDialog({ sport: 'bike', current: defaultHeartRate })
-    await chooseMethod(bike, 'percent_threshold_hr')
-    await buttonByText(bike, t('training.zones.form.usePreset'))!.trigger('click')
-    expect(edgeValues(bike)).toEqual(['81', '90', '94', '100', '103', '107'])
-
-    const run = await mountDialog({ sport: 'run', current: defaultHeartRate })
-    await chooseMethod(run, 'percent_threshold_hr')
-    await buttonByText(run, t('training.zones.form.usePreset'))!.trigger('click')
-    expect(edgeValues(run)).toEqual(['85', '90', '95', '100', '103', '107'])
-  })
-
   it('hints that a resting heart rate is needed for heart-rate reserve', async () => {
     const wrapper = await mountDialog({ current: defaultHeartRate })
     expect(wrapper.text()).not.toContain(t('training.zones.form.hrrHint'))
@@ -476,10 +680,166 @@ describe('ZoneSetFormDialog', () => {
     expect(wrapper.text()).toContain(t('training.zones.form.hrrHint'))
   })
 
-  it('hides the preset for critical swim speed', async () => {
+  it('hides the preset select for critical swim speed', async () => {
     const wrapper = await mountDialog({ kind: 'pace', sport: 'swim' })
 
-    expect(buttonByText(wrapper, t('training.zones.form.usePreset'))).toBeUndefined()
+    expect(wrapper.findAll('select')).toHaveLength(1)
+    expect(wrapper.text()).not.toContain(t('training.zones.form.preset'))
+  })
+
+  it('lists the presets of the method, with the one preferred for the sport first', async () => {
+    const run = await mountDialog({ kind: 'power', sport: 'run', current: null })
+    expect(presetOptions(run)).toEqual(['stryd', 'coggan'])
+    expect(presetSelect(run).findAll('option')[0]!.text()).toBe(
+      t('training.zones.form.presetOption', {
+        name: t('training.zones.preset.stryd'),
+        n: 5,
+      }),
+    )
+    expect(presetSelect(run).findAll('option')[1]!.text()).toBe(
+      t('training.zones.form.presetOption', {
+        name: t('training.zones.preset.coggan'),
+        n: 7,
+      }),
+    )
+
+    const bike = await mountDialog({ kind: 'power', sport: 'bike', current: null })
+    expect(presetOptions(bike)).toEqual(['coggan', 'stryd'])
+  })
+
+  it('seeds a first set from the preset preferred for the sport', async () => {
+    const run = await mountDialog({ kind: 'power', sport: 'run', current: null })
+    expect(edgeValues(run)).toEqual(['80', '90', '100', '115'])
+    expect(presetSelect(run).element.value).toBe('stryd')
+
+    const bike = await mountDialog({ kind: 'power', sport: 'bike', current: null })
+    expect(edgeValues(bike)).toEqual(['56', '76', '91', '106', '121', '151'])
+  })
+
+  it('fills the edges when a preset is picked', async () => {
+    const bike = await mountDialog({ sport: 'bike', current: defaultHeartRate })
+    await chooseMethod(bike, 'percent_threshold_hr')
+    await choosePreset(bike, 'friel_bike_hr')
+    expect(edgeValues(bike)).toEqual(['81', '90', '94', '100', '103', '107'])
+
+    const run = await mountDialog({ sport: 'run', current: defaultHeartRate })
+    await chooseMethod(run, 'percent_threshold_hr')
+    await choosePreset(run, 'friel_run_hr')
+    expect(edgeValues(run)).toEqual(['85', '90', '95', '100', '103', '107'])
+    expect(presetSelect(run).element.value).toBe('friel_run_hr')
+  })
+
+  it('starts a newly chosen method from its preset preferred for the sport', async () => {
+    const wrapper = await mountDialog({ sport: 'bike', current: defaultHeartRate })
+
+    await chooseMethod(wrapper, 'percent_threshold_hr')
+
+    expect(edgeValues(wrapper)).toEqual(['81', '90', '94', '100', '103', '107'])
+    expect(presetSelect(wrapper).element.value).toBe('friel_bike_hr')
+  })
+
+  it('gives back the edges in force when their method is chosen again', async () => {
+    const wrapper = await mountDialog({
+      sport: 'run',
+      current: { ...defaultHeartRate, edgesPercent: [55, 65, 75, 85], isDefault: false },
+    })
+
+    await chooseMethod(wrapper, 'percent_threshold_hr')
+    await chooseMethod(wrapper, 'percent_max_hr')
+
+    expect(edgeValues(wrapper)).toEqual(['55', '65', '75', '85'])
+  })
+
+  it('shows Custom once an edge is edited and the preset again when it is restored', async () => {
+    const wrapper = await mountDialog({ current: defaultHeartRate })
+    const custom = t('training.zones.preset.custom')
+    expect(presetSelect(wrapper).element.value).toBe('standard_max_hr')
+    expect(presetSelect(wrapper).text()).not.toContain(custom)
+
+    await setEdges(wrapper, [60, 70, 80, 91])
+
+    expect(presetSelect(wrapper).element.value).toBe('custom')
+    expect(presetSelect(wrapper).text()).toContain(custom)
+
+    await setEdges(wrapper, [60, 70, 80, 90])
+
+    expect(presetSelect(wrapper).element.value).toBe('standard_max_hr')
+    expect(presetSelect(wrapper).text()).not.toContain(custom)
+  })
+
+  it('labels every edge with the two zones it separates, also for descending pace edges', async () => {
+    const heartRate = await mountDialog({ current: defaultHeartRate })
+    expect(edgeLabels(heartRate)).toEqual([
+      t('training.zones.form.edgeLabel', { from: 1, to: 2 }),
+      t('training.zones.form.edgeLabel', { from: 2, to: 3 }),
+      t('training.zones.form.edgeLabel', { from: 3, to: 4 }),
+      t('training.zones.form.edgeLabel', { from: 4, to: 5 }),
+    ])
+    expect(edgeLabels(heartRate)[0]).toBe('Zone 1 | Zone 2')
+
+    const pace = await mountDialog({ kind: 'pace', sport: 'run', current: null })
+    expect(edgeValues(pace)).toEqual(['129', '113', '105', '100', '96', '89'])
+    expect(edgeLabels(pace)[0]).toBe('Zone 1 | Zone 2')
+    expect(edgeLabels(pace)[5]).toBe('Zone 5b | Zone 5c')
+  })
+
+  it('labels the Friel edges 5a, 5b and 5c, and numbers them again once edited', async () => {
+    const pace = await mountDialog({ kind: 'pace', sport: 'run', current: null })
+    expect(edgeLabels(pace)).toEqual([
+      'Zone 1 | Zone 2',
+      'Zone 2 | Zone 3',
+      'Zone 3 | Zone 4',
+      'Zone 4 | Zone 5a',
+      'Zone 5a | Zone 5b',
+      'Zone 5b | Zone 5c',
+    ])
+
+    await setEdges(pace, [129, 113, 105, 100, 96, 88])
+
+    expect(edgeLabels(pace)[3]).toBe('Zone 4 | Zone 5')
+    expect(edgeLabels(pace)[5]).toBe('Zone 6 | Zone 7')
+  })
+
+  it('names the preview zones of a preset and drops the names once edited', async () => {
+    serveDialog({ ftp: { value: 250, source: 'entered', as_of: '2026-01-01' } })
+    const wrapper = await mountDialog({ kind: 'power', sport: 'run', current: null })
+
+    expect(wrapper.text()).toContain('Zone 1 · Easy')
+    expect(wrapper.text()).toContain('Zone 5 · Repetition')
+
+    await setEdges(wrapper, [80, 90, 100, 116])
+
+    expect(wrapper.text()).toContain('Zone 1')
+    expect(wrapper.text()).not.toContain('Easy')
+  })
+
+  it('names no zone for the heart-rate reserve preset', async () => {
+    serveDialog({
+      max_hr: { value: 180, source: 'entered', as_of: '2026-01-01' },
+      resting_hr: { value: 60, source: 'entered', as_of: '2026-01-01' },
+    })
+    const wrapper = await mountDialog({
+      current: { ...defaultHeartRate, method: 'percent_hrr' },
+    })
+
+    expect(wrapper.text()).toContain('Zone 1')
+    expect(wrapper.text()).not.toContain('·')
+  })
+
+  it('says how many zones the edges make and follows added and removed edges', async () => {
+    const wrapper = await mountDialog({ kind: 'power', sport: 'bike', current: null })
+    expect(wrapper.text()).toContain(t('training.zones.form.edgesCount', { edges: 6, zones: 7 }))
+
+    await buttonByText(wrapper, t('training.zones.form.addEdge'))!.trigger('click')
+    expect(wrapper.text()).toContain(t('training.zones.form.edgesCount', { edges: 7, zones: 8 }))
+
+    await wrapper
+      .get(`button[aria-label="${t('training.zones.form.removeEdge', { n: 1 })}"]`)
+      .trigger('click')
+    await wrapper
+      .get(`button[aria-label="${t('training.zones.form.removeEdge', { n: 1 })}"]`)
+      .trigger('click')
+    expect(wrapper.text()).toContain(t('training.zones.form.edgesCount', { edges: 5, zones: 6 }))
   })
 
   it('refuses edges that do not increase and edges that do not decrease for pace', async () => {
@@ -541,7 +901,7 @@ describe('ZoneSetFormDialog', () => {
     const wrapper = await mountDialog({ sport: 'run', current: defaultHeartRate })
 
     await chooseMethod(wrapper, 'percent_threshold_hr')
-    await buttonByText(wrapper, t('training.zones.form.usePreset'))!.trigger('click')
+    await choosePreset(wrapper, 'friel_run_hr')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -665,8 +1025,8 @@ describe('ZoneSetFormDialog', () => {
       current: {
         method: 'percent_ftp',
         edgesPercent: [56, 76, 91, 106, 121, 151],
-        isDefault: true,
-        zoneSetId: null,
+        isDefault: false,
+        zoneSetId: SET_ID,
         edges: null,
       },
     })

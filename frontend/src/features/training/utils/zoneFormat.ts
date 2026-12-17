@@ -5,7 +5,6 @@ import type { TrainingSport, ZoneKind, ZoneMethod } from '@/features/training/ty
 
 import { paceUnitLabel, type Units } from '@/features/activities/utils/format'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
-import { isPer500mSport } from '@/features/training/utils/thresholdFormat'
 
 /** The bounds of one zone: `null` below zone 1 and above the last zone. */
 export interface ZoneBound {
@@ -19,8 +18,7 @@ export interface ZoneBound {
 
 /**
  * Picks the activity type whose pace unit a sport is shown in. Swimming is paced per 100 m or
- * 100 yd, rowing and stand-up paddling per 500 m and every other sport per km or mile, which is
- * how the thresholds on the same page show them.
+ * 100 yd and every other sport per km or mile, which is how the thresholds show them.
  *
  * @param sport - The sport the zones are for, `null` for all sports.
  * @returns The activity type to format paces with.
@@ -28,9 +26,6 @@ export interface ZoneBound {
 export function paceActivityType(sport: TrainingSport | null): ActivityType {
   if (sport === 'swim') {
     return 'lap_swimming'
-  }
-  if (isPer500mSport(sport)) {
-    return sport
   }
   return 'run'
 }

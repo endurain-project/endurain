@@ -97,6 +97,7 @@
     "sport": "Spordiala",
     "value": "Väärtus",
     "effectiveFrom": "Kehtib alates",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
     "paceFormat": "Kasuta minuteid ja sekundeid, näiteks 4:05.",
     "valueInvalid": "Sisesta väärtus vahemikus {min} kuni {max}.",
     "paceInvalid": "Sisesta tempo vahemikus {min} kuni {max}, näiteks 4:05.",
@@ -110,7 +111,43 @@
     "title": "Training zones",
     "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
     "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
     "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
     "sportFor": "Sport for {kind}",
     "kind": {
       "heart_rate": {
@@ -145,7 +182,7 @@
     },
     "card": {
       "method": "Zone edges as {method}",
-      "empty": "No zones are set for this sport yet. Set them to see your zones.",
+      "empty": "No zones are set here yet. Set them to see your zones.",
       "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
       "edit": "Edit zones",
       "editFor": "Edit {kind}",
@@ -175,10 +212,12 @@
       "edges": "Zone edges (%)",
       "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
       "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
-      "edge": "Edge {n}",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
       "addEdge": "Add edge",
       "removeEdge": "Remove edge {n}",
-      "usePreset": "Use preset",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
       "edgesBounds": "Enter whole numbers between {min} and {max}.",
       "edgesIncreasing": "Each edge must be higher than the one before it.",
       "edgesDecreasing": "Each edge must be lower than the one before it.",

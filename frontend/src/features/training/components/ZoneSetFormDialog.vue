@@ -42,8 +42,10 @@ import { unresolvedZonesKey } from '@/features/training/utils/zoneFormat'
 import {
   absoluteEdges,
   checkEdges,
-  presetEdges,
+  matchPreset,
+  presetsFor,
   wholeEdges,
+  zoneLabel,
 } from '@/features/training/utils/zoneEdges'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -79,6 +81,9 @@ interface ZoneFormValues {
 
 const FORM_KEYS = ['method', 'edges'] as const
 
+/** The preset select's value while the edges match no preset. */
+const CUSTOM_PRESET = 'custom'
+
 const isEditing = computed(() => props.zoneSet !== null)
 const kindName = computed(() => t(`training.zones.kind.${props.kind}.name`))
 const sportName = computed(() =>
@@ -100,7 +105,24 @@ const { values, errors, isSubmitting, handleSubmit, reset, setErrors } = useForm
 const parsedEdges = computed(() => values.edges.map((edge) => toNumberOrNull(edge)))
 const issue = computed(() => checkEdges(values.method, parsedEdges.value))
 const isDescending = computed(() => DESCENDING_METHODS.includes(values.method))
-const preset = computed(() => presetEdges(values.method, props.sport))
+const presets = computed(() => presetsFor(values.method, props.sport))
+
+/** The preset the typed edges are exactly, `null` for custom edges. */
+const matchedPreset = computed(() => {
+  const edges = wholeEdges(parsedEdges.value)
+  return edges === null ? null : matchPreset(values.method, edges)
+})
+
+/** The preset select's value, read from the edges; picking a preset fills them. */
+const presetChoice = computed<string>({
+  get: () => matchedPreset.value?.id ?? CUSTOM_PRESET,
+  set: (id) => {
+    const picked = presets.value.find((candidate) => candidate.id === id)
+    if (picked) {
+      values.edges = picked.edges.map(String)
+    }
+  },
+})
 
 /** Explains why the typed edges are refused, or why the server refused them; incomplete shows nothing. */
 const edgesError = computed(() => {
@@ -117,11 +139,16 @@ const edgesError = computed(() => {
   return errors.value.edges
 })
 
-const edgesHint = computed(() =>
-  isDescending.value
+const edgesHint = computed(() => {
+  const order = isDescending.value
     ? t('training.zones.form.edgesDecreasingHint')
-    : t('training.zones.form.edgesIncreasingHint'),
-)
+    : t('training.zones.form.edgesIncreasingHint')
+  const count = t('training.zones.form.edgesCount', {
+    edges: values.edges.length,
+    zones: values.edges.length + 1,
+  })
+  return `${order} ${count}`
+})
 
 const methodHint = computed(() =>
   values.method === 'percent_hrr' ? t('training.zones.form.hrrHint') : undefined,
@@ -173,13 +200,6 @@ function removeEdge(index: number): void {
   }
 }
 
-/** Fills the edges with the preset of the selected method and sport. */
-function usePreset(): void {
-  if (preset.value) {
-    values.edges = preset.value.map(String)
-  }
-}
-
 /**
  * Persists the zones, emitting the outcome to the parent and closing on success.
  *
@@ -224,19 +244,38 @@ async function submitForm(current: ZoneFormValues): Promise<void> {
   }
 }
 
+/**
+ * Sets the method and starts its edges from the set being replaced, else the zones in force, when
+ * they use that method; otherwise from the method's preset preferred for the sport.
+ *
+ * @param method - The method to start.
+ */
+function startMethod(method: ZoneMethod): void {
+  const source = props.zoneSet ?? props.current
+  values.method = method
+  const edges =
+    source?.method === method
+      ? source.edgesPercent
+      : (presetsFor(method, props.sport)[0]?.edges ?? [])
+  values.edges = Array.from({ length: Math.max(edges.length, MIN_EDGES) }, (_, index) =>
+    edges[index] === undefined ? '' : String(edges[index]),
+  )
+}
+
+/** The method select's value; picking another method starts its edges afresh. */
+const methodChoice = computed<ZoneMethod>({
+  get: () => values.method,
+  set: startMethod,
+})
+
 /** Seeds the form from the set being replaced, else from the zones in force, else from the first method's preset. */
 function populate(): void {
   reset()
   const source = props.zoneSet ?? props.current
-  const method =
+  startMethod(
     source && methodOptions.value.includes(source.method)
       ? source.method
-      : (methodOptions.value[0] ?? 'percent_max_hr')
-  values.method = method
-  const edges =
-    source?.method === method ? source.edgesPercent : (presetEdges(method, props.sport) ?? [])
-  values.edges = Array.from({ length: Math.max(edges.length, MIN_EDGES) }, (_, index) =>
-    edges[index] === undefined ? '' : String(edges[index]),
+      : (methodOptions.value[0] ?? 'percent_max_hr'),
   )
 }
 
@@ -265,7 +304,7 @@ watch(open, (isOpen) => {
         <template #default="{ fieldId, describedBy }">
           <Select
             :id="fieldId"
-            v-model="values.method"
+            v-model="methodChoice"
             :aria-describedby="describedBy"
             :disabled="isSubmitting"
           >
@@ -276,23 +315,50 @@ watch(open, (isOpen) => {
         </template>
       </FormField>
 
+      <FormField v-if="presets.length > 0" :label="t('training.zones.form.preset')">
+        <template #default="{ fieldId }">
+          <Select v-model="presetChoice" :id="fieldId" :disabled="isSubmitting">
+            <option v-for="preset in presets" :key="preset.id" :value="preset.id">
+              {{
+                t('training.zones.form.presetOption', {
+                  name: t(`training.zones.preset.${preset.id}`),
+                  n: preset.edges.length + 1,
+                })
+              }}
+            </option>
+            <option v-if="!matchedPreset" :value="CUSTOM_PRESET">
+              {{ t('training.zones.preset.custom') }}
+            </option>
+          </Select>
+        </template>
+      </FormField>
+
       <FormField :label="t('training.zones.form.edges')" :error="edgesError" :hint="edgesHint">
         <template #default="{ describedBy, invalid }">
           <div class="flex flex-col gap-2">
-            <div v-for="(_, index) in values.edges" :key="index" class="flex items-center gap-2">
-              <input
-                v-model="values.edges[index]"
-                :class="inputFieldClass"
-                type="number"
-                :min="EDGE_BOUNDS[values.method][0]"
-                :max="EDGE_BOUNDS[values.method][1]"
-                step="1"
-                inputmode="numeric"
-                :aria-label="t('training.zones.form.edge', { n: index + 1 })"
-                :aria-describedby="describedBy"
-                :aria-invalid="invalid"
-                :disabled="isSubmitting"
-              />
+            <div v-for="(_, index) in values.edges" :key="index" class="flex items-end gap-2">
+              <label class="flex flex-1 flex-col gap-1">
+                <span class="text-caption">
+                  {{
+                    t('training.zones.form.edgeLabel', {
+                      from: zoneLabel(matchedPreset, index + 1).label,
+                      to: zoneLabel(matchedPreset, index + 2).label,
+                    })
+                  }}
+                </span>
+                <input
+                  v-model="values.edges[index]"
+                  :class="inputFieldClass"
+                  type="number"
+                  :min="EDGE_BOUNDS[values.method][0]"
+                  :max="EDGE_BOUNDS[values.method][1]"
+                  step="1"
+                  inputmode="numeric"
+                  :aria-describedby="describedBy"
+                  :aria-invalid="invalid"
+                  :disabled="isSubmitting"
+                />
+              </label>
               <Button
                 type="button"
                 variant="ghost"
@@ -315,16 +381,6 @@ watch(open, (isOpen) => {
                 <Plus class="size-4" aria-hidden="true" />
                 {{ t('training.zones.form.addEdge') }}
               </Button>
-              <Button
-                v-if="preset"
-                type="button"
-                variant="outline"
-                size="sm"
-                :disabled="isSubmitting"
-                @click="usePreset"
-              >
-                {{ t('training.zones.form.usePreset') }}
-              </Button>
             </div>
           </div>
         </template>
@@ -334,6 +390,7 @@ watch(open, (isOpen) => {
         <p class="text-caption">{{ t('training.zones.form.preview') }}</p>
         <ZoneRangeList
           v-if="previewEdges"
+          :preset="matchedPreset"
           :kind="kind"
           :sport="sport"
           :edges="previewEdges"

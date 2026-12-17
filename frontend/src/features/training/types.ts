@@ -83,6 +83,35 @@ export type ZoneKind = Schemas['ZoneKind']
 /** How the edges of a set of zones are read. */
 export type ZoneMethod = Schemas['ZoneMethod']
 
+/** The id of a named zone preset; names its translation under `training.zones.preset`. */
+export type ZonePresetId =
+  | 'standard_max_hr'
+  | 'standard_hrr'
+  | 'friel_run_hr'
+  | 'friel_bike_hr'
+  | 'coggan'
+  | 'stryd'
+  | 'friel_pace'
+
+/**
+ * A named set of edges a method offers.
+ *
+ * @property id - Which preset this is.
+ * @property method - How the edges are read.
+ * @property edges - The edges, in whole percent of the method's anchor.
+ * @property preferredFor - The sports (`null` is all sports) the preset comes first for.
+ * @property zoneLabels - What the model calls each zone, in order, when not 1, 2, 3 and so on.
+ * @property hasZoneNames - Whether the model names its zones, under `training.zones.zoneName`.
+ */
+export interface ZonePreset {
+  id: ZonePresetId
+  method: ZoneMethod
+  edges: readonly number[]
+  preferredFor: readonly (TrainingSport | null)[]
+  zoneLabels?: readonly string[]
+  hasZoneNames?: boolean
+}
+
 /**
  * A saved set of zones, mapped from {@link ZoneSetDto}.
  *

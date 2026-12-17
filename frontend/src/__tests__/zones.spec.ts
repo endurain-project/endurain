@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   EffectiveZones,
+  TrainingSport,
+  ZoneMethod,
   EffectiveZonesDto,
   ZoneSet,
   ZoneSetDto,
@@ -26,13 +28,14 @@ import {
   MIN_EDGES,
   ZONE_KINDS,
   ZONE_PRESETS,
-  TRAINING_SPORTS,
 } from '@/features/training/constants'
 import {
   absoluteEdges,
   checkEdges,
-  presetEdges,
+  matchPreset,
+  presetsFor,
   wholeEdges,
+  zoneLabel,
 } from '@/features/training/utils/zoneEdges'
 import {
   formatZoneRange,
@@ -228,53 +231,142 @@ describe('zone constants', () => {
     }
   })
 
-  it('allows power zones for all sports and every sport', () => {
-    expect(ALLOWED_SPORTS_BY_METHOD.percent_ftp).toEqual([null, ...TRAINING_SPORTS])
+  it('allows power zones for all sports, run and bike', () => {
+    expect(ALLOWED_SPORTS_BY_METHOD.percent_ftp).toEqual([null, 'run', 'bike'])
+  })
+
+  it('allows pace zones only for the sports with a pace threshold', () => {
+    expect(ALLOWED_SPORTS_BY_METHOD.percent_threshold_pace).toEqual(['run'])
+    expect(ALLOWED_SPORTS_BY_METHOD.percent_css).toEqual(['swim'])
   })
 
   it('allows heart-rate reserve the sports max heart rate allows', () => {
     expect(ALLOWED_SPORTS_BY_METHOD.percent_hrr).toEqual(ALLOWED_SPORTS_BY_METHOD.percent_max_hr)
   })
 
-  it('has between two and nine edges, and a preset that fits every method that has one', () => {
+  it('has between two and nine edges, and presets that fit them', () => {
     expect(MIN_EDGES).toBe(2)
     expect(MAX_EDGES).toBe(9)
-    const lengths = Object.values(ZONE_PRESETS)
-      .filter((preset) => preset !== null)
-      .map((preset) => preset.edges.length)
+    const lengths = ZONE_PRESETS.map((preset) => preset.edges.length)
 
-    expect(lengths.length).toBeGreaterThan(0)
     expect(Math.min(...lengths)).toBeGreaterThanOrEqual(MIN_EDGES)
     expect(Math.max(...lengths)).toBeLessThanOrEqual(MAX_EDGES)
   })
 
   it('has every preset pass the same check the form applies', () => {
-    const issues = Object.values(METHODS_BY_KIND)
-      .flat()
-      .flatMap((method) =>
-        ([null, 'bike', 'run'] as const).map((sport) => {
-          const edges = presetEdges(method, sport)
-          return edges ? checkEdges(method, edges) : null
-        }),
-      )
+    expect(ZONE_PRESETS.map((preset) => checkEdges(preset.method, preset.edges))).toEqual(
+      ZONE_PRESETS.map(() => null),
+    )
+  })
 
-    expect(issues.every((issue) => issue === null)).toBe(true)
+  it('has no two presets with the same method and edges', () => {
+    const keys = ZONE_PRESETS.map((preset) => `${preset.method}:${preset.edges.join(',')}`)
+
+    expect(new Set(keys).size).toBe(keys.length)
   })
 })
 
-describe('presetEdges', () => {
-  it('gives the Friel bike heart-rate zones for bike and the run ones for every other sport', () => {
-    expect(presetEdges('percent_threshold_hr', 'bike')).toEqual([81, 90, 94, 100, 103, 107])
-    expect(presetEdges('percent_threshold_hr', 'run')).toEqual([85, 90, 95, 100, 103, 107])
-    expect(presetEdges('percent_threshold_hr', null)).toEqual([85, 90, 95, 100, 103, 107])
+describe('presetsFor', () => {
+  const ids = (method: ZoneMethod, sport: TrainingSport | null) =>
+    presetsFor(method, sport).map((preset) => preset.id)
+
+  it('offers Standard for max heart rate and heart-rate reserve in every sport', () => {
+    expect(ids('percent_max_hr', null)).toEqual(['standard_max_hr'])
+    expect(ids('percent_hrr', 'run')).toEqual(['standard_hrr'])
+    expect(presetsFor('percent_max_hr', null)[0]?.edges).toEqual([60, 70, 80, 90])
   })
 
-  it('gives the default sets for the other methods and none for css', () => {
-    expect(presetEdges('percent_max_hr', null)).toEqual([60, 70, 80, 90])
-    expect(presetEdges('percent_hrr', 'run')).toEqual([60, 70, 80, 90])
-    expect(presetEdges('percent_ftp', 'bike')).toEqual([56, 76, 91, 106, 121, 151])
-    expect(presetEdges('percent_threshold_pace', 'run')).toEqual([129, 113, 105, 100, 96, 89])
-    expect(presetEdges('percent_css', 'swim')).toBeNull()
+  it('puts Friel (bike) first for bike and Friel (run) first elsewhere, offering both', () => {
+    expect(ids('percent_threshold_hr', 'bike')).toEqual(['friel_bike_hr', 'friel_run_hr'])
+    expect(ids('percent_threshold_hr', 'run')).toEqual(['friel_run_hr', 'friel_bike_hr'])
+    expect(ids('percent_threshold_hr', null)).toEqual(['friel_run_hr', 'friel_bike_hr'])
+    expect(presetsFor('percent_threshold_hr', 'bike')[0]?.edges).toEqual([
+      81, 90, 94, 100, 103, 107,
+    ])
+  })
+
+  it('puts Stryd first for run and Coggan first for bike and all sports', () => {
+    expect(ids('percent_ftp', 'run')).toEqual(['stryd', 'coggan'])
+    expect(ids('percent_ftp', 'bike')).toEqual(['coggan', 'stryd'])
+    expect(ids('percent_ftp', null)).toEqual(['coggan', 'stryd'])
+    expect(presetsFor('percent_ftp', 'run')[0]?.edges).toEqual([80, 90, 100, 115])
+    expect(presetsFor('percent_ftp', 'bike')[0]?.edges).toEqual([56, 76, 91, 106, 121, 151])
+  })
+
+  it('gives Friel for pace and none for critical swim speed', () => {
+    expect(presetsFor('percent_threshold_pace', 'run')[0]?.edges).toEqual([
+      129, 113, 105, 100, 96, 89,
+    ])
+    expect(presetsFor('percent_css', 'swim')).toEqual([])
+  })
+})
+
+describe('matchPreset', () => {
+  it('matches a method and exactly its edges', () => {
+    expect(matchPreset('percent_ftp', [56, 76, 91, 106, 121, 151])?.id).toBe('coggan')
+    expect(matchPreset('percent_ftp', [80, 90, 100, 115])?.id).toBe('stryd')
+    expect(matchPreset('percent_threshold_hr', [81, 90, 94, 100, 103, 107])?.id).toBe(
+      'friel_bike_hr',
+    )
+  })
+
+  it('matches descending pace edges in order', () => {
+    expect(matchPreset('percent_threshold_pace', [129, 113, 105, 100, 96, 89])?.id).toBe(
+      'friel_pace',
+    )
+    expect(matchPreset('percent_threshold_pace', [89, 96, 100, 105, 113, 129])).toBeNull()
+  })
+
+  it('tells the same edges apart by method', () => {
+    expect(matchPreset('percent_max_hr', [60, 70, 80, 90])?.id).toBe('standard_max_hr')
+    expect(matchPreset('percent_hrr', [60, 70, 80, 90])?.id).toBe('standard_hrr')
+  })
+
+  it('returns null for custom edges, a prefix of a preset and a method with no preset', () => {
+    expect(matchPreset('percent_max_hr', [60, 70, 80, 91])).toBeNull()
+    expect(matchPreset('percent_ftp', [80, 90, 100])).toBeNull()
+    expect(matchPreset('percent_css', [80, 90, 100, 115])).toBeNull()
+  })
+})
+
+describe('zoneLabel', () => {
+  it('numbers the zones and names none without a preset', () => {
+    expect(zoneLabel(null, 1)).toEqual({ label: '1', nameKey: null })
+    expect(zoneLabel(null, 7)).toEqual({ label: '7', nameKey: null })
+  })
+
+  it('names the zones of Coggan, Stryd and the standard max heart-rate preset', () => {
+    expect(zoneLabel(matchPreset('percent_ftp', [56, 76, 91, 106, 121, 151]), 1)).toEqual({
+      label: '1',
+      nameKey: 'training.zones.zoneName.coggan.1',
+    })
+    expect(zoneLabel(matchPreset('percent_ftp', [80, 90, 100, 115]), 5)).toEqual({
+      label: '5',
+      nameKey: 'training.zones.zoneName.stryd.5',
+    })
+    expect(zoneLabel(matchPreset('percent_max_hr', [60, 70, 80, 90]), 3)).toEqual({
+      label: '3',
+      nameKey: 'training.zones.zoneName.standard_max_hr.3',
+    })
+  })
+
+  it('names no zone of the heart-rate reserve preset', () => {
+    expect(zoneLabel(matchPreset('percent_hrr', [60, 70, 80, 90]), 2)).toEqual({
+      label: '2',
+      nameKey: null,
+    })
+  })
+
+  it('numbers the Friel zones 1 to 4, 5a, 5b and 5c, without names', () => {
+    for (const preset of [
+      matchPreset('percent_threshold_hr', [85, 90, 95, 100, 103, 107]),
+      matchPreset('percent_threshold_hr', [81, 90, 94, 100, 103, 107]),
+      matchPreset('percent_threshold_pace', [129, 113, 105, 100, 96, 89]),
+    ]) {
+      expect([1, 2, 3, 4, 5, 6, 7].map((zone) => zoneLabel(preset, zone))).toEqual(
+        ['1', '2', '3', '4', '5a', '5b', '5c'].map((label) => ({ label, nameKey: null })),
+      )
+    }
   })
 })
 
@@ -404,15 +496,11 @@ describe('zone formatting', () => {
     expect(zoneUnit('pace', 'run', 'imperial')).toBe('minPerMi')
     expect(zoneUnit('pace', 'swim', 'metric')).toBe('minPer100m')
     expect(zoneUnit('pace', 'swim', 'imperial')).toBe('minPer100yd')
-    expect(zoneUnit('pace', 'rowing', 'metric')).toBe('minPer500m')
   })
 
   it('maps a sport to the activity type that paces it as the thresholds page does', () => {
     expect(paceActivityType('swim')).toBe('lap_swimming')
-    expect(paceActivityType('rowing')).toBe('rowing')
-    expect(paceActivityType('stand_up_paddling')).toBe('stand_up_paddling')
     expect(paceActivityType('run')).toBe('run')
-    expect(paceActivityType('kayaking')).toBe('run')
     expect(paceActivityType(null)).toBe('run')
   })
 })
