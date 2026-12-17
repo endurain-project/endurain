@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Syötetty",
+    "detected": "Havaittu aktiviteeteistasi",
     "measured": "Mitattu unesta",
     "estimated": "Arvioitu iästäsi"
   },
@@ -56,6 +57,7 @@
     "notSet": "Ei asetettu",
     "enteredSince": "Alkaen {date}",
     "measuredOn": "Päivänä {date}",
+    "detectedSince": "Havaittu päivänä {date}",
     "maxHrHint": "Lisää syntymäaikasi profiiliisi saadaksesi arvion.",
     "restingHrHint": "Unitallenteet, joissa on leposyke 3 viimeisen 14 yön aikana, antavat mitatun arvon.",
     "recorded": "Tallennetut arvot",
@@ -66,7 +68,8 @@
     "add": "Lisää",
     "addFor": "Lisää arvo: {metric}",
     "edit": "Muokkaa arvoa päivältä {date}",
-    "delete": "Poista arvo päivältä {date}"
+    "delete": "Poista arvo päivältä {date}",
+    "openActivity": "Avaa aktiviteetti päivältä {date}"
   },
   "error": {
     "title": "Kynnysarvojasi ei voitu ladata",

@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Inserito",
+    "detected": "Rilevato dalle tue attività",
     "measured": "Misurato dal sonno",
     "estimated": "Stimato in base alla tua età"
   },
@@ -56,6 +57,7 @@
     "notSet": "Non impostato",
     "enteredSince": "Dal {date}",
     "measuredOn": "Il {date}",
+    "detectedSince": "Rilevato il {date}",
     "maxHrHint": "Aggiungi la tua data di nascita nel profilo per ottenere una stima.",
     "restingHrHint": "I record del sonno con una FC a riposo in 3 delle ultime 14 notti forniscono un valore misurato.",
     "recorded": "Valori registrati",
@@ -66,7 +68,8 @@
     "add": "Aggiungi",
     "addFor": "Aggiungi un valore per {metric}",
     "edit": "Modifica il valore del {date}",
-    "delete": "Elimina il valore del {date}"
+    "delete": "Elimina il valore del {date}",
+    "openActivity": "Apri l'attività del {date}"
   },
   "error": {
     "title": "Impossibile caricare le tue soglie",

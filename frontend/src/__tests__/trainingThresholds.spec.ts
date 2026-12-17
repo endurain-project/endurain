@@ -34,6 +34,8 @@ const thresholdDto: ThresholdDto = {
   sport: 'bike',
   value: 250,
   effective_from: '2026-03-01',
+  source: 'entered',
+  activity_id: null,
 }
 
 const mappedThreshold: Threshold = {
@@ -43,9 +45,19 @@ const mappedThreshold: Threshold = {
   sport: 'bike',
   value: 250,
   effectiveFrom: '2026-03-01',
+  source: 'entered',
+  activityId: null,
 }
 
 describe('mapThreshold', () => {
+  it('maps a detected value with the activity it came from', () => {
+    const activityId = '00000000-0000-4000-8000-000000000009'
+
+    expect(
+      mapThreshold({ ...thresholdDto, source: 'detected', activity_id: activityId }),
+    ).toMatchObject({ source: 'detected', activityId })
+  })
+
   it('maps the snake-cased DTO to the clean model', () => {
     expect(mapThreshold(thresholdDto)).toEqual(mappedThreshold)
   })

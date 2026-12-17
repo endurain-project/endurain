@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Saisie",
+    "detected": "Détectée à partir de vos activités",
     "measured": "Mesurée à partir du sommeil",
     "estimated": "Estimée à partir de votre âge"
   },
@@ -56,6 +57,7 @@
     "notSet": "Non définie",
     "enteredSince": "Depuis le {date}",
     "measuredOn": "Le {date}",
+    "detectedSince": "Détectée le {date}",
     "maxHrHint": "Ajoutez votre date de naissance dans votre profil pour obtenir une estimation.",
     "restingHrHint": "Des enregistrements de sommeil avec une fréquence cardiaque au repos sur 3 des 14 dernières nuits donnent une valeur mesurée.",
     "recorded": "Valeurs enregistrées",
@@ -66,7 +68,8 @@
     "add": "Ajouter",
     "addFor": "Ajouter une valeur pour {metric}",
     "edit": "Modifier la valeur du {date}",
-    "delete": "Supprimer la valeur du {date}"
+    "delete": "Supprimer la valeur du {date}",
+    "openActivity": "Ouvrir l'activité du {date}"
   },
   "error": {
     "title": "Impossible de charger vos seuils",

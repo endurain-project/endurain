@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Pencil, Plus, Trash2 } from '@lucide/vue'
+import { RouterLink } from 'vue-router'
+import { ChevronDown, ExternalLink, Pencil, Plus, Trash2 } from '@lucide/vue'
 
 import type {
   EffectiveThreshold,
@@ -44,6 +45,7 @@ const { withUnit, formatMetric } = useUnitFormat()
 /** The badge style of each value source. */
 const SOURCE_VARIANTS: Record<ThresholdSource, NonNullable<BadgeVariants['variant']>> = {
   entered: 'secondary',
+  detected: 'info',
   measured: 'info',
   estimated: 'outline',
 }
@@ -103,6 +105,9 @@ const effectiveHint = computed(() => {
   const date = formatMediumDate(props.effective.asOf, locale.value)
   if (props.effective.source === 'entered') {
     return t('training.card.enteredSince', { date })
+  }
+  if (props.effective.source === 'detected') {
+    return t('training.card.detectedSince', { date })
   }
   return props.effective.source === 'measured' ? t('training.card.measuredOn', { date }) : null
 })
@@ -224,7 +229,28 @@ const actionButtonClass =
                 {{ formatMediumDate(row.effectiveFrom, locale) }} ·
                 <span class="text-foreground">{{ valueText(row) }}</span>
               </p>
-              <div class="flex shrink-0 items-center gap-1">
+              <div v-if="row.source === 'detected'" class="flex shrink-0 items-center gap-2">
+                <Badge :variant="SOURCE_VARIANTS.detected">
+                  {{ t('training.source.detected') }}
+                </Badge>
+                <RouterLink
+                  :to="{ name: 'activity', params: { id: row.activityId } }"
+                  :class="
+                    cn(
+                      actionButtonClass,
+                      'hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring/30',
+                    )
+                  "
+                  :aria-label="
+                    t('training.card.openActivity', {
+                      date: formatMediumDate(row.effectiveFrom, locale),
+                    })
+                  "
+                >
+                  <ExternalLink class="size-4" aria-hidden="true" />
+                </RouterLink>
+              </div>
+              <div v-else class="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   :class="

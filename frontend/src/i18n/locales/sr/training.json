@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Uneto",
+    "detected": "Otkriveno iz tvojih aktivnosti",
     "measured": "Izmereno na osnovu sna",
     "estimated": "Procenjeno na osnovu vaše starosti"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nije postavljeno",
     "enteredSince": "Od {date}",
     "measuredOn": "Dana {date}",
+    "detectedSince": "Otkriveno dana {date}",
     "maxHrHint": "Dodajte datum rođenja u profil da biste dobili procenu.",
     "restingHrHint": "Zapisi sna sa pulsom u mirovanju u 3 od poslednjih 14 noći daju izmerenu vrednost.",
     "recorded": "Zabeležene vrednosti",
@@ -66,7 +68,8 @@
     "add": "Dodaj",
     "addFor": "Dodaj vrednost za {metric}",
     "edit": "Izmeni vrednost od {date}",
-    "delete": "Obriši vrednost od {date}"
+    "delete": "Obriši vrednost od {date}",
+    "openActivity": "Otvori aktivnost od {date}"
   },
   "error": {
     "title": "Nije moguće učitati pragove",

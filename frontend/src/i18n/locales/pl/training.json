@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Wprowadzono",
+    "detected": "Wykryto na podstawie Twoich aktywności",
     "measured": "Zmierzono na podstawie snu",
     "estimated": "Oszacowano na podstawie wieku"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nie ustawiono",
     "enteredSince": "Od {date}",
     "measuredOn": "Dnia {date}",
+    "detectedSince": "Wykryto dnia {date}",
     "maxHrHint": "Dodaj datę urodzenia w profilu, aby uzyskać oszacowanie.",
     "restingHrHint": "Zapisy snu z tętnem spoczynkowym z 3 z ostatnich 14 nocy dają zmierzoną wartość.",
     "recorded": "Zapisane wartości",
@@ -66,7 +68,8 @@
     "add": "Dodaj",
     "addFor": "Dodaj wartość dla: {metric}",
     "edit": "Edytuj wartość z dnia {date}",
-    "delete": "Usuń wartość z dnia {date}"
+    "delete": "Usuń wartość z dnia {date}",
+    "openActivity": "Otwórz aktywność z dnia {date}"
   },
   "error": {
     "title": "Nie udało się wczytać Twoich progów",

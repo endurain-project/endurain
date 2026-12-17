@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Ingevoerd",
+    "detected": "Gedetecteerd uit je activiteiten",
     "measured": "Gemeten uit slaap",
     "estimated": "Geschat op basis van je leeftijd"
   },
@@ -56,6 +57,7 @@
     "notSet": "Niet ingesteld",
     "enteredSince": "Sinds {date}",
     "measuredOn": "Op {date}",
+    "detectedSince": "Gedetecteerd op {date}",
     "maxHrHint": "Voeg je geboortedatum toe aan je profiel om een schatting te krijgen.",
     "restingHrHint": "Slaaprecords met een rusthartslag op 3 van de laatste 14 nachten geven een gemeten waarde.",
     "recorded": "Vastgelegde waarden",
@@ -66,7 +68,8 @@
     "add": "Toevoegen",
     "addFor": "Een waarde toevoegen voor {metric}",
     "edit": "De waarde van {date} bewerken",
-    "delete": "De waarde van {date} verwijderen"
+    "delete": "De waarde van {date} verwijderen",
+    "openActivity": "De activiteit van {date} openen"
   },
   "error": {
     "title": "Je drempels konden niet worden geladen",

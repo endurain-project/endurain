@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "手动输入",
+    "detected": "根据你的活动检测得出",
     "measured": "根据睡眠测得",
     "estimated": "根据您的年龄估算"
   },
@@ -56,6 +57,7 @@
     "notSet": "未设置",
     "enteredSince": "自 {date} 起",
     "measuredOn": "于 {date}",
+    "detectedSince": "于 {date} 检测到",
     "maxHrHint": "在个人资料中添加出生日期即可获得估算值。",
     "restingHrHint": "最近 14 晚中有 3 晚的睡眠记录包含静息心率时，即可得到测量值。",
     "recorded": "已记录的数值",
@@ -66,7 +68,8 @@
     "add": "添加",
     "addFor": "为 {metric} 添加数值",
     "edit": "编辑 {date} 的数值",
-    "delete": "删除 {date} 的数值"
+    "delete": "删除 {date} 的数值",
+    "openActivity": "打开 {date} 的活动"
   },
   "error": {
     "title": "无法加载阈值",

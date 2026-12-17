@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Introduït",
+    "detected": "Detectat a partir de les teves activitats",
     "measured": "Mesurat a partir del son",
     "estimated": "Estimat a partir de la teva edat"
   },
@@ -56,6 +57,7 @@
     "notSet": "Sense definir",
     "enteredSince": "Des del {date}",
     "measuredOn": "El {date}",
+    "detectedSince": "Detectat el {date}",
     "maxHrHint": "Afegeix la teva data de naixement al perfil per obtenir una estimació.",
     "restingHrHint": "Els registres de son amb freqüència cardíaca en repòs en 3 de les últimes 14 nits donen un valor mesurat.",
     "recorded": "Valors registrats",
@@ -66,7 +68,8 @@
     "add": "Afegeix",
     "addFor": "Afegeix un valor per a {metric}",
     "edit": "Edita el valor del {date}",
-    "delete": "Elimina el valor del {date}"
+    "delete": "Elimina el valor del {date}",
+    "openActivity": "Obre l'activitat del {date}"
   },
   "error": {
     "title": "No s'han pogut carregar els llindars",

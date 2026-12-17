@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Entered",
+    "detected": "Detected from your activities",
     "measured": "Measured from sleep",
     "estimated": "Estimated from your age"
   },
@@ -56,6 +57,7 @@
     "notSet": "Not set",
     "enteredSince": "Since {date}",
     "measuredOn": "On {date}",
+    "detectedSince": "Detected on {date}",
     "maxHrHint": "Add your birthdate in your profile to get an estimate.",
     "restingHrHint": "Sleep records with a resting heart rate on 3 of the last 14 nights give a measured value.",
     "recorded": "Recorded values",
@@ -66,7 +68,8 @@
     "add": "Add",
     "addFor": "Add a value for {metric}",
     "edit": "Edit the value from {date}",
-    "delete": "Delete the value from {date}"
+    "delete": "Delete the value from {date}",
+    "openActivity": "Open the activity from {date}"
   },
   "error": {
     "title": "Couldn't load your thresholds",

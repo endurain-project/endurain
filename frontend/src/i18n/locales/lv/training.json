@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Ievadīts",
+    "detected": "Noteikts no jūsu aktivitātēm",
     "measured": "Izmērīts no miega",
     "estimated": "Aprēķināts pēc jūsu vecuma"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nav iestatīts",
     "enteredSince": "No {date}",
     "measuredOn": "{date}",
+    "detectedSince": "Noteikts {date}",
     "maxHrHint": "Pievienojiet savu dzimšanas datumu profilā, lai iegūtu aprēķinu.",
     "restingHrHint": "Miega ieraksti ar miera sirdsdarbību 3 no pēdējām 14 naktīm dod izmērītu vērtību.",
     "recorded": "Ierakstītās vērtības",
@@ -66,7 +68,8 @@
     "add": "Pievienot",
     "addFor": "Pievienot vērtību: {metric}",
     "edit": "Rediģēt vērtību no {date}",
-    "delete": "Dzēst vērtību no {date}"
+    "delete": "Dzēst vērtību no {date}",
+    "openActivity": "Atvērt aktivitāti no {date}"
   },
   "error": {
     "title": "Neizdevās ielādēt jūsu sliekšņus",

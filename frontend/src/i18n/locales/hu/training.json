@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Megadva",
+    "detected": "Az aktivitásaidból észlelve",
     "measured": "Alvásból mérve",
     "estimated": "Az életkorod alapján becsülve"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nincs beállítva",
     "enteredSince": "{date} óta",
     "measuredOn": "{date} napján",
+    "detectedSince": "Észlelve: {date}",
     "maxHrHint": "Add meg a születési dátumodat a profilodban, hogy becslést kapj.",
     "restingHrHint": "Ha az elmúlt 14 éjszakából 3-ban van nyugalmi pulzust tartalmazó alvásrekord, mért értéket kapsz.",
     "recorded": "Rögzített értékek",
@@ -66,7 +68,8 @@
     "add": "Hozzáadás",
     "addFor": "Érték hozzáadása ehhez: {metric}",
     "edit": "A(z) {date} napi érték szerkesztése",
-    "delete": "A(z) {date} napi érték törlése"
+    "delete": "A(z) {date} napi érték törlése",
+    "openActivity": "A(z) {date} napi aktivitás megnyitása"
   },
   "error": {
     "title": "Nem sikerült betölteni a küszöbértékeidet",
