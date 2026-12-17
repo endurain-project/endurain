@@ -144,7 +144,9 @@ def update_threshold(
     """Change a user's entered threshold value and commit.
 
     The precondition is checked before the body is validated, so a stale ``If-Match`` answers 412 whatever the
-    body holds. A new date deletes the detected values on or after it that the value now overrides.
+    body holds. A new date deletes the detected values on or after it that the value now overrides and publishes
+    ``training_thresholds.entered_changed``; a new value alone does neither, as the detection reads only the dates
+    of the entered values.
 
     Args:
         user_id: The user who owns the value.
@@ -180,10 +182,12 @@ def update_threshold(
         lambda: training_thresholds_crud.threshold_exists(user_id, threshold_id, db),
         "Training threshold not found",
     ):
-        if data.effective_from is not None and data.effective_from != stored.effective_from:
-            training_thresholds_crud.delete_detected_from(user_id, stored.metric, stored.sport, data.effective_from, db)
+        moved_to = data.effective_from if data.effective_from != stored.effective_from else None
+        if moved_to is not None:
+            training_thresholds_crud.delete_detected_from(user_id, stored.metric, stored.sport, moved_to, db)
         updated = training_thresholds_crud.update_threshold(user_id, threshold_id, data, db, if_match=if_match)
-        training_thresholds_event_publishers.publish_entered_changed(user_id, db)
+        if moved_to is not None:
+            training_thresholds_event_publishers.publish_entered_changed(user_id, db)
         db.commit()
     logger.info("Training threshold updated", extra=core_logger.context(user_id=user_id, threshold_id=threshold_id))
     return updated

@@ -324,16 +324,25 @@ class TestEnteredValuesOverrideDetected:
         ]
         assert entered_changes == [str(user.id)]
 
-    def test_an_update_that_keeps_the_date_leaves_the_detected_values(self, db, user, entered_changes):
+    def test_an_update_that_keeps_the_date_leaves_the_detected_values_and_publishes_nothing(
+        self, db, user, entered_changes
+    ):
+        # The detection reads only the dates of the entered values, so a new value alone changes nothing it gives.
         entered = make_threshold(
             db, user.id, metric="threshold_hr", sport="run", value=165, effective_from=date(2025, 1, 1)
         )
         make_detected_threshold(db, user.id, effective_from=date(2024, 1, 1), value=160)
 
-        service.update_threshold(user.id, entered.id, schema.TrainingThresholdUpdate(value=166), db, if_match='"1"')
+        service.update_threshold(
+            user.id,
+            entered.id,
+            schema.TrainingThresholdUpdate(value=166, effective_from=date(2025, 1, 1)),
+            db,
+            if_match='"1"',
+        )
 
         assert len(_detected(db, user.id)) == 1
-        assert entered_changes == [str(user.id)]
+        assert entered_changes == []
 
     def test_a_delete_publishes_that_the_entered_values_changed(self, db, user, entered_changes):
         entered = make_threshold(db, user.id)
