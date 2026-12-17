@@ -29,11 +29,13 @@ class ThresholdSource(StrEnum):
 
     Attributes:
         ENTERED: The athlete recorded it.
+        DETECTED: Detected from the athlete's activities.
         MEASURED: Derived from recorded data (resting heart rate from sleep records).
         ESTIMATED: Estimated from a formula (max heart rate from age).
     """
 
     ENTERED = "entered"
+    DETECTED = "detected"
     MEASURED = "measured"
     ESTIMATED = "estimated"
 

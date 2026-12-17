@@ -5,8 +5,11 @@ from datetime import date
 
 from sqlalchemy.orm import Session
 
+import modules.training.training_thresholds.constants as training_thresholds_constants
+import modules.training.training_thresholds.contracts as training_thresholds_contracts
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.schema as training_thresholds_schema
+from tests._factories.activities import make_activity
 
 
 def make_threshold(
@@ -27,4 +30,58 @@ def make_threshold(
     values.update(overrides)
     return training_thresholds_crud.create_threshold(
         user_id, training_thresholds_schema.TrainingThresholdCreate.model_validate(values), db
+    )
+
+
+def make_detected_threshold(
+    db: Session,
+    user_id: uuid.UUID,
+    *,
+    metric: training_thresholds_constants.ThresholdMetric = training_thresholds_constants.ThresholdMetric.THRESHOLD_HR,
+    sport: training_thresholds_constants.TrainingSport | None = training_thresholds_constants.TrainingSport.RUN,
+    value: int = 170,
+    effective_from: date = date(2024, 1, 1),
+    activity_id: uuid.UUID | None = None,
+) -> training_thresholds_schema.TrainingThresholdRead:
+    """Stage a detected threshold value next to the user's other detected values (flushed, not committed).
+
+    The value is staged through ``replace_detected``, which keeps exactly the values it is given, so the user's
+    stored detected values are passed along with the new one.
+
+    Args:
+        db: Database session.
+        user_id: The value's owner.
+        metric: Which threshold; a threshold heart rate by default.
+        sport: The sport, or ``None`` for all sports; running by default.
+        value: The value, in the metric's unit.
+        effective_from: The day it took effect.
+        activity_id: The activity it was detected from; a new activity of the user when not given.
+
+    Returns:
+        The staged value.
+    """
+    detected = training_thresholds_contracts.DetectedThreshold(
+        metric=metric,
+        sport=sport,
+        value=value,
+        effective_from=effective_from,
+        activity_id=activity_id if activity_id is not None else make_activity(db, user_id).id,
+    )
+    kept = [
+        training_thresholds_contracts.DetectedThreshold(
+            metric=row.metric,
+            sport=row.sport,
+            value=row.value,
+            effective_from=row.effective_from,
+            activity_id=row.activity_id,
+        )
+        for row in training_thresholds_crud.list_thresholds(user_id, db)
+        if row.source == training_thresholds_constants.ThresholdSource.DETECTED and row.activity_id is not None
+    ]
+    kept = [row for row in kept if (row.metric, row.sport, row.effective_from) != (metric, sport, effective_from)]
+    training_thresholds_crud.replace_detected(user_id, [*kept, detected], db)
+    return next(
+        row
+        for row in training_thresholds_crud.list_thresholds(user_id, db)
+        if (row.metric, row.sport, row.effective_from) == (metric, sport, effective_from)
     )

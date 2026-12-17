@@ -1,16 +1,20 @@
 """The thresholds service: the effective value and its source, and the refusals of a write, on the real database."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 
+import jasil.runtime as platform_runtime
 import pytest
 
 import core.exceptions as core_exceptions
 import core.pagination as core_pagination
 import modules.training.training_thresholds.constants as constants
+import modules.training.training_thresholds.crud as crud
+import modules.training.training_thresholds.events as events
 import modules.training.training_thresholds.schema as schema
 import modules.training.training_thresholds.service as service
 from tests._factories.health import make_health_sleep
-from tests._factories.training import make_threshold
+from tests._factories.training import make_detected_threshold, make_threshold
 from tests._factories.users import make_user
 
 _ON = date(2025, 3, 20)
@@ -183,3 +187,157 @@ class TestWrites:
             service.delete_threshold(owner.id, created.id, db, if_match='"1"')
         with committed_sessions() as db, pytest.raises(core_exceptions.NotFoundError):
             service.get_threshold(owner.id, created.id, db)
+
+
+@pytest.fixture
+def entered_changes():
+    """The user ids each ``training_thresholds.entered_changed`` event published during the test names."""
+    user_ids: list[str] = []
+    platform_runtime.get_active_platform().events.subscribe(
+        events.TRAINING_THRESHOLDS_ENTERED_CHANGED, lambda event: user_ids.append(event.payload["user_id"])
+    )
+    return user_ids
+
+
+def _detected(db, user_id):
+    return sorted(
+        (row.metric, row.sport, row.effective_from)
+        for row in crud.list_thresholds(user_id, db)
+        if row.source == "detected"
+    )
+
+
+class TestDetectedValues:
+    def test_a_detected_value_is_the_effective_one_and_says_so(self, db, user):
+        make_detected_threshold(db, user.id, value=170, effective_from=date(2025, 3, 1))
+
+        resolved = service.effective_threshold(user.id, _METRIC.THRESHOLD_HR, _SPORT.RUN, _ON, db)
+
+        assert resolved is not None
+        assert (resolved.value, resolved.source, resolved.as_of) == (170.0, "detected", date(2025, 3, 1))
+
+    def test_the_effective_read_reports_a_detected_source(self, db, user):
+        make_detected_threshold(db, user.id, value=170, effective_from=date(2025, 3, 1))
+
+        read = service.effective_thresholds(user.id, _SPORT.RUN, _ON, db)
+
+        assert read.threshold_hr is not None and read.threshold_hr.source == "detected"
+
+    def test_an_entered_value_for_all_sports_replaces_an_older_detected_one_for_the_sport(self, db, user):
+        make_detected_threshold(db, user.id, value=170, effective_from=date(2025, 3, 1))
+        make_threshold(db, user.id, metric="threshold_hr", sport=None, value=165, effective_from=date(2025, 6, 1))
+
+        resolved = service.effective_threshold(user.id, _METRIC.THRESHOLD_HR, _SPORT.RUN, date(2025, 7, 1), db)
+
+        assert resolved is not None and (resolved.value, resolved.source) == (165.0, "entered")
+
+    def test_an_update_of_a_detected_value_is_refused(self, db, user):
+        detected = make_detected_threshold(db, user.id)
+
+        with pytest.raises(core_exceptions.ConflictError, match="detected threshold cannot be changed"):
+            service.update_threshold(
+                user.id, detected.id, schema.TrainingThresholdUpdate(value=175), db, if_match='"1"'
+            )
+
+    def test_a_delete_of_a_detected_value_is_refused(self, db, user):
+        detected = make_detected_threshold(db, user.id)
+
+        with pytest.raises(core_exceptions.ConflictError, match="detected threshold cannot be changed"):
+            service.delete_threshold(user.id, detected.id, db, if_match='"1"')
+
+        assert crud.threshold_exists(user.id, detected.id, db)
+
+    def test_a_stale_version_is_refused_before_a_detected_value_is(self, db, user):
+        detected = make_detected_threshold(db, user.id)
+
+        with pytest.raises(core_exceptions.PreconditionFailedError):
+            service.delete_threshold(user.id, detected.id, db, if_match='"9"')
+        with pytest.raises(core_exceptions.PreconditionFailedError):
+            service.update_threshold(
+                user.id, detected.id, schema.TrainingThresholdUpdate(value=175), db, if_match='"9"'
+            )
+
+    def test_a_missing_value_is_not_found_on_delete(self, db, user):
+        with pytest.raises(core_exceptions.NotFoundError):
+            service.delete_threshold(user.id, uuid.uuid4(), db, if_match='"1"')
+
+
+class TestEnteredValuesOverrideDetected:
+    def _create(self, db, user, **overrides):
+        values = {"metric": "threshold_hr", "sport": "run", "value": 165, "effective_from": date(2025, 3, 1)}
+        values.update(overrides)
+        return service.create_threshold(user.id, schema.TrainingThresholdCreate.model_validate(values), db)
+
+    def test_a_created_value_deletes_the_detected_values_of_its_sport_on_or_after_its_date(self, db, user):
+        make_detected_threshold(db, user.id, effective_from=date(2025, 1, 1), value=160)
+        make_detected_threshold(db, user.id, effective_from=date(2025, 3, 1), value=165)
+        make_detected_threshold(db, user.id, effective_from=date(2025, 5, 1), value=170)
+        make_detected_threshold(db, user.id, sport="bike", effective_from=date(2025, 5, 1), value=150)
+
+        self._create(db, user, value=172)
+
+        assert _detected(db, user.id) == [
+            ("threshold_hr", "bike", date(2025, 5, 1)),
+            ("threshold_hr", "run", date(2025, 1, 1)),
+        ]
+
+    def test_a_created_value_for_all_sports_deletes_the_detected_values_of_every_sport(self, db, user):
+        make_detected_threshold(db, user.id, sport="run", effective_from=date(2025, 5, 1))
+        make_detected_threshold(db, user.id, sport="bike", effective_from=date(2025, 5, 1), value=150)
+
+        self._create(db, user, sport=None)
+
+        assert _detected(db, user.id) == []
+
+    def test_a_created_value_publishes_that_the_entered_values_changed(self, db, user, entered_changes):
+        self._create(db, user)
+
+        assert entered_changes == [str(user.id)]
+
+    def test_a_refused_create_publishes_nothing_and_keeps_the_detected_values(self, db, user, entered_changes):
+        make_detected_threshold(db, user.id, effective_from=date(2025, 5, 1))
+
+        with pytest.raises(core_exceptions.InvalidInputError):
+            self._create(db, user, effective_from=_tomorrow())
+
+        assert entered_changes == []
+        assert len(_detected(db, user.id)) == 1
+
+    def test_an_update_that_moves_the_date_deletes_the_detected_values_from_the_new_date(
+        self, db, user, entered_changes
+    ):
+        entered = make_threshold(
+            db, user.id, metric="threshold_hr", sport="run", value=165, effective_from=date(2025, 6, 1)
+        )
+        make_detected_threshold(db, user.id, effective_from=date(2025, 1, 1), value=160)
+        make_detected_threshold(db, user.id, effective_from=date(2025, 3, 1), value=162)
+        make_detected_threshold(db, user.id, sport="bike", effective_from=date(2025, 3, 1), value=150)
+
+        moved = service.update_threshold(
+            user.id, entered.id, schema.TrainingThresholdUpdate(effective_from=date(2025, 3, 1)), db, if_match='"1"'
+        )
+
+        assert moved.effective_from == date(2025, 3, 1)
+        assert _detected(db, user.id) == [
+            ("threshold_hr", "bike", date(2025, 3, 1)),
+            ("threshold_hr", "run", date(2025, 1, 1)),
+        ]
+        assert entered_changes == [str(user.id)]
+
+    def test_an_update_that_keeps_the_date_leaves_the_detected_values(self, db, user, entered_changes):
+        entered = make_threshold(
+            db, user.id, metric="threshold_hr", sport="run", value=165, effective_from=date(2025, 1, 1)
+        )
+        make_detected_threshold(db, user.id, effective_from=date(2024, 1, 1), value=160)
+
+        service.update_threshold(user.id, entered.id, schema.TrainingThresholdUpdate(value=166), db, if_match='"1"')
+
+        assert len(_detected(db, user.id)) == 1
+        assert entered_changes == [str(user.id)]
+
+    def test_a_delete_publishes_that_the_entered_values_changed(self, db, user, entered_changes):
+        entered = make_threshold(db, user.id)
+
+        service.delete_threshold(user.id, entered.id, db, if_match='"1"')
+
+        assert entered_changes == [str(user.id)]

@@ -113,6 +113,8 @@ class TrainingThresholdRead(BaseModel):
         sport: The sport it is specific to, or ``None`` for all sports.
         value: The value, in the metric's unit.
         effective_from: The first day the value applies.
+        source: Whether the athlete entered the value or it was detected from an activity.
+        activity_id: The activity a detected value came from, or ``None`` for an entered value.
         version: Optimistic-concurrency counter, also sent as the ETag.
     """
 
@@ -124,6 +126,12 @@ class TrainingThresholdRead(BaseModel):
     )
     value: StrictInt = Field(..., description=_VALUE_DESCRIPTION)
     effective_from: datetime.date = Field(..., description="First day the value applies (local date)")
+    source: training_thresholds_constants.ThresholdSource = Field(
+        ..., description="Whether the value was entered by the athlete or detected from an activity"
+    )
+    activity_id: uuid.UUID | None = Field(
+        default=None, description="The activity a detected value came from; null for an entered value"
+    )
     version: StrictInt = Field(default=1, ge=1, description="Optimistic-concurrency counter, also sent as the ETag")
 
     model_config = ConfigDict(from_attributes=True, extra="forbid")
@@ -138,20 +146,23 @@ class EffectiveThresholdRead(BaseModel):
 
     Attributes:
         value: The value, in the metric's unit.
-        source: Whether it was entered, measured or estimated.
-        as_of: When it was entered to take effect, the latest night it was measured from, or the date it was
-            estimated for.
+        source: Whether it was entered, detected, measured or estimated.
+        as_of: When it was entered or detected to take effect, the latest night it was measured from, or the date
+            it was estimated for.
     """
 
     value: StrictFloat = Field(..., description=_VALUE_DESCRIPTION + "; a measured value can have a fraction")
     source: training_thresholds_constants.ThresholdSource = Field(
-        ..., description="entered by the athlete, measured from sleep records, or estimated from age"
+        ...,
+        description=(
+            "entered by the athlete, detected from an activity, measured from sleep records, or estimated from age"
+        ),
     )
     as_of: datetime.date = Field(
         ...,
         description=(
-            "For an entered value, the day it took effect; for a measured one, the latest night it was measured "
-            "from; for an estimated one, the date it was estimated for"
+            "For an entered or detected value, the day it took effect; for a measured one, the latest night it was "
+            "measured from; for an estimated one, the date it was estimated for"
         ),
     )
 
@@ -166,10 +177,10 @@ class TrainingThresholdsEffectiveRead(BaseModel):
         sport: The sport asked for, or ``None`` for all sports.
         max_hr: The max heart rate, or ``None`` when none is known.
         resting_hr: The resting heart rate, or ``None`` when none is known.
-        threshold_hr: The threshold heart rate, or ``None`` when none is entered.
-        ftp: The functional threshold power, or ``None`` when none is entered.
-        threshold_pace: The threshold pace, or ``None`` when none is entered.
-        css: The critical swim speed, or ``None`` when none is entered.
+        threshold_hr: The threshold heart rate, or ``None`` when none is entered or detected.
+        ftp: The functional threshold power, or ``None`` when none is entered or detected.
+        threshold_pace: The threshold pace, or ``None`` when none is entered or detected.
+        css: The critical swim speed, or ``None`` when none is entered or detected.
     """
 
     date: datetime.date = Field(..., description="Local date the values are in force on")

@@ -1,8 +1,13 @@
 """Application logic for training thresholds.
 
 Owns the commit for the user's own requests, the rule that a value is not dated in the future, and the
-effective value of a threshold: the recorded one, or one measured or estimated for an athlete who recorded
-none.
+effective value of a threshold: the recorded one, entered or detected from the athlete's activities, or one
+measured or estimated for an athlete with none.
+
+A detected value is derived from the athlete's activities, so a client can neither change nor delete it. A value
+the athlete enters overrides the detected ones it covers: recording, moving or deleting one deletes the detected
+values on or after its date in its scope and publishes ``training_thresholds.entered_changed`` for the detection
+to run again.
 """
 
 import uuid
@@ -21,6 +26,7 @@ import modules.training.training_thresholds.constants as training_thresholds_con
 import modules.training.training_thresholds.contracts as training_thresholds_contracts
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.estimates as training_thresholds_estimates
+import modules.training.training_thresholds.event_publishers as training_thresholds_event_publishers
 import modules.training.training_thresholds.schema as training_thresholds_schema
 import modules.users.users.integration_service as users_integration
 import modules.users.users_profile.contracts as users_profile_contracts
@@ -41,6 +47,19 @@ def _require_not_future(user_id: uuid.UUID, effective_from: date | None, db: Ses
     """
     if effective_from is not None and effective_from > users_integration.local_today(user_id, db):
         raise core_exceptions.InvalidInputError("A threshold cannot be dated in the future")
+
+
+def _refuse_detected(stored: training_thresholds_schema.TrainingThresholdRead) -> None:
+    """Refuse to change or delete a value detected from an activity.
+
+    Args:
+        stored: The stored value.
+
+    Raises:
+        ConflictError: If the value was detected.
+    """
+    if stored.source == training_thresholds_constants.ThresholdSource.DETECTED:
+        raise core_exceptions.ConflictError("A detected threshold cannot be changed; record your own value instead")
 
 
 def list_thresholds(
@@ -89,7 +108,7 @@ def get_threshold(
 def create_threshold(
     user_id: uuid.UUID, data: training_thresholds_schema.TrainingThresholdCreate, db: Session
 ) -> training_thresholds_schema.TrainingThresholdRead:
-    """Record a threshold value for a user and commit.
+    """Record a threshold value for a user, replacing the detected values it overrides, and commit.
 
     Args:
         user_id: The user the value belongs to.
@@ -104,7 +123,9 @@ def create_threshold(
         ConflictError: If the user already has a value for this threshold, sport and date.
     """
     _require_not_future(user_id, data.effective_from, db)
+    training_thresholds_crud.delete_detected_from(user_id, data.metric, data.sport, data.effective_from, db)
     created = training_thresholds_crud.create_threshold(user_id, data, db)
+    training_thresholds_event_publishers.publish_entered_changed(user_id, db)
     db.commit()
     logger.info("Training threshold created", extra=core_logger.context(user_id=user_id, threshold_id=created.id))
     return created
@@ -118,10 +139,10 @@ def update_threshold(
     *,
     if_match: str,
 ) -> training_thresholds_schema.TrainingThresholdRead:
-    """Change a user's threshold value and commit.
+    """Change a user's entered threshold value and commit.
 
     The precondition is checked before the body is validated, so a stale ``If-Match`` answers 412 whatever the
-    body holds.
+    body holds. A new date deletes the detected values on or after it that the value now overrides.
 
     Args:
         user_id: The user who owns the value.
@@ -138,10 +159,12 @@ def update_threshold(
         PreconditionFailedError: If the value changed since the client read it.
         InvalidInputError: If the new value is outside its metric's bounds, or the new date is after the
             user's local today.
-        ConflictError: If the new date matches another of the user's values for the threshold and sport.
+        ConflictError: If the value was detected, or the new date matches another of the user's values for
+            the threshold and sport.
     """
     stored = training_thresholds_crud.get_threshold(user_id, threshold_id, db)
     core_etag.require_if_match(if_match, stored.version, "training threshold")
+    _refuse_detected(stored)
     if data.value is not None:
         try:
             training_thresholds_schema.check_value(stored.metric, data.value)
@@ -154,14 +177,17 @@ def update_threshold(
         lambda: training_thresholds_crud.threshold_exists(user_id, threshold_id, db),
         "Training threshold not found",
     ):
+        if data.effective_from is not None and data.effective_from != stored.effective_from:
+            training_thresholds_crud.delete_detected_from(user_id, stored.metric, stored.sport, data.effective_from, db)
         updated = training_thresholds_crud.update_threshold(user_id, threshold_id, data, db, if_match=if_match)
+        training_thresholds_event_publishers.publish_entered_changed(user_id, db)
         db.commit()
     logger.info("Training threshold updated", extra=core_logger.context(user_id=user_id, threshold_id=threshold_id))
     return updated
 
 
 def delete_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session, *, if_match: str) -> None:
-    """Delete a user's threshold value and commit.
+    """Delete a user's entered threshold value and commit.
 
     Args:
         user_id: The user who owns the value.
@@ -172,7 +198,11 @@ def delete_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session, *
     Raises:
         NotFoundError: If the user has no such value.
         PreconditionFailedError: If the value changed since the client read it.
+        ConflictError: If the value was detected.
     """
+    stored = training_thresholds_crud.get_threshold(user_id, threshold_id, db)
+    core_etag.require_if_match(if_match, stored.version, "training threshold")
+    _refuse_detected(stored)
     with core_etag.refuse_stale_write(
         db,
         "training threshold",
@@ -180,6 +210,7 @@ def delete_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session, *
         "Training threshold not found",
     ):
         training_thresholds_crud.delete_threshold(user_id, threshold_id, db, if_match=if_match)
+        training_thresholds_event_publishers.publish_entered_changed(user_id, db)
         db.commit()
     logger.info("Training threshold deleted", extra=core_logger.context(user_id=user_id, threshold_id=threshold_id))
 
@@ -191,10 +222,11 @@ def effective_threshold(
     on_date: date,
     db: Session,
 ) -> training_thresholds_contracts.ResolvedThreshold | None:
-    """Return a threshold in force on a date, entered, measured or estimated, and where it came from.
+    """Return a threshold in force on a date, recorded, measured or estimated, and where it came from.
 
-    An entered value wins. Without one, the resting heart rate is the median of the recent nights' and the
-    max heart rate is ``220 - age`` on the date; no other threshold has a fallback.
+    A recorded value, entered or detected from the athlete's activities, wins. Without one, the resting
+    heart rate is the median of the recent nights' and the max heart rate is ``220 - age`` on the date; no other
+    threshold has a fallback.
 
     Args:
         user_id: The athlete.
@@ -206,12 +238,12 @@ def effective_threshold(
     Returns:
         The value and its source, or ``None`` when none is known.
     """
-    entered = training_thresholds_crud.resolve_entered(user_id, metric, sport, on_date, db)
-    if entered is not None:
+    recorded = training_thresholds_crud.resolve_recorded(user_id, metric, sport, on_date, db)
+    if recorded is not None:
         return training_thresholds_contracts.ResolvedThreshold(
-            value=float(entered.value),
-            source=training_thresholds_constants.ThresholdSource.ENTERED,
-            as_of=entered.effective_from,
+            value=float(recorded.value),
+            source=training_thresholds_constants.ThresholdSource(recorded.source),
+            as_of=recorded.effective_from,
         )
     if metric is training_thresholds_constants.ThresholdMetric.RESTING_HR:
         return _measured_resting_hr(user_id, on_date, db)
@@ -320,7 +352,9 @@ def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -
     An archive from before v0.23 has no thresholds entry; its user entry may carry the max heart rate the
     profile held then, which becomes a value for all sports dated at the account's creation, as the v0.23
     migration dated it. A record the API would refuse (invalid, dated after the user's local today, or a
-    duplicate of a value the account has) is skipped.
+    duplicate of a value the account has) is skipped, and so is a detected one: detected values come from the
+    activities, which detect them again. A record without a source is an entered one. The account's detected
+    values that a restored one overrides, in its scope on or after its date, are deleted, as recording a value would.
 
     Args:
         ctx: The import context.
@@ -333,6 +367,8 @@ def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -
     editable = training_thresholds_schema.TrainingThresholdCreate.model_fields
     today = users_integration.local_today(ctx.user_id, ctx.db)
     for archived in records:
+        if archived.get("source") == training_thresholds_constants.ThresholdSource.DETECTED:
+            continue
         fields = {key: value for key, value in archived.items() if key in editable}
         try:
             threshold = training_thresholds_schema.TrainingThresholdCreate.model_validate(fields)
@@ -344,6 +380,9 @@ def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -
             continue
         try:
             with ctx.db.begin_nested():
+                training_thresholds_crud.delete_detected_from(
+                    ctx.user_id, threshold.metric, threshold.sport, threshold.effective_from, ctx.db
+                )
                 training_thresholds_crud.create_threshold(ctx.user_id, threshold, ctx.db)
         except core_exceptions.ConflictError:
             logger.warning("Skipped a training threshold the account already has")
