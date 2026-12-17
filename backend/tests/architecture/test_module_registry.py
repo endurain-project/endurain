@@ -56,6 +56,8 @@ _ENRICHMENT_SUBSCRIBERS = {
     "migrations.activity_reprocess",
     "migrations.activity_merge",
     "migrations.activity_heatmap_tracks",
+    "migrations.activity_peaks",
+    "migrations.threshold_detection",
     "migrations.track_overviews",
     "migrations.thumbnail_colors",
 }
