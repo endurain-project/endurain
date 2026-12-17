@@ -65,6 +65,8 @@
     "recenter": "Vystředit mapu"
   },
   "heatmap": {
+    "title": "Teplotní mapa",
+    "subtitle": "Podívejte se, kudy vedou vaše aktivity nejčastěji.",
     "mapLabel": "Teplotní mapa tras vašich aktivit",
     "explanation": "Světlejší oblasti jsou místa, kudy vede více vašich aktivit. Svou teplotní mapu vidíte jen vy.",
     "loading": "Načítání teplotní mapy…",
@@ -426,7 +428,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Mapa",
+    "title": "Globální mapa",
+    "subtitle": "Procházejte trasy svých aktivit po týdnech, měsících nebo letech.",
     "label": "Mapa tras vašich aktivit",
     "keyboardHint": "Mapu posouvejte šipkami a přibližujte klávesami plus a minus. Stisknutím Enter zobrazíte seznam aktivit v jejím středu.",
     "recenter": "Přizpůsobit mapu trasám",

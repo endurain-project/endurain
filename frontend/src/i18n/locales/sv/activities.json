@@ -65,6 +65,8 @@
     "recenter": "Centrera kartan"
   },
   "heatmap": {
+    "title": "Värmekarta",
+    "subtitle": "Se var dina aktiviteter oftast tar dig.",
     "mapLabel": "Värmekarta över dina aktivitetsrutter",
     "explanation": "Ljusare områden är platser som fler av dina aktiviteter passerar. Bara du kan se din värmekarta.",
     "loading": "Läser in värmekartan…",
@@ -426,7 +428,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Karta",
+    "title": "Global karta",
+    "subtitle": "Bläddra bland dina aktivitetsspår per vecka, månad eller år.",
     "label": "Karta över dina aktiviteters rutter",
     "keyboardHint": "Flytta kartan med piltangenterna och zooma med plus och minus. Tryck på Enter för att visa aktiviteterna i dess mitt.",
     "recenter": "Anpassa kartan till rutterna",

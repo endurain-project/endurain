@@ -65,6 +65,8 @@
     "recenter": "Térkép középre igazítása"
   },
   "heatmap": {
+    "title": "Hőtérkép",
+    "subtitle": "Nézd meg, merre visznek a tevékenységeid a leggyakrabban.",
     "mapLabel": "Tevékenységeid útvonalainak hőtérképe",
     "explanation": "A világosabb területeken több tevékenységed halad át. A hőtérképedet csak te láthatod.",
     "loading": "Hőtérkép betöltése…",
@@ -426,7 +428,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Térkép",
+    "title": "Globális térkép",
+    "subtitle": "Böngészd a tevékenységeid nyomvonalait hét, hónap vagy év szerint.",
     "label": "Tevékenységeid útvonalainak térképe",
     "keyboardHint": "A térképet a nyílbillentyűkkel mozgathatod, a plusz és mínusz billentyűkkel nagyíthatsz. Nyomd meg az Entert a középpontjában lévő tevékenységek listázásához.",
     "recenter": "Térkép igazítása az útvonalakhoz",

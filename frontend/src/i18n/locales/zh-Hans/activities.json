@@ -65,6 +65,8 @@
     "recenter": "重新居中地图"
   },
   "heatmap": {
+    "title": "热力图",
+    "subtitle": "查看您的活动最常经过的地方。",
     "mapLabel": "您的活动路线热力图",
     "explanation": "越亮的区域表示您越多的活动经过那里。只有您能看到自己的热力图。",
     "loading": "正在加载热力图…",
@@ -426,7 +428,8 @@
     "multisport": "多项运动"
   },
   "globalMap": {
-    "title": "地图",
+    "title": "全局地图",
+    "subtitle": "按周、月或年浏览您的活动轨迹。",
     "label": "您的活动轨迹地图",
     "keyboardHint": "使用方向键移动地图，使用加号和减号缩放。按 Enter 列出地图中心的活动。",
     "recenter": "缩放地图以显示所有轨迹",

@@ -138,6 +138,11 @@ function retry(): void {
 
 <template>
   <div class="flex flex-col gap-4">
+    <header class="flex flex-col gap-1">
+      <h1 class="text-page-title">{{ t('activities.heatmap.title') }}</h1>
+      <p class="text-body">{{ t('activities.heatmap.subtitle') }}</p>
+    </header>
+
     <Card class="flex flex-col gap-3">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
         <div class="flex flex-col gap-1.5">

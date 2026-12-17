@@ -16,7 +16,7 @@ const { fetchOnboardingStatus } = vi.hoisted(() => ({
 
 vi.mock('@/features/auth/services/onboarding', () => ({ fetchOnboardingStatus }))
 
-import { authGuard } from '@/router'
+import router, { authGuard } from '@/router'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import { queryClient } from '@/plugins/vueQuery'
 import { queryKeys } from '@/services/queryKeys'
@@ -46,6 +46,12 @@ function routeTo(
     redirectedFrom: undefined,
   } as unknown as RouteLocationNormalized
 }
+
+describe('routes', () => {
+  it('serves the global map at /globalmap', () => {
+    expect(router.resolve({ name: 'globalmap' }).path).toBe('/globalmap')
+  })
+})
 
 describe('authGuard', () => {
   beforeEach(() => {

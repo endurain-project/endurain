@@ -53,7 +53,7 @@ export function useNavigation() {
               { name: 'activities', label: t('nav.activitiesList'), icon: List },
               { name: 'summary', label: t('nav.summary'), icon: Calendar },
               { name: 'heatmap', label: t('nav.heatmap'), icon: Flame },
-              { name: 'map', label: t('nav.map'), icon: Map },
+              { name: 'globalmap', label: t('nav.map'), icon: Map },
             ],
           },
           { name: 'gears', label: t('nav.gear'), icon: Bike },

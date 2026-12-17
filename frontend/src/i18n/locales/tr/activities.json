@@ -65,6 +65,8 @@
     "recenter": "Haritayı yeniden ortala"
   },
   "heatmap": {
+    "title": "Isı haritası",
+    "subtitle": "Etkinliklerinizin sizi en sık nereye götürdüğünü görün.",
     "mapLabel": "Etkinlik rotalarınızın ısı haritası",
     "explanation": "Daha parlak alanlar, etkinliklerinizin daha çok geçtiği yerlerdir. Isı haritanızı yalnızca siz görebilirsiniz.",
     "loading": "Isı haritası yükleniyor…",
@@ -426,7 +428,8 @@
     "multisport": "Çoklu spor"
   },
   "globalMap": {
-    "title": "Harita",
+    "title": "Küresel harita",
+    "subtitle": "Etkinlik rotalarınıza hafta, ay veya yıla göre göz atın.",
     "label": "Etkinliklerinizin rotalarının haritası",
     "keyboardHint": "Haritayı ok tuşlarıyla kaydırın, artı ve eksi tuşlarıyla yakınlaştırın. Merkezindeki etkinlikleri listelemek için Enter tuşuna basın.",
     "recenter": "Haritayı rotalara sığdır",

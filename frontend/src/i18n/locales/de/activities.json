@@ -65,6 +65,8 @@
     "recenter": "Karte zentrieren"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "Sieh, wohin dich deine Aktivitäten am häufigsten führen.",
     "mapLabel": "Heatmap deiner Aktivitätsrouten",
     "explanation": "Hellere Bereiche sind Orte, an denen mehr deiner Aktivitäten vorbeiführen. Nur du kannst deine Heatmap sehen.",
     "loading": "Heatmap wird geladen…",
@@ -426,7 +428,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Karte",
+    "title": "Globale Karte",
+    "subtitle": "Durchsuche deine Aktivitätsstrecken nach Woche, Monat oder Jahr.",
     "label": "Karte der Strecken deiner Aktivitäten",
     "keyboardHint": "Verschiebe die Karte mit den Pfeiltasten und zoome mit Plus und Minus. Drücke die Eingabetaste, um die Aktivitäten in ihrer Mitte aufzulisten.",
     "recenter": "Karte an Strecken anpassen",

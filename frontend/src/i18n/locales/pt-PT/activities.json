@@ -65,6 +65,8 @@
     "recenter": "Recentrar mapa"
   },
   "heatmap": {
+    "title": "Mapa de calor",
+    "subtitle": "Vê por onde passam com mais frequência as tuas atividades.",
     "mapLabel": "Mapa de calor das rotas das tuas atividades",
     "explanation": "As zonas mais claras são locais por onde passam mais atividades tuas. Só tu podes ver o teu mapa de calor.",
     "loading": "A carregar o mapa de calor…",
@@ -426,7 +428,8 @@
     "multisport": "Multidesporto"
   },
   "globalMap": {
-    "title": "Mapa",
+    "title": "Mapa global",
+    "subtitle": "Explora os percursos das tuas atividades por semana, mês ou ano.",
     "label": "Mapa dos percursos das tuas atividades",
     "keyboardHint": "Move o mapa com as setas e faz zoom com mais e menos. Prime Enter para listar as atividades no seu centro.",
     "recenter": "Ajustar o mapa aos percursos",

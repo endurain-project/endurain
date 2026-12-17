@@ -65,6 +65,8 @@
     "recenter": "Sentrer kartet på nytt"
   },
   "heatmap": {
+    "title": "Varmekart",
+    "subtitle": "Se hvor aktivitetene dine oftest tar deg.",
     "mapLabel": "Varmekart over aktivitetsrutene dine",
     "explanation": "Lysere områder er steder flere av aktivitetene dine går gjennom. Bare du kan se varmekartet ditt.",
     "loading": "Laster inn varmekartet…",
@@ -426,7 +428,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Kart",
+    "title": "Globalt kart",
+    "subtitle": "Bla gjennom sporene fra aktivitetene dine etter uke, måned eller år.",
     "label": "Kart over rutene til aktivitetene dine",
     "keyboardHint": "Flytt kartet med piltastene og zoom med pluss og minus. Trykk Enter for å se aktivitetene i midten av kartet.",
     "recenter": "Tilpass kartet til rutene",

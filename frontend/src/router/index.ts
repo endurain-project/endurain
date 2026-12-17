@@ -112,8 +112,8 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
-      path: '/map',
-      name: 'map',
+      path: '/globalmap',
+      name: 'globalmap',
       component: () => import('@/features/activities/views/GlobalMapView.vue'),
       // Cardless: the view supplies its own controls, map and panel surfaces.
       meta: { requiresAuth: true, cardless: true },

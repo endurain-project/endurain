@@ -65,6 +65,8 @@
     "recenter": "Centruoti žemėlapį iš naujo"
   },
   "heatmap": {
+    "title": "Šilumos žemėlapis",
+    "subtitle": "Pažiūrėkite, kur jūsų veiklos jus nuveda dažniausiai.",
     "mapLabel": "Jūsų veiklų maršrutų šilumos žemėlapis",
     "explanation": "Šviesesnės vietos – tai vietos, pro kurias eina daugiau jūsų veiklų. Savo šilumos žemėlapį matote tik jūs.",
     "loading": "Įkeliamas šilumos žemėlapis…",
@@ -426,7 +428,8 @@
     "multisport": "Kelių sporto šakų"
   },
   "globalMap": {
-    "title": "Žemėlapis",
+    "title": "Visuotinis žemėlapis",
+    "subtitle": "Naršykite savo veiklų trasas pagal savaitę, mėnesį ar metus.",
     "label": "Jūsų veiklų trasų žemėlapis",
     "keyboardHint": "Žemėlapį stumdykite rodyklių klavišais, mastelį keiskite pliuso ir minuso klavišais. Paspauskite Enter, kad pamatytumėte jo centre esančias veiklas.",
     "recenter": "Pritaikyti žemėlapį trasoms",
