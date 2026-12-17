@@ -89,6 +89,30 @@ function pointRadiiFor(data: readonly number[], xValues: readonly number[] | und
 }
 
 /**
+ * Drops the round tick next to the first or last tick when it sits closer than half a tick
+ * spacing, so the bound labels Chart.js adds at the data's ends never overprint it.
+ *
+ * @param scale - The scale whose built ticks are thinned in place.
+ */
+function dropTicksCrowdingBounds(scale: { ticks: { value: number }[] }): void {
+  const { ticks } = scale
+  if (ticks.length < 3) {
+    return
+  }
+  const [first, second, third] = ticks
+  const [last, beforeLast, beforeThat] = [...ticks].reverse()
+  // Judge both ends before removing either, so a drop never shifts the other's positions.
+  const dropLast = last!.value - beforeLast!.value < (beforeLast!.value - beforeThat!.value) / 2
+  const dropFirst = second!.value - first!.value < (third!.value - second!.value) / 2
+  if (dropLast) {
+    ticks.splice(ticks.length - 2, 1)
+  }
+  if (dropFirst) {
+    ticks.splice(1, 1)
+  }
+}
+
+/**
  * Translates seam {@link ChartRenderOptions} into a Chart.js configuration.
  * Pure and deterministic so it can be unit-tested without a canvas.
  *
@@ -202,6 +226,7 @@ export function buildChartConfiguration(
             ? {
                 type: 'linear',
                 bounds: 'data',
+                afterBuildTicks: dropTicksCrowdingBounds,
                 ticks: { callback: (value) => formatX(Number(value)) },
               }
             : {}),
