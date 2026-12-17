@@ -19,12 +19,46 @@ import modules.training.training_thresholds.serializers as training_thresholds_s
 
 _Model = training_thresholds_models.TrainingThreshold
 
+#: Advisory-lock namespace of a user's threshold values. Writes of the user's entered values and the detection of
+#: their detected ones take it, so neither stages a value from a read the other has since changed.
+_THRESHOLDS_LOCK_NAMESPACE = 7307
+
+
+def lock_user_thresholds(user_id: uuid.UUID, db: Session) -> None:
+    """Lock a user's threshold values until the transaction ends.
+
+    Args:
+        user_id: The ID of the user.
+        db: Database session.
+    """
+    core_database.lock_user_scope(_THRESHOLDS_LOCK_NAMESPACE, user_id, db)
+
+
+#: The unique indexes that hold one value per user, metric, sport and date.
+_ONE_VALUE_PER_DATE_INDEXES = frozenset({"uq_training_thresholds_sport", "uq_training_thresholds_all_sports"})
+
+
+def _is_duplicate_value(err: IntegrityError) -> bool:
+    """Whether an integrity error is a second value for the same threshold, sport and date.
+
+    Args:
+        err: The integrity error raised by the flush.
+
+    Returns:
+        True for a violation of one of the one-value-per-date indexes; False for anything else, such as the
+        foreign key to an activity deleted since a detected value was computed from it.
+    """
+    constraint = core_database.violated_constraint(err)
+    if constraint is not None:
+        return constraint in _ONE_VALUE_PER_DATE_INDEXES
+    return "unique" in str(err.orig).lower()
+
 
 def _flush_threshold(db: Session) -> None:
     """Flush a staged threshold, turning a clash with another value of the user's into a conflict.
 
     The database enforces one value per user, metric, sport and date, so two concurrent requests cannot both
-    succeed.
+    succeed. Any other integrity error is raised as it is.
 
     Args:
         db: Database session holding the staged threshold.
@@ -35,7 +69,9 @@ def _flush_threshold(db: Session) -> None:
     try:
         db.flush()
     except IntegrityError as err:
-        raise core_exceptions.ConflictError("A value for this threshold, sport and date already exists") from err
+        if _is_duplicate_value(err):
+            raise core_exceptions.ConflictError("A value for this threshold, sport and date already exists") from err
+        raise
 
 
 def _select_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session) -> _Model:
@@ -312,7 +348,8 @@ def replace_detected(
 
     A value is identified by its metric, sport and date. A stored one that is not wanted is deleted, one whose
     value or activity differs is updated, and a wanted one that is not stored is inserted. Nothing is written when
-    nothing differs.
+    nothing differs. The stored detected values are locked until the transaction ends, so deleting an activity
+    meanwhile waits instead of removing a value this replacement updates or deletes.
 
     Args:
         user_id: The ID of the user.
@@ -329,8 +366,10 @@ def replace_detected(
     wanted: dict[tuple[str, str | None, date], training_thresholds_contracts.DetectedThreshold] = {
         (row.metric, row.sport, row.effective_from): row for row in detected
     }
-    stmt = select(_Model).where(
-        _Model.user_id == user_id, _Model.source == training_thresholds_constants.ThresholdSource.DETECTED
+    stmt = (
+        select(_Model)
+        .where(_Model.user_id == user_id, _Model.source == training_thresholds_constants.ThresholdSource.DETECTED)
+        .with_for_update()
     )
     stored = {(row.metric, row.sport, row.effective_from): row for row in db.execute(stmt).scalars().all()}
     changed = 0

@@ -5,9 +5,10 @@ effective value of a threshold: the recorded one, entered or detected from the a
 measured or estimated for an athlete with none.
 
 A detected value is derived from the athlete's activities, so a client can neither change nor delete it. A value
-the athlete enters overrides the detected ones it covers: recording, moving or deleting one deletes the detected
-values on or after its date in its scope and publishes ``training_thresholds.entered_changed`` for the detection
-to run again.
+the athlete enters overrides the detected ones it covers: recording one, or moving it to another date, deletes the
+detected values on or after its date in its scope. Recording, moving or deleting one publishes
+``training_thresholds.entered_changed`` for the detection to run again, which detects again the values a deleted or
+later-dated one no longer covers. Every write takes the user's thresholds lock, which the detection takes too.
 """
 
 import uuid
@@ -123,6 +124,7 @@ def create_threshold(
         ConflictError: If the user already has a value for this threshold, sport and date.
     """
     _require_not_future(user_id, data.effective_from, db)
+    training_thresholds_crud.lock_user_thresholds(user_id, db)
     training_thresholds_crud.delete_detected_from(user_id, data.metric, data.sport, data.effective_from, db)
     created = training_thresholds_crud.create_threshold(user_id, data, db)
     training_thresholds_event_publishers.publish_entered_changed(user_id, db)
@@ -162,6 +164,7 @@ def update_threshold(
         ConflictError: If the value was detected, or the new date matches another of the user's values for
             the threshold and sport.
     """
+    training_thresholds_crud.lock_user_thresholds(user_id, db)
     stored = training_thresholds_crud.get_threshold(user_id, threshold_id, db)
     core_etag.require_if_match(if_match, stored.version, "training threshold")
     _refuse_detected(stored)
@@ -200,6 +203,7 @@ def delete_threshold(user_id: uuid.UUID, threshold_id: uuid.UUID, db: Session, *
         PreconditionFailedError: If the value changed since the client read it.
         ConflictError: If the value was detected.
     """
+    training_thresholds_crud.lock_user_thresholds(user_id, db)
     stored = training_thresholds_crud.get_threshold(user_id, threshold_id, db)
     core_etag.require_if_match(if_match, stored.version, "training threshold")
     _refuse_detected(stored)
@@ -363,6 +367,7 @@ def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -
         records = ctx.archive.load_json(training_thresholds_constants.PROFILE_ARCHIVE_PATH)
     else:
         records = _legacy_max_hr_records(ctx)
+    training_thresholds_crud.lock_user_thresholds(ctx.user_id, ctx.db)
     staged = 0
     editable = training_thresholds_schema.TrainingThresholdCreate.model_fields
     today = users_integration.local_today(ctx.user_id, ctx.db)

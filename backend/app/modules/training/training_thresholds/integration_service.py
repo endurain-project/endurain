@@ -59,6 +59,19 @@ def estimate_max_hr(birthdate: date, on_date: date) -> int:
     return training_thresholds_estimates.estimate_max_hr(birthdate, on_date)
 
 
+def lock_user_thresholds(user_id: uuid.UUID, db: Session) -> None:
+    """Lock the athlete's threshold values until the caller's transaction ends.
+
+    The detection takes it before it reads the entered values, so a value the athlete records meanwhile waits
+    for the detected values to be stored, and then deletes the ones it overrides.
+
+    Args:
+        user_id: The athlete.
+        db: Database session.
+    """
+    training_thresholds_crud.lock_user_thresholds(user_id, db)
+
+
 def list_entered_thresholds(user_id: uuid.UUID, db: Session) -> list[training_thresholds_schema.TrainingThresholdRead]:
     """Return the threshold values the athlete entered, leaving out the detected ones.
 

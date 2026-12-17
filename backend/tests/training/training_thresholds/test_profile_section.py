@@ -8,6 +8,8 @@ from datetime import UTC, date, datetime, timedelta
 
 import jasil.providers as platform_providers
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
@@ -256,3 +258,18 @@ class TestDetectedValues:
         assert counts["training_thresholds"] == 1
         assert [(row.source, row.value) for row in stored] == [("entered", 165)]
         assert not training_thresholds_crud.threshold_exists(target.id, detected.id, db)
+
+
+class TestTheUsersLock:
+    def test_a_restore_waits_while_the_users_thresholds_are_locked(self, committed_sessions, storage):
+        with committed_sessions() as db:
+            user_id = make_user(db, timezone="UTC").id
+            db.commit()
+        records = [_record(metric="threshold_hr", sport="run", value=165, effective_from="2024-01-01")]
+
+        with committed_sessions() as holder, committed_sessions() as waiter:
+            training_thresholds_integration.lock_user_thresholds(user_id, holder)
+            waiter.execute(text("SET LOCAL lock_timeout = '1s'"))
+
+            with pytest.raises(OperationalError):
+                _import(waiter, user_id, storage, {_ARCHIVE_PATH: records})

@@ -11,7 +11,6 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-import core.database as core_database
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.contracts as activity_contracts
@@ -24,17 +23,13 @@ import modules.users.users.integration_service as users_integration
 
 logger = core_logger.get_logger(__name__)
 
-#: Advisory-lock namespace of a user's settling. A bulk import settles the same user once per created activity,
-#: possibly on several workers at once; the lock serialises them so two runs neither insert the same detected value
-#: twice nor let a run computed from older activities overwrite a newer one, and it is released at the commit.
-_DETECTION_LOCK_NAMESPACE = 7307
-
 
 def settle_user(user_id: uuid.UUID, db: Session) -> int:
     """Detect a user's thresholds from all their activities and store them in place of the ones stored.
 
-    The user's lock is taken first and held until the one commit at the end, so the reads, the computation and the
-    write are one step no other settling of the user can interleave with.
+    The user's thresholds lock is taken before the activities and entered values are read, and held until the one
+    commit at the end, so neither another settling of the user nor a write of their entered values can interleave
+    with the reads, the computation and the write.
 
     Args:
         user_id: The athlete.
@@ -46,7 +41,7 @@ def settle_user(user_id: uuid.UUID, db: Session) -> int:
     user = users_integration.get_user(user_id, db)
     if user is None:
         return 0
-    core_database.lock_user_scope(_DETECTION_LOCK_NAMESPACE, user_id, db)
+    training_thresholds_integration.lock_user_thresholds(user_id, db)
     day_refs: list[activity_contracts.ActivityDayRef] = []
     peaks: dict[uuid.UUID, activity_streams_contracts.ActivityPeaks] = {}
     for page in core_pagination.iter_keyset_pages(

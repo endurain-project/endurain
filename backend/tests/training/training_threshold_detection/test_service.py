@@ -4,7 +4,9 @@ import uuid
 from datetime import UTC, date, datetime
 from unittest import mock
 
-from sqlalchemy import delete
+import pytest
+from sqlalchemy import delete, text
+from sqlalchemy.exc import OperationalError
 
 import core.database as core_database
 import modules.activities.activity.constants as activity_constants
@@ -12,6 +14,7 @@ import modules.activities.activity.models as activity_models
 import modules.training.training_threshold_detection.service as detection_service
 import modules.training.training_thresholds.constants as training_thresholds_constants
 import modules.training.training_thresholds.crud as training_thresholds_crud
+import modules.training.training_thresholds.integration_service as training_thresholds_integration
 from tests._factories.activities import make_activity_at, make_samples
 from tests._factories.training import make_threshold
 from tests._factories.users import make_user
@@ -219,6 +222,18 @@ class TestSettleUser:
             detection_service.settle_user(user.id, db)
 
         assert events == [f"lock {user.id}", "commit"]
+
+    def test_waits_while_a_write_of_the_users_entered_values_holds_their_lock(self, committed_sessions):
+        with committed_sessions() as db:
+            user_id = make_user(db, timezone="UTC").id
+            db.commit()
+
+        with committed_sessions() as holder, committed_sessions() as waiter:
+            training_thresholds_integration.lock_user_thresholds(user_id, holder)
+            waiter.execute(text("SET LOCAL lock_timeout = '1s'"))
+
+            with pytest.raises(OperationalError):
+                detection_service.settle_user(user_id, waiter)
 
 
 class TestSweep:

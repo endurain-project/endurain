@@ -1,9 +1,12 @@
 """Training thresholds against the real database: the value in force on a date, and the one-value-per-slot rule."""
 
+import uuid
 from datetime import date
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
+import core.database as core_database
 import core.exceptions as core_exceptions
 import modules.training.training_thresholds.contracts as contracts
 import modules.training.training_thresholds.crud as crud
@@ -298,6 +301,12 @@ class TestReplaceDetected:
 
         with pytest.raises(core_exceptions.ConflictError):
             crud.replace_detected(user.id, [_wanted(activity.id)], db)
+
+    def test_a_value_from_an_activity_that_no_longer_exists_is_not_reported_as_a_duplicate(self, db, user):
+        with pytest.raises(IntegrityError) as raised:
+            crud.replace_detected(user.id, [_wanted(uuid.uuid4())], db)
+
+        assert core_database.violated_constraint(raised.value) == "training_thresholds_activity_id_fkey"
 
 
 class TestDeleteDetectedFrom:
