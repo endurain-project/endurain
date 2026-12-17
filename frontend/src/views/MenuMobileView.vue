@@ -2,7 +2,18 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Calendar, Flame, Gauge, List, LogOut, Map, Search, Settings, User } from '@lucide/vue'
+import {
+  Calendar,
+  Flame,
+  Gauge,
+  Layers,
+  List,
+  LogOut,
+  Map,
+  Search,
+  Settings,
+  User,
+} from '@lucide/vue'
 
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -72,6 +83,13 @@ const profileRoute = computed<RouteLocationRaw>(() =>
           >
             <Gauge class="size-4" />
             <span>{{ t('nav.thresholds') }}</span>
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'training-zones' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Layers class="size-4" />
+            <span>{{ t('nav.zones') }}</span>
           </RouterLink>
         </Card>
       </div>

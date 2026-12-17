@@ -206,6 +206,15 @@ describe('TrainingView', () => {
     ).toBe(true)
   })
 
+  it('shows only the thresholds, the zones have their own page', async () => {
+    serve([], {})
+
+    const text = (await mountView()).text()
+
+    expect(text).not.toContain(i18n.global.t('training.zones.title'))
+    expect(vi.mocked(apiFetch).mock.calls.some(([path]) => path.includes('zone-sets'))).toBe(false)
+  })
+
   it('shows the error state when a read fails', async () => {
     vi.mocked(apiFetch).mockRejectedValue(new Error('boom'))
 

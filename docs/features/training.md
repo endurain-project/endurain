@@ -25,7 +25,7 @@ If no value was in force on the day of an activity, the value with the earliest 
 
 ## Zones
 
-Zones split an effort into bands, from the easiest (zone 1) to the hardest. Endurain has three kinds: **heart rate**, **power** and **pace**. Each activity shows the time you spent in each zone; see [Activities](activities.md#zones). The **Zones** section of the Training page, under the thresholds, has one card per kind. Each card shows the zones in force today for the sport you pick, in your units and with the zone colours. A **Default** badge marks zones you have not set yourself. When the method's threshold is unknown, the card names the threshold it needs in place of the zones.
+Zones split an effort into bands, from the easiest (zone 1) to the hardest. Endurain has three kinds: **heart rate**, **power** and **pace**. Each activity shows the time you spent in each zone; see [Activities](activities.md#zones). Zones have their own page, **Training → Zones** in the menu, with one card per kind. Each card shows the zones in force today for the sport you pick, in your units and with the zone colours. A **Default** badge marks zones you have not set yourself. When the method's threshold is unknown, the card names the threshold it needs in place of the zones.
 
 You choose a **method** and the **edges** between the zones. The edges are whole percentages of a threshold from [above](#what-you-can-record), so the zones follow your thresholds: each activity uses the thresholds in force on its own day and for its own sport. Recording a new FTP changes the power zones of the activities from its start date on, and leaves older ones as they were.
 
@@ -72,7 +72,7 @@ When you saved nothing, these apply:
 
 ### Presets
 
-In the form on the Training page, **Use preset** fills the edges for the selected method and sport. They are the published tables above: Friel's for threshold heart rate (cycling 81, 90, 94, 100, 103, 107 %, other sports 85, 90, 95, 100, 103, 107 %), Coggan for FTP and Friel for threshold pace. Critical swim speed has no preset, so you start from an empty list.
+In the form on the Zones page, **Use preset** fills the edges for the selected method and sport. They are the published tables above: Friel's for threshold heart rate (cycling 81, 90, 94, 100, 103, 107 %, other sports 85, 90, 95, 100, 103, 107 %), Coggan for FTP and Friel for threshold pace. Critical swim speed has no preset, so you start from an empty list.
 
 There is no published default for heart-rate reserve. Its preset reuses the maximum heart rate edges, 60, 70, 80 and 90 %, which on a reserve are not the same effort, so check them against the zones you want.
 

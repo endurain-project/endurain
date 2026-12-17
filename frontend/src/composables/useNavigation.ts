@@ -7,6 +7,7 @@ import {
   Flame,
   Gauge,
   Heart,
+  Layers,
   List,
   Map,
   Search,
@@ -62,7 +63,10 @@ export function useNavigation() {
             name: 'training',
             label: t('nav.training'),
             icon: Gauge,
-            children: [{ name: 'training-thresholds', label: t('nav.thresholds'), icon: Gauge }],
+            children: [
+              { name: 'training-thresholds', label: t('nav.thresholds'), icon: Gauge },
+              { name: 'training-zones', label: t('nav.zones'), icon: Layers },
+            ],
           },
           { name: 'search', label: t('nav.search'), icon: Search },
         ]

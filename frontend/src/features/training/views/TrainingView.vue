@@ -3,19 +3,10 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from '@lucide/vue'
 
-import type {
-  EffectiveZones,
-  Threshold,
-  ThresholdMetric,
-  TrainingSport,
-  ZoneKind,
-  ZoneSet,
-} from '@/features/training/types'
+import type { Threshold, ThresholdMetric } from '@/features/training/types'
 
 import ThresholdFormDialog from '@/features/training/components/ThresholdFormDialog.vue'
 import ThresholdMetricCard from '@/features/training/components/ThresholdMetricCard.vue'
-import ZoneKindCard from '@/features/training/components/ZoneKindCard.vue'
-import ZoneSetFormDialog from '@/features/training/components/ZoneSetFormDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -24,16 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
-import { THRESHOLD_METRICS, ZONE_KINDS } from '@/features/training/constants'
+import { THRESHOLD_METRICS } from '@/features/training/constants'
 import {
   useDeleteThresholdMutation,
   useEffectiveThresholdsQuery,
   useThresholdsQuery,
 } from '@/features/training/composables/useThresholds'
-import {
-  useDeleteZoneSetMutation,
-  useZoneSetsQuery,
-} from '@/features/training/composables/useZones'
 
 const { t } = useI18n()
 const toasts = useToasts()
@@ -123,64 +110,6 @@ function confirmDelete(): void {
     },
   )
 }
-
-const zoneSetsQuery = useZoneSetsQuery()
-const deleteZoneSetMutation = useDeleteZoneSetMutation()
-
-/** What the zone form was opened for. */
-interface ZoneTarget {
-  kind: ZoneKind
-  sport: TrainingSport | null
-  zoneSet: ZoneSet | null
-  current: EffectiveZones | null
-}
-
-const isZoneFormOpen = ref(false)
-const zoneTarget = ref<ZoneTarget>({
-  kind: 'heart_rate',
-  sport: null,
-  zoneSet: null,
-  current: null,
-})
-
-/** Opens the zone form for the kind and sport a card has selected. */
-function openZoneForm(target: ZoneTarget): void {
-  zoneTarget.value = target
-  isZoneFormOpen.value = true
-}
-
-// Reset confirmation state.
-const isResetOpen = ref(false)
-const zoneSetToReset = ref<ZoneSet | null>(null)
-
-/** Opens the reset confirmation for the given zone set. */
-function openReset(zoneSet: ZoneSet): void {
-  zoneSetToReset.value = zoneSet
-  isResetOpen.value = true
-}
-
-/** Deletes the pending zone set, so the default zones apply again, and reports the outcome. */
-function confirmReset(): void {
-  const zoneSet = zoneSetToReset.value
-  if (!zoneSet) {
-    return
-  }
-  deleteZoneSetMutation.mutate(
-    { id: zoneSet.id, version: zoneSet.version },
-    {
-      onSuccess: () => {
-        isResetOpen.value = false
-        toasts.success(t('training.zones.reset.success'))
-      },
-      onError: (error) => {
-        if (isStaleWrite(error)) {
-          isResetOpen.value = false
-        }
-        toasts.error(isStaleWrite(error) ? t('app.staleError') : t('training.zones.reset.error'))
-      },
-    },
-  )
-}
 </script>
 
 <template>
@@ -225,69 +154,6 @@ function confirmReset(): void {
         @delete="openDelete"
       />
     </div>
-
-    <section class="mt-3 flex flex-col gap-3" :aria-label="t('training.zones.title')">
-      <div class="flex flex-col gap-1">
-        <h2 class="text-card-heading">{{ t('training.zones.title') }}</h2>
-        <p class="text-body">{{ t('training.zones.subtitle') }}</p>
-      </div>
-
-      <Card v-if="zoneSetsQuery.isError.value">
-        <ErrorState
-          :title="t('training.zones.error.title')"
-          :description="t('training.zones.error.description')"
-          @retry="zoneSetsQuery.refetch()"
-        >
-          <template #action="{ retry: onRetry }">
-            <Button variant="outline" @click="onRetry">
-              {{ t('training.zones.error.retry') }}
-            </Button>
-          </template>
-        </ErrorState>
-      </Card>
-
-      <div
-        v-else-if="zoneSetsQuery.isPending.value"
-        class="grid grid-cols-1 gap-3 xl:grid-cols-3"
-        aria-busy="true"
-      >
-        <Skeleton v-for="kind in ZONE_KINDS" :key="kind" class="h-72 rounded-card" />
-      </div>
-
-      <div v-else class="grid grid-cols-1 gap-3 xl:grid-cols-3">
-        <ZoneKindCard
-          v-for="kind in ZONE_KINDS"
-          :key="kind"
-          :kind="kind"
-          :zone-sets="zoneSetsQuery.data.value ?? []"
-          :units="units"
-          @edit="openZoneForm"
-          @reset="openReset"
-        />
-      </div>
-    </section>
-
-    <ZoneSetFormDialog
-      v-model:open="isZoneFormOpen"
-      :kind="zoneTarget.kind"
-      :sport="zoneTarget.sport"
-      :zone-set="zoneTarget.zoneSet"
-      :current="zoneTarget.current"
-      :units="units"
-      @success="(message) => toasts.success(message)"
-      @error="(message) => toasts.error(message)"
-    />
-
-    <ConfirmDialog
-      v-model:open="isResetOpen"
-      :title="t('training.zones.reset.title')"
-      :description="t('training.zones.reset.body')"
-      :confirm-label="t('training.zones.reset.confirm')"
-      :cancel-label="t('training.zones.reset.cancel')"
-      :close-label="t('training.zones.reset.close')"
-      :pending="deleteZoneSetMutation.isPending.value"
-      @confirm="confirmReset"
-    />
 
     <ThresholdFormDialog
       v-model:open="isFormOpen"
