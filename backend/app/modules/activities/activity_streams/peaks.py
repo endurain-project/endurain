@@ -11,8 +11,25 @@ import modules.activities.activity_streams.constants as activity_streams_constan
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.computation as activities_computation
 
-#: One continuous stretch of a channel: the sample times in seconds and the values at them.
+#: One continuous stretch of a channel: the sample times in seconds from its first sample, and the values at them.
 type _Segment = tuple[list[float], list[float]]
+
+
+def _segment(measured: list[tuple[int, float]]) -> _Segment:
+    """Return a stretch's sample times in seconds from its first sample, and its values.
+
+    The times come from the whole milliseconds between samples, so a stretch as long as a window measures exactly
+    that long. Seconds counted from the activity start would not always add up to it in floating point, and the
+    stretch would then be too short for its window.
+
+    Args:
+        measured: The stretch's samples as ``(milliseconds from the activity start, value)``, in order.
+
+    Returns:
+        The times and the values.
+    """
+    first = measured[0][0]
+    return [(offset - first) / 1000 for offset, _ in measured], [value for _, value in measured]
 
 
 def _segments_of(offsets_ms: Sequence[int], channel: Sequence[float | None] | None, *, dropout: bool) -> list[_Segment]:
@@ -38,20 +55,18 @@ def _segments_of(offsets_ms: Sequence[int], channel: Sequence[float | None] | No
         [activity_streams_constants.SAMPLE_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
     )
     times = [offset / 1000 for offset, _ in measured]
-    values = [value for _, value in measured]
     segments: list[_Segment] = []
     for span in activities_computation.continuous_segments(times, threshold):
-        current: _Segment = ([], [])
-        for time, value in zip(times[span], values[span], strict=True):
+        current: list[tuple[int, float]] = []
+        for offset, value in measured[span]:
             if dropout and value <= 0:
-                if current[0]:
-                    segments.append(current)
-                current = ([], [])
+                if current:
+                    segments.append(_segment(current))
+                current = []
                 continue
-            current[0].append(time)
-            current[1].append(value)
-        if current[0]:
-            segments.append(current)
+            current.append((offset, value))
+        if current:
+            segments.append(_segment(current))
     return segments
 
 

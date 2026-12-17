@@ -150,3 +150,24 @@ class TestWhatIsMissing:
             result.normalized_power_60m,
             result.speed_45m,
         ) == (None, None, None, None, None)
+
+
+class TestAStretchExactlyAsLongAsItsWindow:
+    @pytest.mark.parametrize(
+        ("field", "channel", "window_seconds", "start_ms"),
+        [
+            ("heart_rate_5s", "heart_rate", 5, 123_629),
+            ("power_20m", "power", _20_MIN, 857_421),
+            ("normalized_power_60m", "power", _60_MIN, 496_507),
+            ("speed_45m", "speed", _45_MIN, 1_420_726),
+        ],
+    )
+    def test_gives_its_peak_wherever_it_starts(self, field, channel, window_seconds, start_ms):
+        # Starting at these milliseconds, the stretch's seconds measured from the activity start no longer add up to
+        # the window exactly in floating point.
+        count = window_seconds + 1
+        samples = stream_contracts.ParsedSamples(
+            offsets_ms=[start_ms + second * 1000 for second in range(count)], **{channel: [150.0] * count}
+        )
+
+        assert getattr(peaks.peaks_of(samples), field) == pytest.approx(150.0)
