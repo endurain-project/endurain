@@ -12,7 +12,10 @@ from geopy.distance import geodesic
 
 import modules.activities.computation as activities_computation
 from modules.activities.computation import (
+    best_normalized_power,
+    best_window_mean,
     calculate_pace_from_duration,
+    continuous_segments,
     double_step_cadence,
     normalized_power,
     time_weighted_mean,
@@ -307,6 +310,93 @@ class TestNormalizedPower:
 
         assert normalized_power(times, [200.0] * 40, 15.0) == pytest.approx(200.0)
         assert normalized_power(times[:20] + times[20:29], [200.0] * 29, 15.0) is None
+
+
+class TestContinuousSegments:
+    def test_splits_where_the_gap_is_above_max_gap(self):
+        times = [0.0, 1.0, 2.0, 20.0, 21.0, 50.0]
+
+        assert continuous_segments(times, 15.0) == [slice(0, 3), slice(3, 5), slice(5, 6)]
+
+    def test_keeps_a_gap_equal_to_max_gap_in_one_segment(self):
+        assert continuous_segments([0.0, 15.0, 30.0], 15.0) == [slice(0, 3)]
+
+    def test_returns_no_segment_for_empty_input(self):
+        assert continuous_segments([], 15.0) == []
+
+    def test_single_instant_is_one_segment(self):
+        assert continuous_segments([5.0], 15.0) == [slice(0, 1)]
+
+
+class TestBestWindowMean:
+    def test_constant_series_is_that_value(self):
+        times = [float(i) for i in range(61)]
+
+        assert best_window_mean(times, [150.0] * 61, 20.0) == pytest.approx(150.0)
+
+    def test_step_series_best_window_sits_inside_the_high_step(self):
+        assert best_window_mean([0.0, 60.0, 120.0], [100.0, 200.0, 200.0], 30.0) == pytest.approx(200.0)
+
+    def test_step_series_straddling_window_starts_where_the_high_step_fills_most(self):
+        # [30, 120] holds 30 s of 100 and 60 s of 200: (3000 + 12000) / 90.
+        result = best_window_mean([0.0, 60.0, 120.0], [100.0, 200.0, 200.0], 90.0)
+
+        assert result == pytest.approx(15000.0 / 90.0)
+
+    def test_ramp_best_window_is_the_last_one(self):
+        # Each value holds one second, so [6, 10] holds 6, 7, 8 and 9.
+        times = [float(i) for i in range(11)]
+
+        assert best_window_mean(times, [float(i) for i in range(11)], 4.0) == pytest.approx(7.5)
+
+    def test_irregular_sub_second_sampling(self):
+        # Holds: 10 over [0, 0.5], 30 over [0.5, 2], 20 over [2, 3]. The window [0.5, 2.5] holds
+        # 1.5 s of 30 and 0.5 s of 20: 55 / 2; [0, 2] gives 25 and [1, 3] gives 25.
+        result = best_window_mean([0.0, 0.5, 2.0, 3.0], [10.0, 30.0, 20.0, 0.0], 2.0)
+
+        assert result == pytest.approx(27.5)
+
+    def test_window_as_long_as_the_segment_is_its_mean(self):
+        assert best_window_mean([0.0, 10.0, 20.0], [100.0, 300.0, 0.0], 20.0) == pytest.approx(200.0)
+
+    def test_returns_none_below_the_window(self):
+        assert best_window_mean([0.0, 1.0, 2.0, 3.0, 4.0, 5.0], [1.0] * 6, 10.0) is None
+        assert best_window_mean([], [], 10.0) is None
+
+    def test_samples_sharing_an_instant_are_averaged(self):
+        # The two samples at 0 average 200, held over [0, 10].
+        assert best_window_mean([0.0, 0.0, 10.0], [100.0, 300.0, 0.0], 10.0) == pytest.approx(200.0)
+
+
+class TestBestNormalizedPower:
+    def test_constant_power_is_that_power(self):
+        times = [float(i) for i in range(301)]
+
+        assert best_normalized_power(times, [220.0] * 301, 120) == pytest.approx(220.0)
+
+    def test_picks_the_harder_hour_of_two(self):
+        times = [float(i) for i in range(7201)]
+        watts = [150.0] * 3600 + [250.0] * 3601
+
+        assert best_normalized_power(times, watts, 3600) == pytest.approx(250.0)
+
+    def test_picks_the_harder_hour_when_it_comes_first(self):
+        times = [float(i) for i in range(7201)]
+        watts = [250.0] * 3601 + [150.0] * 3600
+
+        assert best_normalized_power(times, watts, 3600) == pytest.approx(250.0)
+
+    def test_window_as_long_as_the_segment_is_the_normalized_power_of_its_held_seconds(self):
+        # 121 instants hold 120 s, the last holding nothing, so the series is the first 120 values.
+        watts = _on_off(121)
+
+        result = best_normalized_power([float(i) for i in range(121)], watts, 120)
+
+        assert result == pytest.approx(_reference_normalized_power(watts[:120]))
+
+    def test_returns_none_below_the_window(self):
+        assert best_normalized_power([float(i) for i in range(100)], [200.0] * 100, 120) is None
+        assert best_normalized_power([], [], 120) is None
 
 
 def _gain_and_loss(times, values) -> tuple[float, float]:

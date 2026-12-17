@@ -370,6 +370,98 @@ def _mean_fourth_power_of_rolling_mean(elapsed: np.ndarray, energy: np.ndarray, 
     return total / (whole_seconds - _NP_WINDOW_SECONDS + 1)
 
 
+def continuous_segments(times: Sequence[float], max_gap: float) -> list[slice]:
+    """Split a series where the gap to the next instant is longer than ``max_gap``.
+
+    Args:
+        times: Sample times in seconds, in recording order.
+        max_gap: The longest gap in seconds inside one stretch of recording, the pause threshold.
+
+    Returns:
+        One slice per stretch of continuous recording, in order, covering every index of ``times``; empty for no times.
+    """
+    if len(times) == 0:
+        return []
+    breaks = np.flatnonzero(np.diff(np.array(times, dtype=float)) > max_gap) + 1
+    bounds = [0, *(int(index) for index in breaks), len(times)]
+    return [slice(start, stop) for start, stop in pairwise(bounds)]
+
+
+def _energy_curve(times: Sequence[float], values: Sequence[float]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the knots and cumulative integral of a series that holds each instant's mean until the next instant.
+
+    Samples sharing an instant are averaged and the last instant holds nothing. ``normalized_power`` does not share
+    this step: it collapses a pause to one second, while the peaks are taken inside one segment that has no pause.
+
+    Args:
+        times: Sample times in seconds of one continuous segment, in recording order, at least one.
+        values: The value at each time, none missing.
+
+    Returns:
+        The elapsed seconds of each distinct instant from the first, and the integral of the held values up to each.
+    """
+    instants, group = np.unique(np.array(times, dtype=float), return_inverse=True)
+    means = np.bincount(group, weights=np.array(values, dtype=float)) / np.bincount(group)
+    elapsed = instants - instants[0]
+    energy = np.concatenate(([0.0], np.cumsum(means[:-1] * np.diff(elapsed))))
+    return elapsed, energy
+
+
+def best_window_mean(times: Sequence[float], values: Sequence[float], window_seconds: float) -> float | None:
+    """Return the highest mean of ``values`` over a window of time inside one continuous segment.
+
+    Each instant's mean holds until the next instant and the last instant holds nothing; samples sharing an instant are
+    averaged. The mean over ``[s, s + W]`` is ``(energy(s + W) - energy(s)) / W``, linear in ``s`` between two
+    consecutive knots of the energy curve or of the curve shifted by ``W``. So its maximum lies at one of those knots,
+    the same argument ``_mean_fourth_power_of_rolling_mean`` makes, and only those starts are evaluated.
+
+    Args:
+        times: Sample times in seconds of one continuous segment, in recording order; sub-second values are allowed.
+        values: The value at each time, none missing.
+        window_seconds: The window length in seconds.
+
+    Returns:
+        The best mean; ``None`` when the segment is shorter than the window.
+    """
+    if len(times) == 0:
+        return None
+    elapsed, energy = _energy_curve(times, values)
+    if elapsed[-1] < window_seconds:
+        return None
+    starts = np.clip(np.concatenate((elapsed, elapsed - window_seconds)), 0.0, elapsed[-1] - window_seconds)
+    means = (np.interp(starts + window_seconds, elapsed, energy) - np.interp(starts, elapsed, energy)) / window_seconds
+    return float(np.max(means))
+
+
+def best_normalized_power(times: Sequence[float], values: Sequence[float], window_seconds: int) -> float | None:
+    """Return the highest normalized power over a window of time inside one continuous segment.
+
+    The segment is read the way ``best_window_mean`` reads it. The 30 s rolling mean is taken at each whole second from
+    the start, as ``normalized_power`` does; the normalized power of a window is the 4th root of the mean 4th power of
+    the ``window_seconds - 30 + 1`` rolling means it holds, and the highest of those is returned.
+
+    Args:
+        times: Sample times in seconds of one continuous segment, in recording order; sub-second values are allowed.
+        values: The power at each time, none missing.
+        window_seconds: The window length in whole seconds, at least 30.
+
+    Returns:
+        The best normalized power in watts; ``None`` when the segment is shorter than the window.
+    """
+    if len(times) == 0:
+        return None
+    elapsed, energy = _energy_curve(times, values)
+    whole_seconds = int(np.floor(elapsed[-1]))
+    if whole_seconds < window_seconds:
+        return None
+    starts = np.arange(whole_seconds - _NP_WINDOW_SECONDS + 1, dtype=float)
+    ends = starts + _NP_WINDOW_SECONDS
+    rolling = (np.interp(ends, elapsed, energy) - np.interp(starts, elapsed, energy)) / _NP_WINDOW_SECONDS
+    cumulative = np.concatenate(([0.0], np.cumsum(rolling**4)))
+    count = window_seconds - _NP_WINDOW_SECONDS + 1
+    return float(np.max((cumulative[count:] - cumulative[:-count]) / count) ** 0.25)
+
+
 def trailing_speeds(
     times: Sequence[float],
     lats: Sequence[float | None],
