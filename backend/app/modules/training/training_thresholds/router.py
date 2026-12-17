@@ -59,7 +59,8 @@ def get_effective_training_thresholds(
 ) -> training_thresholds_schema.TrainingThresholdsEffectiveRead:
     """Retrieve every threshold in force for the authenticated user on a date and sport.
 
-    Each value says where it came from: entered, measured from sleep records or estimated from age.
+    Each value says where it came from: entered by the user, detected from the user's activities, measured from
+    sleep records or estimated from age.
     """
     return training_thresholds_service.effective_thresholds(token_user_id, sport, on_date, db)
 
@@ -75,7 +76,10 @@ def get_training_threshold(
     db: core_dependencies.DbSession,
     response: Response,
 ) -> training_thresholds_schema.TrainingThresholdRead:
-    """Retrieve one of the authenticated user's threshold values; its ``ETag`` is the version for ``If-Match``."""
+    """Retrieve one of the authenticated user's threshold values; its ``ETag`` is the version for ``If-Match``.
+
+    A value says whether it was entered or detected from an activity, and names that activity.
+    """
     threshold = training_thresholds_service.get_threshold(token_user_id, threshold_id, db)
     core_etag.set_etag(response, threshold.version)
     return threshold
@@ -95,7 +99,11 @@ def create_training_threshold(
     db: core_dependencies.DbSession,
     response: Response,
 ) -> training_thresholds_schema.TrainingThresholdRead:
-    """Record a threshold value for the authenticated user."""
+    """Record a threshold value for the authenticated user.
+
+    The detected values it overrides, those of the same threshold and sport (of every sport for a value for all
+    sports) dated on or after it, are deleted.
+    """
     created = training_thresholds_service.create_threshold(token_user_id, threshold, db)
     core_location.set_location(response, request, "get_training_threshold", threshold_id=created.id)
     core_etag.set_etag(response, created.version)
@@ -117,7 +125,11 @@ def edit_training_threshold(
     response: Response,
     if_match: core_dependencies.IfMatch,
 ) -> training_thresholds_schema.TrainingThresholdRead:
-    """Edit the value or the start date of one of the authenticated user's threshold values."""
+    """Edit the value or the start date of one of the authenticated user's entered threshold values.
+
+    A value detected from an activity cannot be edited and answers 409; record your own value instead. Moving the date
+    of a value deletes the detected values on or after the new date that it now overrides.
+    """
     updated = training_thresholds_service.update_threshold(
         token_user_id, threshold_id, threshold, db, if_match=if_match
     )
@@ -139,5 +151,8 @@ def delete_training_threshold(
     if_match: core_dependencies.IfMatch,
     db: core_dependencies.DbSession,
 ) -> None:
-    """Delete one of the authenticated user's threshold values."""
+    """Delete one of the authenticated user's entered threshold values.
+
+    A value detected from an activity cannot be deleted and answers 409; record your own value instead.
+    """
     training_thresholds_service.delete_threshold(token_user_id, threshold_id, db, if_match=if_match)

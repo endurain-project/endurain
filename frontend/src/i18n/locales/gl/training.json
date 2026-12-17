@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Introducido",
+    "detected": "Detectado a partir das túas actividades",
     "measured": "Medido a partir do sono",
     "estimated": "Estimado pola túa idade"
   },
@@ -56,6 +57,7 @@
     "notSet": "Sen definir",
     "enteredSince": "Desde o {date}",
     "measuredOn": "O {date}",
+    "detectedSince": "Detectado o {date}",
     "maxHrHint": "Engade a túa data de nacemento no perfil para obter unha estimación.",
     "restingHrHint": "Os rexistros de sono cunha FC en repouso en 3 das últimas 14 noites dan un valor medido.",
     "recorded": "Valores rexistrados",
@@ -66,7 +68,8 @@
     "add": "Engadir",
     "addFor": "Engadir un valor para {metric}",
     "edit": "Editar o valor do {date}",
-    "delete": "Eliminar o valor do {date}"
+    "delete": "Eliminar o valor do {date}",
+    "openActivity": "Abrir a actividade do {date}"
   },
   "error": {
     "title": "Non se puideron cargar os teus límites",

@@ -25,6 +25,8 @@ export type ThresholdSource = Schemas['ThresholdSource']
  * @property sport - The sport it is specific to, `null` for all sports.
  * @property value - In the metric's stored unit: bpm, W, s/km or s/100 m.
  * @property effectiveFrom - ISO local date (`YYYY-MM-DD`) the value takes effect.
+ * @property source - Whether the athlete entered the value (`entered`) or it was detected from an activity (`detected`).
+ * @property activityId - The activity a detected value came from, `null` for an entered value.
  */
 export interface Threshold {
   id: string
@@ -33,6 +35,8 @@ export interface Threshold {
   sport: TrainingSport | null
   value: number
   effectiveFrom: string
+  source: ThresholdSource
+  activityId: string | null
 }
 
 /** The fields the form sends on create. */

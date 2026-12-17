@@ -15,6 +15,7 @@ _DERIVED_SUBSCRIBERS = {
     "activity.notify_created",
     "activity_calories.settle_created",
     "activity_thumbnail.generate",
+    "training_threshold_detection.settle_created",
 }
 #: The derived work a dedicated enrichment worker takes.
 _ENRICHMENT_SUBSCRIBERS = {_GEOCODING_SUBSCRIBER, "activity_thumbnail.generate"}

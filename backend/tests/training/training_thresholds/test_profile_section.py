@@ -2,17 +2,20 @@
 
 import io
 import json
+import uuid
 import zipfile
 from datetime import UTC, date, datetime, timedelta
 
 import jasil.providers as platform_providers
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import OperationalError
 
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.users.users_profile.contracts as users_profile_contracts
 import modules.users.users_profile.utils as profile_utils
-from tests._factories.training import make_threshold
+from tests._factories.training import make_detected_threshold, make_threshold
 from tests._factories.users import make_user
 
 _ARCHIVE_PATH = "data/training_thresholds.json"
@@ -202,3 +205,71 @@ class TestSkippedRecords:
         assert counts["training_thresholds"] == 1
         stored = training_thresholds_crud.list_thresholds(target.id, db)
         assert [(row.user_id, row.version) for row in stored] == [(target.id, 1)]
+
+
+class TestDetectedValues:
+    def test_the_export_carries_the_source_and_the_activity_of_each_value(self, db, source, storage):
+        entered = make_threshold(db, source.id, metric="max_hr", sport=None, value=190)
+        detected = make_detected_threshold(db, source.id, value=170)
+
+        entries, counts = _export(db, source.id, storage)
+
+        records = {record["metric"]: record for record in entries[_ARCHIVE_PATH]}
+        assert counts["training_thresholds"] == 2
+        assert (records["max_hr"]["source"], records["max_hr"]["activity_id"]) == ("entered", None)
+        assert records["max_hr"]["id"] == str(entered.id)
+        assert (records["threshold_hr"]["source"], records["threshold_hr"]["activity_id"]) == (
+            "detected",
+            str(detected.activity_id),
+        )
+
+    def test_a_detected_record_is_skipped_and_an_entered_one_restored(self, db, source, target, storage):
+        make_threshold(db, source.id, metric="max_hr", sport=None, value=190)
+        make_detected_threshold(db, source.id, value=170)
+        entries, _ = _export(db, source.id, storage)
+
+        counts = _import(db, target.id, storage, entries)
+
+        assert counts["training_thresholds"] == 1
+        assert _rows(db, target.id) == [("max_hr", "", 190, date(2024, 1, 1))]
+
+    def test_a_record_without_a_source_is_restored_as_entered(self, db, target, storage):
+        counts = _import(db, target.id, storage, {_ARCHIVE_PATH: [_record(value=185)]})
+
+        assert counts["training_thresholds"] == 1
+        assert [row.source for row in training_thresholds_crud.list_thresholds(target.id, db)] == ["entered"]
+
+    def test_a_record_that_claims_to_be_entered_with_an_activity_is_restored_as_entered(self, db, target, storage):
+        counts = _import(
+            db, target.id, storage, {_ARCHIVE_PATH: [_record(source="entered", activity_id=str(uuid.uuid4()))]}
+        )
+
+        stored = training_thresholds_crud.list_thresholds(target.id, db)
+        assert counts["training_thresholds"] == 1
+        assert [(row.source, row.activity_id) for row in stored] == [("entered", None)]
+
+    def test_a_detected_value_on_the_same_date_does_not_block_a_restored_entered_one(self, db, target, storage):
+        detected = make_detected_threshold(db, target.id, metric="threshold_hr", sport="run", value=170)
+        records = [_record(metric="threshold_hr", sport="run", value=165, effective_from="2024-01-01")]
+
+        counts = _import(db, target.id, storage, {_ARCHIVE_PATH: records})
+
+        stored = training_thresholds_crud.list_thresholds(target.id, db)
+        assert counts["training_thresholds"] == 1
+        assert [(row.source, row.value) for row in stored] == [("entered", 165)]
+        assert not training_thresholds_crud.threshold_exists(target.id, detected.id, db)
+
+
+class TestTheUsersLock:
+    def test_a_restore_waits_while_the_users_thresholds_are_locked(self, committed_sessions, storage):
+        with committed_sessions() as db:
+            user_id = make_user(db, timezone="UTC").id
+            db.commit()
+        records = [_record(metric="threshold_hr", sport="run", value=165, effective_from="2024-01-01")]
+
+        with committed_sessions() as holder, committed_sessions() as waiter:
+            training_thresholds_integration.lock_user_thresholds(user_id, holder)
+            waiter.execute(text("SET LOCAL lock_timeout = '1s'"))
+
+            with pytest.raises(OperationalError):
+                _import(waiter, user_id, storage, {_ARCHIVE_PATH: records})

@@ -437,8 +437,8 @@ def make_samples(
 ) -> activity_streams_models.ActivitySamples:
     """Stage the columnar samples of an activity through the module's create function (flushed, not committed).
 
-    Positioned samples also get their heatmap track, as every stored samples row does, and set the activity's start
-    point, and its multisport parent's when that has none yet, as an import does.
+    Every samples row also gets its peaks and a positioned one its heatmap track, as stored samples do. Positioned
+    samples set the activity's start point, and its multisport parent's when that has none yet, as an import does.
 
     Args:
         db: Database session.

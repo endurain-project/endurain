@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Įvesta",
+    "detected": "Aptikta iš jūsų veiklų",
     "measured": "Išmatuota pagal miegą",
     "estimated": "Įvertinta pagal jūsų amžių"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nenustatyta",
     "enteredSince": "Nuo {date}",
     "measuredOn": "{date}",
+    "detectedSince": "Aptikta {date}",
     "maxHrHint": "Pridėkite gimimo datą savo profilyje, kad gautumėte įvertį.",
     "restingHrHint": "Miego įrašai su ramybės pulsu per 3 iš paskutinių 14 naktų suteikia išmatuotą reikšmę.",
     "recorded": "Įrašytos reikšmės",
@@ -66,7 +68,8 @@
     "add": "Pridėti",
     "addFor": "Pridėti reikšmę: {metric}",
     "edit": "Redaguoti {date} reikšmę",
-    "delete": "Ištrinti {date} reikšmę"
+    "delete": "Ištrinti {date} reikšmę",
+    "openActivity": "Atidaryti {date} veiklą"
   },
   "error": {
     "title": "Nepavyko įkelti jūsų ribų",

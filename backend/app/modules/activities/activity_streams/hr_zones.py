@@ -10,10 +10,9 @@ from typing import Annotated, TypedDict
 import numpy as np
 from pydantic import Field
 
+import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.computation as activities_computation
 
-#: The instant offsets are counted from; only the gaps between samples matter to the zones.
-_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.UTC)
 _HR_ZONE_1_PERCENT: int = 60
 _HR_ZONE_2_PERCENT: int = 70
 _HR_ZONE_3_PERCENT: int = 80
@@ -88,7 +87,7 @@ def compute_hr_zone_breakdown_sync(
     measured = [(offset, hr) for offset, hr in zip(offsets_ms, heart_rate, strict=True) if hr is not None]
     # The heart rate's own sampling sets the threshold, not the samples of the other channels in between.
     threshold = activities_computation.pause_threshold_seconds(
-        [_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
+        [activity_streams_constants.SAMPLE_EPOCH + datetime.timedelta(milliseconds=offset) for offset, _ in measured]
     )
     # Held over every heart-rate sample, dropouts included, so a dropout keeps its own time and is then left out.
     held_all = activities_computation.held_seconds([offset / 1000 for offset, _ in measured], threshold)

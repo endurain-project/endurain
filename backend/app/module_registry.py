@@ -21,7 +21,9 @@ import core.mail as core_mail
 import core.scheduler as core_scheduler
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
+import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.threshold_detection as migrations_threshold_detection
 import migrations.thumbnail_colors as migrations_thumbnail_colors
 import migrations.track_overviews as migrations_track_overviews
 import migrations.upgrade_service as migrations_upgrade_service
@@ -125,6 +127,8 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_threshold_detection.scheduled_jobs as threshold_detection_scheduled_jobs
+import modules.training.training_threshold_detection.subscriber_registry as threshold_detection_subscriber_registry
 import modules.training.training_thresholds.integration_service as training_thresholds_integration
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.contributors as users_contributors
@@ -327,6 +331,13 @@ MODULES: tuple[RuntimeModule, ...] = (
                 activity_calories_scheduled_jobs.schedule_calorie_sweep,
             ),
         ),
+    ),
+    RuntimeModule(
+        name="training_threshold_detection",
+        register_bus=threshold_detection_subscriber_registry.register_bus_subscribers,
+        register_durable=threshold_detection_subscriber_registry.register_durable_handlers,
+        nets=threshold_detection_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=threshold_detection_scheduled_jobs.recurring_jobs,
     ),
     RuntimeModule(name="activity_export", audit_actions=activity_export_audit_actions.ACTIONS),
     RuntimeModule(
@@ -614,6 +625,34 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_heatmap_tracks.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_peaks",
+        register_durable=migrations_activity_peaks.register_durable_handlers,
+        nets=migrations_activity_peaks.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_peaks.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_peaks",
+                "Requesting the computation of the peaks of the samples stored without them",
+                migrations_activity_peaks.request_activity_peaks,
+            ),
+        ),
+        shutdown=migrations_activity_peaks.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_threshold_detection",
+        register_durable=migrations_threshold_detection.register_durable_handlers,
+        nets=migrations_threshold_detection.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_threshold_detection.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_threshold_detection",
+                "Requesting the detection of the training thresholds of the activities stored before v0.23",
+                migrations_threshold_detection.request_threshold_detection,
+            ),
+        ),
+        shutdown=migrations_threshold_detection.shutdown_pool,
     ),
     RuntimeModule(
         name="migrations_track_overviews",

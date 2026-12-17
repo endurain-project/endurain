@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Angivet",
+    "detected": "Upptäckt från dina aktiviteter",
     "measured": "Uppmätt från sömn",
     "estimated": "Uppskattat utifrån din ålder"
   },
@@ -56,6 +57,7 @@
     "notSet": "Inte angivet",
     "enteredSince": "Från {date}",
     "measuredOn": "Den {date}",
+    "detectedSince": "Upptäckt den {date}",
     "maxHrHint": "Lägg till ditt födelsedatum i din profil för att få en uppskattning.",
     "restingHrHint": "Sömnregistreringar med vilopuls under 3 av de senaste 14 nätterna ger ett uppmätt värde.",
     "recorded": "Registrerade värden",
@@ -66,7 +68,8 @@
     "add": "Lägg till",
     "addFor": "Lägg till ett värde för {metric}",
     "edit": "Redigera värdet från {date}",
-    "delete": "Ta bort värdet från {date}"
+    "delete": "Ta bort värdet från {date}",
+    "openActivity": "Öppna aktiviteten från {date}"
   },
   "error": {
     "title": "Kunde inte ladda dina trösklar",

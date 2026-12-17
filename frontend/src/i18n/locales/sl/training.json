@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Vneseno",
+    "detected": "Zaznano iz vaših aktivnosti",
     "measured": "Izmerjeno iz spanja",
     "estimated": "Ocenjeno glede na tvojo starost"
   },
@@ -56,6 +57,7 @@
     "notSet": "Ni nastavljeno",
     "enteredSince": "Od {date}",
     "measuredOn": "Dne {date}",
+    "detectedSince": "Zaznano dne {date}",
     "maxHrHint": "V profil dodaj datum rojstva, da dobiš oceno.",
     "restingHrHint": "Zapisi spanja s srčnim utripom v mirovanju v 3 od zadnjih 14 noči dajo izmerjeno vrednost.",
     "recorded": "Zabeležene vrednosti",
@@ -66,7 +68,8 @@
     "add": "Dodaj",
     "addFor": "Dodaj vrednost za {metric}",
     "edit": "Uredi vrednost z dne {date}",
-    "delete": "Izbriši vrednost z dne {date}"
+    "delete": "Izbriši vrednost z dne {date}",
+    "openActivity": "Odpri aktivnost z dne {date}"
   },
   "error": {
     "title": "Pragov ni bilo mogoče naložiti",

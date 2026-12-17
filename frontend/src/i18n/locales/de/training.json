@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Eingegeben",
+    "detected": "Aus deinen Aktivitäten erkannt",
     "measured": "Aus dem Schlaf gemessen",
     "estimated": "Aus deinem Alter geschätzt"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nicht festgelegt",
     "enteredSince": "Seit {date}",
     "measuredOn": "Am {date}",
+    "detectedSince": "Erkannt am {date}",
     "maxHrHint": "Füge dein Geburtsdatum in deinem Profil hinzu, um eine Schätzung zu erhalten.",
     "restingHrHint": "Schlafaufzeichnungen mit Ruheherzfrequenz in 3 der letzten 14 Nächte ergeben einen gemessenen Wert.",
     "recorded": "Erfasste Werte",
@@ -66,7 +68,8 @@
     "add": "Hinzufügen",
     "addFor": "Wert für {metric} hinzufügen",
     "edit": "Wert vom {date} bearbeiten",
-    "delete": "Wert vom {date} löschen"
+    "delete": "Wert vom {date} löschen",
+    "openActivity": "Aktivität vom {date} öffnen"
   },
   "error": {
     "title": "Deine Schwellenwerte konnten nicht geladen werden",

@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Girildi",
+    "detected": "Etkinliklerinizden tespit edildi",
     "measured": "Uykudan ölçüldü",
     "estimated": "Yaşınıza göre tahmin edildi"
   },
@@ -56,6 +57,7 @@
     "notSet": "Ayarlanmadı",
     "enteredSince": "{date} tarihinden beri",
     "measuredOn": "{date} tarihinde",
+    "detectedSince": "{date} tarihinde tespit edildi",
     "maxHrHint": "Tahmin almak için profilinize doğum tarihinizi ekleyin.",
     "restingHrHint": "Son 14 gecenin 3'ünde dinlenme kalp atış hızı içeren uyku kayıtları ölçülen bir değer verir.",
     "recorded": "Kayıtlı değerler",
@@ -66,7 +68,8 @@
     "add": "Ekle",
     "addFor": "{metric} için değer ekle",
     "edit": "{date} tarihli değeri düzenle",
-    "delete": "{date} tarihli değeri sil"
+    "delete": "{date} tarihli değeri sil",
+    "openActivity": "{date} tarihli etkinliği aç"
   },
   "error": {
     "title": "Eşikleriniz yüklenemedi",

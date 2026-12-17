@@ -146,8 +146,8 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
-      path: '/training',
-      name: 'training',
+      path: '/training/thresholds',
+      name: 'training-thresholds',
       component: () => import('@/features/training/views/TrainingView.vue'),
       // Cardless: the view supplies its own card surfaces.
       meta: { requiresAuth: true, cardless: true },

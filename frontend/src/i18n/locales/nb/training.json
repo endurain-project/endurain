@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Lagt inn",
+    "detected": "Oppdaget fra aktivitetene dine",
     "measured": "Målt ut fra søvn",
     "estimated": "Anslått ut fra alderen din"
   },
@@ -56,6 +57,7 @@
     "notSet": "Ikke angitt",
     "enteredSince": "Fra {date}",
     "measuredOn": "Den {date}",
+    "detectedSince": "Oppdaget den {date}",
     "maxHrHint": "Legg til fødselsdatoen din i profilen for å få et anslag.",
     "restingHrHint": "Søvnregistreringer med hvilepuls på 3 av de siste 14 nettene gir en målt verdi.",
     "recorded": "Registrerte verdier",
@@ -66,7 +68,8 @@
     "add": "Legg til",
     "addFor": "Legg til en verdi for {metric}",
     "edit": "Rediger verdien fra {date}",
-    "delete": "Slett verdien fra {date}"
+    "delete": "Slett verdien fra {date}",
+    "openActivity": "Åpne aktiviteten fra {date}"
   },
   "error": {
     "title": "Kunne ikke laste terskelverdiene dine",

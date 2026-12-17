@@ -28,6 +28,8 @@ export function mapThreshold(dto: ThresholdDto): Threshold {
     sport: dto.sport ?? null,
     value: dto.value,
     effectiveFrom: dto.effective_from,
+    source: dto.source,
+    activityId: dto.activity_id ?? null,
   }
 }
 

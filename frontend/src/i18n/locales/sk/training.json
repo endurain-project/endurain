@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Zadané",
+    "detected": "Zistené z vašich aktivít",
     "measured": "Zmerané zo spánku",
     "estimated": "Odhadnuté podľa vášho veku"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nenastavené",
     "enteredSince": "Od {date}",
     "measuredOn": "Dňa {date}",
+    "detectedSince": "Zistené dňa {date}",
     "maxHrHint": "Pridajte do profilu dátum narodenia, aby ste získali odhad.",
     "restingHrHint": "Záznamy spánku s pokojovou tepovou frekvenciou v 3 z posledných 14 nocí poskytnú nameranú hodnotu.",
     "recorded": "Zaznamenané hodnoty",
@@ -66,7 +68,8 @@
     "add": "Pridať",
     "addFor": "Pridať hodnotu pre {metric}",
     "edit": "Upraviť hodnotu z {date}",
-    "delete": "Odstrániť hodnotu z {date}"
+    "delete": "Odstrániť hodnotu z {date}",
+    "openActivity": "Otvoriť aktivitu z {date}"
   },
   "error": {
     "title": "Prahy sa nepodarilo načítať",

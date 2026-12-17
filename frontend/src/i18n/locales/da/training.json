@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Indtastet",
+    "detected": "Registreret ud fra dine aktiviteter",
     "measured": "Målt ud fra søvn",
     "estimated": "Anslået ud fra din alder"
   },
@@ -56,6 +57,7 @@
     "notSet": "Ikke angivet",
     "enteredSince": "Siden {date}",
     "measuredOn": "Den {date}",
+    "detectedSince": "Registreret den {date}",
     "maxHrHint": "Tilføj din fødselsdato i din profil for at få et estimat.",
     "restingHrHint": "Søvnregistreringer med hvilepuls på 3 af de seneste 14 nætter giver en målt værdi.",
     "recorded": "Registrerede værdier",
@@ -66,7 +68,8 @@
     "add": "Tilføj",
     "addFor": "Tilføj en værdi for {metric}",
     "edit": "Rediger værdien fra {date}",
-    "delete": "Slet værdien fra {date}"
+    "delete": "Slet værdien fra {date}",
+    "openActivity": "Åbn aktiviteten fra {date}"
   },
   "error": {
     "title": "Dine tærskler kunne ikke indlæses",

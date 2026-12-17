@@ -17,24 +17,43 @@ vi.mock('@/features/core/composables/useUpdateCheck', () => ({
   useUpdateCheck: () => ({ updateAvailable: ref(false), latestVersion: ref(null) }),
 }))
 
+function mountMenu() {
+  return mount(MenuMobileView, {
+    global: {
+      plugins: [i18n],
+      stubs: {
+        RouterLink: RouterLinkStub,
+        LocaleSwitcher: true,
+        ThemeToggle: true,
+        AppFooter: true,
+      },
+    },
+  })
+}
+
 describe('MenuMobileView', () => {
   it('links to every activities destination, the global map included', () => {
-    const targets = mount(MenuMobileView, {
-      global: {
-        plugins: [i18n],
-        stubs: {
-          RouterLink: RouterLinkStub,
-          LocaleSwitcher: true,
-          ThemeToggle: true,
-          AppFooter: true,
-        },
-      },
-    })
+    const targets = mountMenu()
       .findAllComponents(RouterLinkStub)
       .map((link) => (link.props('to') as { name: string }).name)
 
     expect(targets).toEqual(
       expect.arrayContaining(['activities', 'summary', 'heatmap', 'globalmap']),
     )
+  })
+
+  it('shows a subtitle above each group, Training in a group of its own', () => {
+    const wrapper = mountMenu()
+
+    expect(wrapper.findAll('p.text-caption').map((p) => p.text())).toEqual([
+      'Search',
+      'Training',
+      'Activities',
+      'Account',
+      'Preferences',
+    ])
+    const trainingGroup = wrapper.findAll('p.text-caption')[1]!.element.parentElement!
+    expect(trainingGroup.textContent).toContain('Thresholds')
+    expect(trainingGroup.textContent).not.toContain('Search')
   })
 })

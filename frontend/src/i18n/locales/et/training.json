@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Sisestatud",
+    "detected": "Tuvastatud sinu tegevustest",
     "measured": "Mõõdetud une põhjal",
     "estimated": "Hinnatud sinu vanuse põhjal"
   },
@@ -56,6 +57,7 @@
     "notSet": "Määramata",
     "enteredSince": "Alates {date}",
     "measuredOn": "Kuupäeval {date}",
+    "detectedSince": "Tuvastatud kuupäeval {date}",
     "maxHrHint": "Hinnangu saamiseks lisa oma profiili sünnikuupäev.",
     "restingHrHint": "Unekirjed puhkeoleku pulsiga 3 viimasest 14 ööst annavad mõõdetud väärtuse.",
     "recorded": "Salvestatud väärtused",
@@ -66,7 +68,8 @@
     "add": "Lisa",
     "addFor": "Lisa väärtus: {metric}",
     "edit": "Muuda väärtust kuupäevast {date}",
-    "delete": "Kustuta väärtus kuupäevast {date}"
+    "delete": "Kustuta väärtus kuupäevast {date}",
+    "openActivity": "Ava tegevus kuupäevast {date}"
   },
   "error": {
     "title": "Sinu lävesid ei õnnestunud laadida",

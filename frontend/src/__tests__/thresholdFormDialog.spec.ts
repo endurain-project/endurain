@@ -89,6 +89,8 @@ describe('ThresholdFormDialog', () => {
       sport: 'bike',
       value: 250,
       effectiveFrom: '2026-03-01',
+      source: 'entered',
+      activityId: null,
     }
     const wrapper = await mountDialog({ threshold })
 
@@ -115,6 +117,8 @@ describe('ThresholdFormDialog', () => {
       sport: 'run',
       value: 245,
       effective_from: '2026-03-01',
+      source: 'entered',
+      activity_id: null,
     })
     const wrapper = await mountDialog()
 
