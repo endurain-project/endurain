@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 import type { EffectiveZones, TrainingSport, ZoneKind, ZoneSet } from '@/features/training/types'
 
 import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import { queryKeys } from '@/services/queryKeys'
+import { useTheme } from '@/composables/useTheme'
+import ZoneRangeList from '@/features/training/components/ZoneRangeList.vue'
 import ZoneKindCard from '@/features/training/components/ZoneKindCard.vue'
 import ZoneSetFormDialog from '@/features/training/components/ZoneSetFormDialog.vue'
 
@@ -129,6 +131,27 @@ describe('ZoneKindCard', () => {
 
   it('names the missing threshold when the edges are unknown', async () => {
     serveEffective({
+      bike: {
+        power: {
+          method: 'percent_ftp',
+          edges_percent: [56, 76, 91, 106, 121, 151],
+          is_default: true,
+          zone_set_id: null,
+          edges: null,
+        },
+      },
+    })
+
+    const wrapper = await mountCard('power')
+    await wrapper.get('select').setValue('bike')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain(t('training.zones.missing.percent_ftp'))
+    expect(wrapper.text()).not.toContain(`${t('training.zones.zone', { zone: 1 })}`)
+  })
+
+  it('explains that all-sports power zones use each sport FTP instead of asking for one', async () => {
+    serveEffective({
       all: {
         power: {
           method: 'percent_ftp',
@@ -142,8 +165,8 @@ describe('ZoneKindCard', () => {
 
     const wrapper = await mountCard('power')
 
-    expect(wrapper.text()).toContain(t('training.zones.missing.percent_ftp'))
-    expect(wrapper.text()).not.toContain(`${t('training.zones.zone', { zone: 1 })}`)
+    expect(wrapper.text()).toContain(t('training.zones.allSportsFtp'))
+    expect(wrapper.text()).not.toContain(t('training.zones.missing.percent_ftp'))
   })
 
   it('offers Reset to default only when a set of that kind and sport exists', async () => {
@@ -286,6 +309,42 @@ describe('ZoneKindCard', () => {
     expect(text).toContain('6:40 - 4:10')
     expect(text).toContain('< 4:10')
     expect(text.split(t('units.minPerKm')).length - 1).toBe(1)
+  })
+})
+
+describe('missing-threshold hints', () => {
+  it.each([
+    'percent_max_hr',
+    'percent_hrr',
+    'percent_threshold_hr',
+    'percent_ftp',
+    'percent_threshold_pace',
+    'percent_css',
+  ])('send the athlete to the Thresholds page for %s, not to the thresholds above', (method) => {
+    const hint = t(`training.zones.missing.${method}`)
+    expect(hint).toContain('Thresholds page')
+    expect(hint).not.toContain('thresholds above')
+  })
+})
+
+describe('ZoneRangeList', () => {
+  it('recolours the zone dots when the theme switches', async () => {
+    const root = document.documentElement
+    root.style.setProperty('--color-info', 'rgb(1, 2, 3)')
+    const wrapper = mount(ZoneRangeList, {
+      props: { kind: 'heart_rate', sport: null, edges: [120], units: 'metric' },
+      global: { plugins: [i18n] },
+    })
+    const dot = () => wrapper.get('li span').attributes('style') ?? ''
+    expect(dot()).toContain('rgb(1, 2, 3)')
+
+    root.style.setProperty('--color-info', 'rgb(4, 5, 6)')
+    useTheme().setTheme('dark')
+    await nextTick()
+
+    expect(dot()).toContain('rgb(4, 5, 6)')
+    useTheme().setTheme('light')
+    root.style.removeProperty('--color-info')
   })
 })
 
@@ -597,5 +656,22 @@ describe('ZoneSetFormDialog', () => {
     })
 
     expect(wrapper.text()).toContain(t('training.zones.missing.percent_ftp'))
+  })
+
+  it('explains all-sports power zones in place of a preview', async () => {
+    const wrapper = await mountDialog({
+      kind: 'power',
+      sport: null,
+      current: {
+        method: 'percent_ftp',
+        edgesPercent: [56, 76, 91, 106, 121, 151],
+        isDefault: true,
+        zoneSetId: null,
+        edges: null,
+      },
+    })
+
+    expect(wrapper.text()).toContain(t('training.zones.allSportsFtp'))
+    expect(wrapper.text()).not.toContain(t('training.zones.missing.percent_ftp'))
   })
 })

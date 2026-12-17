@@ -134,13 +134,14 @@
       "percent_threshold_pace": "% of threshold pace",
       "percent_css": "% of critical swim speed"
     },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
     "missing": {
-      "percent_max_hr": "These zones need your max heart rate. Add one in the thresholds above.",
-      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them in the thresholds above.",
-      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one in the thresholds above.",
-      "percent_ftp": "These zones need your functional threshold power for this sport. Add one in the thresholds above.",
-      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one in the thresholds above.",
-      "percent_css": "These zones need your critical swim speed. Add one in the thresholds above."
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
     },
     "card": {
       "method": "Zone edges as {method}",

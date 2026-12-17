@@ -1,10 +1,11 @@
 import type { UnitKey } from '@/i18n'
 
 import type { ActivityType } from '@/features/activities/types'
-import type { TrainingSport, ZoneKind } from '@/features/training/types'
+import type { TrainingSport, ZoneKind, ZoneMethod } from '@/features/training/types'
 
 import { paceUnitLabel, type Units } from '@/features/activities/utils/format'
 import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
+import { isPer500mSport } from '@/features/training/utils/thresholdFormat'
 
 /** The bounds of one zone: `null` below zone 1 and above the last zone. */
 export interface ZoneBound {
@@ -28,10 +29,24 @@ export function paceActivityType(sport: TrainingSport | null): ActivityType {
   if (sport === 'swim') {
     return 'lap_swimming'
   }
-  if (sport === 'rowing' || sport === 'stand_up_paddling') {
+  if (isPer500mSport(sport)) {
     return sport
   }
   return 'run'
+}
+
+/**
+ * Picks the hint shown in place of zone ranges that cannot be computed. Power zones for all
+ * sports have no single FTP to wait for: each sport's activities use that sport's own.
+ *
+ * @param method - The method the zones are set with.
+ * @param sport - The sport the zones are for, `null` for all sports.
+ * @returns The i18n key of the hint.
+ */
+export function unresolvedZonesKey(method: ZoneMethod, sport: TrainingSport | null): string {
+  return method === 'percent_ftp' && sport === null
+    ? 'training.zones.allSportsFtp'
+    : `training.zones.missing.${method}`
 }
 
 /**

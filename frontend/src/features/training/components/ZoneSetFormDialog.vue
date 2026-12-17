@@ -38,6 +38,7 @@ import {
   useCreateZoneSetMutation,
   useReplaceZoneSetMutation,
 } from '@/features/training/composables/useZones'
+import { unresolvedZonesKey } from '@/features/training/utils/zoneFormat'
 import {
   absoluteEdges,
   checkEdges,
@@ -338,7 +339,7 @@ watch(open, (isOpen) => {
           :edges="previewEdges"
           :units="units"
         />
-        <p v-else class="text-hint">{{ t(`training.zones.missing.${values.method}`) }}</p>
+        <p v-else class="text-hint">{{ t(unresolvedZonesKey(values.method, sport)) }}</p>
       </div>
     </div>
   </FormDialog>

@@ -1,7 +1,10 @@
 import type { ActivityType, ZoneBucket } from '@/features/activities/types'
 
 import { formatPace, type Units } from '@/features/activities/utils/format'
+import { useTheme } from '@/composables/useTheme'
 import { themeColor, type ThemeColorToken } from '@/lib/themeColor'
+
+const { theme } = useTheme()
 
 /** The bounds of a zone, which is all the range formatters read. */
 type ZoneBounds = Pick<ZoneBucket, 'low' | 'high'>
@@ -18,13 +21,16 @@ const ZONE_RAMP: readonly ThemeColorToken[] = [
 /**
  * Resolves the colour of a zone on the five-stop ramp. Five zones read the ramp tokens as they
  * are; any other count places each zone along the ramp and mixes the two neighbouring tokens in
- * oklch.
+ * oklch. The tokens are read live, so a computed or template that calls this tracks the theme
+ * and recolours when it switches.
  *
  * @param zone - Zone number, 1 for the easiest zone (clamped to `1..count`).
  * @param count - How many zones the breakdown has.
  * @returns The zone's colour.
  */
 export function zoneColor(zone: number, count: number): string {
+  // Reading the theme makes the caller's reactive effect depend on it; the value is not used.
+  void theme.value
   const last = ZONE_RAMP.length - 1
   const position = count < 2 ? 0 : (Math.min(Math.max(zone, 1), count) - 1) / (count - 1)
   const stop = position * last

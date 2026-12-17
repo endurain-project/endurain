@@ -19,6 +19,7 @@ import {
   TRAINING_SPORTS,
 } from '@/features/training/constants'
 import { useEffectiveZonesQuery } from '@/features/training/composables/useZones'
+import { unresolvedZonesKey } from '@/features/training/utils/zoneFormat'
 
 const props = defineProps<{
   /** What this card's zones divide. */
@@ -134,7 +135,7 @@ function edit(): void {
         <p v-if="isInherited" class="text-hint">{{ t('training.zones.card.inherited') }}</p>
 
         <p v-if="!entry.edges" class="text-hint">
-          {{ t(`training.zones.missing.${entry.method}`) }}
+          {{ t(unresolvedZonesKey(entry.method, sportOrNull)) }}
         </p>
         <ZoneRangeList
           v-else

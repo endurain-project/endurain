@@ -32,6 +32,18 @@ export interface FormattedThreshold {
 /** Rowing and stand-up paddling are paced per 500 m, as their activities are. */
 const PER_500M_SPORTS: readonly TrainingSport[] = ['rowing', 'stand_up_paddling']
 
+/**
+ * Whether a sport is paced per 500 m.
+ *
+ * @param sport - The sport, `null` for all sports.
+ * @returns True for rowing and stand-up paddling.
+ */
+export function isPer500mSport(
+  sport: TrainingSport | null,
+): sport is 'rowing' | 'stand_up_paddling' {
+  return sport !== null && PER_500M_SPORTS.includes(sport)
+}
+
 /** The metres the stored value of each pace metric is per. */
 const STORED_PACE_METERS: Record<PaceMetric, number> = { threshold_pace: 1000, css: 100 }
 
@@ -63,7 +75,7 @@ export function paceUnitFor(
       ? { meters: 100 * METERS_PER_YARD, unitKey: 'minPer100yd' }
       : { meters: 100, unitKey: 'minPer100m' }
   }
-  if (sport && PER_500M_SPORTS.includes(sport)) {
+  if (isPer500mSport(sport)) {
     return { meters: 500, unitKey: 'minPer500m' }
   }
   return units === 'imperial'
