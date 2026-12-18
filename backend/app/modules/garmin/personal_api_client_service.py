@@ -10,8 +10,9 @@ import core.exceptions as core_exceptions
 import modules.garmin.client_service as garmin_client_service
 import modules.garmin.constants as garmin_constants
 
-# Garmin Connect answers a deleted key with 404
+# What the key exchange answers for a key Garmin Connect refuses; it answers a deleted key with 404.
 _REJECTED_STATUSES = frozenset({400, 401, 403, 404})
+# What a data call answers for an access token that expired, or that Garmin Connect refuses for another reason.
 _TOKEN_EXPIRED_STATUSES = frozenset({401, 403})
 _TOO_MANY_REQUESTS = 429
 
@@ -20,8 +21,9 @@ class PersonalApiClient:
     """Garmin Connect's Personal API, answering as a :class:`GarminClient` does.
 
     The key is exchanged for a 24 hour bearer token before the first call, and again when a call is refused as the token
-    expired. Neither the key nor the token appears in an error message or a log line, and an error message never repeats
-    a response body, which could echo them.
+    expired. Only the exchange refusing the key counts as a revoked key; a call refused again with a freshly issued
+    token is an upstream error and leaves the account linked. Neither the key nor the token appears in an error
+    message or a log line, and an error message never repeats a response body, which could echo them.
     """
 
     def __init__(self, api_key: str, is_cn: bool) -> None:
@@ -105,6 +107,9 @@ class PersonalApiClient:
     ) -> httpx2.Response:
         """Send a GET, exchanging the key once more when the token was refused.
 
+        A call refused again with the token the exchange just issued is not a revoked key, as the exchange accepted
+        it: it fails as an upstream error, without the token or the response body.
+
         Args:
             path: The path under the host.
             params: The query parameters.
@@ -114,8 +119,9 @@ class PersonalApiClient:
             The successful response.
 
         Raises:
-            GarminAuthRejectedError: When Garmin Connect refuses the key, or refuses the new token too.
+            GarminAuthRejectedError: When the exchange refuses the key.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
+            UpstreamError: When Garmin Connect refuses the call again with the newly issued token.
             HTTPStatusError: When Garmin Connect answers any other error status.
         """
         response = self._send(path, params, accept)
@@ -124,7 +130,9 @@ class PersonalApiClient:
             self.exchange_key()
             response = self._send(path, params, accept)
             if response.status_code in _TOKEN_EXPIRED_STATUSES:
-                raise garmin_client_service.GarminAuthRejectedError("Garmin Connect refused the personal API token")
+                raise core_exceptions.UpstreamError(
+                    "Garmin Connect refused a call made with a newly issued access token"
+                )
         if response.status_code == _TOO_MANY_REQUESTS:
             raise garmin_client_service.GarminRateLimitedError("Garmin Connect rate limited the personal API key")
         response.raise_for_status()

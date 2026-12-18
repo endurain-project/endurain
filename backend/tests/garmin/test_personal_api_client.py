@@ -146,13 +146,19 @@ class TestGetErrors:
             "Bearer new-token",
         ]
 
-    def test_a_token_refused_again_is_rejected(self, network, client):
+    @pytest.mark.parametrize("second", [401, 403])
+    def test_a_call_refused_again_with_a_fresh_token_is_an_upstream_error_not_a_revoked_key(
+        self, network, client, second
+    ):
+        # Only the exchange refusing the key counts as a revoked key: the exchange accepted it twice here.
         network.exchanges = [_token(), _token()]
-        network.gets = [httpx2.Response(403), httpx2.Response(401)]
+        network.gets = [httpx2.Response(403), httpx2.Response(second)]
 
-        with pytest.raises(garmin_client_service.GarminAuthRejectedError):
+        with pytest.raises(core_exceptions.UpstreamError) as raised:
             client.get_daily_steps(_START, _END)
 
+        assert not isinstance(raised.value, garmin_client_service.GarminAuthRejectedError)
+        assert len(network.calls("POST")) == 2
         assert len(network.calls("GET")) == 2
 
     @pytest.mark.parametrize("status", [401, 404])

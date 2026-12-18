@@ -392,6 +392,18 @@ class TestKeyLinked:
         assert stored_token(committed_sessions, key_linked.id) is None
         assert len(notifications_of(committed_sessions, key_linked.id)) == 1
 
+    def test_a_call_refused_with_a_fresh_token_fails_the_sync_and_keeps_the_link(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        personal_api.exchanges = [httpx2.Response(200, text="token"), httpx2.Response(200, text="token")]
+        personal_api.gets = [httpx2.Response(403), httpx2.Response(403)]
+
+        with pytest.raises(core_exceptions.UpstreamError):
+            _sync(key_linked, rate_limits)
+
+        assert stored_token(committed_sessions, key_linked.id) is not None
+        assert notifications_of(committed_sessions, key_linked.id) == []
+
 
 class TestTheSync:
     def test_a_sync_of_whole_days_reports_that_it_ran(self, account, linked, rate_limits, committed_sessions):
