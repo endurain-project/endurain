@@ -68,7 +68,9 @@ export interface InvalidatingMutationOptions<TData, TVariables> {
  * server-computed resources where an optimistic update would be guesswork
  * (the create/update/delete operations behind every CRUD domain). On settle it
  * invalidates the chosen domain key so every affected list, search, and detail
- * query refetches the server-authoritative state.
+ * query refetches the server-authoritative state, and it settles only once the
+ * queries on screen have refetched, so `isPending` and a caller's `onSuccess`
+ * cover the refetch too.
  *
  * Use the optimistic reference in `@/features/notifications/composables`
  * instead when the result is knowable client-side and instant feedback matters.
@@ -87,11 +89,12 @@ export function useInvalidatingMutation<TData, TVariables>(
   return useMutation<TData, Error, TVariables>({
     mutationKey: options.mutationKey,
     mutationFn: options.mutationFn,
-    onSettled: () => {
-      void invalidateExcept(client, invalidateKey, options.excludeKeys ?? [])
-      for (const queryKey of options.alsoInvalidate ?? []) {
-        void client.invalidateQueries({ queryKey })
-      }
-    },
+    // Returning the refetches holds the mutation's success until they land, so a caller's own
+    // callbacks (closing a form, enabling the next edit) never act on the data from before the write.
+    onSettled: () =>
+      Promise.all([
+        invalidateExcept(client, invalidateKey, options.excludeKeys ?? []),
+        ...(options.alsoInvalidate ?? []).map((queryKey) => client.invalidateQueries({ queryKey })),
+      ]),
   })
 }
