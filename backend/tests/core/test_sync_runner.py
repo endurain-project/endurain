@@ -122,13 +122,15 @@ class TestRunRecorded:
 
         assert seen == [Status.RUNNING]
 
-    def test_a_sync_whose_state_is_gone_does_not_run(self, states):
-        work = Calls()
+    def test_a_sync_whose_state_expired_still_runs(self, states):
+        ran = []
 
-        result = core_sync_runner.run_recorded(states, MOCK_USER_ID, _Kinds.GEAR, uuid.uuid4(), work, will_retry=True)
+        result = core_sync_runner.run_recorded(
+            states, MOCK_USER_ID, _Kinds.GEAR, uuid.uuid4(), lambda: ran.append(True) or Outcome.SYNCED, will_retry=True
+        )
 
-        assert result is None
-        assert work.calls == []
+        assert result is Outcome.SYNCED
+        assert ran == [True]
         assert states.get(MOCK_USER_ID, _Kinds.GEAR) is None
 
     def test_a_sync_whose_job_a_newer_one_replaced_does_not_run(self, states, memory):
@@ -374,14 +376,17 @@ class TestOnFinished:
 
         assert finished.calls == []
 
-    def test_a_sync_whose_state_is_gone_reports_nothing(self, states):
+    def test_a_sync_a_newer_one_replaced_reports_nothing(self, states, memory):
+        old = _begin(states)
+        memory.delete(f"endurain:feature:sync:claim:{MOCK_USER_ID}:gear")
+        _begin(states)
         finished = Calls()
 
         result = core_sync_runner.run_recorded(
             states,
             MOCK_USER_ID,
             _Kinds.GEAR,
-            uuid.uuid4(),
+            old.id,
             lambda: Outcome.SYNCED,
             will_retry=False,
             on_finished=finished,

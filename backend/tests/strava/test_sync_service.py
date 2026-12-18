@@ -333,13 +333,21 @@ class TestRunSync:
         assert states.get(user.id, GEAR).status == Status.FAILED
         states.begin(user.id, GEAR, conflict="busy")
 
-    def test_a_sync_whose_state_expired_does_not_run(self, user, strava, states, rate_limits):
+    def test_a_sync_whose_state_expired_still_runs(self, user, strava, states, rate_limits):
         _arrange_one_bike(strava)
 
         strava_sync_service.run_sync(_payload(user, uuid.uuid4()), states, rate_limits)
 
         assert states.get(user.id, GEAR) is None
-        assert _gear_names(user.id) == set()
+        assert _gear_names(user.id) == {"Road bike"}
+
+    def test_an_unlink_whose_state_expired_still_unlinks(self, user, strava, states, rate_limits, committed_sessions):
+        strava.on("POST", "/oauth/deauthorize", strava_factories.ok({}))
+
+        strava_sync_service.run_sync(_payload(user, uuid.uuid4(), UNLINK), states, rate_limits)
+
+        with committed_sessions() as db:
+            assert strava_crud.require_strava_integration(user.id, db).access_token is None
 
     def test_an_unlink_runs_and_completes_even_when_strava_was_not_linked(self, states, rate_limits, db):
         unlinked = make_user(db)

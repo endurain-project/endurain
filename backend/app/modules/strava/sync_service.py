@@ -58,8 +58,8 @@ def run_sync(
     """Run one queued sync and record its outcome. Blocking; call it from a worker, never a request.
 
     A sync that could not run because Strava is rate limiting the application is recorded as
-    failed and not raised: a retry would meet the same answer. A sync whose state is gone (expired, or
-    replaced by a newer sync) does not run.
+    failed and not raised: a retry would meet the same answer. A sync a newer one superseded does not
+    run; one whose state expired still does.
 
     A sync that raised and will be retried by a durable worker stays ``QUEUED`` with its claim held:
     releasing the claim would let a second sync start beside the retry. A sync nothing will retry,

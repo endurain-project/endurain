@@ -431,13 +431,26 @@ class TestRunSync:
         assert account.called("get_daily_steps") == [((_today().isoformat(), _today().isoformat()),)]
         assert "HEALTH_CHANGED" in [hint["message"] for _, hint in hints]
 
-    def test_a_sync_whose_state_expired_does_not_run(self, account, linked, sync_states, rate_limits):
+    def test_a_sync_whose_state_expired_still_runs(self, account, linked, sync_states, rate_limits):
         job = garmin_events.SyncRequestedPayload(user_id=linked.id, job_id=uuid.uuid4(), kind=Kind.GEAR)
 
-        assert garmin_sync_service.run_sync(job, sync_states, rate_limits) is None
+        garmin_sync_service.run_sync(job, sync_states, rate_limits)
+
+        assert account.calls != []
+        assert sync_states.get(linked.id, Kind.GEAR) is None
+
+    def test_a_health_range_whose_state_expired_fetches_nothing(self, account, linked, sync_states, rate_limits):
+        job = garmin_events.SyncRequestedPayload(
+            user_id=linked.id,
+            job_id=uuid.uuid4(),
+            kind=Kind.HEALTH,
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 1, 1),
+        )
+
+        assert garmin_sync_service.run_sync(job, sync_states, rate_limits) is core_sync_runner.SyncOutcome.NOTHING
 
         assert account.calls == []
-        assert sync_states.get(linked.id, Kind.GEAR) is None
 
     def test_a_sync_refused_by_an_active_limit_is_failed_without_a_retry_or_a_call_to_garmin(
         self, account, linked, sync_states, rate_limits

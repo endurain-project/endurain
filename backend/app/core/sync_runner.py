@@ -137,9 +137,10 @@ def run_recorded(
 ) -> SyncOutcome | None:
     """Run one pass of a queued sync's work and record how it ended. Blocking; call it from a worker.
 
-    A sync whose state is gone (expired, or replaced by a newer sync of the same kind) does not run: a sync is
-    never started again from nothing. A pass that stops with work left stays ``RUNNING`` with its claim held, for
-    the next pass of the same job.
+    A sync that a newer sync of the same kind superseded does not run, as it would run beside it. One whose state
+    expired still runs, recording nothing: what it was asked to do still holds, and a sync that resumes from its
+    state (a ranged one) reads none and does nothing. A pass that stops with work left stays ``RUNNING`` with its
+    claim held, for the next pass of the same job.
 
     A rate limit in ``defers`` leaves the sync ``QUEUED`` with its claim held until the limit clears, listed for
     the feature's redispatch, and is not raised; once the sync has been deferred ``max_deferrals_without_progress``
@@ -151,7 +152,7 @@ def run_recorded(
 
     ``on_finished`` is called once after a final state is recorded: when the work ran to its end, the provider
     refused it, a rate limit gave it up or an error that nothing retries failed it. It is not called for a sync
-    whose state is gone, a pass with work left, a deferral or an error a worker retries. It runs after the sync has
+    a newer one superseded, a pass with work left, a deferral or an error a worker retries. It runs after the sync has
     ended and a retry would find it finished, so it must handle its own failures and not raise.
 
     Args:
@@ -174,8 +175,8 @@ def run_recorded(
         StateUnavailableError: When the sync's state cannot be read, or a deferral cannot be recorded.
         Exception: Whatever the work raised other than a refusal or a deferral, after the state was recorded.
     """
-    if states.get(user_id, kind, job_id=job_id) is None:
-        logger.info("A sync whose state is gone was not run", extra=core_logger.context(user_id=user_id, kind=kind))
+    if states.get(user_id, kind, job_id=job_id) is None and states.get(user_id, kind) is not None:
+        logger.info("A sync a newer one superseded was not run", extra=core_logger.context(user_id=user_id, kind=kind))
         return None
     states.set_status(user_id, kind, _Status.RUNNING, job_id=job_id)
     try:
