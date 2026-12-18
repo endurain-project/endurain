@@ -544,8 +544,8 @@ def sync_health_for_dates(
         job_id: The sync's job, whose state holds the range and the cursor.
         states: Shared store of the sync's state.
         rate_limits: The shared Garmin Connect rate-limit state.
-        deadline: The ``time.monotonic()`` instant after which no further chunk starts, or ``None`` on the
-            in-process pool, where nothing would run a next pass.
+        deadline: The ``time.monotonic()`` instant after which no further chunk starts, or ``None`` to fetch the
+            rest of the range in this pass.
 
     Returns:
         ``SYNCED`` when the whole range is fetched, ``MORE_LEFT`` when the deadline passed with chunks left,

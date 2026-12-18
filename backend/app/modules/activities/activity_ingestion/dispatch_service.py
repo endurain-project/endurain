@@ -149,6 +149,25 @@ def run_in_background_waiting[**P](
         activity_ingestion_background.submit_waiting(wait_seconds, run, *args, **kwargs)
 
 
+def run_next_pass_in_background[**P](run: Callable[P, object], /, *args: P.args, **kwargs: P.kwargs) -> bool:
+    """Queue the next pass of a job on the in-process pool, behind the jobs queued meanwhile.
+
+    For a job body running on that pool whose pass stopped at its budget with work left.
+
+    Args:
+        run: The job body.
+        *args: Arguments for the job body.
+        **kwargs: Keyword arguments for the job body.
+
+    Returns:
+        True when the pool took the pass, False when it is shutting down.
+
+    Raises:
+        PoolFullError: When the pool holds its limit of jobs.
+    """
+    return activity_ingestion_background.submit_if_running(run, *args, **kwargs) is not None
+
+
 def run_on_this_node[**P](run: Callable[P, object], /, *args: P.args, **kwargs: P.kwargs) -> None:
     """Run node-bound work on the in-process pool, whatever the profile.
 

@@ -6,7 +6,6 @@ after it (the pipeline, the stored activities, the job rows, the pool) is the pr
 
 import logging
 import threading
-import time
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
@@ -20,7 +19,6 @@ import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
-import modules.activities.activity_ingestion.dispatch_service as ingestion_dispatch_service
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.provider_registry as ingestion_provider_registry
@@ -545,12 +543,7 @@ class TestARefreshInChunks:
     ):
         stub_provider.link(me.user.id)
         job_id = _stage_range(committed_sessions, me.user.id)
-        budget_spent = [True]
-        monkeypatch.setattr(
-            ingestion_dispatch_service,
-            "pass_deadline",
-            lambda: time.monotonic() - 1 if budget_spent[0] else None,
-        )
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
 
         first = ingestion_service.run_refresh_job(job_id, storage)
 
@@ -558,7 +551,7 @@ class TestARefreshInChunks:
         assert (first, row.status, row.cursor) == (True, "pending", (_WINDOW_START + _CHUNK).isoformat())
         assert len(stub_provider.calls) == 1
 
-        budget_spent[0] = False
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 3600.0)
         second = ingestion_service.run_refresh_job(job_id, storage)
 
         assert second is False
@@ -572,11 +565,58 @@ class TestARefreshInChunks:
     ):
         stub_provider.link(me.user.id)
         job_id = _stage_range(committed_sessions, me.user.id, days=10)
-        monkeypatch.setattr(ingestion_dispatch_service, "pass_deadline", lambda: time.monotonic() - 1)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
 
         assert ingestion_service.run_refresh_job(job_id, storage) is False
 
         assert read_job(committed_sessions, job_id).status == "completed"
+
+    def test_an_in_process_range_hands_each_next_pass_to_the_back_of_the_pool(
+        self, me, stub_provider, pool, committed_sessions, storage, monkeypatch
+    ):
+        stub_provider.link(me.user.id)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
+        start = datetime.now(UTC).date() - timedelta(days=100)
+
+        with committed_sessions() as db:
+            job = ingestion_service.accept_refresh(
+                me.user.id,
+                storage,
+                db,
+                provider="stub",
+                window_start=datetime.combine(start, datetime.min.time(), tzinfo=UTC),
+                window_end=datetime.combine(start + timedelta(days=99), datetime.max.time(), tzinfo=UTC),
+            )
+        pool.drain()
+
+        assert read_job(committed_sessions, job.id).status == "completed"
+        assert len(stub_provider.calls) == 4
+        assert len(pool.futures) == 4
+
+    def test_an_in_process_range_runs_the_next_pass_itself_when_the_pool_is_full(
+        self, me, stub_provider, committed_sessions, storage, monkeypatch
+    ):
+        no_room = _NoRoomForAContinuation()
+        monkeypatch.setattr(ingestion_background, "_pool", no_room)
+        stub_provider.link(me.user.id)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
+        start = datetime.now(UTC).date() - timedelta(days=100)
+
+        with committed_sessions() as db:
+            job = ingestion_service.accept_refresh(
+                me.user.id,
+                storage,
+                db,
+                provider="stub",
+                window_start=datetime.combine(start, datetime.min.time(), tzinfo=UTC),
+                window_end=datetime.combine(start + timedelta(days=99), datetime.max.time(), tzinfo=UTC),
+            )
+        no_room.drain()
+        no_room.shutdown(wait=True)
+
+        assert read_job(committed_sessions, job.id).status == "completed"
+        assert len(stub_provider.calls) == 4
+        assert len(no_room.futures) == 1
 
     def test_a_rate_limit_mid_range_defers_the_job_at_the_unfinished_chunk_and_the_redispatch_resumes_there(
         self, me, stub_provider, pool, committed_sessions, storage
@@ -1116,3 +1156,13 @@ class TestARateLimitIsNotAFailure:
             == (logging.INFO, "Provider refresh deferred until the rate limit clears")
             for record in app_log.records
         )
+
+
+class _NoRoomForAContinuation(DrainedPool):
+    """A pool that takes a refresh but has no room for the next pass it queues."""
+
+    def __init__(self) -> None:
+        super().__init__("test-ingestion-no-room")
+
+    def submit_if_running(self, run, /, *args, **kwargs):
+        raise core_local_pool.PoolFullError("full")

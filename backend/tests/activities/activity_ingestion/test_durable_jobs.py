@@ -6,7 +6,6 @@ worker receives, and handed to the handler the registry holds. Nothing runs on t
 
 import logging
 import threading
-import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,7 +24,6 @@ import core.local_pool as core_local_pool
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
-import modules.activities.activity_ingestion.dispatch_service as ingestion_dispatch_service
 import modules.activities.activity_ingestion.events as ingestion_events
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
@@ -317,7 +315,7 @@ class TestAnAcceptedRefresh:
             db.commit()
         handler = registry.get(ingestion_subscribers.REFRESH_REQUESTED_SUBSCRIBER_ID)
         event = _event_for(ingestion_events.ACTIVITY_REFRESH_REQUESTED, job.id)
-        monkeypatch.setattr(ingestion_dispatch_service, "pass_deadline", lambda: time.monotonic() - 1)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
 
         with pytest.raises(ContinueJob):
             handler(event)
@@ -327,7 +325,7 @@ class TestAnAcceptedRefresh:
             "pending",
             (start + timedelta(days=ingestion_constants.REFRESH_CHUNK_DAYS)).isoformat(),
         )
-        monkeypatch.setattr(ingestion_dispatch_service, "pass_deadline", lambda: None)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 3600.0)
 
         handler(event)
 

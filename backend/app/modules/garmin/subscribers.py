@@ -37,7 +37,6 @@ def _run_sync(payload: garmin_events.SyncRequestedPayload, will_retry: bool) -> 
         garmin_sync_state_store.GarminSyncStateStore(state),
         garmin_rate_limit_store.GarminRateLimitStore(state),
         will_retry=will_retry,
-        durable=True,
     )
     if outcome is core_sync_runner.SyncOutcome.MORE_LEFT:
         raise ContinueJob(reason="health sync stopped at its pass budget")

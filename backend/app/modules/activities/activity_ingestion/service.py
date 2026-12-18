@@ -468,7 +468,7 @@ def accept_refresh(
             job_id, token_user_id, db, commit=commit
         ),
     )
-    run_in_background_or_fail(run_refresh_job, job_id, storage)
+    run_in_background_or_fail(_run_refresh_on_pool, job_id, storage)
 
     logger.info(
         "Provider refresh accepted for background sync",
@@ -502,6 +502,10 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         job_id: The ``activity_ingestion_jobs`` row to process.
         storage: The blob-storage provider, for discarding a staged upload.
 
+    A pass has the same time budget on both profiles: a durable worker continues the job, and the in-process
+    pool queues its next pass (:func:`_run_refresh_on_pool`), so a long range never holds a worker from the jobs
+    queued behind it.
+
     Returns:
         ``True`` when the pass stopped at its time budget with chunks left, the job released at its cursor for
         the next pass; ``False`` when the job ended, was left to another worker, or is not this run's to work.
@@ -529,7 +533,7 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
     named_window = window_start is not None
     start, end = activity_ingestion_refresh_entry_service.resolve_window(window_start, window_end)
     chunk_start = datetime.fromisoformat(cursor) if cursor is not None else start
-    deadline = activity_ingestion_dispatch_service.pass_deadline()
+    deadline = time.monotonic() + core_config.durable_pass_seconds()
 
     def touch() -> None:
         """Tell the job row the refresh is alive, so a long chunk keeps its claim; a lost claim is raised."""
@@ -605,6 +609,34 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
             extra=core_logger.context(user_id=owner, job_id=job_id),
         )
     return False
+
+
+def _run_refresh_on_pool(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
+    """Run a refresh on the in-process pool, handing each next pass to the back of the pool's queue.
+
+    A full pool cannot take that pass, so this thread runs it, as nothing else would: the job is released at its
+    cursor and waits for it. A pool that is shutting down takes none, and :func:`resume_orphaned_local_jobs` runs
+    the job again from its cursor at the next start.
+
+    Args:
+        job_id: The ``activity_ingestion_jobs`` row to process.
+        storage: The blob-storage provider, for discarding a staged upload.
+    """
+    while run_refresh_job(job_id, storage):
+        try:
+            if not activity_ingestion_dispatch_service.run_next_pass_in_background(
+                _run_refresh_on_pool, job_id, storage
+            ):
+                logger.debug(
+                    "The ingestion pool is shutting down, so a refresh stops at its pass",
+                    extra=core_logger.context(job_id=job_id),
+                )
+            return
+        except core_local_pool.PoolFullError:
+            logger.debug(
+                "The ingestion pool is full, so the next pass of a refresh runs on this thread",
+                extra=core_logger.context(job_id=job_id),
+            )
 
 
 # One scheduler replica enqueues the periodic refreshes; the jobs themselves are
@@ -709,7 +741,7 @@ def _start_refresh_jobs(jobs: list[tuple[uuid.UUID, uuid.UUID]], storage: platfo
     wait_seconds = activity_ingestion_constants.SCHEDULED_SLOT_WAIT_SECONDS
     for job_id, _user_id in jobs:
         try:
-            run_in_background_or_fail(run_refresh_job, job_id, storage, wait_seconds=wait_seconds)
+            run_in_background_or_fail(_run_refresh_on_pool, job_id, storage, wait_seconds=wait_seconds)
         except core_local_pool.PoolFullError:
             wait_seconds = 0
             logger.warning(
@@ -1331,7 +1363,7 @@ def resume_orphaned_local_jobs(
             continue
         try:
             if is_refresh:
-                run_in_background_or_fail(run_refresh_job, job_id, storage)
+                run_in_background_or_fail(_run_refresh_on_pool, job_id, storage)
             elif kind is activity_ingestion_constants.IngestionJobKind.UPLOAD:
                 run_in_background_or_fail(run_upload_job, job_id, storage, isolation)
             else:

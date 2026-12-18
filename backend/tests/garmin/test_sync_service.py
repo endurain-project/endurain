@@ -35,6 +35,7 @@ import modules.notifications.constants as notifications_constants
 import modules.notifications.integration_service as notifications_integration
 from tests._factories import garmin as garmin_factories
 from tests._helpers.clock import platform_clock
+from tests._helpers.pools import DrainedPool
 from tests.garmin.conftest import notifications_of, stored_token
 
 Kind = garmin_constants.SyncKind
@@ -907,12 +908,12 @@ class TestSyncFinishedNotification:
         job = _range_job(sync_states, linked)
         monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
 
-        first = garmin_sync_service.run_sync(job, sync_states, rate_limits, durable=True)
+        first = garmin_sync_service.run_sync(job, sync_states, rate_limits)
 
         assert first is core_sync_runner.SyncOutcome.MORE_LEFT
         assert notifications_of(committed_sessions, linked.id) == []
         monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 100.0)
-        garmin_sync_service.run_sync(job, sync_states, rate_limits, durable=True)
+        garmin_sync_service.run_sync(job, sync_states, rate_limits)
         assert self._notices(committed_sessions, linked) == [self._finished("succeeded")]
 
     def test_a_dead_lettered_range_is_reported_once(self, account, linked, sync_states, committed_sessions, hints):
@@ -1016,12 +1017,42 @@ class TestHealthRangePasses:
             (_day(56).isoformat(), _day(59).isoformat()),
         ]
 
-    def test_the_in_process_pool_runs_the_whole_range_in_one_pass(self, account, linked, sync_states, rate_limits):
-        job = _range_job(sync_states, linked)
+    def test_an_in_process_pass_hands_the_next_one_to_the_back_of_the_pool(
+        self, account, linked, sync_states, rate_limits, committed_sessions, sync_pool, monkeypatch
+    ):
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
 
-        assert garmin_sync_service.run_sync(job, sync_states, rate_limits) is core_sync_runner.SyncOutcome.SYNCED
+        job = _request_health(committed_sessions, linked, _day(0), _day(59), sync_states, rate_limits)
+        sync_pool.drain()
 
+        assert sync_states.get(linked.id, Kind.HEALTH, job_id=job.id).status == Status.SUCCEEDED
+        assert len(sync_pool.futures) == 3
         assert len(account.called("get_daily_steps")) == 3
+
+    def test_an_in_process_pass_runs_the_next_one_itself_when_the_pool_is_full(
+        self, account, linked, sync_states, rate_limits, committed_sessions, monkeypatch
+    ):
+        pool = _NoRoomForAContinuation()
+        monkeypatch.setattr(garmin_sync_service, "_sync_pool", pool)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
+
+        job = _request_health(committed_sessions, linked, _day(0), _day(59), sync_states, rate_limits)
+        pool.drain()
+        pool.shutdown(wait=True)
+
+        assert sync_states.get(linked.id, Kind.HEALTH, job_id=job.id).status == Status.SUCCEEDED
+        assert len(pool.futures) == 1
+        assert len(account.called("get_daily_steps")) == 3
+
+
+class _NoRoomForAContinuation(DrainedPool):
+    """A pool that takes a sync but has no room for the next pass it queues."""
+
+    def __init__(self) -> None:
+        super().__init__("test-garmin-no-room")
+
+    def submit_if_running(self, run, /, *args, **kwargs):
+        raise core_local_pool.PoolFullError("full")
 
 
 class _FullPool(core_local_pool.BoundedPool):

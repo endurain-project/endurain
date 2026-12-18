@@ -133,7 +133,6 @@ def run_sync(
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
     *,
     will_retry: bool = False,
-    durable: bool = False,
 ) -> core_sync_runner.SyncOutcome | None:
     """Run one pass of a queued sync and record its outcome. Blocking; call it from a worker, never a request.
 
@@ -142,8 +141,9 @@ def run_sync(
     retry would meet the same answer. A health range sync that meets a rate limit is deferred instead, and the
     redispatch queues it again from its cursor once the limit clears.
 
-    A health range sync on a durable worker stops after the chunk that passes its pass budget, still running, and
-    the caller continues the same job. On the in-process pool nothing would continue it, so it runs to the end.
+    A health range sync stops after the chunk that passes its pass budget, still running, and the caller continues
+    the same job: a durable worker as a continuation, the in-process pool as a next pass at the back of its queue
+    (:func:`_run_on_pool`), so a long range never holds a worker from the syncs queued behind it.
 
     A sync that raised and will be retried by a durable worker stays ``QUEUED`` with its claim held:
     releasing the claim would let a second sync start beside the retry. A sync nothing will retry,
@@ -154,7 +154,6 @@ def run_sync(
         states: Shared store of the sync's state.
         rate_limits: The shared Garmin Connect rate-limit state.
         will_retry: Whether a durable worker runs this again if it raises.
-        durable: Whether a durable worker runs the sync, which continues a health range sync stopped at its budget.
 
     Returns:
         How the pass ended, or None when the sync did not run, was refused or was deferred.
@@ -181,7 +180,7 @@ def run_sync(
                 payload.job_id,
                 states,
                 rate_limits,
-                deadline=time.monotonic() + core_config.durable_pass_seconds() if durable else None,
+                deadline=time.monotonic() + core_config.durable_pass_seconds(),
             )
         if payload.start_date is not None and payload.end_date is not None:
             return garmin_health_service.sync_health_window(
@@ -213,6 +212,37 @@ def run_sync(
             },
         )
     return outcome
+
+
+def _run_on_pool(
+    payload: garmin_events.SyncRequestedPayload,
+    states: garmin_sync_state_store.GarminSyncStateStore,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+) -> None:
+    """Run a sync on the in-process pool, handing a health range sync's next pass to the back of the pool's queue.
+
+    Each pass of a health range sync stops at its budget, so the syncs queued meanwhile run before the next one. A
+    full pool cannot take that pass, so this thread runs it, as nothing else would: the sync holds its claim. A
+    pool that is shutting down takes none, and the sync is lost with the process, as every queued sync is.
+
+    Args:
+        payload: What to run.
+        states: Shared store of the sync's state.
+        rate_limits: The shared Garmin Connect rate-limit state.
+    """
+    while run_sync(payload, states, rate_limits) is core_sync_runner.SyncOutcome.MORE_LEFT:
+        try:
+            if _sync_pool.submit_if_running(_run_on_pool, payload, states, rate_limits) is None:
+                logger.debug(
+                    "The sync pool is shutting down, so a health range sync stops at its pass",
+                    extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+                )
+            return
+        except core_local_pool.PoolFullError:
+            logger.debug(
+                "The sync pool is full, so the next pass of a health range sync runs on this thread",
+                extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+            )
 
 
 def close_dead_lettered_sync(
@@ -288,7 +318,7 @@ def _queue(
         ),
         submit=lambda job: _sync_pool.submit_waiting(
             wait_seconds,
-            run_sync,
+            _run_on_pool,
             garmin_events.SyncRequestedPayload(
                 user_id=user_id,
                 job_id=job.id,
@@ -618,7 +648,7 @@ def _queue_again(
                 source=garmin_constants.SYNC_SOURCE_SCHEDULER,
             )
     else:
-        _sync_pool.submit(run_sync, payload, states, rate_limits)
+        _sync_pool.submit(_run_on_pool, payload, states, rate_limits)
     logger.debug(
         "Deferred Garmin Connect health sync queued again",
         extra=core_logger.context(
