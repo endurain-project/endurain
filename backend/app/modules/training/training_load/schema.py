@@ -71,7 +71,6 @@ class ActivityTrainingLoadRead(BaseModel):
         threshold_value: The value of that threshold.
         threshold_source: Where that threshold came from.
         missing_thresholds: Thresholds that would give the activity a load, in method order.
-        sport: Training sport of the activity.
     """
 
     activity_id: uuid.UUID = Field(..., description="Unique identifier of the activity")
@@ -96,13 +95,6 @@ class ActivityTrainingLoadRead(BaseModel):
     )
     missing_thresholds: list[training_thresholds_constants.ThresholdMetric] = Field(
         ..., description="Thresholds that would give the activity a load, in method order"
-    )
-    sport: training_thresholds_constants.TrainingSport | None = Field(
-        default=None,
-        description=(
-            "Training sport of the activity, which sets the unit of a pace threshold; "
-            "null for a type without a sport or for a multisport activity"
-        ),
     )
 
     @field_serializer("load")

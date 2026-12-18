@@ -43,7 +43,6 @@ beforeEach(() => {
     method: null,
     threshold: null,
     missingThresholds: [],
-    sport: null,
   })
 })
 

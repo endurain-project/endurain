@@ -45,7 +45,6 @@ export function mapActivityTrainingLoad(dto: ActivityTrainingLoadDto): ActivityT
     method: dto.method ?? null,
     threshold: metric && value != null && source ? { metric, value, source } : null,
     missingThresholds: dto.missing_thresholds,
-    sport: dto.sport ?? null,
   }
 }
 

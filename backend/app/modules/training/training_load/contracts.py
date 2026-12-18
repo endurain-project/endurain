@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from modules.training.training_load.constants import TrainingLoadMethod
-from modules.training.training_thresholds.constants import ThresholdMetric, ThresholdSource, TrainingSport
+from modules.training.training_thresholds.constants import ThresholdMetric, ThresholdSource
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,6 @@ class ActivityLoad:
         threshold_value: Value of that threshold, in its unit.
         threshold_source: Where that threshold came from.
         missing: Thresholds that would let a method with data apply, in method order.
-        sport: Training sport of the activity; None for a type without a sport or a multisport activity.
     """
 
     load: float | None
@@ -29,7 +28,6 @@ class ActivityLoad:
     threshold_value: float | None
     threshold_source: ThresholdSource | None
     missing: tuple[ThresholdMetric, ...]
-    sport: TrainingSport | None
 
 
 @dataclass(frozen=True)

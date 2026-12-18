@@ -146,7 +146,6 @@ export interface ActivityTrainingLoad {
   method: TrainingLoadMethod | null
   threshold: ActivityLoadThreshold | null
   missingThresholds: ThresholdMetric[]
-  sport: TrainingSport | null
 }
 
 /** Raw zone set payload (snake_case wire shape). */

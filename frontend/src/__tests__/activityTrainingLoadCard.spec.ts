@@ -19,7 +19,6 @@ const base: ActivityTrainingLoad = {
   method: null,
   threshold: null,
   missingThresholds: [],
-  sport: null,
 }
 
 function mountCard(load: Partial<ActivityTrainingLoad>, units: 'metric' | 'imperial' = 'metric') {

@@ -403,8 +403,7 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
   "threshold_metric": "ftp",
   "threshold_value": 250.0,
   "threshold_source": "entered",
-  "missing_thresholds": [],
-  "sport": "bike"
+  "missing_thresholds": []
 }
 ```
 
@@ -417,11 +416,10 @@ All four are numbers rounded to one decimal. Fitness and fatigue start at 0 the 
 | `threshold_value` | That threshold's value on the activity's day, in the unit of its metric (watts, seconds per 100 meters, seconds per kilometer or bpm). |
 | `threshold_source` | `entered`, `detected`, `measured` or `estimated`, as in the [effective values](#effective-values). |
 | `missing_thresholds` | When `load` is `null`, the thresholds that would give it one, in method order, for the methods the activity has data for. Empty otherwise. |
-| `sport` | The activity's training sport; `null` for a type without a sport and for a multisport activity. Set also when there is no load. |
 
 The method is the first of power, swim, pace and heart rate whose data the activity has and whose thresholds resolve. Power needs `normalized_power` and a cycling or running activity; swim needs a swimming activity with a distance; pace needs a running activity and a speed; heart rate needs a heart-rate histogram or an average heart rate. A threshold that resolves but cannot be used, such as a threshold heart rate not above the resting one, is not listed as missing, and the next method is tried. Every method except heart rate from samples needs the activity's timer time.
 
-A multisport activity answers the sum of the loads of its legs as `load`, with every other member, `sport` included, `null` and `missing_thresholds` empty. A leg answers as any activity.
+A multisport activity answers the sum of the loads of its legs as `load`, with every other member `null` and `missing_thresholds` empty. A leg answers as any activity.
 
 - **Another athlete's activity is `404`**, even if it is public or the caller follows its owner, and so is an activity that does not exist.
 

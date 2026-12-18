@@ -63,5 +63,4 @@ def get_activity_training_load(
         threshold_value=load.threshold_value,
         threshold_source=load.threshold_source,
         missing_thresholds=list(load.missing),
-        sport=load.sport,
     )

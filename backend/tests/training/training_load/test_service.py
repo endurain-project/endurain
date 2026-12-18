@@ -161,13 +161,7 @@ class TestActivityLoad:
         result = service.activity_load(user.id, parent.id, db)
 
         assert result.load == pytest.approx(100.0 + 64.0)
-        assert (result.intensity, result.method, result.threshold_metric, result.missing, result.sport) == (
-            None,
-            None,
-            None,
-            (),
-            None,
-        )
+        assert (result.intensity, result.method, result.threshold_metric, result.missing) == (None, None, None, ())
 
     def test_a_multisport_activity_whose_legs_have_no_load_has_none(self, db, user):
         parent, _legs = make_multisport(db, user.id)

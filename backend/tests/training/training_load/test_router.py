@@ -154,7 +154,6 @@ class TestActivity:
             "threshold_value": 250,
             "threshold_source": "entered",
             "missing_thresholds": [],
-            "sport": "bike",
         }
         assert "ETag" not in response.headers
 

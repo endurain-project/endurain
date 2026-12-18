@@ -116,7 +116,6 @@ def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> tr
         threshold_value=None,
         threshold_source=None,
         missing=(),
-        sport=None,
     )
 
 
@@ -356,6 +355,5 @@ def _load_of(
             threshold_value=threshold.value,
             threshold_source=threshold.source,
             missing=(),
-            sport=sport,
         )
-    return training_load_contracts.ActivityLoad(None, None, None, None, None, None, tuple(missing), sport)
+    return training_load_contracts.ActivityLoad(None, None, None, None, None, None, tuple(missing))

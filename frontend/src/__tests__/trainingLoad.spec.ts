@@ -48,7 +48,6 @@ describe('mapActivityTrainingLoad', () => {
       threshold_value: 250,
       threshold_source: 'entered',
       missing_thresholds: [],
-      sport: 'bike',
     })
 
     expect(load).toEqual({
@@ -58,7 +57,6 @@ describe('mapActivityTrainingLoad', () => {
       method: 'power',
       threshold: { metric: 'ftp', value: 250, source: 'entered' },
       missingThresholds: [],
-      sport: 'bike',
     })
   })
 
@@ -72,7 +70,6 @@ describe('mapActivityTrainingLoad', () => {
     expect(load.intensityFactor).toBeNull()
     expect(load.method).toBeNull()
     expect(load.threshold).toBeNull()
-    expect(load.sport).toBeNull()
     expect(load.missingThresholds).toEqual(['threshold_pace', 'threshold_hr'])
   })
 })

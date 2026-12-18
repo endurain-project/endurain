@@ -6756,7 +6756,6 @@ export interface components {
          *         threshold_value: The value of that threshold.
          *         threshold_source: Where that threshold came from.
          *         missing_thresholds: Thresholds that would give the activity a load, in method order.
-         *         sport: Training sport of the activity.
          */
         ActivityTrainingLoadRead: {
             /**
@@ -6782,8 +6781,6 @@ export interface components {
              * @description Thresholds that would give the activity a load, in method order
              */
             missing_thresholds: components["schemas"]["ThresholdMetric"][];
-            /** @description Training sport of the activity, which sets the unit of a pace threshold; null for a type without a sport or for a multisport activity */
-            sport?: components["schemas"]["TrainingSport"] | null;
             /** @description Threshold the load was measured against; null when it has none */
             threshold_metric?: components["schemas"]["ThresholdMetric"] | null;
             /** @description Where that threshold came from */

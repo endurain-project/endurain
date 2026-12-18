@@ -245,26 +245,11 @@ class TestHeartRate:
         assert (result.load, result.missing) == (None, ())
 
 
-class TestSport:
-    def test_a_load_carries_the_sport_of_its_type(self):
-        result = service._load_of(
-            _inputs(_TYPE.RIDE, normalized_power=200), None, _timeline(_row(_METRIC.FTP, 250)), _K
-        )
-
-        assert result.sport is _SPORT.BIKE
-
-    def test_an_activity_without_a_load_still_carries_its_sport(self):
-        assert service._load_of(_inputs(_TYPE.ROWING), None, _timeline(), _K).sport is _SPORT.ROWING
-
-    def test_a_type_without_a_sport_has_none(self):
-        assert service._load_of(_inputs(_TYPE.TRANSITION), None, _timeline(), _K).sport is None
-
-
 class TestMissingThresholds:
     def test_no_data_is_missing_nothing(self):
         result = service._load_of(_inputs(), None, _timeline(), _K)
 
-        assert result == contracts.ActivityLoad(None, None, None, None, None, None, (), _SPORT.RUN)
+        assert result == contracts.ActivityLoad(None, None, None, None, None, None, ())
 
     def test_power_data_names_the_ftp_then_the_pace(self):
         result = service._load_of(_inputs(distance=10000, normalized_power=200), None, _timeline(), _K)
