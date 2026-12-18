@@ -8,6 +8,7 @@ same subject, and a state, which the poll reads. Each attempt is a job with its 
 """
 
 import json
+import math
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
@@ -256,11 +257,10 @@ class AttemptStateStore:
     def _claim_key(self, subject: str) -> str:
         return key(self._namespace, f"{self._name}:claim", subject)
 
-    def _write(self, stored: StoredJob) -> None:
-        self._state.set(
-            self._state_key(stored.job.subject), stored.model_dump_json().encode(), ttl_seconds=self._ttl_seconds
-        )
-        self._index.put(stored.job, self._ttl_seconds)
+    def _write(self, stored: StoredJob, ttl_seconds: int | None = None) -> None:
+        ttl = self._ttl_seconds if ttl_seconds is None else ttl_seconds
+        self._state.set(self._state_key(stored.job.subject), stored.model_dump_json().encode(), ttl_seconds=ttl)
+        self._index.put(stored.job, ttl)
 
     def _read_stored(self, subject: str) -> StoredJob | None:
         value = self._state.get(self._state_key(subject))
@@ -356,6 +356,7 @@ class AttemptStateStore:
         *,
         finished: bool,
         strict: bool = False,
+        ttl_seconds: int | None = None,
     ) -> None:
         """Record an attempt's progress or outcome, for the attempt that still owns the subject.
 
@@ -377,6 +378,8 @@ class AttemptStateStore:
                 feature's model validates it), so a change keeps what it does not name.
             finished: Whether the attempt is over.
             strict: Raise when the state cannot be recorded.
+            ttl_seconds: How long the state, the job and a renewed claim last from now, when not the store's
+                lifetime: for an attempt that waits longer than that before it runs again.
 
         Raises:
             StateUnavailableError: When ``strict`` and storage is unavailable.
@@ -402,11 +405,13 @@ class AttemptStateStore:
                 if finished and job.finished_at is None:
                     job = job.model_copy(update={"finished_at": datetime.now(UTC)})
                 new_state = state if isinstance(state, BaseModel) else state(stored.state_json())
-                self._write(StoredJob(job=job, state=new_state.model_dump(mode="json")))
+                self._write(StoredJob(job=job, state=new_state.model_dump(mode="json")), ttl_seconds)
             if finished:
                 self._state.delete_if_equals(self._claim_key(subject), claim_value)
             elif job is not None:
-                self._state.expire_if_equals(self._claim_key(subject), claim_value, self._ttl_seconds)
+                self._state.expire_if_equals(
+                    self._claim_key(subject), claim_value, self._ttl_seconds if ttl_seconds is None else ttl_seconds
+                )
         except StateBackendUnavailableError as err:
             if strict:
                 raise_unavailable(f"record {self._namespace}:{self._name}", err)
@@ -632,18 +637,27 @@ class SyncStateStore:
         )
 
     def defer(
-        self, user_id: uuid.UUID, kind: StrEnum, *, job_id: uuid.UUID, retry_at: datetime, counted: bool = True
+        self,
+        user_id: uuid.UUID,
+        kind: StrEnum,
+        *,
+        job_id: uuid.UUID,
+        retry_at: datetime,
+        now: datetime,
+        counted: bool = True,
     ) -> None:
         """Leave a sync queued until a rate limit clears, keeping its claim, and list it for the redispatch.
 
         Both writes are strict: a deferral that is lost would leave the sync running, its claim held and nothing
-        to run it again until the claim expires.
+        to run it again until the claim expires. The claim, the state and the deferral entry last until
+        ``retry_at`` and a full lifetime after it, so a redispatch that runs late still finds the sync.
 
         Args:
             user_id: The user being synced.
             kind: What the sync does.
             job_id: The job the caller is running.
             retry_at: When the sync may run again.
+            now: The current time, on the clock the state expires its entries by.
             counted: Whether this deferral counts as one without progress; a redispatch that could not queue the
                 sync puts its wait back without counting it.
 
@@ -663,11 +677,12 @@ class SyncStateStore:
                 }
             )
 
-        self._attempts.record(self._subject(user_id, kind), job_id, change, finished=False, strict=True)
+        ttl_seconds = self._ttl_seconds + max(0, math.ceil((retry_at - now).total_seconds()))
+        self._attempts.record(
+            self._subject(user_id, kind), job_id, change, finished=False, strict=True, ttl_seconds=ttl_seconds
+        )
         try:
-            self._state.index_add(
-                self._deferred_key(kind), f"{user_id}|{job_id}", retry_at.timestamp(), self._ttl_seconds
-            )
+            self._state.index_add(self._deferred_key(kind), f"{user_id}|{job_id}", retry_at.timestamp(), ttl_seconds)
         except StateBackendUnavailableError as err:
             raise_unavailable(f"defer {self._namespace}:sync", err)
 

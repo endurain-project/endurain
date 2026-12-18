@@ -622,7 +622,7 @@ class TestSyncStateProgress:
         syncs = _syncs()
         job = _ranged(syncs)
         syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id, cursor=_START + timedelta(days=28))
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
 
         syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id)
 
@@ -638,8 +638,8 @@ class TestSyncStateProgress:
     def test_an_advanced_cursor_resets_the_count(self):
         syncs = _syncs()
         job = _ranged(syncs)
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
 
         syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id, cursor=_START + timedelta(days=28))
 
@@ -668,7 +668,7 @@ class TestSyncStateProgress:
         job = _ranged(syncs)
         syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id)
 
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
 
         deferred = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
         assert (deferred.status, deferred.retry_at, deferred.deferrals_without_progress) == (
@@ -683,13 +683,31 @@ class TestSyncStateProgress:
         ]
         assert syncs.list_deferred(_Kind.HEALTH) == [(MOCK_USER_ID, job.id, _RETRY_AT)]
 
+    def test_a_deferral_lasts_until_its_retry_time_and_a_full_lifetime_after(self, advance):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        now = platform_clock().now()
+
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=now + timedelta(seconds=120), now=now)
+
+        advance(150)
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id) is not None
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            _ranged(syncs)
+        assert [deferred[1] for deferred in syncs.list_deferred(_Kind.HEALTH)] == [job.id]
+        advance(40)
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is None
+        assert syncs.list_deferred(_Kind.HEALTH) == []
+
     def test_a_deferral_put_back_does_not_count(self):
         syncs = _syncs()
         job = _ranged(syncs)
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
         syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.QUEUED, job_id=job.id)
 
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, counted=False)
+        syncs.defer(
+            MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now(), counted=False
+        )
 
         state = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
         assert (state.retry_at, state.deferrals_without_progress) == (_RETRY_AT, 1)
@@ -697,7 +715,7 @@ class TestSyncStateProgress:
     def test_a_removed_deferral_leaves_the_index(self):
         syncs = _syncs()
         job = _ranged(syncs)
-        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
 
         syncs.remove_deferred(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id)
 
@@ -709,7 +727,7 @@ class TestSyncStateProgress:
         users = [uuid.uuid4() for _ in range(5)]
         jobs = [syncs.begin(user, _Kind.HEALTH, conflict="Busy") for user in users]
         for user, job in zip(users, jobs, strict=True):
-            syncs.defer(user, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+            syncs.defer(user, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
 
         assert sorted(syncs.list_deferred(_Kind.HEALTH)) == sorted(
             (user, job.id, _RETRY_AT) for user, job in zip(users, jobs, strict=True)
@@ -727,7 +745,7 @@ class TestSyncStateProgress:
         setattr(state, failing, down)
 
         with pytest.raises(core_attempt_state.StateUnavailableError):
-            syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+            syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
 
     def test_a_state_stored_before_the_range_fields_still_reads(self):
         state = memory_state()

@@ -23,6 +23,7 @@ from tests._factories.auth import SignedIn
 from tests._factories.ingestion import stage_job
 from tests._factories.tokens import audit_rows
 from tests._factories.users import PASSWORD, make_user
+from tests._helpers.clock import platform_clock
 from tests.garmin.conftest import stored_access_token, stored_token
 
 _URL = f"{core_config.ROOT_PATH}/garmin"
@@ -253,7 +254,13 @@ class TestSyncRoutes:
     def test_a_health_sync_waiting_for_a_rate_limit_reads_with_when_it_runs_again(self, linked_me, sync_states):
         job = sync_states.begin(linked_me.user.id, garmin_constants.SyncKind.HEALTH, conflict="busy")
         retry_at = datetime.now(UTC).replace(microsecond=0) + timedelta(minutes=15)
-        sync_states.defer(linked_me.user.id, garmin_constants.SyncKind.HEALTH, job_id=job.id, retry_at=retry_at)
+        sync_states.defer(
+            linked_me.user.id,
+            garmin_constants.SyncKind.HEALTH,
+            job_id=job.id,
+            retry_at=retry_at,
+            now=platform_clock().now(),
+        )
 
         response = linked_me.client.get(f"{core_config.ROOT_PATH}/jobs/{job.id}")
 

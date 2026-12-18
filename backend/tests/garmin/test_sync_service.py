@@ -295,7 +295,7 @@ class TestReadSyncJob:
     def test_a_deferred_sync_reads_with_when_it_runs_again(self, unlinked, sync_states):
         job = sync_states.begin(unlinked.id, Kind.HEALTH, conflict="busy")
         retry_at = platform_clock().now() + timedelta(minutes=15)
-        sync_states.defer(unlinked.id, Kind.HEALTH, job_id=job.id, retry_at=retry_at)
+        sync_states.defer(unlinked.id, Kind.HEALTH, job_id=job.id, retry_at=retry_at, now=platform_clock().now())
 
         read = garmin_integration.read_sync_job(job, jasil_runtime.get_state())
 
@@ -760,7 +760,7 @@ class TestHealthRangeDeferral:
         until = rate_limits.mark_rate_limited(linked.id)
         job = _range_job(sync_states, linked)
         for _ in range(garmin_constants.MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS):
-            sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until)
+            sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until, now=platform_clock().now())
             sync_states.set_status(linked.id, Kind.HEALTH, Status.QUEUED, job_id=job.job_id)
 
         garmin_sync_service.run_sync(job, sync_states, rate_limits)
@@ -862,7 +862,7 @@ class TestSyncFinishedNotification:
         until = rate_limits.mark_rate_limited(linked.id)
         job = _range_job(sync_states, linked)
         for _ in range(garmin_constants.MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS):
-            sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until)
+            sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until, now=platform_clock().now())
             sync_states.set_status(linked.id, Kind.HEALTH, Status.QUEUED, job_id=job.job_id)
 
         garmin_sync_service.run_sync(job, sync_states, rate_limits)
@@ -1040,7 +1040,7 @@ class TestRedispatch:
         job = _range_job(sync_states, user)
         sync_states.set_status(user.id, Kind.HEALTH, Status.RUNNING, job_id=job.job_id, cursor=_day(28))
         retry_at = platform_clock().now() + due_in
-        sync_states.defer(user.id, Kind.HEALTH, job_id=job.job_id, retry_at=retry_at)
+        sync_states.defer(user.id, Kind.HEALTH, job_id=job.job_id, retry_at=retry_at, now=platform_clock().now())
         return job, retry_at
 
     @staticmethod

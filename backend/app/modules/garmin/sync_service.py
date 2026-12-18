@@ -578,7 +578,7 @@ def redispatch_deferred_health_syncs(
                 exc_info=err,
                 extra=core_logger.context(user_id=user_id, job_id=job_id),
             )
-            states.defer(user_id, kind, job_id=job_id, retry_at=state.retry_at, counted=False)
+            states.defer(user_id, kind, job_id=job_id, retry_at=state.retry_at, now=now, counted=False)
             continue
         states.remove_deferred(user_id, kind, job_id=job_id)
         queued += 1

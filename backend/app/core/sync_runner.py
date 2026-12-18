@@ -248,11 +248,10 @@ def _defer(
         states.set_status(user_id, kind, _Status.FAILED, job_id=job_id, error_code=RATE_LIMITED_ERROR_CODE)
         _finished(on_finished, _Status.FAILED, RATE_LIMITED_ERROR_CODE)
         return
-    retry_at = err.retry_at or platform_runtime.get_active_platform().clock.now() + timedelta(
-        seconds=core_provider_rate_limit.UNREADABLE_EXPIRY_SECONDS
-    )
+    now = platform_runtime.get_active_platform().clock.now()
+    retry_at = err.retry_at or now + timedelta(seconds=core_provider_rate_limit.UNREADABLE_EXPIRY_SECONDS)
     logger.info("A rate-limited sync was deferred", extra=core_logger.context(user_id=user_id, kind=kind))
-    states.defer(user_id, kind, job_id=job_id, retry_at=retry_at)
+    states.defer(user_id, kind, job_id=job_id, retry_at=retry_at, now=now)
 
 
 def start_claimed(
