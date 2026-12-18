@@ -190,13 +190,13 @@ class TestGetErrors:
 class TestActivities:
     def test_pages_are_asked_for_until_an_empty_one_and_joined(self, network, client):
         network.exchanges = [_token()]
-        network.gets = [_json([{"activityId": 1}] * 99), _json([{"activityId": 2}]), _json([])]
+        network.gets = [_json([{"activityId": n} for n in range(99)]), _json([{"activityId": 99}]), _json([])]
 
         activities = client.get_activities_by_date(_START, _END)
 
         assert len(activities) == 100
         gets = network.calls("GET")
-        assert [request["params"]["start"] for request in gets] == [0, 99, 198]
+        assert [request["params"]["start"] for request in gets] == [0, 99, 100]
         assert all(request["url"].endswith(_ACTIVITIES_PATH) for request in gets)
         assert gets[0]["params"] == {
             "startDate": "2026-09-29",
@@ -213,6 +213,28 @@ class TestActivities:
         network.gets = [_json([{"activityId": 1}]), _json([])]
 
         client.get_activities_by_date(_START, _END)
+
+        assert len(network.calls("GET")) == 2
+
+    def test_the_offset_moves_by_what_a_capped_page_held(self, network, client):
+        network.exchanges = [_token()]
+        network.gets = [
+            _json([{"activityId": n} for n in range(50)]),
+            _json([{"activityId": n} for n in range(50, 100)]),
+            _json([]),
+        ]
+
+        activities = client.get_activities_by_date(_START, _END)
+
+        assert [activity["activityId"] for activity in activities] == list(range(100))
+        assert [request["params"]["start"] for request in network.calls("GET")] == [0, 50, 100]
+
+    def test_a_page_that_repeats_the_previous_one_raises(self, network, client):
+        network.exchanges = [_token()]
+        network.gets = [_json([{"activityId": 1}, {"activityId": 2}]), _json([{"activityId": 1}, {"activityId": 2}])]
+
+        with pytest.raises(core_exceptions.UpstreamError):
+            client.get_activities_by_date(_START, _END)
 
         assert len(network.calls("GET")) == 2
 

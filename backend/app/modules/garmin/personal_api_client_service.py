@@ -147,7 +147,8 @@ class PersonalApiClient:
         """List the activities that started within a window, oldest first, parents only.
 
         Pages are asked for until one is empty: a short page does not end the list, as the server's page cap is not
-        documented.
+        documented, and the next page starts after the activities the last one held, so a page capped below
+        ``PERSONAL_API_PAGE_SIZE`` skips none.
 
         Args:
             start: First day of the window.
@@ -159,8 +160,10 @@ class PersonalApiClient:
         Raises:
             GarminAuthRejectedError: When Garmin Connect refuses the credentials.
             GarminRateLimitedError: When Garmin Connect rate limits the account.
+            UpstreamError: When a page repeats the one before it, as a server that ignores the offset would.
         """
         activities: list[dict[str, Any]] = []
+        previous: list[dict[str, Any]] | None = None
         offset = 0
         while True:
             page = self._get_json(
@@ -176,8 +179,11 @@ class PersonalApiClient:
             )
             if not page:
                 return activities
+            if page == previous:
+                raise core_exceptions.UpstreamError("Garmin Connect answered the same page of activities twice")
             activities.extend(page)
-            offset += garmin_constants.PERSONAL_API_PAGE_SIZE
+            previous = page
+            offset += len(page)
 
     def download_original(self, activity_id: int) -> bytes:
         """Download the archive of an activity's original file.
