@@ -256,13 +256,13 @@ function useOpenJobsQuery<K extends JobKind>(
  * Follows the date-range syncs of one provider that are open: its activity sync (a refresh with a
  * window) and, for Garmin Connect, its health sync.
  *
- * @param provider - The provider whose syncs to show.
+ * @param provider - The provider whose syncs to show, as its activity refresh jobs name it.
  * @param options - `enabled`: whether the account is linked; `health`: whether to read the
  *   provider's health range syncs too.
  * @returns `activities`: the open range activity syncs; `health`: the open health range syncs.
  */
 export function useOpenRangeSyncs(
-  provider: 'garmin' | 'strava',
+  provider: 'garminconnect' | 'strava',
   options: { enabled: MaybeRefOrGetter<boolean>; health: boolean },
 ) {
   const activities = useOpenJobsQuery(

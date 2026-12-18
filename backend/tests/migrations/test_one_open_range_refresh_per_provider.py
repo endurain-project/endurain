@@ -96,7 +96,7 @@ def test_the_upgrade_keeps_the_newest_open_range_refresh_per_user_and_provider_a
     oldest = _insert_job(users, _USER, created_at=_at(1))
     newest = _insert_job(users, _USER, created_at=_at(3), status="deferred")
     middle = _insert_job(users, _USER, created_at=_at(2), staged_key="stale-blob")
-    other_provider = _insert_job(users, _USER, created_at=_at(1), provider="garmin")
+    other_provider = _insert_job(users, _USER, created_at=_at(1), provider="garminconnect")
     other_user = _insert_job(users, _OTHER_USER, created_at=_at(1))
 
     alembic_chain.upgrade(users, _REVISION)
@@ -144,7 +144,7 @@ def test_the_index_refuses_a_second_open_range_refresh_and_accepts_a_closed_or_d
 
     _insert_job(users, _USER, created_at=_at(2), completed=True)
     _insert_job(users, _USER, created_at=_at(2), windowed=False)
-    _insert_job(users, _USER, created_at=_at(2), provider="garmin")
+    _insert_job(users, _USER, created_at=_at(2), provider="garminconnect")
     with pytest.raises(sa.exc.IntegrityError):
         _insert_job(users, _USER, created_at=_at(3))
 

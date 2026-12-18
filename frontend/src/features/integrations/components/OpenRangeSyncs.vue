@@ -7,7 +7,7 @@ import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
 
 const props = defineProps<{
   /** The provider whose open date-range syncs are shown. */
-  provider: 'garmin' | 'strava'
+  provider: 'garminconnect' | 'strava'
   /** The provider's name, as shown to the user. */
   providerName: string
   /** Whether the account is linked; nothing is read while it is not. */

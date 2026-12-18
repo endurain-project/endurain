@@ -811,7 +811,7 @@ class TestSyncFinishedNotification:
         return (
             notifications_constants.NotificationType.PROVIDER_SYNC_FINISHED.stored,
             {
-                "provider": "garmin",
+                "provider": "garminconnect",
                 "data": "health",
                 "start_date": _day(0).isoformat(),
                 "end_date": _day(59).isoformat(),

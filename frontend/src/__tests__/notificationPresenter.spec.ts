@@ -145,10 +145,10 @@ describe('presentNotification', () => {
   })
 
   it.each([
-    ['garmin', 'activities', 'succeeded', Watch, 'activitiesSucceeded', 'Garmin Connect'],
-    ['garmin', 'activities', 'failed', Watch, 'activitiesFailed', 'Garmin Connect'],
-    ['garmin', 'health', 'succeeded', Watch, 'healthSucceeded', 'Garmin Connect'],
-    ['garmin', 'health', 'failed', Watch, 'healthFailed', 'Garmin Connect'],
+    ['garminconnect', 'activities', 'succeeded', Watch, 'activitiesSucceeded', 'Garmin Connect'],
+    ['garminconnect', 'activities', 'failed', Watch, 'activitiesFailed', 'Garmin Connect'],
+    ['garminconnect', 'health', 'succeeded', Watch, 'healthSucceeded', 'Garmin Connect'],
+    ['garminconnect', 'health', 'failed', Watch, 'healthFailed', 'Garmin Connect'],
     ['strava', 'activities', 'succeeded', RefreshCw, 'activitiesSucceeded', 'Strava'],
     ['strava', 'activities', 'failed', RefreshCw, 'activitiesFailed', 'Strava'],
   ] as const)(

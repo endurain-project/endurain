@@ -199,7 +199,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
     </DropdownMenu>
 
     <OpenRangeSyncs
-      provider="garmin"
+      provider="garminconnect"
       provider-name="Garmin Connect"
       :linked="props.linked"
       health

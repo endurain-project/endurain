@@ -92,7 +92,7 @@ class TestTypedOptions:
             (
                 "provider_sync_finished",
                 {
-                    "provider": "garmin",
+                    "provider": "garminconnect",
                     "data": "health",
                     "start_date": "2026-01-01",
                     "end_date": "2026-02-01",
@@ -165,7 +165,7 @@ class TestTypedOptions:
 
     def test_a_provider_sync_finished_notice_round_trips(self):
         options = {
-            "provider": "garmin",
+            "provider": "garminconnect",
             "data": "activities",
             "start_date": "2026-01-01",
             "end_date": "2026-02-01",
@@ -192,7 +192,7 @@ class TestTypedOptions:
     )
     def test_a_provider_sync_finished_notice_refuses_a_value_it_does_not_know(self, change):
         options = {
-            "provider": "garmin",
+            "provider": "garminconnect",
             "data": "health",
             "start_date": "2026-01-01",
             "end_date": "2026-02-01",

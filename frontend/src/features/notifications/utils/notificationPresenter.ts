@@ -179,11 +179,11 @@ export function presentNotification(
       const { provider, data, outcome, start_date, end_date } = notification.options
       const prefix = `${base}.providerSyncFinished.${data}${outcome === 'succeeded' ? 'Succeeded' : 'Failed'}`
       return {
-        icon: provider === 'garmin' ? Watch : RefreshCw,
+        icon: provider === 'garminconnect' ? Watch : RefreshCw,
         titleKey: `${prefix}.title`,
         bodyKey: `${prefix}.body`,
         bodyParams: {
-          provider: provider === 'garmin' ? 'Garmin Connect' : 'Strava',
+          provider: provider === 'garminconnect' ? 'Garmin Connect' : 'Strava',
           // A date-only value, so it is read in UTC to never shift a day.
           start: formatMediumDate(start_date, context.locale, 'UTC'),
           end: formatMediumDate(end_date, context.locale, 'UTC'),

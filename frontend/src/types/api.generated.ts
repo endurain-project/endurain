@@ -12589,7 +12589,7 @@ export interface components {
          * @description Options of the notification that a date-range sync of a provider ended.
          *
          *     Attributes:
-         *         provider: The provider that was synced.
+         *         provider: The provider that was synced, named as its activity refresh job names it.
          *         data: What the sync pulled, activities or health data.
          *         start_date: First day of the range the user asked for.
          *         end_date: Last day of that range, inclusive.
@@ -12622,10 +12622,10 @@ export interface components {
             outcome: "succeeded" | "failed";
             /**
              * Provider
-             * @description Provider that was synced
+             * @description Provider that was synced, named as its activity refresh job names it
              * @enum {string}
              */
-            provider: "garmin" | "strava";
+            provider: "garminconnect" | "strava";
             /**
              * Start Date
              * Format: date

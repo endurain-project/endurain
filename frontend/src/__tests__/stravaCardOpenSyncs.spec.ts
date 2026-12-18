@@ -106,7 +106,7 @@ describe('StravaCard open date-range syncs', () => {
   it('shows nothing for a default refresh or another provider', async () => {
     vi.mocked(listOpenJobs).mockResolvedValue([
       refreshJob({ window_start: null, window_end: null }),
-      refreshJob({ id: '00000000-0000-4000-8000-0000000000b2', provider: 'garmin' }),
+      refreshJob({ id: '00000000-0000-4000-8000-0000000000b2', provider: 'garminconnect' }),
     ] as never)
     const wrapper = await mountCard()
 

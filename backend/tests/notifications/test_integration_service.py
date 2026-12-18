@@ -104,7 +104,7 @@ class TestProviderSyncFinished:
             notification, ws_message = notifications_integration.create_provider_sync_finished_notification(
                 user.id,
                 db,
-                provider="garmin",
+                provider="garminconnect",
                 data="health",
                 start_date=date(2026, 1, 1),
                 end_date=date(2026, 2, 1),

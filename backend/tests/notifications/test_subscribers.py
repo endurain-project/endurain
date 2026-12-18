@@ -257,6 +257,29 @@ _DELIVERIES = {
             "error_code": "provider_unavailable",
         },
     ),
+    # A Garmin Connect refresh job names its provider garminconnect, and the notification carries the same name
+    "garmin-range-refresh-finished": Delivery(
+        activity_ingestion_events.ACTIVITY_RANGE_REFRESH_FINISHED,
+        notifications_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        lambda me, _other, _idp: {
+            "user_id": me,
+            "job_id": "33333333-3333-4333-8333-333333333333",
+            "provider": "garminconnect",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+        },
+        _TYPES.PROVIDER_SYNC_FINISHED,
+        notifications_constants.PROVIDER_SYNC_FINISHED_WS_MESSAGE,
+        lambda _named, _idp_name: {
+            "provider": "garminconnect",
+            "data": "activities",
+            "start_date": "2024-03-24",
+            "end_date": "2026-12-18",
+            "outcome": "succeeded",
+            "error_code": None,
+        },
+    ),
 }
 
 

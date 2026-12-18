@@ -33,7 +33,7 @@ function refreshJob(overrides: Record<string, unknown> = {}) {
   return {
     id: '00000000-0000-4000-8000-0000000000b1',
     kind: 'activity_refresh',
-    provider: 'garmin',
+    provider: 'garminconnect',
     status: 'running',
     window_start: '2024-01-01T00:00:00Z',
     window_end: '2024-03-31T23:59:59.999999Z',

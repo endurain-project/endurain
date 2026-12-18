@@ -92,7 +92,7 @@ def _notify_health_range_finished(
             notification, ws_message = notifications_integration.create_provider_sync_finished_notification(
                 payload.user_id,
                 db,
-                provider="garmin",
+                provider=garmin_constants.PROVIDER_NAME,
                 data="health",
                 start_date=state.start_date,
                 end_date=state.end_date,

@@ -33,7 +33,7 @@ A notification's `options` depend on its `type`, and the schema names each shape
 | `activity_like`, `activity_comment` | `user_id` (a UUID string), `user_name`, `user_username`, `activity_id` |
 | `strava_data_deleted` | none (an empty object) |
 | `garmin_token_expired` | `method`: `password` or `personal_api_key`, how the account was linked; `null` on a notification created before the method was kept |
-| `provider_sync_finished` | `provider`: `garmin` or `strava`; `data`: `activities` or `health`; `start_date` and `end_date` (dates), the range synced; `outcome`: `succeeded` or `failed`; `error_code`, the reason when it failed, otherwise `null` |
+| `provider_sync_finished` | `provider`: `garminconnect` or `strava`, as the activity refresh job names it; `data`: `activities` or `health`; `start_date` and `end_date` (dates), the range synced; `outcome`: `succeeded` or `failed`; `error_code`, the reason when it failed, otherwise `null` |
 | `strava_token_expired` | `delete_on` (a date), only when Strava access was revoked |
 | `idp_linked` | `idp_id`, `idp_name` (null when the provider was deleted since) |
 | `account_security_changed` | `change`, and `idp_id` and `idp_name` for an unlink, `backup_codes_remaining` for a used backup code, `access_type` for a role change |
