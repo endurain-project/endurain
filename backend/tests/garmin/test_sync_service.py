@@ -439,7 +439,9 @@ class TestRunSync:
         assert account.calls != []
         assert sync_states.get(linked.id, Kind.GEAR) is None
 
-    def test_a_health_range_whose_state_expired_fetches_nothing(self, account, linked, sync_states, rate_limits):
+    def test_a_health_range_whose_state_expired_is_fetched_from_its_first_day_and_recorded(
+        self, account, linked, sync_states, rate_limits
+    ):
         job = garmin_events.SyncRequestedPayload(
             user_id=linked.id,
             job_id=uuid.uuid4(),
@@ -448,9 +450,12 @@ class TestRunSync:
             end_date=date(2026, 1, 1),
         )
 
-        assert garmin_sync_service.run_sync(job, sync_states, rate_limits) is core_sync_runner.SyncOutcome.NOTHING
+        assert garmin_sync_service.run_sync(job, sync_states, rate_limits) is core_sync_runner.SyncOutcome.SYNCED
 
-        assert account.calls == []
+        assert account.called("get_daily_steps") == [(("2026-01-01", "2026-01-01"),)]
+        state = sync_states.get(linked.id, Kind.HEALTH, job_id=job.job_id)
+        assert (state.status, state.start_date, state.end_date) == (Status.SUCCEEDED, job.start_date, job.end_date)
+        sync_states.begin(linked.id, Kind.HEALTH, conflict="busy")
 
     def test_a_sync_refused_by_an_active_limit_is_failed_without_a_retry_or_a_call_to_garmin(
         self, account, linked, sync_states, rate_limits
@@ -994,7 +999,7 @@ class TestSyncFinishedNotification:
 
         assert self._notices(committed_sessions, linked) == [self._finished("succeeded")]
 
-    def test_a_range_whose_state_is_gone_is_not_reported(
+    def test_a_range_whose_state_expired_is_reported_with_its_days_when_it_ends(
         self, account, linked, sync_states, rate_limits, committed_sessions
     ):
         job = garmin_events.SyncRequestedPayload(
@@ -1004,7 +1009,30 @@ class TestSyncFinishedNotification:
         garmin_sync_service.run_sync(job, sync_states, rate_limits)
         garmin_sync_service.close_dead_lettered_sync(job, sync_states)
 
+        assert self._notices(committed_sessions, linked) == [self._finished("succeeded")]
+
+    def test_a_range_whose_state_expired_after_a_newer_one_took_its_place_is_not_run_or_reported(
+        self, account, linked, sync_states, rate_limits, committed_sessions
+    ):
+        newer = _range_job(sync_states, linked)
+        jasil_runtime.get_state().delete(
+            core_attempt_state.key("garmin", "sync:state", f"{linked.id}:{Kind.HEALTH.value}")
+        )
+        job = garmin_events.SyncRequestedPayload(
+            user_id=linked.id, job_id=uuid.uuid4(), kind=Kind.HEALTH, start_date=_day(0), end_date=_day(59)
+        )
+
+        garmin_sync_service.run_sync(job, sync_states, rate_limits)
+        garmin_sync_service.close_dead_lettered_sync(job, sync_states)
+
+        assert account.calls == []
         assert notifications_of(committed_sessions, linked.id) == []
+        assert (
+            jasil_runtime.get_state().get(
+                core_attempt_state.key("garmin", "sync:claim", f"{linked.id}:{Kind.HEALTH.value}")
+            )
+            == str(newer.job_id).encode()
+        )
 
     @pytest.mark.parametrize("kind", [Kind.HEALTH_RECENT, Kind.GEAR, Kind.ACTIVITY_FILE])
     def test_no_other_kind_of_sync_is_reported(
@@ -1088,7 +1116,7 @@ class TestHealthRangePasses:
         assert len(sync_pool.futures) == 3
         assert len(account.called("get_daily_steps")) == 3
 
-    def test_an_in_process_pass_runs_the_next_one_itself_when_the_pool_is_full(
+    def test_an_in_process_pass_hands_the_next_one_to_the_redispatch_when_the_pool_is_full(
         self, account, linked, sync_states, rate_limits, committed_sessions, monkeypatch
     ):
         pool = _NoRoomForAContinuation()
@@ -1097,11 +1125,33 @@ class TestHealthRangePasses:
 
         job = _request_health(committed_sessions, linked, _day(0), _day(59), sync_states, rate_limits)
         pool.drain()
+
+        assert len(pool.futures) == 1
+        assert len(account.called("get_daily_steps")) == 1
+        state = sync_states.get(linked.id, Kind.HEALTH, job_id=job.id)
+        assert (state.status, state.retry_at, state.cursor, state.deferrals_without_progress) == (
+            Status.QUEUED,
+            None,
+            _day(28),
+            0,
+        )
+        [(user_id, job_id, due_at)] = sync_states.list_deferred(Kind.HEALTH)
+        assert (user_id, job_id) == (linked.id, job.id)
+        assert due_at <= platform_clock().now()
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            sync_states.begin(linked.id, Kind.HEALTH, conflict="busy")
+
+        assert garmin_sync_service.redispatch_deferred_health_syncs(sync_states, rate_limits, platform_clock()) == 1
+        pool.drain()
         pool.shutdown(wait=True)
 
-        assert sync_states.get(linked.id, Kind.HEALTH, job_id=job.id).status == Status.SUCCEEDED
-        assert len(pool.futures) == 1
-        assert len(account.called("get_daily_steps")) == 3
+        assert [window for (window,) in account.called("get_daily_steps")] == [
+            (_day(0).isoformat(), _day(27).isoformat()),
+            (_day(28).isoformat(), _day(55).isoformat()),
+        ]
+        state = sync_states.get(linked.id, Kind.HEALTH, job_id=job.id)
+        assert (state.status, state.retry_at, state.cursor) == (Status.QUEUED, None, _day(56))
+        assert [deferred[1] for deferred in sync_states.list_deferred(Kind.HEALTH)] == [job.id]
 
 
 class _NoRoomForAContinuation(DrainedPool):

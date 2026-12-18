@@ -532,29 +532,36 @@ def sync_health_for_dates(
     states: garmin_sync_state_store.GarminSyncStateStore,
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
     *,
+    start_date: date,
+    end_date: date,
     deadline: float | None,
 ) -> core_sync_runner.SyncOutcome:
     """Run one pass of a user's health range sync, from where its last pass stopped.
 
     The range and the cursor are read from the sync's state, and the cursor is recorded after each chunk but the
-    last, so a pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched. The
-    range, the cursor and the checkpoint come from :func:`core.sync_runner.ranged_pass`.
+    last, so a pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched. A pass
+    whose state expired while it waited restores it from the range it was queued with and starts again at its first
+    day; each day's records are upserted, so the days fetched twice are stored once. The range, the cursor, the
+    restore and the checkpoint come from :func:`core.sync_runner.ranged_pass`.
 
     Args:
         user_id: The user to sync.
         job_id: The sync's job, whose state holds the range and the cursor.
         states: Shared store of the sync's state.
         rate_limits: The shared Garmin Connect rate-limit state.
+        start_date: First day of the range the sync was queued with.
+        end_date: Last day of that range, inclusive.
         deadline: The ``time.monotonic()`` instant after which no further chunk starts, or ``None`` to fetch the
             rest of the range in this pass.
 
     Returns:
         ``SYNCED`` when the whole range is fetched, ``MORE_LEFT`` when the deadline passed with chunks left,
-        ``NOTHING`` when the sync's state holds no range or the account is not linked or was rejected.
+        ``NOTHING`` when a newer sync superseded this one, the sync's state holds no range or the account is not
+        linked or was rejected.
 
     Raises:
         TooManyRequestsError: When Garmin Connect rate limits the account, carrying when the limit clears.
-        StateUnavailableError: When the sync's state cannot be read.
+        StateUnavailableError: When the sync's state cannot be read or restored.
     """
     return core_sync_runner.ranged_pass(
         states,
@@ -564,4 +571,6 @@ def sync_health_for_dates(
         lambda first_day, last_day, on_chunk: _sync_days(
             user_id, first_day, last_day, rate_limits, deadline=deadline, on_chunk=on_chunk
         ),
+        start_date=start_date,
+        end_date=end_date,
     )

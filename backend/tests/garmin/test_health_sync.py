@@ -475,6 +475,19 @@ class TestTheRangeSync:
             user.id, Kind.HEALTH, conflict="busy", start_date=_DAY, end_date=_DAY + timedelta(days=days - 1)
         )
 
+    @staticmethod
+    def _pass(user, job_id, days: int, sync_states, rate_limits, *, deadline):
+        """One pass of the sync of ``days`` days from ``_DAY`` that ``_begin`` queues."""
+        return garmin_health_service.sync_health_for_dates(
+            user.id,
+            job_id,
+            sync_states,
+            rate_limits,
+            start_date=_DAY,
+            end_date=_DAY + timedelta(days=days - 1),
+            deadline=deadline,
+        )
+
     def test_a_sixty_day_range_is_fetched_in_three_chunks_with_the_cursor_moved_between_them(
         self, account, linked, sync_states, rate_limits
     ):
@@ -487,9 +500,7 @@ class TestTheRangeSync:
 
         account.on_call = record_the_cursor
 
-        outcome = garmin_health_service.sync_health_for_dates(
-            linked.id, job.id, sync_states, rate_limits, deadline=None
-        )
+        outcome = self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=None)
 
         assert outcome is Outcome.SYNCED
         assert _windows(account) == [(_day(0), _day(27)), (_day(28), _day(55)), (_day(56), _day(59))]
@@ -504,15 +515,13 @@ class TestTheRangeSync:
     ):
         job = self._begin(sync_states, linked, 60)
 
-        first = garmin_health_service.sync_health_for_dates(
-            linked.id, job.id, sync_states, rate_limits, deadline=time.monotonic() - 1
-        )
+        first = self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=time.monotonic() - 1)
 
         assert first is Outcome.MORE_LEFT
         assert _windows(account) == [(_day(0), _day(27))]
         assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=28)
 
-        second = garmin_health_service.sync_health_for_dates(linked.id, job.id, sync_states, rate_limits, deadline=None)
+        second = self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=None)
 
         assert second is Outcome.SYNCED
         assert _windows(account)[1:] == [(_day(28), _day(55)), (_day(56), _day(59))]
@@ -520,9 +529,7 @@ class TestTheRangeSync:
     def test_the_last_chunk_ends_the_pass_even_past_its_deadline(self, account, linked, sync_states, rate_limits):
         job = self._begin(sync_states, linked, 28)
 
-        outcome = garmin_health_service.sync_health_for_dates(
-            linked.id, job.id, sync_states, rate_limits, deadline=time.monotonic() - 1
-        )
+        outcome = self._pass(linked, job.id, 28, sync_states, rate_limits, deadline=time.monotonic() - 1)
 
         assert outcome is Outcome.SYNCED
         assert _windows(account) == [(_day(0), _day(27))]
@@ -532,9 +539,7 @@ class TestTheRangeSync:
     ):
         job = self._begin(sync_states, linked, 29)
 
-        outcome = garmin_health_service.sync_health_for_dates(
-            linked.id, job.id, sync_states, rate_limits, deadline=None
-        )
+        outcome = self._pass(linked, job.id, 29, sync_states, rate_limits, deadline=None)
 
         assert outcome is Outcome.SYNCED
         assert _windows(account) == [(_day(0), _day(27)), (_day(28), _day(28))]
@@ -543,9 +548,7 @@ class TestTheRangeSync:
     def test_a_one_day_range_is_one_chunk_of_that_day(self, account, linked, sync_states, rate_limits):
         job = self._begin(sync_states, linked, 1)
 
-        outcome = garmin_health_service.sync_health_for_dates(
-            linked.id, job.id, sync_states, rate_limits, deadline=None
-        )
+        outcome = self._pass(linked, job.id, 1, sync_states, rate_limits, deadline=None)
 
         assert outcome is Outcome.SYNCED
         assert _windows(account) == [(_day(0), _day(0))]
@@ -560,14 +563,39 @@ class TestTheRangeSync:
         )
 
         with pytest.raises(core_exceptions.TooManyRequestsError):
-            garmin_health_service.sync_health_for_dates(linked.id, job.id, sync_states, rate_limits, deadline=None)
+            self._pass(linked, job.id, 60, sync_states, rate_limits, deadline=None)
 
         assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=28)
 
-    def test_a_sync_whose_state_is_gone_fetches_nothing(self, account, linked, sync_states, rate_limits):
-        outcome = garmin_health_service.sync_health_for_dates(
-            linked.id, uuid.uuid4(), sync_states, rate_limits, deadline=None
-        )
+    def test_a_sync_whose_state_expired_fetches_its_range_again_from_its_first_day(
+        self, account, linked, sync_states, rate_limits, committed_sessions
+    ):
+        account.daily_steps = [garmin_factories.steps_entry(_day(0), 100)]
+        job_id = uuid.uuid4()
+
+        first = self._pass(linked, job_id, 60, sync_states, rate_limits, deadline=time.monotonic() - 1)
+        sync_states.discard(linked.id, Kind.HEALTH)
+        second = self._pass(linked, job_id, 60, sync_states, rate_limits, deadline=None)
+
+        assert (first, second) == (Outcome.MORE_LEFT, Outcome.SYNCED)
+        assert _windows(account) == [
+            (_day(0), _day(27)),
+            (_day(0), _day(27)),
+            (_day(28), _day(55)),
+            (_day(56), _day(59)),
+        ]
+        assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [100]
+        state = sync_states.get(linked.id, Kind.HEALTH, job_id=job_id)
+        assert (state.status, state.cursor) == (garmin_constants.SyncStatus.RUNNING, _DAY + timedelta(days=56))
+
+    def test_a_sync_whose_state_expired_after_a_newer_one_took_its_place_fetches_nothing(
+        self, account, linked, sync_states, rate_limits
+    ):
+        newer = self._begin(sync_states, linked, 60)
+        sync_states.set_status(linked.id, Kind.HEALTH, garmin_constants.SyncStatus.SUCCEEDED, job_id=newer.id)
+
+        outcome = self._pass(linked, uuid.uuid4(), 60, sync_states, rate_limits, deadline=None)
 
         assert outcome is Outcome.NOTHING
         assert account.calls == []
+        assert sync_states.read_job(newer)[1].status == garmin_constants.SyncStatus.SUCCEEDED

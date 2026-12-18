@@ -778,6 +778,40 @@ class TestSyncStateProgress:
         state = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
         assert (state.retry_at, state.deferrals_without_progress) == (_RETRY_AT, 1)
 
+    def test_a_deferral_without_a_rate_limit_is_listed_due_now_and_shows_no_wait(self, advance):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id, cursor=_START + timedelta(days=28))
+        now = platform_clock().now()
+
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=None, now=now, counted=False)
+
+        state = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
+        assert (state.status, state.retry_at, state.cursor, state.deferrals_without_progress) == (
+            Status.QUEUED,
+            None,
+            _START + timedelta(days=28),
+            0,
+        )
+        assert syncs.list_deferred(_Kind.HEALTH) == [(MOCK_USER_ID, job.id, now)]
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            _ranged(syncs)
+        advance(61)
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is None
+
+    def test_a_deferral_and_the_end_of_its_wait_are_announced_but_not_a_checkpoint(self):
+        announce = Announcements()
+        syncs = _syncs(announce=announce)
+        job = _ranged(syncs)
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id, cursor=_START + timedelta(days=28))
+        assert announce.told == []
+
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
+        assert [told.id for told in announce.told] == [job.id]
+
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.QUEUED, job_id=job.id, announce=True)
+        assert [told.id for told in announce.told] == [job.id, job.id]
+
     def test_a_removed_deferral_leaves_the_index(self):
         syncs = _syncs()
         job = _ranged(syncs)
@@ -812,6 +846,57 @@ class TestSyncStateProgress:
 
         with pytest.raises(core_attempt_state.StateUnavailableError):
             syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
+
+    def test_a_sync_whose_state_expired_is_restored_running_from_its_range_as_the_same_job(self):
+        state = memory_state()
+        syncs = _syncs(state)
+        job_id = uuid.uuid4()
+
+        restored = syncs.restore(MOCK_USER_ID, _Kind.HEALTH, job_id=job_id, start_date=_START, end_date=_END)
+
+        expected = core_attempt_state.SyncState(status=Status.RUNNING, start_date=_START, end_date=_END)
+        assert restored == expected
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH, job_id=job_id) == expected
+        job = core_attempt_state.JobIndex(state).get(job_id)
+        assert (job.kind, job.owner_id, job.subject) == ("feature_health", MOCK_USER_ID, f"{MOCK_USER_ID}:health")
+        with pytest.raises(core_exceptions.JobAlreadyRunningError) as refused:
+            _ranged(syncs)
+        assert refused.value.job_id == job_id
+
+    def test_a_sync_is_not_restored_over_another_that_holds_the_claim(self):
+        state = memory_state()
+        syncs = _syncs(state)
+        other = _ranged(syncs)
+        state.delete(f"endurain:feature:sync:state:{MOCK_USER_ID}:health")
+
+        restored = syncs.restore(MOCK_USER_ID, _Kind.HEALTH, job_id=uuid.uuid4(), start_date=_START, end_date=_END)
+
+        assert restored is None
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is None
+        assert state.get(f"endurain:feature:sync:claim:{MOCK_USER_ID}:health") == str(other.id).encode()
+
+    def test_a_sync_is_not_restored_over_the_state_of_a_newer_one_that_finished(self):
+        syncs = _syncs()
+        other = _ranged(syncs)
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.SUCCEEDED, job_id=other.id)
+
+        restored = syncs.restore(MOCK_USER_ID, _Kind.HEALTH, job_id=uuid.uuid4(), start_date=_START, end_date=_END)
+
+        assert restored is None
+        assert syncs.read_job(other)[1].status == Status.SUCCEEDED
+        _ranged(syncs)
+
+    def test_a_restore_whose_state_cannot_be_written_raises_and_leaves_no_claim(self):
+        state = memory_state()
+        syncs = _syncs(state)
+
+        with (
+            patch.object(state, "set", side_effect=StateBackendUnavailableError("down")),
+            pytest.raises(core_attempt_state.StateUnavailableError),
+        ):
+            syncs.restore(MOCK_USER_ID, _Kind.HEALTH, job_id=uuid.uuid4(), start_date=_START, end_date=_END)
+
+        _ranged(syncs)
 
     def test_a_state_stored_before_the_range_fields_still_reads(self):
         state = memory_state()

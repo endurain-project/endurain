@@ -169,10 +169,12 @@ def run_recorded(
 ) -> SyncOutcome | None:
     """Run one pass of a queued sync's work and record how it ended. Blocking; call it from a worker.
 
-    A sync that a newer sync of the same kind superseded does not run, as it would run beside it. One whose state
-    expired still runs, recording nothing: what it was asked to do still holds, and a sync that resumes from its
-    state (a ranged one) reads none and does nothing. A pass that stops with work left stays ``RUNNING`` with its
-    claim held, for the next pass of the same job.
+    A sync that a newer sync of the same kind superseded does not run, as it would run beside it, and neither does a
+    job delivered again after it finished, which would overwrite its final state. One whose state expired still runs:
+    what it was asked to do still holds. Its status is not recorded unless the work restores its state, as a ranged
+    one does (:func:`ranged_pass`). A pass that stops with work left stays ``RUNNING`` with its claim held, for the
+    next pass of the same job. A pass that starts takes the job off the feature's deferred list, since a sync that runs
+    no longer waits; a deferral in the same pass lists it again. So the list holds a sync only while it waits.
 
     A rate limit in ``defers`` leaves the sync ``QUEUED`` with its claim held until the limit clears, listed for
     the feature's redispatch, and is not raised; once ``deferrals_exhausted`` says it was deferred too often without
@@ -184,8 +186,9 @@ def run_recorded(
 
     ``on_finished`` is called once after a final state is recorded: when the work ran to its end, the provider
     refused it, a rate limit gave it up or an error that nothing retries failed it. It is not called for a sync
-    a newer one superseded, a pass with work left, a deferral or an error a worker retries. It runs after the sync has
-    ended and a retry would find it finished, so it must handle its own failures and not raise.
+    a newer one superseded, a job delivered again after it finished, a pass with work left, a deferral or an error a
+    worker retries. It runs after the sync has ended and a retry would find it finished, so it must handle its own
+    failures and not raise.
 
     Args:
         states: Shared store of the sync's state.
@@ -199,16 +202,28 @@ def run_recorded(
         on_finished: Called with the final state and its ``error_code`` once the sync has ended.
 
     Returns:
-        How the pass ended, or None when the sync did not run, was refused or was deferred.
+        How the pass ended, or None when the sync did not run (superseded or already finished), was refused or was
+        deferred.
 
     Raises:
-        StateUnavailableError: When the sync's state cannot be read, or a deferral cannot be recorded.
+        StateUnavailableError: When the sync's state cannot be read, it cannot be taken off the deferred list (before
+            the work runs), or a deferral cannot be recorded.
         Exception: Whatever the work raised other than a refusal or a deferral, after the state was recorded.
     """
-    if states.get(user_id, kind, job_id=job_id) is None and states.get(user_id, kind) is not None:
+    own = states.get(user_id, kind, job_id=job_id)
+    if own is not None and own.status in core_job_status.TERMINAL_STATES:
+        logger.info(
+            "A sync that already finished was not run again",
+            extra=core_logger.context(user_id=user_id, kind=kind, job_id=job_id),
+        )
+        return None
+    if own is None and states.get(user_id, kind) is not None:
         logger.info("A sync a newer one superseded was not run", extra=core_logger.context(user_id=user_id, kind=kind))
         return None
     states.set_status(user_id, kind, _Status.RUNNING, job_id=job_id)
+    # A sync that runs no longer waits: off the deferred list, so the redispatch never queues it beside this run or
+    # the worker's retry of it. After the RUNNING write, so an entry a failed removal leaves is one it drops.
+    states.remove_deferred(user_id, kind, job_id=job_id)
     try:
         outcome = work()
     except defers as err:
@@ -282,6 +297,28 @@ def _defer(
     states.defer(user_id, kind, job_id=job_id, retry_at=retry_at, now=now)
 
 
+def hand_over_next_pass(
+    states: core_attempt_state.SyncStateStore, user_id: uuid.UUID, kind: StrEnum, job_id: uuid.UUID
+) -> None:
+    """Leave the next pass of a ranged sync to the feature's redispatch, for a pool that has no room for it now.
+
+    The sync waits ``QUEUED`` with its claim and cursor held, listed as due now: a deferral that counts as none and
+    shows no wait, as it waits for no rate limit. The next redispatch queues it again from its cursor, so the thread
+    that ran this pass is free for the syncs queued behind it.
+
+    Args:
+        states: Shared store of the sync's state.
+        user_id: The user being synced.
+        kind: What the sync does.
+        job_id: The job whose pass stopped with work left.
+
+    Raises:
+        StateUnavailableError: When the hand-over cannot be recorded.
+    """
+    now = platform_runtime.get_active_platform().clock.now()
+    states.defer(user_id, kind, job_id=job_id, retry_at=None, now=now, counted=False)
+
+
 #: One pass over a ranged sync's days: called with the first day still to fetch, the last day of the range and the
 #: checkpoint to hand ``core.sync_range.walk_days``; returns how the pass ended.
 RangedRun = Callable[[date, date, Callable[[date, bool], None]], SyncOutcome]
@@ -293,6 +330,9 @@ def ranged_pass(
     kind: StrEnum,
     job_id: uuid.UUID,
     run: RangedRun,
+    *,
+    start_date: date,
+    end_date: date,
 ) -> SyncOutcome:
     """Run one pass of a ranged sync from where its last pass stopped.
 
@@ -300,8 +340,13 @@ def ranged_pass(
     (its client and session) and walks the days with ``core.sync_range.walk_days``, handing it the checkpoint given
     here, which records the next day to fetch as the sync's cursor while it stays ``RUNNING``. A pass that stops at
     its deadline or on a rate limit therefore resumes at the first chunk not yet fetched, and a cursor that moved
-    restarts the deferral count. A sync whose state is gone, or that holds no range, does nothing and ``run`` is not
-    called.
+    restarts the deferral count.
+
+    A pass whose state expired while it waited in a queue takes the sync's claim back as the same job and restores
+    its state, ``RUNNING``, from the range it was queued with (``start_date``, ``end_date``); its cursor is lost, so
+    it starts again at the first day, and refetching the days already stored rewrites the same records. When another
+    sync of the kind holds the claim or has a state recorded, this one was superseded: it does nothing and ``run`` is
+    not called, and neither is it for a state that holds no range.
 
     Args:
         states: Shared store of the sync's state.
@@ -309,16 +354,30 @@ def ranged_pass(
         kind: What the sync does.
         job_id: The job the caller is running, whose state holds the range and the cursor.
         run: The provider's pass over the days.
+        start_date: First day of the range the sync was queued with, for a state that has to be restored.
+        end_date: Last day of that range, inclusive.
 
     Returns:
-        How ``run`` ended, or ``NOTHING`` when there is no range to fetch.
+        How ``run`` ended, or ``NOTHING`` when a newer sync superseded this one or there is no range to fetch.
 
     Raises:
-        StateUnavailableError: When the sync's state cannot be read.
+        StateUnavailableError: When the sync's state cannot be read or restored.
         Exception: Whatever ``run`` raised, a rate limit included, with the last checkpoint kept.
     """
     state = states.get(user_id, kind, job_id=job_id)
-    if state is None or state.start_date is None or state.end_date is None:
+    if state is None:
+        state = states.restore(user_id, kind, job_id=job_id, start_date=start_date, end_date=end_date)
+        if state is None:
+            logger.info(
+                "A ranged sync whose state expired was superseded and does nothing",
+                extra=core_logger.context(user_id=user_id, kind=kind, job_id=job_id),
+            )
+            return SyncOutcome.NOTHING
+        logger.info(
+            "A ranged sync whose state expired starts again at the first day of its range",
+            extra=core_logger.context(user_id=user_id, kind=kind, job_id=job_id),
+        )
+    if state.start_date is None or state.end_date is None:
         logger.warning("A ranged sync has no range to fetch", extra=core_logger.context(user_id=user_id, kind=kind))
         return SyncOutcome.NOTHING
 
@@ -454,10 +513,13 @@ def redispatch_deferred(
 ) -> int:
     """Queue again the syncs of a kind whose rate limit has cleared, from where they stopped.
 
-    Each due sync is set back to queued and handed to ``requeue`` as the same job. A sync that could not be queued
-    (a full pool, a failed publish) keeps its wait and its place in the list, uncounted, for the next pass. One whose
-    state is gone or finished, that no longer waits, or, for a ``ranged`` kind, that holds no range, is taken off the
-    list.
+    The list also holds the passes a full in-process pool handed over (:func:`hand_over_next_pass`), due at once.
+    Each due sync is taken off the list, set back to queued, announced so its client drops the wait, and handed to
+    ``requeue`` as the same job. A sync that could not be queued (a full pool, a failed publish) keeps its wait, if
+    it had one, and its place in the list, uncounted, for the next pass. A pass that starts takes its job off the list
+    (:func:`run_recorded`), so an entry is a sync that waits; one whose state is gone, that is no longer queued (a
+    removal at a pass's start failed, or it finished), or, for a ``ranged`` kind, that holds no range, is taken off
+    the list.
 
     Args:
         states: Shared store of the syncs' state.
@@ -480,13 +542,14 @@ def redispatch_deferred(
         state = states.get(user_id, kind, job_id=job_id)
         if (
             state is None
-            or state.status in core_job_status.TERMINAL_STATES
-            or state.retry_at is None
+            or state.status != _Status.QUEUED
             or (ranged and (state.start_date is None or state.end_date is None))
         ):
             states.remove_deferred(user_id, kind, job_id=job_id)
             continue
-        states.set_status(user_id, kind, _Status.QUEUED, job_id=job_id)
+        # Off the list before the requeue: a worker that takes the sync at once and is deferred again lists it anew.
+        states.remove_deferred(user_id, kind, job_id=job_id)
+        states.set_status(user_id, kind, _Status.QUEUED, job_id=job_id, announce=True)
         try:
             requeue(user_id, job_id, state)
         except (core_local_pool.PoolFullError, SQLAlchemyError) as err:
@@ -497,7 +560,6 @@ def redispatch_deferred(
             )
             states.defer(user_id, kind, job_id=job_id, retry_at=state.retry_at, now=now, counted=False)
             continue
-        states.remove_deferred(user_id, kind, job_id=job_id)
         queued += 1
     if queued:
         logger.info(

@@ -24,7 +24,7 @@ class SyncRequestedPayload(VersionedPayload):
         job_id: The job the sync records its state against.
         kind: What to pull.
         start_date: First day of the range; set only for a health sync or a recent health pull. A health range
-            sync's passes read the range from its sync state.
+            sync's passes read the range from its sync state, and restore that state from this range when it expired.
         end_date: Last day of the range; set like ``start_date``.
         activity_id: The activity whose original file to fetch again; set only for an activity file sync.
     """

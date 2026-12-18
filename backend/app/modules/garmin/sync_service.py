@@ -70,8 +70,9 @@ def _notify_health_range_finished(
 
     Best effort: the sync has already ended and its outcome is recorded, so a notification that cannot be stored
     is logged and dropped. Raising would leave a worker retrying a sync that finished, and the sync state, which
-    the user reads at ``GET /jobs/{job_id}``, already says how it ended. The days are read from the sync's state;
-    a sync whose state is gone, or that a newer one superseded, has none and sends nothing.
+    the user reads at ``GET /jobs/{job_id}``, already says how it ended. The days are read from the sync's state,
+    which a pass whose state expired restored before it ran; a sync that a newer one superseded has none and sends
+    nothing.
 
     Args:
         payload: The sync that ended.
@@ -173,19 +174,21 @@ def run_sync(
             return core_sync_runner.SyncOutcome.of(
                 garmin_activity_service.refetch_activity_file(payload.user_id, payload.activity_id, rate_limits)
             )
+        if payload.start_date is None or payload.end_date is None:
+            return core_sync_runner.SyncOutcome.NOTHING
         if payload.kind == garmin_constants.SyncKind.HEALTH:
             return garmin_health_service.sync_health_for_dates(
                 payload.user_id,
                 payload.job_id,
                 states,
                 rate_limits,
+                start_date=payload.start_date,
+                end_date=payload.end_date,
                 deadline=core_sync_runner.pass_deadline(),
             )
-        if payload.start_date is not None and payload.end_date is not None:
-            return garmin_health_service.sync_health_window(
-                payload.start_date, payload.end_date, payload.user_id, rate_limits
-            )
-        return core_sync_runner.SyncOutcome.NOTHING
+        return garmin_health_service.sync_health_window(
+            payload.start_date, payload.end_date, payload.user_id, rate_limits
+        )
 
     outcome = core_sync_runner.run_recorded(
         states,
@@ -220,27 +223,32 @@ def _run_on_pool(
     """Run a sync on the in-process pool, handing a health range sync's next pass to the back of the pool's queue.
 
     Each pass of a health range sync stops at its budget, so the syncs queued meanwhile run before the next one. A
-    full pool cannot take that pass, so this thread runs it, as nothing else would: the sync holds its claim. A
-    pool that is shutting down takes none, and the sync is lost with the process, as every queued sync is.
+    full pool cannot take that pass, so it is handed to the redispatch (:func:`core.sync_runner.hand_over_next_pass`),
+    which queues it again from its cursor within ``HEALTH_REDISPATCH_MINUTES``, and this thread is freed. A pool that
+    is shutting down takes none, and the sync is lost with the process, as every queued sync is.
 
     Args:
         payload: What to run.
         states: Shared store of the sync's state.
         rate_limits: The shared Garmin Connect rate-limit state.
+
+    Raises:
+        StateUnavailableError: When the hand-over of the next pass to the redispatch cannot be recorded.
     """
-    while run_sync(payload, states, rate_limits) is core_sync_runner.SyncOutcome.MORE_LEFT:
-        try:
-            if _sync_pool.submit_if_running(_run_on_pool, payload, states, rate_limits) is None:
-                logger.debug(
-                    "The sync pool is shutting down, so a health range sync stops at its pass",
-                    extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
-                )
-            return
-        except core_local_pool.PoolFullError:
+    if run_sync(payload, states, rate_limits) is not core_sync_runner.SyncOutcome.MORE_LEFT:
+        return
+    try:
+        if _sync_pool.submit_if_running(_run_on_pool, payload, states, rate_limits) is None:
             logger.debug(
-                "The sync pool is full, so the next pass of a health range sync runs on this thread",
+                "The sync pool is shutting down, so a health range sync stops at its pass",
                 extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
             )
+    except core_local_pool.PoolFullError:
+        logger.info(
+            "The sync pool is full, so the next pass of a health range sync waits for the redispatch",
+            extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+        )
+        core_sync_runner.hand_over_next_pass(states, payload.user_id, payload.kind, payload.job_id)
 
 
 def close_dead_lettered_sync(
