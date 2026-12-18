@@ -168,6 +168,7 @@ Workers do not run the scheduler, the relay or the reaper, so with `JOBS_RUN_IN_
 | A durable job fails every attempt | Dead-lettered, and the user-visible state is closed | A net for derived work, or the user retries | Row in `jasil_processing_jobs` with status `dead_letter` |
 | Redis is down while a realtime hint is sent | The hint is lost | The client refetches (the unread count every minute while the WebSocket is closed and every 5 minutes while it is open, on reconnect, when the menu opens) | WARNING `Dropped a realtime hint for key ...: publish failed` |
 | A notification's handler is dropped | The notification is not created, and not recreated later | None: notifications have no net | WARNING for the dropped subscriber |
+| A provider rate limit outlasts 12 waits in a row that got no further | The sync or refresh is failed with `too_many_requests` | The user starts it again | The job shows failed; a range sync also sends a `provider_sync_finished` notification |
 
 Notifications are the one derived item without a repair, on purpose: the activity or follow row is the source of truth and the notification is a transient signal.
 
@@ -297,7 +298,7 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | | |
 | --- | --- |
 | Local | After the job row is committed, the work runs on a 2-worker pool that holds up to 100 jobs. A full pool refuses the request with `503` before a job row exists |
-| Distributed | The job row and the outbox event commit together and a worker runs the job. A bulk import runs in bounded passes (a time and file budget) and continues itself as the same job, so large imports interleave with other work. A date-range provider refresh is fetched 30 days at a time and also ends a pass at its time budget and continues as the same job. A crash resumes from the saved position |
+| Distributed | The job row and the outbox event commit together and a worker runs the job. A bulk import runs in bounded passes (a time and file budget) and continues itself as the same job, so large imports interleave with other work. A date-range provider refresh is fetched in parts of at most 30 days (fewer when its provider declares a smaller window) and also ends a pass at its time budget and continues as the same job. A crash resumes from the saved position |
 | Fan-out | Every hour one refresh job is queued per user who linked Strava or Garmin Connect. A user whose previous refresh of the last 24 hours is still running is skipped; a running date-range sync does not count. A user has one open date-range sync per provider, and a second request is refused with `409` |
 | Rate limit | A provider rate limit defers a refresh instead of failing it: the job is `queued` with `retry_after` and the five-minute redispatch queues it again from its saved position. After 12 deferrals in a row without finishing a part, the next limit fails it with `too_many_requests` |
 | After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Hourly provider refreshes are failed instead, and the fan-out queued at startup queues them again right away. A date-range provider refresh is resumed from the chunk its saved position names |
@@ -311,6 +312,15 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | Gear, health and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion. A health range sync is fetched 28 days at a time, and a rate limit defers it instead of failing it: the job stays `queued` and the five-minute redispatch queues it again from its saved position, failing it after 12 deferrals without progress. On a durable worker a pass ends at its time budget and the same job continues. Local, a restart loses a running health range sync and the user starts it again (with several web workers its claim stays up to 30 minutes). Gear, activity file and last-day syncs still fail on a rate limit. A key-linked account has no gear sync (`409`) |
 | Recurring | Every 4 hours, one health sync of its own kind (`garmin_sync_health_recent`) per linked user, under a lock, so replicas do not repeat it and a long range sync never blocks it. Every 5 minutes, a pass queues again the health range syncs whose rate limit cleared, under a lock |
 | If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way. The recurring pull covers the last day again |
+
+### Strava
+
+| | |
+| --- | --- |
+| Linking | The exchange of the authorization code runs in the background on a pool of 4. The attempt's status lives in the shared state, so any replica can answer the status poll. A second attempt while one runs is refused with `409` |
+| Gear sync and unlink | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). A rate limit defers the sync instead of failing it: the job stays `queued` with `retry_after`, and the 5-minute redispatch queues it again once the limit clears, failing it after 12 deferrals in a row. Without `JOBS_ENABLED` and with the in-memory state, a restart loses a running or waiting sync and the user starts it again |
+| Recurring | Every 5 minutes, a pass queues again the gear syncs and unlinks whose rate limit cleared, under a lock. Every hour, the deletion of the data of users who revoked access |
+| If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way |
 
 ### Profile import and export
 

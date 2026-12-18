@@ -134,7 +134,8 @@ def create_provider_sync_finished_notification(
     Args:
         user_id: The user whose sync ended.
         db: Database session.
-        provider: The provider that was synced, ``"garmin"`` or ``"strava"``.
+        provider: The provider that was synced, as its activity refresh job names it
+            (``"garminconnect"`` or ``"strava"``).
         data: What the sync pulled, ``"activities"`` or ``"health"``.
         start_date: First day of the range the user asked for.
         end_date: Last day of that range, inclusive.
