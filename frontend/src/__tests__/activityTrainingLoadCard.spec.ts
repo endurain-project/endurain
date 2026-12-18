@@ -55,16 +55,14 @@ describe('ActivityTrainingLoadCard', () => {
     expect(mountCard(load, 'imperial').text()).toContain('min/mi')
   })
 
-  it('formats a rowing pace threshold per 500 m', () => {
+  it('says when the threshold was detected from the activities', () => {
     const text = mountCard({
-      load: 60,
-      method: 'pace',
-      threshold: { metric: 'threshold_pace', value: 300, source: 'measured' },
-      sport: 'rowing',
+      load: 80,
+      method: 'heart_rate',
+      threshold: { metric: 'threshold_hr', value: 172, source: 'detected' },
     }).text()
 
-    expect(text).toContain('min/500m')
-    expect(text).not.toContain('min/km')
+    expect(text).toContain('From threshold heart rate 172 bpm, detected from your activities')
   })
 
   it('names the missing thresholds and links to the training page when there is no load', () => {

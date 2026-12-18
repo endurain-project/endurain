@@ -501,7 +501,7 @@
       "add": "Naloži fotografijo za prijavo",
       "replace": "Zamenjaj fotografijo za prijavo",
       "delete": "Odstrani fotografijo za prijavo",
-      "invalidType": "Prosim, izberi sliko PNG.",
+      "invalidType": "Prosim, izberi slikovno datoteko.",
       "uploadSuccess": "Fotografija za prijavo posodobljena",
       "uploadError": "Fotografije za prijavo ni bilo mogoče naložiti. Prosim, poskusi znova.",
       "deleteTitle": "Odstrani fotografijo za prijavo",

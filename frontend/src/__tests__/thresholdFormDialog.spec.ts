@@ -67,8 +67,26 @@ describe('ThresholdFormDialog', () => {
     expect(sportOptions(wrapper)).toEqual(['swim'])
 
     await chooseMetric(wrapper, 'threshold_pace')
-    expect(sportOptions(wrapper)).not.toContain('swim')
-    expect(sportOptions(wrapper)).not.toContain('')
+    expect(sportOptions(wrapper)).toEqual(['run'])
+
+    await chooseMetric(wrapper, 'ftp')
+    expect(sportOptions(wrapper)).toEqual(['run', 'bike'])
+  })
+
+  it('hints at the critical power only for a running FTP', async () => {
+    const hint = i18n.global.t('training.form.criticalPowerHint')
+    const wrapper = await mountDialog()
+
+    await chooseMetric(wrapper, 'ftp')
+    expect((wrapper.findAll('select')[1]!.element as HTMLSelectElement).value).toBe('run')
+    expect(wrapper.text()).toContain(hint)
+
+    await wrapper.findAll('select')[1]!.setValue('bike')
+    expect(wrapper.text()).not.toContain(hint)
+
+    await wrapper.findAll('select')[1]!.setValue('run')
+    await chooseMetric(wrapper, 'threshold_pace')
+    expect(wrapper.text()).not.toContain(hint)
   })
 
   it('resets the sport when the metric no longer allows it', async () => {
@@ -89,6 +107,8 @@ describe('ThresholdFormDialog', () => {
       sport: 'bike',
       value: 250,
       effectiveFrom: '2026-03-01',
+      source: 'entered',
+      activityId: null,
     }
     const wrapper = await mountDialog({ threshold })
 
@@ -115,6 +135,8 @@ describe('ThresholdFormDialog', () => {
       sport: 'run',
       value: 245,
       effective_from: '2026-03-01',
+      source: 'entered',
+      activity_id: null,
     })
     const wrapper = await mountDialog()
 

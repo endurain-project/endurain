@@ -48,6 +48,7 @@
   },
   "source": {
     "entered": "Zadáno",
+    "detected": "Zjištěno z vašich aktivit",
     "measured": "Naměřeno ze spánku",
     "estimated": "Odhadnuto z vašeho věku"
   },
@@ -56,6 +57,7 @@
     "notSet": "Nenastaveno",
     "enteredSince": "Od {date}",
     "measuredOn": "Dne {date}",
+    "detectedSince": "Zjištěno dne {date}",
     "maxHrHint": "Pro získání odhadu přidejte do profilu datum narození.",
     "restingHrHint": "Záznamy spánku s klidovou tepovou frekvencí ve 3 z posledních 14 nocí poskytnou naměřenou hodnotu.",
     "recorded": "Zaznamenané hodnoty",
@@ -66,7 +68,8 @@
     "add": "Přidat",
     "addFor": "Přidat hodnotu pro {metric}",
     "edit": "Upravit hodnotu z {date}",
-    "delete": "Smazat hodnotu z {date}"
+    "delete": "Smazat hodnotu z {date}",
+    "openActivity": "Otevřít aktivitu z {date}"
   },
   "error": {
     "title": "Prahy se nepodařilo načíst",
@@ -94,6 +97,7 @@
     "sport": "Sport",
     "value": "Hodnota",
     "effectiveFrom": "Platí od",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
     "paceFormat": "Použijte minuty a sekundy, například 4:05.",
     "valueInvalid": "Zadejte hodnotu mezi {min} a {max}.",
     "paceInvalid": "Zadejte tempo mezi {min} a {max}, například 4:05.",
@@ -102,6 +106,132 @@
     "updateSuccess": "Hodnota byla aktualizována",
     "saveError": "Hodnotu se nepodařilo uložit. Zkuste to prosím znovu.",
     "duplicate": "Pro tento práh a sport už k tomuto datu máte hodnotu."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
   },
   "thresholdsTitle": "Prahy",
   "load": {
@@ -149,6 +279,7 @@
     },
     "thresholdSource": {
       "entered": "zadáno",
+      "detected": "zjištěno z vašich aktivit",
       "measured": "naměřeno ze spánku",
       "estimated": "odhadnuto z vašeho věku"
     },

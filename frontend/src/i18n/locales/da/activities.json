@@ -65,6 +65,8 @@
     "recenter": "Centrér kort igen"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "Se, hvor dine aktiviteter oftest fører dig hen.",
     "mapLabel": "Heatmap over dine aktivitetsruter",
     "explanation": "Lysere områder er steder, hvor flere af dine aktiviteter kommer forbi. Kun du kan se dit heatmap.",
     "loading": "Indlæser heatmap…",
@@ -122,8 +124,10 @@
     "basisDistance": "Distance",
     "basisTime": "Tid"
   },
-  "hrZones": {
-    "title": "Pulszoner",
+  "zones": {
+    "heartRate": "Pulszoner",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Kort",
+    "title": "Globalt kort",
+    "subtitle": "Gennemse dine aktivitetsspor efter uge, måned eller år.",
     "label": "Kort over dine aktiviteters ruter",
     "keyboardHint": "Flyt kortet med piletasterne, og zoom med plus og minus. Tryk på Enter for at se aktiviteterne i midten.",
     "recenter": "Tilpas kortet til ruterne",

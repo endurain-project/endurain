@@ -65,6 +65,8 @@
     "recenter": "Centra el mapa"
   },
   "heatmap": {
+    "title": "Mapa de calor",
+    "subtitle": "Mira per on passen més sovint les teves activitats.",
     "mapLabel": "Mapa de calor de les rutes de les teves activitats",
     "explanation": "Les zones més brillants són llocs per on passen més activitats teves. Només tu pots veure el teu mapa de calor.",
     "loading": "S'està carregant el mapa de calor…",
@@ -122,8 +124,10 @@
     "basisDistance": "Distància",
     "basisTime": "Temps"
   },
-  "hrZones": {
-    "title": "Zones de freqüència cardíaca",
+  "zones": {
+    "heartRate": "Zones de freqüència cardíaca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multiesport"
   },
   "globalMap": {
-    "title": "Mapa",
+    "title": "Mapa global",
+    "subtitle": "Explora els recorreguts de les teves activitats per setmana, mes o any.",
     "label": "Mapa dels recorreguts de les teves activitats",
     "keyboardHint": "Mou el mapa amb les fletxes i fes zoom amb més i menys. Prem Retorn per llistar les activitats del centre.",
     "recenter": "Ajusta el mapa als recorreguts",

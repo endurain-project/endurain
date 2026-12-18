@@ -82,11 +82,9 @@ const sportOptions = computed(() => ALLOWED_SPORTS[values.metric])
 /** Resting heart rate does not depend on the sport, so it has nothing to choose. */
 const showSport = computed(() => values.metric !== 'resting_hr')
 
-const sportOrNull = computed<TrainingSport | null>(() => values.sport || null)
-
-/** How a pace is shown and typed, for the selected metric and sport; `null` for a non-pace metric. */
+/** How a pace is shown and typed, for the selected metric; `null` for a non-pace metric. */
 const paceUnit = computed(() =>
-  isPaceMetric(values.metric) ? paceUnitFor(values.metric, sportOrNull.value, props.units) : null,
+  isPaceMetric(values.metric) ? paceUnitFor(values.metric, props.units) : null,
 )
 
 /** The pace text the value field is seeded with from the edited row. */
@@ -95,7 +93,7 @@ function seededPace(): string {
   if (!row || !isPaceMetric(row.metric)) {
     return ''
   }
-  const unit = paceUnitFor(row.metric, row.sport, props.units)
+  const unit = paceUnitFor(row.metric, props.units)
   return formatPaceClock(storedPaceToDisplaySeconds(row.metric, row.value, unit))
 }
 
@@ -120,6 +118,16 @@ function storedValue(current: ThresholdFormValues): number | null {
   const parsed = toNumberOrNull(current.value)
   return parsed !== null && Number.isInteger(parsed) ? parsed : null
 }
+
+/** What helps with the value: the pace format, or the critical power a running FTP stands for. */
+const valueHint = computed(() => {
+  if (paceUnit.value) {
+    return t('training.form.paceFormat')
+  }
+  return values.metric === 'ftp' && values.sport === 'run'
+    ? t('training.form.criticalPowerHint')
+    : undefined
+})
 
 /** The bounds of the selected metric as the field shows them, for the error text. */
 const boundsText = computed(() => {
@@ -316,12 +324,7 @@ watch(open, (isOpen) => {
         </template>
       </FormField>
 
-      <FormField
-        :label="valueLabel"
-        :error="valueError"
-        :hint="paceUnit ? t('training.form.paceFormat') : undefined"
-        required
-      >
+      <FormField :label="valueLabel" :error="valueError" :hint="valueHint" required>
         <template #default="{ fieldId, describedBy, invalid }">
           <input
             v-if="paceUnit"

@@ -501,7 +501,7 @@
       "add": "Prześlij zdjęcie logowania",
       "replace": "Zastąp zdjęcie logowania",
       "delete": "Usuń zdjęcie logowania",
-      "invalidType": "Wybierz obraz PNG.",
+      "invalidType": "Wybierz plik obrazu.",
       "uploadSuccess": "Zaktualizowano zdjęcie logowania",
       "uploadError": "Nie udało się przesłać zdjęcia logowania. Spróbuj ponownie.",
       "deleteTitle": "Usuń zdjęcie logowania",

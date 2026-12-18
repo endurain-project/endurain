@@ -134,6 +134,21 @@ class TrainingLoadInputs:
 
 
 @dataclass(frozen=True)
+class ActivityDayRef:
+    """Which day a stand-alone activity or a leg took place on, and what kind it was.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+
+
+@dataclass(frozen=True)
 class ActivityGarminGearRef:
     """Lightweight activity reference for assigning gear from Garmin Connect.
 

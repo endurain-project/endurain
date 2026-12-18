@@ -65,6 +65,8 @@
     "recenter": "Tsentreeri kaart uuesti"
   },
   "heatmap": {
+    "title": "Soojuskaart",
+    "subtitle": "Vaata, kuhu sinu tegevused sind kõige sagedamini viivad.",
     "mapLabel": "Sinu tegevuste marsruutide soojuskaart",
     "explanation": "Heledamad alad on kohad, mida läbib rohkem sinu tegevusi. Sinu soojuskaarti näed ainult sina.",
     "loading": "Soojuskaardi laadimine…",
@@ -122,8 +124,10 @@
     "basisDistance": "Vahemaa",
     "basisTime": "Aeg"
   },
-  "hrZones": {
-    "title": "Pulsitsoonid",
+  "zones": {
+    "heartRate": "Pulsitsoonid",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Tsoon"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Mitmeala"
   },
   "globalMap": {
-    "title": "Kaart",
+    "title": "Globaalne kaart",
+    "subtitle": "Sirvi oma tegevuste radu nädala, kuu või aasta kaupa.",
     "label": "Sinu tegevuste radade kaart",
     "keyboardHint": "Liiguta kaarti nooleklahvidega ja suumi pluss- ja miinusklahviga. Vajuta Enter, et näha kaardi keskel olevaid tegevusi.",
     "recenter": "Sobita kaart radadega",

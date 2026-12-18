@@ -215,9 +215,9 @@ def parse_frame_workout_step(
 
     return activity_workout_steps_contracts.ActivityWorkoutStepsCreate(
         message_index=workout_set_data[0] if workout_set_data[0] else 0,
-        duration_type=workout_set_data[1],
+        duration_type=workout_set_data[1] if isinstance(workout_set_data[1], str) else None,
         duration_value=workout_set_data[2],
-        target_type=workout_set_data[3],
+        target_type=workout_set_data[3] if isinstance(workout_set_data[3], str) else None,
         target_value=workout_set_data[4] if workout_set_data[4] else None,
         intensity=workout_set_data[5] if isinstance(workout_set_data[5], str) else None,
         notes=workout_set_data[6],

@@ -34,6 +34,8 @@ const thresholdDto: ThresholdDto = {
   sport: 'bike',
   value: 250,
   effective_from: '2026-03-01',
+  source: 'entered',
+  activity_id: null,
 }
 
 const mappedThreshold: Threshold = {
@@ -43,9 +45,19 @@ const mappedThreshold: Threshold = {
   sport: 'bike',
   value: 250,
   effectiveFrom: '2026-03-01',
+  source: 'entered',
+  activityId: null,
 }
 
 describe('mapThreshold', () => {
+  it('maps a detected value with the activity it came from', () => {
+    const activityId = '00000000-0000-4000-8000-000000000009'
+
+    expect(
+      mapThreshold({ ...thresholdDto, source: 'detected', activity_id: activityId }),
+    ).toMatchObject({ source: 'detected', activityId })
+  })
+
   it('maps the snake-cased DTO to the clean model', () => {
     expect(mapThreshold(thresholdDto)).toEqual(mappedThreshold)
   })
@@ -138,37 +150,32 @@ describe('threshold service requests', () => {
 
 describe('paceUnitFor', () => {
   it('shows a run threshold pace per km in metric and per mile in imperial', () => {
-    expect(paceUnitFor('threshold_pace', 'run', 'metric').unitKey).toBe('minPerKm')
-    expect(paceUnitFor('threshold_pace', 'run', 'imperial').unitKey).toBe('minPerMi')
-  })
-
-  it('shows rowing per 500 m in both systems', () => {
-    expect(paceUnitFor('threshold_pace', 'rowing', 'metric').unitKey).toBe('minPer500m')
-    expect(paceUnitFor('threshold_pace', 'rowing', 'imperial').unitKey).toBe('minPer500m')
+    expect(paceUnitFor('threshold_pace', 'metric').unitKey).toBe('minPerKm')
+    expect(paceUnitFor('threshold_pace', 'imperial').unitKey).toBe('minPerMi')
   })
 
   it('shows css per 100 m in metric and per 100 yd in imperial', () => {
-    expect(paceUnitFor('css', 'swim', 'metric').unitKey).toBe('minPer100m')
-    expect(paceUnitFor('css', 'swim', 'imperial').unitKey).toBe('minPer100yd')
+    expect(paceUnitFor('css', 'metric').unitKey).toBe('minPer100m')
+    expect(paceUnitFor('css', 'imperial').unitKey).toBe('minPer100yd')
   })
 })
 
 describe('pace conversions', () => {
   it('round-trips a run pace in metric', () => {
-    const unit = paceUnitFor('threshold_pace', 'run', 'metric')
+    const unit = paceUnitFor('threshold_pace', 'metric')
     expect(formatPaceClock(storedPaceToDisplaySeconds('threshold_pace', 240, unit))).toBe('4:00')
     expect(displaySecondsToStoredPace('threshold_pace', 240, unit)).toBe(240)
   })
 
   it('round-trips a run pace in imperial', () => {
-    const unit = paceUnitFor('threshold_pace', 'run', 'imperial')
+    const unit = paceUnitFor('threshold_pace', 'imperial')
     const display = storedPaceToDisplaySeconds('threshold_pace', 240, unit)
     expect(formatPaceClock(display)).toBe('6:26')
     expect(displaySecondsToStoredPace('threshold_pace', 386, unit)).toBe(240)
   })
 
   it('round-trips css in imperial', () => {
-    const unit = paceUnitFor('css', 'swim', 'imperial')
+    const unit = paceUnitFor('css', 'imperial')
     const display = storedPaceToDisplaySeconds('css', 100, unit)
     expect(formatPaceClock(display)).toBe('1:31')
     expect(displaySecondsToStoredPace('css', 91, unit)).toBe(100)
@@ -190,12 +197,12 @@ describe('parsePaceClock', () => {
 
 describe('formatThresholdValue', () => {
   it('formats heart rates, power and paces with their unit keys', () => {
-    expect(formatThresholdValue('resting_hr', 51.5, null, 'metric')).toEqual({
+    expect(formatThresholdValue('resting_hr', 51.5, 'metric')).toEqual({
       value: '51.5',
       unit: 'bpm',
     })
-    expect(formatThresholdValue('ftp', 250, 'bike', 'metric')).toEqual({ value: '250', unit: 'w' })
-    expect(formatThresholdValue('threshold_pace', 240, 'run', 'metric')).toEqual({
+    expect(formatThresholdValue('ftp', 250, 'metric')).toEqual({ value: '250', unit: 'w' })
+    expect(formatThresholdValue('threshold_pace', 240, 'metric')).toEqual({
       value: '4:00',
       unit: 'minPerKm',
     })

@@ -65,6 +65,8 @@
     "recenter": "Keskitä kartta uudelleen"
   },
   "heatmap": {
+    "title": "Lämpökartta",
+    "subtitle": "Katso, minne aktiviteettisi vievät sinut useimmin.",
     "mapLabel": "Aktiviteettiesi reittien lämpökartta",
     "explanation": "Kirkkaammat alueet ovat paikkoja, joiden kautta kulkee useampi aktiviteettisi. Vain sinä näet lämpökarttasi.",
     "loading": "Ladataan lämpökarttaa…",
@@ -122,8 +124,10 @@
     "basisDistance": "Matka",
     "basisTime": "Aika"
   },
-  "hrZones": {
-    "title": "Sykealueet",
+  "zones": {
+    "heartRate": "Sykealueet",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Alue"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Monilaji"
   },
   "globalMap": {
-    "title": "Kartta",
+    "title": "Globaali kartta",
+    "subtitle": "Selaa aktiviteettiesi reittejä viikoittain, kuukausittain tai vuosittain.",
     "label": "Aktiviteettiesi reittien kartta",
     "keyboardHint": "Siirrä karttaa nuolinäppäimillä ja zoomaa plus- ja miinusnäppäimillä. Paina Enter nähdäksesi kartan keskellä olevat aktiviteetit.",
     "recenter": "Sovita kartta reitteihin",

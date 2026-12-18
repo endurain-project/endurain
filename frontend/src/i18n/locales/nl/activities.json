@@ -65,6 +65,8 @@
     "recenter": "Kaart centreren"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "Zie waar je activiteiten je het vaakst naartoe brengen.",
     "mapLabel": "Heatmap van de routes van je activiteiten",
     "explanation": "Lichtere gebieden zijn plekken waar meer van je activiteiten langskomen. Alleen jij kunt je heatmap zien.",
     "loading": "Heatmap laden…",
@@ -122,8 +124,10 @@
     "basisDistance": "Afstand",
     "basisTime": "Tijd"
   },
-  "hrZones": {
-    "title": "Hartslagzones",
+  "zones": {
+    "heartRate": "Hartslagzones",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Kaart",
+    "title": "Globale kaart",
+    "subtitle": "Blader door de routes van je activiteiten per week, maand of jaar.",
     "label": "Kaart van de routes van je activiteiten",
     "keyboardHint": "Verplaats de kaart met de pijltjestoetsen en zoom met plus en min. Druk op Enter om de activiteiten in het midden te tonen.",
     "recenter": "Kaart aan routes aanpassen",

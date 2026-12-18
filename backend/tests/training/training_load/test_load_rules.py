@@ -26,12 +26,18 @@ _K = constants.HRSS_K_MALE
 
 def _row(metric: _METRIC, value: int, sport: _SPORT | None = None, effective_from: date = date(2024, 1, 1)):
     return thresholds_schema.TrainingThresholdRead(
-        id=uuid.uuid4(), user_id=_USER, metric=metric, sport=sport, value=value, effective_from=effective_from
+        id=uuid.uuid4(),
+        user_id=_USER,
+        metric=metric,
+        sport=sport,
+        value=value,
+        effective_from=effective_from,
+        source=thresholds_constants.ThresholdSource.ENTERED,
     )
 
 
 def _timeline(*rows, birthdate: date | None = None) -> thresholds_contracts.ThresholdTimeline:
-    return thresholds_contracts.ThresholdTimeline(entered=tuple(rows), birthdate=birthdate, resting_nights=())
+    return thresholds_contracts.ThresholdTimeline(recorded=tuple(rows), birthdate=birthdate, resting_nights=())
 
 
 def _inputs(

@@ -501,7 +501,7 @@
       "add": "Carica foto di accesso",
       "replace": "Sostituisci foto di accesso",
       "delete": "Rimuovi foto di accesso",
-      "invalidType": "Scegli un'immagine PNG.",
+      "invalidType": "Scegli un file immagine.",
       "uploadSuccess": "Foto di accesso aggiornata",
       "uploadError": "Impossibile caricare la foto di accesso. Riprova.",
       "deleteTitle": "Rimuovi foto di accesso",

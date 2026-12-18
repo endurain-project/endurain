@@ -47,6 +47,7 @@ _UNAUDITED_ROUTERS: dict[str, str] = {
     "health/health_weight/router.py": _PERSONAL,
     "notifications/router.py": _PERSONAL,
     "training/training_thresholds/router.py": _PERSONAL,
+    "training/training_zones/router.py": _PERSONAL,
     "users/users_default_gear/router.py": _PERSONAL,
     "users/users_goals/router.py": _PERSONAL,
 }

@@ -108,8 +108,10 @@ def put_login_photo(
 ) -> server_settings_schema.LoginPhotoRead:
     """Set the custom login page photo.
 
-    Requires admin authentication with server-settings:write scope. Answers 201 when there was no
-    custom photo and 200 when it replaced one.
+    Accepts a JPEG, PNG or WebP image at least 1000 pixels on each side; it is cropped to its
+    centred square and stored as a 1000 by 1000 pixel WebP. Requires admin authentication with
+    server-settings:write scope. Answers 201 when there was no custom photo and 200 when it
+    replaced one, and 400 when the image is smaller.
     """
     photo, replaced = server_settings_login_photo_service.upload_login_photo(
         core_file_uploads.read_validated_upload_sync(file, kind=core_file_uploads.UploadKind.IMAGE), storage, db

@@ -216,3 +216,47 @@ class ActivityHeatmapTrack(Base):
     max_y: Mapped[int | None] = mapped_column(
         Integer, nullable=True, comment="Largest row; NULL for a track with no cells"
     )
+
+
+class ActivityPeaks(Base):
+    """ORM model for the best efforts of an activity's samples, one row per samples row.
+
+    Derived from the samples when they are stored, and deleted with them. A window never spans a pause and a heart rate
+    of 0 is a dropout that ends one; a column is NULL when the samples hold no such channel or no continuous stretch as
+    long as its window. A row with every column NULL means the samples were looked at and hold no peak.
+
+    Attributes:
+        activity_id: Primary key and FK to the samples row the peaks are derived from.
+        heart_rate_5s: Best mean heart rate over 5 seconds, in bpm.
+        heart_rate_20m: Best mean heart rate over 20 minutes, in bpm.
+        heart_rate_60m: Best mean heart rate over 60 minutes, in bpm.
+        power_20m: Best mean power over 20 minutes, in watts.
+        normalized_power_60m: Best normalized power over 60 minutes, in watts.
+        speed_45m: Best mean speed over 45 minutes, in m/s.
+    """
+
+    __tablename__ = "activity_peaks"
+
+    activity_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("activity_samples.activity_id", ondelete="CASCADE"),
+        primary_key=True,
+        comment="Activity whose samples the peaks are derived from",
+    )
+    heart_rate_5s: Mapped[float | None] = mapped_column(
+        REAL, nullable=True, comment="Best mean heart rate over 5 seconds, in bpm; NULL when there is none"
+    )
+    heart_rate_20m: Mapped[float | None] = mapped_column(
+        REAL, nullable=True, comment="Best mean heart rate over 20 minutes, in bpm; NULL when there is none"
+    )
+    heart_rate_60m: Mapped[float | None] = mapped_column(
+        REAL, nullable=True, comment="Best mean heart rate over 60 minutes, in bpm; NULL when there is none"
+    )
+    power_20m: Mapped[float | None] = mapped_column(
+        REAL, nullable=True, comment="Best mean power over 20 minutes, in watts; NULL when there is none"
+    )
+    normalized_power_60m: Mapped[float | None] = mapped_column(
+        REAL, nullable=True, comment="Best normalized power over 60 minutes, in watts; NULL when there is none"
+    )
+    speed_45m: Mapped[float | None] = mapped_column(
+        REAL, nullable=True, comment="Best mean speed over 45 minutes, in m/s; NULL when there is none"
+    )

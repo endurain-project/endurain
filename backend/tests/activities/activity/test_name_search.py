@@ -1,7 +1,7 @@
 """The activity name search is case-insensitive for non-ASCII text, against real PostgreSQL.
 
-The term is lower-cased in Python and the column in the database (``lower(name) LIKE``), so the two must agree on
-what lower-casing does to a character: whatever a user types of a name, in any case, finds that activity.
+The term and the column are folded the same way in the database (``core.sanitization.contains_ignoring_case``):
+whatever a user types of a name, in any case, finds that activity.
 """
 
 import uuid
@@ -123,7 +123,7 @@ class TestNameSearchWithNonAsciiText:
 
 
 class TestNameSearchThroughTheCaseInsensitiveCollation:
-    """PostgreSQL's ICU collation folds what ``lower()`` does not: the final sigma and the Unicode normal forms."""
+    """The search folds what ``lower()`` alone does not: the final sigma and the Unicode normal forms."""
 
     @pytest.mark.parametrize("term", ["ΣΑΣ", "\u03c3\u03b1\u03c3", "σας", "ΣΑς", "σΑΣ TRAIL"])
     def test_every_form_of_sigma_finds_the_name(self, db, user_id, term):
@@ -143,6 +143,12 @@ class TestNameSearchThroughTheCaseInsensitiveCollation:
         _add(db, user_id, "Cafe\u0301 Ride", 800)
 
         assert _found(db, user_id, "caf\u00c9") == ["Cafe\u0301 Ride"]
+
+    def test_a_letter_whose_upper_case_has_no_composed_form_is_found_by_it(self, db, user_id):
+        _add(db, user_id, "\u01f0ugo Ride", 800, town="\u01f0abal")
+
+        assert _found(db, user_id, "J\u030cUGO") == ["\u01f0ugo Ride"]
+        assert _found(db, user_id, "J\u030cABAL") == ["\u01f0ugo Ride"]
 
     def test_an_accent_still_tells_letters_apart(self, db, user_id):
         _add(db, user_id, "Cafe Ride", 800)

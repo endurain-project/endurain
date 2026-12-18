@@ -501,7 +501,7 @@
       "add": "Įkelti prisijungimo nuotrauką",
       "replace": "Pakeisti prisijungimo nuotrauką",
       "delete": "Pašalinti prisijungimo nuotrauką",
-      "invalidType": "Pasirinkite PNG paveikslėlį.",
+      "invalidType": "Pasirinkite paveikslėlio failą.",
       "uploadSuccess": "Prisijungimo nuotrauka atnaujinta",
       "uploadError": "Nepavyko įkelti prisijungimo nuotraukos. Bandykite dar kartą.",
       "deleteTitle": "Pašalinti prisijungimo nuotrauką",

@@ -66,7 +66,7 @@ sequenceDiagram
 - Accounts without a local password (they sign in through an identity provider) get no email, and an already-issued reset link no longer works for them. An administrator can [set a password](user-management.md#resetting-a-password).
 - When an administrator turned off [local username and password login](single-sign-on.md#auto-redirect-to-sso), resets and password sign-in are refused for regular users, answered like a wrong password. Administrators keep both.
 - An account is emailed at most once every five minutes, so the form cannot be used to flood an inbox. A second request inside that time gets the same answer and no new email; use the link from the first one, or ask again afterwards.
-- If the server has no mail configured, the request is answered with a "service unavailable" error. Ask an administrator to reset the password in [user management](user-management.md#resetting-a-password).
+- If the server has no mail configured, the login page does not show the link, and a request made anyway is answered with a "service unavailable" error. Ask an administrator to reset the password in [user management](user-management.md#resetting-a-password).
 - The new password must satisfy the server's password policy.
 - A reset of an account whose email was never verified (sign-up without email verification, or an account an administrator created without marking its email verified) also removes its linked identity providers and its two-step verification, backup codes included, and marks the email verified, because someone else may have set those up before the mailbox owner arrived. A reset of a verified account keeps them.
 

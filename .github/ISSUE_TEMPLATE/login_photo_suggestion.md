@@ -8,7 +8,7 @@ assignees: ''
 
 ## Photo
 
-Attach the photo below (drag and drop). Landscape orientation, at least 1920x1080, is preferred.
+Attach the photo below (drag and drop). It must be at least 1000x1000 pixels; the login page shows a square, so keep the subject in the centre.
 
 ## Description
 

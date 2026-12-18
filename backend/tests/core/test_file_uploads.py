@@ -1625,6 +1625,16 @@ class TestEncodeSquareWebp:
         with Image.open(io.BytesIO(square)) as image:
             assert image.mode == "RGBA"
 
+    def test_an_image_whose_short_side_reaches_the_minimum_is_accepted(self):
+        square = core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (60, 40))), max_side=40, min_side=40)
+
+        with Image.open(io.BytesIO(square)) as image:
+            assert image.size == (40, 40)
+
+    def test_an_image_whose_short_side_is_below_the_minimum_is_invalid(self):
+        with pytest.raises(core_exceptions.InvalidInputError):
+            core_file_uploads.encode_square_webp(_encoded(Image.new("RGB", (60, 39))), max_side=40, min_side=40)
+
     def test_bytes_that_are_not_an_image_are_invalid(self):
         with pytest.raises(core_exceptions.InvalidInputError):
             core_file_uploads.encode_square_webp(b"not an image", max_side=512)

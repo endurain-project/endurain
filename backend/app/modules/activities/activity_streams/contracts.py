@@ -76,6 +76,30 @@ class ParsedSamples:
 
 
 @dataclass(frozen=True)
+class ActivityPeaks:
+    """The best efforts of an activity's samples, each the highest over its continuous stretches of recording.
+
+    A window never spans a pause, and a heart rate of 0 is a dropout that ends one. A peak is ``None`` when the channel
+    is absent or no stretch is as long as its window.
+
+    Attributes:
+        heart_rate_5s: Best mean heart rate over 5 seconds, in bpm.
+        heart_rate_20m: Best mean heart rate over 20 minutes, in bpm.
+        heart_rate_60m: Best mean heart rate over 60 minutes, in bpm.
+        power_20m: Best mean power over 20 minutes, in watts.
+        normalized_power_60m: Best normalized power over 60 minutes, in watts.
+        speed_45m: Best mean speed over 45 minutes, in m/s.
+    """
+
+    heart_rate_5s: float | None
+    heart_rate_20m: float | None
+    heart_rate_60m: float | None
+    power_20m: float | None
+    normalized_power_60m: float | None
+    speed_45m: float | None
+
+
+@dataclass(frozen=True)
 class HeatmapTrackGrid:
     """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
 

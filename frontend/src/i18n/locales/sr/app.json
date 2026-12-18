@@ -82,12 +82,14 @@
   "photoCrop": {
     "title": "Iseci fotografiju",
     "description": "Prevucite fotografiju da biste izabrali šta se vidi u krugu i zumirajte klizačem.",
+    "descriptionSquare": "Prevucite fotografiju da biste izabrali šta se vidi i zumirajte klizačem.",
     "area": "Oblast isecanja fotografije. Strelicama pomerate fotografiju, a tasterima + i - zumirate.",
     "zoom": "Zumiranje",
     "save": "Sačuvaj fotografiju",
     "cancel": "Otkaži",
     "close": "Zatvori",
     "loadError": "Ovu sliku nije moguće otvoriti. Izaberite sliku u formatu JPEG, PNG ili WebP.",
-    "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovo."
+    "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovo.",
+    "tooSmall": "Ova fotografija je premala. Izaberite fotografiju od najmanje {size} × {size} piksela."
   }
 }

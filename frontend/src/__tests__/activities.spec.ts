@@ -166,6 +166,8 @@ const SAMPLES_DTO: ActivitySamplesDto = {
   temperature: null,
   distance: [0, 3.5, null],
   heart_rate_zones: null,
+  power_zones: null,
+  pace_zones: null,
 }
 
 describe('mapActivityStreams', () => {
@@ -183,6 +185,8 @@ describe('mapActivityStreams', () => {
       temperature: null,
       distance: [0, 3.5, null],
       hrZones: null,
+      powerZones: null,
+      paceZones: null,
     })
   })
 
@@ -190,26 +194,62 @@ describe('mapActivityStreams', () => {
     const streams = mapActivityStreams({
       ...SAMPLES_DTO,
       heart_rate_zones: {
-        zone_1: { percent: 25, hr: '< 100', time_seconds: 900 },
-        zone_2: { percent: 30, hr: '100 - 129', time_seconds: 1200 },
-        zone_3: { percent: 25, hr: '130 - 149', time_seconds: 900 },
-        zone_4: { percent: 15, hr: '150 - 169', time_seconds: 540 },
-        zone_5: { percent: 5, hr: '>= 170', time_seconds: 180 },
+        method: 'percent_max_hr',
+        zones: [
+          { zone: 1, low: null, high: 100, percent: 25, time_seconds: 900 },
+          { zone: 2, low: 100, high: 130, percent: 30, time_seconds: 1200 },
+          { zone: 3, low: 130, high: 150, percent: 25, time_seconds: 900 },
+          { zone: 4, low: 150, high: 170, percent: 15, time_seconds: 540 },
+          { zone: 5, low: 170, high: null, percent: 5, time_seconds: 180 },
+        ],
       },
     })
     expect(streams.hrZones).toHaveLength(5)
     expect(streams.hrZones?.[0]).toEqual({
       zone: 1,
       percent: 25,
-      hrRange: '< 100',
+      low: null,
+      high: 100,
       timeSeconds: 900,
     })
     expect(streams.hrZones?.[4]).toEqual({
       zone: 5,
       percent: 5,
-      hrRange: '>= 170',
+      low: 170,
+      high: null,
       timeSeconds: 180,
     })
+    expect(streams.powerZones).toBeNull()
+    expect(streams.paceZones).toBeNull()
+  })
+
+  it('decodes the power_zones and pace_zones blocks the same way', () => {
+    const streams = mapActivityStreams({
+      ...SAMPLES_DTO,
+      power_zones: {
+        method: 'percent_ftp',
+        zones: [
+          { zone: 1, low: null, high: 140, percent: 60, time_seconds: 600 },
+          { zone: 2, low: 140, high: null, percent: 40, time_seconds: 400 },
+        ],
+      },
+      pace_zones: {
+        method: 'percent_threshold_pace',
+        zones: [
+          { zone: 1, low: null, high: 2.5, percent: 70, time_seconds: 700 },
+          { zone: 2, low: 2.5, high: null, percent: 30, time_seconds: 300 },
+        ],
+      },
+    })
+    expect(streams.powerZones).toEqual([
+      { zone: 1, percent: 60, low: null, high: 140, timeSeconds: 600 },
+      { zone: 2, percent: 40, low: 140, high: null, timeSeconds: 400 },
+    ])
+    expect(streams.paceZones).toEqual([
+      { zone: 1, percent: 70, low: null, high: 2.5, timeSeconds: 700 },
+      { zone: 2, percent: 30, low: 2.5, high: null, timeSeconds: 300 },
+    ])
+    expect(streams.hrZones).toBeNull()
   })
 })
 

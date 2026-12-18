@@ -501,7 +501,7 @@
       "add": "Giriş fotoğrafı yükle",
       "replace": "Giriş fotoğrafını değiştir",
       "delete": "Giriş fotoğrafını kaldır",
-      "invalidType": "Lütfen bir PNG resmi seçin.",
+      "invalidType": "Lütfen bir resim dosyası seçin.",
       "uploadSuccess": "Giriş fotoğrafı güncellendi",
       "uploadError": "Giriş fotoğrafı yüklenemedi. Lütfen tekrar deneyin.",
       "deleteTitle": "Giriş fotoğrafını kaldır",

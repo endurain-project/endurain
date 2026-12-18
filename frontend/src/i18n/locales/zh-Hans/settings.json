@@ -501,7 +501,7 @@
       "add": "上传登录页图片",
       "replace": "替换登录页图片",
       "delete": "移除登录页图片",
-      "invalidType": "请选择 PNG 图片。",
+      "invalidType": "请选择图片文件。",
       "uploadSuccess": "登录页图片已更新",
       "uploadError": "无法上传登录页图片，请重试。",
       "deleteTitle": "移除登录页图片",

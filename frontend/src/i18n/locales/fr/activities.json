@@ -65,6 +65,8 @@
     "recenter": "Recentrer la carte"
   },
   "heatmap": {
+    "title": "Carte de chaleur",
+    "subtitle": "Découvrez où vos activités vous mènent le plus souvent.",
     "mapLabel": "Carte de chaleur des parcours de vos activités",
     "explanation": "Les zones les plus claires sont les lieux traversés par le plus d'activités. Vous seul voyez votre carte de chaleur.",
     "loading": "Chargement de la carte de chaleur…",
@@ -122,8 +124,10 @@
     "basisDistance": "Distance",
     "basisTime": "Temps"
   },
-  "hrZones": {
-    "title": "Zones de fréquence cardiaque",
+  "zones": {
+    "heartRate": "Zones de fréquence cardiaque",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Carte",
+    "title": "Carte globale",
+    "subtitle": "Parcourez les tracés de vos activités par semaine, mois ou année.",
     "label": "Carte des traces de vos activités",
     "keyboardHint": "Déplacez la carte avec les flèches et zoomez avec plus et moins. Appuyez sur Entrée pour lister les activités en son centre.",
     "recenter": "Ajuster la carte aux traces",

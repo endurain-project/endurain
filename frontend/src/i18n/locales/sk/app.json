@@ -82,12 +82,14 @@
   "photoCrop": {
     "title": "Orezať fotku",
     "description": "Potiahnutím fotky vyberte, čo bude vidieť v kruhu, a posúvačom ju priblížte.",
+    "descriptionSquare": "Potiahnutím fotky vyberte, čo bude vidieť, a posúvačom ju priblížte.",
     "area": "Oblasť orezania fotky. Šípkami fotku posuniete, klávesmi + a - ju priblížite alebo oddialite.",
     "zoom": "Priblíženie",
     "save": "Uložiť fotku",
     "cancel": "Zrušiť",
     "close": "Zavrieť",
     "loadError": "Tento obrázok sa nepodarilo otvoriť. Vyberte obrázok JPEG, PNG alebo WebP.",
-    "exportError": "Fotku sa nepodarilo pripraviť. Skúste to znova."
+    "exportError": "Fotku sa nepodarilo pripraviť. Skúste to znova.",
+    "tooSmall": "Táto fotka je príliš malá. Vyberte fotku s veľkosťou aspoň {size} × {size} pixelov."
   }
 }

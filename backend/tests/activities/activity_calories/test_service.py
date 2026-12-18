@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from sqlalchemy import update
+from sqlalchemy.exc import OperationalError
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.models as activity_models
@@ -221,6 +222,54 @@ class TestTheSweep:
         assert (first, second) == (2, 0)
         assert stored(mine.id) == (_RUN_AT_75_KG, _METHOD.MET)
         assert stored(theirs.id) == (588, _METHOD.MET)
+
+    def test_a_user_whose_settling_fails_is_logged_and_the_sweep_goes_on(
+        self, committed_sessions, stored, monkeypatch, caplog
+    ):
+        (bad, bad_run), (_, good_run) = _two_owners_with_a_run(committed_sessions)
+        error = RuntimeError("boom")
+        _failing_for(monkeypatch, bad, error)
+
+        with committed_sessions() as db, caplog.at_level("INFO"):
+            changed = activity_calories_service.sweep(db)
+
+        assert changed == 1
+        assert stored(bad_run.id) == (None, None)
+        assert stored(good_run.id) == (_RUN_AT_75_KG, _METHOD.MET)
+        [record] = [r for r in caplog.records if getattr(r, "user_id", None) == bad]
+        assert record.levelname == "ERROR" and record.exc_info[1] is error
+
+    def test_a_database_out_of_reach_stops_the_sweep(self, committed_sessions, stored, monkeypatch):
+        (bad, _), (_, good_run) = _two_owners_with_a_run(committed_sessions)
+        outage = OperationalError("SELECT 1", {}, Exception("connection lost"), connection_invalidated=True)
+        _failing_for(monkeypatch, bad, outage)
+
+        with committed_sessions() as db, pytest.raises(OperationalError):
+            activity_calories_service.sweep(db)
+
+        assert stored(good_run.id) == (None, None)
+
+
+def _two_owners_with_a_run(committed_sessions):
+    """Commit two users of 75 kg with a run each; return ``(user_id, run)`` pairs in the order the sweep visits them."""
+    with committed_sessions() as db:
+        users = [make_user(db, timezone="UTC").id for _ in range(2)]
+        for user_id in users:
+            make_health_weight(db, user_id)
+        db.commit()
+    return [(user_id, _make(committed_sessions, user_id)) for user_id in sorted(users)]
+
+
+def _failing_for(monkeypatch, failing_user_id, error: Exception) -> None:
+    """Make settling one user raise an error; every other user settles as usual."""
+    settle = activity_calories_service.settle_user
+
+    def settle_or_fail(user_id, db):
+        if user_id == failing_user_id:
+            raise error
+        return settle(user_id, db)
+
+    monkeypatch.setattr(activity_calories_service, "settle_user", settle_or_fail)
 
 
 class TestAWeightChange:

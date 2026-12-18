@@ -16,7 +16,9 @@ const cropped = new File(['cropped'], 'photo.png', { type: 'image/png' })
 const mounted: VueWrapper[] = []
 
 /** Mounts the dialog open on the picked file. */
-async function mountDialog(props: { pending?: boolean } = {}) {
+async function mountDialog(
+  props: { pending?: boolean; size?: number; minSize?: number; shape?: 'circle' | 'square' } = {},
+) {
   const wrapper = mount(PhotoCropDialog, {
     props: { open: true, file: picked, ...props },
     attachTo: document.body,
@@ -130,6 +132,68 @@ describe('PhotoCropDialog', () => {
 
     const rect = await save()
     expect(rect?.side).toBeCloseTo(600 / 1.1, 5)
+  })
+
+  it('stops zooming in where the square would fall under the minimum size', async () => {
+    await mountDialog({ minSize: 400 })
+    const area = cropArea()
+
+    for (let press = 0; press < 20; press++) {
+      area.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true }))
+    }
+    await flushPromises()
+
+    const rect = await save()
+    expect(rect?.side).toBeCloseTo(400, 5)
+  })
+
+  it('has no zoom slider when the photo is exactly the minimum size', async () => {
+    await mountDialog({ minSize: 600 })
+
+    expect(document.body.querySelector('[role="slider"]')).toBeNull()
+    expect(button('Save photo').disabled).toBe(false)
+  })
+
+  it('draws the photo at the size it is given', async () => {
+    await mountDialog({ size: 1000 })
+
+    await save()
+
+    expect(vi.mocked(renderCroppedPhoto).mock.lastCall?.[2]).toBe(1000)
+  })
+
+  it('draws an avatar photo at 512 pixels by default', async () => {
+    await mountDialog()
+
+    await save()
+
+    expect(vi.mocked(renderCroppedPhoto).mock.lastCall?.[2]).toBe(512)
+  })
+
+  it('shows an error and cannot save when the photo is under the minimum size', async () => {
+    await mountDialog({ minSize: 1000 })
+
+    expect(document.body.textContent).toContain(
+      'This photo is too small. Choose one at least 1000 × 1000 pixels.',
+    )
+    expect(button('Save photo').disabled).toBe(true)
+  })
+
+  it('shows the avatar circle by default', async () => {
+    await mountDialog()
+
+    expect(document.body.querySelector('[role="group"] svg')).not.toBeNull()
+    expect(document.body.textContent).toContain('what shows in the circle')
+  })
+
+  it('shows the whole square without the avatar circle for a square photo', async () => {
+    await mountDialog({ shape: 'square' })
+
+    expect(document.body.querySelector('[role="group"] svg')).toBeNull()
+    expect(document.body.textContent).not.toContain('circle')
+    expect(document.body.textContent).toContain(
+      'Drag the photo to choose what shows, and zoom with the slider.',
+    )
   })
 
   it('names the zoom slider', async () => {

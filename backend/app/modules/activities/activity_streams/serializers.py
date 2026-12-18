@@ -55,3 +55,22 @@ def to_parsed_samples(
         offsets_ms=list(samples.offsets_ms),
         **{name: getattr(samples, name) for name in activity_streams_constants.SAMPLE_CHANNELS},
     )
+
+
+def to_activity_peaks(peaks: activity_streams_models.ActivityPeaks) -> activity_streams_contracts.ActivityPeaks:
+    """Transform a peaks row to its contract.
+
+    Args:
+        peaks: The peaks ORM instance.
+
+    Returns:
+        The peaks.
+    """
+    return activity_streams_contracts.ActivityPeaks(
+        heart_rate_5s=peaks.heart_rate_5s,
+        heart_rate_20m=peaks.heart_rate_20m,
+        heart_rate_60m=peaks.heart_rate_60m,
+        power_20m=peaks.power_20m,
+        normalized_power_60m=peaks.normalized_power_60m,
+        speed_45m=peaks.speed_45m,
+    )

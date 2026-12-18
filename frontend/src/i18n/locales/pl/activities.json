@@ -65,6 +65,8 @@
     "recenter": "Wyśrodkuj mapę"
   },
   "heatmap": {
+    "title": "Mapa cieplna",
+    "subtitle": "Zobacz, dokąd najczęściej prowadzą Cię Twoje aktywności.",
     "mapLabel": "Mapa cieplna tras Twoich aktywności",
     "explanation": "Jaśniejsze obszary to miejsca, przez które przechodzi więcej Twoich aktywności. Tylko Ty widzisz swoją mapę cieplną.",
     "loading": "Wczytywanie mapy cieplnej…",
@@ -122,8 +124,10 @@
     "basisDistance": "Dystans",
     "basisTime": "Czas"
   },
-  "hrZones": {
-    "title": "Strefy tętna",
+  "zones": {
+    "heartRate": "Strefy tętna",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Strefa"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Mapa",
+    "title": "Mapa globalna",
+    "subtitle": "Przeglądaj trasy swoich aktywności według tygodnia, miesiąca lub roku.",
     "label": "Mapa tras twoich aktywności",
     "keyboardHint": "Przesuwaj mapę strzałkami i przybliżaj klawiszami plus i minus. Naciśnij Enter, aby wyświetlić aktywności w jej środku.",
     "recenter": "Dopasuj mapę do tras",

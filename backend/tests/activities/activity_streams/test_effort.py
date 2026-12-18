@@ -4,7 +4,7 @@ import pytest
 
 import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.effort as effort
-import modules.activities.activity_streams.hr_zones as hr_zones
+import modules.activities.activity_streams.zones as activity_streams_zones
 
 
 def _samples(seconds: list[float], **channels) -> activity_streams_contracts.ParsedSamples:
@@ -41,13 +41,16 @@ class TestHeartRateHistogram:
     def test_it_matches_the_time_the_zones_hold(self):
         heart_rate = [100, 130, 150, 170, 190, 190, 130]
         samples = _samples(list(range(7)), heart_rate=heart_rate)
-        zones = hr_zones.compute_hr_zone_breakdown_sync(samples.offsets_ms, heart_rate, 200)
+        zones = activity_streams_zones.compute_zone_breakdown_sync(
+            samples.offsets_ms, heart_rate, [120, 140, 160, 180], zero_counts=False
+        )
 
         histogram = effort.heart_rate_histogram(samples)
 
         assert histogram is not None
         low, seconds = histogram
-        assert sum(seconds) == pytest.approx(sum(zone["time_seconds"] for zone in zones.values()))
+        assert zones is not None
+        assert sum(seconds) == pytest.approx(sum(zones.time_seconds))
         assert seconds[130 - low] == 1.0
         assert seconds[190 - low] == 2.0
 

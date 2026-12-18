@@ -65,6 +65,8 @@
     "recenter": "Vycentrovať mapu"
   },
   "heatmap": {
+    "title": "Teplotná mapa",
+    "subtitle": "Pozrite sa, kadiaľ vedú vaše aktivity najčastejšie.",
     "mapLabel": "Teplotná mapa trás vašich aktivít",
     "explanation": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac vašich aktivít. Svoju teplotnú mapu vidíte iba vy.",
     "loading": "Načítava sa teplotná mapa…",
@@ -122,8 +124,10 @@
     "basisDistance": "Vzdialenosť",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Zóny tepovej frekvencie",
+  "zones": {
+    "heartRate": "Zóny tepovej frekvencie",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Mapa",
+    "title": "Globálna mapa",
+    "subtitle": "Prechádzajte trasy svojich aktivít po týždňoch, mesiacoch alebo rokoch.",
     "label": "Mapa trás vašich aktivít",
     "keyboardHint": "Mapu posúvajte šípkami a približujte klávesmi plus a mínus. Stlačením Enter zobrazíte zoznam aktivít v jej strede.",
     "recenter": "Prispôsobiť mapu trasám",

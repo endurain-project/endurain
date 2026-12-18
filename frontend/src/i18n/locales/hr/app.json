@@ -82,12 +82,14 @@
   "photoCrop": {
     "title": "Obreži fotografiju",
     "description": "Povucite fotografiju kako biste odabrali što se vidi u krugu i zumirajte klizačem.",
+    "descriptionSquare": "Povucite fotografiju kako biste odabrali što se vidi i zumirajte klizačem.",
     "area": "Područje obrezivanja fotografije. Strelicama pomičite fotografiju, a tipkama + i - zumirajte.",
     "zoom": "Zumiranje",
     "save": "Spremi fotografiju",
     "cancel": "Odustani",
     "close": "Zatvori",
     "loadError": "Ovu sliku nije moguće otvoriti. Odaberite sliku u formatu JPEG, PNG ili WebP.",
-    "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovno."
+    "exportError": "Fotografiju nije moguće pripremiti. Pokušajte ponovno.",
+    "tooSmall": "Ova je fotografija premala. Odaberite fotografiju od najmanje {size} × {size} piksela."
   }
 }

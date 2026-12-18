@@ -7,7 +7,7 @@ from modules.training.training_thresholds.constants import TrainingSport
 
 #: Version of the algorithm that derives a training effort from an activity's samples. An effort below it is not
 #: current, so a settle recomputes it; the scheduled net only tops up a bounded number per pass, so raising it needs a
-#: data migration that walks the efforts again, as migration 21 does.
+#: data migration that walks the efforts again, as migration 24 does.
 EFFORT_VERSION: Final[int] = 1
 
 #: Most activities one pass of the scheduled effort net attempts, failed ones included.

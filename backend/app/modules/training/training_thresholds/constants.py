@@ -29,11 +29,13 @@ class ThresholdSource(StrEnum):
 
     Attributes:
         ENTERED: The athlete recorded it.
+        DETECTED: Detected from the athlete's activities.
         MEASURED: Derived from recorded data (resting heart rate from sleep records).
         ESTIMATED: Estimated from a formula (max heart rate from age).
     """
 
     ENTERED = "entered"
+    DETECTED = "detected"
     MEASURED = "measured"
     ESTIMATED = "estimated"
 
@@ -64,14 +66,19 @@ class TrainingSport(StrEnum):
 
 _EVERY_SPORT: Final[frozenset[TrainingSport | None]] = frozenset(TrainingSport)
 
-#: The sports each metric may be recorded for; ``None`` is a row for all sports. Resting heart rate does not
-#: depend on the sport, power and pace do, and CSS is a swimming pace.
+#: The sports each metric may be recorded for; ``None`` is a row for all sports. Heart rate applies to every sport
+#: and resting heart rate does not depend on the sport. Power is a cycling threshold and also a running one, as
+#: running power; pace thresholds are a running one; swimming has its own, CSS. This follows what Strava, Polar
+#: and TrainingPeaks offer per sport
+#: (https://support.strava.com/hc/en-us/articles/39113532401421-Training-Zones-on-Strava,
+#: https://support.polar.com/us-en/how_can_i_edit_sport_profiles_in_polar_flow_web_service_all_devices,
+#: https://www.trainingpeaks.com/learn/trainingpeaks-athlete-user-guide/).
 ALLOWED_SPORTS: Final[dict[ThresholdMetric, frozenset[TrainingSport | None]]] = {
     ThresholdMetric.MAX_HR: _EVERY_SPORT | {None},
     ThresholdMetric.RESTING_HR: frozenset({None}),
     ThresholdMetric.THRESHOLD_HR: _EVERY_SPORT | {None},
-    ThresholdMetric.FTP: _EVERY_SPORT,
-    ThresholdMetric.THRESHOLD_PACE: _EVERY_SPORT - {TrainingSport.SWIM},
+    ThresholdMetric.FTP: frozenset({TrainingSport.BIKE, TrainingSport.RUN}),
+    ThresholdMetric.THRESHOLD_PACE: frozenset({TrainingSport.RUN}),
     ThresholdMetric.CSS: frozenset({TrainingSport.SWIM}),
 }
 

@@ -112,8 +112,8 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
-      path: '/map',
-      name: 'map',
+      path: '/globalmap',
+      name: 'globalmap',
       component: () => import('@/features/activities/views/GlobalMapView.vue'),
       // Cardless: the view supplies its own controls, map and panel surfaces.
       meta: { requiresAuth: true, cardless: true },
@@ -146,9 +146,16 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
-      path: '/training',
-      name: 'training',
+      path: '/training/thresholds',
+      name: 'training-thresholds',
       component: () => import('@/features/training/views/TrainingView.vue'),
+      // Cardless: the view supplies its own card surfaces.
+      meta: { requiresAuth: true, cardless: true },
+    },
+    {
+      path: '/training/zones',
+      name: 'training-zones',
+      component: () => import('@/features/training/views/TrainingZonesView.vue'),
       // Cardless: the view supplies its own card surfaces.
       meta: { requiresAuth: true, cardless: true },
     },

@@ -93,6 +93,13 @@ describe('GlobalMapView', () => {
     vi.unstubAllEnvs()
   })
 
+  it('heads the page with its title and subtitle', () => {
+    const wrapper = mountView({ isPending: true })
+
+    expect(wrapper.get('h1').text()).toBe(i18n.global.t('activities.globalMap.title'))
+    expect(wrapper.get('header p').text()).toBe(i18n.global.t('activities.globalMap.subtitle'))
+  })
+
   it('shows a busy placeholder while the tracks load', () => {
     const wrapper = mountView({ isPending: true })
 

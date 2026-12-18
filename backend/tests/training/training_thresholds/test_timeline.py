@@ -1,4 +1,4 @@
-"""The in-memory threshold resolver: entered rows, the measured resting heart rate and the estimated max."""
+"""The in-memory threshold resolver: recorded rows, the measured resting heart rate and the estimated max."""
 
 import uuid
 from datetime import date, timedelta
@@ -19,14 +19,25 @@ _USER = uuid.uuid4()
 _ON = date(2025, 3, 20)
 
 
-def _row(value, effective_from=date(2024, 1, 1), *, sport=None, metric="max_hr"):
+def _row(value, effective_from=date(2024, 1, 1), *, sport=None, metric="max_hr", source="entered"):
     return schema.TrainingThresholdRead(
-        id=uuid.uuid4(), user_id=_USER, metric=metric, sport=sport, value=value, effective_from=effective_from
+        id=uuid.uuid4(),
+        user_id=_USER,
+        metric=metric,
+        sport=sport,
+        value=value,
+        effective_from=effective_from,
+        source=source,
+        activity_id=uuid.uuid4() if source == "detected" else None,
     )
 
 
+def _detected(value=170, effective_from=date(2025, 3, 1), *, sport="run", metric="threshold_hr"):
+    return _row(value, effective_from, sport=sport, metric=metric, source="detected")
+
+
 def _timeline(*rows, birthdate=None, nights=()):
-    return contracts.ThresholdTimeline(entered=tuple(rows), birthdate=birthdate, resting_nights=tuple(nights))
+    return contracts.ThresholdTimeline(recorded=tuple(rows), birthdate=birthdate, resting_nights=tuple(nights))
 
 
 def _value_on(timeline, day, sport=None, metric="max_hr"):
@@ -97,6 +108,54 @@ class TestEntered:
 
     def test_another_metrics_rows_are_never_returned(self):
         assert _value_on(_timeline(_row(50, metric="resting_hr")), date(2024, 6, 1)) is None
+
+
+class TestDetected:
+    def test_a_detected_row_resolves_like_an_entered_one_with_its_own_source(self):
+        found = _timeline(_detected()).resolve(_METRIC.THRESHOLD_HR, "run", date(2025, 7, 1))
+
+        assert found == contracts.ResolvedThreshold(
+            value=170.0, source=constants.ThresholdSource.DETECTED, as_of=date(2025, 3, 1)
+        )
+
+    def test_an_entered_all_sports_row_in_force_wins_over_an_older_detected_row_for_the_sport(self):
+        timeline = _timeline(_detected(170), _row(165, date(2025, 6, 1), metric="threshold_hr"))
+
+        found = timeline.resolve(_METRIC.THRESHOLD_HR, "run", date(2025, 7, 1))
+
+        assert found is not None and (found.value, found.source) == (165.0, constants.ThresholdSource.ENTERED)
+
+    def test_the_detected_row_for_the_sport_still_applies_before_the_entered_all_sports_row(self):
+        timeline = _timeline(_detected(170), _row(165, date(2025, 6, 1), metric="threshold_hr"))
+
+        assert _value_on(timeline, date(2025, 4, 1), "run", "threshold_hr") == 170
+
+    def test_an_entered_row_for_the_sport_still_wins_over_an_entered_all_sports_row_in_force(self):
+        timeline = _timeline(
+            _row(172, date(2025, 3, 1), sport="run", metric="threshold_hr"),
+            _row(165, date(2025, 6, 1), metric="threshold_hr"),
+        )
+
+        assert _value_on(timeline, date(2025, 7, 1), "run", "threshold_hr") == 172
+
+    def test_an_entered_all_sports_row_of_another_metric_does_not_hide_a_detected_row(self):
+        timeline = _timeline(_detected(170), _row(190, date(2025, 6, 1)))
+
+        assert _value_on(timeline, date(2025, 7, 1), "run", "threshold_hr") == 170
+
+    def test_a_detected_all_sports_row_is_not_hidden_by_an_entered_all_sports_row_dated_before_it(self):
+        timeline = _timeline(_row(185, date(2025, 1, 1)), _detected(190, sport=None, metric="max_hr"))
+
+        found = timeline.resolve(_METRIC.MAX_HR, "run", date(2025, 7, 1))
+
+        assert found is not None and (found.value, found.source) == (190.0, constants.ThresholdSource.DETECTED)
+
+    def test_a_detected_value_wins_over_the_estimate(self):
+        timeline = _timeline(_detected(195, sport=None, metric="max_hr"), birthdate=date(1990, 6, 15))
+
+        found = timeline.resolve(_METRIC.MAX_HR, None, _ON)
+
+        assert found is not None and found.source == constants.ThresholdSource.DETECTED
 
 
 def _nights(first, *rates):
@@ -193,7 +252,7 @@ class TestLoading:
 
         timeline = service.load_timeline(user.id, _ON, _ON, db)
 
-        assert timeline.entered == (row,)
+        assert timeline.recorded == (row,)
         assert timeline.birthdate == date(1990, 6, 15)
         assert timeline.resting_nights == ((date(2025, 3, 7), 50.0), (date(2025, 3, 20), 50.0))
 
@@ -216,7 +275,7 @@ class TestLoading:
     def test_a_user_without_a_record_has_an_empty_timeline(self, db):
         timeline = service.load_timeline(uuid.uuid4(), None, _ON, db)
 
-        assert (timeline.entered, timeline.birthdate, timeline.resting_nights) == ((), None, ())
+        assert (timeline.recorded, timeline.birthdate, timeline.resting_nights) == ((), None, ())
 
 
 class TestAgreementWithEffectiveThreshold:

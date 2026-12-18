@@ -65,6 +65,8 @@
     "recenter": "Ricentra la mappa"
   },
   "heatmap": {
+    "title": "Mappa di calore",
+    "subtitle": "Scopri dove ti portano più spesso le tue attività.",
     "mapLabel": "Mappa di calore dei percorsi delle tue attività",
     "explanation": "Le zone più luminose sono i luoghi attraversati da più tue attività. Solo tu puoi vedere la tua mappa di calore.",
     "loading": "Caricamento della mappa di calore…",
@@ -122,8 +124,10 @@
     "basisDistance": "Distanza",
     "basisTime": "Tempo"
   },
-  "hrZones": {
-    "title": "Zone di frequenza cardiaca",
+  "zones": {
+    "heartRate": "Zone di frequenza cardiaca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Mappa",
+    "title": "Mappa globale",
+    "subtitle": "Sfoglia i percorsi delle tue attività per settimana, mese o anno.",
     "label": "Mappa delle tracce delle tue attività",
     "keyboardHint": "Sposta la mappa con le frecce e ingrandisci con più e meno. Premi Invio per elencare le attività al suo centro.",
     "recenter": "Adatta la mappa alle tracce",

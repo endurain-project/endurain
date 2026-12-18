@@ -3155,6 +3155,45 @@ def list_training_load_inputs(
     ]
 
 
+def list_day_refs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+) -> list[activity_contracts.ActivityDayRef]:
+    """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+
+    Returns:
+        Each activity's id, type and local start date.
+    """
+    activity = activity_models.Activity
+    stmt = select(
+        activity.id,
+        activity.activity_type,
+        func.date(activity_query.local_start_time_expression()),
+    ).where(
+        activity.user_id == user_id,
+        activity_query.is_leaf(),
+    )
+    if after_id is not None:
+        stmt = stmt.where(activity.id > after_id)
+    return [
+        activity_contracts.ActivityDayRef(
+            id=row[0],
+            activity_type=activity_constants.ActivityType.from_stored(row[1]),
+            local_date=row[2],
+        )
+        for row in db.execute(stmt.order_by(activity.id).limit(limit))
+    ]
+
+
 def write_calories(
     user_id: uuid.UUID,
     values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],

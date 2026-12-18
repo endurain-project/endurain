@@ -6,7 +6,7 @@ import { ref } from 'vue'
 
 import { apiFetch } from '@/services/http'
 import i18n from '@/i18n'
-import { shiftDays, todayIsoDate } from '@/utils/datetime'
+import { formatMediumDate, shiftDays, todayIsoDate } from '@/utils/datetime'
 import TrainingView from '@/features/training/views/TrainingView.vue'
 
 vi.mock('@/services/http', async (importOriginal) => ({
@@ -23,7 +23,16 @@ vi.mock('@/features/auth/composables/useCurrentUser', () => ({
   useCurrentUser: () => ({ data: ref({ units: 'metric' }) }),
 }))
 
+vi.mock('vue-router', () => ({
+  RouterLink: {
+    props: ['to'],
+    template: '<a :data-to="JSON.stringify(to)"><slot /></a>',
+  },
+}))
+
 const base = {
+  source: 'entered',
+  activity_id: null,
   user_id: '00000000-0000-4000-8000-000000000007',
   version: 1,
   sport: null,
@@ -130,6 +139,97 @@ describe('TrainingView', () => {
     // recorded per sport, so their value in use is the one each sport shows.
     expect(text.split(i18n.global.t('training.card.inUse')).length - 1).toBe(3)
     expect(text).toContain('250 W')
+  })
+
+  it('shows no value in use for all sports when only sports have values, as each sport shows its own', async () => {
+    serve(
+      [
+        {
+          ...base,
+          id: 'r',
+          metric: 'threshold_hr',
+          sport: 'run',
+          value: 167,
+          effective_from: '2000-01-01',
+        },
+        {
+          ...base,
+          id: 'b',
+          metric: 'threshold_hr',
+          sport: 'bike',
+          value: 148,
+          effective_from: '2000-01-01',
+        },
+      ],
+      { threshold_hr: null },
+    )
+
+    const card = (await mountView()).find('section[aria-label="Threshold heart rate"]').text()
+
+    expect(card).not.toContain(i18n.global.t('training.card.inUse'))
+    expect(card).not.toContain(i18n.global.t('training.card.notSet'))
+    expect(card).toContain('167 bpm')
+    expect(card).toContain('148 bpm')
+  })
+
+  it('shows a detected value with its activity link and no edit or delete buttons', async () => {
+    const activityId = '00000000-0000-4000-8000-000000000009'
+    serve(
+      [
+        {
+          ...base,
+          id: 'd',
+          metric: 'max_hr',
+          value: 188,
+          effective_from: '2026-03-05',
+          source: 'detected',
+          activity_id: activityId,
+        },
+        { ...base, id: 'e', metric: 'max_hr', value: 180, effective_from: '2026-01-01' },
+      ],
+      { max_hr: { value: 188, source: 'detected', as_of: '2026-03-05' } },
+    )
+    const wrapper = await mountView()
+    const date = formatMediumDate('2026-03-05', 'en')
+
+    expect(wrapper.text()).toContain(i18n.global.t('training.card.detectedSince', { date }))
+    await wrapper.get('[aria-label^="Show history"]').trigger('click')
+
+    const link = wrapper.get(
+      `a[aria-label="${i18n.global.t('training.card.openActivity', { date })}"]`,
+    )
+    expect(JSON.parse(link.attributes('data-to')!)).toEqual({
+      name: 'activity',
+      params: { id: activityId },
+    })
+    expect(wrapper.text()).toContain(i18n.global.t('training.source.detected'))
+    expect(
+      wrapper.find(`[aria-label="${i18n.global.t('training.card.edit', { date })}"]`).exists(),
+    ).toBe(false)
+    expect(
+      wrapper.find(`[aria-label="${i18n.global.t('training.card.delete', { date })}"]`).exists(),
+    ).toBe(false)
+
+    const enteredDate = formatMediumDate('2026-01-01', 'en')
+    expect(
+      wrapper
+        .find(`[aria-label="${i18n.global.t('training.card.edit', { date: enteredDate })}"]`)
+        .exists(),
+    ).toBe(true)
+    expect(
+      wrapper
+        .find(`[aria-label="${i18n.global.t('training.card.delete', { date: enteredDate })}"]`)
+        .exists(),
+    ).toBe(true)
+  })
+
+  it('shows only the thresholds, the zones have their own page', async () => {
+    serve([], {})
+
+    const text = (await mountView()).text()
+
+    expect(text).not.toContain(i18n.global.t('training.zones.title'))
+    expect(vi.mocked(apiFetch).mock.calls.some(([path]) => path.includes('zone-sets'))).toBe(false)
   })
 
   it('shows the error state when a read fails', async () => {

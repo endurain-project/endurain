@@ -257,30 +257,36 @@ def held_seconds(times: Sequence[float], max_gap: float) -> np.ndarray:
     return per_instant[group] / np.bincount(group)[group]
 
 
-def held_heart_rates(offsets_ms: Sequence[int], heart_rate: Sequence[float | None]) -> tuple[np.ndarray, np.ndarray]:
-    """Return the heart rates of the samples that hold time, with the seconds each holds.
+def held_values(
+    offsets_ms: Sequence[int], values: Sequence[float | None], *, zero_counts: bool
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the values of one channel's samples that hold time, with the seconds each holds.
 
-    Each sample holds its heart rate until the next sample, capped at the pause threshold of the heart-rate samples,
+    Each sample holds its value until the next sample, capped at the pause threshold of the channel's own samples,
     so a smart recording that stores a value for ten seconds counts ten seconds, and a pause adds no more than the
-    threshold. Samples sharing an instant share it. A sample without a heart rate is another channel's: the heart rate
-    before it holds through it. A heart rate of 0 is a dropout: it is left out together with its time, so the heart
-    rate before it gains none of it.
+    threshold. Samples sharing an instant share it. A sample without a value is another channel's: the value before
+    it holds through it. A value below 0, or of 0 when zeros do not count, is a dropout: it is left out together with
+    its time, so the value before it gains none of it.
 
     Args:
         offsets_ms: Each sample's time, in milliseconds from the activity start.
-        heart_rate: Each sample's heart rate in bpm, ``None`` where it has none; aligned with ``offsets_ms``.
+        values: Each sample's value in the channel's unit, ``None`` where it has none; aligned with ``offsets_ms``.
+        zero_counts: Whether a value of 0 is a measurement (power: coasting) and not a dropout (heart rate, speed).
 
     Returns:
-        The heart rates in bpm and the seconds each holds, in recording order; both empty when no sample has a heart
-        rate above 0.
+        The values and the seconds each holds, in recording order; both empty when no sample holds a kept value.
     """
-    measured = [(offset, hr) for offset, hr in zip(offsets_ms, heart_rate, strict=True) if hr is not None]
-    # The heart rate's own sampling sets the threshold, not the samples of the other channels in between.
+    measured = [(offset, value) for offset, value in zip(offsets_ms, values, strict=True) if value is not None]
+    # The channel's own sampling sets the threshold, not the samples of the other channels in between.
     threshold = pause_threshold_seconds([OFFSET_EPOCH + timedelta(milliseconds=offset) for offset, _ in measured])
-    # Held over every heart-rate sample, dropouts included, so a dropout keeps its own time and is then left out.
+    # Held over every sample of the channel, dropouts included, so a dropout keeps its own time and is then left out.
     held_all = held_seconds([offset / 1000 for offset, _ in measured], threshold)
-    kept = [(hr, seconds) for (_, hr), seconds in zip(measured, held_all, strict=True) if hr]
-    return np.array([hr for hr, _ in kept], dtype=float), np.array([seconds for _, seconds in kept], dtype=float)
+    kept = [
+        (value, seconds)
+        for (_, value), seconds in zip(measured, held_all, strict=True)
+        if value > 0 or (zero_counts and value == 0)
+    ]
+    return np.array([value for value, _ in kept], dtype=float), np.array([seconds for _, seconds in kept], dtype=float)
 
 
 def time_weighted_mean(times: Sequence[float], values: Sequence[float | None], max_gap: float) -> float | None:
@@ -398,6 +404,98 @@ def _mean_fourth_power_of_rolling_mean(elapsed: np.ndarray, energy: np.ndarray, 
         rolling(np.array([last_start]))[0] ** 4
     )
     return total / (whole_seconds - _NP_WINDOW_SECONDS + 1)
+
+
+def continuous_segments(times: Sequence[float], max_gap: float) -> list[slice]:
+    """Split a series where the gap to the next instant is longer than ``max_gap``.
+
+    Args:
+        times: Sample times in seconds, in recording order.
+        max_gap: The longest gap in seconds inside one stretch of recording, the pause threshold.
+
+    Returns:
+        One slice per stretch of continuous recording, in order, covering every index of ``times``; empty for no times.
+    """
+    if len(times) == 0:
+        return []
+    breaks = np.flatnonzero(np.diff(np.array(times, dtype=float)) > max_gap) + 1
+    bounds = [0, *(int(index) for index in breaks), len(times)]
+    return [slice(start, stop) for start, stop in pairwise(bounds)]
+
+
+def _energy_curve(times: Sequence[float], values: Sequence[float]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the knots and cumulative integral of a series that holds each instant's mean until the next instant.
+
+    Samples sharing an instant are averaged and the last instant holds nothing. ``normalized_power`` does not share
+    this step: it collapses a pause to one second, while the peaks are taken inside one segment that has no pause.
+
+    Args:
+        times: Sample times in seconds of one continuous segment, in recording order, at least one.
+        values: The value at each time, none missing.
+
+    Returns:
+        The elapsed seconds of each distinct instant from the first, and the integral of the held values up to each.
+    """
+    instants, group = np.unique(np.array(times, dtype=float), return_inverse=True)
+    means = np.bincount(group, weights=np.array(values, dtype=float)) / np.bincount(group)
+    elapsed = instants - instants[0]
+    energy = np.concatenate(([0.0], np.cumsum(means[:-1] * np.diff(elapsed))))
+    return elapsed, energy
+
+
+def best_window_mean(times: Sequence[float], values: Sequence[float], window_seconds: float) -> float | None:
+    """Return the highest mean of ``values`` over a window of time inside one continuous segment.
+
+    Each instant's mean holds until the next instant and the last instant holds nothing; samples sharing an instant are
+    averaged. The mean over ``[s, s + W]`` is ``(energy(s + W) - energy(s)) / W``, linear in ``s`` between two
+    consecutive knots of the energy curve or of the curve shifted by ``W``. So its maximum lies at one of those knots,
+    the same argument ``_mean_fourth_power_of_rolling_mean`` makes, and only those starts are evaluated.
+
+    Args:
+        times: Sample times in seconds of one continuous segment, in recording order; sub-second values are allowed.
+        values: The value at each time, none missing.
+        window_seconds: The window length in seconds.
+
+    Returns:
+        The best mean; ``None`` when the segment is shorter than the window.
+    """
+    if len(times) == 0:
+        return None
+    elapsed, energy = _energy_curve(times, values)
+    if elapsed[-1] < window_seconds:
+        return None
+    starts = np.clip(np.concatenate((elapsed, elapsed - window_seconds)), 0.0, elapsed[-1] - window_seconds)
+    means = (np.interp(starts + window_seconds, elapsed, energy) - np.interp(starts, elapsed, energy)) / window_seconds
+    return float(np.max(means))
+
+
+def best_normalized_power(times: Sequence[float], values: Sequence[float], window_seconds: int) -> float | None:
+    """Return the highest normalized power over a window of time inside one continuous segment.
+
+    The segment is read the way ``best_window_mean`` reads it. The 30 s rolling mean is taken at each whole second from
+    the start, as ``normalized_power`` does; the normalized power of a window is the 4th root of the mean 4th power of
+    the ``window_seconds - 30 + 1`` rolling means it holds, and the highest of those is returned.
+
+    Args:
+        times: Sample times in seconds of one continuous segment, in recording order; sub-second values are allowed.
+        values: The power at each time, none missing.
+        window_seconds: The window length in whole seconds, at least 30.
+
+    Returns:
+        The best normalized power in watts; ``None`` when the segment is shorter than the window.
+    """
+    if len(times) == 0:
+        return None
+    elapsed, energy = _energy_curve(times, values)
+    whole_seconds = int(np.floor(elapsed[-1]))
+    if whole_seconds < window_seconds:
+        return None
+    starts = np.arange(whole_seconds - _NP_WINDOW_SECONDS + 1, dtype=float)
+    ends = starts + _NP_WINDOW_SECONDS
+    rolling = (np.interp(ends, elapsed, energy) - np.interp(starts, elapsed, energy)) / _NP_WINDOW_SECONDS
+    cumulative = np.concatenate(([0.0], np.cumsum(rolling**4)))
+    count = window_seconds - _NP_WINDOW_SECONDS + 1
+    return float(np.max((cumulative[count:] - cumulative[:-count]) / count) ** 0.25)
 
 
 def trailing_speeds(

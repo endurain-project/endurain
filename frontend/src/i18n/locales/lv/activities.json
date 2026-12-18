@@ -65,6 +65,8 @@
     "recenter": "Centrēt karti"
   },
   "heatmap": {
+    "title": "Siltuma karte",
+    "subtitle": "Apskatiet, kurp jūsu aktivitātes jūs ved visbiežāk.",
     "mapLabel": "Jūsu aktivitāšu maršrutu siltuma karte",
     "explanation": "Gaišākās vietas ir tās, kurām cauri iet vairāk jūsu aktivitāšu. Savu siltuma karti redzat tikai jūs.",
     "loading": "Ielādē siltuma karti…",
@@ -122,8 +124,10 @@
     "basisDistance": "Attālums",
     "basisTime": "Laiks"
   },
-  "hrZones": {
-    "title": "Sirdsdarbības zonas",
+  "zones": {
+    "heartRate": "Sirdsdarbības zonas",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisports"
   },
   "globalMap": {
-    "title": "Karte",
+    "title": "Globālā karte",
+    "subtitle": "Pārlūkojiet savu aktivitāšu maršrutus pa nedēļām, mēnešiem vai gadiem.",
     "label": "Jūsu aktivitāšu maršrutu karte",
     "keyboardHint": "Pārvietojiet karti ar bulttaustiņiem un tuviniet ar plus un mīnus. Nospiediet Enter, lai redzētu aktivitātes tās centrā.",
     "recenter": "Pielāgot karti maršrutiem",

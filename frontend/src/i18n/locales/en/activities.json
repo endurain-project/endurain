@@ -65,6 +65,8 @@
     "recenter": "Recenter map"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "See where your activities take you most often.",
     "mapLabel": "Heatmap of your activity routes",
     "explanation": "Brighter areas are places more of your activities pass through. Only you can see your heatmap.",
     "loading": "Loading the heatmap…",
@@ -122,8 +124,10 @@
     "basisDistance": "Distance",
     "basisTime": "Time"
   },
-  "hrZones": {
-    "title": "Heart rate zones",
+  "zones": {
+    "heartRate": "Heart rate zones",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Map",
+    "title": "Global map",
+    "subtitle": "Browse your activity tracks by week, month or year.",
     "label": "Map of your activity tracks",
     "keyboardHint": "Move the map with the arrow keys and zoom with plus and minus. Press Enter to list the activities at its centre.",
     "recenter": "Fit map to tracks",

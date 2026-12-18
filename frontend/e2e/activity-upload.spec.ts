@@ -12,5 +12,5 @@ test('an uploaded GPX file becomes an activity with a map and stats', async ({ p
   await expect(page.getByRole('img', { name: 'Activity route map' })).toBeVisible()
   await expect(page.getByRole('paragraph').filter({ hasText: 'Distance' })).toBeVisible()
   await expect(page.getByRole('paragraph').filter({ hasText: /^\d+\.\d+ km$/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Heart rate' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Heart rate', exact: true })).toBeVisible()
 })

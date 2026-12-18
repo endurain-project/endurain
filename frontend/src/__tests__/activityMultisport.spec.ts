@@ -148,6 +148,8 @@ function samples(track: { lat: number; lon: number }[]) {
     pace: null,
     temperature: null,
     heart_rate_zones: null,
+    power_zones: null,
+    pace_zones: null,
   }
 }
 

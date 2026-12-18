@@ -2,7 +2,18 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Activity, Calendar, Flame, Gauge, LogOut, Search, Settings, User } from '@lucide/vue'
+import {
+  Calendar,
+  Flame,
+  Gauge,
+  Layers,
+  List,
+  LogOut,
+  Map,
+  Search,
+  Settings,
+  User,
+} from '@lucide/vue'
 
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
@@ -34,9 +45,9 @@ const profileRoute = computed<RouteLocationRaw>(() =>
 
 <template>
   <!--
-    Mobile-only "Menu" destination reached from the bottom navigation. Stacked, full-width, touch-friendly groups (Search/Training;
-    Activities/Summary; Settings/Profile; Logout) plus the footer (which is
-    hidden in the main shell on small screens).
+    Mobile-only "Menu" destination reached from the bottom navigation. Stacked, full-width, touch-friendly groups, each
+    under a subtitle (Search; Training; Activities; Account; Preferences), then Logout and the footer (which is hidden in
+    the main shell on small screens).
   -->
   <section class="flex flex-col gap-3">
     <h1 class="text-page-title">
@@ -44,82 +55,120 @@ const profileRoute = computed<RouteLocationRaw>(() =>
     </h1>
 
     <template v-if="auth.isAuthenticated">
-      <!-- Search / Training -->
-      <Card padding="none" class="overflow-hidden">
-        <RouterLink
-          :to="{ name: 'search' }"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <Search class="size-4" />
-          <span>{{ t('nav.search') }}</span>
-        </RouterLink>
-        <hr class="border-border" />
-        <RouterLink
-          :to="{ name: 'training' }"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <Gauge class="size-4" />
-          <span>{{ t('nav.training') }}</span>
-        </RouterLink>
-      </Card>
-
-      <!-- Activities / Summary / Heatmap -->
-      <Card padding="none" class="overflow-hidden">
-        <RouterLink
-          :to="{ name: 'activities' }"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <Activity class="size-4" />
-          <span>{{ t('nav.activities') }}</span>
-        </RouterLink>
-        <hr class="border-border" />
-        <RouterLink
-          :to="{ name: 'summary' }"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <Calendar class="size-4" />
-          <span>{{ t('nav.summary') }}</span>
-        </RouterLink>
-        <hr class="border-border" />
-        <RouterLink
-          :to="{ name: 'heatmap' }"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <Flame class="size-4" />
-          <span>{{ t('nav.heatmap') }}</span>
-        </RouterLink>
-      </Card>
-
-      <!-- Settings / Profile -->
-      <Card padding="none" class="overflow-hidden">
-        <RouterLink
-          :to="{ name: 'settings' }"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <Settings class="size-4" />
-          <span>{{ t('nav.settings') }}</span>
-          <Badge
-            v-if="updateAvailable"
-            variant="secondary"
-            class="ms-auto border-warning/30 bg-warning/10 text-warning"
-            :title="
-              latestVersion
-                ? t('nav.updateAvailableTitle', { version: latestVersion })
-                : t('nav.updateAvailable')
-            "
+      <!-- Search -->
+      <div class="flex flex-col">
+        <p class="mb-1 px-1 text-caption">
+          {{ t('nav.search') }}
+        </p>
+        <Card padding="none" class="overflow-hidden">
+          <RouterLink
+            :to="{ name: 'search' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
           >
-            {{ t('nav.updateAvailable') }}
-          </Badge>
-        </RouterLink>
-        <hr class="border-border" />
-        <RouterLink
-          :to="profileRoute"
-          class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-        >
-          <User class="size-4" />
-          <span>{{ t('nav.profile') }}</span>
-        </RouterLink>
-      </Card>
+            <Search class="size-4" />
+            <span>{{ t('nav.search') }}</span>
+          </RouterLink>
+        </Card>
+      </div>
+
+      <!-- Training -->
+      <div class="flex flex-col">
+        <p class="mb-1 px-1 text-caption">
+          {{ t('nav.training') }}
+        </p>
+        <Card padding="none" class="overflow-hidden">
+          <RouterLink
+            :to="{ name: 'training-thresholds' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Gauge class="size-4" />
+            <span>{{ t('nav.thresholds') }}</span>
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'training-zones' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Layers class="size-4" />
+            <span>{{ t('nav.zones') }}</span>
+          </RouterLink>
+        </Card>
+      </div>
+
+      <!-- Activities -->
+      <div class="flex flex-col">
+        <p class="mb-1 px-1 text-caption">
+          {{ t('nav.activities') }}
+        </p>
+        <Card padding="none" class="overflow-hidden">
+          <RouterLink
+            :to="{ name: 'activities' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <List class="size-4" />
+            <span>{{ t('nav.activitiesList') }}</span>
+          </RouterLink>
+          <hr class="border-border" />
+          <RouterLink
+            :to="{ name: 'summary' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Calendar class="size-4" />
+            <span>{{ t('nav.summary') }}</span>
+          </RouterLink>
+          <hr class="border-border" />
+          <RouterLink
+            :to="{ name: 'heatmap' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Flame class="size-4" />
+            <span>{{ t('nav.heatmap') }}</span>
+          </RouterLink>
+          <hr class="border-border" />
+          <RouterLink
+            :to="{ name: 'globalmap' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Map class="size-4" />
+            <span>{{ t('nav.map') }}</span>
+          </RouterLink>
+        </Card>
+      </div>
+
+      <!-- Account -->
+      <div class="flex flex-col">
+        <p class="mb-1 px-1 text-caption">
+          {{ t('nav.account') }}
+        </p>
+        <Card padding="none" class="overflow-hidden">
+          <RouterLink
+            :to="{ name: 'settings' }"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Settings class="size-4" />
+            <span>{{ t('nav.settings') }}</span>
+            <Badge
+              v-if="updateAvailable"
+              variant="secondary"
+              class="ms-auto border-warning/30 bg-warning/10 text-warning"
+              :title="
+                latestVersion
+                  ? t('nav.updateAvailableTitle', { version: latestVersion })
+                  : t('nav.updateAvailable')
+              "
+            >
+              {{ t('nav.updateAvailable') }}
+            </Badge>
+          </RouterLink>
+          <hr class="border-border" />
+          <RouterLink
+            :to="profileRoute"
+            class="flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <User class="size-4" />
+            <span>{{ t('nav.profile') }}</span>
+          </RouterLink>
+        </Card>
+      </div>
 
       <!-- Preferences -->
       <div class="flex flex-col">

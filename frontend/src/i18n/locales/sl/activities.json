@@ -65,6 +65,8 @@
     "recenter": "Pocentri zemljevid"
   },
   "heatmap": {
+    "title": "Toplotni zemljevid",
+    "subtitle": "Oglejte si, kam vas vaše dejavnosti vodijo najpogosteje.",
     "mapLabel": "Toplotni zemljevid poti vaših dejavnosti",
     "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Svoj toplotni zemljevid vidite samo vi.",
     "loading": "Nalaganje toplotnega zemljevida…",
@@ -122,8 +124,10 @@
     "basisDistance": "Razdalja",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Cone srčnega utripa",
+  "zones": {
+    "heartRate": "Cone srčnega utripa",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Cona"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multišport"
   },
   "globalMap": {
-    "title": "Zemljevid",
+    "title": "Globalni zemljevid",
+    "subtitle": "Brskajte po sledeh svojih dejavnosti po tednih, mesecih ali letih.",
     "label": "Zemljevid sledi tvojih aktivnosti",
     "keyboardHint": "Zemljevid premikaj s puščicami, povečuj in pomanjšuj s plusom in minusom. Pritisni Enter za seznam aktivnosti v njegovem središču.",
     "recenter": "Prilagodi zemljevid sledem",

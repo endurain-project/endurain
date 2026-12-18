@@ -114,6 +114,15 @@ describe('HeatmapView', () => {
     expect(Number(search.get('north'))).toBeGreaterThan(38.8)
   })
 
+  it('heads the page with its title and subtitle', async () => {
+    answer(() => Promise.resolve(EMPTY))
+
+    const wrapper = await mountView()
+
+    expect(wrapper.get('h1').text()).toBe(i18n.global.t('activities.heatmap.title'))
+    expect(wrapper.get('header p').text()).toBe(i18n.global.t('activities.heatmap.subtitle'))
+  })
+
   it('says so when no activity with a route matches', async () => {
     answer(() => Promise.resolve(EMPTY))
 

@@ -82,12 +82,14 @@
   "photoCrop": {
     "title": "Decupează fotografia",
     "description": "Trage fotografia pentru a alege ce se vede în cerc și mărește cu glisorul.",
+    "descriptionSquare": "Trage fotografia pentru a alege ce se vede și mărește cu glisorul.",
     "area": "Zona de decupare a fotografiei. Folosește săgețile pentru a muta fotografia și + sau - pentru zoom.",
     "zoom": "Zoom",
     "save": "Salvează fotografia",
     "cancel": "Anulează",
     "close": "Închide",
     "loadError": "Această imagine nu a putut fi deschisă. Alege o imagine JPEG, PNG sau WebP.",
-    "exportError": "Fotografia nu a putut fi pregătită. Încearcă din nou."
+    "exportError": "Fotografia nu a putut fi pregătită. Încearcă din nou.",
+    "tooSmall": "Această fotografie este prea mică. Alege una de cel puțin {size} × {size} pixeli."
   }
 }

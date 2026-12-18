@@ -60,7 +60,7 @@ def heart_rate_histogram(samples: activity_streams_contracts.ParsedSamples) -> t
     """
     if samples.heart_rate is None:
         return None
-    heart_rates, held = activities_computation.held_heart_rates(samples.offsets_ms, samples.heart_rate)
+    heart_rates, held = activities_computation.held_values(samples.offsets_ms, samples.heart_rate, zero_counts=False)
     if not held.size or float(held.sum()) == 0.0:
         return None
     bpm = np.rint(heart_rates).astype(int)

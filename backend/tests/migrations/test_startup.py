@@ -119,15 +119,21 @@ def test_the_pre_flight_refuses_a_database_at_a_revision_the_script_does_not_kno
         _check_source(upgrade_db, revision)
 
 
-class _ServerWithout:
-    """A connection to a PostgreSQL server built without ICU and lz4: both probes answer false."""
+class _Server:
+    """A connection to a PostgreSQL server that answers the version, encoding, ICU and lz4 probes in that order."""
 
     class _Result:
-        def scalar_one(self) -> bool:
-            return False
+        def __init__(self, value: int | str | bool) -> None:
+            self._value = value
+
+        def scalar_one(self) -> int | str | bool:
+            return self._value
+
+    def __init__(self, *, version: int, icu: bool, lz4: bool, encoding: str = "UTF8") -> None:
+        self._answers = iter((version, encoding, icu, lz4))
 
     def execute(self, *_args, **_kwargs):
-        return self._Result()
+        return self._Result(next(self._answers))
 
 
 def test_the_pre_flight_lets_a_server_with_icu_and_lz4_through(upgrade_db):
@@ -135,9 +141,23 @@ def test_the_pre_flight_lets_a_server_with_icu_and_lz4_through(upgrade_db):
         migrations_startup.require_server_features(connection)
 
 
+def test_the_pre_flight_lets_postgresql_17_through():
+    migrations_startup.require_server_features(_Server(version=170000, icu=True, lz4=True))
+
+
+def test_the_pre_flight_refuses_a_server_older_than_postgresql_17():
+    with pytest.raises(RuntimeError, match=r"PostgreSQL 16.*PostgreSQL 17 or later"):
+        migrations_startup.require_server_features(_Server(version=160009, icu=True, lz4=True))
+
+
+def test_the_pre_flight_refuses_a_database_that_is_not_utf8():
+    with pytest.raises(RuntimeError, match=r"encoded in LATIN1.*UTF8"):
+        migrations_startup.require_server_features(_Server(version=170000, icu=True, lz4=True, encoding="LATIN1"))
+
+
 def test_the_pre_flight_refuses_a_server_built_without_icu_or_lz4():
     with pytest.raises(RuntimeError, match=r"ICU.*lz4"):
-        migrations_startup.require_server_features(_ServerWithout())
+        migrations_startup.require_server_features(_Server(version=170000, icu=False, lz4=False))
 
 
 def test_the_upgrade_runs_no_revision_on_a_server_the_pre_flight_refuses(

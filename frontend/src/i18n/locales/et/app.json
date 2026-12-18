@@ -82,12 +82,14 @@
   "photoCrop": {
     "title": "Kärbi fotot",
     "description": "Lohista fotot, et valida, mis ringis näha on, ja suumi liuguriga.",
+    "descriptionSquare": "Lohista fotot, et valida, mis näha on, ja suumi liuguriga.",
     "area": "Foto kärpimisala. Liiguta fotot nooleklahvidega ja suumi klahvidega + või -.",
     "zoom": "Suum",
     "save": "Salvesta foto",
     "cancel": "Tühista",
     "close": "Sulge",
     "loadError": "Seda pilti ei õnnestunud avada. Vali JPEG-, PNG- või WebP-pilt.",
-    "exportError": "Fotot ei õnnestunud ette valmistada. Proovi uuesti."
+    "exportError": "Fotot ei õnnestunud ette valmistada. Proovi uuesti.",
+    "tooSmall": "See foto on liiga väike. Vali vähemalt {size} × {size} piksli suurune foto."
   }
 }

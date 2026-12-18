@@ -65,6 +65,8 @@
     "recenter": "Ponovno centriraj kartu"
   },
   "heatmap": {
+    "title": "Toplinska karta",
+    "subtitle": "Pogledajte kamo vas vaše aktivnosti najčešće vode.",
     "mapLabel": "Toplinska karta ruta vaših aktivnosti",
     "explanation": "Svjetlija područja su mjesta kroz koja prolazi više vaših aktivnosti. Samo vi vidite svoju toplinsku kartu.",
     "loading": "Učitavanje toplinske karte…",
@@ -122,8 +124,10 @@
     "basisDistance": "Udaljenost",
     "basisTime": "Vrijeme"
   },
-  "hrZones": {
-    "title": "Zone otkucaja srca",
+  "zones": {
+    "heartRate": "Zone otkucaja srca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
@@ -426,7 +430,8 @@
     "multisport": "Multisport"
   },
   "globalMap": {
-    "title": "Karta",
+    "title": "Globalna karta",
+    "subtitle": "Pregledajte trase svojih aktivnosti po tjednu, mjesecu ili godini.",
     "label": "Karta ruta vaših aktivnosti",
     "keyboardHint": "Pomičite kartu strelicama i zumirajte tipkama plus i minus. Pritisnite Enter za popis aktivnosti u njezinom središtu.",
     "recenter": "Prilagodi kartu rutama",

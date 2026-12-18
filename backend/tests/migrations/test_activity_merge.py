@@ -22,9 +22,11 @@ import core.config as core_config
 import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import migrations.activity_merge as merge_job
+import migrations.activity_peaks as peaks_job
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
+import migrations.threshold_detection as detection_job
 import migrations.walk as migrations_walk
 import module_registry
 import modules.activities.activity.constants as activity_constants
@@ -341,6 +343,15 @@ def one_user_per_pass(monkeypatch):
     monkeypatch.setattr(core_config, "PASS_MIN_SECONDS", 0)
 
 
+def _detection_requests(db: Session) -> list[str]:
+    return list(
+        db.scalars(
+            sa.text("SELECT event_id FROM jasil_event_outbox WHERE event_type = :t ORDER BY created_at"),
+            {"t": migrations_events.THRESHOLD_DETECTION_REQUESTED},
+        )
+    )
+
+
 def _requests(db: Session) -> list[str]:
     return list(
         db.scalars(
@@ -426,6 +437,22 @@ class TestRequestingTheMerge:
         assert reprocess_job.run_batch(storage, isolation, state, None) is False
 
         assert len(_requests(db)) == 1
+
+    def test_with_durable_jobs_the_end_of_the_walk_requests_the_threshold_detection(
+        self, db, storage, isolation, state, durable_jobs
+    ):
+        detection_job.register_durable_handlers(jobs_registry.registry)
+        _owners(db)
+        pending = {reprocess_job.MIGRATION_ID: False, peaks_job.MIGRATION_ID: False, detection_job.MIGRATION_ID: True}
+        for migration_id, is_pending in pending.items():
+            db.get(migrations_models.Migration, migration_id).executed = not is_pending
+        db.commit()
+        detection_job.request_threshold_detection()
+        assert _detection_requests(db) == [], "the detection waits while the merge is pending"
+
+        assert merge_job.run_batch(storage, isolation, state, None) is False
+
+        assert len(_detection_requests(db)) == 1
 
     def test_runs_at_startup_and_every_hour_under_a_lock_of_its_own(self):
         [job] = merge_job.recurring_jobs()

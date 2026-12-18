@@ -501,7 +501,7 @@
       "add": "上傳登入照片",
       "replace": "更換登入照片",
       "delete": "移除登入照片",
-      "invalidType": "請選擇 PNG 圖片。",
+      "invalidType": "請選擇圖片檔案。",
       "uploadSuccess": "登入照片已更新",
       "uploadError": "無法上傳登入照片，請再試一次。",
       "deleteTitle": "移除登入照片",

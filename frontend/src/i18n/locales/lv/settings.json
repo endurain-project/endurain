@@ -501,7 +501,7 @@
       "add": "Augšupielādēt pieteikšanās fotoattēlu",
       "replace": "Aizstāt pieteikšanās fotoattēlu",
       "delete": "Noņemt pieteikšanās fotoattēlu",
-      "invalidType": "Lūdzu, izvēlieties PNG attēlu.",
+      "invalidType": "Lūdzu, izvēlieties attēla failu.",
       "uploadSuccess": "Pieteikšanās fotoattēls atjaunināts",
       "uploadError": "Neizdevās augšupielādēt pieteikšanās fotoattēlu. Lūdzu, mēģiniet vēlreiz.",
       "deleteTitle": "Noņemt pieteikšanās fotoattēlu",

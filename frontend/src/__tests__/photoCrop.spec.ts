@@ -5,6 +5,7 @@ import {
   cropRect,
   cropSide,
   initialCenter,
+  maxZoom,
   outputSide,
   panCenter,
   previewStyle,
@@ -40,10 +41,22 @@ describe('photo crop maths', () => {
     expect(cropRect(landscape, 2, { x: 0, y: 0 })).toEqual({ x: 0, y: 0, side: 300 })
   })
 
-  it('caps the output at 512 pixels without enlarging a small crop', () => {
-    expect(outputSide({ x: 0, y: 0, side: 600 })).toBe(512)
-    expect(outputSide({ x: 0, y: 0, side: 200 })).toBe(200)
-    expect(outputSide({ x: 0, y: 0, side: 0.4 })).toBe(1)
+  it('caps the output at the given size without enlarging a small crop', () => {
+    expect(outputSide({ x: 0, y: 0, side: 600 }, 512)).toBe(512)
+    expect(outputSide({ x: 0, y: 0, side: 200 }, 512)).toBe(200)
+    expect(outputSide({ x: 0, y: 0, side: 0.4 }, 512)).toBe(1)
+    expect(outputSide({ x: 0, y: 0, side: 999.9999 }, 1000)).toBe(1000)
+  })
+
+  it('limits the zoom so the square keeps the minimum size', () => {
+    expect(maxZoom({ width: 2000, height: 1500 }, 1000)).toBe(1.5)
+    expect(maxZoom({ width: 1000, height: 1000 }, 1000)).toBe(1)
+    expect(maxZoom({ width: 4000, height: 3000 }, 1000)).toBe(3)
+    expect(maxZoom(landscape, 1)).toBe(3)
+  })
+
+  it('never limits the zoom below 1', () => {
+    expect(maxZoom({ width: 800, height: 600 }, 1000)).toBe(1)
   })
 
   it('places the preview in percentages of the crop area', () => {

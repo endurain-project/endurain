@@ -19,6 +19,8 @@ class TrainingThreshold(Base):
         sport: The sport it is specific to (a ``TrainingSport`` value), or ``None`` for all sports.
         value: The value, in the metric's unit: bpm, watts, seconds per km or seconds per 100 m.
         effective_from: The first day the value applies.
+        source: Where the value came from: ``entered`` by the athlete or ``detected`` from an activity.
+        activity_id: Foreign key to the activity a detected value came from; ``None`` for an entered value.
         version: Optimistic-concurrency counter, surfaced to clients as the ETag.
     """
 
@@ -27,6 +29,11 @@ class TrainingThreshold(Base):
         CheckConstraint(
             "metric IN ('max_hr', 'resting_hr', 'threshold_hr', 'ftp', 'threshold_pace', 'css')",
             name="ck_training_thresholds_metric",
+        ),
+        CheckConstraint("source IN ('entered', 'detected')", name="ck_training_thresholds_source"),
+        CheckConstraint(
+            "(source = 'detected') = (activity_id IS NOT NULL)",
+            name="ck_training_thresholds_detected_activity",
         ),
         Index(
             "uq_training_thresholds_sport",
@@ -72,6 +79,19 @@ class TrainingThreshold(Base):
         Date,
         nullable=False,
         comment="First day the value applies",
+    )
+    source: Mapped[str] = mapped_column(
+        String(length=16),
+        nullable=False,
+        server_default="entered",
+        default="entered",
+        comment="Where the value came from: entered by the athlete or detected from an activity",
+    )
+    activity_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("activities.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+        comment="Activity a detected value came from; NULL for an entered value",
     )
 
     version: Mapped[int] = mapped_column(

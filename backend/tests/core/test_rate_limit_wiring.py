@@ -98,6 +98,7 @@ import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
 import modules.training.training_load.router as training_load_router
 import modules.training.training_thresholds.router as training_thresholds_router
+import modules.training.training_zones.router as training_zones_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
@@ -350,6 +351,11 @@ _TIERED_ENDPOINTS = [
     pytest.param(
         training_thresholds_router.delete_training_threshold, core_rate_limit.WRITE, id="training-threshold-delete"
     ),
+    pytest.param(training_zones_router.create_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-create"),
+    pytest.param(
+        training_zones_router.replace_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-replace"
+    ),
+    pytest.param(training_zones_router.delete_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-delete"),
     pytest.param(health_water_router.create_health_water, core_rate_limit.WRITE, id="health-water-create"),
     pytest.param(health_water_router.edit_health_water, core_rate_limit.WRITE, id="health-water-edit"),
     pytest.param(health_water_router.delete_health_water, core_rate_limit.WRITE, id="health-water-delete"),
@@ -416,6 +422,11 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(
         training_load_router.get_activity_training_load, core_rate_limit.EXPENSIVE_READ, id="training-load-activity"
+    ),
+    pytest.param(
+        training_zones_router.get_effective_training_zones,
+        core_rate_limit.EXPENSIVE_READ,
+        id="training-zones-effective",
     ),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),

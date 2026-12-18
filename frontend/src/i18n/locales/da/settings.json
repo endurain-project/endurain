@@ -501,7 +501,7 @@
       "add": "Upload login-billede",
       "replace": "Erstat login-billede",
       "delete": "Fjern login-billede",
-      "invalidType": "Vælg venligst et PNG-billede.",
+      "invalidType": "Vælg venligst en billedfil.",
       "uploadSuccess": "Login-billede opdateret",
       "uploadError": "Kunne ikke uploade login-billedet. Prøv venligst igen.",
       "deleteTitle": "Fjern login-billede",

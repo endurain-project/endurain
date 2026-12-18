@@ -91,7 +91,10 @@ const periodLabel = computed(() => {
   <!-- On large screens the view fills the window between the navbar and the footer, and the map takes what the title
        and timeline leave, down to a floor under which the page scrolls. -->
   <div class="flex flex-col gap-4 lg:flex-1">
-    <h1 class="text-page-title">{{ t('activities.globalMap.title') }}</h1>
+    <header class="flex flex-col gap-1">
+      <h1 class="text-page-title">{{ t('activities.globalMap.title') }}</h1>
+      <p class="text-body">{{ t('activities.globalMap.subtitle') }}</p>
+    </header>
 
     <Skeleton
       v-if="isPending"

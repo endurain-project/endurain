@@ -27,18 +27,32 @@ describe('buildChartConfiguration', () => {
     expect(dataset?.tension).toBe(0.3)
   })
 
-  it('marks the point of a single-entry line series, which would otherwise draw nothing', () => {
+  it('marks a point no line segment reaches, which would otherwise draw nothing', () => {
     const config = buildChartConfiguration({
       kind: 'line',
       series: [
         { label: 'One', data: [4] },
         { label: 'Two', data: [4, 5] },
+        // 3 sits between two breaks and 6 after one; both are cut off from any neighbour.
+        { label: 'Gaps', data: [1, 2, Number.NaN, 3, Number.NaN, 4, 5, Number.NaN, 6] },
       ],
     })
 
     const datasets = config.data.datasets as unknown as Record<string, unknown>[]
-    expect(datasets[0]?.pointRadius).toBeGreaterThan(0)
-    expect(datasets[1]?.pointRadius).toBe(0)
+    expect(datasets[0]?.pointRadius).toEqual([4])
+    expect(datasets[1]?.pointRadius).toEqual([0, 0])
+    expect(datasets[2]?.pointRadius).toEqual([0, 0, 0, 4, 0, 0, 0, 0, 4])
+  })
+
+  it('marks a point whose neighbours have no x position', () => {
+    const config = buildChartConfiguration({
+      kind: 'line',
+      series: [{ label: 'HR', data: [120, 130, 140] }],
+      xValues: [0, Number.NaN, 2],
+    })
+
+    const datasets = config.data.datasets as unknown as Record<string, unknown>[]
+    expect(datasets[0]?.pointRadius).toEqual([4, 0, 4])
   })
 
   it('fills the area for area charts while staying a line type', () => {
@@ -78,7 +92,7 @@ describe('buildChartConfiguration', () => {
     expect(datasets[1]?.type).toBe('line')
     expect(datasets[1]?.borderDash).toEqual([6, 6])
     expect(datasets[1]?.fill).toBe(false)
-    expect(datasets[1]?.pointRadius).toBe(0)
+    expect(datasets[1]?.pointRadius).toEqual([0, 0])
   })
 
   it('assigns palette colours by series index and honours explicit colours', () => {
@@ -170,6 +184,38 @@ describe('buildChartConfiguration', () => {
     expect(tooltip?.callbacks?.title?.([{ parsed: { x: 1.5 } }])).toBe('1.5! km')
   })
 
+  describe('x-axis bound ticks', () => {
+    /** Runs the linear x scale's `afterBuildTicks` over ticks at the given values. */
+    function thin(values: number[]): number[] {
+      const config = buildChartConfiguration({
+        kind: 'line',
+        series: [{ label: 'HR', data: values }],
+        xValues: values,
+      })
+      const x = config.options?.scales?.x as
+        { afterBuildTicks?: (scale: { ticks: { value: number }[] }) => void } | undefined
+      const scale = { ticks: values.map((value) => ({ value })) }
+      x?.afterBuildTicks?.(scale)
+      return scale.ticks.map((tick) => tick.value)
+    }
+
+    it('drops the round tick crowding the end label and keeps the end', () => {
+      expect(thin([0, 10, 20, 30, 40, 50, 60, 62])).toEqual([0, 10, 20, 30, 40, 50, 62])
+    })
+
+    it('drops the round tick crowding the start label and keeps the start', () => {
+      expect(thin([3, 5, 15, 25, 35])).toEqual([3, 15, 25, 35])
+    })
+
+    it('keeps ticks that are a fair distance from the bounds', () => {
+      expect(thin([0, 10, 20, 30, 35])).toEqual([0, 10, 20, 30, 35])
+    })
+
+    it('leaves fewer than three ticks alone', () => {
+      expect(thin([0, 1])).toEqual([0, 1])
+    })
+  })
+
   it('leaves a category axis untitled without a title', () => {
     const config = buildChartConfiguration({
       kind: 'bar',
@@ -193,8 +239,11 @@ describe('buildChartConfiguration', () => {
       series: [{ label: 'HR', data: [1] }],
       zoom: true,
     })
-    const zoom = zoomed.options?.plugins?.zoom as { pan?: { enabled?: boolean } } | undefined
+    const zoom = zoomed.options?.plugins?.zoom as
+      { pan?: { enabled?: boolean }; limits?: unknown } | undefined
     expect(zoom?.pan?.enabled).toBe(true)
+    // Zooming out or panning stops at the data's own range.
+    expect(zoom?.limits).toEqual({ x: { min: 'original', max: 'original' } })
 
     const plain = buildChartConfiguration({ kind: 'line', series: [{ label: 'A', data: [1] }] })
     expect(plain.options?.plugins?.zoom).toBeUndefined()

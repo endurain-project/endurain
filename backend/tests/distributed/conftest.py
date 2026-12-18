@@ -10,7 +10,7 @@ and CI need none of them.
 
     docker run -d --rm --name e-pg -e POSTGRES_USER=endurain -e POSTGRES_PASSWORD=test \\
         -e POSTGRES_DB=endurain_test -p 55432:5432 postgres:18
-    docker run -d --rm --name e-redis -p 56379:6379 redis:7
+    docker run -d --rm --name e-redis -p 56379:6379 redis:8
     docker run -d --rm --name e-s3 -p 59090:9090 adobe/s3mock:latest
     TEST_DATABASE_URL=postgresql+psycopg://endurain:test@localhost:55432/endurain_test \\
     TEST_REDIS_URL=redis://localhost:56379/0 \\

@@ -501,7 +501,7 @@
       "add": "Puja la foto d'inici de sessió",
       "replace": "Reemplaça la foto d'inici de sessió",
       "delete": "Elimina la foto d'inici de sessió",
-      "invalidType": "Tria una imatge PNG.",
+      "invalidType": "Tria un fitxer d'imatge.",
       "uploadSuccess": "Foto d'inici de sessió actualitzada",
       "uploadError": "No s'ha pogut pujar la foto d'inici de sessió. Torna-ho a intentar.",
       "deleteTitle": "Elimina la foto d'inici de sessió",

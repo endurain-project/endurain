@@ -14,5 +14,17 @@ def test_every_metric_states_the_sports_it_allows() -> None:
     assert set(training_thresholds_constants.ALLOWED_SPORTS) == set(training_thresholds_constants.ThresholdMetric)
 
 
+def test_the_sports_each_metric_allows_follow_the_industry() -> None:
+    sports = training_thresholds_constants.TrainingSport
+    allowed = training_thresholds_constants.ALLOWED_SPORTS
+    metric = training_thresholds_constants.ThresholdMetric
+    assert allowed[metric.FTP] == {sports.BIKE, sports.RUN}
+    assert allowed[metric.THRESHOLD_PACE] == {sports.RUN}
+    assert allowed[metric.CSS] == {sports.SWIM}
+    assert allowed[metric.RESTING_HR] == {None}
+    for heart_rate in (metric.MAX_HR, metric.THRESHOLD_HR):
+        assert allowed[heart_rate] == set(sports) | {None}
+
+
 def test_every_metric_states_its_value_bounds() -> None:
     assert set(training_thresholds_constants.VALUE_BOUNDS) == set(training_thresholds_constants.ThresholdMetric)

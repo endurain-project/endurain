@@ -68,18 +68,48 @@ function hexToRgba(hex: string, alpha: number): string {
  */
 const AREA_FILL_ALPHA = 0.15
 
-/** Radius of the marker drawn when a series has a single point (a line needs two to show). */
-const SINGLE_POINT_RADIUS = 4
+/** Radius of the marker drawn on a point no line segment reaches (a line needs two points to show). */
+const LONE_POINT_RADIUS = 4
 
 /**
- * Point marker radius for a series: hidden on lines with several points, but
- * visible when there is only one so it still renders.
+ * Point marker radius for each point of a series: hidden where the line passes
+ * through it, but visible on a point with no drawn neighbour, so it still renders.
  *
  * @param data - The series values.
- * @returns The Chart.js `pointRadius`.
+ * @param xValues - Each value's x position, when the chart has a linear x-axis.
+ * @returns The Chart.js `pointRadius` of each point.
  */
-function pointRadiusFor(data: readonly number[]): number {
-  return data.length === 1 ? SINGLE_POINT_RADIUS : 0
+function pointRadiiFor(data: readonly number[], xValues: readonly number[] | undefined): number[] {
+  const drawn = data.map(
+    (y, index) => Number.isFinite(y) && (!xValues || Number.isFinite(xValues[index])),
+  )
+  return drawn.map((isDrawn, index) =>
+    isDrawn && !drawn[index - 1] && !drawn[index + 1] ? LONE_POINT_RADIUS : 0,
+  )
+}
+
+/**
+ * Drops the round tick next to the first or last tick when it sits closer than half a tick
+ * spacing, so the bound labels Chart.js adds at the data's ends never overprint it.
+ *
+ * @param scale - The scale whose built ticks are thinned in place.
+ */
+function dropTicksCrowdingBounds(scale: { ticks: { value: number }[] }): void {
+  const { ticks } = scale
+  if (ticks.length < 3) {
+    return
+  }
+  const [first, second, third] = ticks
+  const [last, beforeLast, beforeThat] = [...ticks].reverse()
+  // Judge both ends before removing either, so a drop never shifts the other's positions.
+  const dropLast = last!.value - beforeLast!.value < (beforeLast!.value - beforeThat!.value) / 2
+  const dropFirst = second!.value - first!.value < (third!.value - second!.value) / 2
+  if (dropLast) {
+    ticks.splice(ticks.length - 2, 1)
+  }
+  if (dropFirst) {
+    ticks.splice(1, 1)
+  }
 }
 
 /**
@@ -117,7 +147,7 @@ export function buildChartConfiguration(
         borderDash: [6, 6],
         fill: false,
         tension: 0,
-        pointRadius: pointRadiusFor(series.data),
+        pointRadius: pointRadiiFor(series.data, xValues),
       }
     }
     // Line/area charts get a flat translucent fill below the line (a calm tint,
@@ -131,7 +161,7 @@ export function buildChartConfiguration(
       borderWidth: 2,
       fill: filled,
       tension: 0.3,
-      pointRadius: pointRadiusFor(series.data),
+      pointRadius: pointRadiiFor(series.data, xValues),
     }
   })
 
@@ -173,7 +203,8 @@ export function buildChartConfiguration(
           },
         },
         // Interactive pan/zoom along the distance axis; wheel + drag on
-        // desktop, pinch on touch (the plugin handles pinch natively).
+        // desktop, pinch on touch (the plugin handles pinch natively). Zooming
+        // out and panning stop at the axis range the chart first drew.
         zoom: options.zoom
           ? {
               zoom: {
@@ -182,6 +213,7 @@ export function buildChartConfiguration(
                 mode: 'x',
               },
               pan: { enabled: true, mode: 'x' },
+              limits: { x: { min: 'original', max: 'original' } },
             }
           : undefined,
       },
@@ -194,6 +226,7 @@ export function buildChartConfiguration(
             ? {
                 type: 'linear',
                 bounds: 'data',
+                afterBuildTicks: dropTicksCrowdingBounds,
                 ticks: { callback: (value) => formatX(Number(value)) },
               }
             : {}),

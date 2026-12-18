@@ -8,7 +8,7 @@ import pytest
 import core.config as core_config
 import modules.training.training_thresholds.crud as training_thresholds_crud
 from tests._factories.health import make_health_sleep
-from tests._factories.training import make_threshold
+from tests._factories.training import make_detected_threshold, make_threshold
 from tests._factories.users import make_user
 
 _URL = f"{core_config.ROOT_PATH}/training/thresholds"
@@ -41,6 +41,19 @@ def make_owned(committed_sessions, user):
     return make
 
 
+@pytest.fixture
+def make_detected(committed_sessions, user):
+    """Return a function that commits a detected threshold value of the signed-in user."""
+
+    def make(**overrides):
+        with committed_sessions() as db:
+            threshold = make_detected_threshold(db, user.id, **overrides)
+            db.commit()
+        return threshold
+
+    return make
+
+
 def _stored(committed_sessions, user_id, threshold_id):
     with committed_sessions() as db:
         if not training_thresholds_crud.threshold_exists(user_id, threshold_id, db):
@@ -67,6 +80,15 @@ class TestCreate:
 
     def test_a_resting_heart_rate_for_a_sport_is_a_validation_error(self, me):
         body = {"metric": "resting_hr", "sport": "run", "value": 50, "effective_from": "2024-01-01"}
+
+        assert me.client.post(_URL, json=body).status_code == 422
+
+    @pytest.mark.parametrize(
+        ("metric", "sport"),
+        [("ftp", "swim"), ("ftp", "rowing"), ("ftp", "walk"), ("threshold_pace", "bike"), ("threshold_pace", "rowing")],
+    )
+    def test_a_metric_for_a_sport_it_does_not_apply_to_is_a_validation_error(self, me, metric, sport):
+        body = {**_BODY, "metric": metric, "sport": sport}
 
         assert me.client.post(_URL, json=body).status_code == 422
 
@@ -125,6 +147,83 @@ class TestRead:
 
     def test_a_missing_value_is_not_found(self, me):
         assert me.client.get(f"{_URL}/{uuid.uuid4()}").status_code == 404
+
+
+class TestDetectedValues:
+    def test_a_read_carries_the_source_and_the_activity_of_a_detected_value(self, me, make_detected):
+        detected = make_detected(value=170)
+
+        response = me.client.get(f"{_URL}/{detected.id}")
+
+        assert response.status_code == 200
+        assert response.json()["source"] == "detected"
+        assert response.json()["activity_id"] == str(detected.activity_id)
+
+    def test_a_read_of_an_entered_value_has_no_activity(self, me, make_owned):
+        threshold = make_owned()
+
+        body = me.client.get(f"{_URL}/{threshold.id}").json()
+
+        assert (body["source"], body["activity_id"]) == ("entered", None)
+
+    def test_the_list_carries_the_source_of_each_value(self, me, make_owned, make_detected):
+        make_owned(metric="max_hr", sport=None, value=190)
+        make_detected(value=170)
+
+        items = me.client.get(_URL).json()["items"]
+
+        assert sorted((item["metric"], item["source"]) for item in items) == [
+            ("max_hr", "entered"),
+            ("threshold_hr", "detected"),
+        ]
+
+    def test_a_created_value_is_entered(self, me):
+        body = me.client.post(_URL, json=_BODY).json()
+
+        assert (body["source"], body["activity_id"]) == ("entered", None)
+
+    @pytest.mark.parametrize("field", ["source", "activity_id"])
+    def test_a_create_cannot_set_the_detection_fields(self, me, field):
+        value = "detected" if field == "source" else str(uuid.uuid4())
+
+        assert me.client.post(_URL, json={**_BODY, field: value}).status_code == 422
+
+    def test_a_detected_value_cannot_be_edited(self, me, user, make_detected, committed_sessions):
+        detected = make_detected(value=170)
+
+        response = me.client.patch(f"{_URL}/{detected.id}", json={"value": 175}, headers={"If-Match": '"1"'})
+
+        assert response.status_code == 409
+        stored = _stored(committed_sessions, user.id, detected.id)
+        assert stored is not None
+        assert (stored.value, stored.version) == (170, 1)
+
+    def test_a_detected_value_cannot_be_deleted(self, me, user, make_detected, committed_sessions):
+        detected = make_detected()
+
+        response = me.client.delete(f"{_URL}/{detected.id}", headers={"If-Match": '"1"'})
+
+        assert response.status_code == 409
+        assert _stored(committed_sessions, user.id, detected.id) is not None
+
+    def test_recording_a_value_deletes_the_detected_values_it_overrides(
+        self, me, user, make_detected, committed_sessions
+    ):
+        detected = make_detected(sport="run", effective_from=date(2024, 6, 1))
+
+        response = me.client.post(
+            _URL, json={"metric": "threshold_hr", "sport": "run", "value": 165, "effective_from": "2024-01-01"}
+        )
+
+        assert response.status_code == 201
+        assert _stored(committed_sessions, user.id, detected.id) is None
+
+    def test_the_effective_value_reports_a_detected_source(self, me, make_detected):
+        make_detected(value=170, effective_from=date(2024, 1, 1))
+
+        body = me.client.get(f"{_URL}/effective", params={"sport": "run", "date": "2024-06-01"}).json()
+
+        assert body["threshold_hr"] == {"value": 170.0, "source": "detected", "as_of": "2024-01-01"}
 
 
 class TestEdit:

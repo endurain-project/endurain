@@ -1,6 +1,7 @@
 """Typed seams of the training thresholds module, for other modules. Never serialized."""
 
 import statistics
+import uuid
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -16,9 +17,9 @@ class ResolvedThreshold:
 
     Attributes:
         value: The value, in the metric's unit (see ``ThresholdMetric``).
-        source: Whether it was entered, measured or estimated.
-        as_of: For an entered value, the date it took effect; for a measured one, the latest night it was
-            measured from; for an estimate, the date it was estimated for.
+        source: Whether it was entered, detected, measured or estimated.
+        as_of: For an entered or detected value, the date it took effect; for a measured one, the latest night it
+            was measured from; for an estimate, the date it was estimated for.
     """
 
     value: float
@@ -33,13 +34,13 @@ class ThresholdTimeline:
     Resolving reads no database, so a series of dates and sports costs one load.
 
     Attributes:
-        entered: Every threshold value the athlete recorded.
+        recorded: Every threshold value the athlete recorded, entered or detected.
         birthdate: The athlete's date of birth, or ``None`` when unknown.
         resting_nights: The loaded nights that have a resting heart rate as ``(date, bpm)`` pairs, sorted by date.
             Only these are counted, so a date resolves as ``effective_threshold`` does only within the loaded range.
     """
 
-    entered: tuple[training_thresholds_schema.TrainingThresholdRead, ...]
+    recorded: tuple[training_thresholds_schema.TrainingThresholdRead, ...]
     birthdate: date | None
     resting_nights: tuple[tuple[date, float], ...]
 
@@ -49,11 +50,11 @@ class ThresholdTimeline:
         sport: training_thresholds_constants.TrainingSport | None,
         on_date: date,
     ) -> ResolvedThreshold | None:
-        """Return a threshold in force on a date, entered, measured or estimated, and where it came from.
+        """Return a threshold in force on a date, entered, detected, measured or estimated, and where it came from.
 
-        An entered value wins. Without one, the resting heart rate is the median of the nights in the window
-        ending on the date, and the max heart rate is ``220 - age`` on the date; no other threshold has a
-        fallback.
+        A recorded value, entered or detected, wins. Without one, the resting heart rate is the median of the nights
+        in the window ending on the date, and the max heart rate is ``220 - age`` on the date; no other threshold
+        has a fallback.
 
         Args:
             metric: The threshold.
@@ -63,9 +64,9 @@ class ThresholdTimeline:
         Returns:
             The value and its source, or ``None`` when none is known.
         """
-        entered = self._entered(metric, sport, on_date)
-        if entered is not None:
-            return entered
+        recorded = self._recorded(metric, sport, on_date)
+        if recorded is not None:
+            return recorded
         if metric is training_thresholds_constants.ThresholdMetric.RESTING_HR:
             return self._measured_resting_hr(on_date)
         if metric is training_thresholds_constants.ThresholdMetric.MAX_HR and self.birthdate is not None:
@@ -76,13 +77,13 @@ class ThresholdTimeline:
             )
         return None
 
-    def _entered(
+    def _recorded(
         self,
         metric: training_thresholds_constants.ThresholdMetric,
         sport: training_thresholds_constants.TrainingSport | None,
         on_date: date,
     ) -> ResolvedThreshold | None:
-        """Return the recorded value of a threshold in force on a date.
+        """Return the recorded value of a threshold in force on a date, entered or detected.
 
         The first of these that has a value wins:
 
@@ -95,6 +96,11 @@ class ThresholdTimeline:
         every value takes the earliest one, so a value recorded today still covers older activities. For ``None``
         only the values for all sports count.
 
+        A detected value counts like an entered one, with one exception: for a sport, a detected value for that
+        sport does not count once the athlete has entered a value for all sports that took effect on or before the
+        date, so what the athlete entered wins from its date on, while the detected history before that date still
+        applies.
+
         Args:
             metric: The threshold.
             sport: The sport, or ``None`` for the value for all sports.
@@ -103,10 +109,22 @@ class ThresholdTimeline:
         Returns:
             The value in force, or ``None`` when the athlete recorded none in scope.
         """
+        rows = [row for row in self.recorded if row.metric == metric]
+        overridden = sport is not None and any(
+            row.sport is None
+            and row.source == training_thresholds_constants.ThresholdSource.ENTERED
+            and row.effective_from <= on_date
+            for row in rows
+        )
         candidates = [
             row
-            for row in self.entered
-            if row.metric == metric and (row.sport is None or (sport is not None and row.sport == sport))
+            for row in rows
+            if (row.sport is None or (sport is not None and row.sport == sport))
+            and not (
+                overridden
+                and row.sport is not None
+                and row.source == training_thresholds_constants.ThresholdSource.DETECTED
+            )
         ]
         if not candidates:
             return None
@@ -119,7 +137,7 @@ class ThresholdTimeline:
         winner = min(candidates, key=rank)
         return ResolvedThreshold(
             value=float(winner.value),
-            source=training_thresholds_constants.ThresholdSource.ENTERED,
+            source=training_thresholds_constants.ThresholdSource(winner.source),
             as_of=winner.effective_from,
         )
 
@@ -143,3 +161,22 @@ class ThresholdTimeline:
             source=training_thresholds_constants.ThresholdSource.MEASURED,
             as_of=nights[-1][0],
         )
+
+
+@dataclass(frozen=True, kw_only=True)
+class DetectedThreshold:
+    """A threshold value detected from an activity, to be stored as a detected row.
+
+    Attributes:
+        metric: Which threshold.
+        sport: The sport it is specific to, or ``None`` for all sports.
+        value: The value, in the metric's unit.
+        effective_from: The day the value took effect: the local day of the activity.
+        activity_id: The activity the value was detected from.
+    """
+
+    metric: training_thresholds_constants.ThresholdMetric
+    sport: training_thresholds_constants.TrainingSport | None
+    value: int
+    effective_from: date
+    activity_id: uuid.UUID

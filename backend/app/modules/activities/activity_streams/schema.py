@@ -19,7 +19,7 @@ import core.pagination as core_pagination
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_streams.constants as activity_streams_constants
 import modules.activities.activity_streams.contracts as activity_streams_contracts
-import modules.activities.activity_streams.hr_zones as activity_streams_hr_zones
+import modules.training.training_zones.constants as training_zones_constants
 
 
 class ActivityStreamsBase(BaseModel):
@@ -54,6 +54,63 @@ class ActivityStreamsRead(ActivityStreamsBase):
     id: uuid.UUID
 
 
+class ZoneTime(BaseModel):
+    """The time an activity spent in one zone.
+
+    Attributes:
+        zone: The zone's position, counting from 1 for the easiest zone.
+        low: The zone's lower bound, in the channel's unit; ``null`` for zone 1, and in every zone for a viewer other
+            than the owner.
+        high: The zone's upper bound, in the channel's unit; ``null`` for the last zone, and in every zone for a viewer
+            other than the owner.
+        time_seconds: The time in the zone, in seconds.
+        percent: The share of the counted time spent in the zone, 0-100.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    zone: StrictInt = Field(
+        description="The zone's position, counting from 1 for the easiest zone; a position, not a measurement"
+    )
+    low: float | None = Field(
+        description=(
+            "The zone's lower bound, inclusive: bpm for heart-rate zones, watts for power zones, metres per second "
+            "for pace zones; null for zone 1, and in every zone for a viewer other than the owner"
+        )
+    )
+    high: float | None = Field(
+        description=(
+            "The zone's upper bound, exclusive: bpm for heart-rate zones, watts for power zones, metres per second "
+            "for pace zones; null for the last zone, and in every zone for a viewer other than the owner"
+        )
+    )
+    time_seconds: StrictInt = Field(
+        description="Time spent in the zone in seconds, each sample counting the time it holds until the next"
+    )
+    percent: float = Field(
+        ge=0, le=100, description="Share of the counted time spent in the zone, as a percentage (0-100)"
+    )
+
+
+class ZoneBreakdown(BaseModel):
+    """An activity's time in each zone of one channel.
+
+    Attributes:
+        method: How the zone edges were read: as a percentage of which threshold.
+        zones: The zones, from the easiest to the hardest.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: training_zones_constants.ZoneMethod = Field(
+        description="How the zone edges were read, such as percent_max_hr or percent_ftp"
+    )
+    zones: list[ZoneTime] = Field(
+        max_length=training_zones_constants.MAX_EDGES + 1,
+        description="The time in each zone, from the easiest zone to the hardest",
+    )
+
+
 class ActivitySamplesRead(BaseModel):
     """An activity's streams: its samples on one timeline, one list per channel, all aligned with ``offsets_ms``.
 
@@ -74,8 +131,13 @@ class ActivitySamplesRead(BaseModel):
         temperature: Temperature per sample, in degrees Celsius.
         distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
             hides its speed or pace, which the distance over time gives away.
-        heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
-            sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
+        heart_rate_zones: The time in each heart-rate zone, computed from the owner's zones and thresholds in force on
+            the activity's day and every sample, never stored; ``null`` when there is no heart-rate time, no zones can
+            be worked out or the heart rate is hidden.
+        power_zones: The time in each power zone, computed the same way; ``null`` when there is no power time, no
+            zones can be worked out or the power is hidden.
+        pace_zones: The time in each pace zone, computed from the speed the same way, its bounds in meters per
+            second; ``null`` when there is no speed time, no zones can be worked out or the speed or pace is hidden.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -97,8 +159,15 @@ class ActivitySamplesRead(BaseModel):
     )
     temperature: list[float | None] | None = Field(description="Temperature per sample in degrees Celsius")
     distance: list[float | None] | None = Field(description="Distance from the activity start per sample in meters")
-    heart_rate_zones: activity_streams_hr_zones.HrZoneBreakdown | None = Field(
-        description="Time in each heart-rate zone, from the owner's current thresholds; null when there is none"
+    heart_rate_zones: ZoneBreakdown | None = Field(
+        description="Time in each heart-rate zone, from the owner's zones in force; null when there is none"
+    )
+    power_zones: ZoneBreakdown | None = Field(
+        description="Time in each power zone, from the owner's zones in force; null when there is none"
+    )
+    pace_zones: ZoneBreakdown | None = Field(
+        description="Time in each pace zone, bounded in metres per second, from the owner's zones in force; null when "
+        "there is none"
     )
 
 

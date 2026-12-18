@@ -32,19 +32,26 @@ class TestSportRules:
         with pytest.raises(ValidationError):
             _create(metric="resting_hr", sport="run", value=50)
 
-    def test_ftp_is_accepted_for_a_sport(self):
-        assert _create(metric="ftp", sport="bike", value=250).sport == "bike"
+    @pytest.mark.parametrize("sport", ["bike", "run"])
+    def test_ftp_is_accepted_for_cycling_and_running(self, sport):
+        assert _create(metric="ftp", sport=sport, value=250).sport == sport
 
     def test_ftp_is_refused_for_all_sports(self):
         with pytest.raises(ValidationError):
             _create(metric="ftp", sport=None, value=250)
 
+    @pytest.mark.parametrize("sport", ["swim", "walk", "hike", "rowing", "snow_ski", "kayaking"])
+    def test_ftp_is_refused_for_the_other_sports(self, sport):
+        with pytest.raises(ValidationError):
+            _create(metric="ftp", sport=sport, value=250)
+
     def test_threshold_pace_is_accepted_for_running(self):
         assert _create(metric="threshold_pace", sport="run", value=300).sport == "run"
 
-    def test_threshold_pace_is_refused_for_swimming(self):
+    @pytest.mark.parametrize("sport", ["swim", "bike", "walk", "hike", "rowing", "kayaking"])
+    def test_threshold_pace_is_refused_for_the_other_sports(self, sport):
         with pytest.raises(ValidationError):
-            _create(metric="threshold_pace", sport="swim", value=300)
+            _create(metric="threshold_pace", sport=sport, value=300)
 
     def test_threshold_pace_is_refused_for_all_sports(self):
         with pytest.raises(ValidationError):
@@ -114,6 +121,50 @@ class TestServerOwnedFields:
             training_thresholds_schema.TrainingThresholdUpdate.model_validate(
                 {field: uuid.uuid4() if field != "version" else 1}
             )
+
+    @pytest.mark.parametrize("field", ["source", "activity_id"])
+    def test_create_refuses_the_detection_fields(self, field):
+        value = "detected" if field == "source" else uuid.uuid4()
+
+        with pytest.raises(ValidationError):
+            _create(**{field: value})
+
+    @pytest.mark.parametrize("field", ["source", "activity_id"])
+    def test_update_refuses_the_detection_fields(self, field):
+        value = "detected" if field == "source" else uuid.uuid4()
+
+        with pytest.raises(ValidationError):
+            training_thresholds_schema.TrainingThresholdUpdate.model_validate({field: value})
+
+
+class TestRead:
+    """What a client reads of a stored value."""
+
+    def _read(self, **overrides: object) -> training_thresholds_schema.TrainingThresholdRead:
+        values: dict[str, object] = {
+            "id": uuid.uuid4(),
+            "user_id": uuid.uuid4(),
+            "metric": "max_hr",
+            "sport": None,
+            "value": 190,
+            "effective_from": date(2024, 1, 1),
+            "source": "entered",
+            "activity_id": None,
+        }
+        values.update(overrides)
+        return training_thresholds_schema.TrainingThresholdRead.model_validate(values)
+
+    def test_an_entered_value_names_no_activity(self):
+        read = self._read()
+
+        assert (read.source, read.activity_id) == ("entered", None)
+
+    def test_a_detected_value_names_its_activity(self):
+        activity_id = uuid.uuid4()
+
+        read = self._read(source="detected", activity_id=activity_id)
+
+        assert (read.source, read.activity_id) == ("detected", activity_id)
 
 
 class TestUpdate:

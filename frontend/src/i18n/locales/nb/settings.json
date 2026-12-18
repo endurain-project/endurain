@@ -501,7 +501,7 @@
       "add": "Last opp innloggingsbilde",
       "replace": "Erstatt innloggingsbilde",
       "delete": "Fjern innloggingsbilde",
-      "invalidType": "Vennligst velg et PNG-bilde.",
+      "invalidType": "Vennligst velg en bildefil.",
       "uploadSuccess": "Innloggingsbilde oppdatert",
       "uploadError": "Kunne ikke laste opp innloggingsbildet. Vennligst prøv igjen.",
       "deleteTitle": "Fjern innloggingsbilde",

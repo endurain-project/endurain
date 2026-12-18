@@ -246,8 +246,7 @@ Docker image runs as a non-root user (`appuser`, UID and GID 1000 by default). F
 It is possible to personalize the login image in the login page. To do that, map the data/server_images directory for image persistence on container updates (with local storage; with object storage the image is kept there) and:
 
  - Set the image in the server settings zone of the settings page
- - A square image is expected. Default one uses 1000px vs 1000px
- - Up to 5 MB. The settings page accepts PNG; the API also accepts JPEG and WebP
+ - A JPEG, PNG or WebP image of up to 5 MB and at least 1000 by 1000 pixels. You choose the square part to show, which is stored as a 1000 by 1000 pixel WebP
 
 
 ## Map tile server

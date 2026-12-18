@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ImageUp, Trash2 } from '@lucide/vue'
 
+import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToasts } from '@/composables/useToasts'
+import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
 import {
   useDeleteLoginPhotoMutation,
   useUploadLoginPhotoMutation,
@@ -18,6 +20,9 @@ const props = defineProps<{
   loginPhotoSet: boolean
 }>()
 
+/** Side, in pixels, of the stored login photo; a photo must be at least this large on each side. */
+const LOGIN_PHOTO_SIZE = 1000
+
 const { t } = useI18n()
 const toasts = useToasts()
 const uploadMutation = useUploadLoginPhotoMutation()
@@ -25,6 +30,8 @@ const deleteMutation = useDeleteLoginPhotoMutation()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const isDeleteOpen = ref(false)
+const cropFile = ref<File | null>(null)
+const isCropOpen = ref(false)
 // Set to the stored photo's version after each upload so the browser refetches it instead of serving its
 // cached copy.
 const previewVersion = ref(Date.now())
@@ -39,9 +46,8 @@ function pickFile(): void {
 }
 
 /**
- * Validates the chosen file is a PNG (the backend only accepts PNG for the
- * login image) and uploads it. The input is always reset so re-selecting the
- * same file fires `change` again.
+ * Validates the chosen file is an image and opens the crop dialog on it. The
+ * input is always reset so re-selecting the same file fires `change` again.
  *
  * @param event - The file input change event.
  */
@@ -52,13 +58,24 @@ function onFileChange(event: Event): void {
   if (!file) {
     return
   }
-  if (file.type !== 'image/png' && !file.name.toLowerCase().endsWith('.png')) {
+  if (!file.type.startsWith('image/')) {
     toasts.error(t('settings.server.photo.invalidType'))
     return
   }
+  cropFile.value = file
+  isCropOpen.value = true
+}
+
+/**
+ * Uploads the cropped photo and closes the crop dialog once it is saved.
+ *
+ * @param file - The square photo the crop dialog produced.
+ */
+function uploadCroppedPhoto(file: File): void {
   uploadMutation.mutate(file, {
     onSuccess: (photo) => {
       previewVersion.value = photo.version
+      isCropOpen.value = false
       toasts.success(t('settings.server.photo.uploadSuccess'))
     },
     onError: () => toasts.error(t('settings.server.photo.uploadError')),
@@ -106,7 +123,7 @@ function confirmDelete(): void {
     <input
       ref="fileInput"
       type="file"
-      accept=".png,image/png"
+      :accept="IMAGE_ACCEPTED_TYPES.join(',')"
       class="sr-only"
       @change="onFileChange"
     />
@@ -135,6 +152,16 @@ function confirmDelete(): void {
         {{ t('settings.server.photo.delete') }}
       </Button>
     </div>
+
+    <PhotoCropDialog
+      v-model:open="isCropOpen"
+      :file="cropFile"
+      :size="LOGIN_PHOTO_SIZE"
+      :min-size="LOGIN_PHOTO_SIZE"
+      shape="square"
+      :pending="uploadMutation.isPending.value"
+      @confirm="uploadCroppedPhoto"
+    />
 
     <ConfirmDialog
       v-model:open="isDeleteOpen"

@@ -5,7 +5,12 @@ import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
 
 import type { MapTrack } from '@/composables/useMapProvider'
-import type { ActivityDownloads, ActivityOwner, HrZoneBucket } from '@/features/activities/types'
+import type {
+  ActivityDownloads,
+  ActivityOwner,
+  StreamMetric,
+  ZoneBucket,
+} from '@/features/activities/types'
 import type { StreamChart } from '@/features/activities/utils/streams'
 
 import { activityTrackColors } from '@/components/ui/activity-type-badge'
@@ -20,7 +25,6 @@ import ActivityDetailHeader from '@/features/activities/components/ActivityDetai
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
 import ActivityTrainingLoadCard from '@/features/training/components/ActivityTrainingLoadCard.vue'
-import ActivityHrZones from '@/features/activities/components/ActivityHrZones.vue'
 import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwitcher.vue'
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
@@ -28,6 +32,7 @@ import ActivityMetricsGrid from '@/features/activities/components/ActivityMetric
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import ActivityZones from '@/features/activities/components/ActivityZones.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { useStreamChartBasis } from '@/features/activities/composables/useStreamChartBasis'
 import {
@@ -56,6 +61,7 @@ import {
   chartBases,
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
+import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
 import { isUuid } from '@/utils/validation'
 import { useActivityTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 
@@ -230,39 +236,85 @@ const showWorkout = computed(
 // Active tab when both laps and workout sets are available.
 const splitsTab = ref('laps')
 
-// HR zones come with the streams; gate them by the same HR visibility as the
-// HR chart so a privacy-restricted viewer never sees them.
-const hrZones = computed(() => streams.value?.hrZones ?? null)
-const showHrZones = computed(
-  () =>
-    !!activity.value &&
-    canViewField(activity.value, 'hideHr', currentUserId.value) &&
-    (hrZones.value?.length ?? 0) > 0,
-)
+// One chart-grid panel: either a metric chart or a zones card. Each chart with a
+// zones card comes first, directly followed by its card, so the two share a row
+// of the two-column grid; the charts without zones fill the rows after them.
+interface ZonesPanel {
+  kind: 'zones'
+  key: string
+  /** Metric whose chart the card follows. */
+  after: StreamMetric
+  titleKey: string
+  /** Colour of the dot before the title: the channel's chart colour. */
+  dotClass: string
+  zones: ZoneBucket[]
+  formatRange: (zone: ZoneBucket) => string
+}
+type ChartGridPanel = { kind: 'chart'; key: string; chart: StreamChart } | ZonesPanel
 
-// One chart-grid panel: either a metric chart or the HR-zones card. The HR
-// zones are inserted immediately after the HR chart so they sit side by side
-// in the two-column grid.
-type ChartGridPanel =
-  | { kind: 'chart'; key: string; chart: StreamChart }
-  | { kind: 'hr-zones'; key: string; zones: HrZoneBucket[] }
-
-const chartPanels = computed<ChartGridPanel[]>(() => {
-  const panels: ChartGridPanel[] = []
-  const zones = showHrZones.value ? hrZones.value : null
-  let zonesInserted = false
-  for (const chart of streamCharts.value) {
-    panels.push({ kind: 'chart', key: chart.metric, chart })
-    if (chart.metric === 'hr' && zones) {
-      panels.push({ kind: 'hr-zones', key: 'hr-zones', zones })
-      zonesInserted = true
-    }
+// Zones come with the streams; each is gated by the privacy fields of its
+// channel, as its chart is, so a privacy-restricted viewer never sees them.
+const zonesPanels = computed<ZonesPanel[]>(() => {
+  const current = activity.value
+  const loaded = streams.value
+  if (!current || !loaded) {
+    return []
   }
-  // HR zones present but no HR chart (unlikely) — still surface them.
-  if (zones && !zonesInserted) {
-    panels.push({ kind: 'hr-zones', key: 'hr-zones', zones })
+  const canView = (field: Parameters<typeof canViewField>[1]) =>
+    canViewField(current, field, currentUserId.value)
+  const panels: ZonesPanel[] = []
+  if (loaded.hrZones?.length && canView('hideHr')) {
+    panels.push({
+      kind: 'zones',
+      key: 'hr-zones',
+      after: 'hr',
+      titleKey: 'activities.zones.heartRate',
+      dotClass: 'bg-hr',
+      zones: loaded.hrZones,
+      formatRange: formatWholeRange,
+    })
+  }
+  if (loaded.powerZones?.length && canView('hidePower')) {
+    panels.push({
+      kind: 'zones',
+      key: 'power-zones',
+      after: 'power',
+      titleKey: 'activities.zones.power',
+      dotClass: 'bg-effort',
+      zones: loaded.powerZones,
+      formatRange: formatWholeRange,
+    })
+  }
+  if (loaded.paceZones?.length && canView('hidePace') && canView('hideSpeed')) {
+    panels.push({
+      kind: 'zones',
+      key: 'pace-zones',
+      after: streamCharts.value.some((chart) => chart.metric === 'pace') ? 'pace' : 'velocity',
+      titleKey: 'activities.zones.pace',
+      dotClass: 'bg-brand',
+      zones: loaded.paceZones,
+      formatRange: (zone) => formatPaceRange(zone, current.activityType, units.value),
+    })
   }
   return panels
+})
+
+const chartPanels = computed<ChartGridPanel[]>(() => {
+  const paired: ChartGridPanel[] = []
+  const unpaired: ChartGridPanel[] = []
+  const placed = new Set<string>()
+  for (const chart of streamCharts.value) {
+    const zones = zonesPanels.value.find((panel) => panel.after === chart.metric)
+    if (zones) {
+      paired.push({ kind: 'chart', key: chart.metric, chart }, zones)
+      placed.add(zones.key)
+    } else {
+      unpaired.push({ kind: 'chart', key: chart.metric, chart })
+    }
+  }
+  // Zones with no chart to follow still surface, at the end.
+  const orphanZones = zonesPanels.value.filter((zones) => !placed.has(zones.key))
+  return [...paired, ...unpaired, ...orphanZones]
 })
 
 // `data` is `null` (not `undefined`) once a fetch resolves to a missing or
@@ -468,11 +520,15 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
             />
             <Card v-else class="flex min-w-0 flex-col gap-3">
               <div class="flex items-center gap-2">
-                <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
-                <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
+                <span :class="[panel.dotClass, 'size-2.5 rounded-full']" aria-hidden="true" />
+                <h3 class="text-card-heading">{{ t(panel.titleKey) }}</h3>
               </div>
               <div class="flex flex-1 items-center">
-                <ActivityHrZones :zones="panel.zones" class="w-full" />
+                <ActivityZones
+                  :zones="panel.zones"
+                  :format-range="panel.formatRange"
+                  class="w-full"
+                />
               </div>
             </Card>
           </template>

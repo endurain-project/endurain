@@ -34,9 +34,7 @@ const thresholdLine = computed(() => {
   }
   return t('training.load.thresholdLine', {
     metric: t(`training.load.metricShort.${threshold.metric}`),
-    value: formatMetric(
-      formatThresholdValue(threshold.metric, threshold.value, props.load.sport, props.units),
-    ),
+    value: formatMetric(formatThresholdValue(threshold.metric, threshold.value, props.units)),
     source: t(`training.load.thresholdSource.${threshold.source}`),
   })
 })
