@@ -538,6 +538,8 @@ def record_refresh_progress(
 ) -> None:
     """Stage a refresh's resume point (not committed).
 
+    A checkpoint is progress, so it restarts the count of deferrals without progress.
+
     Args:
         job_id: The job identifier.
         cursor: The ISO datetime the next chunk of the window starts at.
@@ -556,6 +558,7 @@ def record_refresh_progress(
         else activity_ingestion_constants.IngestionJobStatus.PROCESSING.value
     )
     orm_job.cursor = cursor
+    orm_job.deferrals_without_progress = 0
     orm_job.updated_at = func.now()
     db.flush()
 
@@ -728,8 +731,27 @@ def release_job(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> No
     db.flush()
 
 
+def get_deferrals_without_progress(job_id: uuid.UUID, db: Session, *, claim_token: uuid.UUID) -> int:
+    """Read under the row lock how many times in a row a claimed refresh was deferred without a checkpoint.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+        claim_token: The caller's claim on the job.
+
+    Returns:
+        The count; 0 once a checkpoint recorded progress.
+
+    Raises:
+        JobClaimLostError: When the caller no longer holds the job.
+    """
+    return _get_claimed_job_for_update(job_id, claim_token, db).deferrals_without_progress
+
+
 def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session, *, claim_token: uuid.UUID) -> None:
     """Stage a claimed refresh waiting until a provider's rate limit clears (not committed).
+
+    The deferral counts one more toward the refresh's deferrals without progress.
 
     The refresh is due ``wait`` after the database clock's now, the clock :func:`release_due_deferred_jobs` judges it
     by, so a replica whose clock is ahead of or behind the database's neither lengthens nor shortens the wait.
@@ -746,6 +768,7 @@ def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session, *, claim_toke
     orm_job = _get_claimed_job_for_update(job_id, claim_token, db)
     orm_job.status = activity_ingestion_constants.IngestionJobStatus.DEFERRED.value
     orm_job.retry_after = func.now() + wait
+    orm_job.deferrals_without_progress += 1
     orm_job.updated_at = func.now()
     db.flush()
 

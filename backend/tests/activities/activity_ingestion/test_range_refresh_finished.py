@@ -16,6 +16,7 @@ from sqlalchemy import update
 
 import core.config as core_config
 import core.exceptions as core_exceptions
+import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
@@ -24,7 +25,7 @@ import modules.activities.activity_ingestion.integration_service as ingestion_in
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
-from tests._factories.ingestion import queued_events, read_job, stage_job
+from tests._factories.ingestion import queued_events, read_job, set_deferrals_without_progress, stage_job
 
 _API = core_config.ROOT_PATH
 _Kind = ingestion_constants.IngestionJobKind
@@ -145,6 +146,24 @@ class TestARangeRefreshThatEnds:
 
         assert published() == [_expected(me.user.id, job.id, "failed", "provider_unavailable")]
         assert read_job(committed_sessions, job.id).error_code == "provider_unavailable"
+
+    def test_one_given_up_at_a_rate_limit_is_published_once_with_too_many_requests(
+        self, me, stub_provider, committed_sessions, storage, published
+    ):
+        stub_provider.link(me.user.id)
+        job = _request_range(committed_sessions, storage, me.user.id)
+        with committed_sessions() as db:
+            set_deferrals_without_progress(db, job.id, core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS)
+            db.commit()
+        stub_provider.failure = core_exceptions.TooManyRequestsError(
+            "limit",
+            scope=core_exceptions.TooManyRequestsScope.PROVIDER,
+            retry_at=datetime.now(UTC) + timedelta(hours=1),
+        )
+
+        ingestion_service.run_refresh_job(job.id, storage)
+
+        assert published() == [_expected(me.user.id, job.id, "failed", "too_many_requests")]
 
     def test_one_the_sweep_fails_is_published_once(
         self, me, stub_provider, committed_sessions, storage, platform, published

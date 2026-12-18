@@ -74,6 +74,8 @@ class ActivityIngestionJob(Base):
         claim_token: Set to a fresh value by every claim; each later write by the claimant must name it, so a
             worker whose lease expired and whose job another worker claimed cannot write to the job.
         retry_after: When a deferred refresh runs again; set only while ``status`` is deferred.
+        deferrals_without_progress: For a refresh, how many times in a row a rate limit deferred it since it last
+            recorded a checkpoint; at core.sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS the next limit fails it.
         error_code: Stable, sanitized reason when ``status`` is failed.
         activity_ids: UUID strings of the activities created by the import, so the client can refresh
             exactly what changed instead of invalidating the whole feed.
@@ -206,6 +208,13 @@ class ActivityIngestionJob(Base):
         DateTime(timezone=True),
         nullable=True,
         comment="When a deferred refresh runs again; a provider's rate limit clears then",
+    )
+    deferrals_without_progress: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+        comment="Rate-limit deferrals in a row since a refresh last recorded progress",
     )
     error_code: Mapped[str | None] = mapped_column(
         String(50),

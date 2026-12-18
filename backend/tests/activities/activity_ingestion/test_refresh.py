@@ -32,6 +32,7 @@ from tests._factories.ingestion import (
     database_now,
     queued_events,
     read_job,
+    set_deferrals_without_progress,
     stage_job,
 )
 from tests._factories.users import make_user
@@ -466,6 +467,17 @@ def _stage_range(
     return staged.id
 
 
+def _make_due(committed_sessions, job_id: uuid.UUID) -> None:
+    """Make a deferred refresh due, as when the provider's rate limit has cleared."""
+    with committed_sessions() as db:
+        db.execute(
+            update(ingestion_models.ActivityIngestionJob)
+            .where(ingestion_models.ActivityIngestionJob.id == job_id)
+            .values(retry_after=func.now() - timedelta(minutes=1))
+        )
+        db.commit()
+
+
 _WEEKS_OF_TWENTY_DAYS = [
     (_WINDOW_START, _WINDOW_START + timedelta(days=7)),
     (_WINDOW_START + timedelta(days=7), _WINDOW_START + timedelta(days=14)),
@@ -715,13 +727,7 @@ class TestARefreshInChunks:
         assert (row.status, row.cursor) == ("deferred", (_WINDOW_START + 2 * _CHUNK).isoformat())
         assert len(stub_provider.calls) == 3
 
-        with committed_sessions() as db:
-            db.execute(
-                update(ingestion_models.ActivityIngestionJob)
-                .where(ingestion_models.ActivityIngestionJob.id == job_id)
-                .values(retry_after=func.now() - timedelta(minutes=1))
-            )
-            db.commit()
+        _make_due(committed_sessions, job_id)
         stub_provider.on_fetch = None
         stub_provider.failure = None
         assert ingestion_service.redispatch_deferred_refreshes(storage) == 1
@@ -780,6 +786,87 @@ class TestARefreshInChunks:
         row = read_job(committed_sessions, job_id)
         assert len(activities_of(committed_sessions, me.user.id)) == 1
         assert (row.status, row.activity_ids) == ("completed", [])
+
+
+class TestARefreshThatKeepsMeetingARateLimit:
+    def test_it_is_failed_at_the_next_limit_once_it_was_deferred_the_most_times_without_progress(
+        self, me, stub_provider, committed_sessions, storage, hints
+    ):
+        most = core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        with committed_sessions() as db:
+            set_deferrals_without_progress(db, job_id, most)
+            db.commit()
+        stub_provider.failure = _rate_limited(datetime.now(UTC) + timedelta(hours=1))
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.error_code, row.retry_after) == ("failed", "too_many_requests", None)
+        assert row.completed_at is not None
+        assert len(stub_provider.calls) == 1
+        # A membership check: a failed named range also publishes ``activity.range_refresh_finished``, which can
+        # push a notification hint.
+        assert "JOB_STATUS_CHANGED" in [hint["message"] for _key, hint in hints]
+
+    def test_one_deferral_short_of_the_most_is_still_deferred_and_counted(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        most = core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        with committed_sessions() as db:
+            set_deferrals_without_progress(db, job_id, most - 1)
+            db.commit()
+        stub_provider.failure = _rate_limited(datetime.now(UTC) + timedelta(hours=1))
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.error_code, row.deferrals_without_progress) == ("deferred", None, most)
+
+    def test_a_chunk_that_lands_restarts_the_count(self, me, stub_provider, committed_sessions, storage):
+        most = core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        with committed_sessions() as db:
+            set_deferrals_without_progress(db, job_id, most)
+            db.commit()
+        limit = _rate_limited(datetime.now(UTC) + timedelta(hours=1))
+        stub_provider.on_fetch = lambda: setattr(
+            stub_provider, "failure", limit if len(stub_provider.calls) == 2 else None
+        )
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor, row.deferrals_without_progress) == (
+            "deferred",
+            (_WINDOW_START + _CHUNK).isoformat(),
+            1,
+        )
+
+    def test_a_refresh_the_redispatch_keeps_bringing_back_into_the_limit_ends_failed(
+        self, me, stub_provider, pool, committed_sessions, storage
+    ):
+        most = core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        stub_provider.failure = _rate_limited(datetime.now(UTC) + timedelta(hours=1))
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        for _ in range(most):
+            _make_due(committed_sessions, job_id)
+            assert ingestion_service.redispatch_deferred_refreshes(storage) == 1
+            pool.drain()
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.error_code) == ("failed", "too_many_requests")
+        assert len(stub_provider.calls) == most + 1
+
+    def test_the_code_is_the_one_core_gives_up_with(self):
+        assert _ErrorCode.TOO_MANY_REQUESTS.value == core_sync_runner.RATE_LIMITED_ERROR_CODE
 
 
 class TestTheSignOfLifeOfARefresh:

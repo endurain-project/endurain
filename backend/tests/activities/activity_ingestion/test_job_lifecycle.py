@@ -276,6 +276,9 @@ _STALE_WRITES = {
         job_id, _ErrorCode.PROCESSING_FAILED, db, claim_token=token
     ),
     "defer": lambda job_id, token, db: ingestion_crud.mark_deferred(job_id, timedelta(hours=1), db, claim_token=token),
+    "deferral-count": lambda job_id, token, db: ingestion_crud.get_deferrals_without_progress(
+        job_id, db, claim_token=token
+    ),
 }
 
 

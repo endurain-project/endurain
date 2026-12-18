@@ -80,7 +80,7 @@ These routes start a job of one shape, `ActivityIngestionJobRead`, whatever the 
 | ------ | ------- |
 | `kind` | `activity_upload`, `activity_bulk_import` or `activity_refresh` |
 | `status` | `queued`, `running`, `succeeded` or `failed` |
-| `error_code` | Set when `status` is `failed`: `unsupported_format`, `invalid_file`, `no_activities_found`, `processing_failed` or `provider_unavailable` |
+| `error_code` | Set when `status` is `failed`: `unsupported_format`, `invalid_file`, `no_activities_found`, `processing_failed`, `provider_unavailable` or `too_many_requests` (a refresh that kept meeting a provider's rate limit without getting further) |
 | `activity_ids` | The activities the job created, once it succeeds. Always `[]` for a refresh of a date range, whose list would grow without bound: read the activities with `GET /activities`. A refresh of the last day lists them |
 | `files_total`, `files_done`, `files_failed` | Bulk import progress. A finished import with failed files still ends `succeeded` |
 | `import_source` | The archive layout of a bulk import |
@@ -89,7 +89,7 @@ These routes start a job of one shape, `ActivityIngestionJobRead`, whatever the 
 | `window_start`, `window_end` | The range a refresh syncs. `null` for a refresh of the last day, so a client tells a date-range sync from the hourly refresh |
 | `finished_at` | When the job reached `succeeded` or `failed` |
 
-A refresh that is waiting for a provider's rate limit to clear is `queued` with `retry_after` set. It is not a failure: the job runs again by itself at `retry_after`, from the part of the range it had not finished.
+A refresh that is waiting for a provider's rate limit to clear is `queued` with `retry_after` set. It is not a failure: the job runs again by itself at `retry_after`, from the part of the range it had not finished. After 12 waits in a row without finishing a part, the next rate limit fails it with `error_code` `too_many_requests`.
 
 Reading an upload job needs the `activities:upload` scope. Starting a bulk import, a folder import, a refresh or a provider range sync needs `activities:write`, and so does reading its job. Each accepts a bearer token or an [API key](api-keys.md) holding the scope.
 
@@ -124,7 +124,7 @@ Poll `GET /jobs/{job_id}` and read `files_done` and `files_failed` against `file
 
 `POST /activities/refresh` queues a sync of the last 24 hours from the providers you have linked. `POST /garmin/activities` and `POST /strava/activities` take `start_date` and `end_date` (query parameters) and queue a sync of that range. The range has no length limit, but it may not start before 2000-01-01 or end in the future, or it is `400`, and a range that starts after its end is `422`.
 
-Endurain syncs the range 30 days at a time and records where the next part starts, so a long range is one job. A pass ends at its time budget and the same job continues: on a durable worker as a continuation, without durable jobs behind the work queued meanwhile, so a long range does not hold back other syncs. A provider rate limit does not fail the job: it reads `queued` with `retry_after` and continues from the part it had not finished. Without durable jobs and with one web worker, a range sync a restart interrupted is resumed at startup from where it was, while a refresh of the last day is failed and the next hourly run queues it again. With several web workers nothing resumes it: it is failed after 24 hours without progress.
+Endurain syncs the range 30 days at a time and records where the next part starts, so a long range is one job. A pass ends at its time budget and the same job continues: on a durable worker as a continuation, without durable jobs behind the work queued meanwhile, so a long range does not hold back other syncs. A provider rate limit does not fail the job: it reads `queued` with `retry_after` and continues from the part it had not finished. After 12 waits in a row without finishing a part it is `failed` with `error_code` `too_many_requests`, and you get the `provider_sync_finished` notification. Without durable jobs and with one web worker, a range sync a restart interrupted is resumed at startup from where it was, while a refresh of the last day is failed and the next hourly run queues it again. With several web workers nothing resumes it: it is failed after 24 hours without progress.
 
 Only one date-range sync of a provider is open for a user at a time. A second `POST /garmin/activities` or `POST /strava/activities` while one is queued, running or waiting for a rate limit is `409`, and `Content-Location` names the open job. Garmin Connect and Strava each have their own, so one of each can run together.
 

@@ -498,7 +498,9 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
     activities it stored: the list of a long range would grow without bound.
 
     A provider that is rate limited defers the job instead: its row records when the limit
-    clears and this returns, so a retry never runs into the limit. A refresh whose claim
+    clears and this returns, so a retry never runs into the limit. Each checkpoint restarts the count of those
+    deferrals, and a refresh deferred ``core.sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS`` times in a row without one
+    is failed at the next limit (:func:`defer_ingestion_job`). A refresh whose claim
     another worker took over stops without writing to the job (:func:`stop_on_lost_claim`).
 
     Args:
@@ -600,8 +602,9 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         except activity_ingestion_refresh_entry_service.RefreshDeferredError as deferral:
             # Not a failure and not a retry: the durable job ends here without using an attempt, and
             # redispatch_deferred_refreshes queues the refresh again once the limit has cleared. The cursor
-            # already points at the unfinished chunk, which is fetched again then.
-            defer_ingestion_job(job_id, deferral.retry_at, claim_token)
+            # already points at the unfinished chunk, which is fetched again then. A refresh deferred too often
+            # without progress is failed instead.
+            defer_ingestion_job(job_id, deferral.retry_at, claim_token, storage)
             return False
         except Exception:
             if not activity_ingestion_dispatch_service.worker_retries():
@@ -1024,27 +1027,43 @@ def release_ingestion_job(job_id: uuid.UUID, claim_token: uuid.UUID) -> None:
             )
 
 
-def defer_ingestion_job(job_id: uuid.UUID, retry_at: datetime, claim_token: uuid.UUID) -> None:
-    """Record that a claimed refresh waits for a provider's rate limit to clear.
+def defer_ingestion_job(
+    job_id: uuid.UUID, retry_at: datetime, claim_token: uuid.UUID, storage: platform_providers.StorageProvider
+) -> None:
+    """Record that a claimed refresh waits for a provider's rate limit to clear, or give it up.
 
     ``retry_at`` comes from this process's clock, so only the wait it leaves is taken from it; the database counts
-    the wait from its own clock, which decides when the refresh is due.
+    the wait from its own clock, which decides when the refresh is due. A refresh already deferred
+    ``core.sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS`` times in a row without a checkpoint is failed with
+    ``TOO_MANY_REQUESTS`` instead (:func:`fail_ingestion_job`), so a refresh a provider keeps refusing ends and its
+    owner is told.
 
     Args:
         job_id: The job identifier.
         retry_at: When the refresh may run again, by this process's clock.
         claim_token: The caller's claim on the job.
+        storage: The blob-storage provider :func:`fail_ingestion_job` takes.
 
     Raises:
         JobClaimLostError: When the caller no longer holds the job.
     """
-    wait = max(retry_at - datetime.now(UTC), timedelta(0))
     with core_database.SessionLocal() as db:
-        activity_ingestion_crud.mark_deferred(job_id, wait, db, claim_token=claim_token)
-        db.commit()
-    logger.info(
-        "Provider refresh deferred until the rate limit clears",
-        extra=core_logger.context(job_id=job_id, wait_seconds=round(wait.total_seconds())),
+        deferrals = activity_ingestion_crud.get_deferrals_without_progress(job_id, db, claim_token=claim_token)
+        if not core_sync_runner.deferrals_exhausted(deferrals):
+            wait = max(retry_at - datetime.now(UTC), timedelta(0))
+            activity_ingestion_crud.mark_deferred(job_id, wait, db, claim_token=claim_token)
+            db.commit()
+            logger.info(
+                "Provider refresh deferred until the rate limit clears",
+                extra=core_logger.context(job_id=job_id, wait_seconds=round(wait.total_seconds())),
+            )
+            return
+    logger.warning(
+        "A provider refresh kept meeting a rate limit without progress and was failed",
+        extra=core_logger.context(job_id=job_id, deferrals=deferrals),
+    )
+    fail_ingestion_job(
+        job_id, activity_ingestion_constants.IngestionJobErrorCode.TOO_MANY_REQUESTS, storage, claim_token=claim_token
     )
 
 

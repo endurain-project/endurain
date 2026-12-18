@@ -5539,7 +5539,8 @@ export interface components {
          *         status: Current lifecycle state. A refresh waiting for a provider's rate limit to clear is ``queued``
          *             with ``retry_after`` set.
          *         retry_after: When a deferred refresh runs again.
-         *         error_code: Sanitized failure reason when ``status`` is ``failed``.
+         *         error_code: Sanitized failure reason when ``status`` is ``failed``; ``too_many_requests`` when a refresh kept
+         *             meeting a provider's rate limit without progress and was given up.
          *         activity_ids: Ids created by the import once it completes.
          *         created_at: When the request was accepted.
          *         updated_at: When the job last changed state.
@@ -11075,7 +11076,7 @@ export interface components {
          *     produce.
          * @enum {string}
          */
-        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "no_activities_found" | "processing_failed" | "provider_unavailable";
+        IngestionJobErrorCode: "unsupported_format" | "invalid_file" | "no_activities_found" | "processing_failed" | "provider_unavailable" | "too_many_requests";
         /**
          * Interval
          * @description Recurrence intervals for user goals.

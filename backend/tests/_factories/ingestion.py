@@ -334,6 +334,22 @@ def stage_job(
     return read
 
 
+def set_deferrals_without_progress(db: Session, job_id: uuid.UUID, count: int) -> None:
+    """Set how many times in a row a refresh was deferred without progress (flushed, not committed).
+
+    Args:
+        db: Database session.
+        job_id: The job.
+        count: The count to set.
+    """
+    db.execute(
+        update(ingestion_models.ActivityIngestionJob)
+        .where(ingestion_models.ActivityIngestionJob.id == job_id)
+        .values(deferrals_without_progress=count)
+    )
+    db.flush()
+
+
 def staged_keys(storage: platform_providers.StorageProvider) -> list[str]:
     """List the staged upload and archive blobs held in storage, as the keys jobs name them by.
 
