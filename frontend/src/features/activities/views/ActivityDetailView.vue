@@ -231,9 +231,9 @@ const showWorkout = computed(
 // Active tab when both laps and workout sets are available.
 const splitsTab = ref('laps')
 
-// One chart-grid panel: either a metric chart or a zones card. A zones card is
-// inserted immediately after the chart of its channel so the two sit side by
-// side in the two-column grid.
+// One chart-grid panel: either a metric chart or a zones card. Each chart with a
+// zones card comes first, directly followed by its card, so the two share a row
+// of the two-column grid; the charts without zones fill the rows after them.
 interface ZonesPanel {
   kind: 'zones'
   key: string
@@ -295,24 +295,21 @@ const zonesPanels = computed<ZonesPanel[]>(() => {
 })
 
 const chartPanels = computed<ChartGridPanel[]>(() => {
-  const panels: ChartGridPanel[] = []
+  const paired: ChartGridPanel[] = []
+  const unpaired: ChartGridPanel[] = []
   const placed = new Set<string>()
   for (const chart of streamCharts.value) {
-    panels.push({ kind: 'chart', key: chart.metric, chart })
-    for (const zones of zonesPanels.value) {
-      if (zones.after === chart.metric) {
-        panels.push(zones)
-        placed.add(zones.key)
-      }
+    const zones = zonesPanels.value.find((panel) => panel.after === chart.metric)
+    if (zones) {
+      paired.push({ kind: 'chart', key: chart.metric, chart }, zones)
+      placed.add(zones.key)
+    } else {
+      unpaired.push({ kind: 'chart', key: chart.metric, chart })
     }
   }
   // Zones with no chart to follow still surface, at the end.
-  for (const zones of zonesPanels.value) {
-    if (!placed.has(zones.key)) {
-      panels.push(zones)
-    }
-  }
-  return panels
+  const orphanZones = zonesPanels.value.filter((zones) => !placed.has(zones.key))
+  return [...paired, ...unpaired, ...orphanZones]
 })
 
 // `data` is `null` (not `undefined`) once a fetch resolves to a missing or

@@ -212,8 +212,9 @@ describe('ActivityDetailView', () => {
     }
 
     /** The card headings of the charts grid, in page order. */
-    function headings(wrapper: Awaited<ReturnType<typeof mountView>>) {
+    function headings(wrapper: Awaited<ReturnType<typeof mountView>>, extraKeys: string[] = []) {
       const known = [
+        ...extraKeys,
         'activities.streams.pace',
         'activities.streams.speed',
         'activities.streams.heartRate',
@@ -238,6 +239,26 @@ describe('ActivityDetailView', () => {
         t('activities.zones.heartRate'),
         t('activities.streams.power'),
         t('activities.zones.power'),
+      ])
+    })
+
+    it('pairs each chart with its zones card before the charts without zones', async () => {
+      const wrapper = await mountZones(
+        { activityType: 'run' },
+        { ...fullStreams(), cadence: [170, 172, 174], elevation: [100, 101, 102] },
+      )
+
+      expect(
+        headings(wrapper, ['activities.streams.cadence', 'activities.streams.elevation']),
+      ).toEqual([
+        t('activities.streams.pace'),
+        t('activities.zones.pace'),
+        t('activities.streams.heartRate'),
+        t('activities.zones.heartRate'),
+        t('activities.streams.power'),
+        t('activities.zones.power'),
+        t('activities.streams.cadence'),
+        t('activities.streams.elevation'),
       ])
     })
 
