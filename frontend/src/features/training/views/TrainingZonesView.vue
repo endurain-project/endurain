@@ -61,7 +61,21 @@ function openReset(zoneSet: ZoneSet): void {
   isResetOpen.value = true
 }
 
-/** Deletes the pending zone set, so the default zones apply again, and reports the outcome. */
+/**
+ * What replaces the zone set being reset: for one sport, the set for all sports or the default
+ * zones; for all sports, the default zones of each sport without a set of its own.
+ */
+const resetBody = computed(() => {
+  const sport = zoneSetToReset.value?.sport
+  return sport
+    ? t('training.zones.reset.bodySport', { sport: t(`training.sports.${sport}`) })
+    : t('training.zones.reset.bodyAll')
+})
+
+/**
+ * Deletes the pending zone set, so the set for all sports or the default zones apply in its place,
+ * and reports the outcome.
+ */
 function confirmReset(): void {
   const zoneSet = zoneSetToReset.value
   if (!zoneSet) {
@@ -140,7 +154,7 @@ function confirmReset(): void {
     <ConfirmDialog
       v-model:open="isResetOpen"
       :title="t('training.zones.reset.title')"
-      :description="t('training.zones.reset.body')"
+      :description="resetBody"
       :confirm-label="t('training.zones.reset.confirm')"
       :cancel-label="t('training.zones.reset.cancel')"
       :close-label="t('training.zones.reset.close')"

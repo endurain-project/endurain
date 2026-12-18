@@ -186,8 +186,8 @@
       "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
       "edit": "Edit zones",
       "editFor": "Edit {kind}",
-      "reset": "Reset to default",
-      "resetFor": "Reset {kind} to default"
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
     },
     "error": {
       "title": "Couldn't load your zones",
@@ -195,12 +195,13 @@
       "retry": "Try again"
     },
     "reset": {
-      "title": "Reset to default",
-      "body": "Delete your zones for this sport and go back to the default zones? This can't be undone.",
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
       "confirm": "Reset",
       "cancel": "Cancel",
       "close": "Close",
-      "success": "Zones reset to default",
+      "success": "Zones reset",
       "error": "Couldn't reset the zones. Please try again."
     },
     "form": {
@@ -208,7 +209,7 @@
       "editTitle": "Edit zones",
       "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
       "method": "Method",
-      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep.",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
       "edges": "Zone edges (%)",
       "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
       "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",

@@ -46,7 +46,7 @@ A set has 2 to 9 edges, so 3 to 10 zones, and zones are numbered 1 to n. Edges g
 
 Pick a sport on a card and choose **Edit zones**. Heart-rate cards offer **All sports** as well as each sport; power cards offer **All sports**, Bike and Run; pace cards offer Run and Swim, starting on Run. In the form you pick the method the sport allows and type the edges, adding or removing edges between 2 and 9. The form refuses edges that are not whole numbers, are out of bounds for the method, or do not increase (decrease, for pace). A preview shows the zones in your units from the thresholds in force today for the sport.
 
-Saving creates the set for that kind and sport, or replaces the one you already saved. If the set changed elsewhere in the meantime, nothing is saved and the current zones are loaded. **Reset to default** deletes your set for the selected sport, after you confirm, so the next setting in [Which setting applies](#which-setting-applies) takes over. It appears only when you saved a set for that exact sport.
+Saving creates the set for that kind and sport, or replaces the one you already saved. If the set changed elsewhere in the meantime, nothing is saved and the current zones are loaded. **Reset** deletes your set for the selected sport, after you confirm, so the next setting in [Which setting applies](#which-setting-applies) takes over. It appears only when you saved a set for that exact sport.
 
 ### Which setting applies
 
