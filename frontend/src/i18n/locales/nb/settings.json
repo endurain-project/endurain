@@ -1068,7 +1068,7 @@
       "days": "Antall dager",
       "startDate": "Startdato",
       "endDate": "Sluttdato",
-      "rangeTooLong": "Velg en periode på opptil {count} dag. | Velg en periode på opptil {count} dager."
+      "startBeforeFloor": "Velg en startdato fra og med {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Garmin Connect-brukernavnet eller -passordet ditt er feil.",
       "linkError": "Kunne ikke koble til Garmin Connect. Vennligst prøv igjen.",
       "mfaError": "Kunne ikke sende inn koden. Vennligst prøv igjen.",
+      "methodApiKey": "Personlig API-nøkkel (anbefalt)",
+      "methodPassword": "Brukernavn og passord",
+      "apiKey": "Personlig API-nøkkel",
+      "apiKeyStepOpen": "Åpne siden Personal API Token i Garmin Connect",
+      "apiKeyStepOpenCn": "Åpne den samme Personal API Token-siden på connect.garmin.cn",
+      "apiKeyStepCreate": "Opprett en nøkkel, godta vilkårene og velg hvor lenge den skal gjelde.",
+      "apiKeyStepCopy": "Kopier nøkkelen (Garmin viser den bare én gang) og lim den inn nedenfor.",
+      "apiKeyNoteStored": "Nøkkelen din lagres kryptert.",
+      "apiKeyNoteExpiry": "Når nøkkelen utløper, kobler Endurain fra Garmin Connect og varsler deg. Koble til på nytt med en ny nøkkel.",
+      "apiKeyNoteGear": "Synkronisering av utstyr er ikke tilgjengelig med en personlig API-nøkkel.",
+      "invalidApiKey": "Garmin Connect avviste denne personlige API-nøkkelen. Kontroller at du har kopiert hele nøkkelen og at den ikke er utløpt.",
+      "tooManyRequests": "Garmin Connect begrenser forespørsler akkurat nå. Prøv igjen om noen minutter.",
+      "linkedWithApiKey": "Koblet til med en personlig API-nøkkel",
+      "linkedWithPassword": "Koblet til med brukernavn og passord",
+      "gearUnavailableWithKey": "Utstyr er ikke tilgjengelig med en personlig API-nøkkel.",
       "retrieveActivitiesTitle": "Hent Garmin Connect-aktiviteter",
       "retrievingActivities": "Henter Garmin Connect-aktivitetene dine i bakgrunnen…",
       "retrieveActivitiesError": "Kunne ikke starte henting av Garmin Connect-aktiviteter. Vennligst prøv igjen.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Hentingen av dataene dine fra {provider} er fullført.",
     "retrieveFailed": "Hentingen av dataene dine fra {provider} mislyktes. Vennligst prøv igjen.",
-    "retrieveAlreadyRunning": "En henting fra {provider} pågår allerede. Du får beskjed når den er ferdig."
+    "retrieveAlreadyRunning": "En henting fra {provider} pågår allerede. Du får beskjed når den er ferdig.",
+    "rangeSyncActivities": "Henter aktiviteter fra {start} til {end}…",
+    "rangeSyncHealth": "Henter helsedata fra {start} til {end}…",
+    "rangeSyncRateLimited": "Venter på forespørselsgrensen til {provider}; fortsetter {time}"
   },
   "import": {
     "title": "Importer",

@@ -1068,7 +1068,7 @@
       "days": "Broj dana",
       "startDate": "Datum početka",
       "endDate": "Datum završetka",
-      "rangeTooLong": "Izaberi opseg od najviše {count} dan. | Izaberi opseg od najviše {count} dana. | Izaberi opseg od najviše {count} dana."
+      "startBeforeFloor": "Izaberi datum početka od {date} nadalje."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Vaše Garmin Connect korisničko ime ili lozinka su netačni.",
       "linkError": "Nije moguće povezati se sa Garmin Connect. Pokušajte ponovo.",
       "mfaError": "Nije moguće poslati kod. Pokušajte ponovo.",
+      "methodApiKey": "Lični API ključ (preporučeno)",
+      "methodPassword": "Korisničko ime i lozinka",
+      "apiKey": "Lični API ključ",
+      "apiKeyStepOpen": "Otvorite stranicu Personal API Token u Garmin Connect-u",
+      "apiKeyStepOpenCn": "Otvorite istu stranicu Personal API Token na connect.garmin.cn",
+      "apiKeyStepCreate": "Napravite ključ, prihvatite uslove i izaberite koliko dugo važi.",
+      "apiKeyStepCopy": "Kopirajte ključ (Garmin ga prikazuje samo jednom) i nalepite ga ispod.",
+      "apiKeyNoteStored": "Vaš ključ se čuva šifrovan.",
+      "apiKeyNoteExpiry": "Kada ključ istekne, Endurain prekida vezu sa Garmin Connect-om i obaveštava vas. Povežite ponovo sa novim ključem.",
+      "apiKeyNoteGear": "Sinhronizacija opreme nije dostupna sa ličnim API ključem.",
+      "invalidApiKey": "Garmin Connect je odbio ovaj lični API ključ. Proverite da li ste ga kopirali u celosti i da nije istekao.",
+      "tooManyRequests": "Garmin Connect trenutno ograničava zahteve. Pokušajte ponovo za nekoliko minuta.",
+      "linkedWithApiKey": "Povezano ličnim API ključem",
+      "linkedWithPassword": "Povezano korisničkim imenom i lozinkom",
+      "gearUnavailableWithKey": "Oprema nije dostupna sa ličnim API ključem.",
       "retrieveActivitiesTitle": "Preuzmi Garmin Connect aktivnosti",
       "retrievingActivities": "Preuzimanje vaših Garmin Connect aktivnosti u pozadini…",
       "retrieveActivitiesError": "Nije moguće započeti preuzimanje Garmin Connect aktivnosti. Pokušajte ponovo.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Preuzimanje vaših podataka sa {provider} je završeno.",
     "retrieveFailed": "Preuzimanje vaših podataka sa {provider} nije uspelo. Pokušajte ponovo.",
-    "retrieveAlreadyRunning": "Preuzimanje sa {provider} već je u toku. Obavestićemo vas kada se završi."
+    "retrieveAlreadyRunning": "Preuzimanje sa {provider} već je u toku. Obavestićemo vas kada se završi.",
+    "rangeSyncActivities": "Preuzimanje aktivnosti od {start} do {end}…",
+    "rangeSyncHealth": "Preuzimanje zdravstvenih podataka od {start} do {end}…",
+    "rangeSyncRateLimited": "Čeka se ograničenje zahteva servisa {provider}; nastavlja se u {time}"
   },
   "import": {
     "title": "Uvoz",

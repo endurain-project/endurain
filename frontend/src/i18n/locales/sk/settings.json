@@ -1068,7 +1068,7 @@
       "days": "Počet dní",
       "startDate": "Počiatočný dátum",
       "endDate": "Koncový dátum",
-      "rangeTooLong": "Vyberte rozsah najviac {count} deň. | Vyberte rozsah najviac {count} dni. | Vyberte rozsah najviac {count} dní."
+      "startBeforeFloor": "Vyberte dátum začiatku od {date} alebo neskôr."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Vaše používateľské meno alebo heslo Garmin Connect je nesprávne.",
       "linkError": "Pripojenie ku Garmin Connect sa nepodarilo. Skúste to znova.",
       "mfaError": "Kód sa nepodarilo odoslať. Skúste to znova.",
+      "methodApiKey": "Osobný kľúč API (odporúčané)",
+      "methodPassword": "Používateľské meno a heslo",
+      "apiKey": "Osobný kľúč API",
+      "apiKeyStepOpen": "Otvorte stránku Personal API Token v Garmin Connect",
+      "apiKeyStepOpenCn": "Otvorte tú istú stránku Personal API Token na connect.garmin.cn",
+      "apiKeyStepCreate": "Vytvorte kľúč, prijmite podmienky a vyberte, ako dlho bude platiť.",
+      "apiKeyStepCopy": "Skopírujte kľúč (Garmin ho zobrazí len raz) a vložte ho nižšie.",
+      "apiKeyNoteStored": "Váš kľúč sa ukladá zašifrovaný.",
+      "apiKeyNoteExpiry": "Keď kľúč vyprší, Endurain odpojí Garmin Connect a upozorní vás. Prepojte znova s novým kľúčom.",
+      "apiKeyNoteGear": "Synchronizácia výstroja nie je s osobným kľúčom API dostupná.",
+      "invalidApiKey": "Garmin Connect tento osobný kľúč API odmietol. Skontrolujte, či ste ho skopírovali celý a či nevypršal.",
+      "tooManyRequests": "Garmin Connect momentálne obmedzuje počet požiadaviek. Skúste to znova o niekoľko minút.",
+      "linkedWithApiKey": "Prepojené pomocou osobného kľúča API",
+      "linkedWithPassword": "Prepojené pomocou používateľského mena a hesla",
+      "gearUnavailableWithKey": "Výstroj nie je s osobným kľúčom API dostupný.",
       "retrieveActivitiesTitle": "Načítať aktivity z Garmin Connect",
       "retrievingActivities": "Načítavanie vašich aktivít Garmin Connect na pozadí…",
       "retrieveActivitiesError": "Načítavanie aktivít Garmin Connect sa nepodarilo spustiť. Skúste to znova.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Načítanie vašich údajov z {provider} sa skončilo.",
     "retrieveFailed": "Načítanie vašich údajov z {provider} zlyhalo. Skúste to znova.",
-    "retrieveAlreadyRunning": "Načítanie z {provider} už prebieha. Po jeho dokončení dostanete upozornenie."
+    "retrieveAlreadyRunning": "Načítanie z {provider} už prebieha. Po jeho dokončení dostanete upozornenie.",
+    "rangeSyncActivities": "Načítavajú sa aktivity od {start} do {end}…",
+    "rangeSyncHealth": "Načítavajú sa zdravotné údaje od {start} do {end}…",
+    "rangeSyncRateLimited": "Čaká sa na limit požiadaviek služby {provider}; pokračuje o {time}"
   },
   "import": {
     "title": "Import",

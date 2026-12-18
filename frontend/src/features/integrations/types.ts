@@ -13,6 +13,9 @@ export type StravaSyncStatus = Schemas['StravaSyncStatus']
 /** Garmin Connect login body. */
 export type GarminLoginDto = Schemas['GarminLogin']
 
+/** Garmin Connect personal API key link body. */
+export type GarminApiKeyLinkDto = Schemas['GarminApiKeyLink']
+
 /** Garmin Connect MFA-code body. */
 export type GarminMfaDto = Schemas['MFARequest']
 
@@ -36,6 +39,13 @@ export interface GarminLoginInput {
   username: string
   password: string
   /** Whether to authenticate against Garmin's China region (connect.garmin.cn). */
+  isCn: boolean
+}
+
+/** The Garmin Connect personal API key the link dialog collects. */
+export interface GarminApiKeyLinkInput {
+  apiKey: string
+  /** Whether the key belongs to a Garmin China account (connect.garmin.cn). */
   isCn: boolean
 }
 

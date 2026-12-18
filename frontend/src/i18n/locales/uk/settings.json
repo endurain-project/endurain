@@ -1068,7 +1068,7 @@
       "days": "Кількість днів",
       "startDate": "Дата початку",
       "endDate": "Дата завершення",
-      "rangeTooLong": "Виберіть період до {count} дня. | Виберіть період до {count} днів. | Виберіть період до {count} днів."
+      "startBeforeFloor": "Виберіть дату початку від {date} або пізнішу."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Ваше ім'я користувача або пароль Garmin Connect неправильні.",
       "linkError": "Не вдалося підключитися до Garmin Connect. Спробуйте ще раз.",
       "mfaError": "Не вдалося надіслати код. Спробуйте ще раз.",
+      "methodApiKey": "Особистий API-ключ (рекомендовано)",
+      "methodPassword": "Ім'я користувача і пароль",
+      "apiKey": "Особистий API-ключ",
+      "apiKeyStepOpen": "Відкрийте сторінку Personal API Token у Garmin Connect",
+      "apiKeyStepOpenCn": "Відкрийте ту саму сторінку Personal API Token на connect.garmin.cn",
+      "apiKeyStepCreate": "Створіть ключ, прийміть умови та оберіть, як довго він діятиме.",
+      "apiKeyStepCopy": "Скопіюйте ключ (Garmin показує його лише один раз) і вставте нижче.",
+      "apiKeyNoteStored": "Ваш ключ зберігається в зашифрованому вигляді.",
+      "apiKeyNoteExpiry": "Коли термін дії ключа спливе, Endurain від'єднає Garmin Connect і повідомить вас. Підключіть знову з новим ключем.",
+      "apiKeyNoteGear": "Синхронізація спорядження недоступна з особистим API-ключем.",
+      "invalidApiKey": "Garmin Connect відхилив цей особистий API-ключ. Перевірте, чи ви скопіювали його повністю і чи не сплив термін його дії.",
+      "tooManyRequests": "Garmin Connect зараз обмежує кількість запитів. Спробуйте ще раз за кілька хвилин.",
+      "linkedWithApiKey": "Підключено за допомогою особистого API-ключа",
+      "linkedWithPassword": "Підключено за допомогою імені користувача і пароля",
+      "gearUnavailableWithKey": "Спорядження недоступне з особистим API-ключем.",
       "retrieveActivitiesTitle": "Отримати активності Garmin Connect",
       "retrievingActivities": "Отримання ваших активностей Garmin Connect у фоновому режимі…",
       "retrieveActivitiesError": "Не вдалося розпочати отримання активностей Garmin Connect. Спробуйте ще раз.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Отримання ваших даних із {provider} завершено.",
     "retrieveFailed": "Не вдалося отримати ваші дані з {provider}. Спробуйте ще раз.",
-    "retrieveAlreadyRunning": "Отримання з {provider} уже триває. Ви отримаєте сповіщення, коли воно завершиться."
+    "retrieveAlreadyRunning": "Отримання з {provider} уже триває. Ви отримаєте сповіщення, коли воно завершиться.",
+    "rangeSyncActivities": "Отримання активностей з {start} по {end}…",
+    "rangeSyncHealth": "Отримання даних про здоров'я з {start} по {end}…",
+    "rangeSyncRateLimited": "Очікування ліміту запитів {provider}; продовжиться о {time}"
   },
   "import": {
     "title": "Імпорт",

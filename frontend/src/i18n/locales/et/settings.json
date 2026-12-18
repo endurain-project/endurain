@@ -1068,7 +1068,7 @@
       "days": "Päevade arv",
       "startDate": "Alguskuupäev",
       "endDate": "Lõppkuupäev",
-      "rangeTooLong": "Vali vahemik kuni {count} päev. | Vali vahemik kuni {count} päeva."
+      "startBeforeFloor": "Vali alguskuupäev alates {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Sinu Garmin Connecti kasutajanimi või parool on vale.",
       "linkError": "Garmin Connectiga ei õnnestunud ühendust luua. Palun proovi uuesti.",
       "mfaError": "Koodi ei õnnestunud esitada. Palun proovi uuesti.",
+      "methodApiKey": "Isiklik API võti (soovitatav)",
+      "methodPassword": "Kasutajanimi ja parool",
+      "apiKey": "Isiklik API võti",
+      "apiKeyStepOpen": "Ava Garmin Connectis leht Personal API Token",
+      "apiKeyStepOpenCn": "Ava sama Personal API Token leht aadressil connect.garmin.cn",
+      "apiKeyStepCreate": "Loo võti, nõustu tingimustega ja vali, kui kaua see kehtib.",
+      "apiKeyStepCopy": "Kopeeri võti (Garmin näitab seda ainult ühe korra) ja kleebi see allpool.",
+      "apiKeyNoteStored": "Sinu võtit hoitakse krüptituna.",
+      "apiKeyNoteExpiry": "Kui võti aegub, katkestab Endurain Garmin Connecti ühenduse ja teavitab sind. Ühenda uuesti uue võtmega.",
+      "apiKeyNoteGear": "Varustuse sünkroonimine pole isikliku API võtmega saadaval.",
+      "invalidApiKey": "Garmin Connect lükkas selle isikliku API võtme tagasi. Kontrolli, et kopeerisid selle täielikult ja et see pole aegunud.",
+      "tooManyRequests": "Garmin Connect piirab praegu päringuid. Proovi mõne minuti pärast uuesti.",
+      "linkedWithApiKey": "Ühendatud isikliku API võtmega",
+      "linkedWithPassword": "Ühendatud kasutajanime ja parooliga",
+      "gearUnavailableWithKey": "Varustus pole isikliku API võtmega saadaval.",
       "retrieveActivitiesTitle": "Hangi Garmin Connecti tegevused",
       "retrievingActivities": "Sinu Garmin Connecti tegevuste hankimine taustal…",
       "retrieveActivitiesError": "Garmin Connecti tegevuste hankimist ei õnnestunud alustada. Palun proovi uuesti.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Sinu andmete toomine teenusest {provider} on lõpule jõudnud.",
     "retrieveFailed": "Sinu andmete toomine teenusest {provider} ebaõnnestus. Proovi uuesti.",
-    "retrieveAlreadyRunning": "Andmete toomine teenusest {provider} juba käib. Anname teada, kui see lõpeb."
+    "retrieveAlreadyRunning": "Andmete toomine teenusest {provider} juba käib. Anname teada, kui see lõpeb.",
+    "rangeSyncActivities": "Tegevuste toomine ajavahemikust {start} kuni {end}…",
+    "rangeSyncHealth": "Terviseandmete toomine ajavahemikust {start} kuni {end}…",
+    "rangeSyncRateLimited": "Ootan teenuse {provider} päringupiirangut; jätkub {time}"
   },
   "import": {
     "title": "Import",

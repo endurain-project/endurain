@@ -1068,7 +1068,7 @@
       "days": "Număr de zile",
       "startDate": "Dată de început",
       "endDate": "Dată de sfârșit",
-      "rangeTooLong": "Alege un interval de cel mult {count} zi. | Alege un interval de cel mult {count} zile. | Alege un interval de cel mult {count} de zile."
+      "startBeforeFloor": "Alege o dată de început de la {date} încoace."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Numele de utilizator sau parola ta Garmin Connect este incorect.",
       "linkError": "Nu am putut conecta la Garmin Connect. Te rugăm să încerci din nou.",
       "mfaError": "Nu am putut trimite codul. Te rugăm să încerci din nou.",
+      "methodApiKey": "Cheie API personală (recomandat)",
+      "methodPassword": "Nume de utilizator și parolă",
+      "apiKey": "Cheie API personală",
+      "apiKeyStepOpen": "Deschide pagina Personal API Token din Garmin Connect",
+      "apiKeyStepOpenCn": "Deschide aceeași pagină Personal API Token pe connect.garmin.cn",
+      "apiKeyStepCreate": "Creează o cheie, acceptă termenii și alege cât timp să fie valabilă.",
+      "apiKeyStepCopy": "Copiază cheia (Garmin o afișează o singură dată) și lipește-o mai jos.",
+      "apiKeyNoteStored": "Cheia ta este stocată criptat.",
+      "apiKeyNoteExpiry": "Când cheia expiră, Endurain deconectează Garmin Connect și te notifică. Conectează din nou cu o cheie nouă.",
+      "apiKeyNoteGear": "Sincronizarea echipamentului nu este disponibilă cu o cheie API personală.",
+      "invalidApiKey": "Garmin Connect a respins această cheie API personală. Verifică dacă ai copiat-o complet și dacă nu a expirat.",
+      "tooManyRequests": "Garmin Connect limitează momentan cererile. Încearcă din nou peste câteva minute.",
+      "linkedWithApiKey": "Conectat cu o cheie API personală",
+      "linkedWithPassword": "Conectat cu nume de utilizator și parolă",
+      "gearUnavailableWithKey": "Echipamentul nu este disponibil cu o cheie API personală.",
       "retrieveActivitiesTitle": "Preia activitățile Garmin Connect",
       "retrievingActivities": "Se preiau activitățile tale Garmin Connect în fundal…",
       "retrieveActivitiesError": "Nu am putut începe preluarea activităților Garmin Connect. Te rugăm să încerci din nou.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Preluarea datelor tale din {provider} s-a încheiat.",
     "retrieveFailed": "Preluarea datelor tale din {provider} a eșuat. Încearcă din nou.",
-    "retrieveAlreadyRunning": "O preluare din {provider} este deja în curs. Vei fi notificat când se încheie."
+    "retrieveAlreadyRunning": "O preluare din {provider} este deja în curs. Vei fi notificat când se încheie.",
+    "rangeSyncActivities": "Se preiau activitățile din {start} până în {end}…",
+    "rangeSyncHealth": "Se preiau datele de sănătate din {start} până în {end}…",
+    "rangeSyncRateLimited": "Se așteaptă limita de cereri {provider}; continuă la {time}"
   },
   "import": {
     "title": "Import",

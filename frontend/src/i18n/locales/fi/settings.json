@@ -1068,7 +1068,7 @@
       "days": "Päivien määrä",
       "startDate": "Alkamispäivä",
       "endDate": "Päättymispäivä",
-      "rangeTooLong": "Valitse enintään {count} päivän jakso. | Valitse enintään {count} päivän jakso."
+      "startBeforeFloor": "Valitse alkupäivä {date} tai sen jälkeen."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Garmin Connect -käyttäjätunnuksesi tai -salasanasi on virheellinen.",
       "linkError": "Garmin Connectiin ei voitu yhdistää. Yritä uudelleen.",
       "mfaError": "Koodia ei voitu lähettää. Yritä uudelleen.",
+      "methodApiKey": "Henkilökohtainen API-avain (suositus)",
+      "methodPassword": "Käyttäjätunnus ja salasana",
+      "apiKey": "Henkilökohtainen API-avain",
+      "apiKeyStepOpen": "Avaa Garmin Connectissa Personal API Token -sivu",
+      "apiKeyStepOpenCn": "Avaa sama Personal API Token -sivu osoitteessa connect.garmin.cn",
+      "apiKeyStepCreate": "Luo avain, hyväksy ehdot ja valitse, kuinka kauan se on voimassa.",
+      "apiKeyStepCopy": "Kopioi avain (Garmin näyttää sen vain kerran) ja liitä se alle.",
+      "apiKeyNoteStored": "Avaimesi tallennetaan salattuna.",
+      "apiKeyNoteExpiry": "Kun avain vanhenee, Endurain katkaisee Garmin Connect -yhteyden ja ilmoittaa sinulle. Yhdistä uudelleen uudella avaimella.",
+      "apiKeyNoteGear": "Varusteiden synkronointi ei ole käytettävissä henkilökohtaisella API-avaimella.",
+      "invalidApiKey": "Garmin Connect hylkäsi tämän henkilökohtaisen API-avaimen. Tarkista, että kopioit sen kokonaan ja ettei se ole vanhentunut.",
+      "tooManyRequests": "Garmin Connect rajoittaa parhaillaan pyyntöjä. Yritä uudelleen muutaman minuutin kuluttua.",
+      "linkedWithApiKey": "Yhdistetty henkilökohtaisella API-avaimella",
+      "linkedWithPassword": "Yhdistetty käyttäjätunnuksella ja salasanalla",
+      "gearUnavailableWithKey": "Varusteet eivät ole käytettävissä henkilökohtaisella API-avaimella.",
       "retrieveActivitiesTitle": "Hae Garmin Connect -aktiviteetit",
       "retrievingActivities": "Haetaan Garmin Connect -aktiviteettejasi taustalla…",
       "retrieveActivitiesError": "Garmin Connect -aktiviteettien hakemista ei voitu aloittaa. Yritä uudelleen.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Tietojesi nouto palvelusta {provider} on valmis.",
     "retrieveFailed": "Tietojesi nouto palvelusta {provider} epäonnistui. Yritä uudelleen.",
-    "retrieveAlreadyRunning": "Nouto palvelusta {provider} on jo käynnissä. Saat ilmoituksen, kun se on valmis."
+    "retrieveAlreadyRunning": "Nouto palvelusta {provider} on jo käynnissä. Saat ilmoituksen, kun se on valmis.",
+    "rangeSyncActivities": "Haetaan aktiviteetteja ajalta {start}–{end}…",
+    "rangeSyncHealth": "Haetaan terveystietoja ajalta {start}–{end}…",
+    "rangeSyncRateLimited": "Odotetaan palvelun {provider} pyyntörajoitusta; jatkuu {time}"
   },
   "import": {
     "title": "Tuonti",

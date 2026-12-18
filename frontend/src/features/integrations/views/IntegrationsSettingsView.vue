@@ -75,7 +75,11 @@ const profile = computed(() => profileQuery.data.value ?? null)
         :data-deletion-at="profile.stravaDataDeletionAt"
         :resume="resume"
       />
-      <GarminCard :linked="profile.garminLinked" :resume="resume" />
+      <GarminCard
+        :linked="profile.garminLinked"
+        :link-method="profile.garminLinkMethod"
+        :resume="resume"
+      />
     </template>
   </div>
 </template>

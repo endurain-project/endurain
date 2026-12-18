@@ -1,6 +1,8 @@
 import type {
   ActivityRefreshJob,
   DateRange,
+  GarminApiKeyLinkDto,
+  GarminApiKeyLinkInput,
   GarminSyncStatus,
   GarminLinkStatus,
   GarminLoginDto,
@@ -31,6 +33,23 @@ export async function linkGarmin(input: GarminLoginInput): Promise<GarminLinkSta
     is_cn: input.isCn,
   }
   return apiFetch<GarminLinkStatus>('/garmin/link', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+/**
+ * Starts linking a Garmin Connect account with a personal API key. The key is verified in the
+ * background, so this returns at once; follow the returned job with `useGarminLinkQuery`. A key
+ * never asks for an MFA code.
+ *
+ * @param input - The personal API key and whether the account is a Garmin China one.
+ * @returns The queued link job.
+ * @throws {HttpError} When the request fails, including 409 while another link is running.
+ */
+export async function linkGarminApiKey(input: GarminApiKeyLinkInput): Promise<GarminLinkStatus> {
+  const payload: GarminApiKeyLinkDto = { api_key: input.apiKey, is_cn: input.isCn }
+  return apiFetch<GarminLinkStatus>('/garmin/link/api-key', {
     method: 'POST',
     body: JSON.stringify(payload),
   })

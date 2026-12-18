@@ -1,10 +1,11 @@
-import { watch, type Ref } from 'vue'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { computed, onScopeDispose, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
 
 import type {
   ActivityRefreshJob,
   DateRange,
+  GarminApiKeyLinkInput,
   GarminLinkStatus,
   GarminLoginInput,
   GarminSyncStatus,
@@ -12,12 +13,23 @@ import type {
 } from '@/features/integrations/types'
 import type { StepUpInput } from '@/features/security/types'
 
+import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { useJobQuery } from '@/composables/useJobQuery'
+import { useRealtime } from '@/composables/useRealtime'
 import { useToasts } from '@/composables/useToasts'
-import { followJob, JobTimeoutError, runningJobId, seedJob } from '@/services/jobStatus'
+import {
+  followJob,
+  JobTimeoutError,
+  listOpenJobs,
+  runningJobId,
+  seedJob,
+  type JobKind,
+  type JobOf,
+} from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
 import {
   linkGarmin,
+  linkGarminApiKey,
   retrieveGarminActivities,
   retrieveGarminGear,
   retrieveGarminHealth,
@@ -48,7 +60,9 @@ function useProfileInvalidation(): () => void {
  * @param provider - The provider's name, as shown to the user.
  * @returns `follow`: follows a job to its end and toasts success or failure; `resumeOnConflict`:
  *   when a start request failed because the same retrieval is already running, follows that job
- *   and returns `true`, otherwise returns `false` and leaves the failure to the caller.
+ *   and returns `true`, otherwise returns `false` and leaves the failure to the caller;
+ *   `reportAlreadyRunning`: the same check for a date-range retrieval, which says so without
+ *   following the job.
  */
 export function useRetrievalOutcome(provider: string) {
   const { t } = useI18n()
@@ -70,6 +84,19 @@ export function useRetrievalOutcome(provider: string) {
     }
   }
 
+  /**
+   * Tells the user a date-range retrieval is already open when a start request failed with the
+   * `409` that names it. The card shows the open sync and a notification reports its end, so
+   * nothing is followed here.
+   */
+  function reportAlreadyRunning(error: Error): boolean {
+    if (runningJobId(error) === null) {
+      return false
+    }
+    toasts.info(t('settings.integrations.retrieveAlreadyRunning', { provider }))
+    return true
+  }
+
   function resumeOnConflict(error: Error): boolean {
     const jobId = runningJobId(error)
     if (jobId === null) {
@@ -80,12 +107,13 @@ export function useRetrievalOutcome(provider: string) {
     return true
   }
 
-  return { follow, resumeOnConflict }
+  return { follow, resumeOnConflict, reportAlreadyRunning }
 }
 
 /** Imports Strava activities for a date window (background task on the server). */
 export function useRetrieveStravaActivitiesMutation() {
-  return useMutation<ActivityRefreshJob, Error, DateRange>({
+  return useInvalidatingMutation<ActivityRefreshJob, DateRange>({
+    mutationKey: queryKeys.jobs.open('activity_refresh'),
     mutationFn: (range) => retrieveStravaActivities(range),
   })
 }
@@ -121,6 +149,19 @@ export function useLinkGarminMutation() {
 }
 
 /**
+ * Starts linking a Garmin Connect account with a personal API key. Like
+ * {@link useLinkGarminMutation} it seeds the accepted link job into the cache for
+ * {@link useGarminLinkQuery} to follow.
+ */
+export function useLinkGarminApiKeyMutation() {
+  const client = useQueryClient()
+  return useMutation<GarminLinkStatus, Error, GarminApiKeyLinkInput>({
+    mutationFn: (input) => linkGarminApiKey(input),
+    onSuccess: (job) => seedJob(client, job),
+  })
+}
+
+/**
  * Follows a Garmin Connect link job until it completes or fails. A succeeded link refreshes the
  * profile's link status.
  *
@@ -148,7 +189,8 @@ export function useSubmitGarminMfaMutation() {
 
 /** Imports Garmin Connect activities for a date window (background task). */
 export function useRetrieveGarminActivitiesMutation() {
-  return useMutation<ActivityRefreshJob, Error, DateRange>({
+  return useInvalidatingMutation<ActivityRefreshJob, DateRange>({
+    mutationKey: queryKeys.jobs.open('activity_refresh'),
     mutationFn: (range) => retrieveGarminActivities(range),
   })
 }
@@ -160,7 +202,8 @@ export function useRetrieveGarminGearMutation() {
 
 /** Imports Garmin Connect health data for a date window (background task). */
 export function useRetrieveGarminHealthMutation() {
-  return useMutation<GarminSyncStatus, Error, DateRange>({
+  return useInvalidatingMutation<GarminSyncStatus, DateRange>({
+    mutationKey: queryKeys.jobs.open('garmin_sync_health'),
     mutationFn: (range) => retrieveGarminHealth(range),
   })
 }
@@ -172,4 +215,65 @@ export function useUnlinkGarminMutation() {
     mutationFn: (stepUp) => unlinkGarmin(stepUp),
     onSuccess: invalidateProfile,
   })
+}
+
+/** How often the open range syncs are read while one is shown and no hint can arrive. */
+const OPEN_SYNC_REFETCH_MS = 60_000
+
+/**
+ * Reads the caller's queued and running jobs of one kind that a card shows. The server announces
+ * only the end of a job, so a sync waiting for a rate limit is read again every minute while one
+ * is shown.
+ *
+ * @param kind - What the jobs do.
+ * @param enabled - Whether to read at all.
+ * @param keep - Whether a job is one the card shows.
+ * @returns The TanStack Query result; `data` holds the jobs to show.
+ */
+function useOpenJobsQuery<K extends JobKind>(
+  kind: K,
+  enabled: MaybeRefOrGetter<boolean>,
+  keep: (job: JobOf<K>) => boolean,
+) {
+  const client = useQueryClient()
+  const query = useQuery<JobOf<K>[], Error, JobOf<K>[]>({
+    queryKey: queryKeys.jobs.open(kind),
+    queryFn: ({ signal }) => listOpenJobs(kind, signal),
+    enabled: computed(() => toValue(enabled)),
+    select: (jobs) => jobs.filter(keep),
+    refetchInterval: (state) => (state.state.data?.some(keep) ? OPEN_SYNC_REFETCH_MS : false),
+  })
+  const stopListening = useRealtime().on('JOB_STATUS_CHANGED', (event) => {
+    if (event.kind === kind) {
+      void client.invalidateQueries({ queryKey: queryKeys.jobs.open(kind) })
+    }
+  })
+  onScopeDispose(stopListening)
+  return query
+}
+
+/**
+ * Follows the date-range syncs of one provider that are open: its activity sync (a refresh with a
+ * window) and, for Garmin Connect, its health sync.
+ *
+ * @param provider - The provider whose syncs to show.
+ * @param options - `enabled`: whether the account is linked; `health`: whether to read the
+ *   provider's health range syncs too.
+ * @returns `activities`: the open range activity syncs; `health`: the open health range syncs.
+ */
+export function useOpenRangeSyncs(
+  provider: 'garmin' | 'strava',
+  options: { enabled: MaybeRefOrGetter<boolean>; health: boolean },
+) {
+  const activities = useOpenJobsQuery(
+    'activity_refresh',
+    options.enabled,
+    (job) => job.provider === provider && job.window_start != null,
+  )
+  const health = useOpenJobsQuery(
+    'garmin_sync_health',
+    () => options.health && toValue(options.enabled),
+    () => true,
+  )
+  return { activities, health }
 }

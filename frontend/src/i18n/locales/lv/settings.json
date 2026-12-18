@@ -1068,7 +1068,7 @@
       "days": "Dienu skaits",
       "startDate": "Sākuma datums",
       "endDate": "Beigu datums",
-      "rangeTooLong": "Izvēlieties periodu līdz {count} dienām. | Izvēlieties periodu līdz {count} dienai. | Izvēlieties periodu līdz {count} dienām."
+      "startBeforeFloor": "Izvēlieties sākuma datumu no {date} vai vēlāku."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Jūsu Garmin Connect lietotājvārds vai parole ir nepareizs.",
       "linkError": "Neizdevās savienoties ar Garmin Connect. Lūdzu, mēģiniet vēlreiz.",
       "mfaError": "Neizdevās iesniegt kodu. Lūdzu, mēģiniet vēlreiz.",
+      "methodApiKey": "Personiskā API atslēga (ieteicams)",
+      "methodPassword": "Lietotājvārds un parole",
+      "apiKey": "Personiskā API atslēga",
+      "apiKeyStepOpen": "Atveriet lapu Personal API Token pakalpojumā Garmin Connect",
+      "apiKeyStepOpenCn": "Atveriet to pašu lapu Personal API Token vietnē connect.garmin.cn",
+      "apiKeyStepCreate": "Izveidojiet atslēgu, pieņemiet noteikumus un izvēlieties, cik ilgi tā derēs.",
+      "apiKeyStepCopy": "Nokopējiet atslēgu (Garmin to parāda tikai vienu reizi) un ielīmējiet zemāk.",
+      "apiKeyNoteStored": "Jūsu atslēga tiek glabāta šifrēta.",
+      "apiKeyNoteExpiry": "Kad atslēgas derīgums beigsies, Endurain atvienos Garmin Connect un jūs informēs. Pievienojiet vēlreiz ar jaunu atslēgu.",
+      "apiKeyNoteGear": "Aprīkojuma sinhronizācija nav pieejama ar personisko API atslēgu.",
+      "invalidApiKey": "Garmin Connect noraidīja šo personisko API atslēgu. Pārbaudiet, vai nokopējāt to pilnībā un vai tās derīgums nav beidzies.",
+      "tooManyRequests": "Garmin Connect šobrīd ierobežo pieprasījumus. Lūdzu, mēģiniet vēlreiz pēc dažām minūtēm.",
+      "linkedWithApiKey": "Pievienots ar personisko API atslēgu",
+      "linkedWithPassword": "Pievienots ar lietotājvārdu un paroli",
+      "gearUnavailableWithKey": "Aprīkojums nav pieejams ar personisko API atslēgu.",
       "retrieveActivitiesTitle": "Iegūt Garmin Connect aktivitātes",
       "retrievingActivities": "Notiek jūsu Garmin Connect aktivitāšu iegūšana fonā…",
       "retrieveActivitiesError": "Neizdevās sākt Garmin Connect aktivitāšu iegūšanu. Lūdzu, mēģiniet vēlreiz.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Jūsu datu iegūšana no {provider} ir pabeigta.",
     "retrieveFailed": "Neizdevās iegūt jūsu datus no {provider}. Lūdzu, mēģiniet vēlreiz.",
-    "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies."
+    "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies.",
+    "rangeSyncActivities": "Tiek iegūtas aktivitātes no {start} līdz {end}…",
+    "rangeSyncHealth": "Tiek iegūti veselības dati no {start} līdz {end}…",
+    "rangeSyncRateLimited": "Tiek gaidīts {provider} pieprasījumu ierobežojums; turpināsies {time}"
   },
   "import": {
     "title": "Imports",

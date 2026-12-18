@@ -9,6 +9,13 @@ import GarminLoginDialog from '@/features/integrations/components/GarminLoginDia
 
 const linkMutate =
   vi.fn<(input: unknown, options: { onSuccess?: (job: GarminLinkStatus) => void }) => void>()
+const apiKeyMutate =
+  vi.fn<
+    (
+      input: unknown,
+      options: { onSuccess?: (job: GarminLinkStatus) => void; onError?: () => void },
+    ) => void
+  >()
 const mfaMutate = vi.fn<(code: string) => void>()
 const toastSuccess = vi.fn<(message: string) => void>()
 const toastError = vi.fn<(message: string) => void>()
@@ -35,6 +42,10 @@ vi.mock('@/composables/useToasts', () => ({
 
 vi.mock('@/features/integrations/composables/useIntegrations', () => ({
   useLinkGarminMutation: () => ({ mutate: linkMutate, isPending: computed(() => false) }),
+  useLinkGarminApiKeyMutation: () => ({
+    mutate: apiKeyMutate,
+    isPending: computed(() => false),
+  }),
   useSubmitGarminMfaMutation: () => ({ mutate: mfaMutate }),
   useGarminLinkQuery: (jobId: Ref<string | null>) => {
     followed = jobId
@@ -67,8 +78,26 @@ async function mountDialog() {
   return wrapper
 }
 
+/** Switches to the "Username and password" tab (the personal API key tab is the default). */
+async function showPasswordTab(wrapper: Awaited<ReturnType<typeof mountDialog>>) {
+  const trigger = wrapper
+    .findAll('[role="tab"]')
+    .find((tab) => tab.attributes('id')?.endsWith('trigger-password'))
+  await trigger?.trigger('mousedown')
+  await nextTick()
+}
+
+/** Fills the key and submits, then lets the start request be accepted. */
+async function startKeyLink(wrapper: Awaited<ReturnType<typeof mountDialog>>) {
+  await wrapper.find('#garmin-api-key').setValue(' key-123 ')
+  await wrapper.find('form').trigger('submit')
+  apiKeyMutate.mock.calls[0]?.[1].onSuccess?.(linkJob({ status: 'queued' }))
+  await nextTick()
+}
+
 /** Fills the credentials and submits, then lets the start request be accepted. */
 async function startLink(wrapper: Awaited<ReturnType<typeof mountDialog>>) {
+  await showPasswordTab(wrapper)
   await wrapper.find('#garmin-username').setValue(' rider ')
   await wrapper.find('#garmin-password').setValue('pw')
   await wrapper.find('form').trigger('submit')
@@ -161,5 +190,75 @@ describe('GarminLoginDialog', () => {
     await wrapper.setProps({ open: false })
 
     expect(followed.value).toBeNull()
+  })
+
+  describe('personal API key tab', () => {
+    it('is the default method and shows the Garmin Connect page link', async () => {
+      const wrapper = await mountDialog()
+
+      expect(wrapper.find('#garmin-api-key').exists()).toBe(true)
+      expect(wrapper.find('#garmin-username').exists()).toBe(false)
+      const link = wrapper.find(
+        'a[href="https://connect.garmin.com/app/settings/personalApiToken"]',
+      )
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener noreferrer')
+    })
+
+    it('keeps the submit disabled until a key is entered', async () => {
+      const wrapper = await mountDialog()
+      const submit = () => wrapper.find('button[type="submit"]')
+
+      expect(submit().attributes('disabled')).toBeDefined()
+      await wrapper.find('#garmin-api-key').setValue('key-123')
+      expect(submit().attributes('disabled')).toBeUndefined()
+    })
+
+    it('starts the link with the trimmed key and then follows its status', async () => {
+      const wrapper = await mountDialog()
+      expect(followed.value).toBeNull()
+
+      await startKeyLink(wrapper)
+
+      expect(apiKeyMutate.mock.calls[0]?.[0]).toEqual({ apiKey: 'key-123', isCn: false })
+      expect(linkMutate).not.toHaveBeenCalled()
+      expect(followed.value).toBe('00000000-0000-4000-8000-0000000000a1')
+    })
+
+    it('points China accounts at connect.garmin.cn without a link', async () => {
+      const wrapper = await mountDialog()
+
+      await wrapper.find('input[role="switch"]').setValue(true)
+
+      expect(wrapper.find('a[href*="connect.garmin.com"]').exists()).toBe(false)
+      expect(wrapper.text()).toContain('connect.garmin.cn')
+    })
+
+    it.each([
+      ['invalid_api_key', 'settings.integrations.garmin.invalidApiKey'],
+      ['too_many_requests', 'settings.integrations.garmin.tooManyRequests'],
+      ['internal', 'settings.integrations.garmin.linkError'],
+    ] as const)('reports a %s failure with its own text', async (reason, key) => {
+      const wrapper = await mountDialog()
+      await startKeyLink(wrapper)
+
+      statusData.value = linkJob({ status: 'failed', error_code: reason })
+      await nextTick()
+
+      expect(toastError).toHaveBeenCalledWith(i18n.global.t(key))
+      expect(followed.value).toBeNull()
+    })
+
+    it('shows the generic error when the start request itself fails', async () => {
+      const wrapper = await mountDialog()
+      await wrapper.find('#garmin-api-key').setValue('key-123')
+      await wrapper.find('form').trigger('submit')
+
+      apiKeyMutate.mock.calls[0]?.[1].onError?.()
+
+      expect(toastError).toHaveBeenCalledWith(
+        i18n.global.t('settings.integrations.garmin.linkError'),
+      )
+    })
   })
 })

@@ -1068,7 +1068,7 @@
       "days": "Antal dagar",
       "startDate": "Startdatum",
       "endDate": "Slutdatum",
-      "rangeTooLong": "Välj en period på högst {count} dag. | Välj en period på högst {count} dagar."
+      "startBeforeFloor": "Välj ett startdatum från och med {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Ditt Garmin Connect-användarnamn eller lösenord är felaktigt.",
       "linkError": "Kunde inte ansluta till Garmin Connect. Försök igen.",
       "mfaError": "Kunde inte skicka koden. Försök igen.",
+      "methodApiKey": "Personlig API-nyckel (rekommenderas)",
+      "methodPassword": "Användarnamn och lösenord",
+      "apiKey": "Personlig API-nyckel",
+      "apiKeyStepOpen": "Öppna sidan Personal API Token i Garmin Connect",
+      "apiKeyStepOpenCn": "Öppna samma Personal API Token-sida på connect.garmin.cn",
+      "apiKeyStepCreate": "Skapa en nyckel, godkänn villkoren och välj hur länge den ska gälla.",
+      "apiKeyStepCopy": "Kopiera nyckeln (Garmin visar den bara en gång) och klistra in den nedan.",
+      "apiKeyNoteStored": "Din nyckel lagras krypterad.",
+      "apiKeyNoteExpiry": "När nyckeln går ut kopplar Endurain bort Garmin Connect och meddelar dig. Anslut igen med en ny nyckel.",
+      "apiKeyNoteGear": "Synkronisering av utrustning är inte tillgänglig med en personlig API-nyckel.",
+      "invalidApiKey": "Garmin Connect avvisade den här personliga API-nyckeln. Kontrollera att du kopierade hela nyckeln och att den inte har gått ut.",
+      "tooManyRequests": "Garmin Connect begränsar förfrågningar just nu. Försök igen om några minuter.",
+      "linkedWithApiKey": "Ansluten med en personlig API-nyckel",
+      "linkedWithPassword": "Ansluten med användarnamn och lösenord",
+      "gearUnavailableWithKey": "Utrustning är inte tillgänglig med en personlig API-nyckel.",
       "retrieveActivitiesTitle": "Hämta Garmin Connect-aktiviteter",
       "retrievingActivities": "Hämtar dina Garmin Connect-aktiviteter i bakgrunden…",
       "retrieveActivitiesError": "Kunde inte starta hämtning av Garmin Connect-aktiviteter. Försök igen.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Hämtningen av dina data från {provider} är klar.",
     "retrieveFailed": "Hämtningen av dina data från {provider} misslyckades. Försök igen.",
-    "retrieveAlreadyRunning": "En hämtning från {provider} pågår redan. Du får besked när den är klar."
+    "retrieveAlreadyRunning": "En hämtning från {provider} pågår redan. Du får besked när den är klar.",
+    "rangeSyncActivities": "Hämtar aktiviteter från {start} till {end}…",
+    "rangeSyncHealth": "Hämtar hälsodata från {start} till {end}…",
+    "rangeSyncRateLimited": "Väntar på {provider}s begränsning av förfrågningar; fortsätter {time}"
   },
   "import": {
     "title": "Importera",

@@ -1068,7 +1068,7 @@
       "days": "Anzahl der Tage",
       "startDate": "Startdatum",
       "endDate": "Enddatum",
-      "rangeTooLong": "Wähle einen Zeitraum von höchstens {count} Tag. | Wähle einen Zeitraum von höchstens {count} Tagen."
+      "startBeforeFloor": "Wähle ein Startdatum ab dem {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Dein Garmin Connect-Benutzername oder -Passwort ist falsch.",
       "linkError": "Verbindung zu Garmin Connect fehlgeschlagen. Bitte versuche es erneut.",
       "mfaError": "Der Code konnte nicht abgesendet werden. Bitte versuche es erneut.",
+      "methodApiKey": "Persönlicher API-Schlüssel (empfohlen)",
+      "methodPassword": "Benutzername und Passwort",
+      "apiKey": "Persönlicher API-Schlüssel",
+      "apiKeyStepOpen": "Öffne die Seite „Personal API Token“ in Garmin Connect",
+      "apiKeyStepOpenCn": "Öffne dieselbe Seite „Personal API Token“ auf connect.garmin.cn",
+      "apiKeyStepCreate": "Erstelle einen Schlüssel, akzeptiere die Bedingungen und wähle, wie lange er gültig ist.",
+      "apiKeyStepCopy": "Kopiere den Schlüssel (Garmin zeigt ihn nur einmal an) und füge ihn unten ein.",
+      "apiKeyNoteStored": "Dein Schlüssel wird verschlüsselt gespeichert.",
+      "apiKeyNoteExpiry": "Läuft der Schlüssel ab, trennt Endurain Garmin Connect und benachrichtigt dich. Verbinde dann erneut mit einem neuen Schlüssel.",
+      "apiKeyNoteGear": "Die Ausrüstungssynchronisierung ist mit einem persönlichen API-Schlüssel nicht verfügbar.",
+      "invalidApiKey": "Garmin Connect hat diesen persönlichen API-Schlüssel abgelehnt. Prüfe, ob du ihn vollständig kopiert hast und ob er nicht abgelaufen ist.",
+      "tooManyRequests": "Garmin Connect begrenzt gerade die Anfragen. Bitte versuche es in einigen Minuten erneut.",
+      "linkedWithApiKey": "Mit persönlichem API-Schlüssel verbunden",
+      "linkedWithPassword": "Mit Benutzername und Passwort verbunden",
+      "gearUnavailableWithKey": "Ausrüstung ist mit einem persönlichen API-Schlüssel nicht verfügbar.",
       "retrieveActivitiesTitle": "Garmin Connect-Aktivitäten abrufen",
       "retrievingActivities": "Deine Garmin Connect-Aktivitäten werden im Hintergrund abgerufen…",
       "retrieveActivitiesError": "Das Abrufen der Garmin Connect-Aktivitäten konnte nicht gestartet werden. Bitte versuche es erneut.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Der Abruf deiner Daten von {provider} ist abgeschlossen.",
     "retrieveFailed": "Der Abruf deiner Daten von {provider} ist fehlgeschlagen. Bitte versuche es erneut.",
-    "retrieveAlreadyRunning": "Ein Abruf von {provider} läuft bereits. Du wirst benachrichtigt, sobald er abgeschlossen ist."
+    "retrieveAlreadyRunning": "Ein Abruf von {provider} läuft bereits. Du wirst benachrichtigt, sobald er abgeschlossen ist.",
+    "rangeSyncActivities": "Aktivitäten vom {start} bis {end} werden abgerufen…",
+    "rangeSyncHealth": "Gesundheitsdaten vom {start} bis {end} werden abgerufen…",
+    "rangeSyncRateLimited": "Warten auf das Anfragelimit von {provider}; weiter um {time}"
   },
   "import": {
     "title": "Import",

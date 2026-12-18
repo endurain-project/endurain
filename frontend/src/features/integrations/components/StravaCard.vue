@@ -7,6 +7,7 @@ import type { DateRange, StravaClientInput } from '@/features/integrations/types
 import type { IdpReauth, StepUpInput } from '@/features/security/types'
 import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
+import OpenRangeSyncs from '@/features/integrations/components/OpenRangeSyncs.vue'
 import RetrieveRangeDialog from '@/features/integrations/components/RetrieveRangeDialog.vue'
 import StravaConnectDialog from '@/features/integrations/components/StravaConnectDialog.vue'
 import { Alert } from '@/components/ui/alert'
@@ -28,7 +29,6 @@ import {
   useIdpReauthChallenge,
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
-import { MAX_ACTIVITIES_RANGE_DAYS } from '@/features/integrations/constants'
 import { useToasts } from '@/composables/useToasts'
 import { formatMediumDate } from '@/utils/datetime'
 import {
@@ -116,12 +116,15 @@ async function connectStrava(input: StravaClientInput, stepUp: StepUpInput): Pro
 
 function onRetrieveActivities(range: DateRange): void {
   activitiesMutation.mutate(range, {
-    onSuccess: (job) => {
+    onSuccess: () => {
       isActivitiesOpen.value = false
       toasts.info(t('settings.integrations.strava.retrievingActivities'))
-      void retrieval.follow(job.id)
     },
-    onError: () => toasts.error(t('settings.integrations.strava.retrieveActivitiesError')),
+    onError: (error) => {
+      if (!retrieval.reportAlreadyRunning(error)) {
+        toasts.error(t('settings.integrations.strava.retrieveActivitiesError'))
+      }
+    },
   })
 }
 
@@ -218,6 +221,13 @@ function confirmUnlink(stepUp: StepUpInput): void {
       }}
     </Alert>
 
+    <OpenRangeSyncs
+      provider="strava"
+      provider-name="Strava"
+      :linked="props.linked"
+      :health="false"
+    />
+
     <StravaConnectDialog
       v-model:open="isConnectOpen"
       v-model:reauth="connectReauth"
@@ -234,7 +244,6 @@ function confirmUnlink(stepUp: StepUpInput): void {
       v-model:open="isActivitiesOpen"
       :title="t('settings.integrations.strava.retrieveActivitiesTitle')"
       :pending="activitiesMutation.isPending.value"
-      :max-days="MAX_ACTIVITIES_RANGE_DAYS"
       @submit="onRetrieveActivities"
     />
 

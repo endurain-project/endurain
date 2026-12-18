@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/vue-query'
 
 import { watchJob } from '@/composables/useRealtime'
 import { apiFetch, HttpError } from '@/services/http'
+import { MAX_PAGE_SIZE } from '@/services/pagination'
 import { queryKeys } from '@/services/queryKeys'
 import type { Schemas } from '@/types'
 
@@ -130,6 +131,35 @@ export function listJobs(params: ListJobsParams = {}, signal?: AbortSignal): Pro
   }
   const search = query.toString()
   return apiFetch<JobPage>(search ? `/jobs?${search}` : '/jobs', { signal })
+}
+
+/** The states of a job that has not ended; a job waiting for a rate limit is `queued`. */
+const OPEN_JOB_STATES: readonly JobState[] = ['queued', 'running']
+
+/**
+ * Lists every one of the caller's jobs of one kind that has not ended, each state filtered by the
+ * server and followed to its last page.
+ *
+ * @param kind - What the jobs do.
+ * @param signal - Optional abort signal for cancellation.
+ * @returns The queued and running jobs of that kind.
+ * @throws {HttpError} When a request fails.
+ */
+export async function listOpenJobs<K extends JobKind>(
+  kind: K,
+  signal?: AbortSignal,
+): Promise<JobOf<K>[]> {
+  const open: JobOf<K>[] = []
+  for (const status of OPEN_JOB_STATES) {
+    let cursor: string | undefined
+    do {
+      const page = await listJobs({ kind, status, cursor, numRecords: MAX_PAGE_SIZE }, signal)
+      // The list is filtered by kind on the server; the check narrows the type and drops nothing.
+      open.push(...page.items.filter((job): job is JobOf<K> => isJobOf(job, kind)))
+      cursor = page.next_cursor ?? undefined
+    } while (cursor)
+  }
+  return open
 }
 
 /**

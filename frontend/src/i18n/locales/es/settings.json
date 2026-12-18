@@ -1068,7 +1068,7 @@
       "days": "Número de días",
       "startDate": "Fecha de inicio",
       "endDate": "Fecha de fin",
-      "rangeTooLong": "Elige un intervalo de hasta {count} día. | Elige un intervalo de hasta {count} días."
+      "startBeforeFloor": "Elige una fecha de inicio a partir del {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Tu usuario o contraseña de Garmin Connect es incorrecto.",
       "linkError": "No se pudo conectar con Garmin Connect. Inténtalo de nuevo.",
       "mfaError": "No se pudo enviar el código. Inténtalo de nuevo.",
+      "methodApiKey": "Clave de API personal (recomendada)",
+      "methodPassword": "Usuario y contraseña",
+      "apiKey": "Clave de API personal",
+      "apiKeyStepOpen": "Abre la página Personal API Token en Garmin Connect",
+      "apiKeyStepOpenCn": "Abre la misma página Personal API Token en connect.garmin.cn",
+      "apiKeyStepCreate": "Crea una clave, acepta los términos y elige cuánto tiempo durará.",
+      "apiKeyStepCopy": "Copia la clave (Garmin solo la muestra una vez) y pégala abajo.",
+      "apiKeyNoteStored": "Tu clave se guarda cifrada.",
+      "apiKeyNoteExpiry": "Cuando la clave caduque, Endurain desvincula Garmin Connect y te avisa. Vuelve a vincular con una clave nueva.",
+      "apiKeyNoteGear": "La sincronización de equipamiento no está disponible con una clave de API personal.",
+      "invalidApiKey": "Garmin Connect rechazó esta clave de API personal. Comprueba que la copiaste completa y que no ha caducado.",
+      "tooManyRequests": "Garmin Connect está limitando las solicitudes en este momento. Inténtalo de nuevo en unos minutos.",
+      "linkedWithApiKey": "Vinculado con una clave de API personal",
+      "linkedWithPassword": "Vinculado con usuario y contraseña",
+      "gearUnavailableWithKey": "El equipamiento no está disponible con una clave de API personal.",
       "retrieveActivitiesTitle": "Recuperar actividades de Garmin Connect",
       "retrievingActivities": "Recuperando tus actividades de Garmin Connect en segundo plano…",
       "retrieveActivitiesError": "No se pudo iniciar la recuperación de actividades de Garmin Connect. Inténtalo de nuevo.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Se terminó de recuperar tus datos de {provider}.",
     "retrieveFailed": "No se pudieron recuperar tus datos de {provider}. Inténtalo de nuevo.",
-    "retrieveAlreadyRunning": "Ya hay una recuperación de {provider} en curso. Se te avisará cuando termine."
+    "retrieveAlreadyRunning": "Ya hay una recuperación de {provider} en curso. Se te avisará cuando termine.",
+    "rangeSyncActivities": "Recuperando actividades del {start} al {end}…",
+    "rangeSyncHealth": "Recuperando datos de salud del {start} al {end}…",
+    "rangeSyncRateLimited": "Esperando el límite de solicitudes de {provider}; continúa a las {time}"
   },
   "import": {
     "title": "Importar",

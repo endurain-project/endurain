@@ -91,6 +91,7 @@ export interface PrivacySettings {
  * @property stravaDataDeletionAt - When Strava-synced activities and gear are deleted unless Strava is
  *   reconnected, or `null`.
  * @property garminLinked - Whether a Garmin Connect account is connected.
+ * @property garminLinkMethod - How Garmin Connect is linked, or `null` while it is not.
  * @property photoPath - Backend-issued photo URL, or `null` when unset.
  * @property avatarUrl - Servable avatar URL derived from `photoPath`, or `null`.
  * @property privacy - The user's privacy preferences.
@@ -121,6 +122,7 @@ export interface ProfileDetails {
   stravaRevokedAt: string | null
   stravaDataDeletionAt: string | null
   garminLinked: boolean
+  garminLinkMethod: NonNullable<ProfileDto['garminconnect_link_method']> | null
   photoPath: string | null
   avatarUrl: string | null
   privacy: PrivacySettings

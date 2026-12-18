@@ -99,6 +99,26 @@ describe('useRetrievalOutcome', () => {
     expect(toastKindsSince(before)).toEqual(['info', 'success'])
   })
 
+  it('says a date-range retrieval is already open without following it', () => {
+    const before = useToasts().toasts.value.length
+    const conflict = new HttpError(
+      409,
+      'Conflict',
+      null,
+      null,
+      null,
+      [],
+      null,
+      '00000000-0000-4000-8000-0000000000a9',
+    )
+    const outcome = mountOutcome()
+
+    expect(outcome.reportAlreadyRunning(conflict)).toBe(true)
+    expect(outcome.reportAlreadyRunning(new HttpError(409, 'Conflict'))).toBe(false)
+    expect(followJob).not.toHaveBeenCalled()
+    expect(toastKindsSince(before)).toEqual(['info'])
+  })
+
   it('leaves any other failure, including a 409 that names no job, to the caller', () => {
     const outcome = mountOutcome()
 

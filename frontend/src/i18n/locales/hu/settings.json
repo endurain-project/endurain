@@ -1068,7 +1068,7 @@
       "days": "Napok száma",
       "startDate": "Kezdő dátum",
       "endDate": "Záró dátum",
-      "rangeTooLong": "Legfeljebb {count} napos időszakot válassz. | Legfeljebb {count} napos időszakot válassz."
+      "startBeforeFloor": "Válassz kezdő dátumot {date} vagy későbbit."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "A Garmin Connect felhasználóneved vagy jelszavad helytelen.",
       "linkError": "Nem sikerült csatlakozni a Garmin Connecthez. Kérjük, próbáld újra.",
       "mfaError": "Nem sikerült beküldeni a kódot. Kérjük, próbáld újra.",
+      "methodApiKey": "Személyes API-kulcs (ajánlott)",
+      "methodPassword": "Felhasználónév és jelszó",
+      "apiKey": "Személyes API-kulcs",
+      "apiKeyStepOpen": "Nyisd meg a Personal API Token oldalt a Garmin Connectben",
+      "apiKeyStepOpenCn": "Nyisd meg ugyanezt a Personal API Token oldalt a connect.garmin.cn címen",
+      "apiKeyStepCreate": "Hozz létre egy kulcsot, fogadd el a feltételeket, és válaszd ki, mennyi ideig érvényes.",
+      "apiKeyStepCopy": "Másold ki a kulcsot (a Garmin csak egyszer mutatja meg), és illeszd be alább.",
+      "apiKeyNoteStored": "A kulcsod titkosítva van tárolva.",
+      "apiKeyNoteExpiry": "Amikor a kulcs lejár, az Endurain leválasztja a Garmin Connectet, és értesít. Kapcsold össze újra egy új kulccsal.",
+      "apiKeyNoteGear": "A felszerelés szinkronizálása személyes API-kulccsal nem érhető el.",
+      "invalidApiKey": "A Garmin Connect elutasította ezt a személyes API-kulcsot. Ellenőrizd, hogy teljesen kimásoltad-e, és hogy nem járt-e le.",
+      "tooManyRequests": "A Garmin Connect jelenleg korlátozza a kéréseket. Próbáld újra néhány perc múlva.",
+      "linkedWithApiKey": "Személyes API-kulccsal összekapcsolva",
+      "linkedWithPassword": "Felhasználónévvel és jelszóval összekapcsolva",
+      "gearUnavailableWithKey": "A felszerelés személyes API-kulccsal nem érhető el.",
       "retrieveActivitiesTitle": "Garmin Connect-tevékenységek lekérése",
       "retrievingActivities": "A Garmin Connect-tevékenységeid lekérése a háttérben…",
       "retrieveActivitiesError": "Nem sikerült elindítani a Garmin Connect-tevékenységek lekérését. Kérjük, próbáld újra.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "A(z) {provider} adatainak lekérése befejeződött.",
     "retrieveFailed": "A(z) {provider} adatainak lekérése nem sikerült. Kérjük, próbáld újra.",
-    "retrieveAlreadyRunning": "A(z) {provider} szolgáltatásból már folyik egy lekérés. Értesítünk, amikor befejeződik."
+    "retrieveAlreadyRunning": "A(z) {provider} szolgáltatásból már folyik egy lekérés. Értesítünk, amikor befejeződik.",
+    "rangeSyncActivities": "Tevékenységek lekérése {start} és {end} között…",
+    "rangeSyncHealth": "Egészségügyi adatok lekérése {start} és {end} között…",
+    "rangeSyncRateLimited": "Várakozás a(z) {provider} kéréskorlátjára; folytatás: {time}"
   },
   "import": {
     "title": "Importálás",

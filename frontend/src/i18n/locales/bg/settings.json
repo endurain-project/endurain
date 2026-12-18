@@ -1068,7 +1068,7 @@
       "days": "Брой дни",
       "startDate": "Начална дата",
       "endDate": "Крайна дата",
-      "rangeTooLong": "Изберете период до {count} ден. | Изберете период до {count} дни."
+      "startBeforeFloor": "Изберете начална дата от {date} или по-късна."
     },
     "strava": {
       "title": "Strava",
@@ -1111,6 +1111,21 @@
       "invalidCredentials": "Потребителското име или паролата ви за Garmin Connect е неправилна.",
       "linkError": "Връзката с Garmin Connect не успя. Моля, опитайте отново.",
       "mfaError": "Кодът не можа да се изпрати. Моля, опитайте отново.",
+      "methodApiKey": "Личен API ключ (препоръчително)",
+      "methodPassword": "Потребителско име и парола",
+      "apiKey": "Личен API ключ",
+      "apiKeyStepOpen": "Отворете страницата Personal API Token в Garmin Connect",
+      "apiKeyStepOpenCn": "Отворете същата страница Personal API Token в connect.garmin.cn",
+      "apiKeyStepCreate": "Създайте ключ, приемете условията и изберете колко дълго да е валиден.",
+      "apiKeyStepCopy": "Копирайте ключа (Garmin го показва само веднъж) и го поставете по-долу.",
+      "apiKeyNoteStored": "Ключът ви се съхранява криптиран.",
+      "apiKeyNoteExpiry": "Когато ключът изтече, Endurain прекъсва връзката с Garmin Connect и ви уведомява. Свържете отново с нов ключ.",
+      "apiKeyNoteGear": "Синхронизирането на оборудване не е налично с личен API ключ.",
+      "invalidApiKey": "Garmin Connect отхвърли този личен API ключ. Проверете дали сте го копирали изцяло и дали не е изтекъл.",
+      "tooManyRequests": "Garmin Connect в момента ограничава заявките. Моля, опитайте отново след няколко минути.",
+      "linkedWithApiKey": "Свързан с личен API ключ",
+      "linkedWithPassword": "Свързан с потребителско име и парола",
+      "gearUnavailableWithKey": "Оборудването не е налично с личен API ключ.",
       "retrieveActivitiesTitle": "Извлечи активности от Garmin Connect",
       "retrievingActivities": "Извличане на активностите ви от Garmin Connect на заден план…",
       "retrieveActivitiesError": "Извличането на активности от Garmin Connect не можа да започне. Моля, опитайте отново.",
@@ -1127,7 +1142,10 @@
     },
     "retrieveFinished": "Извличането на вашите данни от {provider} приключи.",
     "retrieveFailed": "Извличането на вашите данни от {provider} не успя. Опитайте отново.",
-    "retrieveAlreadyRunning": "Извличане от {provider} вече е в ход. Ще бъдете уведомени, когато приключи."
+    "retrieveAlreadyRunning": "Извличане от {provider} вече е в ход. Ще бъдете уведомени, когато приключи.",
+    "rangeSyncActivities": "Извличане на активности от {start} до {end}…",
+    "rangeSyncHealth": "Извличане на здравни данни от {start} до {end}…",
+    "rangeSyncRateLimited": "Изчакване на ограничението на заявките на {provider}; продължава в {time}"
   },
   "import": {
     "title": "Импортиране",
