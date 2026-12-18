@@ -1068,7 +1068,7 @@
       "days": "Število dni",
       "startDate": "Datum začetka",
       "endDate": "Datum konca",
-      "rangeTooLong": "Izberi obdobje največ {count} dneva. | Izberi obdobje največ {count} dni. | Izberi obdobje največ {count} dni. | Izberi obdobje največ {count} dni."
+      "startBeforeFloor": "Izberi začetni datum od {date} naprej."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava ni prejela vseh dovoljenj, ki jih Endurain potrebuje. Povežite se znova in pustite vsa dovoljenja označena.",
       "completing": "Dokončevanje Strava povezave…",
       "linkSuccess": "Strava povezana",
+      "linkBusy": "Strava se še povezuje ali odklaplja. Poveži znova, ko se to konča.",
       "retrieveActivitiesTitle": "Pridobi Strava aktivnosti",
       "retrievingActivities": "Pridobivanje Strava aktivnosti v ozadju…",
       "retrieveActivitiesError": "Pridobivanja Strava aktivnosti ni bilo mogoče začeti. Prosim, poskusi znova.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain bo prenehal uvoziti iz Strave in izbrisal aktivnosti in opremo, sinhronizirane iz Strave. Aktivnosti iz drugih virov, vključno z naloženimi izvoznimi datotekami Strave, bodo ohranjene.",
       "unlinkSuccess": "Strava odklopljena",
       "unlinkError": "Strave ni bilo mogoče odklopiti. Prosim, poskusi znova.",
+      "unlinkRateLimited": "Strava trenutno omejuje zahteve. Odklop se samodejno nadaljuje ob {time}.",
+      "unlinkAlreadyRunning": "Odklop Strave že poteka in se bo končal samodejno.",
       "revokedNotice": "Dostop do Strave se je končal {revokedAt}. Aktivnosti in oprema, sinhronizirane s Stravo, bodo izbrisane {deletionAt}, če se ne povežete znova."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Tvoje Garmin Connect uporabniško ime ali geslo je napačno.",
       "linkError": "Ni se bilo mogoče povezati z Garmin Connect. Prosim, poskusi znova.",
       "mfaError": "Kode ni bilo mogoče poslati. Prosim, poskusi znova.",
+      "methodApiKey": "Osebni ključ API (priporočeno)",
+      "methodPassword": "Uporabniško ime in geslo",
+      "apiKey": "Osebni ključ API",
+      "apiKeyStepOpen": "Odprite stran Personal API Token v storitvi Garmin Connect",
+      "apiKeyStepOpenCn": "Odprite isto stran Personal API Token na connect.garmin.cn",
+      "apiKeyStepCreate": "Ustvarite ključ, sprejmite pogoje in izberite, kako dolgo bo veljal.",
+      "apiKeyStepCopy": "Kopirajte ključ (Garmin ga prikaže samo enkrat) in ga prilepite spodaj.",
+      "apiKeyNoteStored": "Vaš ključ je shranjen šifriran.",
+      "apiKeyNoteExpiry": "Ko ključ poteče, Endurain prekine povezavo z Garmin Connect in vas obvesti. Povežite znova z novim ključem.",
+      "apiKeyNoteGear": "Sinhronizacija opreme z osebnim ključem API ni na voljo.",
+      "invalidApiKey": "Garmin Connect je zavrnil ta osebni ključ API. Preverite, ali ste ga kopirali v celoti in ali ni potekel.",
+      "apiKeyInvalidCharacters": "Ključ lahko vsebuje samo vidne znake ASCII, brez presledkov. Preverite, ali ste ga pravilno kopirali.",
+      "tooManyRequests": "Garmin Connect trenutno omejuje zahteve. Poskusite znova čez nekaj minut.",
+      "linkedWithApiKey": "Povezano z osebnim ključem API",
+      "linkedWithPassword": "Povezano z uporabniškim imenom in geslom",
+      "gearUnavailableWithKey": "Oprema z osebnim ključem API ni na voljo.",
       "retrieveActivitiesTitle": "Pridobi Garmin Connect aktivnosti",
       "retrievingActivities": "Pridobivanje Garmin Connect aktivnosti v ozadju…",
       "retrieveActivitiesError": "Pridobivanja Garmin Connect aktivnosti ni bilo mogoče začeti. Prosim, poskusi znova.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Pridobivanje vaših podatkov iz {provider} je končano.",
     "retrieveFailed": "Pridobivanje vaših podatkov iz {provider} ni uspelo. Poskusite znova.",
-    "retrieveAlreadyRunning": "Pridobivanje iz {provider} že poteka. Obvestili vas bomo, ko bo končano."
+    "retrieveAlreadyRunning": "Pridobivanje iz {provider} že poteka. Obvestili vas bomo, ko bo končano.",
+    "retrieveRateLimited": "Storitev {provider} trenutno omejuje zahteve. Pridobivanje se samodejno nadaljuje ob {time}.",
+    "rangeSyncActivities": "Pridobivanje aktivnosti od {start} do {end}…",
+    "rangeSyncHealth": "Pridobivanje zdravstvenih podatkov od {start} do {end}…",
+    "rangeSyncRateLimited": "Čakanje na omejitev zahtev storitve {provider}; nadaljuje se ob {time}"
   },
   "import": {
     "title": "Uvoz",

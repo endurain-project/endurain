@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect needs attention",
-      "body": "Your Garmin Connect session expired. Reconnect it to keep syncing."
+      "body": "Your Garmin Connect session expired. Reconnect it to keep syncing.",
+      "bodyApiKey": "Your Garmin Connect personal API key expired or was deleted. Create a new key and link again."
     },
     "stravaTokenExpired": {
       "title": "Strava needs attention",
@@ -165,6 +166,24 @@
     "unknown": {
       "title": "Notification",
       "body": "You have a new notification."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Activities retrieved",
+        "body": "{provider} activities from {start} to {end} retrieved."
+      },
+      "activitiesFailed": {
+        "title": "Activities could not be retrieved",
+        "body": "{provider} activities from {start} to {end} could not be retrieved."
+      },
+      "healthSucceeded": {
+        "title": "Health data retrieved",
+        "body": "{provider} health data from {start} to {end} retrieved."
+      },
+      "healthFailed": {
+        "title": "Health data could not be retrieved",
+        "body": "{provider} health data from {start} to {end} could not be retrieved."
+      }
     }
   }
 }

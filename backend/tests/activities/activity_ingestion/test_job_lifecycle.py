@@ -13,7 +13,7 @@ from typing import cast
 import jasil.runtime as platform_runtime
 import pytest
 from jasil.providers import StorageBackendUnavailableError
-from sqlalchemy import text
+from sqlalchemy import text, update
 from sqlalchemy.orm import sessionmaker
 
 import core.config as core_config
@@ -26,6 +26,7 @@ import modules.activities.activity_ingestion.bulk_import_service as bulk
 import modules.activities.activity_ingestion.constants as ingestion_constants
 import modules.activities.activity_ingestion.crud as ingestion_crud
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
+import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.scheduled_jobs as scheduled_jobs
 import modules.activities.activity_ingestion.service as ingestion_service
 from tests._factories.garmin import activity_gpx, zip_of
@@ -156,7 +157,7 @@ class TestAskingAboutJobsThatAreNotThere:
             ingestion_crud.mark_bulk_completed(uuid.uuid4(), "a.gpx", 1, 0, db, claim_token=uuid.uuid4())
 
     def test_no_users_and_no_keys_ask_nothing(self, db):
-        assert ingestion_crud.get_user_ids_with_active_refresh([], db) == set()
+        assert ingestion_crud.get_user_ids_with_open_default_refresh([], db) == set()
         assert ingestion_crud.get_referenced_staged_keys([], db) == set()
 
     def test_a_job_another_worker_runs_is_not_run_again_by_a_duplicate_upload_event(
@@ -259,6 +260,13 @@ _STALE_WRITES = {
     "checkpoint": lambda job_id, token, db: ingestion_crud.record_bulk_progress(
         job_id, "e.gpx", 9, 9, db, claim_token=token, release=True
     ),
+    "touch": lambda job_id, token, db: ingestion_crud.touch_claimed_job(job_id, db, claim_token=token),
+    "refresh-progress": lambda job_id, token, db: ingestion_crud.record_refresh_progress(
+        job_id, "2026-02-01T00:00:00+00:00", db, claim_token=token
+    ),
+    "refresh-checkpoint": lambda job_id, token, db: ingestion_crud.record_refresh_progress(
+        job_id, "2026-02-01T00:00:00+00:00", db, claim_token=token, release=True
+    ),
     "release": lambda job_id, token, db: ingestion_crud.release_job(job_id, db, claim_token=token),
     "bulk-complete": lambda job_id, token, db: ingestion_crud.mark_bulk_completed(
         job_id, "e.gpx", 9, 9, db, claim_token=token
@@ -268,6 +276,9 @@ _STALE_WRITES = {
         job_id, _ErrorCode.PROCESSING_FAILED, db, claim_token=token
     ),
     "defer": lambda job_id, token, db: ingestion_crud.mark_deferred(job_id, timedelta(hours=1), db, claim_token=token),
+    "deferral-count": lambda job_id, token, db: ingestion_crud.get_deferrals_without_progress(
+        job_id, db, claim_token=token
+    ),
 }
 
 
@@ -303,6 +314,28 @@ class TestAClaimThatWasTakenOver:
 
         row = read_job(committed_sessions, job_id)
         assert (row.status, row.cursor, row.files_done, row.files_failed) == ("completed", "e.gpx", 4, 1)
+
+    def test_the_new_owner_touches_the_job_and_records_a_refresh_checkpoint(self, committed_sessions, owner):
+        job_id, _stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)
+        with committed_sessions() as db:
+            ingestion_crud.touch_claimed_job(job_id, db, claim_token=current)
+            db.commit()
+        touched = read_job(committed_sessions, job_id).updated_at
+
+        with committed_sessions() as db:
+            ingestion_crud.record_refresh_progress(job_id, "2026-02-01T00:00:00+00:00", db, claim_token=current)
+            db.commit()
+        running = read_job(committed_sessions, job_id)
+        with committed_sessions() as db:
+            ingestion_crud.record_refresh_progress(
+                job_id, "2026-03-01T00:00:00+00:00", db, claim_token=current, release=True
+            )
+            db.commit()
+        released = read_job(committed_sessions, job_id)
+
+        assert (running.status, running.cursor) == ("processing", "2026-02-01T00:00:00+00:00")
+        assert running.updated_at > touched
+        assert (released.status, released.cursor) == ("pending", "2026-03-01T00:00:00+00:00")
 
     def test_every_claim_carries_a_fresh_token(self, committed_sessions, owner):
         _job_id, stale, current = _take_over(committed_sessions, owner.id, kind=_Kind.REFRESH)
@@ -623,7 +656,12 @@ class TestRunProviderWindow:
 
         with pytest.raises(ValueError, match="bad activity"):
             ingestion_integration.run_provider_window(
-                [1, 2, 3], process, provider="stub", user_id=owner.id, describe=lambda item: {"item": item}
+                [1, 2, 3],
+                process,
+                provider="stub",
+                user_id=owner.id,
+                describe=lambda item: {"item": item},
+                touch=lambda: None,
             )
 
         assert seen == [1, 2, 3]
@@ -782,6 +820,78 @@ class TestJobsLostWithThePool:
         ] * 3
         assert len(activities_of(committed_sessions, owner.id)) == 3
         assert staged_keys(storage) == []
+
+    def test_a_range_refresh_runs_again_from_its_cursor(self, owner, stub_provider, pool, committed_sessions, storage):
+        stub_provider.link(owner.id)
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        chunk = timedelta(days=30)
+        with committed_sessions() as db:
+            lost = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.REFRESH,
+                status="processing",
+                provider="stub",
+                window_start=start,
+                window_end=start + 3 * chunk,
+            )
+            db.execute(
+                update(ingestion_models.ActivityIngestionJob)
+                .where(ingestion_models.ActivityIngestionJob.id == lost.id)
+                .values(cursor=(start + chunk).isoformat())
+            )
+            db.commit()
+
+        count = _resume(storage)
+        pool.drain()
+
+        assert count == 1
+        assert [call_start for _user, call_start, _end in stub_provider.calls] == [start + chunk, start + 2 * chunk]
+        assert read_job(committed_sessions, lost.id).status == "completed"
+
+    def test_a_range_refresh_the_full_pool_turns_away_is_failed(self, owner, storage, committed_sessions, monkeypatch):
+        release = threading.Event()
+        full = core_local_pool.BoundedPool("full", workers=1, max_pending=1)
+        monkeypatch.setattr(ingestion_background, "_pool", full)
+        full.submit(release.wait, 10)
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        with committed_sessions() as db:
+            lost = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.REFRESH,
+                provider="stub",
+                window_start=start,
+                window_end=start + timedelta(days=3),
+            )
+            db.commit()
+        try:
+            count = _resume(storage)
+        finally:
+            release.set()
+            full.shutdown(wait=True)
+
+        row = read_job(committed_sessions, lost.id)
+        assert (count, row.status, row.error_code) == (0, "failed", "processing_failed")
+
+    def test_a_deferred_range_refresh_is_left_for_the_redispatch(self, owner, storage, pool, committed_sessions):
+        start = datetime(2026, 1, 1, tzinfo=UTC)
+        with committed_sessions() as db:
+            waiting = stage_job(
+                db,
+                owner.id,
+                kind=_Kind.REFRESH,
+                status="deferred",
+                provider="stub",
+                window_start=start,
+                window_end=start + timedelta(days=3),
+                retry_after=datetime.now(UTC) + timedelta(hours=1),
+            )
+            db.commit()
+
+        assert _resume(storage) == 0
+        assert read_job(committed_sessions, waiting.id).status == "deferred"
+        assert pool.futures == []
 
     def test_a_folder_import_that_was_still_being_packed_is_failed(self, owner, storage, pool, committed_sessions):
         with committed_sessions() as db:

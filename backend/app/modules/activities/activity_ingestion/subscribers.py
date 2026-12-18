@@ -78,7 +78,9 @@ def process_refresh_requested_for_event(event: Event) -> None:
 
     Provider failures are the common case here — a rate limit, an expired token,
     an outage — and all of them are worth retrying with backoff, which is why
-    nothing is treated as terminal until the attempts run out.
+    nothing is treated as terminal until the attempts run out. A refresh over a long window works through
+    it in chunks; a pass that ends at its time budget with chunks left continues the same job, which resumes
+    from the cursor it recorded.
 
     Args:
         event: The ``activity.refresh_requested`` event (payload
@@ -87,7 +89,9 @@ def process_refresh_requested_for_event(event: Event) -> None:
     payload = platform_event_versioning.parse_payload(activity_ingestion_events.RefreshRequestedPayload, event)
     storage = platform_runtime.get_active_platform().storage
     with _defer_while_claimed():
-        activity_ingestion_service.run_refresh_job(payload.job_id, storage)
+        chunks_left = activity_ingestion_service.run_refresh_job(payload.job_id, storage)
+    if chunks_left:
+        raise ContinueJob(reason="refresh stopped at its pass budget with chunks left")
     logger.debug("Refresh job finished", extra=core_logger.context(job_id=payload.job_id))
 
 

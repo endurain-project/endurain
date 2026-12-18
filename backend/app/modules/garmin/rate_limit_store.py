@@ -14,6 +14,7 @@ import jasil.providers as platform_providers
 
 import core.attempt_state as core_attempt_state
 import core.provider_rate_limit as core_provider_rate_limit
+import core.refresh_claim as core_refresh_claim
 import modules.garmin.constants as garmin_constants
 
 
@@ -60,33 +61,36 @@ class GarminRateLimitStore:
         """
         return self._limits.expiry(str(user_id))
 
-    def claim_token_refresh(self, user_id: uuid.UUID) -> bool:
+    def claim_token_refresh(self, user_id: uuid.UUID) -> bytes | None:
         """Claim the right to refresh a user's Garmin Connect token.
 
         Args:
             user_id: The user whose token is about to be refreshed.
 
         Returns:
-            True when this caller may refresh, False when another already is.
+            The owner token to give to ``release_token_refresh``, or ``None`` when another caller holds the claim.
 
         Raises:
             StateBackendUnavailableError: When the shared state is unreachable; the caller decides whether to
                 refresh anyway.
         """
-        return self._state.set_if_absent(
-            _refresh_claim_key(user_id), b"1", garmin_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS
+        return core_refresh_claim.claim(
+            self._state, _refresh_claim_key(user_id), garmin_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS
         )
 
-    def release_token_refresh(self, user_id: uuid.UUID) -> None:
-        """Release the claim on refreshing a user's token once the refresh is over.
+    def release_token_refresh(self, user_id: uuid.UUID, owner: bytes) -> None:
+        """Release the claim on refreshing a user's token while this caller still holds it.
+
+        A claim that expired and was taken by another caller is left in place.
 
         Args:
             user_id: The user whose token was refreshed.
+            owner: The owner token ``claim_token_refresh`` returned.
 
         Raises:
             StateBackendUnavailableError: When the shared state is unreachable; the claim then expires on its own.
         """
-        self._state.delete(_refresh_claim_key(user_id))
+        core_refresh_claim.release(self._state, _refresh_claim_key(user_id), owner)
 
     def mark_archive_incomplete(self, user_id: uuid.UUID, activity_id: int) -> None:
         """Record that an activity's archive is being stored, before its first file is.

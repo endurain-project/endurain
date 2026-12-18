@@ -10,7 +10,7 @@ import migrations.startup as migrations_startup
 from tests._helpers import alembic_chain
 
 _RETIREMENT_REVISION = "50ac9225ce4f"
-_HEAD_REVISION = "277505822c77"
+_HEAD_REVISION = "a3e7c1d94b28"
 #: The revision before the one that builds ``ix_activities_user_id_start_time``.
 _BEFORE_START_TIME_INDEX = "9e3b7a2c5d18"
 _START_TIME_INDEX = "ix_activities_user_id_start_time"
@@ -220,9 +220,12 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_index", "ix_training_zone_sets_user_id"),
         ("add_index", "uq_training_zone_sets_sport"),
         ("add_index", "uq_training_zone_sets_all_sports"),
+        # v0.23 allows one open date-range refresh per user and provider.
+        ("add_index", "uq_activity_ingestion_jobs_user_provider_open_range_refresh"),
     }
     # The baseline has no multisport parent column, nor the key on it, no analysis version, no retained files, no
-    # retention setting for them, no workout step name, no ingestion job claim token and no list of Garmin gear ids.
+    # retention setting for them, no workout step name, no ingestion job claim token or deferral count and no list of
+    # Garmin gear ids.
     assert added == {
         ("add_column", "activities", "parent_activity_id"),
         ("add_column", "activities", "analysis_version"),
@@ -235,6 +238,7 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
         ("add_column", "activity_deletions", "file_id"),
         ("add_column", "activity_workout_steps", "name"),
         ("add_column", "activity_ingestion_jobs", "claim_token"),
+        ("add_column", "activity_ingestion_jobs", "deferrals_without_progress"),
         ("add_column", "server_settings", "activity_file_retention"),
         ("add_column", "server_settings", "activity_file_retention_days"),
         ("add_column", "activities", "garminconnect_gear_ids"),
@@ -272,6 +276,14 @@ def test_the_baseline_differs_from_the_models_only_where_later_releases_change_t
             "is_hidden",
             "Indicates if the activity is hidden (e.g., duplicate activity waiting to be reviewed by the user)",
             "Whether the owner hides the activity from everyone else",
+        ),
+        (
+            "modify_comment",
+            "activity_ingestion_jobs",
+            "cursor",
+            "Last archive member a bulk import handled; the next batch resumes after it",
+            "Where the job resumes: the last archive member a bulk import handled, or the ISO datetime "
+            "the next chunk of a refresh's window starts at",
         ),
         ("modify_nullable", "activity_workout_steps", "duration_type", False, True),
         (

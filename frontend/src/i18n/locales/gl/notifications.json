@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect precisa atención",
-      "body": "A túa sesión de Garmin Connect expirou. Reconéctaa para continuar sincronizando."
+      "body": "A túa sesión de Garmin Connect expirou. Reconéctaa para continuar sincronizando.",
+      "bodyApiKey": "A túa chave de API persoal de Garmin Connect caducou ou foi eliminada. Crea unha chave nova e volve vincular."
     },
     "stravaTokenExpired": {
       "title": "Strava necesita atención",
@@ -165,6 +166,24 @@
     "unknown": {
       "title": "Notificación",
       "body": "Tes unha nova notificación."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Actividades recuperadas",
+        "body": "Recuperáronse as actividades de {provider} do {start} ao {end}."
+      },
+      "activitiesFailed": {
+        "title": "Non se puideron recuperar as actividades",
+        "body": "Non se puideron recuperar as actividades de {provider} do {start} ao {end}."
+      },
+      "healthSucceeded": {
+        "title": "Datos de saúde recuperados",
+        "body": "Recuperáronse os datos de saúde de {provider} do {start} ao {end}."
+      },
+      "healthFailed": {
+        "title": "Non se puideron recuperar os datos de saúde",
+        "body": "Non se puideron recuperar os datos de saúde de {provider} do {start} ao {end}."
+      }
     }
   }
 }

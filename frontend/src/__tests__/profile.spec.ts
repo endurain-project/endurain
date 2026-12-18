@@ -104,6 +104,20 @@ describe('mapProfileDetails', () => {
     expect(mapProfileDetails(makeProfileDto({ timezone: null })).timezone).toBeNull()
     expect(mapProfileDetails(makeProfileDto()).timezone).toBeNull()
   })
+
+  it('maps how Garmin Connect is linked, defaulting to null when it is not', () => {
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: 'personal_api_key' }))
+        .garminLinkMethod,
+    ).toBe('personal_api_key')
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: 'password' })).garminLinkMethod,
+    ).toBe('password')
+    expect(
+      mapProfileDetails(makeProfileDto({ garminconnect_link_method: null })).garminLinkMethod,
+    ).toBeNull()
+    expect(mapProfileDetails(makeProfileDto()).garminLinkMethod).toBeNull()
+  })
 })
 
 describe('mapPrivacySettings', () => {

@@ -1068,7 +1068,7 @@
       "days": "Aantal dagen",
       "startDate": "Begindatum",
       "endDate": "Einddatum",
-      "rangeTooLong": "Kies een periode van maximaal {count} dag. | Kies een periode van maximaal {count} dagen."
+      "startBeforeFloor": "Kies een startdatum vanaf {date}."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava heeft niet alle rechten gekregen die Endurain nodig heeft. Verbind opnieuw en laat alle rechten aangevinkt.",
       "completing": "Strava-verbinding voltooien…",
       "linkSuccess": "Strava verbonden",
+      "linkBusy": "Strava is nog bezig met verbinden of verbreken. Maak opnieuw verbinding zodra dat klaar is.",
       "retrieveActivitiesTitle": "Strava-activiteiten ophalen",
       "retrievingActivities": "Je Strava-activiteiten worden op de achtergrond opgehaald…",
       "retrieveActivitiesError": "Strava-activiteiten ophalen kon niet worden gestart. Probeer het opnieuw.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain stopt met importeren vanuit Strava en verwijdert de activiteiten en uitrusting die uit Strava zijn gesynchroniseerd. Activiteiten uit andere bronnen, ook geüploade Strava-exportbestanden, blijven behouden.",
       "unlinkSuccess": "Strava verbroken",
       "unlinkError": "Strava kon niet worden verbroken. Probeer het opnieuw.",
+      "unlinkRateLimited": "Strava beperkt op dit moment het aantal aanvragen. Het verbreken gaat vanzelf verder om {time}.",
+      "unlinkAlreadyRunning": "Het verbreken van Strava is al bezig en wordt vanzelf afgerond.",
       "revokedNotice": "De toegang tot Strava is beëindigd op {revokedAt}. Met Strava gesynchroniseerde activiteiten en uitrusting worden op {deletionAt} verwijderd, tenzij je opnieuw verbindt."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Je Garmin Connect-gebruikersnaam of -wachtwoord is onjuist.",
       "linkError": "Kon geen verbinding maken met Garmin Connect. Probeer het opnieuw.",
       "mfaError": "De code kon niet worden verstuurd. Probeer het opnieuw.",
+      "methodApiKey": "Persoonlijke API-sleutel (aanbevolen)",
+      "methodPassword": "Gebruikersnaam en wachtwoord",
+      "apiKey": "Persoonlijke API-sleutel",
+      "apiKeyStepOpen": "Open de pagina Personal API Token in Garmin Connect",
+      "apiKeyStepOpenCn": "Open dezelfde Personal API Token-pagina op connect.garmin.cn",
+      "apiKeyStepCreate": "Maak een sleutel aan, accepteer de voorwaarden en kies hoe lang hij geldig is.",
+      "apiKeyStepCopy": "Kopieer de sleutel (Garmin toont hem maar één keer) en plak hem hieronder.",
+      "apiKeyNoteStored": "Je sleutel wordt versleuteld opgeslagen.",
+      "apiKeyNoteExpiry": "Wanneer de sleutel verloopt, koppelt Endurain Garmin Connect los en krijg je een melding. Koppel opnieuw met een nieuwe sleutel.",
+      "apiKeyNoteGear": "Synchronisatie van uitrusting is niet beschikbaar met een persoonlijke API-sleutel.",
+      "invalidApiKey": "Garmin Connect heeft deze persoonlijke API-sleutel geweigerd. Controleer of je hem volledig hebt gekopieerd en of hij niet is verlopen.",
+      "apiKeyInvalidCharacters": "De sleutel mag alleen zichtbare ASCII-tekens bevatten, zonder spaties. Controleer of je hem goed hebt gekopieerd.",
+      "tooManyRequests": "Garmin Connect beperkt momenteel het aantal verzoeken. Probeer het over een paar minuten opnieuw.",
+      "linkedWithApiKey": "Gekoppeld met een persoonlijke API-sleutel",
+      "linkedWithPassword": "Gekoppeld met gebruikersnaam en wachtwoord",
+      "gearUnavailableWithKey": "Uitrusting is niet beschikbaar met een persoonlijke API-sleutel.",
       "retrieveActivitiesTitle": "Garmin Connect-activiteiten ophalen",
       "retrievingActivities": "Je Garmin Connect-activiteiten worden op de achtergrond opgehaald…",
       "retrieveActivitiesError": "Garmin Connect-activiteiten ophalen kon niet worden gestart. Probeer het opnieuw.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Het ophalen van je gegevens van {provider} is voltooid.",
     "retrieveFailed": "Het ophalen van je gegevens van {provider} is mislukt. Probeer het opnieuw.",
-    "retrieveAlreadyRunning": "Er loopt al een ophaalactie van {provider}. Je krijgt een melding wanneer die klaar is."
+    "retrieveAlreadyRunning": "Er loopt al een ophaalactie van {provider}. Je krijgt een melding wanneer die klaar is.",
+    "retrieveRateLimited": "{provider} beperkt op dit moment het aantal aanvragen. Het ophalen gaat vanzelf verder om {time}.",
+    "rangeSyncActivities": "Activiteiten van {start} tot {end} worden opgehaald…",
+    "rangeSyncHealth": "Gezondheidsgegevens van {start} tot {end} worden opgehaald…",
+    "rangeSyncRateLimited": "Wachten op de aanvraaglimiet van {provider}; gaat verder om {time}"
   },
   "import": {
     "title": "Importeren",

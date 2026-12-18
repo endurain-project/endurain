@@ -170,4 +170,12 @@ DURABLE_SUBSCRIBER_NETS: tuple[DurableSubscriberNet, ...] = (
             "with no independently reconcilable state."
         ),
     ),
+    DurableSubscriberNet(
+        notification_subscribers.RANGE_REFRESH_FINISHED_NOTIFICATION_SUBSCRIBER_ID,
+        None,
+        exempt_reason=(
+            "The job row records how the sync ended and clients read it; its notification is "
+            "a transient reaction with no independently reconcilable state."
+        ),
+    ),
 )

@@ -120,7 +120,7 @@ def test_concurrent_window_syncs_of_one_user_store_each_activity_once(committed_
         try:
             barrier.wait()
             garmin_activity_service.get_user_garminconnect_activities_by_dates(
-                user.id, _START - timedelta(days=1), _START + timedelta(days=1), rate_limits()
+                user.id, _START - timedelta(days=1), _START + timedelta(days=1), rate_limits(), lambda: None
             )
         except BaseException as err:
             errors.append(err)

@@ -1068,7 +1068,7 @@
       "days": "Dienu skaits",
       "startDate": "Sākuma datums",
       "endDate": "Beigu datums",
-      "rangeTooLong": "Izvēlieties periodu līdz {count} dienām. | Izvēlieties periodu līdz {count} dienai. | Izvēlieties periodu līdz {count} dienām."
+      "startBeforeFloor": "Izvēlieties sākuma datumu no {date} vai vēlāku."
     },
     "strava": {
       "title": "Strava",
@@ -1084,6 +1084,7 @@
       "scopeError": "Strava nesaņēma visas Endurain nepieciešamās atļaujas. Pievienojieties vēlreiz un atstājiet visas atļaujas atzīmētas.",
       "completing": "Notiek Strava savienojuma pabeigšana…",
       "linkSuccess": "Strava savienots",
+      "linkBusy": "Strava joprojām savienojas vai atvienojas. Savienojieties vēlreiz, kad tas būs pabeigts.",
       "retrieveActivitiesTitle": "Iegūt Strava aktivitātes",
       "retrievingActivities": "Notiek jūsu Strava aktivitāšu iegūšana fonā…",
       "retrieveActivitiesError": "Neizdevās sākt Strava aktivitāšu iegūšanu. Lūdzu, mēģiniet vēlreiz.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain pārtrauks importēšanu no Strava un izdzēsīs no Strava sinhronizētās aktivitātes un aprīkojumu. Aktivitātes no citiem avotiem, tostarp augšupielādētie Strava eksporta faili, tiks saglabātas.",
       "unlinkSuccess": "Strava atvienots",
       "unlinkError": "Neizdevās atvienot Strava. Lūdzu, mēģiniet vēlreiz.",
+      "unlinkRateLimited": "Strava pašlaik ierobežo pieprasījumus. Atvienošana turpināsies automātiski {time}.",
+      "unlinkAlreadyRunning": "Strava jau tiek atvienota, un tas beigsies automātiski.",
       "revokedNotice": "Piekļuve Strava beidzās {revokedAt}. Ar Strava sinhronizētās aktivitātes un aprīkojums tiks dzēsti {deletionAt}, ja nepievienosies atkārtoti."
     },
     "garmin": {
@@ -1111,6 +1114,22 @@
       "invalidCredentials": "Jūsu Garmin Connect lietotājvārds vai parole ir nepareizs.",
       "linkError": "Neizdevās savienoties ar Garmin Connect. Lūdzu, mēģiniet vēlreiz.",
       "mfaError": "Neizdevās iesniegt kodu. Lūdzu, mēģiniet vēlreiz.",
+      "methodApiKey": "Personiskā API atslēga (ieteicams)",
+      "methodPassword": "Lietotājvārds un parole",
+      "apiKey": "Personiskā API atslēga",
+      "apiKeyStepOpen": "Atveriet lapu Personal API Token pakalpojumā Garmin Connect",
+      "apiKeyStepOpenCn": "Atveriet to pašu lapu Personal API Token vietnē connect.garmin.cn",
+      "apiKeyStepCreate": "Izveidojiet atslēgu, pieņemiet noteikumus un izvēlieties, cik ilgi tā derēs.",
+      "apiKeyStepCopy": "Nokopējiet atslēgu (Garmin to parāda tikai vienu reizi) un ielīmējiet zemāk.",
+      "apiKeyNoteStored": "Jūsu atslēga tiek glabāta šifrēta.",
+      "apiKeyNoteExpiry": "Kad atslēgas derīgums beigsies, Endurain atvienos Garmin Connect un jūs informēs. Pievienojiet vēlreiz ar jaunu atslēgu.",
+      "apiKeyNoteGear": "Aprīkojuma sinhronizācija nav pieejama ar personisko API atslēgu.",
+      "invalidApiKey": "Garmin Connect noraidīja šo personisko API atslēgu. Pārbaudiet, vai nokopējāt to pilnībā un vai tās derīgums nav beidzies.",
+      "apiKeyInvalidCharacters": "Atslēgā drīkst būt tikai redzami ASCII rakstzīmes bez atstarpēm. Pārbaudiet, vai to nokopējāt pareizi.",
+      "tooManyRequests": "Garmin Connect šobrīd ierobežo pieprasījumus. Lūdzu, mēģiniet vēlreiz pēc dažām minūtēm.",
+      "linkedWithApiKey": "Pievienots ar personisko API atslēgu",
+      "linkedWithPassword": "Pievienots ar lietotājvārdu un paroli",
+      "gearUnavailableWithKey": "Aprīkojums nav pieejams ar personisko API atslēgu.",
       "retrieveActivitiesTitle": "Iegūt Garmin Connect aktivitātes",
       "retrievingActivities": "Notiek jūsu Garmin Connect aktivitāšu iegūšana fonā…",
       "retrieveActivitiesError": "Neizdevās sākt Garmin Connect aktivitāšu iegūšanu. Lūdzu, mēģiniet vēlreiz.",
@@ -1127,7 +1146,11 @@
     },
     "retrieveFinished": "Jūsu datu iegūšana no {provider} ir pabeigta.",
     "retrieveFailed": "Neizdevās iegūt jūsu datus no {provider}. Lūdzu, mēģiniet vēlreiz.",
-    "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies."
+    "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies.",
+    "retrieveRateLimited": "{provider} pašlaik ierobežo pieprasījumus. Datu iegūšana turpināsies automātiski {time}.",
+    "rangeSyncActivities": "Tiek iegūtas aktivitātes no {start} līdz {end}…",
+    "rangeSyncHealth": "Tiek iegūti veselības dati no {start} līdz {end}…",
+    "rangeSyncRateLimited": "Tiek gaidīts {provider} pieprasījumu ierobežojums; turpināsies {time}"
   },
   "import": {
     "title": "Imports",

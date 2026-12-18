@@ -9,7 +9,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Protocol
+from typing import Literal, Protocol
 
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
@@ -82,8 +82,23 @@ class StravaStatus(Protocol):
 #: ``(user_id, db)`` -> the user's Strava status for the profile.
 StravaStatusReader = Callable[[uuid.UUID, Session], StravaStatus]
 
-#: ``(user_id, db)`` -> whether the user has linked a provider.
-LinkedReader = Callable[[uuid.UUID, Session], bool]
+
+class GarminStatus(Protocol):
+    """What the profile shows of the user's Garmin Connect link."""
+
+    @property
+    def is_linked(self) -> bool:
+        """Whether Garmin Connect is linked."""
+        ...
+
+    @property
+    def link_method(self) -> Literal["password", "personal_api_key"] | None:
+        """How Garmin Connect is linked, ``None`` while it is not."""
+        ...
+
+
+#: ``(user_id, db)`` -> the user's Garmin Connect status for the profile.
+GarminStatusReader = Callable[[uuid.UUID, Session], GarminStatus]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -125,9 +140,9 @@ class ProfileReaders:
     Attributes:
         follow_counts: Reads the profile owner's accepted follower and following counts.
         strava_status: Reads the profile owner's Strava link status and Strava application version.
-        is_garminconnect_linked: Reads whether the profile owner has linked Garmin Connect.
+        garmin_status: Reads the profile owner's Garmin Connect link status and how it is linked.
     """
 
     follow_counts: FollowCountsReader
     strava_status: StravaStatusReader
-    is_garminconnect_linked: LinkedReader
+    garmin_status: GarminStatusReader

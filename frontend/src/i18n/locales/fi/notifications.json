@@ -43,7 +43,8 @@
     },
     "garminTokenExpired": {
       "title": "Garmin Connect vaatii huomiota",
-      "body": "Garmin Connect -istuntosi vanheni. Yhdistä se uudelleen jatkaaksesi synkronointia."
+      "body": "Garmin Connect -istuntosi vanheni. Yhdistä se uudelleen jatkaaksesi synkronointia.",
+      "bodyApiKey": "Henkilökohtainen Garmin Connect -API-avaimesi vanheni tai poistettiin. Luo uusi avain ja yhdistä uudelleen."
     },
     "stravaTokenExpired": {
       "title": "Stravan yhteys vaatii huomiotasi",
@@ -165,6 +166,24 @@
     "unknown": {
       "title": "Ilmoitus",
       "body": "Sinulla on uusi ilmoitus."
+    },
+    "providerSyncFinished": {
+      "activitiesSucceeded": {
+        "title": "Aktiviteetit haettu",
+        "body": "Palvelun {provider} aktiviteetit ajalta {start}–{end} haettiin."
+      },
+      "activitiesFailed": {
+        "title": "Aktiviteetteja ei voitu hakea",
+        "body": "Palvelun {provider} aktiviteetteja ajalta {start}–{end} ei voitu hakea."
+      },
+      "healthSucceeded": {
+        "title": "Terveystiedot haettu",
+        "body": "Palvelun {provider} terveystiedot ajalta {start}–{end} haettiin."
+      },
+      "healthFailed": {
+        "title": "Terveystietoja ei voitu hakea",
+        "body": "Palvelun {provider} terveystietoja ajalta {start}–{end} ei voitu hakea."
+      }
     }
   }
 }
