@@ -124,8 +124,10 @@
     "basisDistance": "Distància",
     "basisTime": "Temps"
   },
-  "hrZones": {
-    "title": "Zones de freqüència cardíaca",
+  "zones": {
+    "heartRate": "Zones de freqüència cardíaca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {

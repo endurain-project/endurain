@@ -99,7 +99,7 @@ const showsValueInUse = computed(
 /** The effective value formatted for the viewer, or `null` when none is known. */
 const effectiveText = computed(() =>
   props.effective
-    ? formatMetric(formatThresholdValue(props.metric, props.effective.value, null, props.units))
+    ? formatMetric(formatThresholdValue(props.metric, props.effective.value, props.units))
     : null,
 )
 
@@ -126,9 +126,9 @@ const emptyHint = computed(() => {
   return props.metric === 'resting_hr' ? t('training.card.restingHrHint') : null
 })
 
-/** Formats one stored value for its scope's sport. */
+/** Formats one stored value. */
 function valueText(row: Threshold): string {
-  const { value, unit } = formatThresholdValue(row.metric, row.value, row.sport, props.units)
+  const { value, unit } = formatThresholdValue(row.metric, row.value, props.units)
   return withUnit(value, unit)
 }
 

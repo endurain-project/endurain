@@ -8,11 +8,12 @@ import pytest
 import core.exceptions as core_exceptions
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as stream_constants
+import modules.activities.activity_streams.schema as streams_schema
 import modules.activities.activity_streams.service as streams_service
 from tests._factories.activities import make_activity, make_samples, make_stream
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
-from tests._factories.training import make_threshold
+from tests._factories.training import make_threshold, make_zone_set
 from tests._factories.users import make_user
 
 _VISIBILITY = activity_constants.ActivityVisibility
@@ -33,7 +34,7 @@ _CHANNELS: dict[str, tuple[list[float], str | None]] = {
     "temperature": ([21.5, 21.5, 21.5, 21.5, 21.5, 21.5], None),
 }
 _PACE = [0.25, 0.5, None, 0.2, 0.125, 0.25]
-_ZONE_1 = {"percent": 20.0, "hr": "< 120", "time_seconds": 1}
+_ZONE_1 = streams_schema.ZoneTime(zone=1, low=None, high=120.0, time_seconds=1, percent=20.0)
 
 
 @pytest.fixture
@@ -58,7 +59,7 @@ def _shared(db, owner, visibility=_VISIBILITY.FOLLOWERS, **flags):
 
 def _channels(streams) -> dict[str, list[float | None] | None]:
     """The channels of a response, by name."""
-    return streams.model_dump(exclude={"offsets_ms", "heart_rate_zones"})
+    return streams.model_dump(exclude={"offsets_ms", "heart_rate_zones", "power_zones", "pace_zones"})
 
 
 def _withheld(streams) -> set[str]:
@@ -205,7 +206,7 @@ class TestDownsampling:
 
         assert reduced.heart_rate_zones == whole.heart_rate_zones
         assert reduced.heart_rate_zones is not None
-        assert reduced.heart_rate_zones["zone_1"] == _ZONE_1
+        assert reduced.heart_rate_zones.zones[0] == _ZONE_1
 
     def test_a_hidden_channel_stays_null_when_downsampled(self, db, owner, follower):
         activity = _shared(db, owner, hide_map=True)
@@ -223,7 +224,7 @@ class TestHeartRateZones:
         streams = streams_service.get_activity_streams(activity.id, owner.id, db)
 
         assert streams.heart_rate_zones is not None
-        assert streams.heart_rate_zones["zone_1"] == _ZONE_1
+        assert streams.heart_rate_zones.zones[0] == _ZONE_1
 
     def test_the_max_heart_rate_follows_the_birthdate_when_none_is_entered(self, db):
         user = make_user(db, birthdate=date(1990, 1, 1))
@@ -232,7 +233,7 @@ class TestHeartRateZones:
         streams = streams_service.get_activity_streams(activity.id, user.id, db)
 
         assert streams.heart_rate_zones is not None
-        assert streams.heart_rate_zones["zone_5"]["hr"].startswith(">= ")
+        assert streams.heart_rate_zones.zones[-1].low is not None
 
     def test_an_owner_without_a_max_heart_rate_or_birthdate_gets_no_zones(self, db):
         user = make_user(db, birthdate=None)
@@ -253,8 +254,8 @@ class TestHeartRateZones:
 
         assert run_zones is not None
         assert ride_zones is not None
-        assert run_zones["zone_5"]["hr"] == ">= 162"
-        assert ride_zones["zone_5"]["hr"] == ">= 180"
+        assert run_zones.zones[-1].low == 162.0
+        assert ride_zones.zones[-1].low == 180.0
 
     def test_an_older_activity_uses_the_older_max_heart_rate_when_two_dated_values_exist(self, db):
         user = make_user(db)
@@ -268,8 +269,8 @@ class TestHeartRateZones:
 
         assert older_zones is not None
         assert newer_zones is not None
-        assert older_zones["zone_5"]["hr"] == ">= 180"
-        assert newer_zones["zone_5"]["hr"] == ">= 162"
+        assert older_zones.zones[-1].low == 180.0
+        assert newer_zones.zones[-1].low == 162.0
 
     def test_the_estimated_max_heart_rate_uses_the_age_on_the_activitys_day(self, db):
         user = make_user(db, birthdate=date(1990, 1, 1))
@@ -281,8 +282,8 @@ class TestHeartRateZones:
 
         assert zones_today is not None
         assert zones_earlier is not None
-        assert zones_today["zone_5"]["hr"] == ">= 167"  # 220 - 35 = 185
-        assert zones_earlier["zone_5"]["hr"] == ">= 169"  # 220 - 33 = 187, two bpm higher
+        assert zones_today.zones[-1].low == 166.5  # 220 - 35 = 185
+        assert zones_earlier.zones[-1].low == 168.3  # 220 - 33 = 187, two bpm higher
 
     def test_the_activitys_day_is_read_in_the_zone_it_was_recorded_in(self, db):
         user = make_user(db, birthdate=date(1990, 3, 11))
@@ -294,7 +295,7 @@ class TestHeartRateZones:
         zones = streams_service.get_activity_streams(activity.id, user.id, db).heart_rate_zones
 
         assert zones is not None
-        assert zones["zone_5"]["hr"] == ">= 167"  # 220 - 35 on the local day, not 220 - 34
+        assert zones.zones[-1].low == 166.5  # 220 - 35 on the local day, not 220 - 34
 
     def test_an_activity_without_a_heart_rate_has_no_zones(self, db, owner):
         activity = make_activity(db, owner.id)
@@ -310,13 +311,310 @@ class TestHeartRateZones:
         streams = streams_service.get_activity_streams(activity.id, follower.id, db)
 
         assert streams.heart_rate_zones is not None
-        assert streams.heart_rate_zones["zone_1"] == _ZONE_1
+        assert streams.heart_rate_zones.zones[0] == _ZONE_1.model_copy(update={"high": None})
+
+    def test_the_owner_gets_the_bounds_of_every_zone_but_the_open_ends(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones
+
+        assert zones is not None
+        assert [(z.low, z.high) for z in zones.zones] == [
+            (None, 120.0),
+            (120.0, 140.0),
+            (140.0, 160.0),
+            (160.0, 180.0),
+            (180.0, None),
+        ]
+
+    def test_a_follower_gets_the_time_in_each_zone_without_any_bound(self, db, owner, follower):
+        activity = _shared(db, owner)
+
+        seen = streams_service.get_activity_streams(activity.id, follower.id, db).heart_rate_zones
+        own = streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones
+
+        assert seen is not None
+        assert own is not None
+        assert seen.method == own.method
+        assert all(zone.low is None and zone.high is None for zone in seen.zones)
+        assert [(z.zone, z.time_seconds, z.percent) for z in seen.zones] == [
+            (z.zone, z.time_seconds, z.percent) for z in own.zones
+        ]
 
     def test_hiding_the_heart_rate_hides_its_zones_from_a_follower_and_not_from_the_owner(self, db, owner, follower):
         activity = _shared(db, owner, hide_hr=True)
 
         assert streams_service.get_activity_streams(activity.id, follower.id, db).heart_rate_zones is None
         assert streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones is not None
+
+
+_ZONE_FIELDS = ("heart_rate_zones", "power_zones", "pace_zones")
+
+
+def _zone_fields(streams) -> dict[str, streams_schema.ZoneBreakdown | None]:
+    """The three zone breakdowns of a response, by field name."""
+    return {name: getattr(streams, name) for name in _ZONE_FIELDS}
+
+
+def _seconds(breakdown: streams_schema.ZoneBreakdown) -> list[int]:
+    return [zone.time_seconds for zone in breakdown.zones]
+
+
+@pytest.fixture
+def athlete(db):
+    """A user with a max heart rate for all sports, an FTP for cycling and running and a threshold pace for running."""
+    user = make_user(db)
+    make_threshold(db, user.id, value=200)
+    make_threshold(db, user.id, metric="ftp", sport="bike", value=250)
+    make_threshold(db, user.id, metric="ftp", sport="run", value=250)
+    make_threshold(db, user.id, metric="threshold_pace", sport="run", value=300)
+    return user
+
+
+def _ride(db, user):
+    """A ride with every channel, for the zones that default for cycling."""
+    ride = make_activity(db, user.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+    make_samples(db, ride, _OFFSETS, **{name: values for name, (values, _) in _CHANNELS.items()})
+    return ride
+
+
+class TestHeartRateZoneSettings:
+    def test_a_saved_set_replaces_the_default_heart_rate_zones(self, db, owner):
+        make_threshold(db, owner.id, metric="threshold_hr", value=170)
+        make_zone_set(db, owner.id, method="percent_threshold_hr", edges_percent=[85, 90, 95, 100])
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones
+
+        assert zones is not None
+        assert zones.method == "percent_threshold_hr"
+        assert [(zone.low, zone.high) for zone in zones.zones] == [
+            (None, 144.5),
+            (144.5, 153.0),
+            (153.0, 161.5),
+            (161.5, 170.0),
+            (170.0, None),
+        ]
+        # 100 and 130 bpm sit in zone 1, 150 in zone 2, and 170 (on the last edge) and 190 in zone 5; the last sample
+        # holds no time.
+        assert _seconds(zones) == [2, 1, 0, 0, 2]
+
+    def test_the_default_zones_are_the_percent_max_hr_ones(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones
+
+        assert zones is not None
+        assert zones.method == "percent_max_hr"
+        assert [zone.zone for zone in zones.zones] == [1, 2, 3, 4, 5]
+        assert [zone.low for zone in zones.zones] == [None, 120.0, 140.0, 160.0, 180.0]
+        assert [zone.high for zone in zones.zones] == [120.0, 140.0, 160.0, 180.0, None]
+
+    def test_a_set_for_the_sport_wins_over_the_set_for_all_sports(self, db, owner):
+        make_threshold(db, owner.id, metric="threshold_hr", value=170)
+        make_zone_set(db, owner.id, method="percent_threshold_hr", edges_percent=[85, 90, 95, 100])
+        make_zone_set(db, owner.id, sport="run")
+        run = _shared(db, owner, _VISIBILITY.PRIVATE)
+        ride = make_activity(db, owner.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+        make_samples(db, ride, _OFFSETS, heart_rate=_HR)
+
+        run_zones = streams_service.get_activity_streams(run.id, owner.id, db).heart_rate_zones
+        ride_zones = streams_service.get_activity_streams(ride.id, owner.id, db).heart_rate_zones
+
+        assert run_zones is not None
+        assert ride_zones is not None
+        # The run set is 55, 65, 75 and 85 percent of the max heart rate of 200.
+        assert (run_zones.method, [zone.low for zone in run_zones.zones]) == (
+            "percent_max_hr",
+            [None, 110.0, 130.0, 150.0, 170.0],
+        )
+        assert ride_zones.method == "percent_threshold_hr"
+
+    def test_a_method_whose_anchor_is_unknown_gives_no_zones_and_does_not_fall_back(self, db, owner):
+        make_zone_set(db, owner.id, method="percent_threshold_hr", edges_percent=[85, 90, 95, 100])
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).heart_rate_zones is None
+
+
+class TestPowerAndPaceZones:
+    def test_a_ride_gets_the_default_power_zones_with_an_ftp_for_cycling(self, db, athlete):
+        ride = _ride(db, athlete)
+
+        zones = streams_service.get_activity_streams(ride.id, athlete.id, db).power_zones
+
+        assert zones is not None
+        assert zones.method == "percent_ftp"
+        assert [zone.low for zone in zones.zones] == [None, 140.0, 190.0, 227.5, 265.0, 302.5, 377.5]
+        assert [zone.high for zone in zones.zones] == [140.0, 190.0, 227.5, 265.0, 302.5, 377.5, None]
+        # Every sample is between 250 and 255 W: Coggan's level 4, zone 4, for the five seconds they hold.
+        assert _seconds(zones) == [0, 0, 0, 5, 0, 0, 0]
+
+    def test_zero_power_counts_in_zone_1(self, db, athlete):
+        activity = make_activity(db, athlete.id, activity_type=activity_constants.ActivityType.RIDE.stored)
+        make_samples(db, activity, _OFFSETS, power=[0.0, 0.0, 0.0, 250.0, 250.0, 250.0])
+
+        zones = streams_service.get_activity_streams(activity.id, athlete.id, db).power_zones
+
+        assert zones is not None
+        assert _seconds(zones) == [3, 0, 0, 2, 0, 0, 0]
+        assert [zone.percent for zone in zones.zones] == [60.0, 0.0, 0.0, 40.0, 0.0, 0.0, 0.0]
+
+    def test_power_zones_are_absent_without_an_ftp_for_the_sport(self, db, owner):
+        ride = _ride(db, owner)
+
+        assert streams_service.get_activity_streams(ride.id, owner.id, db).power_zones is None
+
+    def test_a_run_with_power_and_a_run_ftp_gets_the_stryd_power_zones_without_a_set(self, db, athlete):
+        run = _shared(db, athlete, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(run.id, athlete.id, db).power_zones
+
+        assert zones is not None
+        assert zones.method == "percent_ftp"
+        assert [zone.low for zone in zones.zones] == [None, 200.0, 225.0, 250.0, 287.5]
+        assert len(zones.zones) == 5
+        # Every sample is between 250 and 255 W, at the FTP of 250: Stryd's interval zone, zone 4.
+        assert _seconds(zones) == [0, 0, 0, 5, 0]
+
+    @pytest.mark.parametrize("sport", [None, "run"])
+    def test_a_saved_power_set_gives_a_run_power_zones_from_the_run_ftp(self, db, athlete, sport):
+        make_zone_set(db, athlete.id, kind="power", sport=sport, method="percent_ftp", edges_percent=[80, 100])
+        run = _shared(db, athlete, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(run.id, athlete.id, db).power_zones
+
+        assert zones is not None
+        assert zones.method == "percent_ftp"
+        assert [zone.low for zone in zones.zones] == [None, 200.0, 250.0]
+        # Every sample is between 250 and 255 W, at or above the FTP of 250: the top zone for the five seconds.
+        assert _seconds(zones) == [0, 0, 5]
+
+    def test_a_ride_with_speed_gets_no_pace_zones(self, db, athlete):
+        ride = _ride(db, athlete)
+
+        assert streams_service.get_activity_streams(ride.id, athlete.id, db).pace_zones is None
+
+    def test_run_pace_zones_appear_with_a_threshold_pace_and_ascend_in_metres_per_second(self, db, athlete):
+        activity = _shared(db, athlete, _VISIBILITY.PRIVATE)
+
+        zones = streams_service.get_activity_streams(activity.id, athlete.id, db).pace_zones
+
+        assert zones is not None
+        assert zones.method == "percent_threshold_pace"
+        assert len(zones.zones) == 7
+        assert zones.zones[0].low is None
+        assert zones.zones[-1].high is None
+        edges = [zone.high for zone in zones.zones[:-1]]
+        assert edges == sorted(edges)
+        # 129 percent of a 300 s/km pace is 387 s/km, 2.584 m/s; 89 percent is 267 s/km, 3.745 m/s.
+        assert edges[0] == pytest.approx(1000 / 387)
+        assert edges[-1] == pytest.approx(1000 / 267)
+        assert [zone.low for zone in zones.zones[1:]] == edges
+        # 2 m/s is in zone 1; 4, 5 and 8 m/s are in zone 7; the standstill holds its second out of the count.
+        assert _seconds(zones) == [1, 0, 0, 0, 0, 0, 3]
+
+    def test_pace_zones_are_absent_without_a_threshold_pace_for_the_sport(self, db, owner):
+        activity = _shared(db, owner, _VISIBILITY.PRIVATE)
+
+        assert streams_service.get_activity_streams(activity.id, owner.id, db).pace_zones is None
+
+    def test_swim_pace_zones_are_absent_without_a_swim_set_and_present_with_one(self, db, owner):
+        make_threshold(db, owner.id, metric="css", sport="swim", value=100)
+        swim = make_activity(db, owner.id, activity_type=activity_constants.ActivityType.LAP_SWIMMING.stored)
+        make_samples(db, swim, _OFFSETS, speed=[4.0, 2.0, 0.0, 5.0, 8.0, 4.0])
+
+        assert streams_service.get_activity_streams(swim.id, owner.id, db).pace_zones is None
+
+        make_zone_set(db, owner.id, kind="pace", sport="swim", method="percent_css", edges_percent=[115, 105, 95])
+
+        zones = streams_service.get_activity_streams(swim.id, owner.id, db).pace_zones
+
+        assert zones is not None
+        assert zones.method == "percent_css"
+        assert [zone.low for zone in zones.zones[1:]] == pytest.approx([10000 / 11500, 10000 / 10500, 10000 / 9500])
+        assert zones.zones[0].low is None
+        assert _seconds(zones) == [0, 0, 0, 4]
+
+    def test_an_activity_with_none_of_the_three_channels_looks_up_no_zones(self, db, owner, monkeypatch):
+        def refuse(*args, **kwargs):
+            raise AssertionError("the zones in force were looked up")
+
+        monkeypatch.setattr(streams_service.training_zones_integration, "zones_in_force", refuse)
+        activity = make_activity(db, owner.id)
+        make_samples(db, activity, _OFFSETS, cadence=[85.0] * 6)
+
+        streams = streams_service.get_activity_streams(activity.id, owner.id, db)
+
+        assert _zone_fields(streams) == {name: None for name in _ZONE_FIELDS}
+
+    def test_a_hidden_channel_is_not_binned_so_its_lookup_is_skipped_when_it_is_the_only_one(
+        self, db, owner, follower, monkeypatch
+    ):
+        def refuse(*args, **kwargs):
+            raise AssertionError("the zones in force were looked up")
+
+        monkeypatch.setattr(streams_service.training_zones_integration, "zones_in_force", refuse)
+        activity = make_activity(db, owner.id, visibility=_VISIBILITY.FOLLOWERS, hide_hr=True)
+        make_samples(db, activity, _OFFSETS, heart_rate=_HR)
+
+        streams = streams_service.get_activity_streams(activity.id, follower.id, db)
+
+        assert streams.heart_rate_zones is None
+
+    def test_the_zones_count_every_sample_whatever_the_bound(self, db, athlete):
+        activity = _shared(db, athlete, _VISIBILITY.PRIVATE)
+
+        whole = streams_service.get_activity_streams(activity.id, athlete.id, db)
+        reduced = streams_service.get_activity_streams(activity.id, athlete.id, db, max_points=2)
+
+        assert _zone_fields(reduced) == _zone_fields(whole)
+        assert all(zones is not None for zones in _zone_fields(reduced).values())
+
+
+class TestHiddenZones:
+    @pytest.mark.parametrize(
+        ("flag", "withheld"),
+        [
+            ("hide_hr", {"heart_rate_zones"}),
+            ("hide_power", {"power_zones"}),
+            ("hide_pace", {"pace_zones"}),
+            ("hide_speed", {"pace_zones"}),
+        ],
+    )
+    def test_a_hidden_channel_gives_a_follower_no_zones_of_its_own_and_the_owner_all_of_them(
+        self, db, athlete, follower, flag, withheld
+    ):
+        make_follow(db, follower.id, athlete.id, accepted=True)
+        activity = _shared(db, athlete, **{flag: True})
+
+        as_follower = streams_service.get_activity_streams(activity.id, follower.id, db)
+        as_owner = streams_service.get_activity_streams(activity.id, athlete.id, db)
+
+        assert {name for name, zones in _zone_fields(as_follower).items() if zones is None} == withheld
+        assert all(zones is not None for zones in _zone_fields(as_owner).values())
+
+    def test_a_public_reader_gets_no_zones_of_a_hidden_channel(self, db, athlete):
+        edit_server_settings(db, public_shareable_links=True)
+        activity = _shared(db, athlete, _VISIBILITY.PUBLIC, hide_hr=True, hide_power=True)
+
+        streams = streams_service.get_public_activity_streams(activity.id, db)
+
+        assert {name for name, zones in _zone_fields(streams).items() if zones is None} == {
+            "heart_rate_zones",
+            "power_zones",
+        }
+
+    @pytest.mark.parametrize("flag", ["hide_pace", "hide_speed"])
+    def test_a_public_reader_gets_no_pace_zones_when_the_pace_or_the_speed_is_hidden(self, db, athlete, flag):
+        edit_server_settings(db, public_shareable_links=True)
+        activity = _shared(db, athlete, _VISIBILITY.PUBLIC, **{flag: True})
+
+        streams = streams_service.get_public_activity_streams(activity.id, db)
+
+        assert streams.pace_zones is None
+        assert streams.heart_rate_zones is not None
+        assert streams.power_zones is not None
 
 
 class TestStoredBeforeTheSamples:
@@ -401,30 +699,35 @@ class TestPublic:
         self, db
     ):
         user = make_user(db, birthdate=date(1990, 3, 11))
-        # 23:30 UTC on 10 March is 11 March in Tokyo: the owner's 35th birthday, so 220 - 35.
-        activity = _shared(
+        # 23:30 UTC on 10 March is 11 March in Tokyo: the owner's 35th birthday, so 220 - 35 = 185 and zone 5 starts
+        # at 166.5 bpm. Read on 10 March, the max would be 186 and zone 5 would start at 167.4 bpm.
+        activity = make_activity(
             db,
-            user,
-            _VISIBILITY.PUBLIC,
+            user.id,
+            visibility=_VISIBILITY.PUBLIC,
+            total_timer_time=100.0,
             hide_start_time=True,
             hide_location=True,
             start_time=datetime(2025, 3, 10, 23, 30, tzinfo=UTC),
             end_time=datetime(2025, 3, 11, 0, 30, tzinfo=UTC),
             timezone="Asia/Tokyo",
         )
+        make_samples(db, activity, [0, 1000, 2000], heart_rate=[100.0, 167.0, 167.0])
 
         zones = streams_service.get_public_activity_streams(activity.id, db).heart_rate_zones
 
+        # The bounds are withheld, but the time in each zone still shows the day: 167 bpm is zone 5 only on 11 March.
         assert zones is not None
-        assert zones["zone_5"]["hr"] == ">= 167"
+        assert [zone.time_seconds for zone in zones.zones] == [1, 0, 0, 0, 1]
+        assert all(zone.low is None and zone.high is None for zone in zones.zones)
 
-    def test_a_public_reader_gets_the_zones_when_the_start_time_is_hidden(self, db, owner):
+    def test_a_public_reader_gets_the_zones_without_bounds_when_the_start_time_is_hidden(self, db, owner):
         activity = _shared(db, owner, _VISIBILITY.PUBLIC, hide_start_time=True)
 
         streams = streams_service.get_public_activity_streams(activity.id, db)
 
         assert streams.heart_rate_zones is not None
-        assert streams.heart_rate_zones["zone_1"] == _ZONE_1
+        assert streams.heart_rate_zones.zones[0] == _ZONE_1.model_copy(update={"high": None})
 
     def test_a_legacy_activity_with_a_hidden_start_time_serves_its_converted_streams_and_no_start(self, db, owner):
         activity = make_activity(db, owner.id, visibility=_VISIBILITY.PUBLIC, hide_start_time=True)

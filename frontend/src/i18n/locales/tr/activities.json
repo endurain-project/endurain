@@ -124,8 +124,10 @@
     "basisDistance": "Mesafe",
     "basisTime": "Süre"
   },
-  "hrZones": {
-    "title": "Kalp atış hızı bölgeleri",
+  "zones": {
+    "heartRate": "Kalp atış hızı bölgeleri",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Bölge"
   },
   "laps": {

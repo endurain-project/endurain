@@ -124,8 +124,10 @@
     "basisDistance": "Vzdálenost",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Zóny tepové frekvence",
+  "zones": {
+    "heartRate": "Zóny tepové frekvence",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {

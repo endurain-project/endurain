@@ -1,4 +1,10 @@
-import { partialMatchKey, useMutation, useQueryClient, type QueryClient } from '@tanstack/vue-query'
+import {
+  onlineManager,
+  partialMatchKey,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/vue-query'
 
 import { queryKeys } from '@/services/queryKeys'
 
@@ -64,11 +70,33 @@ export interface InvalidatingMutationOptions<TData, TVariables> {
 }
 
 /**
+ * Waits for a write's refetches unless the device goes offline first. A refetch that loses the
+ * network pauses until it is back, so waiting would hold the write's outcome hostage to the
+ * connection; TanStack's `refetchQueries` does not wait on a fetch that is already paused either.
+ * The refetch still lands once the device is back online.
+ *
+ * @param refetch - Starts the refetches; called once the offline watch is in place, so no
+ *   transition is missed.
+ * @returns A promise that settles with the refetches, or when the device goes offline.
+ */
+function refetchedOrOffline(refetch: () => Promise<unknown>): Promise<unknown> {
+  let unsubscribe = () => {}
+  const offline = new Promise<void>((resolve) => {
+    unsubscribe = onlineManager.subscribe((online) => {
+      if (!online) resolve()
+    })
+  })
+  return Promise.race([refetch(), offline]).finally(unsubscribe)
+}
+
+/**
  * Standard "write then invalidate" mutation — the reference pattern for
  * server-computed resources where an optimistic update would be guesswork
  * (the create/update/delete operations behind every CRUD domain). On settle it
  * invalidates the chosen domain key so every affected list, search, and detail
- * query refetches the server-authoritative state.
+ * query refetches the server-authoritative state, and it settles only once the
+ * queries on screen have refetched, or the device went offline, so `isPending`
+ * and a caller's `onSuccess` cover the refetch too.
  *
  * Use the optimistic reference in `@/features/notifications/composables`
  * instead when the result is knowable client-side and instant feedback matters.
@@ -87,11 +115,17 @@ export function useInvalidatingMutation<TData, TVariables>(
   return useMutation<TData, Error, TVariables>({
     mutationKey: options.mutationKey,
     mutationFn: options.mutationFn,
-    onSettled: () => {
-      void invalidateExcept(client, invalidateKey, options.excludeKeys ?? [])
-      for (const queryKey of options.alsoInvalidate ?? []) {
-        void client.invalidateQueries({ queryKey })
-      }
-    },
+    // Returning the refetches holds the mutation's success until they land, so a caller's own
+    // callbacks (closing a form, enabling the next edit) never act on the data from before the
+    // write.
+    onSettled: () =>
+      refetchedOrOffline(() =>
+        Promise.all([
+          invalidateExcept(client, invalidateKey, options.excludeKeys ?? []),
+          ...(options.alsoInvalidate ?? []).map((queryKey) =>
+            client.invalidateQueries({ queryKey }),
+          ),
+        ]),
+      ),
   })
 }

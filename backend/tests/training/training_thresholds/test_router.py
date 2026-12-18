@@ -83,6 +83,15 @@ class TestCreate:
 
         assert me.client.post(_URL, json=body).status_code == 422
 
+    @pytest.mark.parametrize(
+        ("metric", "sport"),
+        [("ftp", "swim"), ("ftp", "rowing"), ("ftp", "walk"), ("threshold_pace", "bike"), ("threshold_pace", "rowing")],
+    )
+    def test_a_metric_for_a_sport_it_does_not_apply_to_is_a_validation_error(self, me, metric, sport):
+        body = {**_BODY, "metric": metric, "sport": sport}
+
+        assert me.client.post(_URL, json=body).status_code == 422
+
     def test_a_value_dated_tomorrow_is_refused(self, me):
         tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
 

@@ -7,6 +7,7 @@ import type {
   ThresholdEdit,
   ThresholdInput,
   ThresholdUpdateDto,
+  TrainingSport,
 } from '@/features/training/types'
 
 import { apiFetch } from '@/services/http'
@@ -66,14 +67,21 @@ export async function fetchThresholds(signal?: AbortSignal): Promise<Threshold[]
 }
 
 /**
- * Fetches the values in force today for all sports, with where each came from.
+ * Fetches the values in force today, with where each came from.
  *
  * @param signal - Optional abort signal for cancellation.
+ * @param sport - The sport the values are for; all sports when absent.
  * @returns The effective values, mapped to the clean model.
  * @throws {HttpError} When the request fails.
  */
-export async function fetchEffectiveThresholds(signal?: AbortSignal): Promise<EffectiveThresholds> {
-  const dto = await apiFetch<EffectiveThresholdsDto>('/training/thresholds/effective', { signal })
+export async function fetchEffectiveThresholds(
+  signal?: AbortSignal,
+  sport?: TrainingSport | null,
+): Promise<EffectiveThresholds> {
+  const query = sport ? `?${new URLSearchParams({ sport }).toString()}` : ''
+  const dto = await apiFetch<EffectiveThresholdsDto>(`/training/thresholds/effective${query}`, {
+    signal,
+  })
   return mapEffective(dto)
 }
 

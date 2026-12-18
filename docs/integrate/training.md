@@ -1,6 +1,6 @@
 # Training thresholds
 
-How to read and write an athlete's training thresholds, and how Endurain picks the value in force on a day. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
+How to read and write an athlete's training thresholds and zones, and how Endurain picks the value in force on a day. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
 
 ## What a threshold is
 
@@ -11,12 +11,13 @@ A threshold is a physiological value that marks a limit of the athlete's effort,
 | `max_hr` | Maximum heart rate | bpm | `null` (all sports) or any sport |
 | `resting_hr` | Resting heart rate | bpm | `null` only |
 | `threshold_hr` | Lactate threshold heart rate | bpm | `null` or any sport |
-| `ftp` | Functional threshold power | watts | any sport; `null` is refused |
-| `threshold_pace` | Threshold pace | seconds per kilometer | any sport except `swim`; `null` is refused |
+| `ftp` | Functional threshold power | watts | `bike` or `run`; `null` is refused |
+| `threshold_pace` | Threshold pace | seconds per kilometer | `run` only; `null` is refused |
 | `css` | Critical swim speed, as a pace | seconds per 100 meters | `swim` only |
 
 - **Values are whole numbers.** Convert a pace given in miles to seconds per kilometer and round it to the nearest second.
 - **`sport` is one of** `run`, `bike`, `swim`, `walk`, `hike`, `rowing`, `snow_ski`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing` and `inline_skating`. `null` means all sports.
+- **A `metric` recorded for a `sport` it does not allow is `422`.** For example `ftp` for `swim` or `rowing`, and `threshold_pace` for `bike`.
 - **A value has a start date.** `effective_from` is the first day the value applies, as a local date `YYYY-MM-DD`. It is not in the future: a date after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A date before 1900 or more than a day ahead of UTC is `422`.
 - **One value per day.** An athlete has one value for each `metric`, `sport` and `effective_from`. A second one is `409`.
 
@@ -189,15 +190,159 @@ Endurain detects a value from the athlete's activities in the background and rec
 
 A detected value can be replaced or deleted as the activities change, so keep its `id` only for as long as it is in a list.
 
+## Zones
+
+A set of zones is the athlete's choice of a method and the edges between the zones, for one kind of zones and one sport. The edges are whole percentages of a threshold, so the zones follow the thresholds in force on each day. The time an activity spent in its zones is in its [streams](health-and-streams.md#zones).
+
+| `kind` | `method` | Edges are a percentage of | `sport` it allows | Edge bounds |
+| ------ | -------- | ------------------------- | ----------------- | ----------- |
+| `heart_rate` | `percent_max_hr` | `max_hr` | `null` or any sport | 1 to 100 |
+| `heart_rate` | `percent_hrr` | heart-rate reserve: `resting_hr` plus that share of (`max_hr` minus `resting_hr`) | `null` or any sport | 1 to 100 |
+| `heart_rate` | `percent_threshold_hr` | `threshold_hr` | `null` or any sport | 1 to 300 |
+| `power` | `percent_ftp` | `ftp` | `null`, `bike` or `run` | 1 to 300 |
+| `pace` | `percent_threshold_pace` | `threshold_pace`, as a time per kilometer | `run` only; `null` is refused | 1 to 300 |
+| `pace` | `percent_css` | `css`, as a time per 100 meters | `swim` only | 1 to 300 |
+
+- **An athlete has one set per `kind` and `sport`.** `sport` is `null` for all sports.
+- **`edges_percent` has 2 to 9 whole numbers**, so 3 to 10 zones. The edges of the heart-rate and power methods strictly increase. The edges of the pace methods strictly decrease, because they are percentages of a pace (a time): a harder zone has a smaller percentage, so zone 1 is always the easiest. X % of a pace is not X % of a speed.
+- **A value on an edge goes to the harder zone.** An edge is the easiest whole percentage of the harder zone.
+- **Which set applies to a sport.** The set for the sport, else for heart rate and power the set for all sports, else the default for the sport. A pace set never falls back to all sports. Without a set:
+
+| `kind` | Default | `edges_percent` | `sport` it applies to | Source |
+| ------ | ------- | --------------- | --------------------- | ------ |
+| `heart_rate` | `percent_max_hr` | 60, 70, 80, 90 | `null` and every sport | Garmin and Polar |
+| `power` | `percent_ftp` | 56, 76, 91, 106, 121, 151 | `bike` only | Coggan |
+| `power` | `percent_ftp` | 80, 90, 100, 115 | `run` only | Stryd |
+| `pace` | `percent_threshold_pace` | 129, 113, 105, 100, 96, 89 | `run` only | Friel |
+
+There is no default power for `swim`, the other sports or `null`, and no default pace for `swim`, the other sports or `null`. The `run` power default is read from the athlete's `run` FTP, so a run FTP of 300 W gives `edges` 240, 270, 300 and 345.
+
+- **A method whose threshold is unknown on the day gives no zones.** Endurain never falls back to another method. For `percent_hrr` the resting heart rate is the one in force, else the one measured from sleep in the 14 nights before (see [How the value in force is chosen](#how-the-value-in-force-is-chosen)), so an activity older than the athlete's sleep data can have no heart-rate reserve zones until a resting heart rate is entered.
+
+### Zone routes
+
+All routes act on the signed-in athlete's own sets and need `training:read` to read and `training:write` to change; see [Scopes](#scopes).
+
+| Method and path | Purpose | Success |
+| --------------- | ------- | ------- |
+| `GET /training/zone-sets` | List the sets, a page at a time. `kind` keeps one kind. | `200` |
+| `POST /training/zone-sets` | Save a set. Takes an [`Idempotency-Key`](idempotency.md). | `201` |
+| `GET /training/zone-sets/{zone_set_id}` | Read one set. | `200` |
+| `PUT /training/zone-sets/{zone_set_id}` | Replace `method` and `edges_percent`. Needs `If-Match`. | `200` |
+| `DELETE /training/zone-sets/{zone_set_id}` | Delete a set, so the next one in force applies: the set for all sports, else the default, when there is one. Needs `If-Match`. | `204` |
+| `GET /training/zone-sets/effective` | The zones in force for a sport and date. | `200` |
+
+The sets are ordered by `kind`, then by sport with all sports first. An unknown `kind` is `422`. Another athlete's set is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
+
+A set is versioned: a read answers an `ETag`, and `PUT` and `DELETE` need it as `If-Match`. A missing `If-Match` is `428` and a stale one is `412`; `*` is never accepted. See [Errors, concurrency and rate limits](errors-and-limits.md).
+
+```json
+{
+  "id": "5b0f6c1e-3a77-4a9e-8d14-0e6f2c9b7a31",
+  "user_id": "0b1f4c52-8a3e-4d6b-9f2a-1c5d7e9a3b64",
+  "kind": "heart_rate",
+  "sport": "run",
+  "method": "percent_threshold_hr",
+  "edges_percent": [85, 90, 95, 100, 103, 107],
+  "version": 1
+}
+```
+
+### Save a set
+
+```http
+POST /api/v1/training/zone-sets
+Content-Type: application/json
+```
+
+```json
+{
+  "kind": "heart_rate",
+  "sport": "run",
+  "method": "percent_threshold_hr",
+  "edges_percent": [85, 90, 95, 100, 103, 107]
+}
+```
+
+The answer is `201` with the set, a `Location` header and an `ETag`. `sport` may be left out, which means all sports.
+
+- **An invalid body is `422`.** That covers a method that is not of the kind, a sport the method does not allow, fewer than 2 or more than 9 edges, an edge outside the bounds of the method, edges that do not strictly increase (decrease for a pace method), an edge that is not an integer, an unknown kind, method or sport, and a field the request may not carry.
+- **A second set for the same `kind` and `sport` is `409`.** Change the first one with `PUT`.
+
+### Replace a set
+
+`PUT` takes `method` and `edges_percent`, both required, and replaces what the set holds. The `kind` and the `sport` cannot change, because that is a different set: delete it and save a new one. A body with either is `422`. Send the `ETag` you read as `If-Match`.
+
+```http
+PUT /api/v1/training/zone-sets/5b0f6c1e-3a77-4a9e-8d14-0e6f2c9b7a31
+If-Match: "1"
+Content-Type: application/json
+```
+
+```json
+{
+  "method": "percent_threshold_hr",
+  "edges_percent": [85, 90, 95, 100, 103, 106]
+}
+```
+
+The answer is `200` with the set, its new `version` and the new `ETag`.
+
+- **The precondition is checked before the stored `kind` and `sport`.** A stale `If-Match` is `412` whatever method and edges a well-formed body holds. A body that is not well formed is `422` before the precondition is read.
+- **A method or edges that do not fit the stored `kind` and `sport` are `400`.** The body has no `kind` or `sport`, so the server checks the same rules against the stored ones. A body that is not well formed (a missing field, an edge that is not an integer, more than 9 edges, an edge outside 1 to 300) is `422`.
+- **A field set to `null` is `422`.** Both fields are required.
+
+### Effective zones
+
+`GET /training/zone-sets/effective` answers the zones in force for every kind on a date and sport, as absolute edges. It takes two optional query parameters and has a rate limit of its own; see [Errors, concurrency and rate limits](errors-and-limits.md).
+
+| Parameter | Meaning |
+| --------- | ------- |
+| `sport` | The sport to look up. Without it, the zones for all sports. An unknown sport is `422`. |
+| `date` | The local date, as `YYYY-MM-DD`. Without it, the athlete's today. A date after today is `400`. |
+
+```json
+{
+  "date": "2026-04-12",
+  "sport": "bike",
+  "heart_rate": {
+    "method": "percent_max_hr",
+    "edges_percent": [60, 70, 80, 90],
+    "is_default": true,
+    "zone_set_id": null,
+    "edges": [112.8, 131.6, 150.4, 169.2]
+  },
+  "power": {
+    "method": "percent_ftp",
+    "edges_percent": [56, 76, 91, 106, 121, 151],
+    "is_default": true,
+    "zone_set_id": null,
+    "edges": [140.0, 190.0, 227.5, 265.0, 302.5, 377.5]
+  },
+  "pace": null
+}
+```
+
+| Member | Meaning |
+| ------ | ------- |
+| `method`, `edges_percent` | The set in force, or the default. |
+| `is_default` | `true` when the athlete has no set in scope and the default applies. |
+| `zone_set_id` | The set in force, or `null` for a default. |
+| `edges` | The edges between neighbouring zones, ascending, in beats per minute (`heart_rate`), watts (`power`) or meters per second (`pace`). |
+
+- **`edges` is `null`** when a threshold the method needs is unknown on the date: no recorded value and no measured or estimated one. For `run`, an athlete with no threshold pace gets the default `percent_threshold_pace` with `edges` `null`. The `edges_percent` are still returned. A saved `power` set for all sports has `edges` `null` without a `sport`, because an FTP is always for a sport.
+- **A kind is `null`** when neither a set nor a default applies: `power` for any sport but `bike` and `run`, and `pace` for any sport but `run`, while the athlete has no set in scope, and both without a `sport`. A saved `power` set for all sports applies to `bike` and `run`.
+- **Pace edges are speeds.** The percentages are of a pace, and `edges` is converted to meters per second, so it ascends whatever the method. A pace in seconds per meter is `1 / speed`.
+
 ## Scopes
 
 | Scope | Allows |
 | ----- | ------ |
-| `training:read` | Read the thresholds and the effective values |
-| `training:write` | Create, change and delete thresholds |
+| `training:read` | Read the thresholds, the effective values, the zone sets and the effective zones |
+| `training:write` | Create, change and delete thresholds and zone sets |
 
 Every user holds both. An [API key](api-keys.md) holds them only when it was created with them.
 
 ## Where thresholds are used
 
-The maximum heart rate in force on an activity's day and sport sets the boundaries of its heart-rate zones; see [Health data and activity streams](health-and-streams.md#activity-streams). A [profile export](../features/export-import.md) carries the thresholds, detected ones too, and an import detects them again from the activities.
+The thresholds in force on an activity's day and sport set the boundaries of its zones, through the athlete's [zones](#zones): the maximum heart rate for the default heart-rate zones, the FTP for the power zones and the threshold pace for the pace zones. See [Health data and activity streams](health-and-streams.md#zones). A [profile export](../features/export-import.md) carries the thresholds, detected ones too, and the zone sets. An import detects the thresholds again from the activities.

@@ -124,8 +124,10 @@
     "basisDistance": "Απόσταση",
     "basisTime": "Χρόνος"
   },
-  "hrZones": {
-    "title": "Ζώνες καρδιακών παλμών",
+  "zones": {
+    "heartRate": "Ζώνες καρδιακών παλμών",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Ζώνη"
   },
   "laps": {

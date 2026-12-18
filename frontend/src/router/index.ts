@@ -153,6 +153,13 @@ const router = createRouter({
       meta: { requiresAuth: true, cardless: true },
     },
     {
+      path: '/training/zones',
+      name: 'training-zones',
+      component: () => import('@/features/training/views/TrainingZonesView.vue'),
+      // Cardless: the view supplies its own card surfaces.
+      meta: { requiresAuth: true, cardless: true },
+    },
+    {
       path: '/activity/:id',
       name: 'activity',
       component: () => import('@/features/activities/views/ActivityDetailView.vue'),

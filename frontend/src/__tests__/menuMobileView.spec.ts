@@ -54,6 +54,15 @@ describe('MenuMobileView', () => {
     ])
     const trainingGroup = wrapper.findAll('p.text-caption')[1]!.element.parentElement!
     expect(trainingGroup.textContent).toContain('Thresholds')
+    expect(trainingGroup.textContent).toContain('Zones')
     expect(trainingGroup.textContent).not.toContain('Search')
+  })
+
+  it('links Training to the thresholds and the zones pages', () => {
+    const targets = mountMenu()
+      .findAllComponents(RouterLinkStub)
+      .map((link) => (link.props('to') as { name: string }).name)
+
+    expect(targets).toEqual(expect.arrayContaining(['training-thresholds', 'training-zones']))
   })
 })

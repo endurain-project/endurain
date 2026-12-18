@@ -709,9 +709,11 @@ export interface paths {
          *
          *     Every list is aligned with `offsets_ms`, the sample times in milliseconds from the activity start. A channel the
          *     activity does not have, or hides from the caller, is `null`. A longer activity is averaged over `max_points`
-         *     equal-time buckets (10000 when omitted); the heart-rate zones always count every sample. The activity is `404`
-         *     when it does not exist or the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and
-         *     every channel `null`.
+         *     equal-time buckets (10000 when omitted); the heart-rate, power and pace zones always count every sample. A zone
+         *     breakdown is `null` when its channel is absent or hidden, or when a threshold its zones need is unknown on the
+         *     activity's day. A caller other than the owner gets the zones without their bounds: `low` and `high` are `null` in
+         *     every zone, as the bounds would give the owner's thresholds away. The activity is `404` when it does not exist or
+         *     the caller cannot read it, and an activity with no samples has an empty `offsets_ms` and every channel `null`.
          */
         get: operations["read_activity_streams"];
         put?: never;
@@ -3397,8 +3399,9 @@ export interface paths {
          * @description Get the streams of a publicly shared activity: its samples on one timeline, a list per channel.
          *
          *     The shape and `max_points` are those of the authenticated route, except that an omitted `max_points` is 2000, not
-         *     10000. A channel the owner hides is `null`. The activity is `404` when it is not public, public links are
-         *     disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
+         *     10000, and the zones count every sample. A channel the owner hides, and its zones, are `null`, and the zones that
+         *     remain have no bounds: `low` and `high` are `null` in every zone. The activity is `404` when it is not public,
+         *     public links are disabled or it does not exist, indistinguishably, since this endpoint is unauthenticated.
          */
         get: operations["read_public_activity_streams"];
         put?: never;
@@ -4334,6 +4337,88 @@ export interface paths {
          *     of a value deletes the detected values on or after the new date that it now overrides.
          */
         patch: operations["edit_training_threshold"];
+        trace?: never;
+    };
+    "/api/v1/training/zone-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Training Zone Sets
+         * @description Retrieve one page of the authenticated user's saved zone sets, optionally for one kind of zones.
+         */
+        get: operations["list_training_zone_sets"];
+        put?: never;
+        /**
+         * Create Training Zone Set
+         * @description Save a set of zones for the authenticated user, for one kind and sport.
+         *
+         *     The user has one set per kind and sport, and a second one answers 409. A set for all sports applies to the
+         *     sports with none of their own, for heart rate and power. Without a set the default zones apply.
+         */
+        post: operations["create_training_zone_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/zone-sets/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Effective Training Zones
+         * @description Retrieve the heart-rate, power and pace zones in force for the authenticated user on a date and sport.
+         *
+         *     Each kind is the user's saved set or, without one, the default, and says which. The edges are in bpm, watts or
+         *     metres per second, ascending, and are null when a threshold the method needs is unknown on the date. A kind
+         *     is null when no set and no default applies, such as pace zones without a sport or for swimming without a set.
+         */
+        get: operations["get_effective_training_zones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/zone-sets/{zone_set_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Training Zone Set
+         * @description Retrieve one of the authenticated user's zone sets; its ``ETag`` is the version for ``If-Match``.
+         */
+        get: operations["get_training_zone_set"];
+        /**
+         * Replace Training Zone Set
+         * @description Replace the method and the edges of one of the authenticated user's zone sets.
+         *
+         *     Both fields are required. The kind and the sport of a set cannot change: delete it and save a new one. A method
+         *     or edges that do not fit the set's kind and sport answer 400.
+         */
+        put: operations["replace_training_zone_set"];
+        post?: never;
+        /**
+         * Delete Training Zone Set
+         * @description Delete one of the authenticated user's zone sets, so the default zones apply again.
+         */
+        delete: operations["delete_training_zone_set"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/users": {
@@ -6132,8 +6217,13 @@ export interface components {
          *         temperature: Temperature per sample, in degrees Celsius.
          *         distance: Distance from the activity start per sample, in meters; ``null`` when the activity covers none or
          *             hides its speed or pace, which the distance over time gives away.
-         *         heart_rate_zones: The time in each heart-rate zone, computed from the owner's current thresholds and every
-         *             sample, never stored; ``null`` when there is no heart-rate time or the heart rate is hidden.
+         *         heart_rate_zones: The time in each heart-rate zone, computed from the owner's zones and thresholds in force on
+         *             the activity's day and every sample, never stored; ``null`` when there is no heart-rate time, no zones can
+         *             be worked out or the heart rate is hidden.
+         *         power_zones: The time in each power zone, computed the same way; ``null`` when there is no power time, no
+         *             zones can be worked out or the power is hidden.
+         *         pace_zones: The time in each pace zone, computed from the speed the same way, its bounds in meters per
+         *             second; ``null`` when there is no speed time, no zones can be worked out or the speed or pace is hidden.
          */
         ActivitySamplesRead: {
             /**
@@ -6156,8 +6246,8 @@ export interface components {
              * @description Heart rate per sample in beats per minute
              */
             heart_rate: (number | null)[] | null;
-            /** @description Time in each heart-rate zone, from the owner's current thresholds; null when there is none */
-            heart_rate_zones: components["schemas"]["HrZoneBreakdown"] | null;
+            /** @description Time in each heart-rate zone, from the owner's zones in force; null when there is none */
+            heart_rate_zones: components["schemas"]["ZoneBreakdown"] | null;
             /**
              * Latitude
              * @description Latitude per sample in degrees
@@ -6178,11 +6268,15 @@ export interface components {
              * @description Pace per sample in seconds per meter, derived from the speed; null where the speed is not above 0
              */
             pace: (number | null)[] | null;
+            /** @description Time in each pace zone, bounded in metres per second, from the owner's zones in force; null when there is none */
+            pace_zones: components["schemas"]["ZoneBreakdown"] | null;
             /**
              * Power
              * @description Power per sample in watts
              */
             power: (number | null)[] | null;
+            /** @description Time in each power zone, from the owner's zones in force; null when there is none */
+            power_zones: components["schemas"]["ZoneBreakdown"] | null;
             /**
              * Speed
              * @description Speed per sample in meters per second
@@ -6984,6 +7078,41 @@ export interface components {
              * @description Value in the metric's unit: bpm for max_hr, resting_hr and threshold_hr, watts for ftp, seconds per kilometer for threshold_pace, seconds per 100 meters for css; a measured value can have a fraction
              */
             value: number;
+        };
+        /**
+         * EffectiveZonesRead
+         * @description The zones in force for one kind.
+         *
+         *     Attributes:
+         *         method: How the edges are read.
+         *         edges_percent: The edges, in whole percent of the method's anchor.
+         *         is_default: Whether the athlete set nothing and the default applies.
+         *         zone_set_id: The saved set in force, or ``None`` for a default.
+         *         edges: The edges in bpm, watts or metres per second, ascending, or ``None`` when an anchor is unknown.
+         */
+        EffectiveZonesRead: {
+            /**
+             * Edges
+             * @description Edges between neighbouring zones, ascending: bpm for heart rate, watts for power, metres per second for pace; null when a threshold the method needs is unknown on the date
+             */
+            edges?: number[] | null;
+            /**
+             * Edges Percent
+             * @description Zone edges in whole percent of the method's anchor, 2 to 9 of them: strictly increasing, or strictly decreasing for a pace method
+             */
+            edges_percent: number[];
+            /**
+             * Is Default
+             * @description Whether the default applies because the athlete set nothing
+             */
+            is_default: boolean;
+            /** @description How the edges are read */
+            method: components["schemas"]["ZoneMethod"];
+            /**
+             * Zone Set Id
+             * @description Identifier of the saved set in force; null for a default
+             */
+            zone_set_id?: string | null;
         };
         /**
          * EmailChange
@@ -10157,43 +10286,6 @@ export interface components {
             zoom: number;
         };
         /**
-         * HrZone
-         * @description One heart-rate zone of a breakdown.
-         *
-         *     Attributes:
-         *         percent: Share of the recorded heart-rate time spent in the zone, 0-100.
-         *         hr: The zone's heart-rate range, e.g. ``"120 - 139"``.
-         *         time_seconds: Time spent in the zone, in seconds.
-         */
-        HrZone: {
-            /**
-             * Hr
-             * @description The zone's heart-rate range in beats per minute, such as 120 - 139
-             */
-            hr: string;
-            /**
-             * Percent
-             * @description Share of the recorded heart-rate time spent in the zone, as a percentage (0-100)
-             */
-            percent: number;
-            /**
-             * Time Seconds
-             * @description Time spent in the zone in seconds, each sample counting the time it holds until the next
-             */
-            time_seconds: number;
-        };
-        /**
-         * HrZoneBreakdown
-         * @description An activity's time in each of the five heart-rate zones.
-         */
-        HrZoneBreakdown: {
-            zone_1: components["schemas"]["HrZone"];
-            zone_2: components["schemas"]["HrZone"];
-            zone_3: components["schemas"]["HrZone"];
-            zone_4: components["schemas"]["HrZone"];
-            zone_5: components["schemas"]["HrZone"];
-        };
-        /**
          * IdentityProviderCreateRequest
          * @description The body of ``POST /identity-providers``: a new provider and the administrator's step-up.
          *
@@ -11997,6 +12089,19 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[TrainingZoneSetRead] */
+        Page_TrainingZoneSetRead_: {
+            /** Items */
+            items: components["schemas"]["TrainingZoneSetRead"][];
+            /** Next */
+            next?: number | null;
+            /** Num Records */
+            num_records: number;
+            /** Page */
+            page: number;
+            /** Total */
+            total: number;
+        };
         /** Page[UserApiKeyRead] */
         Page_UserApiKeyRead_: {
             /** Items */
@@ -13744,6 +13849,120 @@ export interface components {
             threshold_hr?: components["schemas"]["EffectiveThresholdRead"] | null;
             /** @description Threshold pace in s/km */
             threshold_pace?: components["schemas"]["EffectiveThresholdRead"] | null;
+        };
+        /**
+         * TrainingZoneSetCreate
+         * @description A set of zones a client saves for one kind and sport.
+         *
+         *     Attributes:
+         *         kind: What the zones divide.
+         *         sport: The sport the set is for, or ``None`` for all sports.
+         *         method: How the edges are read.
+         *         edges_percent: The edges, in whole percent of the method's anchor.
+         */
+        TrainingZoneSetCreate: {
+            /**
+             * Edges Percent
+             * @description Zone edges in whole percent of the method's anchor, 2 to 9 of them: strictly increasing, or strictly decreasing for a pace method
+             */
+            edges_percent: number[];
+            /** @description What the zones divide */
+            kind: components["schemas"]["ZoneKind"];
+            /** @description How the edges are read */
+            method: components["schemas"]["ZoneMethod"];
+            /** @description Sport the set is for; null for all sports */
+            sport?: components["schemas"]["TrainingSport"] | null;
+        };
+        /**
+         * TrainingZoneSetRead
+         * @description A saved set of zones.
+         *
+         *     Attributes:
+         *         id: Unique identifier of the set.
+         *         user_id: Its owner.
+         *         kind: What the zones divide.
+         *         sport: The sport the set is for, or ``None`` for all sports.
+         *         method: How the edges are read.
+         *         edges_percent: The edges, in whole percent of the method's anchor.
+         *         version: Optimistic-concurrency counter, also sent as the ETag.
+         */
+        TrainingZoneSetRead: {
+            /**
+             * Edges Percent
+             * @description Zone edges in whole percent of the method's anchor, 2 to 9 of them: strictly increasing, or strictly decreasing for a pace method
+             */
+            edges_percent: number[];
+            /**
+             * Id
+             * Format: uuid
+             * @description Unique identifier of the zone set
+             */
+            readonly id: string;
+            /** @description What the zones divide */
+            kind: components["schemas"]["ZoneKind"];
+            /** @description How the edges are read */
+            method: components["schemas"]["ZoneMethod"];
+            /** @description Sport the set is for; null for all sports */
+            sport?: components["schemas"]["TrainingSport"] | null;
+            /**
+             * User Id
+             * Format: uuid
+             * @description The set's owner
+             */
+            user_id: string;
+            /**
+             * Version
+             * @description Optimistic-concurrency counter, also sent as the ETag
+             * @default 1
+             */
+            readonly version: number;
+        };
+        /**
+         * TrainingZoneSetReplace
+         * @description The body of a PUT: the method and edges of a stored set.
+         *
+         *     The kind and the sport cannot change, because that is a different set: a client deletes the set and saves a
+         *     new one. The rules depend on the stored kind and sport, so the service checks them.
+         *
+         *     Attributes:
+         *         method: How the edges are read.
+         *         edges_percent: The edges, in whole percent of the method's anchor.
+         */
+        TrainingZoneSetReplace: {
+            /**
+             * Edges Percent
+             * @description Zone edges in whole percent of the method's anchor, 2 to 9 of them: strictly increasing, or strictly decreasing for a pace method
+             */
+            edges_percent: number[];
+            /** @description How the edges are read */
+            method: components["schemas"]["ZoneMethod"];
+        };
+        /**
+         * TrainingZonesEffectiveRead
+         * @description Every kind of zones in force for a user on a date and sport.
+         *
+         *     Attributes:
+         *         date: The date the zones are in force on.
+         *         sport: The sport asked for, or ``None`` for all sports.
+         *         heart_rate: The heart-rate zones, or ``None`` when no setting and no default applies.
+         *         power: The power zones, or ``None`` when no setting and no default applies.
+         *         pace: The pace zones, or ``None`` when no setting and no default applies.
+         */
+        TrainingZonesEffectiveRead: {
+            /**
+             * Date
+             * Format: date
+             * @description Local date the zones are in force on
+             */
+            date: string;
+            /** @description Heart-rate zones; edges in bpm */
+            heart_rate?: components["schemas"]["EffectiveZonesRead"] | null;
+            /** @description Pace zones; edges in metres per second */
+            pace?: components["schemas"]["EffectiveZonesRead"] | null;
+            /** @description Power zones; edges in watts */
+            power?: components["schemas"]["EffectiveZonesRead"] | null;
+            /** @description Sport asked for; null for all sports */
+            sport?: components["schemas"]["TrainingSport"] | null;
         };
         /**
          * TypeBreakdownItem
@@ -15715,6 +15934,89 @@ export interface components {
              * @description Optional breakdown by activity type
              */
             type_breakdown?: components["schemas"]["TypeBreakdownItem"][] | null;
+        };
+        /**
+         * ZoneBreakdown
+         * @description An activity's time in each zone of one channel.
+         *
+         *     Attributes:
+         *         method: How the zone edges were read: as a percentage of which threshold.
+         *         zones: The zones, from the easiest to the hardest.
+         */
+        ZoneBreakdown: {
+            /** @description How the zone edges were read, such as percent_max_hr or percent_ftp */
+            method: components["schemas"]["ZoneMethod"];
+            /**
+             * Zones
+             * @description The time in each zone, from the easiest zone to the hardest
+             */
+            zones: components["schemas"]["ZoneTime"][];
+        };
+        /**
+         * ZoneKind
+         * @description What a set of zones divides.
+         *
+         *     Attributes:
+         *         HEART_RATE: Heart-rate zones, in bpm.
+         *         POWER: Power zones, in watts.
+         *         PACE: Pace zones, as speed in metres per second.
+         * @enum {string}
+         */
+        ZoneKind: "heart_rate" | "power" | "pace";
+        /**
+         * ZoneMethod
+         * @description How the edges of a set of zones are read.
+         *
+         *     Attributes:
+         *         PERCENT_MAX_HR: Edges are percentages of the max heart rate.
+         *         PERCENT_HRR: Edges are percentages of the heart-rate reserve (max minus resting), added to the resting
+         *             heart rate.
+         *         PERCENT_THRESHOLD_HR: Edges are percentages of the threshold heart rate.
+         *         PERCENT_FTP: Edges are percentages of the functional threshold power.
+         *         PERCENT_THRESHOLD_PACE: Edges are percentages of the threshold pace (time per kilometre), not of speed.
+         *         PERCENT_CSS: Edges are percentages of the critical swim speed as a pace (time per 100 metres).
+         * @enum {string}
+         */
+        ZoneMethod: "percent_max_hr" | "percent_hrr" | "percent_threshold_hr" | "percent_ftp" | "percent_threshold_pace" | "percent_css";
+        /**
+         * ZoneTime
+         * @description The time an activity spent in one zone.
+         *
+         *     Attributes:
+         *         zone: The zone's position, counting from 1 for the easiest zone.
+         *         low: The zone's lower bound, in the channel's unit; ``null`` for zone 1, and in every zone for a viewer other
+         *             than the owner.
+         *         high: The zone's upper bound, in the channel's unit; ``null`` for the last zone, and in every zone for a viewer
+         *             other than the owner.
+         *         time_seconds: The time in the zone, in seconds.
+         *         percent: The share of the counted time spent in the zone, 0-100.
+         */
+        ZoneTime: {
+            /**
+             * High
+             * @description The zone's upper bound, exclusive: bpm for heart-rate zones, watts for power zones, metres per second for pace zones; null for the last zone, and in every zone for a viewer other than the owner
+             */
+            high: number | null;
+            /**
+             * Low
+             * @description The zone's lower bound, inclusive: bpm for heart-rate zones, watts for power zones, metres per second for pace zones; null for zone 1, and in every zone for a viewer other than the owner
+             */
+            low: number | null;
+            /**
+             * Percent
+             * @description Share of the counted time spent in the zone, as a percentage (0-100)
+             */
+            percent: number;
+            /**
+             * Time Seconds
+             * @description Time spent in the zone in seconds, each sample counting the time it holds until the next
+             */
+            time_seconds: number;
+            /**
+             * Zone
+             * @description The zone's position, counting from 1 for the easiest zone; a position, not a measurement
+             */
+            zone: number;
         };
         /**
          * Interval
@@ -38536,6 +38838,684 @@ export interface operations {
             };
             /** @description The body is larger than the route accepts. */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    list_training_zone_sets: {
+        parameters: {
+            query?: {
+                /** @description Filter by kind of zones */
+                kind?: components["schemas"]["ZoneKind"] | null;
+                page_number?: number | null;
+                num_records?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TrainingZoneSetRead_"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    create_training_zone_set: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional client-generated key, a quoted string of 1 to 255 printable ASCII characters (`"8e03978e"`). A repeat of the same request with the same key is answered with the first outcome instead of being done twice; the same key with another request is refused. */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingZoneSetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    /** @description Path of the new resource. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingZoneSetRead"];
+                };
+            };
+            /** @description The request is refused. A malformed `Idempotency-Key` is refused with this status. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. A request whose `Idempotency-Key` is still being served is answered with this status and `Retry-After`. */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request does not match the schema. An `Idempotency-Key` already used for a different request is refused with this status. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_effective_training_zones: {
+        parameters: {
+            query?: {
+                /** @description Sport the zones are in force for; the zones for all sports when omitted */
+                sport?: components["schemas"]["TrainingSport"] | null;
+                /** @description Local date the zones are in force on; today when omitted */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingZonesEffectiveRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    get_training_zone_set: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingZoneSetRead"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    replace_training_zone_set: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                zone_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrainingZoneSetReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description The version of the resource, to send back as `If-Match` on the next write. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainingZoneSetRead"];
+                };
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The body is larger than the route accepts. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` header is missing. */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The rate limit was reached. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    /** @description The number of requests the limit that was reached allows in its window. */
+                    "X-RateLimit-Limit"?: number;
+                    /** @description The requests left in the window: always 0 on a 429. */
+                    "X-RateLimit-Remaining"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description A dependency is unavailable for a moment. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before the request can succeed. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Unexpected error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    delete_training_zone_set: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                zone_set_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is refused, for example `If-Match: *`. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The credential is missing, invalid or no longer valid. */
+            401: {
+                headers: {
+                    /** @description The authentication challenge. */
+                    "WWW-Authenticate"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The caller is signed in but not allowed, for example a scope is missing. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The resource does not exist, or is concealed from the caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request conflicts with the current state. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The `If-Match` tag is stale: the resource changed since it was read. */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };

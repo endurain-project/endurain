@@ -1,7 +1,13 @@
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useQuery } from '@tanstack/vue-query'
 
-import type { Threshold, ThresholdEdit, ThresholdInput } from '@/features/training/types'
+import type {
+  Threshold,
+  ThresholdEdit,
+  ThresholdInput,
+  TrainingSport,
+} from '@/features/training/types'
 
 import { useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
 import { queryKeys } from '@/services/queryKeys'
@@ -13,6 +19,7 @@ import {
   fetchThresholds,
   updateThreshold,
 } from '@/features/training/services/thresholds'
+import { trainingSportOf } from '@/features/training/utils/trainingSport'
 
 /**
  * The authenticated user's recorded threshold values. Gated on authentication so it never fires on
@@ -33,14 +40,17 @@ export function useThresholdsQuery() {
 /**
  * The threshold values in force today, with their source. Gated on authentication.
  *
+ * @param sport - The sport the values are for, reactive; all sports when absent or `null`.
  * @returns The TanStack Query result for the effective values.
  */
-export function useEffectiveThresholdsQuery() {
+export function useEffectiveThresholdsQuery(sport?: MaybeRefOrGetter<TrainingSport | null>) {
   const { isAuthenticated } = storeToRefs(useAuthStore())
 
   return useQuery({
-    queryKey: queryKeys.training.effective(),
-    queryFn: ({ signal }) => fetchEffectiveThresholds(signal),
+    queryKey: computed(() => queryKeys.training.effective(toValue(sport))),
+    // The sport comes from the key: a retry must not fetch a sport another caller has moved to.
+    queryFn: ({ queryKey, signal }) =>
+      fetchEffectiveThresholds(signal, trainingSportOf(queryKey[2])),
     enabled: isAuthenticated,
   })
 }

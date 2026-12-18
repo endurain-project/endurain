@@ -51,6 +51,21 @@ describe('routes', () => {
   it('serves the global map at /globalmap', () => {
     expect(router.resolve({ name: 'globalmap' }).path).toBe('/globalmap')
   })
+
+  it('serves the training zones at /training/zones, apart from the thresholds', async () => {
+    const zones = router.resolve({ name: 'training-zones' })
+    const thresholds = router.resolve({ name: 'training-thresholds' })
+
+    expect(zones.path).toBe('/training/zones')
+    expect(zones.meta).toMatchObject({ requiresAuth: true, cardless: true })
+    expect(thresholds.path).toBe('/training/thresholds')
+
+    const zonesLoader = zones.matched[0]!.components!.default as () => Promise<{ default: unknown }>
+    const thresholdsLoader = thresholds.matched[0]!.components!.default as () => Promise<{
+      default: unknown
+    }>
+    expect((await zonesLoader()).default).not.toBe((await thresholdsLoader()).default)
+  })
 })
 
 describe('authGuard', () => {

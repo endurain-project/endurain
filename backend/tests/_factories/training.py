@@ -1,4 +1,4 @@
-"""Training thresholds as the application stores them, for tests on the real database."""
+"""Training thresholds and zone sets as the application stores them, for tests on the real database."""
 
 import uuid
 from datetime import date
@@ -9,6 +9,8 @@ import modules.training.training_thresholds.constants as training_thresholds_con
 import modules.training.training_thresholds.contracts as training_thresholds_contracts
 import modules.training.training_thresholds.crud as training_thresholds_crud
 import modules.training.training_thresholds.schema as training_thresholds_schema
+import modules.training.training_zones.crud as training_zones_crud
+import modules.training.training_zones.schema as training_zones_schema
 from tests._factories.activities import make_activity
 
 
@@ -30,6 +32,30 @@ def make_threshold(
     values.update(overrides)
     return training_thresholds_crud.create_threshold(
         user_id, training_thresholds_schema.TrainingThresholdCreate.model_validate(values), db
+    )
+
+
+def make_zone_set(db: Session, user_id: uuid.UUID, **overrides: object) -> training_zones_schema.TrainingZoneSetRead:
+    """Stage a zone set through the module's create function (flushed, not committed).
+
+    Args:
+        db: Database session.
+        user_id: The set's owner.
+        **overrides: Field values of ``TrainingZoneSetCreate``, replacing the defaults of heart-rate zones for all
+            sports as a percentage of the max heart rate, with edges at 55, 65, 75 and 85.
+
+    Returns:
+        The staged set.
+    """
+    values: dict[str, object] = {
+        "kind": "heart_rate",
+        "sport": None,
+        "method": "percent_max_hr",
+        "edges_percent": [55, 65, 75, 85],
+    }
+    values.update(overrides)
+    return training_zones_crud.create_zone_set(
+        user_id, training_zones_schema.TrainingZoneSetCreate.model_validate(values), db
     )
 
 

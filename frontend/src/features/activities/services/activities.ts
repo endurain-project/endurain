@@ -42,7 +42,7 @@ import type {
   ActivityWorkoutSet,
   ActivityWorkoutStep,
   ActivityWorkoutStepDto,
-  HrZoneBucket,
+  ZoneBucket,
 } from '../types'
 
 /** Context controlling whether to hit the authenticated or public endpoints. */
@@ -179,29 +179,28 @@ export function mapActivity(dto: ActivityDto): Activity {
 }
 
 /**
- * Flattens the `heart_rate_zones` breakdown into ordered zone buckets (zones 1–5). Returns `null`
- * when the activity has no breakdown.
+ * Maps a zone breakdown to ordered zone buckets. Returns `null` when the activity has no
+ * breakdown for the channel.
  *
- * @param zones - The samples' `heart_rate_zones` field.
+ * @param breakdown - A samples `heart_rate_zones`, `power_zones` or `pace_zones` field.
  * @returns Ordered zone buckets, or `null`.
  */
-function mapHrZones(zones: ActivitySamplesDto['heart_rate_zones']): HrZoneBucket[] | null {
-  if (!zones) {
+function mapZones(breakdown: ActivitySamplesDto['heart_rate_zones']): ZoneBucket[] | null {
+  if (!breakdown) {
     return null
   }
-  return [zones.zone_1, zones.zone_2, zones.zone_3, zones.zone_4, zones.zone_5].map(
-    (entry, index) => ({
-      zone: index + 1,
-      percent: entry.percent,
-      hrRange: entry.hr,
-      timeSeconds: entry.time_seconds,
-    }),
-  )
+  return breakdown.zones.map((entry) => ({
+    zone: entry.zone,
+    percent: entry.percent,
+    low: entry.low,
+    high: entry.high,
+    timeSeconds: entry.time_seconds,
+  }))
 }
 
 /**
- * Maps the samples DTO to the domain model, renaming the channels and decoding the heart-rate
- * zones into {@link HrZoneBucket}s.
+ * Maps the samples DTO to the domain model, renaming the channels and decoding the heart-rate,
+ * power and pace zone breakdowns into {@link ZoneBucket}s.
  *
  * @param dto - The samples wire payload.
  * @returns The streams domain model.
@@ -219,7 +218,9 @@ export function mapActivityStreams(dto: ActivitySamplesDto): ActivityStreams {
     pace: dto.pace,
     temperature: dto.temperature,
     distance: dto.distance,
-    hrZones: mapHrZones(dto.heart_rate_zones),
+    hrZones: mapZones(dto.heart_rate_zones),
+    powerZones: mapZones(dto.power_zones),
+    paceZones: mapZones(dto.pace_zones),
   }
 }
 

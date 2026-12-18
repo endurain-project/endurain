@@ -285,9 +285,12 @@ always follow the accent's domain above:
   `temperature`.
 - A line chart is filled below the line with a flat 15% tint of its color,
   never a gradient.
-- HR zones are horizontal bars on a blue → green → amber → orange → red ramp:
-  zone 1 `info`, zone 2 `goal`, zone 3 `effort`, zone 4 `hr-zone-4`, zone 5
-  `hr`.
+- Heart-rate, power and pace zones are horizontal bars on a blue → green →
+  amber → orange → red ramp. Five zones use the five ramp tokens: zone 1
+  `info`, zone 2 `goal`, zone 3 `effort`, zone 4 `hr-zone-4`, zone 5 `hr`.
+  Any other zone count is interpolated with `color-mix(in oklch, …)` between
+  the two neighbouring ramp tokens, so the first zone is always `info` and the
+  last `hr`.
 - Charts keep the Chart.js legend, shown only when a chart has more than one
   series, and the Chart.js grid lines.
 

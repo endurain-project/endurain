@@ -124,8 +124,10 @@
     "basisDistance": "Udaljenost",
     "basisTime": "Vrijeme"
   },
-  "hrZones": {
-    "title": "Zone otkucaja srca",
+  "zones": {
+    "heartRate": "Zone otkucaja srca",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zona"
   },
   "laps": {
