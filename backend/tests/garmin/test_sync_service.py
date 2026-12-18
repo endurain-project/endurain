@@ -770,6 +770,77 @@ class TestHealthRangeDeferral:
         assert (state.status, state.error_code) == (Status.FAILED, "too_many_requests")
         sync_states.begin(linked.id, Kind.HEALTH, conflict="busy")
 
+    def test_the_twelfth_deferral_without_progress_still_waits_and_the_next_limit_fails_the_sync(
+        self, account, linked, sync_states, rate_limits
+    ):
+        until = rate_limits.mark_rate_limited(linked.id)
+        job = _range_job(sync_states, linked)
+        # Literals on purpose: they pin the give-up at twelve deferrals without progress.
+        for _ in range(11):
+            sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until, now=platform_clock().now())
+            sync_states.set_status(linked.id, Kind.HEALTH, Status.QUEUED, job_id=job.job_id)
+
+        garmin_sync_service.run_sync(job, sync_states, rate_limits)
+
+        state = sync_states.get(linked.id, Kind.HEALTH)
+        assert (state.status, state.deferrals_without_progress, state.error_code) == (Status.QUEUED, 12, None)
+
+        garmin_sync_service.run_sync(job, sync_states, rate_limits)
+
+        state = sync_states.get(linked.id, Kind.HEALTH)
+        assert (state.status, state.error_code) == (Status.FAILED, "too_many_requests")
+        assert account.clients == []
+
+    def test_a_pass_that_moves_the_cursor_restarts_the_count_so_the_next_limit_defers_again(
+        self, account, linked, sync_states, rate_limits
+    ):
+        job = _range_job(sync_states, linked)
+        for _ in range(12):
+            sync_states.defer(
+                linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=platform_clock().now(), now=platform_clock().now()
+            )
+            sync_states.set_status(linked.id, Kind.HEALTH, Status.QUEUED, job_id=job.job_id)
+        account.fail(
+            "get_daily_steps",
+            garminconnect.GarminConnectTooManyRequestsError("429"),
+            key=(_day(28).isoformat(), _day(55).isoformat()),
+        )
+
+        assert garmin_sync_service.run_sync(job, sync_states, rate_limits, will_retry=True) is None
+
+        state = sync_states.get(linked.id, Kind.HEALTH)
+        assert (state.status, state.cursor, state.deferrals_without_progress, state.error_code) == (
+            Status.QUEUED,
+            _day(28),
+            1,
+            None,
+        )
+
+    def test_a_deferred_range_resumes_at_its_cursor_once_the_limit_clears(
+        self, account, linked, sync_states, rate_limits
+    ):
+        account.fail(
+            "get_daily_steps",
+            garminconnect.GarminConnectTooManyRequestsError("429"),
+            key=(_day(28).isoformat(), _day(55).isoformat()),
+        )
+        job = _range_job(sync_states, linked)
+        assert garmin_sync_service.run_sync(job, sync_states, rate_limits, will_retry=True) is None
+        account.failures.clear()
+        platform_clock().advance(garmin_constants.RATE_LIMIT_COOLDOWN_SECONDS + 1)
+        assert rate_limits.rate_limited_until(linked.id) is None
+
+        outcome = garmin_sync_service.run_sync(job, sync_states, rate_limits, will_retry=True)
+
+        assert outcome is core_sync_runner.SyncOutcome.SYNCED
+        assert sync_states.get(linked.id, Kind.HEALTH).status == Status.SUCCEEDED
+        assert [window for (window,) in account.called("get_daily_steps")] == [
+            (_day(0).isoformat(), _day(27).isoformat()),
+            (_day(28).isoformat(), _day(55).isoformat()),
+            (_day(28).isoformat(), _day(55).isoformat()),
+            (_day(56).isoformat(), _day(59).isoformat()),
+        ]
+
     def test_a_deferral_that_cannot_be_recorded_raises_out_of_the_pool_run(
         self, account, linked, sync_states, rate_limits, monkeypatch
     ):

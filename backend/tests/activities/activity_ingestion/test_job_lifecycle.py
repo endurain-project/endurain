@@ -821,7 +821,7 @@ class TestJobsLostWithThePool:
     def test_a_range_refresh_runs_again_from_its_cursor(self, owner, stub_provider, pool, committed_sessions, storage):
         stub_provider.link(owner.id)
         start = datetime(2026, 1, 1, tzinfo=UTC)
-        chunk = timedelta(days=ingestion_constants.REFRESH_CHUNK_DAYS)
+        chunk = timedelta(days=30)
         with committed_sessions() as db:
             lost = stage_job(
                 db,

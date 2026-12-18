@@ -323,7 +323,7 @@ class TestAnAcceptedRefresh:
         row = read_job(committed_sessions, job.id)
         assert (row.status, row.cursor) == (
             "pending",
-            (start + timedelta(days=ingestion_constants.REFRESH_CHUNK_DAYS)).isoformat(),
+            (start + timedelta(days=30)).isoformat(),
         )
         monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 3600.0)
 

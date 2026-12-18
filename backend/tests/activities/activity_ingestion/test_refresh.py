@@ -443,7 +443,8 @@ class TestOneOpenRangeSyncPerProvider:
 
 
 _WINDOW_START = datetime(2026, 1, 1, tzinfo=UTC)
-_CHUNK = timedelta(days=ingestion_constants.REFRESH_CHUNK_DAYS)
+# A literal on purpose: it pins how many days one chunk of a refresh covers.
+_CHUNK = timedelta(days=30)
 
 
 def _stage_range(committed_sessions, user_id: uuid.UUID, days: int = 100, **job: object) -> uuid.UUID:
@@ -520,6 +521,49 @@ class TestARefreshInChunks:
         ]
         assert [updated for _, updated in seen] == sorted(updated for _, updated in seen)
         assert len({updated for _, updated in seen}) == 4, "every checkpoint moves updated_at"
+
+    def test_a_window_of_exactly_two_chunks_is_fetched_in_two_with_no_checkpoint_after_the_last(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id, days=60)
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        assert [(start, stop) for _user, start, stop in stub_provider.calls] == [
+            (_WINDOW_START, _WINDOW_START + _CHUNK),
+            (_WINDOW_START + _CHUNK, _WINDOW_START + 2 * _CHUNK),
+        ]
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor) == ("completed", (_WINDOW_START + _CHUNK).isoformat())
+
+    def test_a_window_shorter_than_a_chunk_is_one_fetch_of_the_whole_window_and_writes_no_checkpoint(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id, days=10)
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        assert [(start, stop) for _user, start, stop in stub_provider.calls] == [
+            (_WINDOW_START, _WINDOW_START + timedelta(days=10))
+        ]
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor) == ("completed", None)
+
+    def test_a_checkpoint_inside_the_budget_keeps_the_job_claimed(
+        self, me, stub_provider, committed_sessions, storage, monkeypatch
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 3600.0)
+        statuses: list[str] = []
+        stub_provider.on_fetch = lambda: statuses.append(read_job(committed_sessions, job_id).status)
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        assert statuses == ["processing"] * 4
+        assert read_job(committed_sessions, job_id).status == "completed"
 
     @pytest.mark.parametrize("take_over", [_steal, _close], ids=["taken-over", "closed"])
     def test_a_checkpoint_that_finds_the_claim_lost_stops_the_pass_without_writing(

@@ -527,6 +527,30 @@ class TestTheRangeSync:
         assert outcome is Outcome.SYNCED
         assert _windows(account) == [(_day(0), _day(27))]
 
+    def test_a_range_one_day_past_a_chunk_ends_with_a_chunk_of_that_one_day(
+        self, account, linked, sync_states, rate_limits
+    ):
+        job = self._begin(sync_states, linked, 29)
+
+        outcome = garmin_health_service.sync_health_for_dates(
+            linked.id, job.id, sync_states, rate_limits, deadline=None
+        )
+
+        assert outcome is Outcome.SYNCED
+        assert _windows(account) == [(_day(0), _day(27)), (_day(28), _day(28))]
+        assert _windows(account, "get_body_composition") == _windows(account)
+
+    def test_a_one_day_range_is_one_chunk_of_that_day(self, account, linked, sync_states, rate_limits):
+        job = self._begin(sync_states, linked, 1)
+
+        outcome = garmin_health_service.sync_health_for_dates(
+            linked.id, job.id, sync_states, rate_limits, deadline=None
+        )
+
+        assert outcome is Outcome.SYNCED
+        assert _windows(account) == [(_day(0), _day(0))]
+        assert account.called("get_sleep_data") == [(_day(0),)]
+
     def test_a_rate_limit_mid_range_keeps_the_cursor_of_the_last_finished_chunk(
         self, account, linked, sync_states, rate_limits
     ):
