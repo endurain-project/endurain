@@ -146,20 +146,18 @@ class TestZonesInForce:
 
         assert service.zones_in_force(user.id, "run", _ON, db).heart_rate is None
 
-    def test_only_the_anchors_the_methods_in_force_need_are_looked_up(self, db, user, monkeypatch):
+    def test_a_swim_set_reads_its_own_threshold_and_swimming_has_no_power_or_pace_default(self, db, user):
         make_zone_set(db, user.id, sport="swim", method="percent_threshold_hr", edges_percent=[85, 95])
-        asked: list[tuple[str, str | None]] = []
-        real = service.training_thresholds_integration.effective_threshold
+        make_threshold(db, user.id, metric="threshold_hr", sport="swim", value=160)
+        make_threshold(db, user.id, metric="max_hr", value=190)
 
-        def spy(user_id, metric, sport, on_date, db_):
-            asked.append((metric.value, sport))
-            return real(user_id, metric, sport, on_date, db_)
+        zones = service.zones_in_force(user.id, "swim", _ON, db)
 
-        monkeypatch.setattr(service.training_thresholds_integration, "effective_threshold", spy)
-
-        service.zones_in_force(user.id, "swim", _ON, db)
-
-        assert asked == [("threshold_hr", "swim")]
+        assert zones.heart_rate is not None
+        assert zones.heart_rate.method == _METHOD.PERCENT_THRESHOLD_HR
+        assert zones.heart_rate.edges == pytest.approx((136.0, 152.0))
+        assert zones.power is None
+        assert zones.pace is None
 
     def test_without_a_setting_the_heart_rate_default_is_a_share_of_the_max_heart_rate(self, db, user):
         make_threshold(db, user.id, metric="max_hr", value=190)
