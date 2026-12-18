@@ -12,17 +12,21 @@ import pytest
 from jasil.events import Event
 from jasil.jobs.registry import JobHandlerRegistry
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 import core.attempt_state as core_attempt_state
 import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.local_pool as core_local_pool
+import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.models as activity_ingestion_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
 import modules.strava.crud as strava_crud
+import modules.strava.event_publishers as strava_event_publishers
 import modules.strava.events as strava_events
 import modules.strava.integration_service as strava_integration
 import modules.strava.subscriber_registry as strava_subscriber_registry
@@ -32,6 +36,7 @@ import modules.strava.sync_state_store as strava_sync_state_store
 from tests._factories import strava as strava_factories
 from tests._factories.ingestion import stage_job
 from tests._factories.users import PASSWORD, make_user
+from tests._helpers.clock import platform_clock
 
 _API = core_config.ROOT_PATH
 _STEP_UP = {"step_up": {"current_password": PASSWORD}}
@@ -55,6 +60,16 @@ def user(committed_sessions):
     return created
 
 
+@pytest.fixture
+def expired_user(committed_sessions):
+    """A linked user whose access token has expired, so a sync refreshes it first."""
+    with committed_sessions() as db:
+        created = make_user(db)
+        strava_factories.link_strava(db, created.id, expires_in=timedelta(minutes=-5))
+        db.commit()
+    return created
+
+
 def _payload(user, job_id, kind=GEAR):
     return strava_events.SyncRequestedPayload(user_id=user.id, job_id=job_id, kind=kind)
 
@@ -62,6 +77,21 @@ def _payload(user, job_id, kind=GEAR):
 def _queued_events(committed_sessions):
     with committed_sessions() as db:
         return [row.payload for row in db.scalars(select(jobs_models.EventOutbox))]
+
+
+def _queued_sources(committed_sessions):
+    with committed_sessions() as db:
+        return [row.source for row in db.scalars(select(jobs_models.EventOutbox))]
+
+
+class _FullPool(core_local_pool.BoundedPool):
+    """A pool that is always full."""
+
+    def __init__(self) -> None:
+        super().__init__("full", workers=1, max_pending=1)
+
+    def submit(self, run, /, *args, **kwargs):
+        raise core_local_pool.PoolFullError("full")
 
 
 def _audit(committed_sessions, action_id):
@@ -305,14 +335,61 @@ class TestRunSync:
 
         assert states.get(unlinked.id, GEAR).status == Status.FAILED
 
-    def test_a_rate_limit_fails_the_sync_without_raising_so_nothing_retries_into_it(
+    def test_a_rate_limit_defers_the_gear_sync_with_its_claim_held_and_does_not_raise(
         self, user, job, strava, states, rate_limits
     ):
         strava.on("GET", "/athlete", strava_factories.rate_limited())
 
-        strava_sync_service.run_sync(_payload(user, job.id), states, rate_limits, will_retry=True)
+        assert strava_sync_service.run_sync(_payload(user, job.id), states, rate_limits, will_retry=True) is None
 
-        assert states.get(user.id, GEAR).status == Status.FAILED
+        state = states.get(user.id, GEAR)
+        assert (state.status, state.deferrals_without_progress) == (Status.QUEUED, 1)
+        assert state.retry_at == rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
+        assert states.list_deferred(GEAR) == [(user.id, job.id, state.retry_at)]
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            states.begin(user.id, GEAR, conflict="busy")
+
+    def test_a_rate_limited_token_refresh_defers_the_unlink_and_leaves_the_account_linked(
+        self, expired_user, strava, states, rate_limits, committed_sessions
+    ):
+        strava.on("POST", "/oauth/token", strava_factories.rate_limited())
+        job = states.begin(expired_user.id, UNLINK, conflict="busy")
+
+        assert strava_sync_service.run_sync(_payload(expired_user, job.id, UNLINK), states, rate_limits) is None
+
+        state = states.get(expired_user.id, UNLINK)
+        assert state.status == Status.QUEUED
+        assert state.retry_at == rate_limits.rate_limited_until(strava_factories.CLIENT_ID)
+        assert states.list_deferred(UNLINK) == [(expired_user.id, job.id, state.retry_at)]
+        with committed_sessions() as db:
+            assert strava_crud.require_strava_integration(expired_user.id, db).access_token is not None
+
+    def test_a_daily_limit_keeps_the_waiting_sync_past_its_usual_lifetime(
+        self, user, strava, states, rate_limits, advance_state_clock
+    ):
+        strava.on("GET", "/athlete", strava_factories.rate_limited(daily=True))
+        job = states.begin(user.id, GEAR, conflict="busy")
+
+        strava_sync_service.run_sync(_payload(user, job.id), states, rate_limits)
+        advance_state_clock(core_attempt_state.SYNC_TTL_SECONDS + 1)
+
+        assert states.get(user.id, GEAR).status == Status.QUEUED
+        assert len(states.list_deferred(GEAR)) == 1
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            states.begin(user.id, GEAR, conflict="busy")
+
+    def test_a_sync_deferred_too_often_without_progress_fails_and_frees_its_claim(self, user, states, rate_limits):
+        until = rate_limits.mark_rate_limited(strava_factories.CLIENT_ID)
+        job = states.begin(user.id, GEAR, conflict="busy")
+        for _ in range(core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS):
+            states.defer(user.id, GEAR, job_id=job.id, retry_at=until, now=platform_clock().now())
+            states.set_status(user.id, GEAR, Status.QUEUED, job_id=job.id)
+
+        strava_sync_service.run_sync(_payload(user, job.id), states, rate_limits)
+
+        state = states.get(user.id, GEAR)
+        assert (state.status, state.error_code) == (Status.FAILED, core_sync_runner.RATE_LIMITED_ERROR_CODE)
+        states.begin(user.id, GEAR, conflict="busy")
 
     def test_a_failure_a_worker_will_retry_keeps_the_claim_held(self, user, job, strava, states, rate_limits):
         strava.on("GET", "/athlete", strava_factories.refused(500))
@@ -408,6 +485,24 @@ class TestReadSyncJob:
         status = strava_integration.read_sync_job(job, platform_runtime.get_state())
 
         assert (status.id, status.kind, status.status) == (job.id, "strava_gear", Status.QUEUED)
+        assert (status.retry_after, status.error_code) == (None, None)
+
+    def test_a_deferred_sync_reads_with_when_it_runs_again(self, user, states):
+        job = states.begin(user.id, GEAR, conflict="busy")
+        retry_at = platform_clock().now() + timedelta(minutes=15)
+        states.defer(user.id, GEAR, job_id=job.id, retry_at=retry_at, now=platform_clock().now())
+
+        status = strava_integration.read_sync_job(job, platform_runtime.get_state())
+
+        assert (status.status, status.retry_after) == (Status.QUEUED, retry_at)
+
+    def test_a_sync_given_up_on_a_rate_limit_reads_with_its_reason(self, user, states):
+        job = states.begin(user.id, GEAR, conflict="busy")
+        states.set_status(user.id, GEAR, Status.FAILED, job_id=job.id, error_code="too_many_requests")
+
+        status = strava_integration.read_sync_job(job, platform_runtime.get_state())
+
+        assert (status.status, status.error_code, status.retry_after) == (Status.FAILED, "too_many_requests", None)
 
     def test_a_finished_job_reads_with_its_outcome(self, user, states):
         job = states.begin(user.id, GEAR, conflict="busy")
@@ -427,6 +522,75 @@ class TestReadSyncJob:
         advance_state_clock(core_attempt_state.SYNC_TTL_SECONDS + 1)
 
         assert strava_integration.read_sync_job(job, platform_runtime.get_state()) is None
+
+
+class TestRedispatch:
+    @staticmethod
+    def _deferred(states, user, kind=GEAR, *, due_in=timedelta(seconds=-1)):
+        job = states.begin(user.id, kind, conflict="busy")
+        retry_at = platform_clock().now() + due_in
+        states.defer(user.id, kind, job_id=job.id, retry_at=retry_at, now=platform_clock().now())
+        return job, retry_at
+
+    def test_a_sync_not_yet_due_is_left_waiting(self, user, states, rate_limits, durable_jobs, committed_sessions):
+        job, retry_at = self._deferred(states, user, due_in=timedelta(minutes=10))
+
+        assert strava_sync_service.redispatch_deferred_syncs(states, rate_limits, platform_clock()) == 0
+
+        assert _queued_events(committed_sessions) == []
+        assert states.list_deferred(GEAR) == [(user.id, job.id, retry_at)]
+
+    def test_a_due_gear_sync_and_a_due_unlink_are_published_once_for_a_worker(
+        self, user, states, rate_limits, durable_jobs, committed_sessions
+    ):
+        jobs = {kind: self._deferred(states, user, kind)[0] for kind in (GEAR, UNLINK)}
+
+        first = strava_sync_service.redispatch_deferred_syncs(states, rate_limits, platform_clock())
+        second = strava_sync_service.redispatch_deferred_syncs(states, rate_limits, platform_clock())
+
+        assert (first, second) == (2, 0)
+        events = _queued_events(committed_sessions)
+        assert sorted(event["kind"] for event in events) == ["gear", "unlink"]
+        for event in events:
+            kind = strava_constants.SyncKind(event["kind"])
+            assert event == {"user_id": str(user.id), "job_id": str(jobs[kind].id), "kind": event["kind"]}
+        assert set(_queued_sources(committed_sessions)) == {strava_constants.SYNC_SOURCE_SCHEDULER}
+        for kind in (GEAR, UNLINK):
+            state = states.get(user.id, kind)
+            assert (state.status, state.retry_at) == (Status.QUEUED, None)
+            assert states.list_deferred(kind) == []
+
+    def test_without_durable_jobs_a_due_gear_sync_runs_on_the_pool(self, user, strava, states, rate_limits, sync_pool):
+        _arrange_one_bike(strava)
+        self._deferred(states, user)
+
+        assert strava_sync_service.redispatch_deferred_syncs(states, rate_limits, platform_clock()) == 1
+        sync_pool.drain()
+
+        assert states.get(user.id, GEAR).status == Status.SUCCEEDED
+        assert _gear_names(user.id) == {"Road bike"}
+
+    def test_a_full_pool_keeps_the_sync_waiting_without_counting_it(self, user, states, rate_limits, monkeypatch):
+        monkeypatch.setattr(strava_sync_service, "_sync_pool", _FullPool())
+        job, retry_at = self._deferred(states, user)
+
+        assert strava_sync_service.redispatch_deferred_syncs(states, rate_limits, platform_clock()) == 0
+
+        state = states.get(user.id, GEAR)
+        assert (state.retry_at, state.deferrals_without_progress) == (retry_at, 1)
+        assert states.list_deferred(GEAR) == [(user.id, job.id, retry_at)]
+
+    def test_a_failed_publish_keeps_the_sync_waiting(self, user, states, rate_limits, durable_jobs, monkeypatch):
+        def refuse(*_args, **_kwargs):
+            raise OperationalError("INSERT", {}, Exception("database down"))
+
+        monkeypatch.setattr(strava_event_publishers, "publish_sync_requested", refuse)
+        job, retry_at = self._deferred(states, user)
+
+        assert strava_sync_service.redispatch_deferred_syncs(states, rate_limits, platform_clock()) == 0
+
+        assert states.get(user.id, GEAR).retry_at == retry_at
+        assert states.list_deferred(GEAR) == [(user.id, job.id, retry_at)]
 
 
 class TestActivityRange:

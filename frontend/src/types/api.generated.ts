@@ -4149,7 +4149,8 @@ export interface paths {
          * @description Queue a sync of the user's Strava gear; a background job runs it.
          *
          *     Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is
-         *     pending is answered 409.
+         *     pending is answered 409. When Strava rate limits the application the job waits: it reads
+         *     ``queued`` with ``retry_after`` and runs again then.
          */
         post: operations["strava_retrieve_gear"];
         delete?: never;
@@ -4243,7 +4244,8 @@ export interface paths {
          *
          *     The job revokes the authorization with Strava and deletes the activities and gear
          *     imported from it. It needs a signed-in session: an API key cannot step up. Poll
-         *     ``GET /jobs/{job_id}`` for the outcome.
+         *     ``GET /jobs/{job_id}`` for the outcome. When Strava rate limits the application the job waits: it reads
+         *     ``queued`` with ``retry_after`` and runs again then. The account stays linked until it runs.
          */
         post: operations["strava_unlink"];
         delete?: never;
@@ -13523,6 +13525,8 @@ export interface components {
          *
          *     Attributes:
          *         kind: The job kind: ``strava_link``, ``strava_gear`` or ``strava_unlink``.
+         *         retry_after: When a gear sync or unlink waiting for Strava's rate limit runs again; ``null`` unless it waits.
+         *             ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
          */
         StravaSyncStatus: {
             /**
@@ -13552,6 +13556,11 @@ export interface components {
              * @enum {string}
              */
             kind: "strava_gear" | "strava_link" | "strava_unlink";
+            /**
+             * Retry After
+             * @description When a sync waiting for Strava's rate limit runs again
+             */
+            retry_after?: string | null;
             /** @description Where the job is */
             status: components["schemas"]["JobState"];
         };

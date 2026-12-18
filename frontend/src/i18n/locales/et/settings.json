@@ -1084,6 +1084,7 @@
       "scopeError": "Strava ei saanud kõiki õigusi, mida Endurain vajab. Ühenda uuesti ja jäta kõik õigused märgituks.",
       "completing": "Strava ühenduse lõpetamine…",
       "linkSuccess": "Strava ühendatud",
+      "linkBusy": "Strava ühendatakse või ühendus katkestatakse veel. Ühenda uuesti, kui see on lõppenud.",
       "retrieveActivitiesTitle": "Hangi Strava tegevused",
       "retrievingActivities": "Sinu Strava tegevuste hankimine taustal…",
       "retrieveActivitiesError": "Strava tegevuste hankimist ei õnnestunud alustada. Palun proovi uuesti.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain lõpetab Stravast importimise ja kustutab Stravast sünkroonitud tegevused ja varustuse. Teistest allikatest pärit tegevused, sealhulgas üleslaaditud Strava ekspordifailid, jäävad alles.",
       "unlinkSuccess": "Strava ühendus katkestatud",
       "unlinkError": "Strava ühendust ei õnnestunud katkestada. Palun proovi uuesti.",
+      "unlinkRateLimited": "Strava piirab praegu päringuid. Ühenduse katkestamine jätkub automaatselt {time}.",
+      "unlinkAlreadyRunning": "Strava ühenduse katkestamine juba käib ja lõpeb automaatselt.",
       "revokedNotice": "Juurdepääs Stravale lõppes {revokedAt}. Stravaga sünkroonitud tegevused ja varustus kustutatakse {deletionAt}, kui sa uuesti ei ühenda."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Sinu andmete toomine teenusest {provider} on lõpule jõudnud.",
     "retrieveFailed": "Sinu andmete toomine teenusest {provider} ebaõnnestus. Proovi uuesti.",
     "retrieveAlreadyRunning": "Andmete toomine teenusest {provider} juba käib. Anname teada, kui see lõpeb.",
+    "retrieveRateLimited": "{provider} piirab praegu päringuid. Toomine jätkub automaatselt {time}.",
     "rangeSyncActivities": "Tegevuste toomine ajavahemikust {start} kuni {end}…",
     "rangeSyncHealth": "Terviseandmete toomine ajavahemikust {start} kuni {end}…",
     "rangeSyncRateLimited": "Ootan teenuse {provider} päringupiirangut; jätkub {time}"

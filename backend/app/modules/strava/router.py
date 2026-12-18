@@ -110,7 +110,8 @@ def strava_retrieve_gear(
     """Queue a sync of the user's Strava gear; a background job runs it.
 
     Poll ``GET /jobs/{job_id}`` for the outcome. A second request while one is
-    pending is answered 409.
+    pending is answered 409. When Strava rate limits the application the job waits: it reads
+    ``queued`` with ``retry_after`` and runs again then.
     """
     sync = strava_sync_service.request_gear_sync(token_user_id, sync_states, rate_limits, db)
     core_location.set_job_location(
@@ -191,7 +192,8 @@ def strava_unlink(
 
     The job revokes the authorization with Strava and deletes the activities and gear
     imported from it. It needs a signed-in session: an API key cannot step up. Poll
-    ``GET /jobs/{job_id}`` for the outcome.
+    ``GET /jobs/{job_id}`` for the outcome. When Strava rate limits the application the job waits: it reads
+    ``queued`` with ``retry_after`` and runs again then. The account stays linked until it runs.
     """
     sync = strava_sync_service.request_unlink(token_user_id, body.step_up, verify_step_up, sync_states, rate_limits, db)
     core_location.set_job_location(

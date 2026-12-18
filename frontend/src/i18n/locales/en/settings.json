@@ -1084,6 +1084,7 @@
       "scopeError": "Strava didn't get every permission Endurain needs. Connect again and keep all permissions ticked.",
       "completing": "Finishing the Strava connection…",
       "linkSuccess": "Strava connected",
+      "linkBusy": "Strava is still connecting or disconnecting. Connect again once that has finished.",
       "retrieveActivitiesTitle": "Retrieve Strava activities",
       "retrievingActivities": "Retrieving your Strava activities in the background…",
       "retrieveActivitiesError": "Couldn't start retrieving Strava activities. Please try again.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain will stop importing from Strava and delete the activities and gear it synced from Strava. Activities from other sources, including uploaded Strava export files, are kept.",
       "unlinkSuccess": "Strava disconnected",
       "unlinkError": "Couldn't disconnect Strava. Please try again.",
+      "unlinkRateLimited": "Strava is limiting requests right now. Disconnecting continues by itself at {time}.",
+      "unlinkAlreadyRunning": "Disconnecting Strava is already in progress and finishes by itself.",
       "revokedNotice": "Strava access ended on {revokedAt}. Strava-synced activities and gear will be deleted on {deletionAt} unless you reconnect."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Finished retrieving your data from {provider}.",
     "retrieveFailed": "Retrieving your data from {provider} failed. Please try again.",
     "retrieveAlreadyRunning": "A retrieval from {provider} is already running. You will be notified when it finishes.",
+    "retrieveRateLimited": "{provider} is limiting requests right now. The retrieval continues by itself at {time}.",
     "rangeSyncActivities": "Retrieving activities from {start} to {end}…",
     "rangeSyncHealth": "Retrieving health data from {start} to {end}…",
     "rangeSyncRateLimited": "Waiting for {provider}'s rate limit; continues at {time}"

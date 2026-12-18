@@ -193,7 +193,7 @@ describe('strava service', () => {
 
       const done = unlinkStrava(stepUp)
       await vi.advanceTimersByTimeAsync(2_000)
-      await done
+      expect(await done).toBeNull()
 
       expect(apiFetch).toHaveBeenNthCalledWith(1, '/strava/unlink', {
         method: 'POST',
@@ -203,6 +203,22 @@ describe('strava service', () => {
         signal: undefined,
       })
       expect(apiFetch).toHaveBeenCalledTimes(3)
+    })
+
+    it("resolves with when it continues once the unlink waits for Strava's rate limit", async () => {
+      vi.useFakeTimers()
+      vi.mocked(apiFetch)
+        .mockResolvedValueOnce(stravaJob('strava_unlink', 'queued'))
+        .mockResolvedValueOnce({
+          ...stravaJob('strava_unlink', 'queued'),
+          retry_after: '2026-12-19T12:00:00Z',
+        })
+
+      const done = unlinkStrava(stepUp)
+      await vi.advanceTimersByTimeAsync(1_000)
+
+      await expect(done).resolves.toBe('2026-12-19T12:00:00Z')
+      expect(apiFetch).toHaveBeenCalledTimes(2)
     })
 
     it("follows the unlink job's hints once the 202 gives its id", async () => {

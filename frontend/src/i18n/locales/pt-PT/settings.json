@@ -1084,6 +1084,7 @@
       "scopeError": "O Strava não recebeu todas as permissões de que o Endurain precisa. Liga novamente e deixa todas as permissões marcadas.",
       "completing": "A concluir a ligação ao Strava…",
       "linkSuccess": "Strava ligado",
+      "linkBusy": "O Strava ainda está a ligar ou a desligar. Liga novamente quando terminar.",
       "retrieveActivitiesTitle": "Recuperar atividades do Strava",
       "retrievingActivities": "A recuperar as tuas atividades do Strava em segundo plano…",
       "retrieveActivitiesError": "Não foi possível iniciar a recuperação de atividades do Strava. Tenta novamente.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "O Endurain deixará de importar do Strava e eliminará as atividades e o equipamento sincronizados do Strava. As atividades de outras origens, incluindo os ficheiros de exportação do Strava carregados, são mantidas.",
       "unlinkSuccess": "Strava desligado",
       "unlinkError": "Não foi possível desligar o Strava. Tenta novamente.",
+      "unlinkRateLimited": "O Strava está a limitar os pedidos neste momento. A desativação da ligação continua automaticamente às {time}.",
+      "unlinkAlreadyRunning": "A desativação da ligação ao Strava já está em curso e termina automaticamente.",
       "revokedNotice": "O acesso ao Strava terminou em {revokedAt}. As atividades e o equipamento sincronizados com o Strava serão eliminados em {deletionAt}, a menos que voltes a ligar."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "A recuperação dos teus dados do {provider} terminou.",
     "retrieveFailed": "Não foi possível recuperar os teus dados do {provider}. Tenta novamente.",
     "retrieveAlreadyRunning": "Já está em curso uma recuperação do {provider}. Serás avisado quando terminar.",
+    "retrieveRateLimited": "O {provider} está a limitar os pedidos neste momento. A recuperação continua automaticamente às {time}.",
     "rangeSyncActivities": "A obter atividades de {start} a {end}…",
     "rangeSyncHealth": "A obter dados de saúde de {start} a {end}…",
     "rangeSyncRateLimited": "A aguardar o limite de pedidos de {provider}; continua às {time}"

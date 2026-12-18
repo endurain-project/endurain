@@ -9,7 +9,10 @@ import StravaCard from '@/features/integrations/components/StravaCard.vue'
 import {
   retrieveStravaActivities,
   retrieveStravaGear,
+  unlinkStrava,
 } from '@/features/integrations/services/strava'
+import { useToasts } from '@/composables/useToasts'
+import { HttpError } from '@/services/http'
 import { followJob, listOpenJobs } from '@/services/jobStatus'
 
 vi.mock('@/services/jobStatus', async (importOriginal) => ({
@@ -21,6 +24,7 @@ vi.mock('@/features/integrations/services/strava', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/integrations/services/strava')>()),
   retrieveStravaActivities: vi.fn<typeof retrieveStravaActivities>(),
   retrieveStravaGear: vi.fn<typeof retrieveStravaGear>(),
+  unlinkStrava: vi.fn<typeof unlinkStrava>(),
 }))
 
 const passthrough = { template: '<div><slot /></div>' }
@@ -60,6 +64,11 @@ async function mountCard() {
         DropdownMenuItem: {
           emits: ['select'],
           template: '<div role="menuitem" @click="$emit(\'select\')"><slot /></div>',
+        },
+        StepUpDialog: {
+          emits: ['confirm'],
+          template:
+            '<button data-testid="unlink-confirm" @click="$emit(\'confirm\', { currentPassword: \'pw\', mfaCode: null })" />',
         },
         RetrieveRangeDialog: {
           props: ['open', 'title'],
@@ -130,6 +139,46 @@ describe('StravaCard open date-range syncs', () => {
       .find((item) => item.text() === 'Retrieve gear')
     await gear?.trigger('click')
     await flushPromises()
-    expect(followJob).toHaveBeenCalledWith('g')
+    expect(followJob).toHaveBeenCalledWith('g', { until: expect.any(Function) })
+  })
+})
+
+describe("StravaCard waiting for Strava's rate limit", () => {
+  it('says when a disconnect that waits continues', async () => {
+    vi.mocked(listOpenJobs).mockResolvedValue([])
+    vi.mocked(unlinkStrava).mockResolvedValue('2026-12-19T12:00:00Z')
+    const wrapper = await mountCard()
+
+    await wrapper.get('[data-testid="unlink-confirm"][action="strava_unlink"]').trigger('click')
+    await flushPromises()
+
+    const toast = useToasts().toasts.value.slice(-1)[0]
+    expect(toast?.kind).toBe('info')
+    expect(toast?.message).toContain('Disconnecting continues by itself at')
+    expect(toast?.message).toContain('Dec 19, 2026')
+  })
+
+  it('says a disconnect already in progress on a 409 that names it', async () => {
+    vi.mocked(listOpenJobs).mockResolvedValue([])
+    vi.mocked(unlinkStrava).mockRejectedValue(
+      new HttpError(
+        409,
+        'Conflict',
+        null,
+        null,
+        null,
+        [],
+        null,
+        '00000000-0000-4000-8000-0000000000a9',
+      ),
+    )
+    const wrapper = await mountCard()
+
+    await wrapper.get('[data-testid="unlink-confirm"][action="strava_unlink"]').trigger('click')
+    await flushPromises()
+
+    const toast = useToasts().toasts.value.slice(-1)[0]
+    expect(toast?.kind).toBe('info')
+    expect(toast?.message).toBe(i18n.global.t('settings.integrations.strava.unlinkAlreadyRunning'))
   })
 })

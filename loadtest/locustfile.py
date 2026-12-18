@@ -1251,7 +1251,7 @@ class LifecycleUser(UploadMixin, ApiUser):
         )
         if unlink.status_code != 202:
             return
-        job = self.wait_final(unlink.json()["id"], "deletion GET /jobs/{id}")
+        job = self.wait_final(unlink.json()["id"], "deletion GET /jobs/{id}", deferrable=True)
         strava["unlink"] = job["status"] if job else "unknown"
         strava["outcome"] = strava["unlink"]
         if _burst_overlaps(started_at) and strava["unlink"] != "succeeded":

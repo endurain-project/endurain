@@ -1084,6 +1084,7 @@
       "scopeError": "Strava non ha ricevuto tutti i permessi di cui Endurain ha bisogno. Collegati di nuovo e lascia tutti i permessi selezionati.",
       "completing": "Completamento della connessione Strava…",
       "linkSuccess": "Strava connessa",
+      "linkBusy": "Strava si sta ancora connettendo o disconnettendo. Riconnetti quando ha finito.",
       "retrieveActivitiesTitle": "Recupera attività Strava",
       "retrievingActivities": "Recupero delle attività Strava in background…",
       "retrieveActivitiesError": "Impossibile avviare il recupero delle attività Strava. Riprova.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain smetterà di importare da Strava ed eliminerà le attività e l'attrezzatura sincronizzate da Strava. Le attività di altre fonti, compresi i file di esportazione di Strava caricati, vengono conservate.",
       "unlinkSuccess": "Strava disconnessa",
       "unlinkError": "Impossibile disconnettere Strava. Riprova.",
+      "unlinkRateLimited": "Strava sta limitando le richieste in questo momento. La disconnessione riprende automaticamente alle {time}.",
+      "unlinkAlreadyRunning": "La disconnessione di Strava è già in corso e terminerà automaticamente.",
       "revokedNotice": "L'accesso a Strava è terminato il {revokedAt}. Le attività e l'attrezzatura sincronizzate con Strava verranno eliminate il {deletionAt} se non ti ricolleghi."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Il recupero dei tuoi dati da {provider} è terminato.",
     "retrieveFailed": "Il recupero dei tuoi dati da {provider} non è riuscito. Riprova.",
     "retrieveAlreadyRunning": "Un recupero da {provider} è già in corso. Riceverai una notifica al termine.",
+    "retrieveRateLimited": "{provider} sta limitando le richieste in questo momento. Il recupero riprende automaticamente alle {time}.",
     "rangeSyncActivities": "Recupero delle attività dal {start} al {end}…",
     "rangeSyncHealth": "Recupero dei dati sulla salute dal {start} al {end}…",
     "rangeSyncRateLimited": "In attesa del limite di richieste di {provider}; riprende alle {time}"

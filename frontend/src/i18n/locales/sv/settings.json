@@ -1084,6 +1084,7 @@
       "scopeError": "Strava fick inte alla behörigheter som Endurain behöver. Anslut igen och lämna alla behörigheter ikryssade.",
       "completing": "Slutför Strava-anslutningen…",
       "linkSuccess": "Strava ansluten",
+      "linkBusy": "Strava håller fortfarande på att anslutas eller kopplas bort. Anslut igen när det är klart.",
       "retrieveActivitiesTitle": "Hämta Strava-aktiviteter",
       "retrievingActivities": "Hämtar dina Strava-aktiviteter i bakgrunden…",
       "retrieveActivitiesError": "Kunde inte starta hämtning av Strava-aktiviteter. Försök igen.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain slutar importera från Strava och raderar aktiviteter och utrustning som synkroniserats från Strava. Aktiviteter från andra källor, även uppladdade Strava-exportfiler, behålls.",
       "unlinkSuccess": "Strava bortkopplad",
       "unlinkError": "Kunde inte koppla bort Strava. Försök igen.",
+      "unlinkRateLimited": "Strava begränsar förfrågningar just nu. Bortkopplingen fortsätter av sig själv {time}.",
+      "unlinkAlreadyRunning": "Bortkopplingen av Strava pågår redan och slutförs av sig själv.",
       "revokedNotice": "Åtkomsten till Strava upphörde den {revokedAt}. Aktiviteter och utrustning som synkroniserats med Strava raderas den {deletionAt} om du inte ansluter igen."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Hämtningen av dina data från {provider} är klar.",
     "retrieveFailed": "Hämtningen av dina data från {provider} misslyckades. Försök igen.",
     "retrieveAlreadyRunning": "En hämtning från {provider} pågår redan. Du får besked när den är klar.",
+    "retrieveRateLimited": "{provider} begränsar förfrågningar just nu. Hämtningen fortsätter av sig själv {time}.",
     "rangeSyncActivities": "Hämtar aktiviteter från {start} till {end}…",
     "rangeSyncHealth": "Hämtar hälsodata från {start} till {end}…",
     "rangeSyncRateLimited": "Väntar på {provider}s begränsning av förfrågningar; fortsätter {time}"

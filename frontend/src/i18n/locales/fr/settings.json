@@ -1084,6 +1084,7 @@
       "scopeError": "Strava n'a pas reçu toutes les autorisations dont Endurain a besoin. Reconnectez-vous et laissez toutes les autorisations cochées.",
       "completing": "Finalisation de la connexion Strava…",
       "linkSuccess": "Strava connecté",
+      "linkBusy": "Strava est encore en cours de connexion ou de déconnexion. Reconnectez-vous une fois l'opération terminée.",
       "retrieveActivitiesTitle": "Récupérer les activités Strava",
       "retrievingActivities": "Récupération de vos activités Strava en arrière-plan…",
       "retrieveActivitiesError": "Impossible de démarrer la récupération des activités Strava. Veuillez réessayer.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain cessera d'importer depuis Strava et supprimera les activités et équipements synchronisés depuis Strava. Les activités d'autres sources, y compris les fichiers d'export Strava importés, sont conservées.",
       "unlinkSuccess": "Strava déconnecté",
       "unlinkError": "Impossible de déconnecter Strava. Veuillez réessayer.",
+      "unlinkRateLimited": "Strava limite actuellement les requêtes. La déconnexion reprendra automatiquement à {time}.",
+      "unlinkAlreadyRunning": "La déconnexion de Strava est déjà en cours et se terminera automatiquement.",
       "revokedNotice": "L'accès à Strava a pris fin le {revokedAt}. Les activités et équipements synchronisés depuis Strava seront supprimés le {deletionAt} si vous ne vous reconnectez pas."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "La récupération de vos données depuis {provider} est terminée.",
     "retrieveFailed": "La récupération de vos données depuis {provider} a échoué. Veuillez réessayer.",
     "retrieveAlreadyRunning": "Une récupération depuis {provider} est déjà en cours. Vous serez averti à sa fin.",
+    "retrieveRateLimited": "{provider} limite actuellement les requêtes. La récupération reprendra automatiquement à {time}.",
     "rangeSyncActivities": "Récupération des activités du {start} au {end}…",
     "rangeSyncHealth": "Récupération des données de santé du {start} au {end}…",
     "rangeSyncRateLimited": "En attente de la limite de requêtes de {provider} ; reprise à {time}"

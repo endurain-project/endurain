@@ -3,9 +3,11 @@
 On the durable profile (``JOBS_ENABLED``) the request stages a ``strava.sync_requested`` event
 and a worker runs it, surviving a restart. Otherwise the same body runs on a small in-process
 pool that is not the request threadpool. Either way the sync is recorded in the shared sync
-state, which the client polls and which stops a user queueing the same sync twice.
+state, which the client polls and which stops a user queueing the same sync twice. A gear sync or unlink that
+meets Strava's rate limit waits for it, and a scheduled redispatch queues it again once it clears.
 """
 
+import functools
 import uuid
 from datetime import date
 
@@ -13,7 +15,9 @@ import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
 from sqlalchemy.orm import Session
 
+import core.attempt_state as core_attempt_state
 import core.config as core_config
+import core.database as core_database
 import core.exceptions as core_exceptions
 import core.logger as core_logger
 import core.sync_runner as core_sync_runner
@@ -38,6 +42,9 @@ logger = core_logger.get_logger(__name__)
 
 _sync_pool = core_sync_runner.sync_pool("strava-sync")
 
+#: The kinds a rate limit defers and the redispatch queues again: every kind :func:`run_sync` runs.
+_DEFERRABLE_KINDS = (strava_constants.SyncKind.GEAR, strava_constants.SyncKind.UNLINK)
+
 
 def shutdown_sync_pool(*, wait: bool = False) -> None:
     """Stop accepting syncs and release the pool threads.
@@ -57,9 +64,10 @@ def run_sync(
 ) -> None:
     """Run one queued sync and record its outcome. Blocking; call it from a worker, never a request.
 
-    A sync that could not run because Strava is rate limiting the application is recorded as
-    failed and not raised: a retry would meet the same answer. A sync a newer one superseded does not
-    run; one whose state expired still does.
+    A sync that meets Strava's rate limit is deferred, not failed and not raised: it stays ``QUEUED`` with its
+    claim held and :func:`redispatch_deferred_syncs` queues it again once the limit clears. After
+    ``core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS`` deferrals in a row it is ``FAILED`` with
+    ``too_many_requests``. A sync a newer one superseded does not run; one whose state expired still does.
 
     A sync that raised and will be retried by a durable worker stays ``QUEUED`` with its claim held:
     releasing the claim would let a second sync start beside the retry. A sync nothing will retry,
@@ -96,7 +104,7 @@ def run_sync(
         payload.job_id,
         work,
         will_retry=will_retry,
-        refusals=(core_exceptions.TooManyRequestsError,),
+        defers=(core_exceptions.TooManyRequestsError,),
     )
     if outcome is core_sync_runner.SyncOutcome.SYNCED and payload.kind == strava_constants.SyncKind.GEAR:
         # Best effort: the synced rows are already committed, so a lost hint only delays the refresh.
@@ -272,4 +280,77 @@ def request_activities_sync(
     """
     return activity_ingestion_integration.request_range_sync(
         strava_constants.PROVIDER_NAME, user_id, start_date, end_date, storage, db
+    )
+
+
+def redispatch_deferred_syncs(
+    states: strava_sync_state_store.StravaSyncStateStore,
+    rate_limits: strava_rate_limit_store.StravaRateLimitStore,
+    clock: platform_providers.ClockProvider,
+) -> int:
+    """Queue again the gear syncs and unlinks whose rate limit has cleared.
+
+    Each due sync is queued again as the same job, for a worker with durable jobs or on the in-process pool without
+    them, and runs from the start: neither a gear sync nor an unlink has parts to resume. Which syncs are kept,
+    dropped or counted is :func:`core.sync_runner.redispatch_deferred`'s rule.
+
+    Args:
+        states: Shared store of the syncs' state.
+        rate_limits: The shared Strava rate-limit state, for the in-process pool.
+        clock: The platform clock, which says which syncs are due.
+
+    Returns:
+        The number of syncs queued again, of both kinds.
+
+    Raises:
+        StateUnavailableError: When a list of deferred syncs cannot be read.
+    """
+    now = clock.now()
+    return sum(
+        core_sync_runner.redispatch_deferred(
+            states, kind, "Strava", now, functools.partial(_queue_again, kind, states, rate_limits), ranged=False
+        )
+        for kind in _DEFERRABLE_KINDS
+    )
+
+
+def _queue_again(
+    kind: strava_constants.SyncKind,
+    states: strava_sync_state_store.StravaSyncStateStore,
+    rate_limits: strava_rate_limit_store.StravaRateLimitStore,
+    user_id: uuid.UUID,
+    job_id: uuid.UUID,
+    _state: core_attempt_state.SyncState,
+) -> None:
+    """Hand an already claimed sync to a worker again, or to the in-process pool without durable jobs.
+
+    The pool is not waited on: a full one refuses at once, so the redispatch keeps the sync for its next pass.
+
+    Args:
+        kind: What the sync does.
+        states: Shared store of the sync's state.
+        rate_limits: The shared Strava rate-limit state, for the in-process pool.
+        user_id: The user being synced.
+        job_id: The job the sync records its state against.
+        _state: The sync's recorded state; a gear sync or an unlink resumes from nothing in it.
+
+    Raises:
+        PoolFullError: When the in-process pool is full.
+        SQLAlchemyError: When the event cannot be staged for a worker.
+    """
+    if core_config.settings.JOBS_ENABLED:
+        with core_database.SessionLocal() as db:
+            strava_event_publishers.publish_sync_requested(
+                user_id, job_id, kind, db, commit=db.commit, source=strava_constants.SYNC_SOURCE_SCHEDULER
+            )
+    else:
+        _sync_pool.submit(
+            run_sync,
+            strava_events.SyncRequestedPayload(user_id=user_id, job_id=job_id, kind=kind),
+            states,
+            rate_limits,
+        )
+    logger.debug(
+        "Deferred Strava sync queued again",
+        extra=core_logger.context(user_id=user_id, kind=kind, durable=core_config.settings.JOBS_ENABLED),
     )

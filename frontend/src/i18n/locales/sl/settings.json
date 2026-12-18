@@ -1084,6 +1084,7 @@
       "scopeError": "Strava ni prejela vseh dovoljenj, ki jih Endurain potrebuje. Povežite se znova in pustite vsa dovoljenja označena.",
       "completing": "Dokončevanje Strava povezave…",
       "linkSuccess": "Strava povezana",
+      "linkBusy": "Strava se še povezuje ali odklaplja. Poveži znova, ko se to konča.",
       "retrieveActivitiesTitle": "Pridobi Strava aktivnosti",
       "retrievingActivities": "Pridobivanje Strava aktivnosti v ozadju…",
       "retrieveActivitiesError": "Pridobivanja Strava aktivnosti ni bilo mogoče začeti. Prosim, poskusi znova.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain bo prenehal uvoziti iz Strave in izbrisal aktivnosti in opremo, sinhronizirane iz Strave. Aktivnosti iz drugih virov, vključno z naloženimi izvoznimi datotekami Strave, bodo ohranjene.",
       "unlinkSuccess": "Strava odklopljena",
       "unlinkError": "Strave ni bilo mogoče odklopiti. Prosim, poskusi znova.",
+      "unlinkRateLimited": "Strava trenutno omejuje zahteve. Odklop se samodejno nadaljuje ob {time}.",
+      "unlinkAlreadyRunning": "Odklop Strave že poteka in se bo končal samodejno.",
       "revokedNotice": "Dostop do Strave se je končal {revokedAt}. Aktivnosti in oprema, sinhronizirane s Stravo, bodo izbrisane {deletionAt}, če se ne povežete znova."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Pridobivanje vaših podatkov iz {provider} je končano.",
     "retrieveFailed": "Pridobivanje vaših podatkov iz {provider} ni uspelo. Poskusite znova.",
     "retrieveAlreadyRunning": "Pridobivanje iz {provider} že poteka. Obvestili vas bomo, ko bo končano.",
+    "retrieveRateLimited": "Storitev {provider} trenutno omejuje zahteve. Pridobivanje se samodejno nadaljuje ob {time}.",
     "rangeSyncActivities": "Pridobivanje aktivnosti od {start} do {end}…",
     "rangeSyncHealth": "Pridobivanje zdravstvenih podatkov od {start} do {end}…",
     "rangeSyncRateLimited": "Čakanje na omejitev zahtev storitve {provider}; nadaljuje se ob {time}"

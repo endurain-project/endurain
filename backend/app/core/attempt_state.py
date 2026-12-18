@@ -758,6 +758,27 @@ class SyncStateStore:
         value = self._attempts.read(self._subject(user_id, kind), job_id=job_id)
         return SyncState.model_validate_json(value) if value is not None else None
 
+    def pending_job_id(self, user_id: uuid.UUID, kind: StrEnum) -> uuid.UUID | None:
+        """Name the sync of a kind that is still pending for a user.
+
+        A sync waiting for a rate limit is pending: it is queued with a ``retry_at``.
+
+        Args:
+            user_id: The user being synced.
+            kind: What the sync does.
+
+        Returns:
+            The pending sync's job id, or None when none is queued or running, or its state has expired.
+
+        Raises:
+            StateUnavailableError: When storage is unavailable.
+        """
+        stored = self._attempts.read_stored(self._subject(user_id, kind))
+        if stored is None:
+            return None
+        state = SyncState.model_validate_json(stored.state_json())
+        return stored.job.id if state.status in core_job_status.PENDING_STATES else None
+
     def read_job(self, job: core_job_status.JobRef) -> tuple[core_job_status.JobRef, SyncState] | None:
         """Read the sync a job reference names.
 

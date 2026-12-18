@@ -89,7 +89,14 @@ def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> strava_s
     if found is None:
         return None
     current, sync_state = found
-    return strava_schema.StravaSyncStatus.model_validate({**current.envelope(), "status": sync_state.status})
+    return strava_schema.StravaSyncStatus.model_validate(
+        {
+            **current.envelope(),
+            "status": sync_state.status,
+            "error_code": sync_state.error_code,
+            "retry_after": sync_state.retry_at,
+        }
+    )
 
 
 def create_strava_rows(user_id: uuid.UUID, db: Session) -> None:

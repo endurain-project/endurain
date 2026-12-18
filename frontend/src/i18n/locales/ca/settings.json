@@ -1084,6 +1084,7 @@
       "scopeError": "Strava no ha rebut tots els permisos que Endurain necessita. Torna a connectar i deixa tots els permisos marcats.",
       "completing": "Finalitzant la connexió amb Strava…",
       "linkSuccess": "Strava connectat",
+      "linkBusy": "Strava encara s'està connectant o desconnectant. Torna a connectar quan hagi acabat.",
       "retrieveActivitiesTitle": "Recupera les activitats de Strava",
       "retrievingActivities": "Recuperant les teves activitats de Strava en segon pla…",
       "retrieveActivitiesError": "No s'ha pogut iniciar la recuperació d'activitats de Strava. Torna-ho a intentar.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain deixarà d'importar de Strava i eliminarà les activitats i l'equipament sincronitzats des de Strava. Les activitats d'altres fonts, incloent-hi els fitxers d'exportació de Strava pujats, es conserven.",
       "unlinkSuccess": "Strava desconnectat",
       "unlinkError": "No s'ha pogut desconnectar Strava. Torna-ho a intentar.",
+      "unlinkRateLimited": "Strava està limitant les sol·licituds ara mateix. La desconnexió continua automàticament a les {time}.",
+      "unlinkAlreadyRunning": "La desconnexió de Strava ja està en curs i acabarà automàticament.",
       "revokedNotice": "L'accés a Strava va acabar el {revokedAt}. Les activitats i l'equipament sincronitzats amb Strava s'eliminaran el {deletionAt} si no et tornes a connectar."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "S'ha acabat de recuperar les teves dades de {provider}.",
     "retrieveFailed": "No s'han pogut recuperar les teves dades de {provider}. Torna-ho a provar.",
     "retrieveAlreadyRunning": "Ja hi ha una recuperació de {provider} en curs. Rebràs un avís quan acabi.",
+    "retrieveRateLimited": "{provider} està limitant les sol·licituds ara mateix. La recuperació continua automàticament a les {time}.",
     "rangeSyncActivities": "Obtenint activitats del {start} al {end}…",
     "rangeSyncHealth": "Obtenint dades de salut del {start} al {end}…",
     "rangeSyncRateLimited": "Esperant el límit de sol·licituds de {provider}; continua a les {time}"

@@ -1084,6 +1084,7 @@
       "scopeError": "Strava heeft niet alle rechten gekregen die Endurain nodig heeft. Verbind opnieuw en laat alle rechten aangevinkt.",
       "completing": "Strava-verbinding voltooien…",
       "linkSuccess": "Strava verbonden",
+      "linkBusy": "Strava is nog bezig met verbinden of verbreken. Maak opnieuw verbinding zodra dat klaar is.",
       "retrieveActivitiesTitle": "Strava-activiteiten ophalen",
       "retrievingActivities": "Je Strava-activiteiten worden op de achtergrond opgehaald…",
       "retrieveActivitiesError": "Strava-activiteiten ophalen kon niet worden gestart. Probeer het opnieuw.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain stopt met importeren vanuit Strava en verwijdert de activiteiten en uitrusting die uit Strava zijn gesynchroniseerd. Activiteiten uit andere bronnen, ook geüploade Strava-exportbestanden, blijven behouden.",
       "unlinkSuccess": "Strava verbroken",
       "unlinkError": "Strava kon niet worden verbroken. Probeer het opnieuw.",
+      "unlinkRateLimited": "Strava beperkt op dit moment het aantal aanvragen. Het verbreken gaat vanzelf verder om {time}.",
+      "unlinkAlreadyRunning": "Het verbreken van Strava is al bezig en wordt vanzelf afgerond.",
       "revokedNotice": "De toegang tot Strava is beëindigd op {revokedAt}. Met Strava gesynchroniseerde activiteiten en uitrusting worden op {deletionAt} verwijderd, tenzij je opnieuw verbindt."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Het ophalen van je gegevens van {provider} is voltooid.",
     "retrieveFailed": "Het ophalen van je gegevens van {provider} is mislukt. Probeer het opnieuw.",
     "retrieveAlreadyRunning": "Er loopt al een ophaalactie van {provider}. Je krijgt een melding wanneer die klaar is.",
+    "retrieveRateLimited": "{provider} beperkt op dit moment het aantal aanvragen. Het ophalen gaat vanzelf verder om {time}.",
     "rangeSyncActivities": "Activiteiten van {start} tot {end} worden opgehaald…",
     "rangeSyncHealth": "Gezondheidsgegevens van {start} tot {end} worden opgehaald…",
     "rangeSyncRateLimited": "Wachten op de aanvraaglimiet van {provider}; gaat verder om {time}"

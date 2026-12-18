@@ -201,6 +201,7 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Pull the last day of Garmin Connect health data | 4 h | yes | One sync per linked user |
 | Queue again Garmin Connect health syncs whose rate limit cleared | 5 min | yes | Releases the health range syncs a rate limit deferred |
 | Delete the Strava data of users who revoked access on Strava | 60 min | yes | Deletes it once the 7-day grace period has passed without a relink |
+| Queue again Strava gear syncs and unlinks whose rate limit cleared | 5 min | yes | Releases the gear syncs and unlinks a rate limit deferred |
 | Remove staged profile imports and exports | 6 h each | yes | Cleanup |
 | Queue again account deletions that never finished | 60 min | yes | Net for account deletion |
 | Remove user photos no user names | 24 h | yes | Cleanup |
@@ -221,7 +222,7 @@ A job with a lock uses the platform's coordination lock. With the default `noop:
 
 The two platform jobs run on every replica's scheduler each interval. Each takes a lock of its own, which only keeps two runs from overlapping: a replica that finds it held skips that run, and the next replica to tick runs the job again.
 
-Strava's hourly activity pull is the provider refresh fan-out above; its only scheduled job of its own is the deletion of revoked data.
+Strava's hourly activity pull is the provider refresh fan-out above; its own scheduled jobs are the deletion of revoked data and the redispatch of the gear syncs and unlinks a rate limit deferred.
 
 Startup also queues a catch-up run of the thumbnail backfill request and the location, provider refresh and Garmin health jobs, and one run of the bookkeeping prune and of the calorie sweep, so a restart does not wait a full interval. The audit trail maintenance runs once as soon as the scheduler starts, then every 5 minutes. Startup itself requests the activity reprocess, merge, peaks and threshold detection, and purges expired OAuth states, password reset tokens and sign-up tokens, and unverified sign-ups whose link expired, each under the lock of its scheduled job.
 
@@ -412,7 +413,7 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `activity_ingestion.bulk_import` | `activity.bulk_import_continue` | Ingestion command pool | Continues itself in bounded passes and resumes from its saved position. The stale-job reaper closes one that stops progressing | Job marked failed |
 | `activity_ingestion.notify_range_refresh_finished` | `activity.range_refresh_finished` | Bus | Nothing, by design | Nothing |
 | `garmin.sync_requested` | `garmin.sync_requested` | Garmin sync pool | The 4-hourly health pull, the 5-minute redispatch of a health sync waiting for a rate limit, or the user | Sync state marked failed |
-| `strava.sync_requested` | `strava.sync_requested` | Strava sync pool | The user queues it again | Sync state marked failed |
+| `strava.sync_requested` | `strava.sync_requested` | Strava sync pool | The 5-minute redispatch of a gear sync or unlink waiting for a rate limit, or the user | Sync state marked failed |
 | `gears.deletion_requested` | `gears.deletion_requested` | Gear deletion pool | The user deletes the gear again | Deletion state marked failed |
 | `activities.visibility_edit_requested` | `activities.visibility_edit_requested` | Bulk edit pool | The user edits again | Edit state marked failed |
 | `users.deletion_requested` | `users.deletion_requested` | Account deletion pool | The hourly stalled-deletion sweep | Deletion state marked failed |

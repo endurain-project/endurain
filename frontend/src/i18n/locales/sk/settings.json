@@ -1084,6 +1084,7 @@
       "scopeError": "Strava nezískala všetky oprávnenia, ktoré Endurain potrebuje. Pripojte sa znova a nechajte všetky oprávnenia zaškrtnuté.",
       "completing": "Dokončovanie pripojenia Strava…",
       "linkSuccess": "Strava pripojená",
+      "linkBusy": "Strava sa ešte pripája alebo odpája. Pripojte ju znova, keď sa to skončí.",
       "retrieveActivitiesTitle": "Načítať aktivity zo Strava",
       "retrievingActivities": "Načítavanie vašich Strava aktivít na pozadí…",
       "retrieveActivitiesError": "Načítavanie Strava aktivít sa nepodarilo spustiť. Skúste to znova.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain prestane importovať zo Strava a odstráni aktivity a vybavenie synchronizované zo Strava. Aktivity z iných zdrojov, vrátane nahraných exportných súborov Strava, zostanú zachované.",
       "unlinkSuccess": "Strava odpojená",
       "unlinkError": "Strava sa nepodarilo odpojiť. Skúste to znova.",
+      "unlinkRateLimited": "Strava momentálne obmedzuje počet požiadaviek. Odpájanie bude automaticky pokračovať o {time}.",
+      "unlinkAlreadyRunning": "Odpájanie služby Strava už prebieha a skončí samo.",
       "revokedNotice": "Prístup k Strava skončil {revokedAt}. Aktivity a vybavenie synchronizované so Strava budú odstránené {deletionAt}, ak sa znova nepripojíte."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Načítanie vašich údajov z {provider} sa skončilo.",
     "retrieveFailed": "Načítanie vašich údajov z {provider} zlyhalo. Skúste to znova.",
     "retrieveAlreadyRunning": "Načítanie z {provider} už prebieha. Po jeho dokončení dostanete upozornenie.",
+    "retrieveRateLimited": "Služba {provider} momentálne obmedzuje počet požiadaviek. Načítanie bude automaticky pokračovať o {time}.",
     "rangeSyncActivities": "Načítavajú sa aktivity od {start} do {end}…",
     "rangeSyncHealth": "Načítavajú sa zdravotné údaje od {start} do {end}…",
     "rangeSyncRateLimited": "Čaká sa na limit požiadaviek služby {provider}; pokračuje o {time}"

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useOpenRangeSyncs } from '@/features/integrations/composables/useIntegrations'
+import { rateLimitedUntil } from '@/services/jobStatus'
 import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
 
 const props = defineProps<{
@@ -25,33 +26,39 @@ const { activities, health } = useOpenRangeSyncs(props.provider, {
 
 /** One line per open sync: its progress, or the wait for a rate limit and when it continues. */
 const lines = computed(() => {
-  const waiting = (retryAfter: string | null | undefined) =>
+  const waiting = (retryAfter: string) =>
     t('settings.integrations.rangeSyncRateLimited', {
       provider: props.providerName,
-      time: formatMediumDateTime(retryAfter ?? '', locale.value),
+      time: formatMediumDateTime(retryAfter, locale.value),
     })
-  const activityLines = (activities.data.value ?? []).map((job) => ({
-    id: job.id,
-    text:
-      job.status === 'queued' && job.retry_after
-        ? waiting(job.retry_after)
-        : t('settings.integrations.rangeSyncActivities', {
-            // The window is built in UTC, so a date-only read must not shift into the viewer's zone.
-            start: formatMediumDate(job.window_start ?? '', locale.value, 'UTC'),
-            end: formatMediumDate(job.window_end ?? '', locale.value, 'UTC'),
-          }),
-  }))
-  const healthLines = (health.data.value ?? []).map((job) => ({
-    id: job.id,
-    text:
-      job.status === 'queued' && job.retry_after
-        ? waiting(job.retry_after)
-        : t('settings.integrations.rangeSyncHealth', {
-            // A health range is plain ISO dates; read as UTC so they do not shift into the viewer's zone.
-            start: formatMediumDate(job.start_date ?? '', locale.value, 'UTC'),
-            end: formatMediumDate(job.end_date ?? '', locale.value, 'UTC'),
-          }),
-  }))
+  const activityLines = (activities.data.value ?? []).map((job) => {
+    const until = rateLimitedUntil(job)
+    return {
+      id: job.id,
+      text:
+        until !== null
+          ? waiting(until)
+          : t('settings.integrations.rangeSyncActivities', {
+              // The window is built in UTC, so a date-only read must not shift into the viewer's zone.
+              start: formatMediumDate(job.window_start ?? '', locale.value, 'UTC'),
+              end: formatMediumDate(job.window_end ?? '', locale.value, 'UTC'),
+            }),
+    }
+  })
+  const healthLines = (health.data.value ?? []).map((job) => {
+    const until = rateLimitedUntil(job)
+    return {
+      id: job.id,
+      text:
+        until !== null
+          ? waiting(until)
+          : t('settings.integrations.rangeSyncHealth', {
+              // A health range is plain ISO dates; read as UTC so they do not shift into the viewer's zone.
+              start: formatMediumDate(job.start_date ?? '', locale.value, 'UTC'),
+              end: formatMediumDate(job.end_date ?? '', locale.value, 'UTC'),
+            }),
+    }
+  })
   return [...activityLines, ...healthLines]
 })
 </script>

@@ -82,6 +82,16 @@ export function isTerminalJobState(state: JobState): boolean {
 }
 
 /**
+ * When a job that waits for a provider's rate limit runs again.
+ *
+ * @param job - Any job.
+ * @returns The job's `retry_after` while it is `queued` waiting for a rate limit, otherwise `null`.
+ */
+export function rateLimitedUntil(job: Job): string | null {
+  return job.status === 'queued' && 'retry_after' in job ? (job.retry_after ?? null) : null
+}
+
+/**
  * Raised when {@link followJob} gives up on a job that is still running. The job may still finish
  * server-side; only the client stopped watching.
  */
@@ -168,15 +178,22 @@ export async function listOpenJobs<K extends JobKind>(
  * it right after the 202 that returned the id.
  *
  * @param id - The job id.
- * @param options - Abort signal, the interval between reads, and how long to follow.
- * @returns The finished job, succeeded or failed; the caller decides what a failure means.
+ * @param options - Abort signal, the interval between reads, how long to follow, and `until`, which
+ *   ends the follow early on an unfinished job it accepts.
+ * @returns The finished job, succeeded or failed, or the unfinished job `until` accepted; the caller
+ *   decides what either means.
  * @throws {JobTimeoutError} When the job is still running at the deadline.
  * @throws {HttpError} When a read fails.
  * @throws The signal's reason when it aborts.
  */
 export async function followJob<K extends JobKind = JobKind>(
   id: string,
-  options: { signal?: AbortSignal; intervalMs?: number; timeoutMs?: number } = {},
+  options: {
+    signal?: AbortSignal
+    intervalMs?: number
+    timeoutMs?: number
+    until?: (job: JobOf<K>) => boolean
+  } = {},
 ): Promise<JobOf<K>> {
   const intervalMs = options.intervalMs ?? FOLLOW_INTERVAL_MS
   const deadline = Date.now() + (options.timeoutMs ?? FOLLOW_TIMEOUT_MS)
@@ -185,7 +202,7 @@ export async function followJob<K extends JobKind = JobKind>(
     for (;;) {
       options.signal?.throwIfAborted()
       const job = await fetchJob<K>(id, options.signal)
-      if (isTerminalJobState(job.status)) {
+      if (isTerminalJobState(job.status) || options.until?.(job) === true) {
         return job
       }
       if (Date.now() >= deadline) {

@@ -58,8 +58,13 @@ PROFILE_ARCHIVE_KEY = "strava_integration"
 #: Strava's gear sync setting.
 LEGACY_PROFILE_SYNC_GEAR_FIELD = "strava_sync_gear"
 
-#: Event source recorded on a queued sync.
+# Event sources recorded on a queued sync, by who asked for it.
 SYNC_SOURCE_API = "api:strava_sync"
+SYNC_SOURCE_SCHEDULER = "scheduler:strava_sync"
+
+#: Minutes between two passes that queue again the gear syncs and unlinks whose rate limit cleared: Strava's
+#: short limit resets every 15 minutes.
+SYNC_REDISPATCH_MINUTES = 5
 
 
 class SyncKind(StrEnum):

@@ -30,7 +30,8 @@ import {
 } from '@/features/security/composables/useIdpStepUp'
 import { INTEGRATION_LOGOS } from '@/constants/integrationLogos'
 import { useToasts } from '@/composables/useToasts'
-import { formatMediumDate } from '@/utils/datetime'
+import { runningJobId } from '@/services/jobStatus'
+import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
 import {
   useRetrievalOutcome,
   useRetrieveStravaActivitiesMutation,
@@ -144,12 +145,23 @@ function retrieveGear(): void {
 
 function confirmUnlink(stepUp: StepUpInput): void {
   unlinkMutation.mutate(stepUp, {
-    onSuccess: () => {
+    onSuccess: (waitsUntil) => {
       isUnlinkOpen.value = false
-      toasts.success(t('settings.integrations.strava.unlinkSuccess'))
+      if (waitsUntil === null) {
+        toasts.success(t('settings.integrations.strava.unlinkSuccess'))
+      } else {
+        toasts.info(
+          t('settings.integrations.strava.unlinkRateLimited', {
+            time: formatMediumDateTime(waitsUntil, locale.value),
+          }),
+        )
+      }
     },
     onError: (error) => {
-      if (!reportStepUpError(error)) {
+      if (runningJobId(error) !== null) {
+        isUnlinkOpen.value = false
+        toasts.info(t('settings.integrations.strava.unlinkAlreadyRunning'))
+      } else if (!reportStepUpError(error)) {
         toasts.error(t('settings.integrations.strava.unlinkError'))
       }
     },

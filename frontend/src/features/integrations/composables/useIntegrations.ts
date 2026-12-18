@@ -21,12 +21,14 @@ import {
   followJob,
   JobTimeoutError,
   listOpenJobs,
+  rateLimitedUntil,
   runningJobId,
   seedJob,
   type JobKind,
   type JobOf,
 } from '@/services/jobStatus'
 import { queryKeys } from '@/services/queryKeys'
+import { formatMediumDateTime } from '@/utils/datetime'
 import {
   linkGarmin,
   linkGarminApiKey,
@@ -58,20 +60,29 @@ function useProfileInvalidation(): () => void {
  * the realtime hints, so this only tells the user the outcome.
  *
  * @param provider - The provider's name, as shown to the user.
- * @returns `follow`: follows a job to its end and toasts success or failure; `resumeOnConflict`:
+ * @returns `follow`: follows a job to its end and toasts success or failure, or, for a job that waits
+ *   for a rate limit, says when it continues; `resumeOnConflict`:
  *   when a start request failed because the same retrieval is already running, follows that job
  *   and returns `true`, otherwise returns `false` and leaves the failure to the caller;
  *   `reportAlreadyRunning`: the same check for a date-range retrieval, which says so without
  *   following the job.
  */
 export function useRetrievalOutcome(provider: string) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const toasts = useToasts()
 
   async function follow(jobId: string): Promise<void> {
     try {
-      const job = await followJob(jobId)
-      if (job.status === 'succeeded') {
+      const job = await followJob(jobId, { until: (read) => rateLimitedUntil(read) !== null })
+      const until = rateLimitedUntil(job)
+      if (until !== null) {
+        toasts.info(
+          t('settings.integrations.retrieveRateLimited', {
+            provider,
+            time: formatMediumDateTime(until, locale.value),
+          }),
+        )
+      } else if (job.status === 'succeeded') {
         toasts.success(t('settings.integrations.retrieveFinished', { provider }))
       } else {
         toasts.error(t('settings.integrations.retrieveFailed', { provider }))
@@ -123,10 +134,20 @@ export function useRetrieveStravaGearMutation() {
   return useMutation<StravaSyncStatus, Error, void>({ mutationFn: () => retrieveStravaGear() })
 }
 
-/** Disconnects Strava and refreshes the profile link status. */
+/**
+ * Disconnects Strava and refreshes the profile link status. A disconnect that waits for Strava's
+ * rate limit resolves with when it continues, and the profile is refreshed again when the server
+ * announces its end.
+ */
 export function useUnlinkStravaMutation() {
   const invalidateProfile = useProfileInvalidation()
-  return useMutation<void, Error, StepUpInput>({
+  const stopListening = useRealtime().on('JOB_STATUS_CHANGED', (event) => {
+    if (event.kind === 'strava_unlink') {
+      invalidateProfile()
+    }
+  })
+  onScopeDispose(stopListening)
+  return useMutation<string | null, Error, StepUpInput>({
     mutationFn: (stepUp) => unlinkStrava(stepUp),
     onSuccess: invalidateProfile,
   })

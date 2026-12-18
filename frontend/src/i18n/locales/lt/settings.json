@@ -1084,6 +1084,7 @@
       "scopeError": "Strava negavo visų Endurain reikalingų leidimų. Prisijunkite iš naujo ir palikite visus leidimus pažymėtus.",
       "completing": "Baigiamas Strava prijungimas…",
       "linkSuccess": "Strava prijungta",
+      "linkBusy": "Strava vis dar jungiasi arba atsijungia. Prisijunkite iš naujo, kai tai baigsis.",
       "retrieveActivitiesTitle": "Gauti Strava veiklas",
       "retrievingActivities": "Jūsų Strava veiklos gaunamos fone…",
       "retrieveActivitiesError": "Nepavyko pradėti gauti Strava veiklų. Bandykite dar kartą.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain nustos importuoti iš Strava ir ištrins iš Strava sinchronizuotas veiklas ir įrangą. Veiklos iš kitų šaltinių, įskaitant įkeltus Strava eksporto failus, bus išsaugotos.",
       "unlinkSuccess": "Strava atjungta",
       "unlinkError": "Nepavyko atjungti Strava. Bandykite dar kartą.",
+      "unlinkRateLimited": "Strava šiuo metu riboja užklausas. Atjungimas bus tęsiamas automatiškai {time}.",
+      "unlinkAlreadyRunning": "Strava jau atjungiama ir tai baigsis automatiškai.",
       "revokedNotice": "Prieiga prie Strava baigėsi {revokedAt}. Su Strava sinchronizuotos veiklos ir įranga bus ištrintos {deletionAt}, jei neprisijungsite iš naujo."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Jūsų duomenų gavimas iš {provider} baigtas.",
     "retrieveFailed": "Nepavyko gauti jūsų duomenų iš {provider}. Bandykite dar kartą.",
     "retrieveAlreadyRunning": "Duomenų gavimas iš {provider} jau vyksta. Pranešime, kai jis baigsis.",
+    "retrieveRateLimited": "{provider} šiuo metu riboja užklausas. Duomenų gavimas bus tęsiamas automatiškai {time}.",
     "rangeSyncActivities": "Gaunamos veiklos nuo {start} iki {end}…",
     "rangeSyncHealth": "Gaunami sveikatos duomenys nuo {start} iki {end}…",
     "rangeSyncRateLimited": "Laukiama {provider} užklausų limito; tęsiama {time}"

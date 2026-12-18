@@ -489,6 +489,35 @@ class TestSyncStateStore:
             _queue(syncs, MOCK_USER_ID, _Kind.GEAR)
         assert refused.value.job_id == job.id
 
+    def test_the_pending_job_is_named_while_queued_or_running_and_none_once_it_ends(self):
+        syncs = _syncs()
+        assert syncs.pending_job_id(MOCK_USER_ID, _Kind.GEAR) is None
+
+        job = _queue(syncs, MOCK_USER_ID, _Kind.GEAR)
+        assert syncs.pending_job_id(MOCK_USER_ID, _Kind.GEAR) == job.id
+
+        syncs.set_status(MOCK_USER_ID, _Kind.GEAR, Status.RUNNING, job_id=job.id)
+        assert syncs.pending_job_id(MOCK_USER_ID, _Kind.GEAR) == job.id
+
+        syncs.set_status(MOCK_USER_ID, _Kind.GEAR, Status.SUCCEEDED, job_id=job.id)
+        assert syncs.pending_job_id(MOCK_USER_ID, _Kind.GEAR) is None
+
+    def test_a_sync_waiting_for_a_rate_limit_is_pending(self):
+        syncs = _syncs()
+        job = _queue(syncs, MOCK_USER_ID, _Kind.GEAR)
+        now = platform_clock().now()
+
+        syncs.defer(MOCK_USER_ID, _Kind.GEAR, job_id=job.id, retry_at=now + timedelta(hours=1), now=now)
+
+        assert syncs.pending_job_id(MOCK_USER_ID, _Kind.GEAR) == job.id
+
+    def test_the_pending_job_of_another_kind_or_user_is_not_named(self):
+        syncs = _syncs()
+        _queue(syncs, MOCK_USER_ID, _Kind.GEAR)
+
+        assert syncs.pending_job_id(MOCK_USER_ID, _Kind.HEALTH) is None
+        assert syncs.pending_job_id(OTHER_USER_ID, _Kind.GEAR) is None
+
     def test_another_user_can_own_the_sync(self):
         assert _queue(_syncs(), OTHER_USER_ID, _Kind.GEAR, owner_id=MOCK_USER_ID).owner_id == MOCK_USER_ID
 

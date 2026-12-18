@@ -1084,6 +1084,7 @@
       "scopeError": "Strava nesaņēma visas Endurain nepieciešamās atļaujas. Pievienojieties vēlreiz un atstājiet visas atļaujas atzīmētas.",
       "completing": "Notiek Strava savienojuma pabeigšana…",
       "linkSuccess": "Strava savienots",
+      "linkBusy": "Strava joprojām savienojas vai atvienojas. Savienojieties vēlreiz, kad tas būs pabeigts.",
       "retrieveActivitiesTitle": "Iegūt Strava aktivitātes",
       "retrievingActivities": "Notiek jūsu Strava aktivitāšu iegūšana fonā…",
       "retrieveActivitiesError": "Neizdevās sākt Strava aktivitāšu iegūšanu. Lūdzu, mēģiniet vēlreiz.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain pārtrauks importēšanu no Strava un izdzēsīs no Strava sinhronizētās aktivitātes un aprīkojumu. Aktivitātes no citiem avotiem, tostarp augšupielādētie Strava eksporta faili, tiks saglabātas.",
       "unlinkSuccess": "Strava atvienots",
       "unlinkError": "Neizdevās atvienot Strava. Lūdzu, mēģiniet vēlreiz.",
+      "unlinkRateLimited": "Strava pašlaik ierobežo pieprasījumus. Atvienošana turpināsies automātiski {time}.",
+      "unlinkAlreadyRunning": "Strava jau tiek atvienota, un tas beigsies automātiski.",
       "revokedNotice": "Piekļuve Strava beidzās {revokedAt}. Ar Strava sinhronizētās aktivitātes un aprīkojums tiks dzēsti {deletionAt}, ja nepievienosies atkārtoti."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Jūsu datu iegūšana no {provider} ir pabeigta.",
     "retrieveFailed": "Neizdevās iegūt jūsu datus no {provider}. Lūdzu, mēģiniet vēlreiz.",
     "retrieveAlreadyRunning": "Datu iegūšana no {provider} jau notiek. Jūs saņemsiet paziņojumu, kad tā beigsies.",
+    "retrieveRateLimited": "{provider} pašlaik ierobežo pieprasījumus. Datu iegūšana turpināsies automātiski {time}.",
     "rangeSyncActivities": "Tiek iegūtas aktivitātes no {start} līdz {end}…",
     "rangeSyncHealth": "Tiek iegūti veselības dati no {start} līdz {end}…",
     "rangeSyncRateLimited": "Tiek gaidīts {provider} pieprasījumu ierobežojums; turpināsies {time}"

@@ -1084,6 +1084,7 @@
       "scopeError": "Strava не отримала всі дозволи, потрібні Endurain. Підключіться знову й залиште всі дозволи позначеними.",
       "completing": "Завершення підключення Strava…",
       "linkSuccess": "Strava підключено",
+      "linkBusy": "Strava ще підключається або відключається. Підключіться знову, коли це завершиться.",
       "retrieveActivitiesTitle": "Отримати активності Strava",
       "retrievingActivities": "Отримання ваших активностей Strava у фоновому режимі…",
       "retrieveActivitiesError": "Не вдалося розпочати отримання активностей Strava. Спробуйте ще раз.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain припинить імпорт зі Strava і видалить активності та спорядження, синхронізовані зі Strava. Активності з інших джерел, зокрема завантажені файли експорту Strava, буде збережено.",
       "unlinkSuccess": "Strava відключено",
       "unlinkError": "Не вдалося відключити Strava. Спробуйте ще раз.",
+      "unlinkRateLimited": "Strava зараз обмежує запити. Відключення продовжиться автоматично о {time}.",
+      "unlinkAlreadyRunning": "Відключення Strava вже триває і завершиться автоматично.",
       "revokedNotice": "Доступ до Strava завершено {revokedAt}. Активності та спорядження, синхронізовані зі Strava, буде видалено {deletionAt}, якщо ви не підключитеся знову."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Отримання ваших даних із {provider} завершено.",
     "retrieveFailed": "Не вдалося отримати ваші дані з {provider}. Спробуйте ще раз.",
     "retrieveAlreadyRunning": "Отримання з {provider} уже триває. Ви отримаєте сповіщення, коли воно завершиться.",
+    "retrieveRateLimited": "{provider} зараз обмежує запити. Отримання продовжиться автоматично о {time}.",
     "rangeSyncActivities": "Отримання активностей з {start} по {end}…",
     "rangeSyncHealth": "Отримання даних про здоров'я з {start} по {end}…",
     "rangeSyncRateLimited": "Очікування ліміту запитів {provider}; продовжиться о {time}"

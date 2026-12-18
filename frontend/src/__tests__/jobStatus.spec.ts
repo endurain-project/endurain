@@ -8,6 +8,7 @@ import {
   isTerminalJobState,
   JobTimeoutError,
   listJobs,
+  rateLimitedUntil,
   seedJob,
   type Job,
 } from '@/services/jobStatus'
@@ -48,6 +49,19 @@ describe('isTerminalJobState', () => {
     expect(isTerminalJobState('running')).toBe(false)
     expect(isTerminalJobState('succeeded')).toBe(true)
     expect(isTerminalJobState('failed')).toBe(true)
+  })
+})
+
+describe('rateLimitedUntil', () => {
+  it('is the retry_after of a queued job that waits', () => {
+    expect(rateLimitedUntil(job('queued', { retry_after: '2026-12-18T10:30:00Z' }))).toBe(
+      '2026-12-18T10:30:00Z',
+    )
+  })
+
+  it('is null for a queued job without one and for a running job that still carries one', () => {
+    expect(rateLimitedUntil(job('queued'))).toBeNull()
+    expect(rateLimitedUntil(job('running', { retry_after: 'x' }))).toBeNull()
   })
 })
 
@@ -105,6 +119,21 @@ describe('followJob', () => {
     expect(apiFetch).toHaveBeenCalledTimes(3)
     expect(watchJob).toHaveBeenCalledExactlyOnceWith('00000000-0000-4000-8000-0000000000a1')
     expect(wait).toHaveBeenCalledWith(0)
+    expect(stop).toHaveBeenCalledOnce()
+  })
+
+  it('returns the unfinished job once until accepts it', async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce(job('queued'))
+      .mockResolvedValueOnce(job('queued', { retry_after: '2026-12-18T10:30:00Z' }))
+
+    const waiting = await followJob('00000000-0000-4000-8000-0000000000a1', {
+      intervalMs: 0,
+      until: (read) => rateLimitedUntil(read) !== null,
+    })
+
+    expect(waiting.status).toBe('queued')
+    expect(apiFetch).toHaveBeenCalledTimes(2)
     expect(stop).toHaveBeenCalledOnce()
   })
 

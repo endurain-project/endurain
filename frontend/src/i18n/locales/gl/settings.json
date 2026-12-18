@@ -1084,6 +1084,7 @@
       "scopeError": "Strava non recibiu todos os permisos que Endurain necesita. Volve conectar e deixa todos os permisos marcados.",
       "completing": "Finalizando a conexión con Strava…",
       "linkSuccess": "Strava conectado",
+      "linkBusy": "Strava aínda se está a conectar ou desconectar. Volve conectar cando remate.",
       "retrieveActivitiesTitle": "Recuperar actividades de Strava",
       "retrievingActivities": "Recuperando as túas actividades de Strava en segundo plano…",
       "retrieveActivitiesError": "Non se puideron comezar a recuperar as actividades de Strava. Por favor, téntao de novo.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain deixará de importar de Strava e eliminará as actividades e o equipamento sincronizados desde Strava. As actividades doutras fontes, incluídos os ficheiros de exportación de Strava cargados, consérvanse.",
       "unlinkSuccess": "Strava desconectado",
       "unlinkError": "Non se puido desconectar Strava. Por favor, téntao de novo.",
+      "unlinkRateLimited": "Strava está a limitar as solicitudes agora mesmo. A desconexión continúa automaticamente ás {time}.",
+      "unlinkAlreadyRunning": "A desconexión de Strava xa está en curso e rematará automaticamente.",
       "revokedNotice": "O acceso a Strava rematou o {revokedAt}. As actividades e o equipamento sincronizados con Strava eliminaranse o {deletionAt} se non te volves conectar."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Rematou a recuperación dos teus datos de {provider}.",
     "retrieveFailed": "Non se puideron recuperar os teus datos de {provider}. Téntao de novo.",
     "retrieveAlreadyRunning": "Xa hai unha recuperación de {provider} en curso. Avisarémosche cando remate.",
+    "retrieveRateLimited": "{provider} está a limitar as solicitudes agora mesmo. A recuperación continúa automaticamente ás {time}.",
     "rangeSyncActivities": "Recuperando actividades do {start} ao {end}…",
     "rangeSyncHealth": "Recuperando datos de saúde do {start} ao {end}…",
     "rangeSyncRateLimited": "Agardando o límite de solicitudes de {provider}; continúa ás {time}"

@@ -1084,6 +1084,7 @@
       "scopeError": "Strava ei saanut kaikkia Endurainin tarvitsemia oikeuksia. Yhdistä uudelleen ja jätä kaikki oikeudet valituiksi.",
       "completing": "Viimeistellään Strava-yhteyttä…",
       "linkSuccess": "Strava yhdistetty",
+      "linkBusy": "Strava on vielä yhdistämässä tai katkaisemassa yhteyttä. Yhdistä uudelleen, kun se on valmis.",
       "retrieveActivitiesTitle": "Hae Strava-aktiviteetit",
       "retrievingActivities": "Haetaan Strava-aktiviteettejasi taustalla…",
       "retrieveActivitiesError": "Strava-aktiviteettien hakemista ei voitu aloittaa. Yritä uudelleen.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain lopettaa tuonnin Stravasta ja poistaa Stravasta synkronoidut aktiviteetit ja varusteet. Muista lähteistä tulleet aktiviteetit, myös ladatut Strava-vientitiedostot, säilyvät.",
       "unlinkSuccess": "Strava-yhteys katkaistu",
       "unlinkError": "Strava-yhteyttä ei voitu katkaista. Yritä uudelleen.",
+      "unlinkRateLimited": "Strava rajoittaa pyyntöjä juuri nyt. Yhteyden katkaisu jatkuu automaattisesti {time}.",
+      "unlinkAlreadyRunning": "Strava-yhteyden katkaisu on jo käynnissä ja valmistuu automaattisesti.",
       "revokedNotice": "Stravan käyttöoikeus päättyi {revokedAt}. Stravan kanssa synkronoidut aktiviteetit ja varusteet poistetaan {deletionAt}, ellet yhdistä uudelleen."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Tietojesi nouto palvelusta {provider} on valmis.",
     "retrieveFailed": "Tietojesi nouto palvelusta {provider} epäonnistui. Yritä uudelleen.",
     "retrieveAlreadyRunning": "Nouto palvelusta {provider} on jo käynnissä. Saat ilmoituksen, kun se on valmis.",
+    "retrieveRateLimited": "{provider} rajoittaa pyyntöjä juuri nyt. Nouto jatkuu automaattisesti {time}.",
     "rangeSyncActivities": "Haetaan aktiviteetteja ajalta {start}–{end}…",
     "rangeSyncHealth": "Haetaan terveystietoja ajalta {start}–{end}…",
     "rangeSyncRateLimited": "Odotetaan palvelun {provider} pyyntörajoitusta; jatkuu {time}"

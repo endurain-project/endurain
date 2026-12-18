@@ -1084,6 +1084,7 @@
       "scopeError": "Strava, Endurain'in ihtiyaç duyduğu tüm izinleri almadı. Yeniden bağlanın ve tüm izinleri işaretli bırakın.",
       "completing": "Strava bağlantısı tamamlanıyor…",
       "linkSuccess": "Strava bağlandı",
+      "linkBusy": "Strava hâlâ bağlanıyor veya bağlantısı kesiliyor. İşlem bittiğinde yeniden bağlanın.",
       "retrieveActivitiesTitle": "Strava etkinliklerini al",
       "retrievingActivities": "Strava etkinlikleriniz arka planda alınıyor…",
       "retrieveActivitiesError": "Strava etkinliklerini almaya başlanamadı. Lütfen tekrar deneyin.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain Strava'dan içe aktarmayı durdurur ve Strava'dan eşitlenen etkinlikleri ve ekipmanı siler. Yüklenen Strava dışa aktarma dosyaları dahil diğer kaynaklardan gelen etkinlikler korunur.",
       "unlinkSuccess": "Strava bağlantısı kesildi",
       "unlinkError": "Strava bağlantısı kesilemedi. Lütfen tekrar deneyin.",
+      "unlinkRateLimited": "Strava şu anda istekleri sınırlıyor. Bağlantı kesme işlemi {time} saatinde kendiliğinden devam edecek.",
+      "unlinkAlreadyRunning": "Strava bağlantısını kesme işlemi zaten sürüyor ve kendiliğinden tamamlanacak.",
       "revokedNotice": "Strava erişimi {revokedAt} tarihinde sona erdi. Strava ile eşitlenen etkinlikler ve ekipmanlar, yeniden bağlanmazsanız {deletionAt} tarihinde silinecek."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "{provider} verilerinizin alınması tamamlandı.",
     "retrieveFailed": "{provider} verileriniz alınamadı. Lütfen tekrar deneyin.",
     "retrieveAlreadyRunning": "{provider} için bir veri alma işlemi zaten çalışıyor. Bittiğinde bilgilendirileceksiniz.",
+    "retrieveRateLimited": "{provider} şu anda istekleri sınırlıyor. Veri alma işlemi {time} saatinde kendiliğinden devam edecek.",
     "rangeSyncActivities": "{start} - {end} arasındaki etkinlikler alınıyor…",
     "rangeSyncHealth": "{start} - {end} arasındaki sağlık verileri alınıyor…",
     "rangeSyncRateLimited": "{provider} istek sınırı bekleniyor; {time} saatinde devam edecek"

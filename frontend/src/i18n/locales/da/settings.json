@@ -1084,6 +1084,7 @@
       "scopeError": "Strava fik ikke alle de tilladelser, Endurain har brug for. Opret forbindelse igen, og lad alle tilladelser være afkrydset.",
       "completing": "Fuldfører Strava-forbindelsen…",
       "linkSuccess": "Strava forbundet",
+      "linkBusy": "Strava er stadig ved at forbinde eller afbryde forbindelsen. Forbind igen, når det er færdigt.",
       "retrieveActivitiesTitle": "Hent Strava-aktiviteter",
       "retrievingActivities": "Henter dine Strava-aktiviteter i baggrunden…",
       "retrieveActivitiesError": "Kunne ikke begynde at hente Strava-aktiviteter. Prøv venligst igen.",
@@ -1093,6 +1094,8 @@
       "unlinkBody": "Endurain holder op med at importere fra Strava og sletter aktiviteter og udstyr, der er synkroniseret fra Strava. Aktiviteter fra andre kilder, også uploadede Strava-eksportfiler, bevares.",
       "unlinkSuccess": "Strava-forbindelse afbrudt",
       "unlinkError": "Kunne ikke afbryde forbindelsen til Strava. Prøv venligst igen.",
+      "unlinkRateLimited": "Strava begrænser forespørgsler lige nu. Afbrydelsen af forbindelsen fortsætter af sig selv {time}.",
+      "unlinkAlreadyRunning": "Afbrydelsen af forbindelsen til Strava er allerede i gang og afsluttes af sig selv.",
       "revokedNotice": "Adgangen til Strava ophørte den {revokedAt}. Aktiviteter og udstyr, der er synkroniseret med Strava, slettes den {deletionAt}, medmindre du forbinder igen."
     },
     "garmin": {
@@ -1143,6 +1146,7 @@
     "retrieveFinished": "Hentningen af dine data fra {provider} er færdig.",
     "retrieveFailed": "Hentningen af dine data fra {provider} mislykkedes. Prøv igen.",
     "retrieveAlreadyRunning": "En hentning fra {provider} kører allerede. Du får besked, når den er færdig.",
+    "retrieveRateLimited": "{provider} begrænser forespørgsler lige nu. Hentningen fortsætter af sig selv {time}.",
     "rangeSyncActivities": "Henter aktiviteter fra {start} til {end}…",
     "rangeSyncHealth": "Henter sundhedsdata fra {start} til {end}…",
     "rangeSyncRateLimited": "Venter på {provider}s grænse for forespørgsler; fortsætter {time}"

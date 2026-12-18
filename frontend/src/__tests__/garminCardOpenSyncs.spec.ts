@@ -172,7 +172,7 @@ describe('GarminCard open date-range syncs', () => {
       .find((item) => item.text() === 'Retrieve gear')
     await gear?.trigger('click')
     await flushPromises()
-    expect(followJob).toHaveBeenCalledWith('g')
+    expect(followJob).toHaveBeenCalledWith('g', { until: expect.any(Function) })
   })
 
   it('refetches the open syncs after a retrieval is accepted', async () => {
