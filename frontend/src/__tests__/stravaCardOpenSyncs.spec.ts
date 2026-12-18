@@ -44,9 +44,9 @@ function refreshJob(overrides: Record<string, unknown> = {}) {
   }
 }
 
-async function mountCard() {
+async function mountCard(props: { linked?: boolean } = {}) {
   const wrapper = mount(StravaCard, {
-    props: { linked: true, revokedAt: null, dataDeletionAt: null, resume: null },
+    props: { linked: true, revokedAt: null, dataDeletionAt: null, resume: null, ...props },
     global: {
       plugins: [
         createPinia(),
@@ -97,8 +97,8 @@ describe('StravaCard open date-range syncs', () => {
     expect(wrapper.get('[data-testid="open-range-syncs"]').text()).toBe(
       'Retrieving activities from Jan 1, 2024 to Mar 31, 2024…',
     )
-    expect(listOpenJobs).toHaveBeenCalledTimes(1)
     expect(listOpenJobs).toHaveBeenCalledWith('activity_refresh', expect.anything())
+    expect(listOpenJobs).toHaveBeenCalledWith('strava_unlink', expect.anything())
   })
 
   it('shows the wait for the rate limit with the time it continues', async () => {
@@ -180,5 +180,37 @@ describe("StravaCard waiting for Strava's rate limit", () => {
     const toast = useToasts().toasts.value.slice(-1)[0]
     expect(toast?.kind).toBe('info')
     expect(toast?.message).toBe(i18n.global.t('settings.integrations.strava.unlinkAlreadyRunning'))
+  })
+})
+
+describe('StravaCard while a disconnect is open', () => {
+  const unlinkJob = {
+    id: '00000000-0000-4000-8000-0000000000c1',
+    kind: 'strava_unlink',
+    status: 'queued',
+    retry_after: '2026-12-19T12:00:00Z',
+  }
+
+  it('blocks Connect and says why while an unlink job is open', async () => {
+    vi.mocked(listOpenJobs).mockImplementation((kind) =>
+      Promise.resolve(kind === 'strava_unlink' ? ([unlinkJob] as never) : []),
+    )
+    const wrapper = await mountCard({ linked: false })
+
+    const connect = wrapper
+      .findAll('button')
+      .find((button) => button.text() === i18n.global.t('settings.integrations.connect'))
+    expect(connect?.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).toContain(i18n.global.t('settings.integrations.strava.linkBusy'))
+  })
+
+  it('leaves Connect enabled when no unlink is open', async () => {
+    vi.mocked(listOpenJobs).mockResolvedValue([])
+    const wrapper = await mountCard({ linked: false })
+
+    const connect = wrapper
+      .findAll('button')
+      .find((button) => button.text() === i18n.global.t('settings.integrations.connect'))
+    expect(connect?.attributes('disabled')).toBeUndefined()
   })
 })

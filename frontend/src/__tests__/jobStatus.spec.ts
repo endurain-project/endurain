@@ -8,6 +8,7 @@ import {
   isTerminalJobState,
   JobTimeoutError,
   listJobs,
+  listOpenJobs,
   rateLimitedUntil,
   seedJob,
   type Job,
@@ -89,6 +90,27 @@ describe('listJobs', () => {
       '/jobs?kind=profile_export&status=running&cursor=c1&num_records=1',
       { signal: undefined },
     )
+  })
+})
+
+describe('listOpenJobs', () => {
+  it('lists a job that moved from queued to running between the two reads once, as last read', async () => {
+    const id = '00000000-0000-4000-8000-0000000000b1'
+    const base = { id, kind: 'profile_export', created_at: '2026-01-01T00:00:00Z' }
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({
+        items: [{ ...base, status: 'queued' }],
+        num_records: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...base, status: 'running' }],
+        num_records: 1,
+      })
+
+    const jobs = await listOpenJobs('profile_export')
+
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]?.status).toBe('running')
   })
 })
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from '@lucide/vue'
 
@@ -35,6 +35,7 @@ import { formatMediumDate, formatMediumDateTime } from '@/utils/datetime'
 import {
   useRetrievalOutcome,
   useRetrieveStravaActivitiesMutation,
+  useOpenStravaUnlinks,
   useRetrieveStravaGearMutation,
   useUnlinkStravaMutation,
 } from '@/features/integrations/composables/useIntegrations'
@@ -58,6 +59,12 @@ const retrieval = useRetrievalOutcome('Strava')
 const activitiesMutation = useRetrieveStravaActivitiesMutation()
 const gearMutation = useRetrieveStravaGearMutation()
 const unlinkMutation = useUnlinkStravaMutation()
+const openUnlinks = useOpenStravaUnlinks()
+
+/** Whether a disconnect is still running or waiting; the server refuses a connect until it ends. */
+const unlinkOpen = computed(
+  () => unlinkMutation.isPending.value || (openUnlinks.data.value?.length ?? 0) > 0,
+)
 
 const handleIdpChallenge = useIdpReauthChallenge()
 const { requirePassword, requireMfa } = useAdminStepUp()
@@ -188,7 +195,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
       </div>
     </div>
 
-    <Button v-if="!props.linked" size="sm" @click="isConnectOpen = true">
+    <Button v-if="!props.linked" size="sm" :disabled="unlinkOpen" @click="isConnectOpen = true">
       {{ props.revokedAt ? t('settings.integrations.relink') : t('settings.integrations.connect') }}
     </Button>
 
@@ -207,7 +214,7 @@ function confirmUnlink(stepUp: StepUpInput): void {
           {{ t('settings.integrations.retrieveGear') }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem @select="isConnectOpen = true">
+        <DropdownMenuItem :disabled="unlinkOpen" @select="isConnectOpen = true">
           {{ t('settings.integrations.relink') }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -219,6 +226,10 @@ function confirmUnlink(stepUp: StepUpInput): void {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+
+    <p v-if="unlinkOpen" class="w-full text-hint">
+      {{ t('settings.integrations.strava.linkBusy') }}
+    </p>
 
     <Alert
       v-if="!props.linked && props.revokedAt && props.dataDeletionAt"

@@ -140,6 +140,7 @@ export function useRetrieveStravaGearMutation() {
  * announces its end.
  */
 export function useUnlinkStravaMutation() {
+  const client = useQueryClient()
   const invalidateProfile = useProfileInvalidation()
   const stopListening = useRealtime().on('JOB_STATUS_CHANGED', (event) => {
     if (event.kind === 'strava_unlink') {
@@ -149,8 +150,21 @@ export function useUnlinkStravaMutation() {
   onScopeDispose(stopListening)
   return useMutation<string | null, Error, StepUpInput>({
     mutationFn: (stepUp) => unlinkStrava(stepUp),
-    onSuccess: invalidateProfile,
+    onSuccess: () => {
+      invalidateProfile()
+      void client.invalidateQueries({ queryKey: queryKeys.jobs.open('strava_unlink') })
+    },
   })
+}
+
+/**
+ * Reads the caller's open Strava disconnects, so a card can hold back a reconnect the server would
+ * refuse while one is still running or waiting for Strava's rate limit.
+ *
+ * @returns The TanStack Query result; `data` holds the open unlink jobs.
+ */
+export function useOpenStravaUnlinks() {
+  return useOpenJobsQuery('strava_unlink', true, () => true)
 }
 
 /** How often the Garmin Connect link job is read while it runs and no hint can arrive. */
@@ -243,8 +257,8 @@ const OPEN_SYNC_REFETCH_MS = 60_000
 
 /**
  * Reads the caller's queued and running jobs of one kind that a card shows. The server announces
- * only the end of a job, so a sync waiting for a rate limit is read again every minute while one
- * is shown.
+ * a job ending, a deferral for a rate limit and the redispatch after it, so the list follows those
+ * hints; it is also read again every minute while one is shown, in case a hint is lost.
  *
  * @param kind - What the jobs do.
  * @param enabled - Whether to read at all.
