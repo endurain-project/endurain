@@ -522,7 +522,8 @@ class SyncStateStore:
     Attributes:
         _state: The platform state provider.
         _namespace: The feature that owns the syncs, in the storage keys.
-        _ttl_seconds: How long a sync's claim, state and deferral entry last.
+        _ttl_seconds: How long a sync's claim and state last after each write; a deferral keeps them, and its list
+            entry, that long past when the sync runs again.
         _attempts: The claim and state storage for the feature's syncs.
         _job_kind: The job kind of each sync kind.
     """

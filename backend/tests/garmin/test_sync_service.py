@@ -26,7 +26,6 @@ import modules.garmin.constants as garmin_constants
 import modules.garmin.event_publishers as garmin_event_publishers
 import modules.garmin.events as garmin_events
 import modules.garmin.integration_service as garmin_integration
-import modules.garmin.scheduled_jobs as garmin_scheduled_jobs
 import modules.garmin.subscribers as garmin_subscribers
 import modules.garmin.sync_service as garmin_sync_service
 import modules.gears.gear.models as gear_models
@@ -760,7 +759,7 @@ class TestHealthRangeDeferral:
     ):
         until = rate_limits.mark_rate_limited(linked.id)
         job = _range_job(sync_states, linked)
-        for _ in range(garmin_constants.MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS):
+        for _ in range(core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS):
             sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until, now=platform_clock().now())
             sync_states.set_status(linked.id, Kind.HEALTH, Status.QUEUED, job_id=job.job_id)
 
@@ -868,17 +867,6 @@ class TestHealthRangeDeferral:
                 TestDurableHandler._event(job, 1)
             )
 
-    def test_the_redispatch_waits_out_the_cooldown_within_the_states_lifetime(self):
-        (redispatch,) = [
-            job
-            for job in garmin_scheduled_jobs.recurring_jobs()
-            if job.lock_name == garmin_scheduled_jobs.HEALTH_REDISPATCH_LOCK
-        ]
-
-        assert (
-            garmin_constants.RATE_LIMIT_COOLDOWN_SECONDS + redispatch.minutes * 60 < core_attempt_state.SYNC_TTL_SECONDS
-        )
-
 
 def _down(*_args, **_kwargs):
     raise StateBackendUnavailableError("down")
@@ -933,7 +921,7 @@ class TestSyncFinishedNotification:
     ):
         until = rate_limits.mark_rate_limited(linked.id)
         job = _range_job(sync_states, linked)
-        for _ in range(garmin_constants.MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS):
+        for _ in range(core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS):
             sync_states.defer(linked.id, Kind.HEALTH, job_id=job.job_id, retry_at=until, now=platform_clock().now())
             sync_states.set_status(linked.id, Kind.HEALTH, Status.QUEUED, job_id=job.job_id)
 
@@ -1157,6 +1145,17 @@ class TestRedispatch:
         assert durable == []
         assert sync_states.get(linked.id, Kind.HEALTH).retry_at == retry_at
         assert sync_states.list_deferred(Kind.HEALTH) == [(linked.id, job.job_id, retry_at)]
+
+    def test_a_sync_deferred_past_the_states_lifetime_is_published_when_due(
+        self, linked, sync_states, rate_limits, durable
+    ):
+        job, _retry_at = self._deferred(sync_states, linked, due_in=timedelta(hours=2))
+
+        platform_clock().advance(2 * 3600 + 1)
+
+        assert self._redispatch(sync_states, rate_limits) == 1
+        [event] = durable
+        assert event.payload["job_id"] == str(job.job_id)
 
     def test_a_due_sync_is_published_once_for_a_worker_from_its_cursor(self, linked, sync_states, rate_limits, durable):
         job, _retry_at = self._deferred(sync_states, linked)

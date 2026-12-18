@@ -196,7 +196,6 @@ def run_sync(
         will_retry=will_retry,
         refusals=(core_exceptions.TooManyRequestsError,),
         defers=(core_exceptions.TooManyRequestsError,) if payload.kind == garmin_constants.SyncKind.HEALTH else (),
-        max_deferrals_without_progress=garmin_constants.MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS,
         on_finished=_on_finished(payload, states),
     )
     if outcome is core_sync_runner.SyncOutcome.SYNCED and payload.kind != garmin_constants.SyncKind.ACTIVITY_FILE:
@@ -563,10 +562,9 @@ def redispatch_deferred_health_syncs(
 ) -> int:
     """Queue again the health range syncs whose rate limit has cleared, from where they stopped.
 
-    Each due sync is queued again as the same job, for a worker with durable jobs or on the in-process pool
-    without them, after its state is set back to queued. A sync that could not be queued (a full pool, a failed
-    publish) keeps its wait and its place in the list, uncounted, for the next pass. One whose state is gone or
-    finished, or that no longer waits, is taken off the list.
+    The shared redispatch (:func:`core.sync_runner.redispatch_deferred`) walks the deferred health range syncs; each
+    due one goes to a worker with durable jobs or to the in-process pool without them, as the same job, with the range
+    it was queued with.
 
     Args:
         states: Shared store of the syncs' state.
@@ -579,41 +577,31 @@ def redispatch_deferred_health_syncs(
     Raises:
         StateUnavailableError: When the list of deferred syncs cannot be read.
     """
-    kind = garmin_constants.SyncKind.HEALTH
-    now = clock.now()
-    queued = 0
-    for user_id, job_id, due_at in states.list_deferred(kind):
-        if due_at > now:
-            continue
-        state = states.get(user_id, kind, job_id=job_id)
-        if (
-            state is None
-            or state.status in core_job_status.TERMINAL_STATES
-            or state.retry_at is None
-            or state.start_date is None
-            or state.end_date is None
-        ):
-            states.remove_deferred(user_id, kind, job_id=job_id)
-            continue
-        states.set_status(user_id, kind, garmin_constants.SyncStatus.QUEUED, job_id=job_id)
+
+    def requeue(user_id: uuid.UUID, job_id: uuid.UUID, state: core_attempt_state.SyncState) -> None:
+        """Hand one due health range sync to a worker or the pool again, with the range it was queued with.
+
+        Args:
+            user_id: The user being synced.
+            job_id: The deferred job.
+            state: Its state, which holds the range.
+
+        Raises:
+            PoolFullError: When the in-process pool is full.
+            SQLAlchemyError: When the event cannot be staged for a worker.
+        """
         payload = garmin_events.SyncRequestedPayload(
-            user_id=user_id, job_id=job_id, kind=kind, start_date=state.start_date, end_date=state.end_date
+            user_id=user_id,
+            job_id=job_id,
+            kind=garmin_constants.SyncKind.HEALTH,
+            start_date=state.start_date,
+            end_date=state.end_date,
         )
-        try:
-            _queue_again(payload, states, rate_limits)
-        except (core_local_pool.PoolFullError, SQLAlchemyError) as err:
-            logger.warning(
-                "A deferred Garmin Connect health sync could not be queued again; it waits for the next pass",
-                exc_info=err,
-                extra=core_logger.context(user_id=user_id, job_id=job_id),
-            )
-            states.defer(user_id, kind, job_id=job_id, retry_at=state.retry_at, now=now, counted=False)
-            continue
-        states.remove_deferred(user_id, kind, job_id=job_id)
-        queued += 1
-    if queued:
-        logger.info("Deferred Garmin Connect health syncs queued again", extra=core_logger.context(count=queued))
-    return queued
+        _queue_again(payload, states, rate_limits)
+
+    return core_sync_runner.redispatch_deferred(
+        states, garmin_constants.SyncKind.HEALTH, "Garmin Connect", clock.now(), requeue, ranged=True
+    )
 
 
 def _queue_again(

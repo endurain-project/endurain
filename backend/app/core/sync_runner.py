@@ -4,13 +4,14 @@ Strava and Garmin Connect queue their gear and health syncs and start their acco
 claim stops the same work being started twice, the work runs on a durable worker or an in-process pool, and
 the state a client polls records where it is. The provider-specific parts (what the work is, which errors mean
 "the provider refused", what to announce afterwards) stay with the provider and are passed in; the pools, the
-claim, the durable job and the bookkeeping live here so a fix to them is made once.
+claim, the durable job, the pass over a range that keeps its cursor, the redispatch of syncs a rate limit deferred, the
+give-up rule and the bookkeeping live here so a fix to them is made once.
 """
 
 import time
 import uuid
 from collections.abc import Callable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 import jasil.event_versioning as platform_event_versioning
@@ -18,6 +19,7 @@ import jasil.runtime as platform_runtime
 from jasil.event_versioning import VersionedPayload
 from jasil.events import Event
 from jasil.jobs.registry import JobHandlerRegistry
+from sqlalchemy.exc import SQLAlchemyError
 
 import core.attempt_state as core_attempt_state
 import core.config as core_config
@@ -46,6 +48,11 @@ EARLIEST_SYNC_DATE = date(2000, 1, 1)
 
 #: The ``error_code`` of a sync that kept meeting a rate limit without progress and was given up.
 RATE_LIMITED_ERROR_CODE = "too_many_requests"
+
+#: How many times in a row a sync may be deferred by a rate limit without progress before the next limit fails it
+#: with ``RATE_LIMITED_ERROR_CODE``: about three hours of 15-minute cooldowns. Progress is a cursor that moved, so a
+#: sync without a range is failed at the first limit after this many deferrals.
+MAX_DEFERRALS_WITHOUT_PROGRESS = 12
 
 #: Called once with the final state a sync was recorded in (``SUCCEEDED`` or ``FAILED``) and its ``error_code``,
 #: ``None`` when it records none. It runs after the sync has ended, so it must not raise.
@@ -108,6 +115,20 @@ def pass_deadline() -> float:
     return time.monotonic() + core_config.durable_pass_seconds()
 
 
+def deferrals_exhausted(deferrals_without_progress: int) -> bool:
+    """Return whether a rate-limited sync is given up instead of deferred again.
+
+    The one give-up rule of every deferred sync, whether its cursor lives in the shared state or on a job row.
+
+    Args:
+        deferrals_without_progress: How many times in a row it was already deferred without progress.
+
+    Returns:
+        True once that count reached ``MAX_DEFERRALS_WITHOUT_PROGRESS``.
+    """
+    return deferrals_without_progress >= MAX_DEFERRALS_WITHOUT_PROGRESS
+
+
 class SyncOutcome(StrEnum):
     """How one pass of a sync's work ended.
 
@@ -144,7 +165,6 @@ def run_recorded(
     will_retry: bool,
     refusals: tuple[type[Exception], ...] = (),
     defers: tuple[type[core_exceptions.TooManyRequestsError], ...] = (),
-    max_deferrals_without_progress: int = 0,
     on_finished: OnFinished | None = None,
 ) -> SyncOutcome | None:
     """Run one pass of a queued sync's work and record how it ended. Blocking; call it from a worker.
@@ -155,9 +175,9 @@ def run_recorded(
     claim held, for the next pass of the same job.
 
     A rate limit in ``defers`` leaves the sync ``QUEUED`` with its claim held until the limit clears, listed for
-    the feature's redispatch, and is not raised; once the sync has been deferred ``max_deferrals_without_progress``
-    times without moving its cursor it is ``FAILED`` with ``RATE_LIMITED_ERROR_CODE`` instead. ``defers`` is checked
-    before ``refusals``. A provider refusal (``refusals``) is recorded as failed and not raised, because a retry
+    the feature's redispatch, and is not raised; once ``deferrals_exhausted`` says it was deferred too often without
+    moving its cursor it is ``FAILED`` with ``RATE_LIMITED_ERROR_CODE`` instead. ``defers`` is checked before
+    ``refusals``. A provider refusal (``refusals``) is recorded as failed and not raised, because a retry
     would meet the same answer. Any other error leaves the sync ``QUEUED`` with its claim held when a durable worker
     will run it again, since releasing the claim would let a second sync start beside the retry; with nothing to
     retry it, the sync is ``FAILED`` and the claim is released. The error is raised either way.
@@ -176,8 +196,6 @@ def run_recorded(
         will_retry: Whether a durable worker runs this again if it raises.
         refusals: Errors that mean the provider refused the sync.
         defers: Rate limits that defer the sync until they clear instead of failing it.
-        max_deferrals_without_progress: How many deferrals in a row without progress a sync may take before a
-            rate limit fails it; used with ``defers``.
         on_finished: Called with the final state and its ``error_code`` once the sync has ended.
 
     Returns:
@@ -194,7 +212,7 @@ def run_recorded(
     try:
         outcome = work()
     except defers as err:
-        _defer(states, user_id, kind, job_id, err, max_deferrals_without_progress, on_finished)
+        _defer(states, user_id, kind, job_id, err, on_finished)
         return None
     except refusals:
         logger.warning("The provider refused the sync", extra=core_logger.context(user_id=user_id, kind=kind))
@@ -232,7 +250,6 @@ def _defer(
     kind: StrEnum,
     job_id: uuid.UUID,
     err: core_exceptions.TooManyRequestsError,
-    max_deferrals_without_progress: int,
     on_finished: OnFinished | None,
 ) -> None:
     """Defer a rate-limited sync until the limit clears, or fail it once it was deferred too often without progress.
@@ -243,7 +260,6 @@ def _defer(
         kind: What the sync does.
         job_id: The job the caller is running.
         err: The rate limit, carrying when it clears when the provider said.
-        max_deferrals_without_progress: How many deferrals in a row without progress the sync may take.
         on_finished: Called when the sync is given up.
 
     Raises:
@@ -252,7 +268,7 @@ def _defer(
     state = states.get(user_id, kind, job_id=job_id)
     if state is None:
         return
-    if state.deferrals_without_progress >= max_deferrals_without_progress:
+    if deferrals_exhausted(state.deferrals_without_progress):
         logger.warning(
             "A sync kept meeting a rate limit without progress and was failed",
             extra=core_logger.context(user_id=user_id, kind=kind, deferrals=state.deferrals_without_progress),
@@ -264,6 +280,59 @@ def _defer(
     retry_at = err.retry_at or now + timedelta(seconds=core_provider_rate_limit.UNREADABLE_EXPIRY_SECONDS)
     logger.info("A rate-limited sync was deferred", extra=core_logger.context(user_id=user_id, kind=kind))
     states.defer(user_id, kind, job_id=job_id, retry_at=retry_at, now=now)
+
+
+#: One pass over a ranged sync's days: called with the first day still to fetch, the last day of the range and the
+#: checkpoint to hand ``core.sync_range.walk_days``; returns how the pass ended.
+RangedRun = Callable[[date, date, Callable[[date, bool], None]], SyncOutcome]
+
+
+def ranged_pass(
+    states: core_attempt_state.SyncStateStore,
+    user_id: uuid.UUID,
+    kind: StrEnum,
+    job_id: uuid.UUID,
+    run: RangedRun,
+) -> SyncOutcome:
+    """Run one pass of a ranged sync from where its last pass stopped.
+
+    The range and the cursor are read from the sync's state. ``run`` opens what the provider needs for the whole pass
+    (its client and session) and walks the days with ``core.sync_range.walk_days``, handing it the checkpoint given
+    here, which records the next day to fetch as the sync's cursor while it stays ``RUNNING``. A pass that stops at
+    its deadline or on a rate limit therefore resumes at the first chunk not yet fetched, and a cursor that moved
+    restarts the deferral count. A sync whose state is gone, or that holds no range, does nothing and ``run`` is not
+    called.
+
+    Args:
+        states: Shared store of the sync's state.
+        user_id: The user being synced.
+        kind: What the sync does.
+        job_id: The job the caller is running, whose state holds the range and the cursor.
+        run: The provider's pass over the days.
+
+    Returns:
+        How ``run`` ended, or ``NOTHING`` when there is no range to fetch.
+
+    Raises:
+        StateUnavailableError: When the sync's state cannot be read.
+        Exception: Whatever ``run`` raised, a rate limit included, with the last checkpoint kept.
+    """
+    state = states.get(user_id, kind, job_id=job_id)
+    if state is None or state.start_date is None or state.end_date is None:
+        logger.warning("A ranged sync has no range to fetch", extra=core_logger.context(user_id=user_id, kind=kind))
+        return SyncOutcome.NOTHING
+
+    def checkpoint(cursor: date, _pass_ends: bool) -> None:
+        """Record the first day still to fetch as the sync's cursor.
+
+        Args:
+            cursor: The first day still to fetch.
+            _pass_ends: Whether the pass stops after this chunk; the claim stays held either way, since the next
+                pass of the same job continues.
+        """
+        states.set_status(user_id, kind, _Status.RUNNING, job_id=job_id, cursor=cursor)
+
+    return run(state.cursor or state.start_date, state.end_date, checkpoint)
 
 
 def start_claimed(
@@ -366,6 +435,75 @@ def close_dead_lettered(
             "A <label> sync was dead-lettered", extra=core_logger.context(label=label, user_id=user_id, kind=kind)
         )
         _finished(on_finished, _Status.FAILED, None)
+
+
+#: Hands an already claimed, due sync to a worker again, or to the in-process pool without durable jobs, as the same
+#: job: called with the user, the job and the state it was deferred with. It must not wait for a pool slot, and
+#: raises ``PoolFullError`` when the pool is full or ``SQLAlchemyError`` when the event cannot be staged.
+Requeue = Callable[[uuid.UUID, uuid.UUID, core_attempt_state.SyncState], None]
+
+
+def redispatch_deferred(
+    states: core_attempt_state.SyncStateStore,
+    kind: StrEnum,
+    label: str,
+    now: datetime,
+    requeue: Requeue,
+    *,
+    ranged: bool,
+) -> int:
+    """Queue again the syncs of a kind whose rate limit has cleared, from where they stopped.
+
+    Each due sync is set back to queued and handed to ``requeue`` as the same job. A sync that could not be queued
+    (a full pool, a failed publish) keeps its wait and its place in the list, uncounted, for the next pass. One whose
+    state is gone or finished, that no longer waits, or, for a ``ranged`` kind, that holds no range, is taken off the
+    list.
+
+    Args:
+        states: Shared store of the syncs' state.
+        kind: What the syncs do.
+        label: The provider's name, for the log.
+        now: The current time on the platform clock, which says which syncs are due.
+        requeue: Hands one due sync to a worker or the pool again.
+        ranged: Whether the kind covers a range, so a sync without one cannot run again.
+
+    Returns:
+        The number of syncs queued again.
+
+    Raises:
+        StateUnavailableError: When the list of deferred syncs cannot be read.
+    """
+    queued = 0
+    for user_id, job_id, due_at in states.list_deferred(kind):
+        if due_at > now:
+            continue
+        state = states.get(user_id, kind, job_id=job_id)
+        if (
+            state is None
+            or state.status in core_job_status.TERMINAL_STATES
+            or state.retry_at is None
+            or (ranged and (state.start_date is None or state.end_date is None))
+        ):
+            states.remove_deferred(user_id, kind, job_id=job_id)
+            continue
+        states.set_status(user_id, kind, _Status.QUEUED, job_id=job_id)
+        try:
+            requeue(user_id, job_id, state)
+        except (core_local_pool.PoolFullError, SQLAlchemyError) as err:
+            logger.warning(
+                "A deferred <label> sync could not be queued again; it waits for the next pass",
+                exc_info=err,
+                extra=core_logger.context(label=label, user_id=user_id, kind=kind, job_id=job_id),
+            )
+            states.defer(user_id, kind, job_id=job_id, retry_at=state.retry_at, now=now, counted=False)
+            continue
+        states.remove_deferred(user_id, kind, job_id=job_id)
+        queued += 1
+    if queued:
+        logger.info(
+            "Deferred <label> syncs queued again", extra=core_logger.context(label=label, kind=kind, count=queued)
+        )
+    return queued
 
 
 def register_sync_job[PayloadT: VersionedPayload](

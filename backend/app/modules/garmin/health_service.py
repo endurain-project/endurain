@@ -10,7 +10,6 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import core.database as core_database
-import core.job_status as core_job_status
 import core.logger as core_logger
 import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
@@ -538,7 +537,8 @@ def sync_health_for_dates(
     """Run one pass of a user's health range sync, from where its last pass stopped.
 
     The range and the cursor are read from the sync's state, and the cursor is recorded after each chunk but the
-    last, so a pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched.
+    last, so a pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched. The
+    range, the cursor and the checkpoint come from :func:`core.sync_runner.ranged_pass`.
 
     Args:
         user_id: The user to sync.
@@ -556,17 +556,12 @@ def sync_health_for_dates(
         TooManyRequestsError: When Garmin Connect rate limits the account, carrying when the limit clears.
         StateUnavailableError: When the sync's state cannot be read.
     """
-    state = states.get(user_id, garmin_constants.SyncKind.HEALTH, job_id=job_id)
-    if state is None or state.start_date is None or state.end_date is None:
-        logger.warning("A Garmin Connect health sync has no range to fetch", extra=core_logger.context(user_id=user_id))
-        return core_sync_runner.SyncOutcome.NOTHING
-    return _sync_days(
+    return core_sync_runner.ranged_pass(
+        states,
         user_id,
-        state.cursor or state.start_date,
-        state.end_date,
-        rate_limits,
-        deadline=deadline,
-        on_chunk=lambda cursor, _ends_pass: states.set_status(
-            user_id, garmin_constants.SyncKind.HEALTH, core_job_status.JobState.RUNNING, job_id=job_id, cursor=cursor
+        garmin_constants.SyncKind.HEALTH,
+        job_id,
+        lambda first_day, last_day, on_chunk: _sync_days(
+            user_id, first_day, last_day, rate_limits, deadline=deadline, on_chunk=on_chunk
         ),
     )

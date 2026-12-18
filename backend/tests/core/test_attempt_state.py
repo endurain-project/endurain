@@ -242,6 +242,18 @@ def test_progress_renews_the_claim(advance):
         _begin(store)
 
 
+def test_a_record_with_its_own_lifetime_keeps_the_state_and_renews_the_claim_for_it(advance):
+    state = memory_state()
+    store = _store(state, ttl=60)
+    job = _begin(store)
+
+    store.record("1", job.id, _State(step="waiting"), finished=False, ttl_seconds=600)
+    advance(500)
+
+    assert store.read("1") is not None
+    assert state.get(core_attempt_state.key("feature", "job:claim", "1")) == str(job.id).encode()
+
+
 def test_a_claim_nobody_renews_expires(advance):
     store = _store(ttl=60)
     _begin(store)
@@ -684,13 +696,15 @@ class TestSyncStateProgress:
         assert syncs.list_deferred(_Kind.HEALTH) == [(MOCK_USER_ID, job.id, _RETRY_AT)]
 
     def test_a_deferral_lasts_until_its_retry_time_and_a_full_lifetime_after(self, advance):
-        syncs = _syncs()
+        state = memory_state()
+        syncs = _syncs(state)
         job = _ranged(syncs)
         now = platform_clock().now()
 
         syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=now + timedelta(seconds=120), now=now)
 
         advance(150)
+        assert core_attempt_state.JobIndex(state).get(job.id) is not None
         assert syncs.get(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id) is not None
         with pytest.raises(core_exceptions.JobAlreadyRunningError):
             _ranged(syncs)
@@ -698,6 +712,29 @@ class TestSyncStateProgress:
         advance(40)
         assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is None
         assert syncs.list_deferred(_Kind.HEALTH) == []
+
+    def test_a_deferral_already_due_lasts_the_stores_lifetime(self, advance):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        now = platform_clock().now()
+
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=now - timedelta(seconds=10), now=now)
+
+        advance(59)
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is not None
+        advance(2)
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is None
+
+    def test_a_status_change_after_a_deferral_gives_back_the_stores_lifetime(self, advance):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        now = platform_clock().now()
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=now + timedelta(hours=10), now=now)
+
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id)
+        advance(61)
+
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) is None
 
     def test_a_deferral_put_back_does_not_count(self):
         syncs = _syncs()

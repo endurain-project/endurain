@@ -82,10 +82,6 @@ SCHEDULED_SLOT_WAIT_SECONDS = 600
 #: daily steps (28 days; its sleep takes 31, and a password link fetches sleep a day at a time).
 HEALTH_WINDOW = core_sync_range.WindowLimit(28)
 
-#: How many times in a row a health range sync may be deferred by a rate limit without finishing a chunk before it
-#: fails: about three hours of rate-limit cooldowns.
-MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS = 12
-
 #: Minutes between two passes that queue again the health range syncs whose rate limit cleared.
 HEALTH_REDISPATCH_MINUTES = 5
 

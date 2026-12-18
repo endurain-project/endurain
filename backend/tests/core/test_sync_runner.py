@@ -11,11 +11,13 @@ from jasil.event_versioning import VersionedPayload
 from jasil.events import Event
 from jasil.jobs.registry import JobHandlerRegistry
 from jasil.providers import StateBackendUnavailableError
+from sqlalchemy.exc import OperationalError
 
 import core.attempt_state as core_attempt_state
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
+import core.local_pool as core_local_pool
 import core.provider_rate_limit as core_provider_rate_limit
 import core.sync_runner as core_sync_runner
 from tests._helpers.clock import memory_state, platform_clock
@@ -40,6 +42,7 @@ class Calls:
 
 class _Kinds(StrEnum):
     GEAR = "gear"
+    RANGE = "range"
 
 
 @pytest.fixture
@@ -194,7 +197,7 @@ def deferred_entries(memory) -> list[tuple[str, float]]:
 
 class TestDeferral:
     @staticmethod
-    def _run(states, job, error, *, max_deferrals=3):
+    def _run(states, job, error):
         return core_sync_runner.run_recorded(
             states,
             MOCK_USER_ID,
@@ -204,7 +207,6 @@ class TestDeferral:
             will_retry=True,
             refusals=(core_exceptions.TooManyRequestsError,),
             defers=(core_exceptions.TooManyRequestsError,),
-            max_deferrals_without_progress=max_deferrals,
         )
 
     def test_a_rate_limit_defers_the_sync_until_it_clears_without_raising(self, states, memory):
@@ -227,19 +229,30 @@ class TestDeferral:
             seconds=core_provider_rate_limit.UNREADABLE_EXPIRY_SECONDS
         )
 
-    def test_a_sync_deferred_too_often_without_progress_fails_and_frees_its_claim(self, states, memory):
+    def test_a_sync_deferred_too_often_without_progress_fails_and_frees_its_claim(self, states, memory, monkeypatch):
+        monkeypatch.setattr(core_sync_runner, "MAX_DEFERRALS_WITHOUT_PROGRESS", 2)
         job = _begin(states)
         for _ in range(2):
-            self._run(states, job, _rate_limited(), max_deferrals=2)
+            self._run(states, job, _rate_limited())
         states.remove_deferred(MOCK_USER_ID, _Kinds.GEAR, job_id=job.id)
 
-        result = self._run(states, job, _rate_limited(), max_deferrals=2)
+        result = self._run(states, job, _rate_limited())
 
         assert result is None
         state = states.get(MOCK_USER_ID, _Kinds.GEAR)
         assert (state.status, state.error_code, state.retry_at) == (Status.FAILED, "too_many_requests", None)
         assert not _is_claimed(states)
         assert deferred_entries(memory) == []
+
+    def test_a_deferral_past_the_states_lifetime_is_still_listed_when_it_is_due(self, states, memory):
+        retry_at = platform_clock().now() + timedelta(hours=1)
+        job = _begin(states)
+
+        self._run(states, job, _rate_limited(retry_at))
+        platform_clock().advance(3600)
+
+        assert deferred_entries(memory) == [(f"{MOCK_USER_ID}|{job.id}", retry_at.timestamp())]
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.QUEUED
 
     def test_a_deferral_that_cannot_be_written_raises(self, states, memory):
         job = _begin(states)
@@ -266,7 +279,7 @@ class TestOnFinished:
     """``on_finished`` is called once per final state, with that state and its error code, and never otherwise."""
 
     @staticmethod
-    def _run(states, job, work, *, will_retry=False, on_finished, max_deferrals=0, refusals=(), defers=()):
+    def _run(states, job, work, *, will_retry=False, on_finished, refusals=(), defers=()):
         return core_sync_runner.run_recorded(
             states,
             MOCK_USER_ID,
@@ -276,7 +289,6 @@ class TestOnFinished:
             will_retry=will_retry,
             refusals=refusals,
             defers=defers,
-            max_deferrals_without_progress=max_deferrals,
             on_finished=on_finished,
         )
 
@@ -331,13 +343,13 @@ class TestOnFinished:
             _raise(_rate_limited()),
             will_retry=True,
             on_finished=finished,
-            max_deferrals=3,
             defers=(core_exceptions.TooManyRequestsError,),
         )
 
         assert finished.calls == []
 
-    def test_the_give_up_after_too_many_deferrals_reports_its_error_code(self, states):
+    def test_the_give_up_after_too_many_deferrals_reports_its_error_code(self, states, monkeypatch):
+        monkeypatch.setattr(core_sync_runner, "MAX_DEFERRALS_WITHOUT_PROGRESS", 2)
         job, finished = _begin(states), Calls()
         for _ in range(2):
             self._run(
@@ -346,7 +358,6 @@ class TestOnFinished:
                 _raise(_rate_limited()),
                 will_retry=True,
                 on_finished=Calls(),
-                max_deferrals=2,
                 defers=(core_exceptions.TooManyRequestsError,),
             )
 
@@ -356,7 +367,6 @@ class TestOnFinished:
             _raise(_rate_limited()),
             will_retry=True,
             on_finished=finished,
-            max_deferrals=2,
             defers=(core_exceptions.TooManyRequestsError,),
         )
 
@@ -576,3 +586,198 @@ class TestPassDeadline:
         deadline = core_sync_runner.pass_deadline()
 
         assert before + 60.0 <= deadline <= time.monotonic() + 60.0
+
+
+class TestGiveUp:
+    def test_the_shared_limit_is_twelve_deferrals(self):
+        assert core_sync_runner.MAX_DEFERRALS_WITHOUT_PROGRESS == 12
+
+    @pytest.mark.parametrize(("deferrals", "expected"), [(0, False), (11, False), (12, True), (13, True)])
+    def test_deferrals_are_exhausted_at_the_limit_and_not_before(self, deferrals, expected):
+        assert core_sync_runner.deferrals_exhausted(deferrals) is expected
+
+
+_FIRST_DAY = date(2026, 1, 1)
+_LAST_DAY = date(2026, 3, 1)
+_CURSOR = date(2026, 1, 31)
+
+
+def _ranged(states):
+    return states.begin(MOCK_USER_ID, _Kinds.RANGE, conflict="busy", start_date=_FIRST_DAY, end_date=_LAST_DAY)
+
+
+class TestRangedPass:
+    def test_a_first_pass_runs_from_the_start_of_the_range(self, states):
+        job = _ranged(states)
+        seen = []
+
+        def run(first_day, last_day, on_chunk):
+            seen.append((first_day, last_day))
+            return Outcome.SYNCED
+
+        result = core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.RANGE, job.id, run)
+
+        assert result is Outcome.SYNCED
+        assert seen == [(_FIRST_DAY, _LAST_DAY)]
+
+    def test_a_later_pass_resumes_at_the_cursor(self, states):
+        job = _ranged(states)
+        states.set_status(MOCK_USER_ID, _Kinds.RANGE, Status.RUNNING, job_id=job.id, cursor=_CURSOR)
+        seen = []
+
+        def run(first_day, last_day, on_chunk):
+            seen.append(first_day)
+            return Outcome.SYNCED
+
+        core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.RANGE, job.id, run)
+
+        assert seen == [_CURSOR]
+
+    def test_each_checkpoint_records_the_cursor_and_keeps_the_sync_running_and_claimed(self, states):
+        job = _ranged(states)
+
+        def run(first_day, last_day, on_chunk):
+            on_chunk(_CURSOR, False)
+            return Outcome.MORE_LEFT
+
+        core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.RANGE, job.id, run)
+
+        state = states.get(MOCK_USER_ID, _Kinds.RANGE)
+        assert (state.status, state.cursor) == (Status.RUNNING, _CURSOR)
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            states.begin(MOCK_USER_ID, _Kinds.RANGE, conflict="busy")
+
+    def test_a_checkpoint_that_moves_the_cursor_restarts_the_deferral_count(self, states):
+        job = _ranged(states)
+        states.defer(MOCK_USER_ID, _Kinds.RANGE, job_id=job.id, retry_at=_RETRY_AT, now=platform_clock().now())
+
+        def run(first_day, last_day, on_chunk):
+            on_chunk(_CURSOR, False)
+            return Outcome.MORE_LEFT
+
+        core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.RANGE, job.id, run)
+
+        assert states.get(MOCK_USER_ID, _Kinds.RANGE).deferrals_without_progress == 0
+
+    def test_a_rate_limit_propagates_with_the_last_checkpoint_kept(self, states):
+        job = _ranged(states)
+
+        def run(first_day, last_day, on_chunk):
+            on_chunk(_CURSOR, False)
+            raise _rate_limited()
+
+        with pytest.raises(core_exceptions.TooManyRequestsError):
+            core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.RANGE, job.id, run)
+
+        assert states.get(MOCK_USER_ID, _Kinds.RANGE).cursor == _CURSOR
+
+    def test_a_sync_without_a_range_does_nothing(self, states):
+        job, run = _begin(states), Calls()
+
+        result = core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.GEAR, job.id, run)
+
+        assert result is Outcome.NOTHING
+        assert run.calls == []
+
+    def test_a_sync_whose_state_is_gone_does_nothing(self, states):
+        run = Calls()
+
+        result = core_sync_runner.ranged_pass(states, MOCK_USER_ID, _Kinds.RANGE, uuid.uuid4(), run)
+
+        assert result is Outcome.NOTHING
+        assert run.calls == []
+
+
+def _deferred(states, *, due_in=timedelta(seconds=-1), ranged=True):
+    if ranged:
+        job = _ranged(states)
+        states.set_status(MOCK_USER_ID, _Kinds.RANGE, Status.RUNNING, job_id=job.id, cursor=_CURSOR)
+    else:
+        job = states.begin(MOCK_USER_ID, _Kinds.RANGE, conflict="busy")
+    retry_at = platform_clock().now() + due_in
+    states.defer(MOCK_USER_ID, _Kinds.RANGE, job_id=job.id, retry_at=retry_at, now=platform_clock().now())
+    return job, retry_at
+
+
+def _redispatch(states, requeue, *, ranged=True):
+    return core_sync_runner.redispatch_deferred(
+        states, _Kinds.RANGE, "Provider", platform_clock().now(), requeue, ranged=ranged
+    )
+
+
+class TestRedispatchDeferred:
+    def test_a_due_sync_is_queued_again_once_from_its_state_and_leaves_the_list(self, states):
+        job, _retry_at = _deferred(states)
+        requeue = Calls()
+
+        first = _redispatch(states, requeue)
+        second = _redispatch(states, requeue)
+
+        assert (first, second) == (1, 0)
+        assert requeue.calls[0][:2] == (MOCK_USER_ID, job.id)
+        assert requeue.calls[0][2].cursor == _CURSOR
+        state = states.get(MOCK_USER_ID, _Kinds.RANGE)
+        assert (state.status, state.retry_at, state.cursor, state.deferrals_without_progress) == (
+            Status.QUEUED,
+            None,
+            _CURSOR,
+            1,
+        )
+        assert states.list_deferred(_Kinds.RANGE) == []
+
+    def test_a_sync_not_yet_due_is_left_waiting(self, states):
+        job, retry_at = _deferred(states, due_in=timedelta(minutes=10))
+        requeue = Calls()
+
+        assert _redispatch(states, requeue) == 0
+
+        assert requeue.calls == []
+        assert states.get(MOCK_USER_ID, _Kinds.RANGE).retry_at == retry_at
+        assert states.list_deferred(_Kinds.RANGE) == [(MOCK_USER_ID, job.id, retry_at)]
+
+    @pytest.mark.parametrize(
+        "error", [core_local_pool.PoolFullError("full"), OperationalError("INSERT", {}, Exception("database down"))]
+    )
+    def test_a_requeue_that_fails_keeps_the_sync_waiting_without_counting_it(self, states, error):
+        job, retry_at = _deferred(states)
+
+        assert _redispatch(states, Calls(error)) == 0
+
+        state = states.get(MOCK_USER_ID, _Kinds.RANGE)
+        assert (state.status, state.retry_at, state.deferrals_without_progress) == (Status.QUEUED, retry_at, 1)
+        assert states.list_deferred(_Kinds.RANGE) == [(MOCK_USER_ID, job.id, retry_at)]
+
+    def test_a_sync_whose_state_is_gone_is_dropped(self, states, memory):
+        _deferred(states)
+        memory.delete(core_attempt_state.key("feature", "sync:state", f"{MOCK_USER_ID}:range"))
+        requeue = Calls()
+
+        assert _redispatch(states, requeue) == 0
+
+        assert requeue.calls == []
+        assert states.list_deferred(_Kinds.RANGE) == []
+
+    def test_a_sync_that_finished_meanwhile_is_dropped(self, states):
+        job, _retry_at = _deferred(states)
+        states.set_status(MOCK_USER_ID, _Kinds.RANGE, Status.FAILED, job_id=job.id)
+        requeue = Calls()
+
+        assert _redispatch(states, requeue) == 0
+
+        assert requeue.calls == []
+        assert states.list_deferred(_Kinds.RANGE) == []
+
+    @pytest.mark.parametrize(("ranged", "queued"), [(True, 0), (False, 1)])
+    def test_a_sync_without_a_range_is_dropped_only_for_a_ranged_kind(self, states, ranged, queued):
+        _deferred(states, ranged=False)
+
+        assert _redispatch(states, Calls(), ranged=ranged) == queued
+
+    def test_other_kinds_are_left_alone(self, states):
+        _deferred(states)
+        gear = _begin(states)
+        states.defer(MOCK_USER_ID, _Kinds.GEAR, job_id=gear.id, retry_at=_RETRY_AT, now=platform_clock().now())
+
+        _redispatch(states, Calls())
+
+        assert states.list_deferred(_Kinds.GEAR) == [(MOCK_USER_ID, gear.id, _RETRY_AT)]
