@@ -229,7 +229,7 @@ All routes act on the signed-in athlete's own sets and need `training:read` to r
 | `POST /training/zone-sets` | Save a set. Takes an [`Idempotency-Key`](idempotency.md). | `201` |
 | `GET /training/zone-sets/{zone_set_id}` | Read one set. | `200` |
 | `PUT /training/zone-sets/{zone_set_id}` | Replace `method` and `edges_percent`. Needs `If-Match`. | `200` |
-| `DELETE /training/zone-sets/{zone_set_id}` | Delete a set, so the default applies again. Needs `If-Match`. | `204` |
+| `DELETE /training/zone-sets/{zone_set_id}` | Delete a set, so the next one in force applies: the set for all sports, else the default, when there is one. Needs `If-Match`. | `204` |
 | `GET /training/zone-sets/effective` | The zones in force for a sport and date. | `200` |
 
 The sets are ordered by `kind`, then by sport with all sports first. An unknown `kind` is `422`. Another athlete's set is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
@@ -288,7 +288,7 @@ Content-Type: application/json
 
 The answer is `200` with the set, its new `version` and the new `ETag`.
 
-- **The precondition is checked first.** A stale `If-Match` is `412` whatever the body holds.
+- **The precondition is checked before the stored `kind` and `sport`.** A stale `If-Match` is `412` whatever method and edges a well-formed body holds. A body that is not well formed is `422` before the precondition is read.
 - **A method or edges that do not fit the stored `kind` and `sport` are `400`.** The body has no `kind` or `sport`, so the server checks the same rules against the stored ones. A body that is not well formed (a missing field, an edge that is not an integer, more than 9 edges, an edge outside 1 to 300) is `422`.
 - **A field set to `null` is `422`.** Both fields are required.
 
