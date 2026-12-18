@@ -153,7 +153,7 @@ class TestAProviderThatIsRateLimited:
         assert abs((row.retry_after - retry_at).total_seconds()) < 1
         assert (row.error_code, row.completed_at) == (None, None)
         assert _state(me, response)["status"] == "queued"
-        assert hints == [], "a deferral is not an outcome, so nobody is told"
+        assert [hint["message"] for _key, hint in hints] == ["JOB_STATUS_CHANGED"], "a deferral is told once"
 
     def test_tells_the_client_when_the_deferred_job_runs_again(self, me, stub_provider, pool, committed_sessions):
         # The wait the provider asks for is counted from the database clock, which decides when the job runs.
@@ -684,7 +684,7 @@ class TestARefreshInChunks:
         assert len(stub_provider.calls) == 4
         assert len(pool.futures) == 4
 
-    def test_an_in_process_range_runs_the_next_pass_itself_when_the_pool_is_full(
+    def test_an_in_process_range_hands_the_next_pass_to_the_redispatch_when_the_pool_is_full(
         self, me, stub_provider, committed_sessions, storage, monkeypatch
     ):
         no_room = _NoRoomForAContinuation()
@@ -705,9 +705,58 @@ class TestARefreshInChunks:
         no_room.drain()
         no_room.shutdown(wait=True)
 
-        assert read_job(committed_sessions, job.id).status == "completed"
-        assert len(stub_provider.calls) == 4
+        row = read_job(committed_sessions, job.id)
+        assert (row.status, row.retry_after, row.deferrals_without_progress) == ("deferred", None, 0)
+        assert row.cursor is not None
+        assert len(stub_provider.calls) == 1
         assert len(no_room.futures) == 1
+        with committed_sessions() as db:
+            read = ingestion_crud.get_ingestion_job(job.id, me.user.id, db)
+        assert read is not None
+        assert (read.status, read.retry_after) == ("queued", None)
+
+    def test_the_redispatch_queues_a_handed_over_pass_again_and_the_range_completes(
+        self, me, stub_provider, pool, committed_sessions, storage, hints
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        with committed_sessions() as db:
+            ingestion_crud.release_job(
+                job_id, db, claim_token=ingestion_crud.mark_processing(job_id, db, lease=timedelta(seconds=300))
+            )
+            assert ingestion_crud.defer_released_job(job_id, db)
+            db.commit()
+
+        assert ingestion_service.redispatch_deferred_refreshes(storage) == 1
+        pool.drain()
+
+        assert read_job(committed_sessions, job_id).status == "completed"
+        assert "JOB_STATUS_CHANGED" in [hint["message"] for _key, hint in hints]
+
+    def test_a_full_pool_at_the_redispatch_keeps_the_job_for_the_next_run(
+        self, me, stub_provider, committed_sessions, storage, monkeypatch
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        with committed_sessions() as db:
+            token = ingestion_crud.mark_processing(job_id, db, lease=timedelta(seconds=300))
+            ingestion_crud.release_job(job_id, db, claim_token=token)
+            assert ingestion_crud.defer_released_job(job_id, db)
+            db.commit()
+        monkeypatch.setattr(ingestion_constants, "SCHEDULED_SLOT_WAIT_SECONDS", 0.05)
+        release = threading.Event()
+        stuck = core_local_pool.BoundedPool("stuck", workers=1, max_pending=1)
+        monkeypatch.setattr(ingestion_background, "_pool", stuck)
+        stuck.submit(release.wait, 10)
+
+        try:
+            ingestion_service.redispatch_deferred_refreshes(storage)
+        finally:
+            release.set()
+            stuck.shutdown(wait=True)
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.retry_after, row.error_code, row.completed_at) == ("deferred", None, None, None)
 
     def test_a_rate_limit_mid_range_defers_the_job_at_the_unfinished_chunk_and_the_redispatch_resumes_there(
         self, me, stub_provider, pool, committed_sessions, storage
@@ -1172,6 +1221,24 @@ class TestDeferredRefreshes:
 
         assert released == 3
         assert {job.status for job in all_jobs(committed_sessions)} == {"completed"}
+
+    def test_each_one_queued_again_is_told_to_its_owner_once(
+        self, me, stub_provider, storage, committed_sessions, hints, monkeypatch
+    ):
+        monkeypatch.setattr(ingestion_service, "run_in_background_or_fail", lambda *_args, **_kwargs: None)
+        with committed_sessions() as db:
+            due = stage_job(
+                db,
+                me.user.id,
+                kind=_Kind.REFRESH,
+                status="deferred",
+                retry_after=datetime.now(UTC) - timedelta(minutes=1),
+            )
+            db.commit()
+
+        ingestion_service.redispatch_deferred_refreshes(storage)
+
+        assert [(hint["message"], hint["job_id"]) for _key, hint in hints] == [("JOB_STATUS_CHANGED", str(due.id))]
 
     def test_one_still_waiting_is_left_alone(self, me, stub_provider, pool, storage, committed_sessions):
         with committed_sessions() as db:

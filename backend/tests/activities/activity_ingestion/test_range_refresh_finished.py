@@ -16,6 +16,7 @@ from sqlalchemy import update
 
 import core.config as core_config
 import core.exceptions as core_exceptions
+import core.local_pool as core_local_pool
 import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
@@ -25,7 +26,8 @@ import modules.activities.activity_ingestion.integration_service as ingestion_in
 import modules.activities.activity_ingestion.models as ingestion_models
 import modules.activities.activity_ingestion.service as ingestion_service
 import modules.activities.activity_ingestion.subscribers as ingestion_subscribers
-from tests._factories.ingestion import queued_events, read_job, set_deferrals_without_progress, stage_job
+from tests._factories.ingestion import all_jobs, queued_events, read_job, set_deferrals_without_progress, stage_job
+from tests._helpers.pools import DrainedPool
 
 _API = core_config.ROOT_PATH
 _Kind = ingestion_constants.IngestionJobKind
@@ -295,3 +297,52 @@ class TestWhatPublishesNothing:
 
         assert read_job(committed_sessions, job.id).status == "failed"
         assert published() == []
+
+
+class _FillsAfterAdmission(DrainedPool):
+    """A pool with room when a request is admitted that has none when the job is submitted."""
+
+    def submit_waiting(self, wait_seconds, run, /, *args, **kwargs):
+        raise core_local_pool.PoolFullError("full")
+
+
+class TestARangeRefreshThePoolTurnsAwayAfterAcceptingIt:
+    @pytest.fixture
+    def turned_away(self, platform, monkeypatch) -> list[Event]:
+        """The range-refresh-finished events dispatched on the bus, with a pool that fills after admission."""
+        monkeypatch.setattr(ingestion_background, "_pool", _FillsAfterAdmission("test-fills-after-admission"))
+        received: list[Event] = []
+        platform.events.subscribe(_EVENT, received.append)
+        return received
+
+    def test_it_is_removed_without_an_event_a_hint_or_a_job_row(
+        self, me, stub_provider, committed_sessions, storage, turned_away, hints
+    ):
+        with pytest.raises(core_local_pool.PoolFullError):
+            _request_range(committed_sessions, storage, me.user.id)
+
+        assert all_jobs(committed_sessions) == []
+        assert turned_away == []
+        assert hints == []
+
+    def test_the_user_can_ask_for_the_same_range_again(
+        self, me, stub_provider, committed_sessions, storage, turned_away, monkeypatch
+    ):
+        with pytest.raises(core_local_pool.PoolFullError):
+            _request_range(committed_sessions, storage, me.user.id)
+        roomy = DrainedPool("test-roomy")
+        monkeypatch.setattr(ingestion_background, "_pool", roomy)
+
+        job = _request_range(committed_sessions, storage, me.user.id)
+
+        roomy.drain()
+        assert read_job(committed_sessions, job.id).status == "completed"
+        roomy.shutdown(wait=True)
+
+    def test_the_default_refresh_request_answers_503_and_leaves_no_job(
+        self, me, stub_provider, committed_sessions, turned_away
+    ):
+        response = me.client.post(f"{_API}/activities/refresh")
+
+        assert response.status_code == 503
+        assert all_jobs(committed_sessions) == []

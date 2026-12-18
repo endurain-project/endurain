@@ -773,11 +773,43 @@ def mark_deferred(job_id: uuid.UUID, wait: timedelta, db: Session, *, claim_toke
     db.flush()
 
 
+def defer_released_job(job_id: uuid.UUID, db: Session) -> bool:
+    """Stage a released refresh as waiting for the next redispatch, with no rate limit to wait for (not committed).
+
+    For a pass the in-process pool had no room to queue. The job keeps its cursor and claim, counts no deferral and
+    has no ``retry_after``, so it reads as queued and is due at once.
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+
+    Returns:
+        ``True`` when the job was pending and is deferred; ``False`` when it is gone, ended or claimed again.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    stmt = (
+        update(model)
+        .where(
+            model.id == job_id,
+            model.kind == activity_ingestion_constants.IngestionJobKind.REFRESH.value,
+            model.completed_at.is_(None),
+            model.status == activity_ingestion_constants.IngestionJobStatus.PENDING.value,
+        )
+        .values(
+            status=activity_ingestion_constants.IngestionJobStatus.DEFERRED.value,
+            retry_after=None,
+            updated_at=func.now(),
+        )
+    )
+    return core_database.rowcount(db, stmt) > 0
+
+
 def release_due_deferred_jobs(limit: int, db: Session) -> list[tuple[uuid.UUID, uuid.UUID]]:
     """Stage returning deferred refreshes whose wait is over to ``pending`` (not committed).
 
     The due test uses the database clock, like :func:`mark_processing`, so replicas with skewed
-    clocks agree on what is due. Rows another replica is releasing right now are skipped.
+    clocks agree on what is due. A refresh with no ``retry_after`` waits for no rate limit and is due
+    at once (:func:`defer_released_job`). Rows another replica is releasing right now are skipped.
 
     Args:
         limit: The most jobs to release in one call.
@@ -792,9 +824,9 @@ def release_due_deferred_jobs(limit: int, db: Session) -> list[tuple[uuid.UUID, 
         .where(
             model.status == activity_ingestion_constants.IngestionJobStatus.DEFERRED.value,
             model.completed_at.is_(None),
-            model.retry_after <= func.now(),
+            or_(model.retry_after.is_(None), model.retry_after <= func.now()),
         )
-        .order_by(model.retry_after)
+        .order_by(model.retry_after.nulls_first())
         .limit(limit)
         .with_for_update(skip_locked=True)
     )
@@ -1038,6 +1070,25 @@ def get_referenced_staged_keys(staged_keys: Sequence[str], db: Session) -> set[s
         activity_ingestion_models.ActivityIngestionJob.staged_key.in_(staged_keys)
     )
     return {key for key in db.scalars(stmt).all() if key is not None}
+
+
+def delete_pending_job(job_id: uuid.UUID, db: Session) -> bool:
+    """Stage the deletion of a job nobody has started (not committed).
+
+    Args:
+        job_id: The job identifier.
+        db: Database session.
+
+    Returns:
+        ``True`` when the job was pending and is deleted; ``False`` when it is gone or already started.
+    """
+    model = activity_ingestion_models.ActivityIngestionJob
+    stmt = delete(model).where(
+        model.id == job_id,
+        model.status == activity_ingestion_constants.IngestionJobStatus.PENDING.value,
+        model.claim_token.is_(None),
+    )
+    return core_database.rowcount(db, stmt) > 0
 
 
 def delete_jobs_before(cutoff: datetime, db: Session) -> int:

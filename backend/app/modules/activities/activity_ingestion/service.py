@@ -469,7 +469,11 @@ def accept_refresh(
             job_id, token_user_id, db, commit=commit
         ),
     )
-    run_in_background_or_fail(_run_refresh_on_pool, job_id, storage)
+    try:
+        activity_ingestion_dispatch_service.run_in_background(_run_refresh_on_pool, job_id, storage)
+    except core_local_pool.PoolFullError:
+        _withdraw_refresh(job_id)
+        raise
 
     logger.info(
         "Provider refresh accepted for background sync",
@@ -634,9 +638,9 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
 def _run_refresh_on_pool(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
     """Run a refresh on the in-process pool, handing each next pass to the back of the pool's queue.
 
-    A full pool cannot take that pass, so this thread runs it, as nothing else would: the job is released at its
-    cursor and waits for it. A pool that is shutting down takes none, and :func:`resume_orphaned_local_jobs` runs
-    the job again from its cursor at the next start.
+    A full pool cannot take that pass, so the job waits for the next :func:`redispatch_deferred_refreshes`
+    (:func:`_hand_over_refresh`) and this thread is free for the jobs queued behind it. A pool that is shutting down
+    takes none, and :func:`resume_orphaned_local_jobs` runs the job again from its cursor at the next start.
 
     Args:
         job_id: The ``activity_ingestion_jobs`` row to process.
@@ -653,10 +657,42 @@ def _run_refresh_on_pool(job_id: uuid.UUID, storage: platform_providers.StorageP
                 )
             return
         except core_local_pool.PoolFullError:
-            logger.debug(
-                "The ingestion pool is full, so the next pass of a refresh runs on this thread",
+            _hand_over_refresh(job_id)
+            return
+
+
+def _hand_over_refresh(job_id: uuid.UUID) -> None:
+    """Leave the next pass of a refresh to the redispatch, for a pool that has no room for it now.
+
+    The job waits ``deferred`` with its cursor and claim held and no ``retry_after``: it is due at once, counts as
+    no deferral and reads as queued, as it waits for no rate limit. A database failure is logged, not raised; the
+    job then stays pending until the stale-job sweep fails it.
+
+    Args:
+        job_id: The refresh whose pass stopped with chunks left.
+    """
+    try:
+        with core_database.SessionLocal() as db:
+            handed_over = activity_ingestion_crud.defer_released_job(job_id, db)
+            db.commit()
+    except SQLAlchemyError as err:
+        # An unavailable database passes, like a failed terminal write; any other database error is a fault.
+        if jasil_orm.is_database_unavailable(err):
+            logger.warning(
+                "Could not hand a refresh over to the redispatch",
+                extra=core_logger.context(job_id=job_id, error=type(err).__name__),
+            )
+        else:
+            logger.error(
+                "Could not hand a refresh over to the redispatch",
+                exc_info=err,
                 extra=core_logger.context(job_id=job_id),
             )
+        return
+    logger.debug(
+        "The ingestion pool is full, so the next pass of a refresh waits for the redispatch",
+        extra=core_logger.context(job_id=job_id, handed_over=handed_over),
+    )
 
 
 # One scheduler replica enqueues the periodic refreshes; the jobs themselves are
@@ -747,27 +783,69 @@ def _dispatch_refresh_jobs(jobs: list[tuple[uuid.UUID, uuid.UUID]], db: Session)
     logger.debug("Committed provider refresh jobs", extra=core_logger.context(count=len(jobs)))
 
 
-def _start_refresh_jobs(jobs: list[tuple[uuid.UUID, uuid.UUID]], storage: platform_providers.StorageProvider) -> None:
+def _start_refresh_jobs(
+    jobs: list[tuple[uuid.UUID, uuid.UUID]],
+    storage: platform_providers.StorageProvider,
+    *,
+    keep_when_full: bool = False,
+) -> int:
     """Start committed refresh jobs on the in-process pool, waiting for slots; a worker runs them when durable.
 
     The pool holds fewer jobs than a large install has linked users, so each job waits for a slot rather
     than failing, and the same users do not lose every run. Once a wait times out the pool is not
-    draining, so the rest of the batch is failed without waiting again.
+    draining, so the rest of the batch is turned away without waiting again: failed, or with ``keep_when_full``
+    left for the next redispatch (:func:`_hand_over_refresh`), which a job that already holds a cursor or has
+    waited out a rate limit needs.
 
     Args:
         jobs: ``(job id, user id)`` of each committed job.
         storage: The blob-storage provider handed to the in-process fallback.
+        keep_when_full: Leave a job the full pool turns away deferred instead of failing it.
+
+    Returns:
+        The number of jobs the full pool turned away.
     """
     wait_seconds = activity_ingestion_constants.SCHEDULED_SLOT_WAIT_SECONDS
+    turned_away = 0
     for job_id, _user_id in jobs:
         try:
-            run_in_background_or_fail(_run_refresh_on_pool, job_id, storage, wait_seconds=wait_seconds)
+            if keep_when_full:
+                _submit_refresh_or_keep(job_id, storage, wait_seconds)
+            else:
+                run_in_background_or_fail(_run_refresh_on_pool, job_id, storage, wait_seconds=wait_seconds)
         except core_local_pool.PoolFullError:
             wait_seconds = 0
+            turned_away += 1
             logger.warning(
-                "A provider refresh was dropped: the in-process pool is full",
-                extra=core_logger.context(job_id=job_id),
+                "A provider refresh could not start: the in-process pool is full",
+                extra=core_logger.context(job_id=job_id, kept=keep_when_full),
             )
+    return turned_away
+
+
+def _submit_refresh_or_keep(
+    job_id: uuid.UUID, storage: platform_providers.StorageProvider, wait_seconds: float
+) -> None:
+    """Start a released refresh on the pool, or leave it for the next redispatch when the pool has no room.
+
+    Args:
+        job_id: The released refresh.
+        storage: The blob-storage provider handed to the in-process fallback.
+        wait_seconds: How long to wait for a pool slot; ``0`` refuses at once.
+
+    Raises:
+        PoolFullError: When the pool refused the job, after it was left deferred.
+    """
+    try:
+        if wait_seconds:
+            activity_ingestion_dispatch_service.run_in_background_waiting(
+                wait_seconds, _run_refresh_on_pool, job_id, storage
+            )
+        else:
+            activity_ingestion_dispatch_service.run_in_background(_run_refresh_on_pool, job_id, storage)
+    except core_local_pool.PoolFullError:
+        _hand_over_refresh(job_id)
+        raise
 
 
 # One scheduler replica releases deferred refreshes; the jobs themselves are claimed by any worker.
@@ -782,7 +860,9 @@ def redispatch_deferred_refreshes(
     A refresh that hit a rate limit ended as ``deferred`` with the time the limit clears. This
     returns each one whose time has passed to ``pending`` and hands it to a worker, or to the
     in-process pool without durable jobs, so a rate-limited sync resumes by itself on either profile.
-    A job released here but lost before it ran (the pool dropped it, or the process stopped) is
+    A refresh the full pool has no room for stays deferred, due at once, for the next run. It is
+    also the refresh whose pass the pool could not queue (:func:`_hand_over_refresh`), with no
+    rate limit to wait for. A job released here but lost before it ran (the process stopped) is
     failed by the stale-job sweep. A default-window refresh is covered again by the scheduled refresh;
     a date-range refresh is not, so it is failed by the 24 h sweep, or resumed at a local restart
     (:func:`resume_orphaned_local_jobs`).
@@ -791,7 +871,7 @@ def redispatch_deferred_refreshes(
         storage: The blob-storage provider handed to the in-process fallback.
 
     Returns:
-        The number of refresh jobs queued again.
+        The number of refresh jobs queued again, those the full pool kept for the next run excluded.
     """
     released = 0
     while True:
@@ -800,9 +880,12 @@ def redispatch_deferred_refreshes(
             if not jobs:
                 break
             _dispatch_refresh_jobs(jobs, db)
-        _start_refresh_jobs(jobs, storage)
-        released += len(jobs)
-        if len(jobs) < _DEFERRED_REDISPATCH_BATCH_SIZE:
+        for job_id, user_id in jobs:
+            announce_job(user_id, job_id, activity_ingestion_constants.IngestionJobKind.REFRESH)
+        turned_away = _start_refresh_jobs(jobs, storage, keep_when_full=True)
+        released += len(jobs) - turned_away
+        # A full pool leaves the rest for the next run: releasing them again now would only meet it again.
+        if turned_away or len(jobs) < _DEFERRED_REDISPATCH_BATCH_SIZE:
             break
     if released:
         logger.info("Deferred provider refreshes queued again", extra=core_logger.context(count=released))
@@ -1052,11 +1135,14 @@ def defer_ingestion_job(
         if not core_sync_runner.deferrals_exhausted(deferrals):
             wait = max(retry_at - datetime.now(UTC), timedelta(0))
             activity_ingestion_crud.mark_deferred(job_id, wait, db, claim_token=claim_token)
+            owner = activity_ingestion_crud.get_job_owner(job_id, db)
             db.commit()
             logger.info(
                 "Provider refresh deferred until the rate limit clears",
                 extra=core_logger.context(job_id=job_id, wait_seconds=round(wait.total_seconds())),
             )
+            if owner is not None:
+                announce_job(owner, job_id, activity_ingestion_constants.IngestionJobKind.REFRESH)
             return
     logger.warning(
         "A provider refresh kept meeting a rate limit without progress and was failed",
@@ -1065,6 +1151,36 @@ def defer_ingestion_job(
     fail_ingestion_job(
         job_id, activity_ingestion_constants.IngestionJobErrorCode.TOO_MANY_REQUESTS, storage, claim_token=claim_token
     )
+
+
+def _withdraw_refresh(job_id: uuid.UUID) -> None:
+    """Remove a refresh the full pool turned away right after it was accepted, as if it was never accepted.
+
+    Nothing was announced for the job and nobody claimed it, so it ends with no terminal write, no
+    ``activity.range_refresh_finished`` and no hint; the row's delete frees the unique index on an open range
+    refresh so the user can ask again. A database failure is logged, not raised, so it never masks the refusal;
+    the stale-job sweep then fails the row.
+
+    Args:
+        job_id: The accepted refresh.
+    """
+    try:
+        with core_database.SessionLocal() as db:
+            activity_ingestion_crud.delete_pending_job(job_id, db)
+            db.commit()
+    except SQLAlchemyError as err:
+        # An unavailable database passes, like a failed terminal write; any other database error is a fault.
+        if jasil_orm.is_database_unavailable(err):
+            logger.warning(
+                "Could not remove a refresh the pool turned away",
+                extra=core_logger.context(job_id=job_id, error=type(err).__name__),
+            )
+        else:
+            logger.error(
+                "Could not remove a refresh the pool turned away",
+                exc_info=err,
+                extra=core_logger.context(job_id=job_id),
+            )
 
 
 def run_in_background_or_fail[*Ts](
@@ -1101,9 +1217,9 @@ def run_in_background_or_fail[*Ts](
 
 
 def announce_job(user_id: uuid.UUID, job_id: uuid.UUID, kind: activity_ingestion_constants.IngestionJobKind) -> None:
-    """Tell the job's owner it reached a terminal state, so their client stops waiting for its poll.
+    """Tell the job's owner it changed state, so their client does not wait for its poll.
 
-    Call it after the state is committed.
+    Called when a job ends, is deferred for a rate limit or is queued again. Call it after the state is committed.
 
     Args:
         user_id: The job's owner.
