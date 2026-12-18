@@ -33,6 +33,9 @@ _ALLOWED_CORE: dict[str, str] = {
     "core.provider_rate_limit": (
         "The shared, expiring record of a provider's rate limit, which Strava and Garmin both keep."
     ),
+    "core.refresh_claim": (
+        "The owner-token claim that lets one process at a time refresh a Strava, Garmin Connect or IdP token."
+    ),
     "core.async_bridge": "Hands a best-effort websocket push from a worker-thread subscriber to the main loop.",
     "core.cache_control": (
         "The no-store headers of a response that carries a token, a one-time secret or an archive of a user's data."

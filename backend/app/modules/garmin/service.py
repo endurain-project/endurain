@@ -23,6 +23,7 @@ import core.database as core_database
 import core.exceptions as core_exceptions
 import core.key_rotation as core_key_rotation
 import core.logger as core_logger
+import core.refresh_claim as core_refresh_claim
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.schema as auth_schema
@@ -232,11 +233,12 @@ def fresh_session(
         and isinstance(current.client, garmin_connect_client_service.ConnectClient)
         and current.client.token_expires_soon()
     ):
-        if _claim_refresh(user_id, claims):
+        owner = _claim_refresh(user_id, claims)
+        if owner is not None:
             try:
                 return _refresh_under_claim(user_id)
             finally:
-                _release_refresh(user_id, claims)
+                _release_refresh(user_id, owner, claims)
         if time.monotonic() >= deadline:
             logger.warning(
                 "Another process is refreshing the Garmin Connect token", extra=core_logger.context(user_id=user_id)
@@ -252,7 +254,7 @@ def fresh_session(
     return current
 
 
-def _claim_refresh(user_id: uuid.UUID, claims: garmin_rate_limit_store.GarminRateLimitStore) -> bool:
+def _claim_refresh(user_id: uuid.UUID, claims: garmin_rate_limit_store.GarminRateLimitStore) -> bytes | None:
     """Claim the user's token refresh, failing open when the shared state is unreachable.
 
     A refresh that races is recoverable by relinking, whereas failing closed would stop every sync for as
@@ -263,7 +265,8 @@ def _claim_refresh(user_id: uuid.UUID, claims: garmin_rate_limit_store.GarminRat
         claims: The shared Garmin Connect state holding the refresh claim.
 
     Returns:
-        True when this caller may refresh, False when another already is.
+        The owner token to release the claim with, :data:`core.refresh_claim.UNRECORDED_OWNER` when the state is
+        unreachable, or ``None`` when another caller holds the claim.
     """
     try:
         return claims.claim_token_refresh(user_id)
@@ -273,18 +276,19 @@ def _claim_refresh(user_id: uuid.UUID, claims: garmin_rate_limit_store.GarminRat
             exc_info=err,
             extra=core_logger.context(user_id=user_id),
         )
-        return True
+        return core_refresh_claim.UNRECORDED_OWNER
 
 
-def _release_refresh(user_id: uuid.UUID, claims: garmin_rate_limit_store.GarminRateLimitStore) -> None:
+def _release_refresh(user_id: uuid.UUID, owner: bytes, claims: garmin_rate_limit_store.GarminRateLimitStore) -> None:
     """Release the user's token refresh claim; when the shared state is unreachable it expires on its own.
 
     Args:
         user_id: The user whose token was refreshed.
+        owner: The owner token _claim_refresh returned.
         claims: The shared Garmin Connect state holding the refresh claim.
     """
     try:
-        claims.release_token_refresh(user_id)
+        claims.release_token_refresh(user_id, owner)
     except platform_providers.StateBackendUnavailableError as err:
         logger.warning(
             "Could not release the Garmin Connect token refresh claim; it expires",

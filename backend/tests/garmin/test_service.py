@@ -30,6 +30,7 @@ import modules.users.users.schema as users_schema
 from tests._factories import garmin as garmin_factories
 from tests._factories.tokens import audit_rows
 from tests._factories.users import make_user
+from tests._helpers.clock import platform_clock
 from tests.garmin.conftest import UnavailableState, notifications_of, stored_access_token, stored_token
 
 _STEP_UP = auth_schema.StepUpVerification(current_password="pw")
@@ -544,6 +545,24 @@ class TestRefreshSerialisation:
         assert account.refreshes == 1
         assert rate_limits.claim_token_refresh(linked.id)
 
+    def test_a_refresh_that_outlives_its_claim_leaves_the_next_holders_claim(
+        self, account, linked, rate_limits, committed_sessions, monkeypatch
+    ):
+        account.expiring_tokens.add("access-1")
+        session = _session(account, stored_token(committed_sessions, linked.id))
+        real_refresh = garmin_service._refresh_under_claim
+
+        def outlives_its_claim(user_id):
+            platform_clock().advance(garmin_constants.TOKEN_REFRESH_CLAIM_TTL_SECONDS + 1)
+            assert rate_limits.claim_token_refresh(user_id) is not None, "another process takes the expired claim"
+            return real_refresh(user_id)
+
+        monkeypatch.setattr(garmin_service, "_refresh_under_claim", outlives_its_claim)
+
+        assert garmin_service.fresh_session(linked.id, session, rate_limits) is not None
+
+        assert rate_limits.claim_token_refresh(linked.id) is None, "the next holder's claim is left in place"
+
     def test_a_token_another_process_refreshed_is_used_without_refreshing_again(
         self, account, linked, rate_limits, committed_sessions
     ):
@@ -563,7 +582,8 @@ class TestRefreshSerialisation:
     ):
         account.expiring_tokens.add("access-1")
         session = _session(account, stored_token(committed_sessions, linked.id))
-        assert rate_limits.claim_token_refresh(linked.id)
+        held = rate_limits.claim_token_refresh(linked.id)
+        assert held is not None
         waits: list[float] = []
 
         def holder_finishes(seconds):
@@ -571,7 +591,7 @@ class TestRefreshSerialisation:
             with committed_sessions() as db:
                 garmin_factories.link_garmin(db, linked.id, di_token="access-2")
                 db.commit()
-            rate_limits.release_token_refresh(linked.id)
+            rate_limits.release_token_refresh(linked.id, held)
 
         monkeypatch.setattr(garmin_service.time, "sleep", holder_finishes)
 
@@ -683,12 +703,16 @@ class TestRefreshSerialisation:
 
         assert garmin_service.fresh_session(linked.id, session, rate_limits) is None
 
-    def test_an_unreachable_state_does_not_stop_the_refresh(self, account, linked, committed_sessions):
+    def test_an_unreachable_state_does_not_stop_the_refresh(self, account, linked, committed_sessions, caplog):
         account.expiring_tokens.add("access-1")
         down = garmin_rate_limit_store.GarminRateLimitStore(UnavailableState())
         session = _session(account, stored_token(committed_sessions, linked.id))
 
-        fresh = garmin_service.fresh_session(linked.id, session, down)
+        with caplog.at_level("WARNING", logger=garmin_service.logger.name):
+            fresh = garmin_service.fresh_session(linked.id, session, down)
+
+        assert "refreshing anyway" in caplog.text
+        assert "it expires" in caplog.text
 
         assert fresh.client.garmin.client.di_token == "access-refreshed-1"
         assert stored_access_token(committed_sessions, linked.id) == "access-refreshed-1"
