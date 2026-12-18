@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LoaderCircle } from '@lucide/vue'
+import { computed } from 'vue'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -10,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useIsOnline } from '@/composables/useIsOnline'
 
 /**
  * Modal-dialog shell for an edit form: the `Dialog`/`<form>`/header/footer
@@ -49,6 +51,14 @@ const emit = defineEmits<{
   submit: []
 }>()
 
+const online = useIsOnline()
+
+/**
+ * Whether closing would cut off a write in flight. Offline, a write waits for the network and
+ * carries on without the dialog, so the user can close it.
+ */
+const closeLocked = computed(() => props.submitting && online.value)
+
 /**
  * Applies an open change the dialog asks for (the X button, Escape, a click outside), except a
  * close while a submit is in flight, so its outcome lands on the form that sent it.
@@ -56,7 +66,7 @@ const emit = defineEmits<{
  * @param value - Whether the dialog should be open.
  */
 function changeOpen(value: boolean): void {
-  if (!value && props.submitting) {
+  if (!value && closeLocked.value) {
     return
   }
   open.value = value
@@ -77,7 +87,7 @@ function changeOpen(value: boolean): void {
         </div>
 
         <DialogFooter class="mt-3">
-          <Button type="button" variant="ghost" :disabled="submitting" @click="open = false">
+          <Button type="button" variant="ghost" :disabled="closeLocked" @click="open = false">
             {{ cancelLabel }}
           </Button>
           <Button

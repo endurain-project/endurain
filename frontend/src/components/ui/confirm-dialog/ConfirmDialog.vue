@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { LoaderCircle } from '@lucide/vue'
+import { computed } from 'vue'
 
 import type { ButtonVariants } from '@/components/ui/button'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useIsOnline } from '@/composables/useIsOnline'
 
 /**
  * Generic confirmation dialog for a single destructive (or otherwise
@@ -46,6 +48,14 @@ const emit = defineEmits<{
   confirm: []
 }>()
 
+const online = useIsOnline()
+
+/**
+ * Whether closing would cut off a write in flight. Offline, a write waits for the network and
+ * carries on without the dialog, so the user can close it.
+ */
+const closeLocked = computed(() => props.pending && online.value)
+
 /**
  * Applies an open change the dialog asks for (the X button, Escape, a click outside), except a
  * close while the action is in flight, so its outcome lands on the dialog that started it.
@@ -53,7 +63,7 @@ const emit = defineEmits<{
  * @param value - Whether the dialog should be open.
  */
 function changeOpen(value: boolean): void {
-  if (!value && props.pending) {
+  if (!value && closeLocked.value) {
     return
   }
   open.value = value
@@ -69,7 +79,7 @@ function changeOpen(value: boolean): void {
       </DialogHeader>
 
       <DialogFooter class="mt-1">
-        <Button type="button" variant="ghost" :disabled="pending" @click="open = false">
+        <Button type="button" variant="ghost" :disabled="closeLocked" @click="open = false">
           {{ cancelLabel }}
         </Button>
         <Button

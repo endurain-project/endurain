@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { onlineManager } from '@tanstack/vue-query'
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FormDialog } from '@/components/ui/form-dialog'
@@ -10,6 +11,7 @@ const CLOSE = 'Close dialog'
 const mounted: VueWrapper[] = []
 
 afterEach(() => {
+  onlineManager.setOnline(true)
   for (const wrapper of mounted.splice(0)) {
     wrapper.unmount()
   }
@@ -58,6 +60,13 @@ async function clickClose(): Promise<void> {
   await flushPromises()
 }
 
+/** The dialog's Cancel button, which the portal renders in the body. */
+function cancelButton(): HTMLButtonElement | undefined {
+  return [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+    (button) => button.textContent?.trim() === 'Cancel',
+  )
+}
+
 /** Presses Escape inside the dialog. */
 async function pressEscape(): Promise<void> {
   const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')
@@ -93,5 +102,17 @@ describe.each([
     await pressEscape()
 
     expect(wrapper.emitted('update:open')).toBeUndefined()
+    expect(cancelButton()?.disabled).toBe(true)
+  })
+
+  it('closes from the X button and Cancel once the device goes offline, as the write waits for it', async () => {
+    const wrapper = await mountDialog(true)
+
+    onlineManager.setOnline(false)
+    await flushPromises()
+
+    expect(cancelButton()?.disabled).toBe(false)
+    await clickClose()
+    expect(wrapper.emitted('update:open')).toEqual([[false]])
   })
 })
