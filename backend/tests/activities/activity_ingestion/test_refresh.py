@@ -6,21 +6,37 @@ after it (the pipeline, the stored activities, the job rows, the pool) is the pr
 
 import logging
 import threading
+import time
 import uuid
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
+from sqlalchemy import func, update
 
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
+import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
+import modules.activities.activity_ingestion.crud as ingestion_crud
+import modules.activities.activity_ingestion.dispatch_service as ingestion_dispatch_service
 import modules.activities.activity_ingestion.integration_service as ingestion_integration
+import modules.activities.activity_ingestion.models as ingestion_models
+import modules.activities.activity_ingestion.provider_registry as ingestion_provider_registry
 import modules.activities.activity_ingestion.service as ingestion_service
 from tests._factories.garmin import activity_gpx
-from tests._factories.ingestion import StubProvider, activities_of, all_jobs, database_now, read_job, stage_job
+from tests._factories.ingestion import (
+    StubProvider,
+    activities_of,
+    all_jobs,
+    database_now,
+    queued_events,
+    read_job,
+    stage_job,
+)
 from tests._factories.users import make_user
+from tests._helpers import database as test_database
 from tests._helpers.pools import DrainedPool
 
 _API = core_config.ROOT_PATH
@@ -272,6 +288,18 @@ class TestARangeSyncOfOneProvider:
 
         assert read_job(committed_sessions, job.id).status == "failed"
 
+    def test_a_second_open_range_is_refused_before_it_takes_a_pool_slot(
+        self, me, stub_provider, pool, committed_sessions
+    ):
+        open_range = _stage_range(committed_sessions, me.user.id, days=3)
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.JobAlreadyRunningError) as refused:
+            self._request(db, me.user.id, date(2026, 1, 1), date(2026, 1, 2))
+
+        assert refused.value.job_id == open_range
+        assert pool.futures == []
+        assert [job.id for job in all_jobs(committed_sessions)] == [open_range]
+
     def test_a_range_ending_in_the_future_is_refused_before_a_job_exists(
         self, me, stub_provider, pool, committed_sessions
     ):
@@ -282,13 +310,448 @@ class TestARangeSyncOfOneProvider:
 
         assert all_jobs(committed_sessions) == []
 
-    def test_a_range_over_the_cap_is_refused_before_a_job_exists(self, me, stub_provider, pool, committed_sessions):
+    def test_a_range_starting_before_the_floor_date_is_refused_before_a_job_exists(
+        self, me, stub_provider, pool, committed_sessions
+    ):
+        before_the_floor = core_sync_runner.EARLIEST_SYNC_DATE - timedelta(days=1)
         end = datetime.now(UTC).date() - timedelta(days=1)
 
-        with committed_sessions() as db, pytest.raises(core_exceptions.InvalidInputError):
-            self._request(db, me.user.id, end - timedelta(days=400), end)
+        with committed_sessions() as db, pytest.raises(core_exceptions.InvalidInputError, match="2000-01-01"):
+            self._request(db, me.user.id, before_the_floor, end)
 
         assert all_jobs(committed_sessions) == []
+
+    def test_a_range_starting_on_the_floor_date_is_queued(self, me, stub_provider, pool, committed_sessions):
+        end = datetime.now(UTC).date() - timedelta(days=1)
+
+        with committed_sessions() as db:
+            self._request(db, me.user.id, core_sync_runner.EARLIEST_SYNC_DATE, end)
+
+        assert len(all_jobs(committed_sessions)) == 1
+
+    def test_a_multi_year_range_is_queued(self, me, stub_provider, pool, committed_sessions):
+        end = datetime.now(UTC).date() - timedelta(days=1)
+
+        with committed_sessions() as db:
+            self._request(db, me.user.id, end - timedelta(days=5 * 366), end)
+
+        assert len(all_jobs(committed_sessions)) == 1
+
+
+class TestOneOpenRangeSyncPerProvider:
+    @pytest.fixture(autouse=True)
+    def _durable(self, durable_jobs):
+        """The range jobs are staged for a worker, so none runs on the pool and every one stays open."""
+
+    def _request(self, db, user_id, provider: str = "stub", *, days_back: int = 3):
+        yesterday = datetime.now(UTC).date() - timedelta(days=1)
+        return ingestion_integration.request_range_sync(
+            provider,
+            user_id,
+            yesterday - timedelta(days=days_back),
+            yesterday,
+            ingestion_integration.platform_runtime.get_active_platform().storage,
+            db,
+        )
+
+    def test_a_second_open_range_of_the_same_provider_is_refused_naming_the_first(
+        self, me, stub_provider, committed_sessions
+    ):
+        with committed_sessions() as db:
+            first = self._request(db, me.user.id)
+        with committed_sessions() as db, pytest.raises(core_exceptions.JobAlreadyRunningError) as refused:
+            self._request(db, me.user.id, days_back=10)
+
+        assert refused.value.job_id == first.id
+        assert [job.id for job in all_jobs(committed_sessions)] == [first.id]
+        assert len(queued_events(committed_sessions)) == 1, "the refused request published nothing"
+
+    def test_the_other_provider_is_accepted_while_one_is_open(self, me, stub_provider, committed_sessions):
+        StubProvider("other").register()
+        with committed_sessions() as db:
+            self._request(db, me.user.id)
+        with committed_sessions() as db:
+            self._request(db, me.user.id, "other")
+
+        assert sorted(job.provider for job in all_jobs(committed_sessions)) == ["other", "stub"]
+
+    def test_another_user_is_not_blocked(self, me, make_signed_in, stub_provider, committed_sessions):
+        stranger = make_signed_in()
+        with committed_sessions() as db:
+            self._request(db, me.user.id)
+        with committed_sessions() as db:
+            self._request(db, stranger.user.id)
+
+        assert len(all_jobs(committed_sessions)) == 2
+
+    @pytest.mark.parametrize("status", ["completed", "failed"])
+    def test_a_finished_range_does_not_block_the_next(self, me, stub_provider, committed_sessions, status):
+        _stage_range(committed_sessions, me.user.id, status=status)
+        with committed_sessions() as db:
+            self._request(db, me.user.id)
+
+        assert len(all_jobs(committed_sessions)) == 2
+
+    def test_a_deferred_range_still_counts_as_open(self, me, stub_provider, committed_sessions):
+        waiting = _stage_range(
+            committed_sessions, me.user.id, status="deferred", retry_after=datetime.now(UTC) + timedelta(hours=1)
+        )
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.JobAlreadyRunningError) as refused:
+            self._request(db, me.user.id)
+
+        assert refused.value.job_id == waiting
+
+    def test_default_refreshes_are_not_affected_either_way(self, me, stub_provider, committed_sessions, storage):
+        with committed_sessions() as db:
+            stage_job(db, me.user.id, kind=_Kind.REFRESH, provider="stub")
+            db.commit()
+        with committed_sessions() as db:
+            self._request(db, me.user.id)
+        with committed_sessions() as db:
+            ingestion_service.accept_refresh(me.user.id, storage, db)
+        with committed_sessions() as db:
+            ingestion_service.accept_refresh(me.user.id, storage, db)
+
+        assert len(all_jobs(committed_sessions)) == 4
+
+    def test_two_requests_that_passed_the_lookup_together_are_settled_by_the_index(
+        self, me, stub_provider, committed_sessions, monkeypatch
+    ):
+        with committed_sessions() as db:
+            first = self._request(db, me.user.id)
+        lookups = iter([None, first.id])
+        monkeypatch.setattr(ingestion_crud, "get_open_range_refresh_job_id", lambda *_args: next(lookups))
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.JobAlreadyRunningError) as refused:
+            self._request(db, me.user.id, days_back=9)
+
+        assert refused.value.job_id == first.id
+        assert [job.id for job in all_jobs(committed_sessions)] == [first.id]
+        assert len(queued_events(committed_sessions)) == 1
+
+    def test_a_job_that_finished_between_the_refusal_and_its_lookup_is_a_conflict_without_an_id(
+        self, me, stub_provider, committed_sessions, monkeypatch
+    ):
+        with committed_sessions() as db:
+            self._request(db, me.user.id)
+        lookups = iter([None, None])
+        monkeypatch.setattr(ingestion_crud, "get_open_range_refresh_job_id", lambda *_args: next(lookups))
+
+        with committed_sessions() as db, pytest.raises(core_exceptions.ConflictError) as refused:
+            self._request(db, me.user.id, days_back=9)
+
+        assert not isinstance(refused.value, core_exceptions.JobAlreadyRunningError)
+
+
+_WINDOW_START = datetime(2026, 1, 1, tzinfo=UTC)
+_CHUNK = timedelta(days=ingestion_constants.REFRESH_CHUNK_DAYS)
+
+
+def _stage_range(committed_sessions, user_id: uuid.UUID, days: int = 100, **job: object) -> uuid.UUID:
+    """Stage a refresh of one provider over ``days`` days from ``_WINDOW_START``."""
+    with committed_sessions() as db:
+        staged = stage_job(
+            db,
+            user_id,
+            kind=_Kind.REFRESH,
+            provider="stub",
+            window_start=_WINDOW_START,
+            window_end=_WINDOW_START + timedelta(days=days),
+            **job,
+        )
+        db.commit()
+    return staged.id
+
+
+def _steal(sessions, job_id: uuid.UUID) -> None:
+    """Claim a running job as a second worker, as if the first one's lease had expired."""
+    with sessions() as db:
+        assert ingestion_crud.mark_processing(job_id, db, lease=timedelta(minutes=-5)) is not None
+        db.commit()
+
+
+def _close(sessions, job_id: uuid.UUID) -> None:
+    """Close a running job, as the stale-job sweep does."""
+    with sessions() as db:
+        db.execute(
+            update(ingestion_models.ActivityIngestionJob)
+            .where(ingestion_models.ActivityIngestionJob.id == job_id)
+            .values(status="failed", completed_at=func.now())
+        )
+        db.commit()
+
+
+class TestARefreshInChunks:
+    def test_a_long_window_is_fetched_in_contiguous_chunks_that_share_their_boundaries(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+
+        stopped_with_chunks_left = ingestion_service.run_refresh_job(job_id, storage)
+
+        end = _WINDOW_START + timedelta(days=100)
+        assert stopped_with_chunks_left is False
+        assert [(start, stop) for _user, start, stop in stub_provider.calls] == [
+            (_WINDOW_START, _WINDOW_START + _CHUNK),
+            (_WINDOW_START + _CHUNK, _WINDOW_START + 2 * _CHUNK),
+            (_WINDOW_START + 2 * _CHUNK, _WINDOW_START + 3 * _CHUNK),
+            (_WINDOW_START + 3 * _CHUNK, end),
+        ]
+        assert read_job(committed_sessions, job_id).status == "completed"
+
+    def test_a_checkpoint_after_each_chunk_records_where_the_next_one_starts(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        seen: list[tuple[str | None, datetime]] = []
+
+        def look() -> None:
+            row = read_job(committed_sessions, job_id)
+            seen.append((row.cursor, row.updated_at))
+
+        stub_provider.on_fetch = look
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        assert [cursor for cursor, _ in seen] == [
+            None,
+            *[(_WINDOW_START + index * _CHUNK).isoformat() for index in (1, 2, 3)],
+        ]
+        assert [updated for _, updated in seen] == sorted(updated for _, updated in seen)
+        assert len({updated for _, updated in seen}) == 4, "every checkpoint moves updated_at"
+
+    @pytest.mark.parametrize("take_over", [_steal, _close], ids=["taken-over", "closed"])
+    def test_a_checkpoint_that_finds_the_claim_lost_stops_the_pass_without_writing(
+        self, me, stub_provider, committed_sessions, storage, take_over
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        stub_provider.on_fetch = lambda: take_over(committed_sessions, job_id)
+
+        stopped_with_chunks_left = ingestion_service.run_refresh_job(job_id, storage)
+
+        row = read_job(committed_sessions, job_id)
+        assert stopped_with_chunks_left is False
+        assert len(stub_provider.calls) == 1
+        assert row.cursor is None
+        assert row.status == ("processing" if take_over is _steal else "failed")
+        assert row.activity_ids is None
+
+    def test_a_pass_whose_budget_is_spent_releases_the_job_at_its_cursor_and_the_next_pass_resumes_there(
+        self, me, stub_provider, committed_sessions, storage, monkeypatch
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        budget_spent = [True]
+        monkeypatch.setattr(
+            ingestion_dispatch_service,
+            "pass_deadline",
+            lambda: time.monotonic() - 1 if budget_spent[0] else None,
+        )
+
+        first = ingestion_service.run_refresh_job(job_id, storage)
+
+        row = read_job(committed_sessions, job_id)
+        assert (first, row.status, row.cursor) == (True, "pending", (_WINDOW_START + _CHUNK).isoformat())
+        assert len(stub_provider.calls) == 1
+
+        budget_spent[0] = False
+        second = ingestion_service.run_refresh_job(job_id, storage)
+
+        assert second is False
+        assert [start for _user, start, _stop in stub_provider.calls] == [
+            _WINDOW_START + index * _CHUNK for index in (0, 1, 2, 3)
+        ]
+        assert read_job(committed_sessions, job_id).status == "completed"
+
+    def test_the_last_chunk_completes_the_job_even_when_the_budget_is_spent(
+        self, me, stub_provider, committed_sessions, storage, monkeypatch
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id, days=10)
+        monkeypatch.setattr(ingestion_dispatch_service, "pass_deadline", lambda: time.monotonic() - 1)
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        assert read_job(committed_sessions, job_id).status == "completed"
+
+    def test_a_rate_limit_mid_range_defers_the_job_at_the_unfinished_chunk_and_the_redispatch_resumes_there(
+        self, me, stub_provider, pool, committed_sessions, storage
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        limit = _rate_limited(datetime.now(UTC) + timedelta(hours=1))
+
+        def limit_the_third_chunk() -> None:
+            stub_provider.failure = limit if len(stub_provider.calls) == 3 else None
+
+        stub_provider.on_fetch = limit_the_third_chunk
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor) == ("deferred", (_WINDOW_START + 2 * _CHUNK).isoformat())
+        assert len(stub_provider.calls) == 3
+
+        with committed_sessions() as db:
+            db.execute(
+                update(ingestion_models.ActivityIngestionJob)
+                .where(ingestion_models.ActivityIngestionJob.id == job_id)
+                .values(retry_after=func.now() - timedelta(minutes=1))
+            )
+            db.commit()
+        stub_provider.on_fetch = None
+        stub_provider.failure = None
+        assert ingestion_service.redispatch_deferred_refreshes(storage) == 1
+        pool.drain()
+
+        assert [start for _user, start, _stop in stub_provider.calls[3:]] == [
+            _WINDOW_START + 2 * _CHUNK,
+            _WINDOW_START + 3 * _CHUNK,
+        ]
+        assert read_job(committed_sessions, job_id).status == "completed"
+
+    def test_a_failure_leaves_the_cursor_so_a_retry_resumes_from_it(
+        self, me, stub_provider, committed_sessions, storage, durable_jobs
+    ):
+        stub_provider.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id)
+        stub_provider.on_fetch = lambda: setattr(
+            stub_provider, "failure", RuntimeError("down") if len(stub_provider.calls) == 2 else None
+        )
+
+        with pytest.raises(core_exceptions.ProcessingError):
+            ingestion_service.run_refresh_job(job_id, storage)
+
+        row = read_job(committed_sessions, job_id)
+        assert (row.status, row.cursor) == ("pending", (_WINDOW_START + _CHUNK).isoformat())
+        stub_provider.on_fetch = None
+        stub_provider.failure = None
+        ingestion_service.run_refresh_job(job_id, storage)
+        assert [start for _user, start, _stop in stub_provider.calls[2:]] == [
+            _WINDOW_START + index * _CHUNK for index in (1, 2, 3)
+        ]
+
+    def test_a_default_window_is_one_chunk_and_lists_the_activities_it_stored(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        stub_provider.link(me.user.id, activity_gpx())
+        with committed_sessions() as db:
+            job = stage_job(db, me.user.id, kind=_Kind.REFRESH)
+            db.commit()
+
+        ingestion_service.run_refresh_job(job.id, storage)
+
+        (_user, start, end) = stub_provider.calls[0]
+        assert len(stub_provider.calls) == 1
+        assert end - start == timedelta(days=1)
+        row = read_job(committed_sessions, job.id)
+        assert row.status == "completed"
+        assert [str(activity.id) for activity in activities_of(committed_sessions, me.user.id)] == row.activity_ids
+
+    def test_a_range_sync_records_no_activity_ids(self, me, stub_provider, committed_sessions, storage):
+        stub_provider.link(me.user.id, activity_gpx())
+        job_id = _stage_range(committed_sessions, me.user.id, days=10)
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        row = read_job(committed_sessions, job_id)
+        assert len(activities_of(committed_sessions, me.user.id)) == 1
+        assert (row.status, row.activity_ids) == ("completed", [])
+
+
+class TestTheSignOfLifeOfARefresh:
+    @pytest.fixture
+    def seen(self, providers) -> list[object]:
+        """A provider that touches the job from inside its window, recording what it observed."""
+        return []
+
+    def _register(self, name: str, fetch) -> None:
+        ingestion_provider_registry.register(
+            ingestion_provider_registry.ActivityProvider(name, fetch, lambda *_args, **_kwargs: iter(()))
+        )
+
+    def _stage(self, committed_sessions, user_id: uuid.UUID, **job: object) -> uuid.UUID:
+        with committed_sessions() as db:
+            staged = stage_job(db, user_id, kind=_Kind.REFRESH, provider="touching", **job)
+            db.commit()
+        return staged.id
+
+    def test_the_callback_moves_updated_at_while_the_chunk_runs(self, me, committed_sessions, storage, seen):
+        job_id = self._stage(committed_sessions, me.user.id)
+
+        def fetch(user_id, start, end, touch):
+            with committed_sessions() as db:
+                db.execute(
+                    update(ingestion_models.ActivityIngestionJob)
+                    .where(ingestion_models.ActivityIngestionJob.id == job_id)
+                    .values(updated_at=datetime.now(UTC) - timedelta(hours=1))
+                )
+                db.commit()
+            before = read_job(committed_sessions, job_id).updated_at
+            touch()
+            seen.append((before, read_job(committed_sessions, job_id).updated_at))
+            return []
+
+        self._register("touching", fetch)
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        ((before, after),) = seen
+        assert after - before > timedelta(minutes=59)
+
+    def test_a_lost_claim_found_by_the_callback_ends_the_pass_without_writing_or_blaming_the_provider(
+        self, me, committed_sessions, storage, seen, app_log
+    ):
+        job_id = self._stage(committed_sessions, me.user.id)
+
+        def fetch(user_id, start, end, touch):
+            seen.append("asked")
+            _steal(committed_sessions, job_id)
+            touch()
+            seen.append("went on")
+            return []
+
+        self._register("touching", fetch)
+
+        assert ingestion_service.run_refresh_job(job_id, storage) is False
+
+        row = read_job(committed_sessions, job_id)
+        assert seen == ["asked"]
+        assert (row.status, row.cursor, row.completed_at, row.error_code) == ("processing", None, None, None)
+        assert [r for r in app_log.records if r.getMessage().startswith("Provider refresh failed")] == []
+
+    def test_a_database_error_while_touching_is_a_warning_and_does_not_stop_the_window(
+        self, me, committed_sessions, storage, seen, app_log, monkeypatch
+    ):
+        job_id = self._stage(committed_sessions, me.user.id)
+        broken = test_database.lost_connection_error()
+
+        def fail(*_args, **_kwargs):
+            raise broken
+
+        monkeypatch.setattr(ingestion_crud, "touch_claimed_job", fail)
+
+        def fetch(user_id, start, end, touch):
+            touch()
+            seen.append("went on")
+            return []
+
+        self._register("touching", fetch)
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        assert seen == ["went on"]
+        assert read_job(committed_sessions, job_id).status == "completed"
+        [warning] = [
+            record
+            for record in app_log.records
+            if record.levelno == logging.WARNING and record.getMessage().startswith("Could not touch")
+        ]
+        assert warning.job_id == job_id
 
 
 class TestTheScheduledFanOut:
@@ -345,6 +808,48 @@ class TestTheScheduledFanOut:
 
         assert queued == 1
         assert [call[0] for call in stub_provider.calls] == [users[2].id]
+
+    def test_a_user_with_an_open_range_sync_still_gets_the_scheduled_refresh(
+        self, users, stub_provider, pool, storage, committed_sessions
+    ):
+        stub_provider.link(users[0].id)
+        with committed_sessions() as db:
+            stage_job(
+                db,
+                users[0].id,
+                kind=_Kind.REFRESH,
+                provider="stub",
+                status="processing",
+                window_start=_WINDOW_START,
+                window_end=_WINDOW_START + _CHUNK,
+            )
+            db.commit()
+
+        queued = self._fan_out(storage)
+        pool.drain()
+
+        assert queued == 1
+        assert [call[0] for call in stub_provider.calls] == [users[0].id]
+        assert sorted(job.window_start is None for job in all_jobs(committed_sessions)) == [False, True]
+
+    def test_a_user_with_an_open_default_refresh_is_skipped_even_while_a_range_sync_is_open(
+        self, users, stub_provider, pool, storage, committed_sessions
+    ):
+        stub_provider.link(users[0].id)
+        with committed_sessions() as db:
+            stage_job(db, users[0].id, kind=_Kind.REFRESH, status="processing")
+            stage_job(
+                db,
+                users[0].id,
+                kind=_Kind.REFRESH,
+                provider="stub",
+                status="processing",
+                window_start=_WINDOW_START,
+                window_end=_WINDOW_START + _CHUNK,
+            )
+            db.commit()
+
+        assert self._fan_out(storage) == 0
 
     def test_a_fan_out_where_every_linked_user_is_still_busy_queues_nothing(
         self, users, stub_provider, pool, storage, committed_sessions
@@ -528,7 +1033,18 @@ class TestRefreshesLostWithThePool:
         row = read_job(committed_sessions, lost.id)
         assert (row.status, row.error_code) == ("failed", _ErrorCode.PROCESSING_FAILED.value)
         with committed_sessions() as db:
-            assert ingestion_service.activity_ingestion_crud.get_user_ids_with_active_refresh([me.user.id], db) == set()
+            assert (
+                ingestion_service.activity_ingestion_crud.get_user_ids_with_open_default_refresh([me.user.id], db)
+                == set()
+            )
+
+    @pytest.mark.parametrize("status", ["pending", "processing"])
+    def test_a_restart_leaves_a_range_sync_to_be_resumed(self, me, status, committed_sessions):
+        range_job = _stage_range(committed_sessions, me.user.id, status=status)
+
+        assert ingestion_service.fail_orphaned_local_refreshes() == 0
+
+        assert read_job(committed_sessions, range_job).status == status
 
     def test_keeps_what_the_pool_does_not_own(self, me, committed_sessions):
         with committed_sessions() as db:

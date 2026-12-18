@@ -25,6 +25,21 @@ PROFILE_ARCHIVE_KEY = "garmin_integration"
 #: holds Garmin Connect's gear sync setting.
 LEGACY_PROFILE_SYNC_GEAR_FIELD = "garminconnect_sync_gear"
 
+#: The host of Garmin Connect's Personal API for accounts on garmin.com.
+PERSONAL_API_HOST = "https://personal.connectapi.garmin.com"
+
+#: The host of Garmin Connect's Personal API for accounts on garmin.cn.
+PERSONAL_API_HOST_CN = "https://personal.connectapi.garmin.cn"
+
+#: The path, under a Personal API host, where a personal API key is exchanged for a 24 hour access token.
+PERSONAL_API_KEY_EXCHANGE_PATH = "/personalapitoken-service/personal-api/personal-api-key/token"
+
+#: Seconds a Personal API call may take before it fails.
+PERSONAL_API_HTTP_TIMEOUT_SECONDS = 30
+
+#: Activities asked for in one Personal API page, which is also the step of the page offset.
+PERSONAL_API_PAGE_SIZE = 99
+
 #: The job kind of a link attempt.
 LINK_JOB = "garmin_link"
 
@@ -58,19 +73,36 @@ TOKEN_REFRESH_POLL_SECONDS = 0.5
 # thread, so it can wait for the pool to drain where a request is refused at once.
 SCHEDULED_SLOT_WAIT_SECONDS = 600
 
+#: Days of health data a range sync fetches per call: the shortest window a Personal API health endpoint takes
+#: (daily steps).
+HEALTH_CHUNK_DAYS = 28
+
+#: How many times in a row a health range sync may be deferred by a rate limit without finishing a chunk before it
+#: fails: about three hours of rate-limit cooldowns.
+MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS = 12
+
+#: Minutes between two passes that queue again the health range syncs whose rate limit cleared.
+HEALTH_REDISPATCH_MINUTES = 5
+
 # Event sources recorded on a queued sync, by who asked for it.
 SYNC_SOURCE_API = "api:garmin_sync"
 SYNC_SOURCE_SCHEDULER = "scheduler:garmin_health_sync"
 
-# Longest health range one request may ask for: each day is a Garmin round trip.
-MAX_HEALTH_RANGE_DAYS = 31
-
 
 class SyncKind(StrEnum):
-    """What a queued Garmin Connect sync pulls: the gear, a range of health data, or one activity's original file."""
+    """What a queued Garmin Connect sync pulls.
+
+    Attributes:
+        GEAR: The gear.
+        HEALTH: A range of health data the user asked for.
+        HEALTH_RECENT: The last day of health data, pulled on a schedule; its own kind, so a long range sync never
+            blocks it.
+        ACTIVITY_FILE: One activity's original file.
+    """
 
     GEAR = "gear"
     HEALTH = "health"
+    HEALTH_RECENT = "health_recent"
     ACTIVITY_FILE = "activity_file"
 
 
@@ -90,10 +122,21 @@ def job_name(kind: SyncKind) -> str:
     return f"garmin_sync_{kind.value}"
 
 
+class GarminLinkMethod(StrEnum):
+    """How a Garmin Connect account is linked: with its username and password, or with a personal API key.
+
+    A stored token without a ``method`` is a username and password link.
+    """
+
+    PASSWORD = "password"
+    PERSONAL_API_KEY = "personal_api_key"
+
+
 class LinkFailure(StrEnum):
     """Why a Garmin Connect link attempt failed, for the client to word."""
 
     INVALID_CREDENTIALS = "invalid_credentials"
     INCORRECT_MFA = "incorrect_mfa"
+    INVALID_API_KEY = "invalid_api_key"
     TOO_MANY_REQUESTS = "too_many_requests"
     INTERNAL = "internal"

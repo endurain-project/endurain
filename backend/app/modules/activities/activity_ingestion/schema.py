@@ -29,6 +29,9 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
             finished import with failures still ends ``succeeded``.
         provider: The one provider a refresh syncs; ``None`` when it syncs every
             linked provider.
+        window_start: Start of the range a date-range refresh syncs; ``None`` for a refresh of the last day and
+            for any other kind.
+        window_end: End of that range; ``None`` under the same conditions.
         status: Current lifecycle state. A refresh waiting for a provider's rate limit to clear is ``queued``
             with ``retry_after`` set.
         retry_after: When a deferred refresh runs again.
@@ -47,6 +50,12 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
     files_done: int | None = None
     files_failed: int | None = None
     provider: str | None = None
+    window_start: datetime | None = Field(
+        default=None, description="The range a refresh syncs; null for a refresh of the last day"
+    )
+    window_end: datetime | None = Field(
+        default=None, description="The range a refresh syncs; null for a refresh of the last day"
+    )
     error_code: activity_ingestion_constants.IngestionJobErrorCode | None = None
     retry_after: datetime | None = None
     activity_ids: list[uuid.UUID] = Field(default=[])

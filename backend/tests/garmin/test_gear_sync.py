@@ -1,5 +1,7 @@
 """The Garmin Connect gear sync on the real database: the gear stored and the activities it is assigned to."""
 
+from datetime import UTC, datetime
+
 import garminconnect
 import pytest
 from sqlalchemy import select
@@ -154,6 +156,17 @@ class TestGearSync:
         assert {count for _, count in checked_out} == {0}
 
 
+class TestKeyLinkedAccount:
+    def test_a_job_for_a_key_linked_account_asks_garmin_nothing_and_gear_sync_stays_off(
+        self, key_linked, personal_api, rate_limits, committed_sessions
+    ):
+        assert garmin_gear_service.get_user_gear(key_linked.id, rate_limits) is False
+
+        assert personal_api.requests == []
+        assert _sync_gear_is_on(committed_sessions, key_linked) is False
+        assert _gears(committed_sessions, key_linked) == []
+
+
 class TestRejectedToken:
     def test_an_expired_token_unlinks_the_account_and_leaves_gear_sync_off(
         self, account, linked, rate_limits, committed_sessions
@@ -165,6 +178,23 @@ class TestRejectedToken:
         assert stored_token(committed_sessions, linked.id) is None
         assert _sync_gear_is_on(committed_sessions, linked) is False
         assert len(notifications_of(committed_sessions, linked.id)) == 1
+
+
+class TestRateLimit:
+    def test_a_rate_limit_is_recorded_and_surfaces_with_when_it_clears_and_leaves_gear_sync_off(
+        self, account, linked, rate_limits, committed_sessions
+    ):
+        account.fail("get_gear", garminconnect.GarminConnectTooManyRequestsError("429"))
+        before = datetime.now(UTC)
+
+        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
+            garmin_gear_service.get_user_gear(linked.id, rate_limits)
+
+        assert raised.value.scope == core_exceptions.TooManyRequestsScope.PROVIDER
+        assert raised.value.retry_at is not None and raised.value.retry_at > before
+        assert rate_limits.rate_limited_until(linked.id) == raised.value.retry_at
+        assert stored_token(committed_sessions, linked.id) is not None
+        assert _sync_gear_is_on(committed_sessions, linked) is False
 
 
 class TestGearOfActivities:

@@ -17,8 +17,9 @@ from a future CLI or scheduled trigger without constructing an HTTP response.
 """
 
 import contextlib
+import time
 import uuid
-from collections.abc import Callable, Collection, Generator, Iterator
+from collections.abc import Callable, Collection, Generator, Iterable, Iterator
 from datetime import UTC, datetime, timedelta
 from itertools import batched
 
@@ -328,6 +329,8 @@ def _pending_view(
     job_id: uuid.UUID,
     kind: activity_ingestion_constants.IngestionJobKind,
     filename: str | None = None,
+    window_start: datetime | None = None,
+    window_end: datetime | None = None,
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Build the pending response when the row cannot be re-read.
 
@@ -338,6 +341,8 @@ def _pending_view(
         job_id: The accepted job identifier.
         kind: Whether this job imports an upload or syncs from providers.
         filename: Original client filename, for an upload.
+        window_start: Start of the range, for a date-range refresh.
+        window_end: End of the range, for a date-range refresh.
 
     Returns:
         A pending view of the job.
@@ -347,6 +352,8 @@ def _pending_view(
         id=job_id,
         kind=kind.job_kind,
         filename=filename,
+        window_start=window_start,
+        window_end=window_end,
         status=core_job_status.JobState.QUEUED,
         created_at=now,
         updated_at=now,
@@ -385,6 +392,21 @@ def list_jobs(
     )
 
 
+def _range_refresh_already_open(running_id: uuid.UUID | None) -> core_exceptions.ConflictError:
+    """Build the refusal of a second date-range sync of one provider, naming the one that is open.
+
+    Args:
+        running_id: The open range refresh's job id, or ``None`` when it finished after the refusal was decided.
+
+    Returns:
+        A conflict that carries the open job's id, or a plain one without an id.
+    """
+    detail = "A date-range sync of this provider is already running"
+    if running_id is None:
+        return core_exceptions.ConflictError(detail)
+    return core_exceptions.JobAlreadyRunningError(detail, job_id=running_id)
+
+
 def accept_refresh(
     token_user_id: uuid.UUID,
     storage: platform_providers.StorageProvider,
@@ -410,20 +432,36 @@ def accept_refresh(
         The accepted refresh job, in the pending state.
 
     Raises:
+        ConflictError: When a window is given and the user already has an open date-range refresh of
+            this provider; it names that job.
         PoolFullError: On the local profile, when the in-process pool is full.
     """
+    if window_start is not None and provider is not None:
+        running_id = activity_ingestion_crud.get_open_range_refresh_job_id(token_user_id, provider, db)
+        if running_id is not None:
+            raise _range_refresh_already_open(running_id)
     activity_ingestion_dispatch_service.require_capacity()
     job_id = uuid.uuid4()
 
-    activity_ingestion_crud.create_ingestion_job(
-        job_id,
-        token_user_id,
-        activity_ingestion_constants.IngestionJobKind.REFRESH,
-        db,
-        provider=provider,
-        window_start=window_start,
-        window_end=window_end,
-    )
+    try:
+        activity_ingestion_crud.create_ingestion_job(
+            job_id,
+            token_user_id,
+            activity_ingestion_constants.IngestionJobKind.REFRESH,
+            db,
+            provider=provider,
+            window_start=window_start,
+            window_end=window_end,
+        )
+    except IntegrityError as err:
+        # Two requests passed the lookup above together; the unique index on the open range refresh decides
+        # which one runs. The insert fails before anything is published or submitted.
+        db.rollback()
+        if window_start is None or provider is None:
+            raise
+        raise _range_refresh_already_open(
+            activity_ingestion_crud.get_open_range_refresh_job_id(token_user_id, provider, db)
+        ) from err
     activity_ingestion_dispatch_service.commit_or_publish(
         db,
         publish=lambda commit: activity_ingestion_event_publishers.publish_refresh_requested(
@@ -437,25 +475,36 @@ def accept_refresh(
         extra=core_logger.context(user_id=token_user_id, job_id=job_id, provider=provider),
     )
     return activity_ingestion_crud.get_ingestion_job(job_id, token_user_id, db) or _pending_view(
-        job_id, activity_ingestion_constants.IngestionJobKind.REFRESH
+        job_id,
+        activity_ingestion_constants.IngestionJobKind.REFRESH,
+        window_start=window_start,
+        window_end=window_end,
     )
 
 
-def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> None:
-    """Pull the job's window from the linked providers, recording the outcome.
+def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvider) -> bool:
+    """Pull the job's window from the linked providers in chunks, recording the outcome.
 
-    The job body for both executors. It is synchronous and runs on a worker
-    thread; the providers open their own short sessions, so none is held here
-    while a provider is being called. The row is read, marked processing and
-    committed in one short session, and the outcome is recorded in another.
+    The job body for both executors. It is synchronous and runs on a worker thread; the providers open their
+    own short sessions, so none is held here while a provider is being called. The row is read, marked
+    processing and committed in one short session, and each checkpoint and the outcome are recorded in others.
+
+    The window is fetched ``REFRESH_CHUNK_DAYS`` days at a time. After each chunk the job records where the
+    next one starts (its ``cursor``), so a retry, a redispatch after a rate limit or a pass that ended at its
+    budget resumes there. A window the job did not name is the default one, a single chunk. Only that refresh
+    lists the activities it stored: the list of a long range would grow without bound.
+
+    A provider that is rate limited defers the job instead: its row records when the limit
+    clears and this returns, so a retry never runs into the limit. A refresh whose claim
+    another worker took over stops without writing to the job (:func:`stop_on_lost_claim`).
 
     Args:
         job_id: The ``activity_ingestion_jobs`` row to process.
         storage: The blob-storage provider, for discarding a staged upload.
 
-    A provider that is rate limited defers the job instead: its row records when the limit
-    clears and this returns, so a retry never runs into the limit. A refresh whose claim
-    another worker took over stops without writing to the job (:func:`stop_on_lost_claim`).
+    Returns:
+        ``True`` when the pass stopped at its time budget with chunks left, the job released at its cursor for
+        the next pass; ``False`` when the job ended, was left to another worker, or is not this run's to work.
 
     Raises:
         ClaimHeldError: On the durable profile, when an earlier run's claim on the job has not run out
@@ -466,27 +515,73 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
         scope = activity_ingestion_crud.get_refresh_scope(job_id, db)
         if scope is None:
             logger.debug("Skipping an unknown refresh job", extra=core_logger.context(job_id=job_id))
-            return
+            return False
         claim_token = claim_job(job_id, db)
         if claim_token is None:
             logger.debug(
                 "Skipping a refresh job that already finished or is claimed elsewhere",
                 extra=core_logger.context(job_id=job_id),
             )
-            return
+            return False
         db.commit()
-    owner, provider, window_start, window_end = scope
+    owner, provider, window_start, window_end, cursor = scope
+    # A job that names its window is a date-range sync; one that names none is the scheduled or manual refresh.
+    named_window = window_start is not None
+    start, end = activity_ingestion_refresh_entry_service.resolve_window(window_start, window_end)
+    chunk_start = datetime.fromisoformat(cursor) if cursor is not None else start
+    deadline = activity_ingestion_dispatch_service.pass_deadline()
+
+    def touch() -> None:
+        """Tell the job row the refresh is alive, so a long chunk keeps its claim; a lost claim is raised."""
+        try:
+            with core_database.SessionLocal() as db:
+                activity_ingestion_crud.touch_claimed_job(job_id, db, claim_token=claim_token)
+                db.commit()
+        except SQLAlchemyError as err:
+            logger.warning(
+                "Could not touch a refresh while it runs",
+                exc_info=err,
+                extra=core_logger.context(job_id=job_id),
+            )
 
     with stop_on_lost_claim(job_id):
+        activity_ids: list[uuid.UUID] = []
         try:
-            activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
-                owner, window_start, window_end, provider=provider
-            )
+            while True:
+                chunk_end = min(chunk_start + timedelta(days=activity_ingestion_constants.REFRESH_CHUNK_DAYS), end)
+                activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
+                    owner, chunk_start, chunk_end, provider=provider, touch=touch
+                )
+                if not named_window:
+                    activity_ids.extend(activity.id for activity in activities if activity.id is not None)
+                if chunk_end >= end:
+                    break
+                chunk_start = chunk_end
+                out_of_time = deadline is not None and time.monotonic() >= deadline
+                with core_database.SessionLocal() as db:
+                    activity_ingestion_crud.record_refresh_progress(
+                        job_id,
+                        chunk_start.astimezone(UTC).isoformat(),
+                        db,
+                        claim_token=claim_token,
+                        release=out_of_time,
+                    )
+                    db.commit()
+                if out_of_time:
+                    logger.debug(
+                        "Refresh pass ended at its time budget with chunks left",
+                        extra=core_logger.context(user_id=owner, job_id=job_id),
+                    )
+                    return True
+        except core_exceptions.JobClaimLostError:
+            # The job is another worker's now: nothing here releases, fails or retries it.
+            raise
         except activity_ingestion_refresh_entry_service.RefreshDeferredError as deferral:
             # Not a failure and not a retry: the durable job ends here without using an attempt, and
-            # redispatch_deferred_refreshes queues the refresh again once the limit has cleared.
+            # redispatch_deferred_refreshes queues the refresh again once the limit has cleared. The cursor
+            # already points at the unfinished chunk, which is fetched again then.
             defer_ingestion_job(job_id, deferral.retry_at, claim_token)
-            return
+            return False
         except Exception:
             if not activity_ingestion_dispatch_service.worker_retries():
                 # Nothing will retry, so leave the caller a terminal state
@@ -501,15 +596,15 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
                 release_ingestion_job(job_id, claim_token)
             raise
 
-        activity_ids = [activity.id for activity in activities if activity.id is not None]
         with core_database.SessionLocal() as db:
             activity_ingestion_crud.mark_completed(job_id, activity_ids, db, claim_token=claim_token)
-            db.commit()
+            _commit_ended_jobs([job_id], db)
         announce_job(owner, job_id, activity_ingestion_constants.IngestionJobKind.REFRESH)
         logger.info(
             "Refresh job synced provider activities",
-            extra=core_logger.context(user_id=owner, job_id=job_id, activity_count=len(activity_ids)),
+            extra=core_logger.context(user_id=owner, job_id=job_id),
         )
+    return False
 
 
 # One scheduler replica enqueues the periodic refreshes; the jobs themselves are
@@ -567,11 +662,11 @@ def _queue_refresh_batch(user_ids: list[uuid.UUID], storage: platform_providers.
         storage: The blob-storage provider handed to the in-process fallback.
 
     Returns:
-        The number of jobs queued (users with a refresh already in flight are
-        skipped).
+        The number of jobs queued (users with a default-window refresh already in
+        flight are skipped; a date-range refresh does not hold one back).
     """
     with core_database.SessionLocal() as db:
-        busy = activity_ingestion_crud.get_user_ids_with_active_refresh(user_ids, db)
+        busy = activity_ingestion_crud.get_user_ids_with_open_default_refresh(user_ids, db)
         jobs = [(uuid.uuid4(), user_id) for user_id in user_ids if user_id not in busy]
         if not jobs:
             return 0
@@ -636,7 +731,9 @@ def redispatch_deferred_refreshes(
     returns each one whose time has passed to ``pending`` and hands it to a worker, or to the
     in-process pool without durable jobs, so a rate-limited sync resumes by itself on either profile.
     A job released here but lost before it ran (the pool dropped it, or the process stopped) is
-    failed by the stale-job sweep, and the scheduled refresh covers the window again.
+    failed by the stale-job sweep. A default-window refresh is covered again by the scheduled refresh;
+    a date-range refresh is not, so it is failed by the 24 h sweep, or resumed at a local restart
+    (:func:`resume_orphaned_local_jobs`).
 
     Args:
         storage: The blob-storage provider handed to the in-process fallback.
@@ -948,6 +1045,21 @@ def announce_job(user_id: uuid.UUID, job_id: uuid.UUID, kind: activity_ingestion
     websocket_integration.push_job_changed(user_id, job_id, kind.job_kind)
 
 
+def _commit_ended_jobs(job_ids: Iterable[uuid.UUID], db: Session) -> None:
+    """Commit the terminal writes of some jobs, publishing the end of each date-range refresh among them.
+
+    The events are staged in the transaction that holds the writes, so a refresh does not end without its event,
+    and a refresh the caller found already ended (its write changed nothing) is not among ``job_ids``.
+
+    Args:
+        job_ids: The jobs the caller just completed or failed on ``db``.
+        db: The session holding the terminal writes, which this commits.
+    """
+    ends = [end for job_id in job_ids if (end := activity_ingestion_crud.get_range_refresh_end(job_id, db))]
+    activity_ingestion_event_publishers.publish_range_refresh_finished(ends, db, commit=db.commit)
+    logger.debug("Committed ended ingestion jobs", extra=core_logger.context(range_refreshes=len(ends)))
+
+
 def fail_ingestion_job(
     job_id: uuid.UUID,
     error_code: activity_ingestion_constants.IngestionJobErrorCode,
@@ -981,7 +1093,7 @@ def fail_ingestion_job(
                 work_item = activity_ingestion_crud.get_job_work_item(job_id, db)
                 staged_key = work_item[1] if work_item else None
             failed = activity_ingestion_crud.mark_failed(job_id, error_code, db, claim_token=claim_token)
-            db.commit()
+            _commit_ended_jobs([job_id] if failed is not None else [], db)
     except SQLAlchemyError as err:
         # Never mask the original failure with a bookkeeping one. An unavailable database passes, and the lease
         # brings the job back; any other database error is a fault.
@@ -1121,7 +1233,7 @@ def fail_stale_ingestion_jobs(
                 db,
                 unstaged_bulk_cutoff=unstaged_bulk_cutoff,
             )
-            db.commit()
+            _commit_ended_jobs([job_id for job_id, _ in failed], db)
 
         # After the rows are terminal, matching ``fail_ingestion_job``.
         for job_id, staged_key in failed:
@@ -1147,12 +1259,13 @@ def fail_stale_ingestion_jobs(
 
 
 def fail_orphaned_local_refreshes() -> int:
-    """Fail the refreshes a restart cost the in-process pool, so the next run queues them again.
+    """Fail the default-window refreshes a restart cost the in-process pool, so the next run queues them again.
 
     Without durable jobs a pending or processing refresh lives only in the pool, which a restart
     discards. Its row would otherwise make the fan-out skip the user until the stale-job reaper
-    fails it a day later. Does nothing when a durable worker or a sibling web worker may still own
-    the row.
+    fails it a day later. A date-range refresh is not failed here: the next run does not cover its
+    window, so :func:`resume_orphaned_local_jobs` runs it again from its cursor. Does nothing when a
+    durable worker or a sibling web worker may still own the row.
 
     Returns:
         The number of refreshes failed.
@@ -1161,13 +1274,14 @@ def fail_orphaned_local_refreshes() -> int:
         logger.debug("Orphaned refresh cleanup: the in-process pool does not own the jobs")
         return 0
     with core_database.SessionLocal() as db:
-        failed = activity_ingestion_crud.fail_open_refresh_jobs(
+        failed = activity_ingestion_crud.fail_open_default_refresh_jobs(
             activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, db
         )
         db.commit()
     if failed:
         logger.warning(
-            "Failed provider refreshes lost with the in-process pool", extra=core_logger.context(failed=failed)
+            "Failed default-window provider refreshes lost with the in-process pool",
+            extra=core_logger.context(failed=failed),
         )
     return failed
 
@@ -1179,19 +1293,21 @@ def resume_orphaned_local_jobs(
         [uuid.UUID, platform_providers.StorageProvider, platform_providers.IsolationProvider], object
     ],
 ) -> int:
-    """Run again the uploads and bulk imports a restart cost the in-process pool.
+    """Run again the uploads, bulk imports and date-range refreshes a restart cost the in-process pool.
 
-    Without durable jobs an open upload or bulk import lives only in the pool, which a restart discards.
-    Their staged blobs and rows survive, and a re-run is safe: an upload is deduplicated by content, a
-    bulk import continues after its cursor, and no job row is created, so the one-active-import index is
-    untouched. A job with no staged blob has nothing to run (a folder import that was still being packed
-    when the process stopped; its files were not consumed), so it is failed. A job the full pool turns
-    away is failed by :func:`run_in_background_or_fail`. Does nothing when a durable worker or a sibling
-    web worker may still own the rows.
+    Without durable jobs an open upload, bulk import or date-range refresh lives only in the pool, which a
+    restart discards. Their rows, and the staged blobs of the first two, survive, and a re-run is safe: an
+    upload is deduplicated by content, a bulk import continues after its cursor, a range refresh continues
+    from the chunk its cursor names, and no job row is created, so the unique indexes on open jobs are
+    untouched. An upload or bulk import with no staged blob has nothing to run (a folder import that was
+    still being packed when the process stopped; its files were not consumed), so it is failed; a range
+    refresh stages no blob. A deferred range refresh is left to :func:`redispatch_deferred_refreshes`. A job
+    the full pool turns away is failed by :func:`run_in_background_or_fail`. Does nothing when a durable
+    worker or a sibling web worker may still own the rows.
 
     Args:
         storage: The blob-storage provider the uploads were staged in.
-        isolation: The isolation provider the resumed jobs parse their files on.
+        isolation: The isolation provider the resumed uploads and bulk imports parse their files on.
         run_bulk_import: The bulk-import job body, passed in because its module imports this one.
 
     Returns:
@@ -1201,27 +1317,32 @@ def resume_orphaned_local_jobs(
         logger.debug("Orphaned job resume: the in-process pool does not own the jobs")
         return 0
     with core_database.SessionLocal() as db:
-        open_jobs = activity_ingestion_crud.release_open_upload_and_bulk_jobs(db)
+        open_jobs = activity_ingestion_crud.release_open_upload_bulk_and_range_refresh_jobs(db)
         db.commit()
 
     submitted = 0
     unresumable = 0
     turned_away = 0
     for job_id, kind, staged_key in open_jobs:
-        if staged_key is None:
+        is_refresh = kind is activity_ingestion_constants.IngestionJobKind.REFRESH
+        if staged_key is None and not is_refresh:
             fail_ingestion_job(job_id, activity_ingestion_constants.IngestionJobErrorCode.PROCESSING_FAILED, storage)
             unresumable += 1
             continue
-        run = run_upload_job if kind is activity_ingestion_constants.IngestionJobKind.UPLOAD else run_bulk_import
         try:
-            run_in_background_or_fail(run, job_id, storage, isolation)
+            if is_refresh:
+                run_in_background_or_fail(run_refresh_job, job_id, storage)
+            elif kind is activity_ingestion_constants.IngestionJobKind.UPLOAD:
+                run_in_background_or_fail(run_upload_job, job_id, storage, isolation)
+            else:
+                run_in_background_or_fail(run_bulk_import, job_id, storage, isolation)
         except core_local_pool.PoolFullError:
             turned_away += 1
             continue
         submitted += 1
     if open_jobs:
         logger.warning(
-            "Resumed uploads and bulk imports lost with the in-process pool",
+            "Resumed uploads, bulk imports and date-range refreshes lost with the in-process pool",
             extra=core_logger.context(
                 resumed=submitted, failed_without_archive=unresumable, failed_pool_full=turned_away
             ),

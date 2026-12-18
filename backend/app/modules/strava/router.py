@@ -1,6 +1,5 @@
 """Strava routes: account linking, activity and gear sync, and gear CSV import."""
 
-from datetime import date
 from functools import partial
 from typing import Annotated
 
@@ -73,8 +72,7 @@ def strava_link(
 def strava_retrieve_activities_days(
     request: Request,
     response: Response,
-    start_date: date,
-    end_date: date,
+    sync_range: core_date_range.SyncDateRangeQuery,
     token_user_id: auth_dependencies.CurrentUserId,
     db: core_dependencies.DbSession,
     storage: core_dependencies.Storage,
@@ -83,10 +81,12 @@ def strava_retrieve_activities_days(
 
     Returns ``202`` with a job handle; poll ``GET /jobs/{job_id}``
     for the outcome. The range is fetched by a background job, never on this
-    request or an API worker thread.
+    request or an API worker thread. A second range while one is still open for the same user and provider is
+    answered 409 with a ``Content-Location`` naming the open job.
     """
-    core_date_range.refuse_reversed_range(start_date, end_date)
-    job = strava_sync_service.request_activities_sync(token_user_id, start_date, end_date, storage, db)
+    job = strava_sync_service.request_activities_sync(
+        token_user_id, sync_range.start_date, sync_range.end_date, storage, db
+    )
     core_location.set_job_location(response, request, job.id, activity_ingestion_constants.job_poll_seconds(job.kind))
     return job
 

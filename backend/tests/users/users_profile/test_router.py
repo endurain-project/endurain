@@ -16,6 +16,7 @@ import modules.users.users_profile.export_service as export_service
 import modules.users.users_profile.import_service as import_service
 import modules.users.users_profile.subscribers as profile_subscribers
 import modules.users.users_profile.transfer_pool as transfer_pool
+from tests._factories import garmin as garmin_factories
 from tests._factories import strava as strava_factories
 from tests._factories.profile import png, profile_archive
 from tests._factories.server_settings import edit_mail_settings
@@ -74,6 +75,22 @@ class TestReadProfile:
         body = response.json()
         assert (body["id"], body["username"], body["city"]) == (str(user.id), "ada", "Porto")
         assert (body["is_strava_linked"], body["has_local_password"], body["mfa_enabled"]) == (False, True, False)
+
+    def test_the_profile_names_how_garmin_connect_is_linked(self, me, user, committed_sessions):
+        unlinked = me.client.get(_PROFILE).json()
+        assert (unlinked["is_garminconnect_linked"], unlinked["garminconnect_link_method"]) == (False, None)
+
+        with committed_sessions() as db:
+            garmin_factories.link_garmin(db, user.id)
+            db.commit()
+        by_password = me.client.get(_PROFILE).json()
+        assert (by_password["is_garminconnect_linked"], by_password["garminconnect_link_method"]) == (True, "password")
+
+        with committed_sessions() as db:
+            garmin_factories.link_garmin_api_key(db, user.id)
+            db.commit()
+        by_key = me.client.get(_PROFILE).json()
+        assert (by_key["is_garminconnect_linked"], by_key["garminconnect_link_method"]) == (True, "personal_api_key")
 
     def test_intact_and_revoked_strava_access_tell_the_day_the_data_is_deleted(self, me, user, committed_sessions):
         assert me.client.get(_PROFILE).json()["strava_revoked_at"] is None

@@ -12,6 +12,7 @@ round trip.
 """
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import jasil.orm as jasil_orm
@@ -49,12 +50,27 @@ class RefreshDeferredError(Exception):
         self.retry_at = retry_at
 
 
+def resolve_window(window_start: datetime | None, window_end: datetime | None) -> tuple[datetime, datetime]:
+    """Return the window a refresh covers, filling in what the job did not name.
+
+    Args:
+        window_start: Start of the window, or ``None`` for a day before ``window_end``.
+        window_end: End of the window, or ``None`` for now.
+
+    Returns:
+        ``(start, end)``.
+    """
+    end = window_end or datetime.now(UTC)
+    return window_start or end - _REFRESH_WINDOW, end
+
+
 def sync_linked_providers(
     user_id: uuid.UUID,
     window_start: datetime | None = None,
     window_end: datetime | None = None,
     *,
     provider: str | None = None,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead]:
     """Fetch a window of activities from the user's linked providers.
 
@@ -71,6 +87,8 @@ def sync_linked_providers(
         window_start: Start of the window; defaults to a day before ``window_end``.
         window_end: End of the window; defaults to now.
         provider: Sync only this provider; ``None`` syncs every registered one.
+        touch: Called by each provider after each activity it handled, so the job stays alive while a long
+            window runs.
 
     Returns:
         The activities the providers produced, in registration order.
@@ -80,11 +98,12 @@ def sync_linked_providers(
             (a worker that lacks a registration the API has would otherwise
             complete the job having synced nothing), or when any provider's
             fetch raised.
+        JobClaimLostError: When ``touch`` finds the job taken over or closed; the pass ends without
+            trying the remaining providers.
         RefreshDeferredError: When no provider failed otherwise but at least one is
             rate limited.
     """
-    end = window_end or datetime.now(UTC)
-    start = window_start or end - _REFRESH_WINDOW
+    start, end = resolve_window(window_start, window_end)
 
     providers: tuple[activity_ingestion_provider_registry.ActivityProvider, ...]
     if provider is not None:
@@ -109,7 +128,10 @@ def sync_linked_providers(
     retry_at: datetime | None = None
     for candidate in providers:
         try:
-            produced = candidate.fetch_window(user_id, start, end)
+            produced = candidate.fetch_window(user_id, start, end, touch)
+        except core_exceptions.JobClaimLostError:
+            # The job is another worker's now: not a provider failure, and the caller stops without writing to it.
+            raise
         except core_exceptions.TooManyRequestsError as err:
             # The provider reported the limit when it was hit, and the job's deferral is logged once.
             logger.debug(

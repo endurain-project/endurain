@@ -130,6 +130,38 @@ class StravaTokenExpiredNotificationOptions(NotificationOptions):
     delete_on: date | None = Field(default=None, description="Day the user's Strava data is deleted")
 
 
+class GarminTokenExpiredNotificationOptions(NotificationOptions):
+    """Options of the notification that a Garmin Connect account was unlinked.
+
+    Attributes:
+        method: How the account was linked; absent on a notification stored before the method was kept.
+    """
+
+    method: Literal["password", "personal_api_key"] | None = Field(
+        default=None, description="How Garmin Connect was linked; null when not recorded"
+    )
+
+
+class ProviderSyncFinishedNotificationOptions(NotificationOptions):
+    """Options of the notification that a date-range sync of a provider ended.
+
+    Attributes:
+        provider: The provider that was synced.
+        data: What the sync pulled, activities or health data.
+        start_date: First day of the range the user asked for.
+        end_date: Last day of that range, inclusive.
+        outcome: Whether the sync succeeded or failed.
+        error_code: Why it failed, when the sync records a reason.
+    """
+
+    provider: Literal["garmin", "strava"] = Field(..., description="Provider that was synced")
+    data: Literal["activities", "health"] = Field(..., description="What the sync pulled")
+    start_date: date = Field(..., description="First day of the range")
+    end_date: date = Field(..., description="Last day of the range, inclusive")
+    outcome: Literal["succeeded", "failed"] = Field(..., description="Whether the sync succeeded or failed")
+    error_code: StrictStr | None = Field(default=None, description="Why the sync failed, when it records a reason")
+
+
 class IdpLinkedNotificationOptions(NotificationOptions):
     """Options of the notification that a sign-in provider was linked.
 
@@ -244,12 +276,24 @@ class ActivityInteractionNotificationRead(_NotificationReadBase):
 
 
 class AccountNoticeNotificationRead(_NotificationReadBase):
-    """A Garmin-unlinked or Strava-data-deleted notification, which carries no options."""
+    """A Strava-data-deleted notification, which carries no options."""
 
-    type: Literal[_Type.GARMIN_TOKEN_EXPIRED, _Type.STRAVA_DATA_DELETED] = Field(
-        ..., description="Type of the notification"
-    )
+    type: Literal[_Type.STRAVA_DATA_DELETED] = Field(..., description="Type of the notification")
     options: NoNotificationOptions
+
+
+class GarminTokenExpiredNotificationRead(_NotificationReadBase):
+    """A Garmin-unlinked notification."""
+
+    type: Literal[_Type.GARMIN_TOKEN_EXPIRED] = Field(..., description="Type of the notification")
+    options: GarminTokenExpiredNotificationOptions
+
+
+class ProviderSyncFinishedNotificationRead(_NotificationReadBase):
+    """A date-range-sync-finished notification."""
+
+    type: Literal[_Type.PROVIDER_SYNC_FINISHED] = Field(..., description="Type of the notification")
+    options: ProviderSyncFinishedNotificationOptions
 
 
 class StravaTokenExpiredNotificationRead(_NotificationReadBase):
@@ -286,6 +330,8 @@ NotificationRead = Annotated[
     | UserReferenceNotificationRead
     | ActivityInteractionNotificationRead
     | AccountNoticeNotificationRead
+    | GarminTokenExpiredNotificationRead
+    | ProviderSyncFinishedNotificationRead
     | StravaTokenExpiredNotificationRead
     | IdpLinkedNotificationRead
     | AccountSecurityChangedNotificationRead

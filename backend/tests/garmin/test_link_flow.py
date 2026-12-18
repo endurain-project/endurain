@@ -4,18 +4,26 @@ import time
 import uuid
 
 import garminconnect
+import httpx2
 import pytest
+from pydantic import SecretStr
+from sqlalchemy import select
 
 import core.attempt_state as core_attempt_state
+import core.cryptography as core_cryptography
+import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
+import core.logger as core_logger
 import core.sync_runner as core_sync_runner
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
 import modules.garmin.integration_service as garmin_integration
 import modules.garmin.link_service as garmin_link_service
 import modules.garmin.link_state_store as garmin_link_state_store
+import modules.garmin.models as garmin_models
 import modules.garmin.schema as garmin_schema
+from tests._factories import garmin as garmin_factories
 from tests._factories.tokens import audit_rows
 from tests.garmin.conftest import stored_access_token, stored_token
 
@@ -23,6 +31,7 @@ Status = core_job_status.JobState
 Failure = garmin_constants.LinkFailure
 
 _LOGIN = garmin_schema.GarminLogin(username="me@example.com", password="pw-secret")
+_KEY_LINK = garmin_schema.GarminApiKeyLink(api_key=SecretStr(garmin_factories.API_KEY))
 
 
 def _link(user, mfa_codes, link_states, *, is_cn: bool = False) -> uuid.UUID:
@@ -30,6 +39,20 @@ def _link(user, mfa_codes, link_states, *, is_cn: bool = False) -> uuid.UUID:
     job = link_states.begin(user.id, conflict="busy")
     garmin_link_service.link_garminconnect(user.id, job.id, "me@example.com", "pw", mfa_codes, link_states, is_cn)
     return job.id
+
+
+def _link_with_key(user, link_states, *, is_cn: bool = False) -> uuid.UUID:
+    """Run a personal API key link on this thread, as the login pool would, and return its job id."""
+    job = link_states.begin(user.id, conflict="busy")
+    garmin_link_service.link_with_api_key(user.id, job.id, SecretStr(garmin_factories.API_KEY), link_states, is_cn)
+    return job.id
+
+
+def _sync_gear(sessions, user_id: uuid.UUID) -> bool:
+    with sessions() as db:
+        return db.scalars(
+            select(garmin_models.GarminLinks.sync_gear).where(garmin_models.GarminLinks.user_id == user_id)
+        ).one()
 
 
 def _job_hints(hints, kind: str = "garmin_link") -> list[dict]:
@@ -62,13 +85,13 @@ class TestSuccessfulLink:
         _link(unlinked, mfa_codes, link_states)
 
         [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
-        assert (row.outcome, row.target_type, row.target_id, row.target_owner_id) == (
+        assert (row.outcome, row.target_type, row.target_id, row.target_owner_id, row.details) == (
             "success",
             "user",
             str(unlinked.id),
             str(unlinked.id),
+            {"reason": None, "method": "password"},
         )
-        assert "pw" not in str(row.details)
 
     def test_a_completed_link_is_announced_once(self, account, unlinked, mfa_codes, link_states, hints):
         job_id = _link(unlinked, mfa_codes, link_states)
@@ -103,7 +126,7 @@ class TestRefusedLink:
         assert (row.outcome, row.target_owner_id, row.details) == (
             "failure",
             str(unlinked.id),
-            {"reason": reason.value},
+            {"reason": reason.value, "method": "password"},
         )
 
     def test_a_login_that_returns_no_token_is_a_credentials_failure(
@@ -116,7 +139,7 @@ class TestRefusedLink:
         assert link_states.get(unlinked.id).error_code == Failure.INVALID_CREDENTIALS
         assert stored_token(committed_sessions, unlinked.id) is None
         [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
-        assert row.details == {"reason": "invalid_credentials"}
+        assert row.details == {"reason": "invalid_credentials", "method": "password"}
 
     @pytest.mark.parametrize(
         "error",
@@ -141,6 +164,205 @@ class TestRefusedLink:
         job_id = _link(unlinked, mfa_codes, link_states)
 
         assert [hint for hint in _job_hints(hints) if hint["job_id"] == str(job_id)]
+
+
+class TestApiKeyLink:
+    def test_the_key_is_stored_encrypted_and_the_attempt_succeeds(
+        self, committed_sessions, unlinked, personal_api, link_states
+    ):
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        _link_with_key(unlinked, link_states)
+
+        token = stored_token(committed_sessions, unlinked.id)
+        assert token is not None
+        assert (token.keys(), token["method"], token["is_cn"]) == (
+            {"method", "api_key", "is_cn"},
+            "personal_api_key",
+            False,
+        )
+        assert token["api_key"] != garmin_factories.API_KEY
+        assert core_cryptography.decrypt_token_fernet(token["api_key"]) == garmin_factories.API_KEY
+        assert link_states.get(unlinked.id) == garmin_link_state_store.LinkState(status=Status.SUCCEEDED)
+        [exchange] = personal_api.calls("POST")
+        assert exchange["headers"]["Authorization"] == f"ApiKey {garmin_factories.API_KEY}"
+        assert exchange["url"].startswith(garmin_constants.PERSONAL_API_HOST)
+        assert personal_api.calls("GET") == []
+
+    def test_the_china_region_is_asked_for_and_remembered(
+        self, committed_sessions, unlinked, personal_api, link_states
+    ):
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        _link_with_key(unlinked, link_states, is_cn=True)
+
+        assert personal_api.calls("POST")[0]["url"].startswith(garmin_constants.PERSONAL_API_HOST_CN)
+        assert stored_token(committed_sessions, unlinked.id)["is_cn"] is True
+
+    def test_a_password_link_with_gear_sync_on_switched_to_a_key_turns_gear_sync_off(
+        self, committed_sessions, make_linked, personal_api, link_states
+    ):
+        user = make_linked(sync_gear=True)
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        _link_with_key(user, link_states)
+
+        assert stored_token(committed_sessions, user.id)["method"] == "personal_api_key"
+        assert _sync_gear(committed_sessions, user.id) is False
+
+    def test_a_password_relink_keeps_the_gear_sync_setting(
+        self, committed_sessions, account, make_linked, mfa_codes, link_states
+    ):
+        user = make_linked(sync_gear=True)
+
+        _link(user, mfa_codes, link_states)
+
+        assert stored_access_token(committed_sessions, user.id) == "login-access"
+        assert _sync_gear(committed_sessions, user.id) is True
+
+    def test_the_key_is_exchanged_with_no_database_connection_checked_out(self, unlinked, personal_api, link_states):
+        checked_out: list[int] = []
+        personal_api.on_request = lambda _method: checked_out.append(core_database.engine.pool.checkedout())
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        _link_with_key(unlinked, link_states)
+
+        assert checked_out == [0]
+
+    @pytest.mark.parametrize(
+        "answer", [httpx2.Response(200, text="token"), httpx2.Response(401), httpx2.Response(500)], ids=str
+    )
+    def test_the_http_client_is_closed_whatever_the_outcome(
+        self, unlinked, personal_api, link_states, monkeypatch, answer
+    ):
+        closed: list[httpx2.Client] = []
+        close = httpx2.Client.close
+
+        def recording_close(http: httpx2.Client) -> None:
+            closed.append(http)
+            close(http)
+
+        monkeypatch.setattr(httpx2.Client, "close", recording_close)
+        personal_api.exchanges = [answer]
+
+        _link_with_key(unlinked, link_states)
+
+        assert len(closed) == 1
+        assert closed[0].is_closed
+
+    def test_a_completed_key_link_is_audited_with_its_method_only(
+        self, committed_sessions, unlinked, personal_api, link_states, caplog
+    ):
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        with caplog.at_level("DEBUG"):
+            _link_with_key(unlinked, link_states)
+
+        [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
+        assert (row.outcome, row.target_type, row.target_id, row.target_owner_id, row.details) == (
+            "success",
+            "user",
+            str(unlinked.id),
+            str(unlinked.id),
+            {"reason": None, "method": "personal_api_key"},
+        )
+        assert garmin_factories.API_KEY not in caplog.text
+
+    @pytest.mark.parametrize(
+        ("status", "reason"),
+        [
+            (400, Failure.INVALID_API_KEY),
+            (401, Failure.INVALID_API_KEY),
+            (403, Failure.INVALID_API_KEY),
+            (404, Failure.INVALID_API_KEY),
+            (429, Failure.TOO_MANY_REQUESTS),
+        ],
+    )
+    def test_a_refusal_is_recorded_stores_nothing_and_is_audited_with_its_reason_only(
+        self, committed_sessions, unlinked, personal_api, link_states, caplog, status, reason
+    ):
+        personal_api.exchanges = [httpx2.Response(status)]
+
+        with caplog.at_level("DEBUG"):
+            _link_with_key(unlinked, link_states)
+
+        assert link_states.get(unlinked.id) == garmin_link_state_store.LinkState(
+            status=Status.FAILED, error_code=reason
+        )
+        assert stored_token(committed_sessions, unlinked.id) is None
+        [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
+        assert (row.outcome, row.target_owner_id, row.details) == (
+            "failure",
+            str(unlinked.id),
+            {"reason": reason.value, "method": "personal_api_key"},
+        )
+        assert garmin_factories.API_KEY not in caplog.text
+
+    @pytest.mark.parametrize(
+        "answer",
+        [httpx2.Response(500), httpx2.ConnectError("down"), httpx2.Response(200, text="  \n")],
+        ids=["server-error", "unreachable", "no-token"],
+    )
+    def test_an_internal_error_is_logged_without_the_key_and_recorded_without_an_audit_row(
+        self, committed_sessions, unlinked, personal_api, link_states, caplog, answer
+    ):
+        personal_api.exchanges = [answer]
+
+        with caplog.at_level("DEBUG"):
+            _link_with_key(unlinked, link_states)
+
+        assert link_states.get(unlinked.id) == garmin_link_state_store.LinkState(
+            status=Status.FAILED, error_code=Failure.INTERNAL
+        )
+        assert stored_token(committed_sessions, unlinked.id) is None
+        assert audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK) == []
+        [record] = [r for r in caplog.records if r.getMessage() == "Internal error while linking Garmin Connect"]
+        assert record.exc_info is not None
+        rendered = caplog.text + "".join(core_logger.JsonFormatter().format(r) for r in caplog.records)
+        assert garmin_factories.API_KEY not in rendered
+
+
+class TestStartApiKeyLink:
+    def test_the_exchange_runs_on_the_pool_and_the_outcome_is_recorded(
+        self, committed_sessions, unlinked, personal_api, link_states, link_pool
+    ):
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        started = garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, link_states)
+        link_pool.drain()
+
+        assert (started.kind, started.status) == ("garmin_link", Status.RUNNING)
+        assert link_states.current_job(unlinked.id).id == started.id
+        assert link_states.get(unlinked.id).status == Status.SUCCEEDED
+        assert stored_token(committed_sessions, unlinked.id)["method"] == "personal_api_key"
+
+    def test_a_link_while_another_runs_is_a_conflict(
+        self, unlinked, personal_api, mfa_codes, link_states, blocked_pool, monkeypatch
+    ):
+        monkeypatch.setattr(garmin_link_service, "_link_pool", blocked_pool(2))
+        personal_api.on_request = lambda _method: blocked_pool.release.wait(10)
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, link_states)
+
+        with pytest.raises(core_exceptions.ConflictError):
+            garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, link_states)
+        with pytest.raises(core_exceptions.ConflictError):
+            garmin_link_service.start_link(unlinked.id, _LOGIN, mfa_codes, link_states)
+
+    def test_a_link_beyond_the_capacity_is_refused_and_leaves_no_attempt_behind(
+        self, make_linked, personal_api, link_states, blocked_pool, monkeypatch
+    ):
+        monkeypatch.setattr(garmin_link_service, "_link_pool", blocked_pool(core_sync_runner.MAX_CONCURRENT_LINKS))
+        personal_api.on_request = lambda _method: blocked_pool.release.wait(10)
+        users = [make_linked() for _ in range(core_sync_runner.MAX_CONCURRENT_LINKS + 1)]
+        personal_api.exchanges = [httpx2.Response(200, text="token") for _ in users]
+        for user in users[:-1]:
+            garmin_link_service.start_api_key_link(user.id, _KEY_LINK, link_states)
+
+        with pytest.raises(core_exceptions.ServiceUnavailableError):
+            garmin_link_service.start_api_key_link(users[-1].id, _KEY_LINK, link_states)
+
+        assert link_states.get(users[-1].id) is None
 
 
 class TestMfaHandOff:
@@ -187,7 +409,7 @@ class TestMfaHandOff:
 
         assert link_states.get(unlinked.id).error_code == Failure.INCORRECT_MFA
         [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
-        assert row.details == {"reason": "incorrect_mfa"}
+        assert row.details == {"reason": "incorrect_mfa", "method": "password"}
 
     def test_a_code_that_never_arrives_fails_without_reaching_garmin(
         self, committed_sessions, account, unlinked, mfa_codes, link_states, monkeypatch, no_waiting
@@ -205,7 +427,7 @@ class TestMfaHandOff:
         )
         assert stored_token(committed_sessions, unlinked.id) is None
         [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
-        assert row.details == {"reason": "incorrect_mfa"}
+        assert row.details == {"reason": "incorrect_mfa", "method": "password"}
 
     def test_an_mfa_timeout_is_an_incorrect_code_through_the_librarys_login_wrapping(
         self, committed_sessions, unlinked, mfa_codes, link_states, monkeypatch, no_waiting
@@ -223,7 +445,7 @@ class TestMfaHandOff:
             status=Status.FAILED, error_code=Failure.INCORRECT_MFA
         )
         [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_LINK)
-        assert row.details == {"reason": "incorrect_mfa"}
+        assert row.details == {"reason": "incorrect_mfa", "method": "password"}
 
     def test_a_stale_code_does_not_answer_the_prompt_and_is_cleared(self, account, unlinked, mfa_codes, link_states):
         mfa_codes.add_code(unlinked.id, "stale")

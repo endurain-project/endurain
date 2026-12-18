@@ -6,16 +6,20 @@ pool that is not the request threadpool. Either way a gear, health or activity f
 in the shared sync state, which the client polls and which stops a user queueing the same sync twice.
 """
 
+import functools
+import time
 import uuid
 from datetime import date, timedelta
 
-import garminconnect
 import jasil.providers as platform_providers
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+import core.attempt_state as core_attempt_state
 import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.job_status as core_job_status
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.pagination as core_pagination
@@ -25,6 +29,7 @@ import modules.activities.activity_ingestion.integration_service as activity_ing
 import modules.activities.activity_ingestion.schema as activity_ingestion_schema
 import modules.garmin.activity_service as garmin_activity_service
 import modules.garmin.constants as garmin_constants
+import modules.garmin.crud as garmin_crud
 import modules.garmin.event_publishers as garmin_event_publishers
 import modules.garmin.events as garmin_events
 import modules.garmin.gear_service as garmin_gear_service
@@ -33,6 +38,7 @@ import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.schema as garmin_schema
 import modules.garmin.service as garmin_service
 import modules.garmin.sync_state_store as garmin_sync_state_store
+import modules.notifications.integration_service as notifications_integration
 import modules.server_settings.contracts as server_settings_contracts
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users.integration_service as users_integration
@@ -55,18 +61,89 @@ def shutdown_sync_pool(*, wait: bool = False) -> None:
     _sync_pool.shutdown(wait=wait)
 
 
+def _notify_health_range_finished(
+    payload: garmin_events.SyncRequestedPayload,
+    states: garmin_sync_state_store.GarminSyncStateStore,
+    status: core_job_status.JobState,
+    error_code: str | None,
+) -> None:
+    """Tell the user a health range sync ended, with the days they asked for.
+
+    Best effort: the sync has already ended and its outcome is recorded, so a notification that cannot be stored
+    is logged and dropped. Raising would leave a worker retrying a sync that finished, and the sync state, which
+    the user reads at ``GET /jobs/{job_id}``, already says how it ended. The days are read from the sync's state;
+    a sync whose state is gone, or that a newer one superseded, has none and sends nothing.
+
+    Args:
+        payload: The sync that ended.
+        states: Shared store of the sync's state.
+        status: The final state it was recorded in.
+        error_code: The reason recorded with it, or ``None``.
+    """
+    try:
+        state = states.get(payload.user_id, payload.kind, job_id=payload.job_id)
+        if state is None or state.start_date is None or state.end_date is None:
+            logger.debug(
+                "A health sync that ended has no range to report",
+                extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+            )
+            return
+        with core_database.SessionLocal() as db:
+            notification, ws_message = notifications_integration.create_provider_sync_finished_notification(
+                payload.user_id,
+                db,
+                provider="garmin",
+                data="health",
+                start_date=state.start_date,
+                end_date=state.end_date,
+                outcome="succeeded" if status == core_job_status.JobState.SUCCEEDED else "failed",
+                error_code=error_code,
+            )
+            db.commit()
+    except (SQLAlchemyError, core_attempt_state.StateUnavailableError) as err:
+        logger.warning(
+            "Could not notify a user that their health sync ended",
+            exc_info=err,
+            extra=core_logger.context(user_id=payload.user_id, job_id=payload.job_id),
+        )
+        return
+    notifications_integration.push_notification(payload.user_id, notification, ws_message)
+
+
+def _on_finished(
+    payload: garmin_events.SyncRequestedPayload, states: garmin_sync_state_store.GarminSyncStateStore
+) -> core_sync_runner.OnFinished | None:
+    """Return what to call when a sync ends: the notification for a health range sync, nothing for any other.
+
+    Args:
+        payload: The sync.
+        states: Shared store of the sync's state.
+
+    Returns:
+        The hook for a ``SyncKind.HEALTH`` sync, ``None`` for gear, activity file and recent-health syncs.
+    """
+    if payload.kind != garmin_constants.SyncKind.HEALTH:
+        return None
+    return functools.partial(_notify_health_range_finished, payload, states)
+
+
 def run_sync(
     payload: garmin_events.SyncRequestedPayload,
     states: garmin_sync_state_store.GarminSyncStateStore,
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
     *,
     will_retry: bool = False,
-) -> None:
-    """Run one queued sync and record its outcome. Blocking; call it from a worker, never a request.
+    durable: bool = False,
+) -> core_sync_runner.SyncOutcome | None:
+    """Run one pass of a queued sync and record its outcome. Blocking; call it from a worker, never a request.
 
     A sync that could not run because the account is not linked, Garmin Connect rejected its
     token or Garmin Connect is rate limiting the account is recorded as failed and not raised: a
-    retry would meet the same answer.
+    retry would meet the same answer. A health range sync that meets a rate limit is deferred instead, and the
+    redispatch queues it again from its cursor once the limit clears.
+
+    A health range sync on a durable worker stops after the chunk that passes its pass budget, still running, and
+    the caller continues the same job. On the in-process pool nothing would continue it, so it runs to the end.
 
     A sync that raised and will be retried by a durable worker stays ``QUEUED`` with its claim held:
     releasing the claim would let a second sync start beside the retry. A sync nothing will retry,
@@ -77,48 +154,54 @@ def run_sync(
         states: Shared store of the sync's state.
         rate_limits: The shared Garmin Connect rate-limit state.
         will_retry: Whether a durable worker runs this again if it raises.
+        durable: Whether a durable worker runs the sync, which continues a health range sync stopped at its budget.
+
+    Returns:
+        How the pass ended, or None when the sync did not run, was refused or was deferred.
 
     Raises:
         Exception: Whatever the sync raised, after recording its state, so a durable worker retries it.
     """
 
-    def work() -> bool:
+    def work() -> core_sync_runner.SyncOutcome:
         """Run the gear, health or activity file sync the payload asks for.
 
         Returns:
-            Whether the sync did anything.
+            How the sync ended.
         """
         if payload.kind == garmin_constants.SyncKind.GEAR:
-            return garmin_gear_service.get_user_gear(payload.user_id, rate_limits)
+            return core_sync_runner.SyncOutcome.of(garmin_gear_service.get_user_gear(payload.user_id, rate_limits))
         if payload.kind == garmin_constants.SyncKind.ACTIVITY_FILE and payload.activity_id is not None:
-            return garmin_activity_service.refetch_activity_file(payload.user_id, payload.activity_id, rate_limits)
-        if payload.start_date is not None and payload.end_date is not None:
+            return core_sync_runner.SyncOutcome.of(
+                garmin_activity_service.refetch_activity_file(payload.user_id, payload.activity_id, rate_limits)
+            )
+        if payload.kind == garmin_constants.SyncKind.HEALTH:
             return garmin_health_service.sync_health_for_dates(
+                payload.user_id,
+                payload.job_id,
+                states,
+                rate_limits,
+                deadline=time.monotonic() + core_config.durable_pass_seconds() if durable else None,
+            )
+        if payload.start_date is not None and payload.end_date is not None:
+            return garmin_health_service.sync_health_window(
                 payload.start_date, payload.end_date, payload.user_id, rate_limits
             )
-        return False
+        return core_sync_runner.SyncOutcome.NOTHING
 
-    def record_refusal(err: Exception) -> None:
-        """Record a Garmin Connect rate limit for every process.
-
-        Args:
-            err: The error that made Garmin Connect or the rate-limit state refuse the sync.
-        """
-        if isinstance(err, garminconnect.GarminConnectTooManyRequestsError):
-            # Recorded for every process, so the next sync waits out the cooldown instead of meeting the limit again.
-            garmin_service.rate_limit_error(err, payload.user_id, rate_limits)
-
-    synced = core_sync_runner.run_recorded(
+    outcome = core_sync_runner.run_recorded(
         states,
         payload.user_id,
         payload.kind,
         payload.job_id,
         work,
         will_retry=will_retry,
-        refusals=(garminconnect.GarminConnectTooManyRequestsError, core_exceptions.TooManyRequestsError),
-        on_refused=record_refusal,
+        refusals=(core_exceptions.TooManyRequestsError,),
+        defers=(core_exceptions.TooManyRequestsError,) if payload.kind == garmin_constants.SyncKind.HEALTH else (),
+        max_deferrals_without_progress=garmin_constants.MAX_HEALTH_DEFERRALS_WITHOUT_PROGRESS,
+        on_finished=_on_finished(payload, states),
     )
-    if synced and payload.kind != garmin_constants.SyncKind.ACTIVITY_FILE:
+    if outcome is core_sync_runner.SyncOutcome.SYNCED and payload.kind != garmin_constants.SyncKind.ACTIVITY_FILE:
         # Best effort: the synced rows are already committed, so a lost hint only delays the refresh. An activity
         # file sync has none: the client that asked for it follows its job.
         websocket_integration.push_to_user(
@@ -129,6 +212,7 @@ def run_sync(
                 else websocket_constants.HEALTH_CHANGED_MESSAGE
             },
         )
+    return outcome
 
 
 def close_dead_lettered_sync(
@@ -138,13 +222,21 @@ def close_dead_lettered_sync(
 
     Runs however the last attempt ended, including a lease that expired or a worker that died, where
     :func:`run_sync` never got to record it. A sync that already finished, or whose state has expired,
-    is left as it is, and so is a newer sync that took its claim.
+    is left as it is, and so is a newer sync that took its claim. A health range sync that is closed here tells
+    its user it failed.
 
     Args:
         payload: What was to be synced.
         states: Shared store of the sync's state.
     """
-    core_sync_runner.close_dead_lettered(states, payload.user_id, payload.kind, payload.job_id, "Garmin Connect")
+    core_sync_runner.close_dead_lettered(
+        states,
+        payload.user_id,
+        payload.kind,
+        payload.job_id,
+        "Garmin Connect",
+        on_finished=_on_finished(payload, states),
+    )
 
 
 def _queue(
@@ -165,8 +257,9 @@ def _queue(
     Args:
         user_id: The user to sync.
         kind: What to pull.
-        start_date: First day of the range, for a health sync.
-        end_date: Last day of the range, for a health sync.
+        start_date: First day of the range, for a health sync; a health range sync also records it in its state,
+            which its passes read.
+        end_date: Last day of the range, for a health sync; recorded like ``start_date``.
         states: Shared store of the sync's state.
         rate_limits: The shared Garmin Connect rate-limit state, for the in-process pool.
         db: Database session.
@@ -181,12 +274,15 @@ def _queue(
         ConflictError: When a sync of this kind is already pending for the user.
         PoolFullError: When the in-process pool is still full after the wait.
     """
+    ranged = kind == garmin_constants.SyncKind.HEALTH
     job = core_sync_runner.queue_sync(
         states,
         user_id,
         kind,
         "Garmin Connect",
         durable=core_config.settings.JOBS_ENABLED,
+        start_date=start_date if ranged else None,
+        end_date=end_date if ranged else None,
         publish=lambda job: garmin_event_publishers.publish_sync_requested(
             user_id, job.id, kind, start_date, end_date, db, commit=db.commit, source=source, activity_id=activity_id
         ),
@@ -210,7 +306,12 @@ def _queue(
         extra=core_logger.context(user_id=user_id, kind=kind, durable=core_config.settings.JOBS_ENABLED),
     )
     return garmin_schema.GarminSyncStatus.model_validate(
-        {**job.envelope(), "status": garmin_constants.SyncStatus.QUEUED}
+        {
+            **job.envelope(),
+            "status": garmin_constants.SyncStatus.QUEUED,
+            "start_date": start_date if ranged else None,
+            "end_date": end_date if ranged else None,
+        }
     )
 
 
@@ -230,7 +331,19 @@ def request_gear_sync(
 
     Returns:
         The sync's initial status.
+
+    Raises:
+        ConflictError: When the account is linked with a personal API key, which reaches no gear, or a gear sync is
+            already pending for the user.
     """
+    link = garmin_crud.get_garmin_link(user_id, db)
+    if (
+        link is not None
+        and garmin_service.garmin_link_method(link.token) is garmin_constants.GarminLinkMethod.PERSONAL_API_KEY
+    ):
+        raise core_exceptions.ConflictError(
+            "Gear sync is not available for a Garmin Connect account linked with a personal API key"
+        )
     return _queue(user_id, garmin_constants.SyncKind.GEAR, None, None, states, rate_limits, db)
 
 
@@ -256,15 +369,10 @@ def request_health_sync(
         The sync's initial status.
 
     Raises:
-        InvalidInputError: When ``end_date`` is in the future or the
-            range is longer than ``MAX_HEALTH_RANGE_DAYS``.
+        InvalidInputError: When ``end_date`` is in the future or ``start_date``
+            is before ``EARLIEST_SYNC_DATE``.
     """
-    core_sync_runner.validate_range(
-        start_date,
-        end_date,
-        garmin_constants.MAX_HEALTH_RANGE_DAYS,
-        users_integration.local_today(user_id, db),
-    )
+    core_sync_runner.validate_range(start_date, end_date, users_integration.local_today(user_id, db))
     return _queue(user_id, garmin_constants.SyncKind.HEALTH, start_date, end_date, states, rate_limits, db)
 
 
@@ -321,8 +429,7 @@ def request_activities_sync(
 ) -> activity_ingestion_schema.ActivityIngestionJobRead:
     """Queue a Garmin Connect sync of an explicit date range.
 
-    The range is fetched by a background job, never on the request or an API worker thread. It is
-    capped, so a first sync that reaches back years is made in several requests.
+    The range is fetched by a background job, never on the request or an API worker thread.
 
     Args:
         user_id: The user to sync.
@@ -335,8 +442,8 @@ def request_activities_sync(
         The queued job's handle.
 
     Raises:
-        InvalidInputError: When ``end_date`` is in the future or the
-            range is longer than ``MAX_ACTIVITIES_RANGE_DAYS``.
+        InvalidInputError: When ``end_date`` is in the future or ``start_date``
+            is before ``EARLIEST_SYNC_DATE``.
     """
     return activity_ingestion_integration.request_range_sync(
         garmin_constants.PROVIDER_NAME, user_id, start_date, end_date, storage, db
@@ -351,8 +458,9 @@ def _sync_recent_health_for_user(
     """Queue one user's recent health data for a worker, or for the in-process pool without durable jobs.
 
     The window is yesterday and today in the user's own timezone, as Garmin Connect dates its
-    records by the user's day. A user whose health sync is still pending is skipped: the window
-    overlaps the next run, so nothing is lost.
+    records by the user's day. The pull is a kind of its own, so a health range sync the user started
+    never holds it back. A user whose previous pull is still pending is skipped: the window overlaps
+    the next run, so nothing is lost.
 
     Args:
         user_id: The user to sync.
@@ -369,7 +477,7 @@ def _sync_recent_health_for_user(
         try:
             _queue(
                 user_id,
-                garmin_constants.SyncKind.HEALTH,
+                garmin_constants.SyncKind.HEALTH_RECENT,
                 end_date - timedelta(days=1),
                 end_date,
                 states,
@@ -379,7 +487,9 @@ def _sync_recent_health_for_user(
                 wait_seconds=garmin_constants.SCHEDULED_SLOT_WAIT_SECONDS,
             )
         except core_exceptions.ConflictError:
-            logger.debug("Garmin Connect health sync already pending", extra=core_logger.context(user_id=user_id))
+            logger.debug(
+                "Garmin Connect recent health pull already pending", extra=core_logger.context(user_id=user_id)
+            )
 
 
 def sync_recent_health(
@@ -415,3 +525,103 @@ def sync_recent_health(
                     exc_info=err,
                     extra=core_logger.context(user_id=user_id),
                 )
+
+
+def redispatch_deferred_health_syncs(
+    states: garmin_sync_state_store.GarminSyncStateStore,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+    clock: platform_providers.ClockProvider,
+) -> int:
+    """Queue again the health range syncs whose rate limit has cleared, from where they stopped.
+
+    Each due sync is queued again as the same job, for a worker with durable jobs or on the in-process pool
+    without them, after its state is set back to queued. A sync that could not be queued (a full pool, a failed
+    publish) keeps its wait and its place in the list, uncounted, for the next pass. One whose state is gone or
+    finished, or that no longer waits, is taken off the list.
+
+    Args:
+        states: Shared store of the syncs' state.
+        rate_limits: The shared Garmin Connect rate-limit state, for the in-process pool.
+        clock: The platform clock, which says which syncs are due.
+
+    Returns:
+        The number of syncs queued again.
+
+    Raises:
+        StateUnavailableError: When the list of deferred syncs cannot be read.
+    """
+    kind = garmin_constants.SyncKind.HEALTH
+    now = clock.now()
+    queued = 0
+    for user_id, job_id, due_at in states.list_deferred(kind):
+        if due_at > now:
+            continue
+        state = states.get(user_id, kind, job_id=job_id)
+        if (
+            state is None
+            or state.status in core_job_status.TERMINAL_STATES
+            or state.retry_at is None
+            or state.start_date is None
+            or state.end_date is None
+        ):
+            states.remove_deferred(user_id, kind, job_id=job_id)
+            continue
+        states.set_status(user_id, kind, garmin_constants.SyncStatus.QUEUED, job_id=job_id)
+        payload = garmin_events.SyncRequestedPayload(
+            user_id=user_id, job_id=job_id, kind=kind, start_date=state.start_date, end_date=state.end_date
+        )
+        try:
+            _queue_again(payload, states, rate_limits)
+        except (core_local_pool.PoolFullError, SQLAlchemyError) as err:
+            logger.warning(
+                "A deferred Garmin Connect health sync could not be queued again; it waits for the next pass",
+                exc_info=err,
+                extra=core_logger.context(user_id=user_id, job_id=job_id),
+            )
+            states.defer(user_id, kind, job_id=job_id, retry_at=state.retry_at, counted=False)
+            continue
+        states.remove_deferred(user_id, kind, job_id=job_id)
+        queued += 1
+    if queued:
+        logger.info("Deferred Garmin Connect health syncs queued again", extra=core_logger.context(count=queued))
+    return queued
+
+
+def _queue_again(
+    payload: garmin_events.SyncRequestedPayload,
+    states: garmin_sync_state_store.GarminSyncStateStore,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+) -> None:
+    """Hand an already claimed sync to a worker again, or to the in-process pool without durable jobs.
+
+    The pool is not waited on: a full one refuses at once, so the caller keeps the sync for its next pass.
+
+    Args:
+        payload: The sync, as its job runs it.
+        states: Shared store of the sync's state.
+        rate_limits: The shared Garmin Connect rate-limit state, for the in-process pool.
+
+    Raises:
+        PoolFullError: When the in-process pool is full.
+        SQLAlchemyError: When the event cannot be staged for a worker.
+    """
+    if core_config.settings.JOBS_ENABLED:
+        with core_database.SessionLocal() as db:
+            garmin_event_publishers.publish_sync_requested(
+                payload.user_id,
+                payload.job_id,
+                payload.kind,
+                payload.start_date,
+                payload.end_date,
+                db,
+                commit=db.commit,
+                source=garmin_constants.SYNC_SOURCE_SCHEDULER,
+            )
+    else:
+        _sync_pool.submit(run_sync, payload, states, rate_limits)
+    logger.debug(
+        "Deferred Garmin Connect health sync queued again",
+        extra=core_logger.context(
+            user_id=payload.user_id, job_id=payload.job_id, durable=core_config.settings.JOBS_ENABLED
+        ),
+    )

@@ -75,6 +75,7 @@ def get_profile(
     user = users_integration.require_user(user_id, db)
     profile_readers = users_contributor_registry.profile_readers()
     strava_status = profile_readers.strava_status(user.id, db)
+    garmin_status = profile_readers.garmin_status(user.id, db)
 
     privacy_settings = users_privacy_settings_integration.get_privacy_settings(user.id, db)
     if privacy_settings is None:
@@ -90,7 +91,8 @@ def get_profile(
             "is_strava_linked": strava_status.is_linked,
             "strava_revoked_at": strava_status.revoked_at,
             "strava_data_deletion_at": strava_status.data_deletion_at,
-            "is_garminconnect_linked": profile_readers.is_garminconnect_linked(user.id, db),
+            "is_garminconnect_linked": garmin_status.is_linked,
+            "garminconnect_link_method": garmin_status.link_method,
             "privacy_settings_version": privacy_settings.version,
             "default_activity_visibility": privacy_settings.default_activity_visibility,
             "hide_activity_start_time": privacy_settings.hide_activity_start_time,

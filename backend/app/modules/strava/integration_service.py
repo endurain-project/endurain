@@ -7,6 +7,7 @@ Strava section of a profile archive through the callbacks composition installs.
 """
 
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timedelta
 
 import jasil.runtime as platform_runtime
@@ -35,6 +36,7 @@ def _fetch_window(
     user_id: uuid.UUID,
     window_start: datetime,
     window_end: datetime,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch and store a user's Strava activities recorded in the given window.
 
@@ -42,6 +44,7 @@ def _fetch_window(
         user_id: The user whose Strava account to pull from.
         window_start: Inclusive start of the window.
         window_end: Inclusive end of the window.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The stored activities, or ``None`` when Strava is not linked.
@@ -51,6 +54,7 @@ def _fetch_window(
         window_start,
         window_end,
         strava_rate_limit_store.StravaRateLimitStore(platform_runtime.get_state()),
+        touch,
     )
 
 

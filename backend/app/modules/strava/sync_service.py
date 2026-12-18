@@ -58,7 +58,8 @@ def run_sync(
     """Run one queued sync and record its outcome. Blocking; call it from a worker, never a request.
 
     A sync that could not run because Strava is rate limiting the application is recorded as
-    failed and not raised: a retry would meet the same answer.
+    failed and not raised: a retry would meet the same answer. A sync whose state is gone (expired, or
+    replaced by a newer sync) does not run.
 
     A sync that raised and will be retried by a durable worker stays ``QUEUED`` with its claim held:
     releasing the claim would let a second sync start beside the retry. A sync nothing will retry,
@@ -77,18 +78,18 @@ def run_sync(
     if payload.kind == strava_constants.SyncKind.LINK:
         raise ValueError("A Strava link runs on the link pool, not as a sync job")
 
-    def work() -> bool:
+    def work() -> core_sync_runner.SyncOutcome:
         """Run the gear sync or the unlink the payload asks for.
 
         Returns:
-            Whether the work did anything.
+            How the work ended.
         """
         if payload.kind == strava_constants.SyncKind.GEAR:
-            return strava_gear_service.get_user_gear(payload.user_id, rate_limits)
+            return core_sync_runner.SyncOutcome.of(strava_gear_service.get_user_gear(payload.user_id, rate_limits))
         strava_service.unlink_account(payload.user_id, rate_limits)
-        return True
+        return core_sync_runner.SyncOutcome.SYNCED
 
-    synced = core_sync_runner.run_recorded(
+    outcome = core_sync_runner.run_recorded(
         states,
         payload.user_id,
         payload.kind,
@@ -97,9 +98,7 @@ def run_sync(
         will_retry=will_retry,
         refusals=(core_exceptions.TooManyRequestsError,),
     )
-    if synced is None:
-        return
-    if synced and payload.kind == strava_constants.SyncKind.GEAR:
+    if outcome is core_sync_runner.SyncOutcome.SYNCED and payload.kind == strava_constants.SyncKind.GEAR:
         # Best effort: the synced rows are already committed, so a lost hint only delays the refresh.
         websocket_integration.push_to_user(payload.user_id, {"message": websocket_constants.GEARS_CHANGED_MESSAGE})
 
@@ -268,8 +267,8 @@ def request_activities_sync(
         The accepted refresh job, whose outcome is polled at ``GET /jobs/{job_id}``.
 
     Raises:
-        InvalidInputError: When ``end_date`` is in the future or
-            the range is longer than ``MAX_ACTIVITIES_RANGE_DAYS``.
+        InvalidInputError: When ``end_date`` is in the future or ``start_date``
+            is before ``EARLIEST_SYNC_DATE``.
     """
     return activity_ingestion_integration.request_range_sync(
         strava_constants.PROVIDER_NAME, user_id, start_date, end_date, storage, db

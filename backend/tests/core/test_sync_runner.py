@@ -1,6 +1,7 @@
 """Tests for the shared state machine of a queued provider sync."""
 
 import uuid
+from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from typing import ClassVar
 
@@ -8,12 +9,14 @@ import pytest
 from jasil.event_versioning import VersionedPayload
 from jasil.events import Event
 from jasil.jobs.registry import JobHandlerRegistry
+from jasil.providers import StateBackendUnavailableError
 
 import core.attempt_state as core_attempt_state
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
+import core.provider_rate_limit as core_provider_rate_limit
 import core.sync_runner as core_sync_runner
-from tests._helpers.clock import memory_state
+from tests._helpers.clock import memory_state, platform_clock
 
 Status = core_job_status.JobState
 
@@ -38,8 +41,13 @@ class _Kinds(StrEnum):
 
 
 @pytest.fixture
-def states():
-    return core_attempt_state.SyncStateStore(memory_state(), "feature", 60, job_kind=lambda kind: f"feature_{kind}")
+def memory():
+    return memory_state()
+
+
+@pytest.fixture
+def states(memory):
+    return core_attempt_state.SyncStateStore(memory, "feature", 60, job_kind=lambda kind: f"feature_{kind}")
 
 
 def _begin(states):
@@ -54,26 +62,50 @@ def _is_claimed(states) -> bool:
     return False
 
 
+Outcome = core_sync_runner.SyncOutcome
+
+_RETRY_AT = datetime(2026, 11, 1, 12, 0, tzinfo=UTC)
+_DEFERRED_INDEX = "endurain:feature:sync_deferred:gear"
+
+
+def _rate_limited(retry_at: datetime | None = _RETRY_AT) -> core_exceptions.TooManyRequestsError:
+    return core_exceptions.TooManyRequestsError(
+        "limited", scope=core_exceptions.TooManyRequestsScope.PROVIDER, retry_at=retry_at
+    )
+
+
+def _raise(error: Exception):
+    def work():
+        raise error
+
+    return work
+
+
 class TestRunRecorded:
-    def test_a_sync_that_did_something_is_completed(self, states):
+    @pytest.mark.parametrize(
+        ("outcome", "status"), [(Outcome.SYNCED, Status.SUCCEEDED), (Outcome.NOTHING, Status.FAILED)]
+    )
+    def test_a_finished_sync_is_recorded_by_its_outcome_and_frees_the_claim(self, states, outcome, status):
         job = _begin(states)
 
         result = core_sync_runner.run_recorded(
-            states, MOCK_USER_ID, _Kinds.GEAR, job.id, lambda: True, will_retry=False
+            states, MOCK_USER_ID, _Kinds.GEAR, job.id, lambda: outcome, will_retry=False
         )
 
-        assert result is True
-        assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.SUCCEEDED
+        assert result is outcome
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == status
+        assert not _is_claimed(states)
 
-    def test_a_sync_with_nothing_to_do_is_recorded_as_failed(self, states):
+    def test_a_sync_with_more_left_stays_running_and_claimed(self, states):
         job = _begin(states)
 
         result = core_sync_runner.run_recorded(
-            states, MOCK_USER_ID, _Kinds.GEAR, job.id, lambda: False, will_retry=False
+            states, MOCK_USER_ID, _Kinds.GEAR, job.id, lambda: Outcome.MORE_LEFT, will_retry=True
         )
 
-        assert result is False
-        assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.FAILED
+        assert result is Outcome.MORE_LEFT
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.RUNNING
+        assert _is_claimed(states)
 
     def test_the_sync_is_running_while_the_work_runs(self, states):
         job = _begin(states)
@@ -84,42 +116,57 @@ class TestRunRecorded:
             MOCK_USER_ID,
             _Kinds.GEAR,
             job.id,
-            lambda: seen.append(states.get(MOCK_USER_ID, _Kinds.GEAR).status) or True,
+            lambda: seen.append(states.get(MOCK_USER_ID, _Kinds.GEAR).status) or Outcome.SYNCED,
             will_retry=False,
         )
 
         assert seen == [Status.RUNNING]
 
-    def test_a_refusal_is_recorded_as_failed_and_not_raised(self, states):
-        job = _begin(states)
-        refused = Calls()
+    def test_a_sync_whose_state_is_gone_does_not_run(self, states):
+        work = Calls()
 
-        def work():
-            raise core_exceptions.TooManyRequestsError("limited", scope=core_exceptions.TooManyRequestsScope.PROVIDER)
+        result = core_sync_runner.run_recorded(states, MOCK_USER_ID, _Kinds.GEAR, uuid.uuid4(), work, will_retry=True)
+
+        assert result is None
+        assert work.calls == []
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR) is None
+
+    def test_a_sync_whose_job_a_newer_one_replaced_does_not_run(self, states, memory):
+        old = _begin(states)
+        memory.delete(f"endurain:feature:sync:claim:{MOCK_USER_ID}:gear")
+        new = _begin(states)
+        work = Calls()
+
+        core_sync_runner.run_recorded(states, MOCK_USER_ID, _Kinds.GEAR, old.id, work, will_retry=False)
+
+        assert work.calls == []
+        assert states.read_job(new)[1].status == Status.QUEUED
+        assert _is_claimed(states)
+
+    def test_a_refusal_is_recorded_as_failed_and_not_raised(self, states, memory):
+        job = _begin(states)
 
         result = core_sync_runner.run_recorded(
             states,
             MOCK_USER_ID,
             _Kinds.GEAR,
             job.id,
-            work,
+            _raise(_rate_limited()),
             will_retry=True,
             refusals=(core_exceptions.TooManyRequestsError,),
-            on_refused=refused,
         )
 
         assert result is None
         assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.FAILED
-        assert len(refused.calls) == 1
+        assert deferred_entries(memory) == []
 
     def test_a_failure_a_worker_will_retry_stays_queued_and_raises(self, states):
         job = _begin(states)
 
-        def work():
-            raise RuntimeError("boom")
-
         with pytest.raises(RuntimeError):
-            core_sync_runner.run_recorded(states, MOCK_USER_ID, _Kinds.GEAR, job.id, work, will_retry=True)
+            core_sync_runner.run_recorded(
+                states, MOCK_USER_ID, _Kinds.GEAR, job.id, _raise(RuntimeError("boom")), will_retry=True
+            )
 
         assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.QUEUED
         assert _is_claimed(states)
@@ -127,26 +174,241 @@ class TestRunRecorded:
     def test_a_failure_nothing_retries_is_failed_and_raises(self, states):
         job = _begin(states)
 
-        def work():
-            raise RuntimeError("boom")
-
         with pytest.raises(RuntimeError):
-            core_sync_runner.run_recorded(states, MOCK_USER_ID, _Kinds.GEAR, job.id, work, will_retry=False)
+            core_sync_runner.run_recorded(
+                states, MOCK_USER_ID, _Kinds.GEAR, job.id, _raise(RuntimeError("boom")), will_retry=False
+            )
 
         assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.FAILED
         assert not _is_claimed(states)
 
-    def test_a_superseded_sync_records_nothing_and_leaves_the_newer_sync_claimed(self):
-        state = memory_state()
-        states = core_attempt_state.SyncStateStore(state, "feature", 60, job_kind=lambda kind: f"feature_{kind}")
-        old = _begin(states)
-        state.delete(f"endurain:feature:sync:claim:{MOCK_USER_ID}:gear")
-        new = _begin(states)
 
-        core_sync_runner.run_recorded(states, MOCK_USER_ID, _Kinds.GEAR, old.id, lambda: True, will_retry=False)
+def deferred_entries(memory) -> list[tuple[str, float]]:
+    """The entries of the deferral index of the tests' sync kind."""
+    return memory.index_range(_DEFERRED_INDEX, limit=100)
 
-        assert states.read_job(new)[1].status == Status.QUEUED
+
+class TestDeferral:
+    @staticmethod
+    def _run(states, job, error, *, max_deferrals=3):
+        return core_sync_runner.run_recorded(
+            states,
+            MOCK_USER_ID,
+            _Kinds.GEAR,
+            job.id,
+            _raise(error),
+            will_retry=True,
+            refusals=(core_exceptions.TooManyRequestsError,),
+            defers=(core_exceptions.TooManyRequestsError,),
+            max_deferrals_without_progress=max_deferrals,
+        )
+
+    def test_a_rate_limit_defers_the_sync_until_it_clears_without_raising(self, states, memory):
+        job = _begin(states)
+
+        result = self._run(states, job, _rate_limited())
+
+        assert result is None
+        state = states.get(MOCK_USER_ID, _Kinds.GEAR)
+        assert (state.status, state.retry_at, state.deferrals_without_progress) == (Status.QUEUED, _RETRY_AT, 1)
         assert _is_claimed(states)
+        assert deferred_entries(memory) == [(f"{MOCK_USER_ID}|{job.id}", _RETRY_AT.timestamp())]
+
+    def test_a_limit_that_names_no_end_waits_the_unreadable_expiry_on_the_platform_clock(self, states):
+        job = _begin(states)
+
+        self._run(states, job, _rate_limited(retry_at=None))
+
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR).retry_at == platform_clock().now() + timedelta(
+            seconds=core_provider_rate_limit.UNREADABLE_EXPIRY_SECONDS
+        )
+
+    def test_a_sync_deferred_too_often_without_progress_fails_and_frees_its_claim(self, states, memory):
+        job = _begin(states)
+        for _ in range(2):
+            self._run(states, job, _rate_limited(), max_deferrals=2)
+        states.remove_deferred(MOCK_USER_ID, _Kinds.GEAR, job_id=job.id)
+
+        result = self._run(states, job, _rate_limited(), max_deferrals=2)
+
+        assert result is None
+        state = states.get(MOCK_USER_ID, _Kinds.GEAR)
+        assert (state.status, state.error_code, state.retry_at) == (Status.FAILED, "too_many_requests", None)
+        assert not _is_claimed(states)
+        assert deferred_entries(memory) == []
+
+    def test_a_deferral_that_cannot_be_written_raises(self, states, memory):
+        job = _begin(states)
+
+        def down(*args, **kwargs):
+            raise StateBackendUnavailableError("down")
+
+        memory.index_add = down
+
+        with pytest.raises(core_attempt_state.StateUnavailableError):
+            self._run(states, job, _rate_limited())
+
+    def test_other_errors_are_not_deferred(self, states, memory):
+        job = _begin(states)
+
+        with pytest.raises(RuntimeError):
+            self._run(states, job, RuntimeError("boom"))
+
+        assert states.get(MOCK_USER_ID, _Kinds.GEAR).retry_at is None
+        assert deferred_entries(memory) == []
+
+
+class TestOnFinished:
+    """``on_finished`` is called once per final state, with that state and its error code, and never otherwise."""
+
+    @staticmethod
+    def _run(states, job, work, *, will_retry=False, on_finished, max_deferrals=0, refusals=(), defers=()):
+        return core_sync_runner.run_recorded(
+            states,
+            MOCK_USER_ID,
+            _Kinds.GEAR,
+            job.id,
+            work,
+            will_retry=will_retry,
+            refusals=refusals,
+            defers=defers,
+            max_deferrals_without_progress=max_deferrals,
+            on_finished=on_finished,
+        )
+
+    @pytest.mark.parametrize(
+        ("outcome", "status"), [(Outcome.SYNCED, Status.SUCCEEDED), (Outcome.NOTHING, Status.FAILED)]
+    )
+    def test_a_sync_that_ran_to_its_end_reports_its_final_state(self, states, outcome, status):
+        job, finished = _begin(states), Calls()
+
+        self._run(states, job, lambda: outcome, on_finished=finished)
+
+        assert finished.calls == [(status, None)]
+
+    def test_it_is_called_after_the_final_state_is_recorded(self, states):
+        job, seen = _begin(states), []
+
+        self._run(
+            states,
+            job,
+            lambda: Outcome.SYNCED,
+            on_finished=lambda status, error_code: seen.append(states.get(MOCK_USER_ID, _Kinds.GEAR).status),
+        )
+
+        assert seen == [Status.SUCCEEDED]
+
+    def test_a_pass_with_more_left_is_not_final(self, states):
+        job, finished = _begin(states), Calls()
+
+        self._run(states, job, lambda: Outcome.MORE_LEFT, will_retry=True, on_finished=finished)
+
+        assert finished.calls == []
+
+    def test_a_refusal_reports_failed(self, states):
+        job, finished = _begin(states), Calls()
+
+        self._run(
+            states,
+            job,
+            _raise(_rate_limited()),
+            on_finished=finished,
+            refusals=(core_exceptions.TooManyRequestsError,),
+        )
+
+        assert finished.calls == [(Status.FAILED, None)]
+
+    def test_a_deferral_is_not_final(self, states):
+        job, finished = _begin(states), Calls()
+
+        self._run(
+            states,
+            job,
+            _raise(_rate_limited()),
+            will_retry=True,
+            on_finished=finished,
+            max_deferrals=3,
+            defers=(core_exceptions.TooManyRequestsError,),
+        )
+
+        assert finished.calls == []
+
+    def test_the_give_up_after_too_many_deferrals_reports_its_error_code(self, states):
+        job, finished = _begin(states), Calls()
+        for _ in range(2):
+            self._run(
+                states,
+                job,
+                _raise(_rate_limited()),
+                will_retry=True,
+                on_finished=Calls(),
+                max_deferrals=2,
+                defers=(core_exceptions.TooManyRequestsError,),
+            )
+
+        self._run(
+            states,
+            job,
+            _raise(_rate_limited()),
+            will_retry=True,
+            on_finished=finished,
+            max_deferrals=2,
+            defers=(core_exceptions.TooManyRequestsError,),
+        )
+
+        assert finished.calls == [(Status.FAILED, "too_many_requests")]
+
+    def test_a_failure_nothing_retries_reports_failed_and_still_raises(self, states):
+        job, finished = _begin(states), Calls()
+
+        with pytest.raises(RuntimeError):
+            self._run(states, job, _raise(RuntimeError("boom")), on_finished=finished)
+
+        assert finished.calls == [(Status.FAILED, None)]
+
+    def test_a_failure_a_worker_will_retry_is_not_final(self, states):
+        job, finished = _begin(states), Calls()
+
+        with pytest.raises(RuntimeError):
+            self._run(states, job, _raise(RuntimeError("boom")), will_retry=True, on_finished=finished)
+
+        assert finished.calls == []
+
+    def test_a_sync_whose_state_is_gone_reports_nothing(self, states):
+        finished = Calls()
+
+        result = core_sync_runner.run_recorded(
+            states,
+            MOCK_USER_ID,
+            _Kinds.GEAR,
+            uuid.uuid4(),
+            lambda: Outcome.SYNCED,
+            will_retry=False,
+            on_finished=finished,
+        )
+
+        assert result is None
+        assert finished.calls == []
+
+    def test_a_dead_lettered_sync_reports_failed_once_however_often_it_is_closed(self, states):
+        job, finished = _begin(states), Calls()
+
+        for _ in range(2):
+            core_sync_runner.close_dead_lettered(
+                states, MOCK_USER_ID, _Kinds.GEAR, job.id, "Provider", on_finished=finished
+            )
+
+        assert finished.calls == [(Status.FAILED, None)]
+
+    def test_a_dead_letter_that_finds_the_sync_finished_reports_nothing(self, states):
+        job, finished = _begin(states), Calls()
+        self._run(states, job, lambda: Outcome.SYNCED, on_finished=Calls())
+
+        core_sync_runner.close_dead_lettered(
+            states, MOCK_USER_ID, _Kinds.GEAR, job.id, "Provider", on_finished=finished
+        )
+
+        assert finished.calls == []
 
 
 class TestStartClaimed:
@@ -190,6 +452,22 @@ class TestQueueSync:
         assert submit.calls == []
         assert states.get(MOCK_USER_ID, _Kinds.GEAR).status == Status.QUEUED
         assert job.owner_id == MOCK_USER_ID
+
+    def test_a_ranged_sync_begins_with_its_range(self, states):
+        core_sync_runner.queue_sync(
+            states,
+            MOCK_USER_ID,
+            _Kinds.GEAR,
+            "Provider",
+            durable=True,
+            publish=Calls(),
+            submit=Calls(),
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 2, 1),
+        )
+
+        state = states.get(MOCK_USER_ID, _Kinds.GEAR)
+        assert (state.start_date, state.end_date, state.cursor) == (date(2026, 1, 1), date(2026, 2, 1), None)
 
     def test_a_local_sync_is_submitted_to_the_pool(self, states):
         publish, submit = Calls(), Calls()

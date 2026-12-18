@@ -705,16 +705,15 @@ def run_bulk_import_job(
     return False
 
 
-def _batch_budget() -> tuple[int, float | None]:
-    """Return the file and time budget of one batch for the active profile.
+def _batch_max_files() -> int:
+    """Return the most files one batch imports for the active profile.
 
     Returns:
-        ``(max_files, seconds)``; ``seconds`` is ``None`` when nothing re-queues a
-        batch, so it has to run to the end.
+        The file budget; unbounded when nothing re-queues a batch, so it has to run to the end.
     """
     if not activity_ingestion_dispatch_service.worker_retries():
-        return 10**9, None
-    return _BATCH_MAX_FILES, core_config.durable_pass_seconds()
+        return 10**9
+    return _BATCH_MAX_FILES
 
 
 def _run_batch(
@@ -753,8 +752,8 @@ def _run_batch(
         )
         return False
 
-    max_files, seconds = _batch_budget()
-    deadline = None if seconds is None else time.monotonic() + seconds
+    max_files = _batch_max_files()
+    deadline = activity_ingestion_dispatch_service.pass_deadline()
 
     with tempfile.TemporaryDirectory(prefix="bulk-import-") as work_dir:
         archive_path = os.path.join(work_dir, "archive.zip")

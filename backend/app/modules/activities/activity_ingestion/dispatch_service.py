@@ -14,6 +14,7 @@ deployment, not about a request:
 read the setting. The job bodies are identical in both profiles.
 """
 
+import time
 from collections.abc import Callable
 from datetime import timedelta
 
@@ -34,6 +35,19 @@ def worker_retries() -> bool:
         and nothing will retry it.
     """
     return core_config.settings.JOBS_ENABLED
+
+
+def pass_deadline() -> float | None:
+    """Return when a pass of long work must stop and hand over to the next one.
+
+    Returns:
+        A ``time.monotonic()`` instant a fraction of the job lease away (``core.config.durable_pass_seconds``), so
+        a pass ends before its lease does; ``None`` when nothing re-queues a pass (the in-process pool), so it runs
+        to the end.
+    """
+    if not worker_retries():
+        return None
+    return time.monotonic() + core_config.durable_pass_seconds()
 
 
 def pool_owns_jobs() -> bool:

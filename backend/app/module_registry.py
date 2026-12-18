@@ -363,12 +363,12 @@ MODULES: tuple[RuntimeModule, ...] = (
         startup_tasks=(
             StartupTask(
                 "fail_orphaned_local_refreshes",
-                "Failing provider refreshes lost with the previous process",
+                "Failing default-window provider refreshes lost with the previous process",
                 activity_ingestion_scheduled_jobs.fail_orphaned_local_refreshes,
             ),
             StartupTask(
                 "resume_orphaned_local_jobs",
-                "Resuming uploads and bulk imports lost with the previous process",
+                "Resuming uploads, bulk imports and date-range activity syncs lost with the previous process",
                 activity_ingestion_scheduled_jobs.resume_orphaned_local_jobs,
             ),
             StartupTask(
@@ -811,7 +811,7 @@ def configure_user_contributors() -> None:
         users_contributors.ProfileReaders(
             follow_counts=followers_integration.get_profile_follow_counts,
             strava_status=strava_integration.get_profile_status,
-            is_garminconnect_linked=garmin_integration.is_linked,
+            garmin_status=garmin_integration.get_profile_status,
         )
     )
     # Sections run in this order on import, so a section follows the ones whose ids it reads.

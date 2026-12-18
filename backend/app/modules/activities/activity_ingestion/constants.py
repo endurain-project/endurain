@@ -41,6 +41,10 @@ def bulk_import_error_prefix(user_id: uuid.UUID) -> str:
 #: holds far fewer jobs than a large install has linked users, so the overflow waits for the jobs ahead to finish.
 SCHEDULED_SLOT_WAIT_SECONDS = 300
 
+#: Days of a refresh's window fetched per provider call. A refresh over a longer window runs as several chunks,
+#: and the job records where the next one starts after each, so a pass can end and resume there.
+REFRESH_CHUNK_DAYS = 30
+
 #: The most uploads one user may have open (pending, processing or deferred) at once.
 MAX_OPEN_UPLOADS_PER_USER = 10
 

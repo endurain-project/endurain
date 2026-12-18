@@ -1,5 +1,6 @@
 """Garmin Connect request and response shapes, and the settings its profile archive entry carries."""
 
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool, field_validator
@@ -16,6 +17,26 @@ class GarminLogin(BaseModel):
     is_cn: bool = False
 
     model_config = ConfigDict(extra="forbid")
+
+
+class GarminApiKeyLink(BaseModel):
+    """A personal API key a user submits to link Garmin Connect.
+
+    The key never appears in a representation or a validation error.
+    """
+
+    api_key: SecretStr = Field(min_length=1, max_length=500)
+    is_cn: bool = False
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+    @field_validator("api_key", mode="before")
+    @classmethod
+    def _strip_whitespace(cls, value: object) -> object:
+        """Drop the whitespace a key is pasted with, before its length is checked."""
+        if isinstance(value, str):
+            return value.strip()
+        return value
 
 
 class MFARequest(BaseModel):
@@ -53,10 +74,24 @@ class GarminSyncStatus(core_job_status.JobStatusOpenFailure):
     """Where a queued Garmin Connect gear, health or activity file sync is.
 
     Attributes:
-        kind: What the sync pulls, as its job kind.
+        kind: What the sync pulls, as its job kind; ``garmin_sync_health_recent`` is the scheduled pull of the last
+            day of health data.
+        retry_after: When a health range sync waiting for Garmin Connect's rate limit runs again; ``null`` unless
+            it waits. ``error_code`` is ``too_many_requests`` when the sync kept meeting the limit and was failed.
+        start_date: First day a health range sync fetches; ``null`` for other kinds.
+        end_date: Last day a health range sync fetches, inclusive; ``null`` for other kinds.
     """
 
-    kind: Literal["garmin_sync_gear", "garmin_sync_health", "garmin_sync_activity_file"]
+    kind: Literal["garmin_sync_gear", "garmin_sync_health", "garmin_sync_health_recent", "garmin_sync_activity_file"]
+    retry_after: datetime | None = Field(
+        default=None, description="When a sync waiting for Garmin's rate limit runs again"
+    )
+    start_date: date | None = Field(
+        default=None, description="First day a health range sync fetches; null for other kinds"
+    )
+    end_date: date | None = Field(
+        default=None, description="Last day a health range sync fetches; null for other kinds"
+    )
 
 
 class GarminProfileSettings(BaseModel):

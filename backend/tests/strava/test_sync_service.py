@@ -2,7 +2,7 @@
 
 import threading
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import jasil.audit.models as audit_models
 import jasil.jobs.models as jobs_models
@@ -17,6 +17,7 @@ import core.attempt_state as core_attempt_state
 import core.config as core_config
 import core.database as core_database
 import core.exceptions as core_exceptions
+import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.models as activity_ingestion_models
 import modules.gears.gear.integration_service as gears_integration
 import modules.strava.audit_actions as strava_audit_actions
@@ -29,6 +30,7 @@ import modules.strava.subscribers as strava_subscribers
 import modules.strava.sync_service as strava_sync_service
 import modules.strava.sync_state_store as strava_sync_state_store
 from tests._factories import strava as strava_factories
+from tests._factories.ingestion import stage_job
 from tests._factories.users import PASSWORD, make_user
 
 _API = core_config.ROOT_PATH
@@ -331,6 +333,14 @@ class TestRunSync:
         assert states.get(user.id, GEAR).status == Status.FAILED
         states.begin(user.id, GEAR, conflict="busy")
 
+    def test_a_sync_whose_state_expired_does_not_run(self, user, strava, states, rate_limits):
+        _arrange_one_bike(strava)
+
+        strava_sync_service.run_sync(_payload(user, uuid.uuid4()), states, rate_limits)
+
+        assert states.get(user.id, GEAR) is None
+        assert _gear_names(user.id) == set()
+
     def test_an_unlink_runs_and_completes_even_when_strava_was_not_linked(self, states, rate_limits, db):
         unlinked = make_user(db)
         job = states.begin(unlinked.id, UNLINK, conflict="busy")
@@ -438,6 +448,33 @@ class TestActivityRange:
         assert (row.window_end.date(), row.window_end.hour, row.window_end.minute) == (end, 23, 59)
         assert response.headers["Content-Location"].endswith(body["id"])
 
+    def test_a_second_open_range_is_a_conflict_naming_the_first_and_another_provider_is_not_blocked(
+        self, sign_in, user, committed_sessions
+    ):
+        today = self._today()
+        params = {
+            "start_date": (today - timedelta(days=3)).isoformat(),
+            "end_date": (today - timedelta(days=1)).isoformat(),
+        }
+        client = sign_in(user).client
+        first = client.post(f"{_API}/strava/activities", params=params)
+        with committed_sessions() as db:
+            stage_job(
+                db,
+                user.id,
+                kind=activity_ingestion_constants.IngestionJobKind.REFRESH,
+                provider="garmin",
+                window_start=datetime.now(UTC) - timedelta(days=3),
+                window_end=datetime.now(UTC),
+            )
+            db.commit()
+
+        second = client.post(f"{_API}/strava/activities", params=params)
+
+        assert (first.status_code, second.status_code) == (202, 409), second.text
+        assert second.headers["Content-Location"] == first.headers["Content-Location"]
+        assert second.json()["job_id"] == first.json()["id"]
+
     def test_a_range_ending_in_the_future_is_refused(self, sign_in, user):
         end = self._today() + timedelta(days=1)
 
@@ -457,20 +494,29 @@ class TestActivityRange:
 
         assert response.status_code == 422, response.text
 
-    def test_a_range_longer_than_the_cap_is_refused_and_one_at_the_cap_is_queued(self, sign_in, user):
+    def test_a_range_before_the_floor_date_is_refused_and_one_from_the_floor_date_is_queued(self, sign_in, user):
         import core.sync_runner as core_sync_runner
 
         last = self._today() - timedelta(days=1)
-        cap = core_sync_runner.MAX_ACTIVITIES_RANGE_DAYS
+        floor = core_sync_runner.EARLIEST_SYNC_DATE
         client = sign_in(user).client
 
-        too_long = client.post(
+        before_the_floor = client.post(
             f"{_API}/strava/activities",
-            params={"start_date": (last - timedelta(days=cap)).isoformat(), "end_date": last.isoformat()},
+            params={"start_date": (floor - timedelta(days=1)).isoformat(), "end_date": last.isoformat()},
         )
-        at_the_cap = client.post(
-            f"{_API}/strava/activities",
-            params={"start_date": (last - timedelta(days=cap - 1)).isoformat(), "end_date": last.isoformat()},
+        from_the_floor = client.post(
+            f"{_API}/strava/activities", params={"start_date": floor.isoformat(), "end_date": last.isoformat()}
         )
 
-        assert (too_long.status_code, at_the_cap.status_code) == (400, 202)
+        assert (before_the_floor.status_code, from_the_floor.status_code) == (400, 202)
+
+    def test_a_multi_year_range_is_queued(self, sign_in, user):
+        last = self._today() - timedelta(days=1)
+
+        response = sign_in(user).client.post(
+            f"{_API}/strava/activities",
+            params={"start_date": (last - timedelta(days=5 * 366)).isoformat(), "end_date": last.isoformat()},
+        )
+
+        assert response.status_code == 202, response.text

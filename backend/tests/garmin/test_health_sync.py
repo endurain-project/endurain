@@ -1,13 +1,21 @@
 """The Garmin Connect health sync on the real database: body composition, daily steps and sleep."""
 
+import json
+import time
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import garminconnect
+import httpx2
 import pytest
 from sqlalchemy import select
 
 import core.database as core_database
+import core.exceptions as core_exceptions
+import core.sync_runner as core_sync_runner
+import modules.garmin.constants as garmin_constants
 import modules.garmin.health_service as garmin_health_service
 import modules.health.health_sleep.models as sleep_models
 import modules.health.health_steps.models as steps_models
@@ -19,9 +27,36 @@ from tests.garmin.conftest import notifications_of, stored_token
 _DAY = date(2026, 9, 29)
 _START = datetime(2026, 9, 29, tzinfo=UTC)
 
+# Two nights as the Personal API's dailySleepSummariesByDate answers them, from a real answer with its values replaced
+_PERSONAL_API_SLEEP = json.loads((Path(__file__).parent / "fixtures" / "personal_api_sleep.json").read_text())
+# A weigh-in, and one before the window, as the Personal API's weight/range?includeAll=true answers them
+_PERSONAL_API_WEIGHT = json.loads((Path(__file__).parent / "fixtures" / "personal_api_weight.json").read_text())
+# A window without a weigh-in, as the Personal API's weight/range?includeAll=true answers it
+_PERSONAL_API_NO_WEIGH_IN = {
+    "dailyWeightSummaries": [],
+    "totalAverage": {
+        "from": 1790640000000,
+        "until": 1790812799999,
+        "weight": None,
+        "bmi": None,
+        "bodyFat": None,
+        "bodyWater": None,
+        "boneMass": None,
+        "muscleMass": None,
+        "physiqueRating": None,
+        "visceralFat": None,
+        "metabolicAge": None,
+    },
+    "previousDateWeight": None,
+    "nextDateWeight": None,
+}
+
+Outcome = core_sync_runner.SyncOutcome
+Kind = garmin_constants.SyncKind
+
 
 def _sync(user, rate_limits, start: datetime = _START, end: datetime = _START):
-    return garmin_health_service.get_user_garminconnect_health_by_dates(start, end, user.id, rate_limits)
+    return garmin_health_service.sync_health_window(start.date(), end.date(), user.id, rate_limits)
 
 
 def _rows(sessions, model, user):
@@ -35,7 +70,7 @@ class TestSleep:
             "2026-09-29", avgHeartRate=52.4, deepSleepSeconds=5400
         )
 
-        assert _sync(linked, rate_limits) is True
+        assert _sync(linked, rate_limits) is Outcome.SYNCED
 
         [night] = _rows(committed_sessions, sleep_models.HealthSleep, linked)
         assert (night.date, night.source, night.garminconnect_sleep_id, night.total_sleep_seconds) == (
@@ -187,7 +222,7 @@ class TestBodyComposition:
         assert (weight.bone_mass_kg, weight.muscle_mass_kg) == (None, None)
 
     def test_a_window_with_no_weigh_in_stores_nothing(self, account, linked, rate_limits, committed_sessions):
-        assert _sync(linked, rate_limits) is True
+        assert _sync(linked, rate_limits) is Outcome.SYNCED
 
         assert _rows(committed_sessions, weight_models.HealthWeight, linked) == []
 
@@ -268,19 +303,110 @@ class TestDailySteps:
         assert steps.steps == 200
 
 
+class TestKeyLinked:
+    """A key-linked account's health, from answers shaped as the Personal API's real ones."""
+
+    @staticmethod
+    def _answer(personal_api, sleep, weight=_PERSONAL_API_NO_WEIGH_IN):
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        personal_api.gets = [
+            httpx2.Response(200, json=weight),
+            httpx2.Response(200, json=[]),
+            httpx2.Response(200, json=sleep),
+        ]
+
+    def test_the_nights_are_stored_with_their_millisecond_times(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        self._answer(personal_api, _PERSONAL_API_SLEEP)
+
+        assert _sync(key_linked, rate_limits, end=_START + timedelta(days=1)) is Outcome.SYNCED
+
+        first, second = _rows(committed_sessions, sleep_models.HealthSleep, key_linked)
+        assert (first.date, first.source, first.garminconnect_sleep_id) == (_DAY, "garmin", "1790639692000")
+        assert (first.sleep_start_time_gmt, first.sleep_end_time_gmt) == (
+            datetime.fromtimestamp(1790639692, tz=UTC),
+            datetime.fromtimestamp(1790669152, tz=UTC),
+        )
+        assert (first.sleep_start_time_local, first.sleep_end_time_local) == (
+            datetime.fromtimestamp(1790643292, tz=UTC),
+            datetime.fromtimestamp(1790672752, tz=UTC),
+        )
+        assert (first.total_sleep_seconds, first.deep_sleep_seconds, first.avg_heart_rate) == (27000, 5400, 55)
+        assert (first.avg_spo2_percent, first.lowest_spo2_percent, first.avg_respiration) == (95, 90, 15)
+        assert (first.sleep_score_overall, first.sleep_score_quality, first.sleep_score_duration) == (
+            80,
+            "FAIR",
+            "EXCELLENT",
+        )
+        # The Personal API sends no stages, HRV status, resting heart rate or skin temperature with a night
+        assert (first.sleep_stages, first.hrv_status, first.resting_heart_rate, first.avg_skin_temp_deviation) == (
+            None,
+            None,
+            None,
+            None,
+        )
+        assert (second.date, second.total_sleep_seconds) == (_DAY + timedelta(days=1), 25200)
+        assert _rows(committed_sessions, weight_models.HealthWeight, key_linked) == []
+
+    def test_a_night_the_answer_leaves_out_does_not_stop_the_others(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        self._answer(personal_api, _PERSONAL_API_SLEEP)
+
+        assert _sync(key_linked, rate_limits, end=_START + timedelta(days=2)) is Outcome.SYNCED
+
+        nights = _rows(committed_sessions, sleep_models.HealthSleep, key_linked)
+        assert [night.date for night in nights] == [_DAY, _DAY + timedelta(days=1)]
+
+    def test_a_weigh_in_is_stored_in_kilograms_and_the_one_before_the_window_is_not(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        self._answer(personal_api, [], weight=_PERSONAL_API_WEIGHT)
+
+        assert _sync(key_linked, rate_limits) is Outcome.SYNCED
+
+        [weight] = _rows(committed_sessions, weight_models.HealthWeight, key_linked)
+        assert (weight.date, weight.source, weight.weight_kg, weight.bmi) == (
+            _DAY,
+            "garmin",
+            Decimal("70.00"),
+            Decimal("22.50"),
+        )
+        assert (weight.body_fat_percent, weight.body_water_percent) == (Decimal("18.50"), Decimal("55.00"))
+        assert (weight.bone_mass_kg, weight.muscle_mass_kg, weight.metabolic_age) == (
+            Decimal("3.00"),
+            Decimal("32.00"),
+            None,
+        )
+
+    def test_a_deleted_key_unlinks_the_account_and_tells_the_user(
+        self, personal_api, key_linked, rate_limits, committed_sessions
+    ):
+        # Garmin Connect answers the exchange of a deleted key with 404
+        personal_api.exchanges = [httpx2.Response(404)]
+
+        assert _sync(key_linked, rate_limits) is Outcome.NOTHING
+
+        assert personal_api.calls("GET") == []
+        assert stored_token(committed_sessions, key_linked.id) is None
+        assert len(notifications_of(committed_sessions, key_linked.id)) == 1
+
+
 class TestTheSync:
     def test_a_sync_of_whole_days_reports_that_it_ran(self, account, linked, rate_limits, committed_sessions):
         account.daily_steps = [garmin_factories.steps_entry("2026-09-30", 500)]
 
         assert (
-            garmin_health_service.sync_health_for_dates(_DAY, _DAY + timedelta(days=1), linked.id, rate_limits) is True
+            garmin_health_service.sync_health_window(_DAY, _DAY + timedelta(days=1), linked.id, rate_limits)
+            is Outcome.SYNCED
         )
 
         assert account.called("get_daily_steps") == [(("2026-09-29", "2026-09-30"),)]
         assert [row.steps for row in _rows(committed_sessions, steps_models.HealthSteps, linked)] == [500]
 
     def test_an_unlinked_user_is_skipped(self, account, unlinked, rate_limits):
-        assert garmin_health_service.sync_health_for_dates(_DAY, _DAY, unlinked.id, rate_limits) is False
+        assert garmin_health_service.sync_health_window(_DAY, _DAY, unlinked.id, rate_limits) is Outcome.NOTHING
 
         assert account.calls == []
 
@@ -289,10 +415,25 @@ class TestTheSync:
     ):
         account.fail("get_body_composition", garminconnect.GarminConnectAuthenticationError("401"))
 
-        assert _sync(linked, rate_limits) is False
+        assert _sync(linked, rate_limits) is Outcome.NOTHING
 
         assert stored_token(committed_sessions, linked.id) is None
         assert len(notifications_of(committed_sessions, linked.id)) == 1
+
+    @pytest.mark.parametrize("method", ["get_body_composition", "get_daily_steps", "get_sleep_data"])
+    def test_a_rate_limit_is_recorded_and_surfaces_with_when_it_clears(
+        self, account, linked, rate_limits, committed_sessions, method
+    ):
+        account.fail(method, garminconnect.GarminConnectTooManyRequestsError("429"))
+        before = datetime.now(UTC)
+
+        with pytest.raises(core_exceptions.TooManyRequestsError) as raised:
+            _sync(linked, rate_limits)
+
+        assert raised.value.scope == core_exceptions.TooManyRequestsScope.PROVIDER
+        assert raised.value.retry_at is not None and raised.value.retry_at > before
+        assert rate_limits.rate_limited_until(linked.id) == raised.value.retry_at
+        assert stored_token(committed_sessions, linked.id) is not None
 
     @pytest.mark.parametrize("method", ["get_body_composition", "get_daily_steps", "get_sleep_data"])
     def test_a_garmin_error_reaches_the_caller_instead_of_reading_as_no_data(
@@ -315,3 +456,94 @@ class TestTheSync:
 
         assert {method for method, _ in checked_out} == {"get_body_composition", "get_daily_steps", "get_sleep_data"}
         assert {count for _, count in checked_out} == {0}
+
+
+def _windows(account, method: str = "get_daily_steps") -> list[tuple[str, str]]:
+    return [window for (window,) in account.called(method)]
+
+
+def _day(offset: int) -> str:
+    return (_DAY + timedelta(days=offset)).isoformat()
+
+
+class TestTheRangeSync:
+    """A user's health range sync, in chunks of ``HEALTH_CHUNK_DAYS`` with a cursor in its sync state."""
+
+    @staticmethod
+    def _begin(sync_states, user, days: int):
+        return sync_states.begin(
+            user.id, Kind.HEALTH, conflict="busy", start_date=_DAY, end_date=_DAY + timedelta(days=days - 1)
+        )
+
+    def test_a_sixty_day_range_is_fetched_in_three_chunks_with_the_cursor_moved_after_each(
+        self, account, linked, sync_states, rate_limits
+    ):
+        job = self._begin(sync_states, linked, 60)
+        cursors: list[object] = []
+
+        def record_the_cursor(method: str) -> None:
+            if method == "get_body_composition":
+                cursors.append(sync_states.get(linked.id, Kind.HEALTH).cursor)
+
+        account.on_call = record_the_cursor
+
+        outcome = garmin_health_service.sync_health_for_dates(
+            linked.id, job.id, sync_states, rate_limits, deadline=None
+        )
+
+        assert outcome is Outcome.SYNCED
+        assert _windows(account) == [(_day(0), _day(27)), (_day(28), _day(55)), (_day(56), _day(59))]
+        assert _windows(account, "get_body_composition") == _windows(account)
+        assert account.called("get_sleep_data")[0] == (_day(0),) and len(account.called("get_sleep_data")) == 60
+        assert cursors == [None, _DAY + timedelta(days=28), _DAY + timedelta(days=56)]
+        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=60)
+        assert len(account.clients) == 1
+
+    def test_a_pass_past_its_deadline_stops_after_a_chunk_and_the_next_pass_resumes_at_the_cursor(
+        self, account, linked, sync_states, rate_limits
+    ):
+        job = self._begin(sync_states, linked, 60)
+
+        first = garmin_health_service.sync_health_for_dates(
+            linked.id, job.id, sync_states, rate_limits, deadline=time.monotonic() - 1
+        )
+
+        assert first is Outcome.MORE_LEFT
+        assert _windows(account) == [(_day(0), _day(27))]
+        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=28)
+
+        second = garmin_health_service.sync_health_for_dates(linked.id, job.id, sync_states, rate_limits, deadline=None)
+
+        assert second is Outcome.SYNCED
+        assert _windows(account)[1:] == [(_day(28), _day(55)), (_day(56), _day(59))]
+
+    def test_the_last_chunk_ends_the_pass_even_past_its_deadline(self, account, linked, sync_states, rate_limits):
+        job = self._begin(sync_states, linked, 28)
+
+        outcome = garmin_health_service.sync_health_for_dates(
+            linked.id, job.id, sync_states, rate_limits, deadline=time.monotonic() - 1
+        )
+
+        assert outcome is Outcome.SYNCED
+        assert _windows(account) == [(_day(0), _day(27))]
+
+    def test_a_rate_limit_mid_range_keeps_the_cursor_of_the_last_finished_chunk(
+        self, account, linked, sync_states, rate_limits
+    ):
+        job = self._begin(sync_states, linked, 60)
+        account.fail(
+            "get_daily_steps", garminconnect.GarminConnectTooManyRequestsError("429"), key=(_day(28), _day(55))
+        )
+
+        with pytest.raises(core_exceptions.TooManyRequestsError):
+            garmin_health_service.sync_health_for_dates(linked.id, job.id, sync_states, rate_limits, deadline=None)
+
+        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=28)
+
+    def test_a_sync_whose_state_is_gone_fetches_nothing(self, account, linked, sync_states, rate_limits):
+        outcome = garmin_health_service.sync_health_for_dates(
+            linked.id, uuid.uuid4(), sync_states, rate_limits, deadline=None
+        )
+
+        assert outcome is Outcome.NOTHING
+        assert account.calls == []

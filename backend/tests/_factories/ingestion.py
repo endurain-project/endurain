@@ -485,13 +485,14 @@ class StubProvider:
         self.linked = sorted({*self.linked, user_id})
         self.files[user_id] = list(files)
 
-    def fetch_window(self, user_id: uuid.UUID, start: datetime, end: datetime) -> list:
+    def fetch_window(self, user_id: uuid.UUID, start: datetime, end: datetime, touch: Callable[[], None]) -> list:
         """Store the user's files through the pipeline and return what was stored.
 
         Args:
             user_id: The user whose window it is.
             start: Start of the window.
             end: End of the window.
+            touch: The sign-of-life callback, called after each file, as a provider calls it after each activity.
 
         Returns:
             The stored activities.
@@ -517,6 +518,7 @@ class StubProvider:
                         )
                         or []
                     )
+            touch()
         return stored
 
     def linked_user_ids(self, after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:

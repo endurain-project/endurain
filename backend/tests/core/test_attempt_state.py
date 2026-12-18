@@ -597,6 +597,151 @@ class TestSyncStateStore:
         syncs.set_status(MOCK_USER_ID, _Kind.GEAR, Status.SUCCEEDED, job_id=uuid.uuid4())
 
 
+_START = datetime(2026, 1, 1, tzinfo=UTC).date()
+_END = datetime(2026, 3, 1, tzinfo=UTC).date()
+_RETRY_AT = datetime(2026, 3, 2, 12, 0, tzinfo=UTC)
+
+
+def _ranged(syncs):
+    return syncs.begin(MOCK_USER_ID, _Kind.HEALTH, conflict="Busy", start_date=_START, end_date=_END)
+
+
+class TestSyncStateProgress:
+    """A ranged sync keeps its range, its cursor and its deferrals across every write of the same job."""
+
+    def test_a_sync_begins_with_its_range_and_nothing_else(self):
+        syncs = _syncs()
+
+        _ranged(syncs)
+
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH) == core_attempt_state.SyncState(
+            status=Status.QUEUED, start_date=_START, end_date=_END
+        )
+
+    def test_a_status_change_keeps_the_range_the_cursor_and_the_count_and_clears_the_wait(self):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id, cursor=_START + timedelta(days=28))
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id)
+
+        state = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
+        assert (state.status, state.start_date, state.end_date, state.cursor) == (
+            Status.RUNNING,
+            _START,
+            _END,
+            _START + timedelta(days=28),
+        )
+        assert (state.retry_at, state.deferrals_without_progress, state.error_code) == (None, 1, None)
+
+    def test_an_advanced_cursor_resets_the_count(self):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id, cursor=_START + timedelta(days=28))
+
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH).deferrals_without_progress == 0
+
+    def test_a_failure_records_its_reason(self):
+        syncs = _syncs()
+        job = _ranged(syncs)
+
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.FAILED, job_id=job.id, error_code="too_many_requests")
+
+        state = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
+        assert (state.status, state.error_code, state.start_date) == (Status.FAILED, "too_many_requests", _START)
+
+    def test_a_closed_sync_keeps_its_range(self):
+        syncs = _syncs()
+        job = _ranged(syncs)
+
+        syncs.close_pending(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id)
+
+        assert syncs.get(MOCK_USER_ID, _Kind.HEALTH).start_date == _START
+
+    def test_a_deferral_waits_queued_counts_keeps_the_claim_and_is_indexed_until_its_time(self):
+        state = memory_state()
+        syncs = _syncs(state)
+        job = _ranged(syncs)
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.RUNNING, job_id=job.id)
+
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+
+        deferred = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
+        assert (deferred.status, deferred.retry_at, deferred.deferrals_without_progress) == (
+            Status.QUEUED,
+            _RETRY_AT,
+            1,
+        )
+        with pytest.raises(core_exceptions.JobAlreadyRunningError):
+            _ranged(syncs)
+        assert state.index_range("endurain:feature:sync_deferred:health", limit=10) == [
+            (f"{MOCK_USER_ID}|{job.id}", _RETRY_AT.timestamp())
+        ]
+        assert syncs.list_deferred(_Kind.HEALTH) == [(MOCK_USER_ID, job.id, _RETRY_AT)]
+
+    def test_a_deferral_put_back_does_not_count(self):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+        syncs.set_status(MOCK_USER_ID, _Kind.HEALTH, Status.QUEUED, job_id=job.id)
+
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT, counted=False)
+
+        state = syncs.get(MOCK_USER_ID, _Kind.HEALTH)
+        assert (state.retry_at, state.deferrals_without_progress) == (_RETRY_AT, 1)
+
+    def test_a_removed_deferral_leaves_the_index(self):
+        syncs = _syncs()
+        job = _ranged(syncs)
+        syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+
+        syncs.remove_deferred(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id)
+
+        assert syncs.list_deferred(_Kind.HEALTH) == []
+
+    def test_every_deferred_sync_is_listed_past_one_page(self, monkeypatch):
+        monkeypatch.setattr(core_attempt_state, "LIST_BATCH_SIZE", 2)
+        syncs = _syncs()
+        users = [uuid.uuid4() for _ in range(5)]
+        jobs = [syncs.begin(user, _Kind.HEALTH, conflict="Busy") for user in users]
+        for user, job in zip(users, jobs, strict=True):
+            syncs.defer(user, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+
+        assert sorted(syncs.list_deferred(_Kind.HEALTH)) == sorted(
+            (user, job.id, _RETRY_AT) for user, job in zip(users, jobs, strict=True)
+        )
+
+    @pytest.mark.parametrize("failing", ["set", "index_add"])
+    def test_a_deferral_that_cannot_be_written_raises(self, failing):
+        state = memory_state()
+        syncs = _syncs(state)
+        job = _ranged(syncs)
+
+        def down(*args, **kwargs):
+            raise StateBackendUnavailableError("down")
+
+        setattr(state, failing, down)
+
+        with pytest.raises(core_attempt_state.StateUnavailableError):
+            syncs.defer(MOCK_USER_ID, _Kind.HEALTH, job_id=job.id, retry_at=_RETRY_AT)
+
+    def test_a_state_stored_before_the_range_fields_still_reads(self):
+        state = memory_state()
+        syncs = _syncs(state)
+        job = _queue(syncs, MOCK_USER_ID, _Kind.GEAR)
+        key = f"endurain:feature:sync:state:{MOCK_USER_ID}:gear"
+        stored = core_attempt_state.StoredJob.model_validate_json(state.get(key))
+        state.set(key, stored.model_copy(update={"state": {"status": "running"}}).model_dump_json().encode(), 60)
+
+        syncs.set_status(MOCK_USER_ID, _Kind.GEAR, Status.SUCCEEDED, job_id=job.id)
+
+        assert syncs.get(MOCK_USER_ID, _Kind.GEAR) == core_attempt_state.SyncState(status=Status.SUCCEEDED)
+
+
 def test_an_outage_is_logged_as_a_warning_without_a_traceback(app_log):
     import logging
 

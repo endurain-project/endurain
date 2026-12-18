@@ -1,9 +1,11 @@
 """Unlinking and the sessions of a linked Garmin Connect account: stored token, refresh claim, rate limit."""
 
+import typing
 import uuid
 from datetime import UTC, datetime, timedelta
 
 import garminconnect
+import httpx2
 import pytest
 from cryptography.fernet import Fernet
 from sqlalchemy import select, update
@@ -13,11 +15,18 @@ import core.exceptions as core_exceptions
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.schema as auth_schema
 import modules.garmin.audit_actions as garmin_audit_actions
+import modules.garmin.connect_client_service as garmin_connect_client_service
 import modules.garmin.constants as garmin_constants
+import modules.garmin.contracts as garmin_contracts
+import modules.garmin.integration_service as garmin_integration
 import modules.garmin.models as garmin_models
+import modules.garmin.personal_api_client_service as garmin_personal_api_client_service
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
+import modules.garmin.token_utils as garmin_token_utils
 import modules.notifications.constants as notifications_constants
+import modules.notifications.schema as notifications_schema
+import modules.users.users.schema as users_schema
 from tests._factories import garmin as garmin_factories
 from tests._factories.tokens import audit_rows
 from tests._factories.users import make_user
@@ -37,7 +46,7 @@ def _session(
     client = garmin_factories.FakeGarmin(account)
     client.client.di_token = access
     client.client.di_refresh_token = "refresh-1"
-    return garmin_service.GarminSession(client, token)
+    return garmin_service.GarminSession(garmin_connect_client_service.ConnectClient(client), token)
 
 
 class TestLinkedGarminLink:
@@ -59,7 +68,62 @@ class TestLinkedGarminLink:
         assert found is not None and found.token == token
 
 
+class TestLinkMethod:
+    def test_an_account_without_a_token_has_no_method(self):
+        assert garmin_service.garmin_link_method(None) is None
+
+    def test_a_token_without_a_method_is_a_password_link(self):
+        token = {"di_token": "x", "di_refresh_token": "y", "di_client_id": "c", "is_cn": False}
+
+        assert garmin_service.garmin_link_method(token) is garmin_constants.GarminLinkMethod.PASSWORD
+
+    def test_a_personal_api_key_token_is_a_key_link(self):
+        token = garmin_token_utils.serialize_personal_api_key("key", False)
+
+        assert garmin_service.garmin_link_method(token) is garmin_constants.GarminLinkMethod.PERSONAL_API_KEY
+
+
 class TestRestoreSession:
+    def test_a_token_without_a_method_restores_a_username_and_password_client(
+        self, account, linked, committed_sessions
+    ):
+        with committed_sessions() as db:
+            session = garmin_service.get_user_garminconnect_session(linked.id, db)
+
+        assert session is not None
+        assert isinstance(session.client, garmin_connect_client_service.ConnectClient)
+
+    def test_a_key_linked_user_gets_a_personal_api_client_and_nothing_is_sent(
+        self, key_linked, personal_api, committed_sessions
+    ):
+        with committed_sessions() as db:
+            session = garmin_service.get_user_garminconnect_session(key_linked.id, db)
+
+        assert session is not None
+        with session.client as client:
+            assert isinstance(client, garmin_personal_api_client_service.PersonalApiClient)
+            assert session.token == stored_token(committed_sessions, key_linked.id)
+            assert personal_api.requests == []
+
+    def test_a_key_linked_client_sends_the_decrypted_key_to_its_region(self, committed_sessions, personal_api):
+        with committed_sessions() as db:
+            user = make_user(db)
+            garmin_factories.link_garmin_api_key(db, user.id, is_cn=True)
+            db.commit()
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        personal_api.gets = [httpx2.Response(200, json=[])]
+
+        with committed_sessions() as db:
+            session = garmin_service.get_user_garminconnect_session(user.id, db)
+        assert session is not None
+        with session.client as client:
+            assert isinstance(client, garmin_personal_api_client_service.PersonalApiClient)
+            client.get_daily_steps(datetime(2026, 1, 1, tzinfo=UTC).date(), datetime(2026, 1, 2, tzinfo=UTC).date())
+
+        [exchange] = personal_api.calls("POST")
+        assert exchange["url"].startswith(garmin_constants.PERSONAL_API_HOST_CN)
+        assert exchange["headers"]["Authorization"] == f"ApiKey {garmin_factories.API_KEY}"
+
     def test_a_linked_user_gets_a_client_holding_the_stored_secrets_and_the_token_it_came_from(
         self, account, linked, committed_sessions
     ):
@@ -67,8 +131,8 @@ class TestRestoreSession:
             session = garmin_service.get_user_garminconnect_session(linked.id, db)
 
         assert session is not None
-        assert session.client.client.di_token == "access-1"
-        assert session.client.client.di_refresh_token == "refresh-1"
+        assert session.client.garmin.client.di_token == "access-1"
+        assert session.client.garmin.client.di_refresh_token == "refresh-1"
         assert session.token == stored_token(committed_sessions, linked.id)
 
     def test_a_china_account_is_restored_for_its_region(self, account, make_linked, committed_sessions):
@@ -174,7 +238,76 @@ class TestUnlinkAccount:
         assert audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_UNLINK) == []
 
 
+class TestProfileStatus:
+    def test_an_unlinked_account_is_not_linked_and_has_no_method(self, db):
+        user = make_user(db)
+
+        status = garmin_integration.get_profile_status(user.id, db)
+
+        assert status == garmin_contracts.GarminProfileStatus(is_linked=False, link_method=None)
+
+    def test_a_password_link_is_told_as_password(self, db):
+        user = make_user(db)
+        garmin_factories.link_garmin(db, user.id)
+
+        status = garmin_integration.get_profile_status(user.id, db)
+
+        assert status == garmin_contracts.GarminProfileStatus(is_linked=True, link_method="password")
+
+    def test_a_key_link_is_told_as_personal_api_key(self, db):
+        user = make_user(db)
+        garmin_factories.link_garmin_api_key(db, user.id)
+
+        status = garmin_integration.get_profile_status(user.id, db)
+
+        assert status == garmin_contracts.GarminProfileStatus(is_linked=True, link_method="personal_api_key")
+
+    def test_a_user_without_a_link_row_is_not_found(self, db):
+        with pytest.raises(core_exceptions.NotFoundError):
+            garmin_integration.get_profile_status(uuid.uuid4(), db)
+
+
+_LINK_METHODS = {method.value for method in garmin_constants.GarminLinkMethod}
+
+
+def _literal_values(annotation: object) -> set[str]:
+    """The strings of a ``Literal[...] | None`` annotation."""
+    return {value for member in typing.get_args(annotation) for value in typing.get_args(member)}
+
+
+class TestLinkMethodValuesOtherModulesOwn:
+    """``users`` and ``notifications`` cannot import ``GarminLinkMethod``, so each lists its values as a ``Literal``."""
+
+    def test_the_profile_lists_exactly_the_link_methods(self):
+        field = users_schema.UserMe.model_fields["garminconnect_link_method"]
+
+        assert _literal_values(field.annotation) == _LINK_METHODS
+
+    def test_the_expired_notification_lists_exactly_the_link_methods(self):
+        field = notifications_schema.GarminTokenExpiredNotificationOptions.model_fields["method"]
+
+        assert _literal_values(field.annotation) == _LINK_METHODS
+
+
 class TestUnlinkExpiredAccount:
+    def test_a_rejected_password_link_is_told_as_a_password_link(self, linked, committed_sessions):
+        with committed_sessions() as db:
+            garmin_service.unlink_expired_account(linked.id, stored_token(committed_sessions, linked.id), db)
+
+        [notification] = notifications_of(committed_sessions, linked.id)
+        assert notification.options == {"method": "password"}
+
+    def test_a_rejected_personal_api_key_is_told_as_a_key_link(self, key_linked, committed_sessions):
+        token = stored_token(committed_sessions, key_linked.id)
+
+        with committed_sessions() as db:
+            garmin_service.unlink_expired_account(key_linked.id, token, db)
+
+        assert stored_token(committed_sessions, key_linked.id) is None
+        [notification] = notifications_of(committed_sessions, key_linked.id)
+        assert notification.type == notifications_constants.NotificationType.GARMIN_TOKEN_EXPIRED.stored
+        assert notification.options == {"method": "personal_api_key"}
+
     def test_the_rejected_token_is_unlinked_and_the_user_told_and_audited_together(
         self, linked, committed_sessions, hints
     ):
@@ -234,18 +367,19 @@ class TestSaveRefreshedToken:
     def test_a_refreshed_token_is_stored_while_the_old_one_is_still_linked(self, account, linked, committed_sessions):
         old = stored_token(committed_sessions, linked.id)
         session = _session(account, old)
-        session.client.client.di_token = "access-rotated"
-        session.client.client.di_refresh_token = "refresh-rotated"
+        session.client.garmin.client.di_token = "access-rotated"
+        session.client.garmin.client.di_refresh_token = "refresh-rotated"
 
-        garmin_service.save_refreshed_token(linked.id, session)
+        garmin_service.save_refreshed_token(linked.id, session.client, session.token)
 
         assert stored_token(committed_sessions, linked.id) != old
         assert stored_access_token(committed_sessions, linked.id) == "access-rotated"
 
     def test_an_unchanged_token_writes_nothing(self, account, linked, committed_sessions):
         old = stored_token(committed_sessions, linked.id)
+        session = _session(account, old)
 
-        garmin_service.save_refreshed_token(linked.id, _session(account, old))
+        garmin_service.save_refreshed_token(linked.id, session.client, session.token)
 
         assert stored_token(committed_sessions, linked.id) == old
 
@@ -255,9 +389,9 @@ class TestSaveRefreshedToken:
             relinked = garmin_factories.link_garmin(db, linked.id, di_token="access-2")
             db.commit()
         session = _session(account, old)
-        session.client.client.di_token = "access-rotated"
+        session.client.garmin.client.di_token = "access-rotated"
 
-        garmin_service.save_refreshed_token(linked.id, session)
+        garmin_service.save_refreshed_token(linked.id, session.client, session.token)
 
         assert stored_token(committed_sessions, linked.id) == relinked
 
@@ -265,9 +399,9 @@ class TestSaveRefreshedToken:
         old = stored_token(committed_sessions, linked.id)
         session = _session(account, old)
         # A lone surrogate cannot be encrypted, so the refreshed token cannot be stored.
-        session.client.client.di_token = "\ud800"
+        session.client.garmin.client.di_token = "\ud800"
 
-        garmin_service.save_refreshed_token(linked.id, session)
+        garmin_service.save_refreshed_token(linked.id, session.client, session.token)
 
         assert stored_token(committed_sessions, linked.id) == old
         assert "Failed to store the refreshed Garmin Connect token" in caplog.text
@@ -276,7 +410,7 @@ class TestSaveRefreshedToken:
         old = stored_token(committed_sessions, linked.id)
 
         with pytest.raises(AttributeError):
-            garmin_service.save_refreshed_token(linked.id, garmin_service.GarminSession(object(), old))
+            garmin_service.save_refreshed_token(linked.id, object(), old)
 
 
 class TestLinkedSession:
@@ -290,7 +424,7 @@ class TestLinkedSession:
         self, account, linked, rate_limits, committed_sessions
     ):
         with garmin_service.linked_session(linked.id, rate_limits) as session:
-            session.client.client.di_token = "access-rotated"
+            session.client.garmin.client.di_token = "access-rotated"
 
         assert stored_access_token(committed_sessions, linked.id) == "access-rotated"
 
@@ -298,7 +432,7 @@ class TestLinkedSession:
         self, account, linked, rate_limits, committed_sessions
     ):
         with pytest.raises(RuntimeError), garmin_service.linked_session(linked.id, rate_limits) as session:
-            session.client.client.di_token = "access-rotated"
+            session.client.garmin.client.di_token = "access-rotated"
             raise RuntimeError("boom")
 
         assert stored_access_token(committed_sessions, linked.id) == "access-rotated"
@@ -313,9 +447,32 @@ class TestLinkedSession:
         account.expiring_tokens.add("access-1")
 
         with garmin_service.linked_session(linked.id, rate_limits) as session:
-            assert session.client.client.di_token == "access-refreshed-1"
+            assert session.client.garmin.client.di_token == "access-refreshed-1"
 
         assert stored_access_token(committed_sessions, linked.id) == "access-refreshed-1"
+
+    def test_a_key_linked_session_takes_no_refresh_claim_stores_nothing_and_closes_its_client(
+        self, key_linked, personal_api, rate_limits, committed_sessions
+    ):
+        before = stored_token(committed_sessions, key_linked.id)
+
+        with garmin_service.linked_session(key_linked.id, rate_limits) as session:
+            assert isinstance(session.client, garmin_personal_api_client_service.PersonalApiClient)
+            http = session.client._http
+            assert not http.is_closed
+
+        assert http.is_closed
+        assert stored_token(committed_sessions, key_linked.id) == before
+        assert rate_limits.claim_token_refresh(key_linked.id)
+        assert personal_api.requests == []
+
+    def test_a_key_linked_client_is_closed_when_the_body_fails(self, key_linked, personal_api, rate_limits):
+        with pytest.raises(RuntimeError), garmin_service.linked_session(key_linked.id, rate_limits) as session:
+            assert isinstance(session.client, garmin_personal_api_client_service.PersonalApiClient)
+            http = session.client._http
+            raise RuntimeError("boom")
+
+        assert http.is_closed
 
 
 class TestRateLimit:
@@ -382,7 +539,7 @@ class TestRefreshSerialisation:
 
         fresh = garmin_service.fresh_session(linked.id, session, rate_limits)
 
-        assert fresh.client.client.di_token == "access-refreshed-1"
+        assert fresh.client.garmin.client.di_token == "access-refreshed-1"
         assert stored_access_token(committed_sessions, linked.id) == "access-refreshed-1"
         assert account.refreshes == 1
         assert rate_limits.claim_token_refresh(linked.id)
@@ -398,7 +555,7 @@ class TestRefreshSerialisation:
 
         fresh = garmin_service.fresh_session(linked.id, session, rate_limits)
 
-        assert fresh.client.client.di_token == "access-2"
+        assert fresh.client.garmin.client.di_token == "access-2"
         assert account.refreshes == 0
 
     def test_a_held_claim_makes_the_caller_wait_and_use_the_refreshed_token(
@@ -420,7 +577,7 @@ class TestRefreshSerialisation:
 
         fresh = garmin_service.fresh_session(linked.id, session, rate_limits)
 
-        assert fresh.client.client.di_token == "access-2"
+        assert fresh.client.garmin.client.di_token == "access-2"
         assert waits == [garmin_constants.TOKEN_REFRESH_POLL_SECONDS]
         assert account.refreshes == 0
 
@@ -458,9 +615,65 @@ class TestRefreshSerialisation:
 
         fresh = garmin_service.fresh_session(linked.id, _session(account, old), rate_limits)
 
-        assert fresh.client.client.di_token == "access-1"
+        assert fresh.client.garmin.client.di_token == "access-1"
         assert stored_token(committed_sessions, linked.id) == old
         assert rate_limits.claim_token_refresh(linked.id)
+
+    def test_a_re_read_that_finds_a_key_link_stops_refreshing(
+        self, account, linked, rate_limits, committed_sessions, personal_api, monkeypatch
+    ):
+        account.expiring_tokens.add("access-1")
+        session = _session(account, stored_token(committed_sessions, linked.id))
+        assert rate_limits.claim_token_refresh(linked.id)
+
+        def user_relinks_with_a_key(_seconds):
+            with committed_sessions() as db:
+                garmin_factories.link_garmin_api_key(db, linked.id)
+                db.commit()
+
+        monkeypatch.setattr(garmin_service.time, "sleep", user_relinks_with_a_key)
+
+        fresh = garmin_service.fresh_session(linked.id, session, rate_limits)
+
+        assert fresh is not None
+        with fresh.client as client:
+            assert isinstance(client, garmin_personal_api_client_service.PersonalApiClient)
+        assert account.refreshes == 0
+        assert personal_api.requests == []
+
+    def test_a_re_read_that_finds_the_account_unlinked_stops_waiting(
+        self, account, linked, rate_limits, committed_sessions, monkeypatch
+    ):
+        account.expiring_tokens.add("access-1")
+        session = _session(account, stored_token(committed_sessions, linked.id))
+        assert rate_limits.claim_token_refresh(linked.id)
+
+        def user_unlinks(_seconds):
+            with committed_sessions() as db:
+                garmin_service.unlink_account(linked.id, _STEP_UP, _approve, db)
+
+        monkeypatch.setattr(garmin_service.time, "sleep", user_unlinks)
+
+        assert garmin_service.fresh_session(linked.id, session, rate_limits) is None
+        assert account.refreshes == 0
+
+    def test_a_refresh_that_finds_a_key_link_uses_it_and_releases_the_claim(
+        self, account, linked, rate_limits, committed_sessions, personal_api
+    ):
+        account.expiring_tokens.add("access-1")
+        session = _session(account, stored_token(committed_sessions, linked.id))
+        with committed_sessions() as db:
+            garmin_factories.link_garmin_api_key(db, linked.id)
+            db.commit()
+
+        fresh = garmin_service.fresh_session(linked.id, session, rate_limits)
+
+        assert fresh is not None
+        with fresh.client as client:
+            assert isinstance(client, garmin_personal_api_client_service.PersonalApiClient)
+        assert account.refreshes == 0
+        assert rate_limits.claim_token_refresh(linked.id)
+        assert personal_api.requests == []
 
     def test_a_user_unlinked_meanwhile_gets_no_session(self, account, linked, rate_limits, committed_sessions):
         account.expiring_tokens.add("access-1")
@@ -477,7 +690,7 @@ class TestRefreshSerialisation:
 
         fresh = garmin_service.fresh_session(linked.id, session, down)
 
-        assert fresh.client.client.di_token == "access-refreshed-1"
+        assert fresh.client.garmin.client.di_token == "access-refreshed-1"
         assert stored_access_token(committed_sessions, linked.id) == "access-refreshed-1"
 
 

@@ -16,7 +16,7 @@ _USER_ID = uuid.UUID("00000000-0000-4000-8000-0000000000d1")
 
 
 def _register(name: str, error: BaseException | None, asked: list[str]) -> None:
-    def fetch_window(user_id, window_start, window_end):
+    def fetch_window(user_id, window_start, window_end, touch):
         asked.append(name)
         if error is not None:
             raise error
@@ -39,7 +39,7 @@ class TestAFailingProvider:
 
         # The outage stays the cause, so the job runner defers the refresh instead of spending an attempt.
         with pytest.raises(core_exceptions.ProcessingError) as raised:
-            refresh_entry_service.sync_linked_providers(_USER_ID)
+            refresh_entry_service.sync_linked_providers(_USER_ID, touch=lambda: None)
 
         assert isinstance(raised.value.__cause__, OperationalError)
         assert asked == ["down", "fine"]
@@ -61,10 +61,34 @@ class TestAFailingProvider:
         _register("broken", error, asked)
 
         with pytest.raises(core_exceptions.ProcessingError) as raised:
-            refresh_entry_service.sync_linked_providers(_USER_ID)
+            refresh_entry_service.sync_linked_providers(_USER_ID, touch=lambda: None)
 
         assert raised.value.__cause__ is error
 
         [record] = _failures(app_log)
         assert record.levelno == logging.ERROR
         assert record.exc_info is not None
+
+
+class TestALostClaim:
+    def test_ends_the_pass_unchanged_and_is_not_a_provider_failure(self, providers, app_log):
+        asked: list[str] = []
+
+        def lost() -> None:
+            raise core_exceptions.JobClaimLostError()
+
+        def fetch_window(user_id, window_start, window_end, touch):
+            asked.append("first")
+            touch()
+            return []
+
+        ingestion_provider_registry.register(
+            ingestion_provider_registry.ActivityProvider("first", fetch_window, lambda *_args, **_kwargs: iter(()))
+        )
+        _register("second", None, asked)
+
+        with pytest.raises(core_exceptions.JobClaimLostError):
+            refresh_entry_service.sync_linked_providers(_USER_ID, touch=lost)
+
+        assert asked == ["first"]
+        assert _failures(app_log) == []

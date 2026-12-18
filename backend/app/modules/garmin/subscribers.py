@@ -6,6 +6,7 @@ only: without ``JOBS_ENABLED`` the routes run the same body on an in-process poo
 """
 
 import jasil.runtime as platform_runtime
+from jasil.jobs import ContinueJob
 from jasil.jobs.registry import JobHandlerRegistry
 
 import core.sync_runner as core_sync_runner
@@ -18,19 +19,28 @@ SYNC_REQUESTED_SUBSCRIBER_ID = "garmin.sync_requested"
 
 
 def _run_sync(payload: garmin_events.SyncRequestedPayload, will_retry: bool) -> None:
-    """Run one queued gear or health sync over the platform state.
+    """Run one pass of a queued sync over the platform state.
+
+    A health range sync that stopped at its pass budget with chunks left continues as the same job, which resumes
+    at its cursor.
 
     Args:
         payload: What to run.
         will_retry: Whether a durable worker runs it again if it raises.
+
+    Raises:
+        ContinueJob: When a health range sync stopped at its pass budget with chunks left.
     """
     state = platform_runtime.get_state()
-    garmin_sync_service.run_sync(
+    outcome = garmin_sync_service.run_sync(
         payload,
         garmin_sync_state_store.GarminSyncStateStore(state),
         garmin_rate_limit_store.GarminRateLimitStore(state),
         will_retry=will_retry,
+        durable=True,
     )
+    if outcome is core_sync_runner.SyncOutcome.MORE_LEFT:
+        raise ContinueJob(reason="health sync stopped at its pass budget")
 
 
 def _close_sync(payload: garmin_events.SyncRequestedPayload) -> None:

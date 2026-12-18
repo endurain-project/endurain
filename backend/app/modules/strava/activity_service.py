@@ -1,6 +1,7 @@
 """Strava activity sync: fetch a window, parse each activity with its streams and laps, and store it."""
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import TypedDict
 
@@ -134,6 +135,7 @@ def fetch_and_process_activities_by_dates(
     user_id: uuid.UUID,
     integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch a user's Strava activities in a window and store the new ones.
 
@@ -148,6 +150,7 @@ def fetch_and_process_activities_by_dates(
         user_id: The user the activities belong to.
         integration: The user's Strava application and link.
         rate_limits: The shared Strava rate-limit state.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The activities stored from the window, or ``None`` when Strava returned nothing or the user is rate
@@ -200,6 +203,7 @@ def fetch_and_process_activities_by_dates(
         provider=strava_constants.PROVIDER_NAME,
         user_id=user_id,
         describe=lambda activity: {"strava_activity_id": activity.id},
+        touch=touch,
         propagate=(core_exceptions.TooManyRequestsError, strava_client_service.StravaTokenRejectedError),
     )
     # An activity that was already stored is processed as None.
@@ -1077,6 +1081,7 @@ def get_user_strava_activities_by_dates(
     start_date: datetime,
     end_date: datetime,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
+    touch: Callable[[], None],
 ) -> list[activity_schema.ActivityRead] | None:
     """Fetch and store one user's Strava activities recorded in a window.
 
@@ -1089,6 +1094,7 @@ def get_user_strava_activities_by_dates(
         start_date: Start of the window.
         end_date: End of the window.
         rate_limits: The shared Strava rate-limit state.
+        touch: Called after each activity, so a long window keeps its job alive.
 
     Returns:
         The activities stored from the window, or ``None`` when Strava is not linked or nothing came back.
@@ -1108,7 +1114,7 @@ def get_user_strava_activities_by_dates(
     logger.info("Started Strava activities processing", extra=core_logger.context(user_id=user_id))
     strava_client = strava_client_service.create_strava_client(integration)
     processed = fetch_and_process_activities_by_dates(
-        strava_client, start_date, end_date, user_id, integration, rate_limits
+        strava_client, start_date, end_date, user_id, integration, rate_limits, touch
     )
 
     logger.info(

@@ -15,7 +15,7 @@ subclass rather than another branch in here.
 import uuid
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -38,11 +38,15 @@ class WindowStoppedError(Exception):
 #: list (or ``None``) when the user has not linked this provider — an unlinked
 #: integration is not an error.
 #:
+#: The fourth argument is called after each activity the window handled, so a
+#: long window keeps its job alive; an error it raises (a lost claim) ends the
+#: window and is not the provider's failure.
+#:
 #: Synchronous and session-less: it runs on a worker thread, and the provider
 #: opens a short session per unit of work so no transaction is held open across
 #: a network call.
 FetchWindow = Callable[
-    [uuid.UUID, datetime, datetime],
+    [uuid.UUID, datetime, datetime, Callable[[], None]],
     list[activity_schema.ActivityRead] | None,
 ]
 
@@ -290,3 +294,26 @@ class BulkImportState:
     files_failed: int
     created_at: datetime
     finished: bool
+
+
+@dataclass(frozen=True)
+class RangeRefreshEnd:
+    """How a date-range provider refresh ended, as its job row recorded it.
+
+    Attributes:
+        user_id: The user who asked for the refresh.
+        job_id: The job that ended.
+        provider: The provider that was synced.
+        start_date: First day of the range the user asked for.
+        end_date: Last day of that range, inclusive.
+        succeeded: Whether the refresh completed.
+        error_code: The sanitized failure reason; ``None`` when it succeeded.
+    """
+
+    user_id: uuid.UUID
+    job_id: uuid.UUID
+    provider: str
+    start_date: date
+    end_date: date
+    succeeded: bool
+    error_code: str | None

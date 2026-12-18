@@ -1,0 +1,223 @@
+"""The Garmin Connect client of an account linked with its username and password."""
+
+from collections.abc import Generator
+from contextlib import contextmanager
+from datetime import date, timedelta
+from typing import Any
+
+import garminconnect
+
+import modules.garmin.client_service as garmin_client_service
+import modules.garmin.token_utils as garmin_token_utils
+
+
+@contextmanager
+def _translated_errors() -> Generator[None]:
+    """Raise the module's errors in place of the ones garminconnect raises for a refusal.
+
+    Raises:
+        GarminAuthRejectedError: When garminconnect reports the credentials as rejected.
+        GarminRateLimitedError: When garminconnect reports the account as rate limited.
+    """
+    try:
+        yield
+    except garminconnect.GarminConnectAuthenticationError as err:
+        raise garmin_client_service.GarminAuthRejectedError(str(err)) from err
+    except garminconnect.GarminConnectTooManyRequestsError as err:
+        raise garmin_client_service.GarminRateLimitedError(str(err)) from err
+
+
+class ConnectClient:
+    """A restored ``garminconnect.Garmin`` session, answering as a :class:`GarminClient` does.
+
+    It also holds what only a username and password link has: the gear calls and the token's lifecycle.
+
+    Attributes:
+        garmin: The authenticated ``garminconnect.Garmin`` client.
+    """
+
+    def __init__(self, garmin: garminconnect.Garmin) -> None:
+        """Wrap an authenticated client.
+
+        Args:
+            garmin: The authenticated ``garminconnect.Garmin`` client.
+        """
+        self.garmin = garmin
+
+    def get_activities_by_date(self, start: date, end: date) -> list[dict[str, Any]]:
+        """List the activities that started within a window.
+
+        Args:
+            start: First day of the window.
+            end: Last day of the window, inclusive.
+
+        Returns:
+            The activity summaries; empty when Garmin Connect answers with none.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_activities_by_date(str(start), str(end)) or []
+
+    def download_original(self, activity_id: int) -> bytes:
+        """Download the archive of an activity's original file.
+
+        Args:
+            activity_id: The Garmin Connect activity id.
+
+        Returns:
+            The ZIP bytes.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.download_activity(str(activity_id), dl_fmt=self.garmin.ActivityDownloadFormat.ORIGINAL)
+
+    def get_body_composition(self, start: date, end: date) -> dict[str, Any]:
+        """Fetch the body composition entries of a window.
+
+        Args:
+            start: First day of the window.
+            end: Last day of the window, inclusive.
+
+        Returns:
+            The answer, whose ``dateWeightList`` holds the entries.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_body_composition(str(start), str(end))
+
+    def get_daily_steps(self, start: date, end: date) -> list[dict[str, Any]]:
+        """Fetch the daily steps entries of a window.
+
+        Args:
+            start: First day of the window.
+            end: Last day of the window, inclusive.
+
+        Returns:
+            The daily steps entries.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_daily_steps(str(start), str(end))
+
+    def get_sleep(self, start: date, end: date) -> list[dict[str, Any]]:
+        """Fetch the sleep of each day of a window, one call per day as garminconnect has no range call.
+
+        Args:
+            start: First day of the window.
+            end: Last day of the window, inclusive.
+
+        Returns:
+            One ``get_sleep_data`` answer per day, in day order.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        answers = []
+        with _translated_errors():
+            day = start
+            while day <= end:
+                answers.append(self.garmin.get_sleep_data(day.isoformat()))
+                day += timedelta(days=1)
+        return answers
+
+    def get_activity(self, activity_id: int) -> dict[str, Any]:
+        """Fetch an activity's detail.
+
+        Args:
+            activity_id: The Garmin Connect activity id.
+
+        Returns:
+            The activity detail.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_activity(str(activity_id))
+
+    def get_activity_gear(self, activity_id: int) -> object:
+        """Fetch the gear used on an activity.
+
+        Args:
+            activity_id: The Garmin Connect activity id.
+
+        Returns:
+            What Garmin Connect answered, which the caller checks for its shape.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_activity_gear(activity_id)
+
+    def get_device_last_used(self) -> dict[str, Any]:
+        """Fetch the device the account last used.
+
+        Returns:
+            The device, whose ``userProfileNumber`` names the gear's owner.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_device_last_used()
+
+    def get_gear(self, user_profile_number: int) -> object:
+        """Fetch the account's gear.
+
+        Args:
+            user_profile_number: The account's profile number, from :meth:`get_device_last_used`.
+
+        Returns:
+            What Garmin Connect answered, which the caller checks for its shape.
+
+        Raises:
+            GarminAuthRejectedError: When Garmin Connect refuses the credentials.
+            GarminRateLimitedError: When Garmin Connect rate limits the account.
+        """
+        with _translated_errors():
+            return self.garmin.get_gear(str(user_profile_number))
+
+    def token_expires_soon(self) -> bool:
+        """Whether the client would refresh its token before its next call.
+
+        Returns:
+            True when the access token is within the client's refresh window.
+        """
+        return garmin_token_utils.expires_soon(self.garmin.client)
+
+    def refresh_token(self) -> None:
+        """Refresh the token with its refresh token, now.
+
+        Raises:
+            GarminAuthRejectedError: When there is no refresh token or Garmin Connect refuses it.
+        """
+        with _translated_errors():
+            garmin_token_utils.refresh(self.garmin.client)
+
+    def storable_token_if_refreshed(self, stored_token: dict[str, Any]) -> dict[str, Any] | None:
+        """Build the storable form of the client's token when the client has refreshed it.
+
+        Args:
+            stored_token: The token as stored when the client was restored.
+
+        Returns:
+            The token to store, or ``None`` when the client still holds the stored one.
+        """
+        return garmin_token_utils.refreshed_token(stored_token, self.garmin.client)

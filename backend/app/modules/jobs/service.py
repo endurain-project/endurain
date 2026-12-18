@@ -79,6 +79,9 @@ _RULES: dict[_Kind, _KindRule] = {
     _Kind.GARMIN_SYNC_HEALTH: _KindRule(
         "health:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
     ),
+    _Kind.GARMIN_SYNC_HEALTH_RECENT: _KindRule(
+        "health:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
+    ),
     _Kind.GARMIN_SYNC_ACTIVITY_FILE: _KindRule(
         "activities:write", garmin_constants.SYNC_POLL_SECONDS, garmin_integration.read_sync_job
     ),

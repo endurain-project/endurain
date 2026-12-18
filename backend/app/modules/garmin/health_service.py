@@ -1,19 +1,24 @@
 """Garmin Connect health sync: body composition, daily steps and sleep."""
 
+import time
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from enum import Enum
 from typing import Any, Protocol
 
-import garminconnect
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import core.database as core_database
+import core.job_status as core_job_status
 import core.logger as core_logger
+import core.sync_runner as core_sync_runner
+import modules.garmin.client_service as garmin_client_service
+import modules.garmin.constants as garmin_constants
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
+import modules.garmin.sync_state_store as garmin_sync_state_store
 import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.integration_service as health_sleep_integration
 import modules.health.health_sleep.schema as health_sleep_schema
@@ -35,14 +40,6 @@ def _to_int(value: float | None) -> int | None:
 def _epoch_ms_to_utc(value: int | None) -> datetime | None:
     """Return the datetime a Garmin Connect millisecond epoch names, or ``None`` when it sent none."""
     return datetime.fromtimestamp(value / 1000, tz=UTC) if value else None
-
-
-def _each_day(start_date: datetime, end_date: datetime) -> Iterator[date]:
-    """Yield every calendar day from ``start_date`` to ``end_date``, inclusive."""
-    day = start_date.date()
-    while day <= end_date.date():
-        yield day
-        day += timedelta(days=1)
 
 
 def _sleep_score(score: dict[str, Any] | None) -> health_sleep_schema.SleepScore | None:
@@ -138,7 +135,7 @@ def _keep_other_source(
 
 
 def fetch_and_process_bc_by_dates(
-    garminconnect_client: garminconnect.Garmin,
+    garminconnect_client: garmin_client_service.GarminClient,
     start_date: datetime,
     end_date: datetime,
     user_id: uuid.UUID,
@@ -154,7 +151,7 @@ def fetch_and_process_bc_by_dates(
     Returns:
         Number of body composition records stored; a day whose record another source wrote is skipped.
     """
-    garmin_bc = garminconnect_client.get_body_composition(str(start_date.date()), str(end_date.date()))
+    garmin_bc = garminconnect_client.get_body_composition(start_date.date(), end_date.date())
 
     if not garmin_bc or not garmin_bc.get("dateWeightList"):
         logger.info(
@@ -201,7 +198,7 @@ def fetch_and_process_bc_by_dates(
 
 
 def fetch_and_process_ds_by_dates(
-    garminconnect_client: garminconnect.Garmin,
+    garminconnect_client: garmin_client_service.GarminClient,
     start_date: datetime,
     end_date: datetime,
     user_id: uuid.UUID,
@@ -217,7 +214,7 @@ def fetch_and_process_ds_by_dates(
     Returns:
         Number of daily steps records stored; a day whose record another source wrote is skipped.
     """
-    garmin_ds = garminconnect_client.get_daily_steps(str(start_date.date()), str(end_date.date()))
+    garmin_ds = garminconnect_client.get_daily_steps(start_date.date(), end_date.date())
 
     if not garmin_ds:
         logger.info(
@@ -375,7 +372,7 @@ def _is_other_source_sleep(user_id: uuid.UUID, date: str, db: Session) -> bool:
 
 
 def fetch_and_process_sleep_by_dates(
-    garminconnect_client: garminconnect.Garmin,
+    garminconnect_client: garmin_client_service.GarminClient,
     start_date: datetime,
     end_date: datetime,
     user_id: uuid.UUID,
@@ -393,16 +390,13 @@ def fetch_and_process_sleep_by_dates(
     """
     count_processed = 0
 
-    # get_sleep_data only supports a single date
-    for day in _each_day(start_date, end_date):
-        garmin_sleep = garminconnect_client.get_sleep_data(day.isoformat())
-
+    for garmin_sleep in garminconnect_client.get_sleep(start_date.date(), end_date.date()):
         sleep_dto = garmin_sleep.get("dailySleepDTO") if garmin_sleep else None
-        # For a date without sleep Garmin still returns a DTO whose fields are all null
+        # For a date without sleep Garmin may answer a DTO whose fields are all null
         if not sleep_dto or not sleep_dto.get("id") or not sleep_dto.get("sleepTimeSeconds"):
             logger.debug(
                 "No Garmin Connect sleep data found",
-                extra=core_logger.context(user_id=user_id, date=day),
+                extra=core_logger.context(user_id=user_id, date=sleep_dto.get("calendarDate") if sleep_dto else None),
             )
             continue
 
@@ -418,62 +412,104 @@ def fetch_and_process_sleep_by_dates(
     return count_processed
 
 
-def get_user_garminconnect_health_by_dates(
-    start_date: datetime,
-    end_date: datetime,
-    user_id: uuid.UUID,
-    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
-) -> bool:
-    """Fetch and store one user's Garmin Connect health data for a window.
-
-    No session is open while Garmin is being called; each record is stored in its own short
-    one. An expired token unlinks the account and notifies the user. Any other failure
-    propagates, so a durable worker retries the sync.
+def _sync_chunk(
+    client: garmin_client_service.GarminClient, first_day: date, last_day: date, user_id: uuid.UUID
+) -> None:
+    """Fetch and store one chunk of a user's body composition, daily steps and sleep.
 
     Args:
-        start_date: Start of the window.
-        end_date: End of the window.
+        client: Authenticated Garmin Connect client.
+        first_day: First day of the chunk.
+        last_day: Last day of the chunk, inclusive.
+        user_id: The records' owner.
+    """
+    start_date = datetime.combine(first_day, datetime.min.time(), tzinfo=UTC)
+    end_date = datetime.combine(last_day, datetime.max.time(), tzinfo=UTC)
+    counts: dict[str, int] = {}
+    for what, fetch in (
+        ("body_composition", fetch_and_process_bc_by_dates),
+        ("daily_steps", fetch_and_process_ds_by_dates),
+        ("sleep_data", fetch_and_process_sleep_by_dates),
+    ):
+        counts[what] = fetch(client, start_date, end_date, user_id)
+        logger.debug(
+            "Garmin Connect health data processed",
+            extra=core_logger.context(user_id=user_id, what=what, count=counts[what]),
+        )
+    logger.info(
+        "Garmin Connect health chunk processed",
+        extra=core_logger.context(counts, user_id=user_id, start_date=first_day, end_date=last_day),
+    )
+
+
+def _sync_days(
+    user_id: uuid.UUID,
+    first_day: date,
+    last_day: date,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+    *,
+    deadline: float | None,
+    on_chunk: Callable[[date], None] | None = None,
+) -> core_sync_runner.SyncOutcome:
+    """Fetch and store a user's health data for whole days, in chunks of ``HEALTH_CHUNK_DAYS``, through one session.
+
+    No database session is open while Garmin Connect is being called; each record is stored in its own short one.
+    An expired token unlinks the account and notifies the user. A rate limit is recorded for every process and
+    raised. Any other failure propagates, so a durable worker retries the sync.
+
+    Args:
         user_id: The user to sync.
+        first_day: First day to fetch.
+        last_day: Last day to fetch, inclusive.
         rate_limits: The shared Garmin Connect rate-limit state.
+        deadline: The ``time.monotonic()`` instant after which no further chunk starts, or ``None`` to fetch every
+            chunk.
+        on_chunk: Called after each chunk with the first day still to fetch.
 
     Returns:
-        True when the data was synced, False when the account is not linked or Garmin Connect
-        rejected its token.
+        ``SYNCED`` when every chunk was fetched, ``MORE_LEFT`` when the deadline passed with chunks left, ``NOTHING``
+        when the account is not linked or Garmin Connect rejected its token.
+
+    Raises:
+        TooManyRequestsError: When Garmin Connect rate limits the account, carrying when the limit clears.
     """
     with garmin_service.linked_session(user_id, rate_limits) as session:
         if session is None:
-            return False
+            return core_sync_runner.SyncOutcome.NOTHING
 
         logger.info(
             "Started Garmin Connect health processing for date range",
-            extra=core_logger.context(user_id=user_id, start_date=start_date.date(), end_date=end_date.date()),
+            extra=core_logger.context(user_id=user_id, start_date=first_day, end_date=last_day),
         )
-        counts: dict[str, int] = {}
+        chunk_start = first_day
         try:
-            for what, fetch in (
-                ("body_composition", fetch_and_process_bc_by_dates),
-                ("daily_steps", fetch_and_process_ds_by_dates),
-                ("sleep_data", fetch_and_process_sleep_by_dates),
-            ):
-                counts[what] = fetch(session.client, start_date, end_date, user_id)
-                logger.debug(
-                    "Garmin Connect health data processed",
-                    extra=core_logger.context(user_id=user_id, what=what, count=counts[what]),
-                )
-            logger.info(
-                "Garmin Connect health processing finished",
-                extra=core_logger.context(counts, user_id=user_id),
-            )
-        except garminconnect.GarminConnectAuthenticationError as err:
+            while chunk_start <= last_day:
+                chunk_end = min(chunk_start + timedelta(days=garmin_constants.HEALTH_CHUNK_DAYS - 1), last_day)
+                _sync_chunk(session.client, chunk_start, chunk_end, user_id)
+                chunk_start = chunk_end + timedelta(days=1)
+                if on_chunk is not None:
+                    on_chunk(chunk_start)
+                if deadline is not None and time.monotonic() >= deadline:
+                    break
+        except garmin_client_service.GarminAuthRejectedError as err:
             garmin_service.handle_rejected_token(user_id, session, err)
-            return False
-    return True
+            return core_sync_runner.SyncOutcome.NOTHING
+        except garmin_client_service.GarminRateLimitedError as err:
+            raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
+    if chunk_start <= last_day:
+        logger.info(
+            "Garmin Connect health processing stopped at its pass budget",
+            extra=core_logger.context(user_id=user_id, cursor=chunk_start),
+        )
+        return core_sync_runner.SyncOutcome.MORE_LEFT
+    logger.info("Garmin Connect health processing finished", extra=core_logger.context(user_id=user_id))
+    return core_sync_runner.SyncOutcome.SYNCED
 
 
-def sync_health_for_dates(
+def sync_health_window(
     start_date: date, end_date: date, user_id: uuid.UUID, rate_limits: garmin_rate_limit_store.GarminRateLimitStore
-) -> bool:
-    """Fetch and store one user's Garmin Connect health data for whole days.
+) -> core_sync_runner.SyncOutcome:
+    """Fetch and store one user's Garmin Connect health data for a few whole days, in one pass.
 
     Args:
         start_date: First day to fetch.
@@ -482,11 +518,54 @@ def sync_health_for_dates(
         rate_limits: The shared Garmin Connect rate-limit state.
 
     Returns:
-        True when the data was synced, False when the account is not linked or was rejected.
+        ``SYNCED`` when the data was synced, ``NOTHING`` when the account is not linked or was rejected.
+
+    Raises:
+        TooManyRequestsError: When Garmin Connect rate limits the account, carrying when the limit clears.
     """
-    return get_user_garminconnect_health_by_dates(
-        datetime.combine(start_date, datetime.min.time(), tzinfo=UTC),
-        datetime.combine(end_date, datetime.max.time(), tzinfo=UTC),
+    return _sync_days(user_id, start_date, end_date, rate_limits, deadline=None)
+
+
+def sync_health_for_dates(
+    user_id: uuid.UUID,
+    job_id: uuid.UUID,
+    states: garmin_sync_state_store.GarminSyncStateStore,
+    rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
+    *,
+    deadline: float | None,
+) -> core_sync_runner.SyncOutcome:
+    """Run one pass of a user's health range sync, from where its last pass stopped.
+
+    The range and the cursor are read from the sync's state, and the cursor is recorded after each chunk, so a
+    pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched.
+
+    Args:
+        user_id: The user to sync.
+        job_id: The sync's job, whose state holds the range and the cursor.
+        states: Shared store of the sync's state.
+        rate_limits: The shared Garmin Connect rate-limit state.
+        deadline: The ``time.monotonic()`` instant after which no further chunk starts, or ``None`` on the
+            in-process pool, where nothing would run a next pass.
+
+    Returns:
+        ``SYNCED`` when the whole range is fetched, ``MORE_LEFT`` when the deadline passed with chunks left,
+        ``NOTHING`` when the sync's state holds no range or the account is not linked or was rejected.
+
+    Raises:
+        TooManyRequestsError: When Garmin Connect rate limits the account, carrying when the limit clears.
+        StateUnavailableError: When the sync's state cannot be read.
+    """
+    state = states.get(user_id, garmin_constants.SyncKind.HEALTH, job_id=job_id)
+    if state is None or state.start_date is None or state.end_date is None:
+        logger.warning("A Garmin Connect health sync has no range to fetch", extra=core_logger.context(user_id=user_id))
+        return core_sync_runner.SyncOutcome.NOTHING
+    return _sync_days(
         user_id,
+        state.cursor or state.start_date,
+        state.end_date,
         rate_limits,
+        deadline=deadline,
+        on_chunk=lambda cursor: states.set_status(
+            user_id, garmin_constants.SyncKind.HEALTH, core_job_status.JobState.RUNNING, job_id=job_id, cursor=cursor
+        ),
     )
