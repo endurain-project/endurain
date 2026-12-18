@@ -14,6 +14,7 @@ import {
   fetchZoneSets,
   replaceZoneSet,
 } from '@/features/training/services/zones'
+import { trainingSportOf } from '@/features/training/utils/trainingSport'
 
 /**
  * The authenticated user's saved zone sets. Gated on authentication so it never fires on the
@@ -42,7 +43,8 @@ export function useEffectiveZonesQuery(sport: MaybeRefOrGetter<TrainingSport | n
 
   return useQuery({
     queryKey: computed(() => queryKeys.training.zonesEffective(toValue(sport))),
-    queryFn: ({ signal }) => fetchEffectiveZones(toValue(sport), signal),
+    // The sport comes from the key: a retry must not fetch a sport another card has moved to.
+    queryFn: ({ queryKey, signal }) => fetchEffectiveZones(trainingSportOf(queryKey[2]), signal),
     enabled: isAuthenticated,
   })
 }

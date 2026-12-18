@@ -516,10 +516,9 @@ export const queryKeys = {
     /**
      * The values in force today, with their source.
      *
-     * @param sport - The sport the values are for; all sports when absent.
+     * @param sport - The sport the values are for; all sports when absent or `null`.
      */
-    effective: (sport?: string | null) =>
-      sport ? (['training', 'effective', sport] as const) : (['training', 'effective'] as const),
+    effective: (sport?: string | null) => ['training', 'effective', sport ?? 'all'] as const,
     /** Every saved zone set. */
     zoneSets: () => ['training', 'zone-sets'] as const,
     /**

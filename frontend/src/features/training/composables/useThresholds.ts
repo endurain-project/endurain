@@ -19,6 +19,7 @@ import {
   fetchThresholds,
   updateThreshold,
 } from '@/features/training/services/thresholds'
+import { trainingSportOf } from '@/features/training/utils/trainingSport'
 
 /**
  * The authenticated user's recorded threshold values. Gated on authentication so it never fires on
@@ -47,7 +48,9 @@ export function useEffectiveThresholdsQuery(sport?: MaybeRefOrGetter<TrainingSpo
 
   return useQuery({
     queryKey: computed(() => queryKeys.training.effective(toValue(sport))),
-    queryFn: ({ signal }) => fetchEffectiveThresholds(signal, toValue(sport)),
+    // The sport comes from the key: a retry must not fetch a sport another caller has moved to.
+    queryFn: ({ queryKey, signal }) =>
+      fetchEffectiveThresholds(signal, trainingSportOf(queryKey[2])),
     enabled: isAuthenticated,
   })
 }
