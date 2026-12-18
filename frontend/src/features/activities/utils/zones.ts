@@ -46,7 +46,8 @@ export function zoneColor(zone: number, count: number): string {
 
 /**
  * Formats a heart-rate or power zone's range as whole numbers: the zone holds `low` up to but not
- * including `high`, so the label runs from `ceil(low)` to `ceil(high) - 1`.
+ * including `high`, so the label runs from `ceil(low)` to `ceil(high) - 1`. A zone narrower than one
+ * whole number may hold a single value, shown alone, or none, shown with no label.
  *
  * @param zone - The zone bucket.
  * @returns The label, such as `120 - 139`, `< 102` for the first zone or `≥ 153` for the last.
@@ -59,7 +60,12 @@ export function formatWholeRange(zone: ZoneBounds): string {
   if (high === null) {
     return `≥ ${Math.ceil(low)}`
   }
-  return `${Math.ceil(low)} - ${Math.ceil(high) - 1}`
+  const first = Math.ceil(low)
+  const last = Math.ceil(high) - 1
+  if (first > last) {
+    return ''
+  }
+  return first === last ? `${first}` : `${first} - ${last}`
 }
 
 /**
@@ -69,7 +75,8 @@ export function formatWholeRange(zone: ZoneBounds): string {
  * @param zone - The zone bucket, with speed bounds.
  * @param activityType - Activity type, which picks the pace unit's distance.
  * @param units - The user's unit system.
- * @returns The label, such as `6:40 - 5:33`, `> 6:40` for the first zone or `< 4:10` for the last.
+ * @returns The label, such as `6:40 - 5:33`, `> 6:40` for the first zone or `≤ 4:10` for the last, whose bound is
+ *   included.
  */
 export function formatPaceRange(
   zone: ZoneBounds,
@@ -82,7 +89,7 @@ export function formatPaceRange(
     return high === null ? '' : `> ${pace(high)}`
   }
   if (high === null) {
-    return `< ${pace(low)}`
+    return `≤ ${pace(low)}`
   }
   return `${pace(low)} - ${pace(high)}`
 }

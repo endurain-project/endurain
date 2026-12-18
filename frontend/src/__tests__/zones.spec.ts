@@ -388,7 +388,11 @@ describe('checkEdges', () => {
 
   it('refuses an incomplete list', () => {
     expect(checkEdges('percent_max_hr', [60, null, 80, 90])).toBe('incomplete')
-    expect(checkEdges('percent_max_hr', [60, 70.5, 80, 90])).toBe('incomplete')
+  })
+
+  it('refuses an edge that is not a whole number, even in an incomplete list', () => {
+    expect(checkEdges('percent_max_hr', [60, 70.5, 80, 90])).toBe('whole')
+    expect(checkEdges('percent_max_hr', [60, 70.5, null, 90])).toBe('whole')
   })
 
   it('refuses an edge outside the method bounds', () => {
@@ -486,7 +490,7 @@ describe('zone formatting', () => {
 
     expect(formatZoneRange('pace', first!, 'run', 'metric')).toBe('> 6:40')
     expect(formatZoneRange('pace', second!, 'run', 'metric')).toBe('6:40 - 4:10')
-    expect(formatZoneRange('pace', last!, 'run', 'metric')).toBe('< 4:10')
+    expect(formatZoneRange('pace', last!, 'run', 'metric')).toBe('≤ 4:10')
   })
 
   it('picks the unit of each kind', () => {

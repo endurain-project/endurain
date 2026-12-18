@@ -126,7 +126,7 @@ const presetChoice = computed<string>({
 
 /** Explains why the typed edges are refused, or why the server refused them; incomplete shows nothing. */
 const edgesError = computed(() => {
-  if (issue.value === 'bounds') {
+  if (issue.value === 'whole' || issue.value === 'bounds') {
     const [min, max] = EDGE_BOUNDS[values.method]
     return t('training.zones.form.edgesBounds', { min, max })
   }

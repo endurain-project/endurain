@@ -102,6 +102,12 @@ const presetBadge = computed(() => {
     : t('training.zones.default')
 })
 
+/**
+ * Whether the form can open: the set of this sport can always be edited, but a new one waits for
+ * the zones in force, which it starts from, so a failed read never seeds it from a preset.
+ */
+const canEdit = computed(() => scopeSet.value !== null || effectiveQuery.isSuccess.value)
+
 /** Asks the parent to open the form for the selected kind and sport. */
 function edit(): void {
   emit('edit', {
@@ -189,7 +195,7 @@ function edit(): void {
       <Button
         variant="outline"
         size="sm"
-        :disabled="effectiveQuery.isPending.value"
+        :disabled="!canEdit"
         :aria-label="t('training.zones.card.editFor', { kind: kindName })"
         @click="edit"
       >

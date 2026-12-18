@@ -255,6 +255,33 @@ describe('ZoneKindCard', () => {
     expect(wrapper.text()).not.toContain(t('training.zones.missing.percent_ftp'))
   })
 
+  it('keeps Edit off when the zones in force could not be read and there is no set to edit', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(
+      new HttpError(500, 'Internal Server Error', null, 'urn:endurain:error:internal'),
+    )
+    const wrapper = await mountCard('heart_rate')
+
+    const editButton = wrapper.get(
+      `button[aria-label="${t('training.zones.card.editFor', { kind: t('training.zones.kind.heart_rate.name') })}"]`,
+    )
+
+    expect(wrapper.text()).toContain(t('training.zones.error.title'))
+    expect(editButton.attributes('disabled')).toBeDefined()
+  })
+
+  it('still edits the set of this sport when the zones in force could not be read', async () => {
+    vi.mocked(apiFetch).mockRejectedValue(
+      new HttpError(500, 'Internal Server Error', null, 'urn:endurain:error:internal'),
+    )
+    const wrapper = await mountCard('heart_rate', [zoneSet])
+
+    const editButton = wrapper.get(
+      `button[aria-label="${t('training.zones.card.editFor', { kind: t('training.zones.kind.heart_rate.name') })}"]`,
+    )
+
+    expect(editButton.attributes('disabled')).toBeUndefined()
+  })
+
   it('offers Reset to default only when a set of that kind and sport exists', async () => {
     serveEffective({
       all: {
@@ -393,7 +420,7 @@ describe('ZoneKindCard', () => {
 
     expect(text).toContain('> 6:40')
     expect(text).toContain('6:40 - 4:10')
-    expect(text).toContain('< 4:10')
+    expect(text).toContain('≤ 4:10')
     expect(text.split(t('units.minPerKm')).length - 1).toBe(1)
   })
 })
@@ -870,6 +897,14 @@ describe('ZoneSetFormDialog', () => {
     const wrapper = await mountDialog({ current: defaultHeartRate })
 
     await setEdges(wrapper, [60, 101])
+
+    expect(wrapper.text()).toContain(t('training.zones.form.edgesBounds', { min: 1, max: 100 }))
+  })
+
+  it('says why a fractional edge is refused', async () => {
+    const wrapper = await mountDialog({ current: defaultHeartRate })
+
+    await setEdges(wrapper, [60.5])
 
     expect(wrapper.text()).toContain(t('training.zones.form.edgesBounds', { min: 1, max: 100 }))
   })

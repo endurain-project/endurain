@@ -42,6 +42,11 @@ describe('formatWholeRange', () => {
   it('gives no label to a zone without bounds', () => {
     expect(formatWholeRange(bucket(2, null, null))).toBe('')
   })
+
+  it('gives one value to a zone holding one whole number and no label to one holding none', () => {
+    expect(formatWholeRange(bucket(2, 112.5, 114))).toBe('113')
+    expect(formatWholeRange(bucket(2, 113.1, 114))).toBe('')
+  })
 })
 
 describe('formatPaceRange', () => {
@@ -53,7 +58,7 @@ describe('formatPaceRange', () => {
       '> 6:40',
       '6:40 - 5:33',
       '5:33 - 4:10',
-      '< 4:10',
+      '≤ 4:10',
     ])
   })
 

@@ -12,8 +12,11 @@ import {
   ZONE_PRESETS,
 } from '@/features/training/constants'
 
-/** Why a list of edges cannot be saved: `incomplete` is blank or not a whole number. */
-export type EdgesIssue = 'incomplete' | 'bounds' | 'increasing' | 'decreasing'
+/**
+ * Why a list of edges cannot be saved: `whole` is a typed edge that is not a whole number,
+ * `incomplete` a blank or malformed one.
+ */
+export type EdgesIssue = 'whole' | 'incomplete' | 'bounds' | 'increasing' | 'decreasing'
 
 /**
  * The presets of a method, the one preferred for the sport first.
@@ -95,6 +98,9 @@ export function checkEdges(
   method: ZoneMethod,
   edges: readonly (number | null)[],
 ): EdgesIssue | null {
+  if (edges.some((edge) => edge !== null && !Number.isInteger(edge))) {
+    return 'whole'
+  }
   const whole = wholeEdges(edges)
   if (whole === null) {
     return 'incomplete'
