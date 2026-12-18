@@ -344,15 +344,20 @@ def export_profile_section(ctx: users_profile_contracts.ProfileExportContext) ->
 def restore_profile_section(ctx: users_profile_contracts.ProfileImportContext) -> None:
     """Stage the zone sets of a profile archive.
 
-    A record the API would refuse, or a duplicate of a set the account has, is skipped.
+    A record the API would refuse, or a duplicate of a set the account has, is skipped. The import's time limit is
+    checked before each record, as an archive may hold any number of them.
 
     Args:
         ctx: The import context.
+
+    Raises:
+        ImportTimeoutError: If the import runs out of time.
     """
     records = ctx.archive.load_json(training_zones_constants.PROFILE_ARCHIVE_PATH)
     staged = 0
     editable = training_zones_schema.TrainingZoneSetCreate.model_fields
     for archived in records:
+        ctx.check_timeout()
         fields = {key: value for key, value in archived.items() if key in editable}
         try:
             zone_set = training_zones_schema.TrainingZoneSetCreate.model_validate(fields)

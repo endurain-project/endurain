@@ -10,6 +10,7 @@ import pytest
 import modules.training.training_zones.crud as training_zones_crud
 import modules.training.training_zones.integration_service as training_zones_integration
 import modules.users.users_profile.contracts as users_profile_contracts
+import modules.users.users_profile.exceptions as profile_exceptions
 import modules.users.users_profile.utils as profile_utils
 from tests._factories.training import make_zone_set
 from tests._factories.users import make_user
@@ -57,7 +58,7 @@ def _export(db, user_id, storage):
         return {name: json.loads(written.read(name)) for name in written.namelist()}, counts
 
 
-def _import(db, user_id, storage, entries):
+def _import(db, user_id, storage, entries, check_timeout=_no_check):
     """Run the section's restore over an archive of the entries; return the counts it reported."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zipf:
@@ -80,7 +81,7 @@ def _import(db, user_id, storage, entries):
             ids={},
             batch_size=10,
             check_memory=_no_check,
-            check_timeout=_no_check,
+            check_timeout=check_timeout,
             check_activity_count=_no_check,
         )
     )
@@ -151,6 +152,26 @@ class TestRoundTrip:
         assert _rows(db, target.id) == sorted(
             [*_rows(db, source.id), ("heart_rate", "bike", "percent_max_hr", (55, 65, 75, 85))]
         )
+
+    def test_the_time_limit_stops_the_restore_between_records(self, db, target, storage):
+        checks = 0
+
+        def out_of_time_after_the_first_record() -> None:
+            nonlocal checks
+            checks += 1
+            if checks > 1:
+                raise profile_exceptions.ImportTimeoutError("out of time")
+
+        with pytest.raises(profile_exceptions.ImportTimeoutError):
+            _import(
+                db,
+                target.id,
+                storage,
+                {_ARCHIVE_PATH: [_record(), _record(sport="run")]},
+                check_timeout=out_of_time_after_the_first_record,
+            )
+
+        assert _rows(db, target.id) == [("heart_rate", "", "percent_max_hr", (60, 70, 80, 90))]
 
     def test_restored_sets_belong_to_the_importer_at_version_one(self, db, source, target, storage):
         records = [_record(id="not-a-uuid", user_id=str(source.id), version=7)]
