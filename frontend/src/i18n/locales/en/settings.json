@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "When the key expires, Endurain unlinks Garmin Connect and notifies you. Link again with a new key.",
       "apiKeyNoteGear": "Gear sync is not available with a personal API key.",
       "invalidApiKey": "Garmin Connect rejected this personal API key. Check that you copied all of it and that it has not expired.",
+      "apiKeyInvalidCharacters": "The key can only contain visible ASCII characters, with no spaces. Check that you copied it correctly.",
       "tooManyRequests": "Garmin Connect is limiting requests right now. Please try again in a few minutes.",
       "linkedWithApiKey": "Linked with a personal API key",
       "linkedWithPassword": "Linked with username and password",

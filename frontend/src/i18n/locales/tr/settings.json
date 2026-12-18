@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Anahtarın süresi dolduğunda Endurain, Garmin Connect bağlantısını kaldırır ve sizi bilgilendirir. Yeni bir anahtarla yeniden bağlayın.",
       "apiKeyNoteGear": "Ekipman senkronizasyonu kişisel API anahtarıyla kullanılamaz.",
       "invalidApiKey": "Garmin Connect bu kişisel API anahtarını reddetti. Tamamını kopyaladığınızı ve süresinin dolmadığını kontrol edin.",
+      "apiKeyInvalidCharacters": "Anahtar yalnızca boşluksuz, görünür ASCII karakterleri içerebilir. Doğru kopyaladığınızdan emin olun.",
       "tooManyRequests": "Garmin Connect şu anda istekleri sınırlıyor. Lütfen birkaç dakika sonra tekrar deneyin.",
       "linkedWithApiKey": "Kişisel API anahtarıyla bağlandı",
       "linkedWithPassword": "Kullanıcı adı ve parolayla bağlandı",

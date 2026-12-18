@@ -12,12 +12,16 @@ from typing import Any
 import garminconnect
 import jasil.audit as jasil_audit
 from pydantic import SecretStr
+from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
 import core.logger as core_logger
 import core.sync_runner as core_sync_runner
+import modules.auth.identity_providers.constants as identity_providers_constants
+import modules.auth.identity_providers.contracts as identity_providers_contracts
+import modules.auth.schema as auth_schema
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.client_service as garmin_client_service
 import modules.garmin.constants as garmin_constants
@@ -86,30 +90,59 @@ def wait_for_mfa_code(
     raise _MfaCodeTimeoutError
 
 
+def _verify_link_step_up(
+    user_id: uuid.UUID,
+    step_up: auth_schema.StepUpVerification,
+    verify_step_up: identity_providers_contracts.StepUpVerifier,
+    db: Session,
+) -> None:
+    """Verify the step-up that linking needs and commit it, so a spent backup code stays spent.
+
+    Args:
+        user_id: The user linking Garmin Connect.
+        step_up: The user's step-up verification.
+        verify_step_up: Verifies the step-up for the calling user.
+        db: Database session.
+
+    Raises:
+        StepUpFailedError: When the step-up does not verify.
+    """
+    verify_step_up(step_up, identity_providers_constants.StepUpAction.GARMIN_LINK)
+    db.commit()
+    logger.debug("Garmin Connect link step-up verified", extra=core_logger.context(user_id=user_id))
+
+
 def start_link(
     user_id: uuid.UUID,
     login: garmin_schema.GarminLogin,
+    verify_step_up: identity_providers_contracts.StepUpVerifier,
     mfa_codes: garmin_mfa_code_store.GarminMFACodeStore,
     link_states: garmin_link_state_store.GarminLinkStateStore,
+    db: Session,
 ) -> garmin_schema.GarminLinkStatus:
     """Start linking a Garmin Connect account on a dedicated worker thread and return at once.
 
     The outcome is recorded in the shared link state. The credentials stay in this
-    process's memory and are never stored, which is why this is not a durable job.
+    process's memory and are never stored, which is why this is not a durable job. The step-up is verified, and
+    committed so a spent backup code stays spent, before the attempt is claimed.
 
     Args:
         user_id: The user linking Garmin Connect.
-        login: The Garmin Connect credentials.
+        login: The Garmin Connect credentials and the user's step-up.
+        verify_step_up: Verifies the step-up for the calling user.
         mfa_codes: Shared store the submitted MFA code lands in.
         link_states: Shared store of the link attempt's state.
+        db: Database session.
 
     Returns:
         The attempt's initial status.
 
     Raises:
+        StepUpFailedError: When the step-up does not verify.
         ConflictError: When an attempt for this user is already running.
         PoolFullError: When every login thread of this process is busy.
     """
+    _verify_link_step_up(user_id, login.step_up, verify_step_up, db)
     # Checked before the attempt is recorded, so a refused login leaves no pending state to poll.
     _link_pool.require_capacity()
     job = core_sync_runner.start_claimed(
@@ -132,25 +165,32 @@ def start_link(
 def start_api_key_link(
     user_id: uuid.UUID,
     link: garmin_schema.GarminApiKeyLink,
+    verify_step_up: identity_providers_contracts.StepUpVerifier,
     link_states: garmin_link_state_store.GarminLinkStateStore,
+    db: Session,
 ) -> garmin_schema.GarminLinkStatus:
     """Start linking a Garmin Connect account with a personal API key on a dedicated worker thread and return at once.
 
     The outcome is recorded in the shared link state. The key stays in this process's memory until it is
-    stored encrypted, which is why this is not a durable job.
+    stored encrypted, which is why this is not a durable job. The step-up is verified, and committed so a spent
+    backup code stays spent, before the attempt is claimed.
 
     Args:
         user_id: The user linking Garmin Connect.
-        link: The personal API key and its region.
+        link: The personal API key, its region and the user's step-up.
+        verify_step_up: Verifies the step-up for the calling user.
         link_states: Shared store of the link attempt's state.
+        db: Database session.
 
     Returns:
         The attempt's initial status.
 
     Raises:
+        StepUpFailedError: When the step-up does not verify.
         ConflictError: When an attempt for this user is already running.
         PoolFullError: When every login thread of this process is busy.
     """
+    _verify_link_step_up(user_id, link.step_up, verify_step_up, db)
     # Checked before the attempt is recorded, so a refused link leaves no pending state to poll.
     _link_pool.require_capacity()
     job = core_sync_runner.start_claimed(

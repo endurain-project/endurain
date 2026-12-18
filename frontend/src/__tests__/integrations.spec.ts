@@ -4,8 +4,10 @@ import type { DateRange } from '@/features/integrations/types'
 
 import * as realtime from '@/composables/useRealtime'
 import { apiFetch } from '@/services/http'
+import { toStepUpWire } from '@/features/security/services/security'
 import {
   linkGarmin,
+  linkGarminApiKey,
   retrieveGarminActivities,
   retrieveGarminGear,
   retrieveGarminHealth,
@@ -275,20 +277,38 @@ describe('garmin service', () => {
     }
     vi.mocked(apiFetch).mockResolvedValue(queued)
 
-    const status = await linkGarmin({ username: 'rider', password: 'pw', isCn: false })
+    const status = await linkGarmin({ username: 'rider', password: 'pw', isCn: false, stepUp })
 
     expect(apiFetch).toHaveBeenCalledWith('/garmin/link', {
       method: 'POST',
-      body: JSON.stringify({ username: 'rider', password: 'pw', is_cn: false }),
+      body: JSON.stringify({
+        username: 'rider',
+        password: 'pw',
+        is_cn: false,
+        step_up: toStepUpWire(stepUp),
+      }),
     })
     expect(status).toEqual(queued)
   })
 
   it('linkGarmin forwards the China-region flag', async () => {
-    await linkGarmin({ username: 'rider', password: 'pw', isCn: true })
+    await linkGarmin({ username: 'rider', password: 'pw', isCn: true, stepUp })
     expect(apiFetch).toHaveBeenCalledWith('/garmin/link', {
       method: 'POST',
-      body: JSON.stringify({ username: 'rider', password: 'pw', is_cn: true }),
+      body: JSON.stringify({
+        username: 'rider',
+        password: 'pw',
+        is_cn: true,
+        step_up: toStepUpWire(stepUp),
+      }),
+    })
+  })
+
+  it('linkGarminApiKey POSTs the key with the step-up', async () => {
+    await linkGarminApiKey({ apiKey: 'key-1', isCn: false, stepUp })
+    expect(apiFetch).toHaveBeenCalledWith('/garmin/link/api-key', {
+      method: 'POST',
+      body: JSON.stringify({ api_key: 'key-1', is_cn: false, step_up: toStepUpWire(stepUp) }),
     })
   })
 

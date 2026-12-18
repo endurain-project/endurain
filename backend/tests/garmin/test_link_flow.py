@@ -16,6 +16,8 @@ import core.exceptions as core_exceptions
 import core.job_status as core_job_status
 import core.logger as core_logger
 import core.sync_runner as core_sync_runner
+import modules.auth.identity_providers.constants as identity_providers_constants
+import modules.auth.schema as auth_schema
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
 import modules.garmin.integration_service as garmin_integration
@@ -30,8 +32,25 @@ from tests.garmin.conftest import stored_access_token, stored_token
 Status = core_job_status.JobState
 Failure = garmin_constants.LinkFailure
 
-_LOGIN = garmin_schema.GarminLogin(username="me@example.com", password="pw-secret")
-_KEY_LINK = garmin_schema.GarminApiKeyLink(api_key=SecretStr(garmin_factories.API_KEY))
+_STEP_UP = auth_schema.StepUpVerification(current_password="pw")
+_LOGIN = garmin_schema.GarminLogin(username="me@example.com", password="pw-secret", step_up=_STEP_UP)
+_KEY_LINK = garmin_schema.GarminApiKeyLink(api_key=SecretStr(garmin_factories.API_KEY), step_up=_STEP_UP)
+
+
+def _accept(step_up, action) -> None:
+    """A step-up verifier that accepts every step-up."""
+
+
+def _start_link(user_id, mfa_codes, link_states, *, verify=_accept):
+    """Start a password link with a step-up verifier and a session of its own."""
+    with core_database.SessionLocal() as db:
+        return garmin_link_service.start_link(user_id, _LOGIN, verify, mfa_codes, link_states, db)
+
+
+def _start_key_link(user_id, link_states, *, verify=_accept):
+    """Start a personal API key link with a step-up verifier and a session of its own."""
+    with core_database.SessionLocal() as db:
+        return garmin_link_service.start_api_key_link(user_id, _KEY_LINK, verify, link_states, db)
 
 
 def _link(user, mfa_codes, link_states, *, is_cn: bool = False) -> uuid.UUID:
@@ -328,7 +347,7 @@ class TestStartApiKeyLink:
     ):
         personal_api.exchanges = [httpx2.Response(200, text="token")]
 
-        started = garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, link_states)
+        started = _start_key_link(unlinked.id, link_states)
         link_pool.drain()
 
         assert (started.kind, started.status) == ("garmin_link", Status.RUNNING)
@@ -342,12 +361,12 @@ class TestStartApiKeyLink:
         monkeypatch.setattr(garmin_link_service, "_link_pool", blocked_pool(2))
         personal_api.on_request = lambda _method: blocked_pool.release.wait(10)
         personal_api.exchanges = [httpx2.Response(200, text="token")]
-        garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, link_states)
+        _start_key_link(unlinked.id, link_states)
 
         with pytest.raises(core_exceptions.ConflictError):
-            garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, link_states)
+            _start_key_link(unlinked.id, link_states)
         with pytest.raises(core_exceptions.ConflictError):
-            garmin_link_service.start_link(unlinked.id, _LOGIN, mfa_codes, link_states)
+            _start_link(unlinked.id, mfa_codes, link_states)
 
     def test_a_link_beyond_the_capacity_is_refused_and_leaves_no_attempt_behind(
         self, make_linked, personal_api, link_states, blocked_pool, monkeypatch
@@ -357,10 +376,10 @@ class TestStartApiKeyLink:
         users = [make_linked() for _ in range(core_sync_runner.MAX_CONCURRENT_LINKS + 1)]
         personal_api.exchanges = [httpx2.Response(200, text="token") for _ in users]
         for user in users[:-1]:
-            garmin_link_service.start_api_key_link(user.id, _KEY_LINK, link_states)
+            _start_key_link(user.id, link_states)
 
         with pytest.raises(core_exceptions.ServiceUnavailableError):
-            garmin_link_service.start_api_key_link(users[-1].id, _KEY_LINK, link_states)
+            _start_key_link(users[-1].id, link_states)
 
         assert link_states.get(users[-1].id) is None
 
@@ -495,7 +514,7 @@ class TestStartLink:
     def test_the_login_runs_on_the_pool_and_the_outcome_is_recorded(
         self, committed_sessions, account, unlinked, mfa_codes, link_states, link_pool
     ):
-        started = garmin_link_service.start_link(unlinked.id, _LOGIN, mfa_codes, link_states)
+        started = _start_link(unlinked.id, mfa_codes, link_states)
         link_pool.drain()
 
         assert (started.kind, started.status) == ("garmin_link", Status.RUNNING)
@@ -511,10 +530,10 @@ class TestStartLink:
         account.login_script = lambda garmin: blocked_pool.release.wait(10)
         users = [make_linked() for _ in range(core_sync_runner.MAX_CONCURRENT_LINKS + 1)]
         for user in users[:-1]:
-            garmin_link_service.start_link(user.id, _LOGIN, mfa_codes, link_states)
+            _start_link(user.id, mfa_codes, link_states)
 
         with pytest.raises(core_exceptions.ServiceUnavailableError):
-            garmin_link_service.start_link(users[-1].id, _LOGIN, mfa_codes, link_states)
+            _start_link(users[-1].id, mfa_codes, link_states)
 
         assert link_states.get(users[-1].id) is None
 
@@ -524,21 +543,70 @@ class TestStartLink:
         monkeypatch.setattr(garmin_link_service, "_link_pool", blocked_pool(2))
         account.login_script = lambda garmin: blocked_pool.release.wait(10)
         first, second = make_linked(), make_linked()
-        garmin_link_service.start_link(first.id, _LOGIN, mfa_codes, link_states)
+        _start_link(first.id, mfa_codes, link_states)
         for _ in range(3):
             with pytest.raises(core_exceptions.ConflictError):
-                garmin_link_service.start_link(first.id, _LOGIN, mfa_codes, link_states)
+                _start_link(first.id, mfa_codes, link_states)
 
-        assert garmin_link_service.start_link(second.id, _LOGIN, mfa_codes, link_states).status == Status.RUNNING
+        assert _start_link(second.id, mfa_codes, link_states).status == Status.RUNNING
 
     def test_a_link_that_cannot_start_releases_its_claim(
         self, unlinked, mfa_codes, link_states, closed_pool, monkeypatch
     ):
         monkeypatch.setattr(garmin_link_service, "_link_pool", closed_pool)
         with pytest.raises(RuntimeError):
-            garmin_link_service.start_link(unlinked.id, _LOGIN, mfa_codes, link_states)
+            _start_link(unlinked.id, mfa_codes, link_states)
 
         link_states.begin(unlinked.id, conflict="busy")
+
+
+class TestLinkStepUp:
+    @pytest.mark.parametrize("by_key", [False, True], ids=["password", "api-key"])
+    def test_the_step_up_is_verified_for_the_link_action_before_the_attempt_is_claimed(
+        self, by_key, unlinked, mfa_codes, link_states, link_pool, personal_api
+    ):
+        asked: list[tuple[object, object, object]] = []
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+
+        def verify(step_up, action):
+            asked.append((step_up, action, link_states.get(unlinked.id)))
+
+        if by_key:
+            _start_key_link(unlinked.id, link_states, verify=verify)
+        else:
+            _start_link(unlinked.id, mfa_codes, link_states, verify=verify)
+        link_pool.drain()
+
+        assert asked == [(_STEP_UP, identity_providers_constants.StepUpAction.GARMIN_LINK, None)]
+
+    @pytest.mark.parametrize("by_key", [False, True], ids=["password", "api-key"])
+    def test_a_refused_step_up_asks_the_pool_for_nothing_and_claims_nothing(
+        self, by_key, unlinked, mfa_codes, link_states, monkeypatch
+    ):
+        monkeypatch.setattr(garmin_link_service, "_link_pool", object())
+
+        def refuse(step_up, action):
+            raise core_exceptions.StepUpFailedError("no")
+
+        with pytest.raises(core_exceptions.StepUpFailedError):
+            if by_key:
+                _start_key_link(unlinked.id, link_states, verify=refuse)
+            else:
+                _start_link(unlinked.id, mfa_codes, link_states, verify=refuse)
+
+        assert link_states.get(unlinked.id) is None
+
+    def test_the_step_up_is_committed_before_the_attempt_starts(self, unlinked, link_states, link_pool):
+        committed: list[bool] = []
+
+        class Session:
+            def commit(self) -> None:
+                committed.append(True)
+
+        garmin_link_service.start_api_key_link(unlinked.id, _KEY_LINK, _accept, link_states, Session())
+        link_pool.drain()
+
+        assert committed == [True]
 
 
 class TestReadLinkJob:

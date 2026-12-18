@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Kui võti aegub, katkestab Endurain Garmin Connecti ühenduse ja teavitab sind. Ühenda uuesti uue võtmega.",
       "apiKeyNoteGear": "Varustuse sünkroonimine pole isikliku API võtmega saadaval.",
       "invalidApiKey": "Garmin Connect lükkas selle isikliku API võtme tagasi. Kontrolli, et kopeerisid selle täielikult ja et see pole aegunud.",
+      "apiKeyInvalidCharacters": "Võti võib sisaldada ainult nähtavaid ASCII-märke, ilma tühikuteta. Kontrollige, kas kopeerisite selle õigesti.",
       "tooManyRequests": "Garmin Connect piirab praegu päringuid. Proovi mõne minuti pärast uuesti.",
       "linkedWithApiKey": "Ühendatud isikliku API võtmega",
       "linkedWithPassword": "Ühendatud kasutajanime ja parooliga",

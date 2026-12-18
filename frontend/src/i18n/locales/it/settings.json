@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Quando la chiave scade, Endurain scollega Garmin Connect e ti avvisa. Collega di nuovo con una nuova chiave.",
       "apiKeyNoteGear": "La sincronizzazione dell'attrezzatura non è disponibile con una chiave API personale.",
       "invalidApiKey": "Garmin Connect ha rifiutato questa chiave API personale. Controlla di averla copiata per intero e che non sia scaduta.",
+      "apiKeyInvalidCharacters": "La chiave può contenere solo caratteri ASCII visibili, senza spazi. Controlla di averla copiata correttamente.",
       "tooManyRequests": "Garmin Connect sta limitando le richieste in questo momento. Riprova tra qualche minuto.",
       "linkedWithApiKey": "Collegato con una chiave API personale",
       "linkedWithPassword": "Collegato con nome utente e password",

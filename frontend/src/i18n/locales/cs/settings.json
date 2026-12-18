@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Když klíč vyprší, Endurain Garmin Connect odpojí a upozorní vás. Propojte znovu s novým klíčem.",
       "apiKeyNoteGear": "Synchronizace vybavení není s osobním klíčem API dostupná.",
       "invalidApiKey": "Garmin Connect tento osobní klíč API odmítl. Zkontrolujte, že jste ho zkopírovali celý a že nevypršel.",
+      "apiKeyInvalidCharacters": "Klíč může obsahovat jen viditelné znaky ASCII, bez mezer. Zkontrolujte, zda jste ho zkopírovali správně.",
       "tooManyRequests": "Garmin Connect právě omezuje počet požadavků. Zkuste to prosím znovu za několik minut.",
       "linkedWithApiKey": "Propojeno pomocí osobního klíče API",
       "linkedWithPassword": "Propojeno pomocí uživatelského jména a hesla",

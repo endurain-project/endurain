@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Când cheia expiră, Endurain deconectează Garmin Connect și te notifică. Conectează din nou cu o cheie nouă.",
       "apiKeyNoteGear": "Sincronizarea echipamentului nu este disponibilă cu o cheie API personală.",
       "invalidApiKey": "Garmin Connect a respins această cheie API personală. Verifică dacă ai copiat-o complet și dacă nu a expirat.",
+      "apiKeyInvalidCharacters": "Cheia poate conține doar caractere ASCII vizibile, fără spații. Verificați dacă ați copiat-o corect.",
       "tooManyRequests": "Garmin Connect limitează momentan cererile. Încearcă din nou peste câteva minute.",
       "linkedWithApiKey": "Conectat cu o cheie API personală",
       "linkedWithPassword": "Conectat cu nume de utilizator și parolă",

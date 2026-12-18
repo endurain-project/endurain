@@ -25,7 +25,7 @@ Garmin Connect sync imports activities, gear and health data (body composition, 
 
 ### Connecting with a username and password
 
-Open **Settings → Integrations → Garmin Connect → Connect** and sign in with your Garmin Connect email or username and password. Tick the China option if your account is on connect.garmin.cn.
+Open **Settings → Integrations → Garmin Connect → Connect**, confirm with your Endurain password (and MFA code, if enabled) or a fresh identity-provider sign-in, and sign in with your Garmin Connect email or username and password. Tick the China option if your account is on connect.garmin.cn.
 
 ```mermaid
 sequenceDiagram
@@ -57,7 +57,7 @@ Garmin lets you create a personal API key for your own account. Endurain stores 
 1. Open `https://connect.garmin.com/app/settings/personalApiToken` while signed in to Garmin Connect.
 2. Choose **Create Key**, accept the terms and choose when the key expires: 30, 90 or 180 days, or one year.
 3. Create the key and copy it. Garmin shows it once.
-4. In Endurain open **Settings → Integrations → Garmin Connect → Connect**, choose the personal API key method, paste the key and tick the China option if your account is on connect.garmin.cn.
+4. In Endurain open **Settings → Integrations → Garmin Connect → Connect**, choose the personal API key method, confirm with your Endurain password (and MFA code, if enabled) or a fresh identity-provider sign-in, paste the key and tick the China option if your account is on connect.garmin.cn.
 
 The link runs in the background like the other method, with the same limit of one attempt at a time, but has no MFA step. A key Garmin refuses fails the attempt as an invalid key.
 

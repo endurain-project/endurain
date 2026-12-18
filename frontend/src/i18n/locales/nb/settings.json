@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Når nøkkelen utløper, kobler Endurain fra Garmin Connect og varsler deg. Koble til på nytt med en ny nøkkel.",
       "apiKeyNoteGear": "Synkronisering av utstyr er ikke tilgjengelig med en personlig API-nøkkel.",
       "invalidApiKey": "Garmin Connect avviste denne personlige API-nøkkelen. Kontroller at du har kopiert hele nøkkelen og at den ikke er utløpt.",
+      "apiKeyInvalidCharacters": "Nøkkelen kan bare inneholde synlige ASCII-tegn, uten mellomrom. Sjekk at du har kopiert den riktig.",
       "tooManyRequests": "Garmin Connect begrenser forespørsler akkurat nå. Prøv igjen om noen minutter.",
       "linkedWithApiKey": "Koblet til med en personlig API-nøkkel",
       "linkedWithPassword": "Koblet til med brukernavn og passord",

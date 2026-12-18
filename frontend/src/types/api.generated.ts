@@ -1067,12 +1067,12 @@ export interface paths {
         put?: never;
         /**
          * Garminconnect Link
-         * @description Start linking a Garmin Connect account and return at once.
+         * @description Start linking a Garmin Connect account after the step-up in `step_up`, and return at once.
          *
-         *     The login runs in the background. Poll ``GET /jobs/{job_id}``: when it reports
-         *     ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep polling until it
-         *     reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with a
-         *     ``Content-Location`` naming that job.
+         *     It needs a signed-in session: an API key cannot step up. The login runs in the background. Poll
+         *     ``GET /jobs/{job_id}``: when it reports ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep
+         *     polling until it reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with
+         *     a ``Content-Location`` naming that job.
          */
         post: operations["garminconnect_link"];
         delete?: never;
@@ -1092,12 +1092,13 @@ export interface paths {
         put?: never;
         /**
          * Garminconnect Link Api Key
-         * @description Start linking a Garmin Connect account with a personal API key and return at once.
+         * @description Start linking a Garmin Connect account with a personal API key after the step-up in `step_up`.
          *
-         *     The key is exchanged with Garmin Connect in the background and stored encrypted once Garmin Connect accepts it.
-         *     Poll ``GET /jobs/{job_id}`` until it reports ``succeeded`` or ``failed``; a refused key fails with
-         *     ``error_code`` ``invalid_api_key``. A second request while a link is running is answered 409 with a
-         *     ``Content-Location`` naming that job. An account linked with a key syncs activities and health data but no gear.
+         *     It needs a signed-in session: an API key cannot step up. The key is exchanged with Garmin Connect in the
+         *     background and stored encrypted once Garmin Connect accepts it. Poll ``GET /jobs/{job_id}`` until it reports
+         *     ``succeeded`` or ``failed``; a refused key fails with ``error_code`` ``invalid_api_key``. A second request
+         *     while a link is running is answered 409 with a ``Content-Location`` naming that job. An account linked with a
+         *     key syncs activities and health data but no gear.
          */
         post: operations["garminconnect_link_api_key"];
         delete?: never;
@@ -7386,7 +7387,13 @@ export interface components {
          * GarminApiKeyLink
          * @description A personal API key a user submits to link Garmin Connect.
          *
-         *     The key never appears in a representation or a validation error.
+         *     The key never appears in a representation or a validation error. It holds visible ASCII only, which an
+         *     ``Authorization`` header carries.
+         *
+         *     Attributes:
+         *         api_key: The personal API key.
+         *         is_cn: Whether the account is on Garmin's China region.
+         *         step_up: The caller's step-up verification, which linking needs.
          */
         GarminApiKeyLink: {
             /**
@@ -7399,6 +7406,8 @@ export interface components {
              * @default false
              */
             is_cn: boolean;
+            /** @description Step-up verification authorising the link */
+            step_up: components["schemas"]["StepUpVerification"];
         };
         /**
          * GarminLinkStatus
@@ -7447,6 +7456,12 @@ export interface components {
         /**
          * GarminLogin
          * @description Credentials a user submits to link Garmin Connect.
+         *
+         *     Attributes:
+         *         username: The Garmin Connect username.
+         *         password: The Garmin Connect password.
+         *         is_cn: Whether the account is on Garmin's China region.
+         *         step_up: The caller's step-up verification, which linking needs.
          */
         GarminLogin: {
             /**
@@ -7459,6 +7474,8 @@ export interface components {
              * Format: password
              */
             password: string;
+            /** @description Step-up verification authorising the link */
+            step_up: components["schemas"]["StepUpVerification"];
             /** Username */
             username: string;
         };
@@ -13378,9 +13395,10 @@ export interface components {
          *         STRAVA_UNLINK: Disconnect Strava and delete what was imported from it.
          *         STRAVA_CLIENT_SET: Replace the Strava API client id and secret.
          *         GARMIN_UNLINK: Disconnect Garmin Connect.
+         *         GARMIN_LINK: Link Garmin Connect with a username and password or a personal API key.
          * @enum {string}
          */
-        StepUpAction: "api_key_create" | "idp_link" | "idp_unlink" | "email_change" | "username_change" | "account_delete" | "profile_export" | "profile_device_forget" | "profile_devices_forget_others" | "profile_devices_forget_all" | "mfa_enable" | "mfa_disable" | "mfa_backup_codes" | "admin_credential_reset" | "admin_mfa_reset" | "admin_credential_change_require" | "admin_user_edit" | "admin_user_delete" | "admin_idp_unlink" | "admin_user_create" | "admin_idp_create" | "admin_idp_edit" | "admin_idp_delete" | "admin_sessions_revoke" | "admin_api_keys_revoke" | "admin_mail_settings_edit" | "admin_server_settings_edit" | "admin_server_log_clear" | "admin_activity_comment_delete" | "strava_unlink" | "strava_client_set" | "garmin_unlink";
+        StepUpAction: "api_key_create" | "idp_link" | "idp_unlink" | "email_change" | "username_change" | "account_delete" | "profile_export" | "profile_device_forget" | "profile_devices_forget_others" | "profile_devices_forget_all" | "mfa_enable" | "mfa_disable" | "mfa_backup_codes" | "admin_credential_reset" | "admin_mfa_reset" | "admin_credential_change_require" | "admin_user_edit" | "admin_user_delete" | "admin_idp_unlink" | "admin_user_create" | "admin_idp_create" | "admin_idp_edit" | "admin_idp_delete" | "admin_sessions_revoke" | "admin_api_keys_revoke" | "admin_mail_settings_edit" | "admin_server_settings_edit" | "admin_server_log_clear" | "admin_activity_comment_delete" | "strava_unlink" | "strava_client_set" | "garmin_unlink" | "garmin_link";
         /**
          * StepUpRequest
          * @description Request body of an operation that needs nothing but a step-up verification.

@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Kad atslēgas derīgums beigsies, Endurain atvienos Garmin Connect un jūs informēs. Pievienojiet vēlreiz ar jaunu atslēgu.",
       "apiKeyNoteGear": "Aprīkojuma sinhronizācija nav pieejama ar personisko API atslēgu.",
       "invalidApiKey": "Garmin Connect noraidīja šo personisko API atslēgu. Pārbaudiet, vai nokopējāt to pilnībā un vai tās derīgums nav beidzies.",
+      "apiKeyInvalidCharacters": "Atslēgā drīkst būt tikai redzami ASCII rakstzīmes bez atstarpēm. Pārbaudiet, vai to nokopējāt pareizi.",
       "tooManyRequests": "Garmin Connect šobrīd ierobežo pieprasījumus. Lūdzu, mēģiniet vēlreiz pēc dažām minūtēm.",
       "linkedWithApiKey": "Pievienots ar personisko API atslēgu",
       "linkedWithPassword": "Pievienots ar lietotājvārdu un paroli",

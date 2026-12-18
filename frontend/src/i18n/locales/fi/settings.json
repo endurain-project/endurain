@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Kun avain vanhenee, Endurain katkaisee Garmin Connect -yhteyden ja ilmoittaa sinulle. Yhdistä uudelleen uudella avaimella.",
       "apiKeyNoteGear": "Varusteiden synkronointi ei ole käytettävissä henkilökohtaisella API-avaimella.",
       "invalidApiKey": "Garmin Connect hylkäsi tämän henkilökohtaisen API-avaimen. Tarkista, että kopioit sen kokonaan ja ettei se ole vanhentunut.",
+      "apiKeyInvalidCharacters": "Avain voi sisältää vain näkyviä ASCII-merkkejä ilman välilyöntejä. Tarkista, että kopioit sen oikein.",
       "tooManyRequests": "Garmin Connect rajoittaa parhaillaan pyyntöjä. Yritä uudelleen muutaman minuutin kuluttua.",
       "linkedWithApiKey": "Yhdistetty henkilökohtaisella API-avaimella",
       "linkedWithPassword": "Yhdistetty käyttäjätunnuksella ja salasanalla",

@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "金鑰過期後，Endurain 會解除 Garmin Connect 的連結並通知您。請使用新金鑰重新連結。",
       "apiKeyNoteGear": "使用個人 API 金鑰時無法同步裝備。",
       "invalidApiKey": "Garmin Connect 拒絕了此個人 API 金鑰。請檢查是否已完整複製，以及是否已過期。",
+      "apiKeyInvalidCharacters": "金鑰只能包含可見的 ASCII 字元，不能有空格。請檢查是否複製正確。",
       "tooManyRequests": "Garmin Connect 目前正在限制請求。請幾分鐘後再試。",
       "linkedWithApiKey": "已透過個人 API 金鑰連結",
       "linkedWithPassword": "已透過使用者名稱和密碼連結",

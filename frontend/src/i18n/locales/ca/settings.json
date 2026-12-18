@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Quan la clau caduqui, Endurain desvincula Garmin Connect i t'ho notifica. Torna a vincular amb una clau nova.",
       "apiKeyNoteGear": "La sincronització de l'equipament no està disponible amb una clau d'API personal.",
       "invalidApiKey": "Garmin Connect ha rebutjat aquesta clau d'API personal. Comprova que l'has copiada sencera i que no ha caducat.",
+      "apiKeyInvalidCharacters": "La clau només pot contenir caràcters ASCII visibles, sense espais. Comproveu que l'heu copiat correctament.",
       "tooManyRequests": "Garmin Connect està limitant les sol·licituds ara mateix. Torna-ho a provar d'aquí a uns minuts.",
       "linkedWithApiKey": "Vinculat amb una clau d'API personal",
       "linkedWithPassword": "Vinculat amb nom d'usuari i contrasenya",

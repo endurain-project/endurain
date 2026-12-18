@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { nextTick } from 'vue'
 
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
+
+import type { IdpStepUpResume } from '@/features/security/composables/useIdpStepUp'
 
 import i18n from '@/i18n'
 import GarminCard from '@/features/integrations/components/GarminCard.vue'
@@ -14,9 +17,12 @@ const passthrough = { template: '<div><slot /></div>' }
 
 const mounted: VueWrapper[] = []
 
-function mountCard(props: { linked: boolean; linkMethod: LinkMethod }) {
+function mountCard(
+  props: { linked: boolean; linkMethod: LinkMethod },
+  resume: IdpStepUpResume | null = null,
+) {
   const wrapper = mount(GarminCard, {
-    props: { ...props, resume: null },
+    props: { ...props, resume },
     global: {
       plugins: [createPinia(), i18n, [VueQueryPlugin, { queryClient: new QueryClient() }]],
       // Render the menu inline so its items are queryable without the reka-ui portal.
@@ -69,5 +75,26 @@ describe('GarminCard', () => {
     const wrapper = mountCard({ linked: false, linkMethod: null })
 
     expect(wrapper.find('[data-testid="garmin-link-method"]').exists()).toBe(false)
+  })
+
+  it('reopens the connect dialog with the sign-in proof and only the non-secret context after the identity-provider return', async () => {
+    const wrapper = mountCard(
+      { linked: false, linkMethod: null },
+      {
+        action: 'garmin_link',
+        reauth: { ticket: 't', codeVerifier: 'v' },
+        pending: { method: 'password', username: 'rider', isCn: false },
+      },
+    )
+    await nextTick()
+
+    const dialog = wrapper.findComponent({ name: 'GarminLoginDialog' })
+    expect(dialog.props('open')).toBe(true)
+    expect(dialog.props('reauth')).toEqual({ ticket: 't', codeVerifier: 'v' })
+    expect(dialog.props('restoredContext')).toEqual({
+      method: 'password',
+      username: 'rider',
+      isCn: false,
+    })
   })
 })

@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Kai raktas baigs galioti, „Endurain“ atjungs „Garmin Connect“ ir jus informuos. Prijunkite iš naujo su nauju raktu.",
       "apiKeyNoteGear": "Įrangos sinchronizavimas su asmeniniu API raktu neprieinamas.",
       "invalidApiKey": "„Garmin Connect“ atmetė šį asmeninį API raktą. Patikrinkite, ar nukopijavote jį visą ir ar jis nebaigė galioti.",
+      "apiKeyInvalidCharacters": "Raktą gali sudaryti tik matomi ASCII simboliai be tarpų. Patikrinkite, ar jį nukopijavote teisingai.",
       "tooManyRequests": "„Garmin Connect“ šiuo metu ribojamos užklausos. Pabandykite dar kartą po kelių minučių.",
       "linkedWithApiKey": "Prijungta asmeniniu API raktu",
       "linkedWithPassword": "Prijungta naudotojo vardu ir slaptažodžiu",

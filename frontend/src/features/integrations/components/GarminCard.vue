@@ -60,13 +60,17 @@ const isConnectOpen = ref(false)
 const isActivitiesOpen = ref(false)
 const isHealthOpen = ref(false)
 const isUnlinkOpen = ref(false)
+const connectReauth = ref<IdpReauth | null>(null)
 const unlinkReauth = ref<IdpReauth | null>(null)
 const handleIdpChallenge = useIdpReauthChallenge()
 const { requirePassword, requireMfa } = useAdminStepUp()
 
-/** Reopens the unlink dialog once the identity-provider sign-in returns. */
+/** Reopens the dialog the identity-provider sign-in was for, with its proof. */
 onMounted(() => {
-  if (props.resume?.action === 'garmin_unlink') {
+  if (props.resume?.action === 'garmin_link') {
+    connectReauth.value = props.resume.reauth
+    isConnectOpen.value = true
+  } else if (props.resume?.action === 'garmin_unlink') {
     unlinkReauth.value = props.resume.reauth
     isUnlinkOpen.value = true
   }
@@ -205,7 +209,13 @@ function confirmUnlink(stepUp: StepUpInput): void {
       health
     />
 
-    <GarminLoginDialog v-model:open="isConnectOpen" />
+    <GarminLoginDialog
+      v-model:open="isConnectOpen"
+      v-model:reauth="connectReauth"
+      :require-password="requirePassword"
+      :require-mfa="requireMfa"
+      :restored-context="props.resume?.action === 'garmin_link' ? props.resume.pending : undefined"
+    />
 
     <RetrieveRangeDialog
       v-model:open="isActivitiesOpen"

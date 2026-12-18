@@ -34,17 +34,19 @@ def garminconnect_link(
     response: Response,
     garmin_user: garmin_schema.GarminLogin,
     token_user_id: auth_dependencies.CurrentUserId,
+    verify_step_up: auth_dependencies.StepUpVerifierDep,
     mfa_codes: garmin_dependencies.GarminMFACodeStoreDep,
     link_states: garmin_dependencies.GarminLinkStateStoreDep,
+    db: core_dependencies.DbSession,
 ) -> garmin_schema.GarminLinkStatus:
-    """Start linking a Garmin Connect account and return at once.
+    """Start linking a Garmin Connect account after the step-up in `step_up`, and return at once.
 
-    The login runs in the background. Poll ``GET /jobs/{job_id}``: when it reports
-    ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep polling until it
-    reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with a
-    ``Content-Location`` naming that job.
+    It needs a signed-in session: an API key cannot step up. The login runs in the background. Poll
+    ``GET /jobs/{job_id}``: when it reports ``mfa_required``, submit the code to ``POST /garmin/mfa`` and keep
+    polling until it reports ``succeeded`` or ``failed``. A second request while one is running is answered 409 with
+    a ``Content-Location`` naming that job.
     """
-    link_status = garmin_link_service.start_link(token_user_id, garmin_user, mfa_codes, link_states)
+    link_status = garmin_link_service.start_link(token_user_id, garmin_user, verify_step_up, mfa_codes, link_states, db)
     core_location.set_job_location(response, request, link_status.id, garmin_constants.LINK_POLL_SECONDS)
     return link_status
 
@@ -62,16 +64,19 @@ def garminconnect_link_api_key(
     response: Response,
     api_key_link: garmin_schema.GarminApiKeyLink,
     token_user_id: auth_dependencies.CurrentUserId,
+    verify_step_up: auth_dependencies.StepUpVerifierDep,
     link_states: garmin_dependencies.GarminLinkStateStoreDep,
+    db: core_dependencies.DbSession,
 ) -> garmin_schema.GarminLinkStatus:
-    """Start linking a Garmin Connect account with a personal API key and return at once.
+    """Start linking a Garmin Connect account with a personal API key after the step-up in `step_up`.
 
-    The key is exchanged with Garmin Connect in the background and stored encrypted once Garmin Connect accepts it.
-    Poll ``GET /jobs/{job_id}`` until it reports ``succeeded`` or ``failed``; a refused key fails with
-    ``error_code`` ``invalid_api_key``. A second request while a link is running is answered 409 with a
-    ``Content-Location`` naming that job. An account linked with a key syncs activities and health data but no gear.
+    It needs a signed-in session: an API key cannot step up. The key is exchanged with Garmin Connect in the
+    background and stored encrypted once Garmin Connect accepts it. Poll ``GET /jobs/{job_id}`` until it reports
+    ``succeeded`` or ``failed``; a refused key fails with ``error_code`` ``invalid_api_key``. A second request
+    while a link is running is answered 409 with a ``Content-Location`` naming that job. An account linked with a
+    key syncs activities and health data but no gear.
     """
-    link_status = garmin_link_service.start_api_key_link(token_user_id, api_key_link, link_states)
+    link_status = garmin_link_service.start_api_key_link(token_user_id, api_key_link, verify_step_up, link_states, db)
     core_location.set_job_location(response, request, link_status.id, garmin_constants.LINK_POLL_SECONDS)
     return link_status
 

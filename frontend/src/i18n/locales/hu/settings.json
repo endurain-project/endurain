@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Amikor a kulcs lejár, az Endurain leválasztja a Garmin Connectet, és értesít. Kapcsold össze újra egy új kulccsal.",
       "apiKeyNoteGear": "A felszerelés szinkronizálása személyes API-kulccsal nem érhető el.",
       "invalidApiKey": "A Garmin Connect elutasította ezt a személyes API-kulcsot. Ellenőrizd, hogy teljesen kimásoltad-e, és hogy nem járt-e le.",
+      "apiKeyInvalidCharacters": "A kulcs csak látható ASCII-karaktereket tartalmazhat, szóközök nélkül. Ellenőrizze, hogy helyesen másolta-e ki.",
       "tooManyRequests": "A Garmin Connect jelenleg korlátozza a kéréseket. Próbáld újra néhány perc múlva.",
       "linkedWithApiKey": "Személyes API-kulccsal összekapcsolva",
       "linkedWithPassword": "Felhasználónévvel és jelszóval összekapcsolva",

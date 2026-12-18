@@ -1125,6 +1125,7 @@
       "apiKeyNoteExpiry": "Läuft der Schlüssel ab, trennt Endurain Garmin Connect und benachrichtigt dich. Verbinde dann erneut mit einem neuen Schlüssel.",
       "apiKeyNoteGear": "Die Ausrüstungssynchronisierung ist mit einem persönlichen API-Schlüssel nicht verfügbar.",
       "invalidApiKey": "Garmin Connect hat diesen persönlichen API-Schlüssel abgelehnt. Prüfe, ob du ihn vollständig kopiert hast und ob er nicht abgelaufen ist.",
+      "apiKeyInvalidCharacters": "Der Schlüssel darf nur sichtbare ASCII-Zeichen ohne Leerzeichen enthalten. Prüfe, ob du ihn richtig kopiert hast.",
       "tooManyRequests": "Garmin Connect begrenzt gerade die Anfragen. Bitte versuche es in einigen Minuten erneut.",
       "linkedWithApiKey": "Mit persönlichem API-Schlüssel verbunden",
       "linkedWithPassword": "Mit Benutzername und Passwort verbunden",

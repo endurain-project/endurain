@@ -31,6 +31,7 @@ export async function linkGarmin(input: GarminLoginInput): Promise<GarminLinkSta
     // Garmin China (connect.garmin.cn) accounts authenticate against a separate
     // region; the dialog's toggle drives this flag.
     is_cn: input.isCn,
+    step_up: toStepUpWire(input.stepUp),
   }
   return apiFetch<GarminLinkStatus>('/garmin/link', {
     method: 'POST',
@@ -43,12 +44,16 @@ export async function linkGarmin(input: GarminLoginInput): Promise<GarminLinkSta
  * background, so this returns at once; follow the returned job with `useGarminLinkQuery`. A key
  * never asks for an MFA code.
  *
- * @param input - The personal API key and whether the account is a Garmin China one.
+ * @param input - The personal API key, whether the account is a Garmin China one, and the step-up.
  * @returns The queued link job.
  * @throws {HttpError} When the request fails, including 409 while another link is running.
  */
 export async function linkGarminApiKey(input: GarminApiKeyLinkInput): Promise<GarminLinkStatus> {
-  const payload: GarminApiKeyLinkDto = { api_key: input.apiKey, is_cn: input.isCn }
+  const payload: GarminApiKeyLinkDto = {
+    api_key: input.apiKey,
+    is_cn: input.isCn,
+    step_up: toStepUpWire(input.stepUp),
+  }
   return apiFetch<GarminLinkStatus>('/garmin/link/api-key', {
     method: 'POST',
     body: JSON.stringify(payload),

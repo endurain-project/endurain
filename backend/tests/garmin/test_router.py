@@ -14,6 +14,7 @@ import core.cryptography as core_cryptography
 import core.sync_runner as core_sync_runner
 import core.timezone as core_timezone
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
+import modules.auth.login_audit.audit_actions as login_audit_actions
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
 import modules.garmin.models as garmin_models
@@ -27,8 +28,9 @@ from tests._helpers.clock import platform_clock
 from tests.garmin.conftest import stored_access_token, stored_token
 
 _URL = f"{core_config.ROOT_PATH}/garmin"
-_BODY = {"username": "me@example.com", "password": "pw", "is_cn": False}
 _STEP_UP = {"step_up": {"current_password": PASSWORD}}
+_BODY = {"username": "me@example.com", "password": "pw", "is_cn": False, **_STEP_UP}
+_KEY_BODY = {"api_key": garmin_factories.API_KEY, **_STEP_UP}
 
 
 def _today():
@@ -106,7 +108,9 @@ class TestApiKeyLink:
     ):
         personal_api.exchanges = [httpx2.Response(200, text="token")]
 
-        response = me.client.post(f"{_URL}/link/api-key", json={"api_key": f"  {garmin_factories.API_KEY}\n"})
+        response = me.client.post(
+            f"{_URL}/link/api-key", json={**_KEY_BODY, "api_key": f"  {garmin_factories.API_KEY}\n"}
+        )
 
         body = response.json()
         assert response.status_code == 202
@@ -131,9 +135,9 @@ class TestApiKeyLink:
     ):
         personal_api.on_request = lambda _method: blocked_pool.release.wait(10)
         personal_api.exchanges = [httpx2.Response(200, text="token")]
-        first = me.client.post(f"{_URL}/link/api-key", json={"api_key": garmin_factories.API_KEY})
+        first = me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY)
 
-        second = me.client.post(f"{_URL}/link/api-key", json={"api_key": garmin_factories.API_KEY})
+        second = me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY)
         password = me.client.post(f"{_URL}/link", json=_BODY)
 
         assert (first.status_code, second.status_code, password.status_code) == (202, 409, 409)
@@ -144,24 +148,25 @@ class TestApiKeyLink:
 
     def test_a_refused_key_reports_its_reason_and_can_be_retried(self, personal_api, me, link_pool):
         personal_api.exchanges = [httpx2.Response(401)]
-        first = me.client.post(f"{_URL}/link/api-key", json={"api_key": garmin_factories.API_KEY})
+        first = me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY)
         link_pool.drain()
 
         polled = me.client.get(first.headers["Content-Location"]).json()
         assert (polled["status"], polled["error_code"]) == ("failed", "invalid_api_key")
         personal_api.exchanges = [httpx2.Response(200, text="token")]
-        assert me.client.post(f"{_URL}/link/api-key", json={"api_key": garmin_factories.API_KEY}).status_code == 202
+        assert me.client.post(f"{_URL}/link/api-key", json=_KEY_BODY).status_code == 202
 
     @pytest.mark.parametrize(
         "body",
         [
-            {},
-            {"api_key": " \t\n "},
-            {"api_key": "k" * 501},
-            {"api_key": garmin_factories.API_KEY, "username": "me@example.com"},
-            {"api_key": garmin_factories.API_KEY, "user_id": "00000000-0000-4000-8000-000000000001"},
+            {**_STEP_UP},
+            {**_STEP_UP, "api_key": " \t\n "},
+            {**_STEP_UP, "api_key": "k" * 501},
+            {**_KEY_BODY, "username": "me@example.com"},
+            {**_KEY_BODY, "user_id": "00000000-0000-4000-8000-000000000001"},
+            {**_STEP_UP, "api_key": f"{garmin_factories.API_KEY}\n{garmin_factories.API_KEY}"},
         ],
-        ids=["missing", "blank", "oversized", "unknown-field", "server-owned-field"],
+        ids=["missing", "blank", "oversized", "unknown-field", "server-owned-field", "embedded-newline"],
     )
     def test_an_invalid_body_is_a_validation_error_that_does_not_echo_the_key(self, personal_api, me, body):
         response = me.client.post(f"{_URL}/link/api-key", json=body)
@@ -170,6 +175,42 @@ class TestApiKeyLink:
         assert "k" * 501 not in response.text
         assert garmin_factories.API_KEY not in response.text
         assert personal_api.requests == []
+
+
+_ROUTES = [
+    pytest.param("/link", _BODY, id="password"),
+    pytest.param("/link/api-key", _KEY_BODY, id="api-key"),
+]
+
+
+class TestLinkStepUp:
+    @pytest.mark.parametrize(("path", "body"), _ROUTES)
+    def test_a_link_without_the_step_up_is_a_validation_error_and_starts_nothing(
+        self, path, body, me, personal_api, account, link_states
+    ):
+        response = me.client.post(f"{_URL}{path}", json={k: v for k, v in body.items() if k != "step_up"})
+
+        assert response.status_code == 422
+        assert link_states.get(me.user.id) is None
+        assert personal_api.requests == [] and account.clients == []
+
+    @pytest.mark.parametrize(("path", "body"), _ROUTES)
+    def test_a_wrong_password_is_refused_and_leaves_no_attempt_behind(
+        self, path, body, me, personal_api, account, link_states, link_pool
+    ):
+        refused = me.client.post(f"{_URL}{path}", json={**body, "step_up": {"current_password": "wrong"}})
+
+        assert refused.status_code in (401, 403), refused.text
+        assert link_states.get(me.user.id) is None
+        assert personal_api.requests == [] and account.clients == []
+        personal_api.exchanges = [httpx2.Response(200, text="token")]
+        assert me.client.post(f"{_URL}{path}", json=body).status_code == 202
+
+    @pytest.mark.parametrize(("path", "body"), _ROUTES)
+    def test_a_refused_step_up_is_audited_once_by_the_step_up_service(self, path, body, me, committed_sessions):
+        me.client.post(f"{_URL}{path}", json={**body, "step_up": {"current_password": "wrong"}})
+
+        assert len(audit_rows(committed_sessions, login_audit_actions.STEP_UP_VERIFY)) == 1
 
 
 class TestMfa:
