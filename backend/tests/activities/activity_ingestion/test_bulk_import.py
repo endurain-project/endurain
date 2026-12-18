@@ -9,7 +9,6 @@ import logging
 import os
 import stat
 import threading
-import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -454,7 +453,7 @@ class TestInBatches:
         assert len(staged_keys(storage)) == 1
 
     def test_a_batch_stops_at_the_shared_pass_deadline(self, me, committed_sessions, monkeypatch):
-        monkeypatch.setattr(bulk.activity_ingestion_dispatch_service, "pass_deadline", lambda: time.monotonic() - 1)
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 0.0)
         job_id = self._accept(me, {f"{name}.gpx": _ride(day) for day, name in enumerate("ab", 1)})
 
         with pytest.raises(ContinueJob):

@@ -3,6 +3,7 @@
 from enum import StrEnum
 
 import core.job_status as core_job_status
+import core.sync_range as core_sync_range
 
 PROVIDER_NAME = "garminconnect"
 
@@ -73,9 +74,9 @@ TOKEN_REFRESH_POLL_SECONDS = 0.5
 # thread, so it can wait for the pool to drain where a request is refused at once.
 SCHEDULED_SLOT_WAIT_SECONDS = 600
 
-#: Days of health data a range sync fetches per call: the shortest window a Personal API health endpoint takes
-#: (daily steps).
-HEALTH_CHUNK_DAYS = 28
+#: How many days one health call may cover: the strictest endpoint of the two link methods, the Personal API's
+#: daily steps (28 days; its sleep takes 31, and a password link fetches sleep a day at a time).
+HEALTH_WINDOW = core_sync_range.WindowLimit(28)
 
 #: How many times in a row a health range sync may be deferred by a rate limit without finishing a chunk before it
 #: fails: about three hours of rate-limit cooldowns.

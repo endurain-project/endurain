@@ -467,7 +467,7 @@ def _day(offset: int) -> str:
 
 
 class TestTheRangeSync:
-    """A user's health range sync, in chunks of ``HEALTH_CHUNK_DAYS`` with a cursor in its sync state."""
+    """A user's health range sync, in windows of ``HEALTH_WINDOW`` with a cursor in its sync state."""
 
     @staticmethod
     def _begin(sync_states, user, days: int):
@@ -475,7 +475,7 @@ class TestTheRangeSync:
             user.id, Kind.HEALTH, conflict="busy", start_date=_DAY, end_date=_DAY + timedelta(days=days - 1)
         )
 
-    def test_a_sixty_day_range_is_fetched_in_three_chunks_with_the_cursor_moved_after_each(
+    def test_a_sixty_day_range_is_fetched_in_three_chunks_with_the_cursor_moved_between_them(
         self, account, linked, sync_states, rate_limits
     ):
         job = self._begin(sync_states, linked, 60)
@@ -496,7 +496,7 @@ class TestTheRangeSync:
         assert _windows(account, "get_body_composition") == _windows(account)
         assert account.called("get_sleep_data")[0] == (_day(0),) and len(account.called("get_sleep_data")) == 60
         assert cursors == [None, _DAY + timedelta(days=28), _DAY + timedelta(days=56)]
-        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=60)
+        assert sync_states.get(linked.id, Kind.HEALTH).cursor == _DAY + timedelta(days=56)
         assert len(account.clients) == 1
 
     def test_a_pass_past_its_deadline_stops_after_a_chunk_and_the_next_pass_resumes_at_the_cursor(

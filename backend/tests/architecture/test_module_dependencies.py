@@ -22,6 +22,7 @@ _MODULES_ROOT = pathlib.Path("app/modules")
 #: ``jasil`` when they are generic enough to be shared by other products.
 _ALLOWED_CORE: dict[str, str] = {
     "core.attempt_state": "The claim-and-poll state of an attempt that runs off the request.",
+    "core.sync_range": "Cuts a provider sync's range into the windows one call may cover, checkpointing between them.",
     "core.sync_runner": "The shared claim, run and dead-letter bookkeeping of a queued provider sync.",
     "core.redirect_schemes": (
         "The URI schemes a sign-in redirect may never use, refused by the setting and the validator."

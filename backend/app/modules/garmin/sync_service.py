@@ -7,7 +7,6 @@ in the shared sync state, which the client polls and which stops a user queueing
 """
 
 import functools
-import time
 import uuid
 from datetime import date, timedelta
 
@@ -180,7 +179,7 @@ def run_sync(
                 payload.job_id,
                 states,
                 rate_limits,
-                deadline=time.monotonic() + core_config.durable_pass_seconds(),
+                deadline=core_sync_runner.pass_deadline(),
             )
         if payload.start_date is not None and payload.end_date is not None:
             return garmin_health_service.sync_health_window(

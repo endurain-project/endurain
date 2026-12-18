@@ -43,6 +43,7 @@ import core.file_uploads as core_file_uploads
 import core.hashing as core_hashing
 import core.local_pool as core_local_pool
 import core.logger as core_logger
+import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.audit_actions as activity_ingestion_audit_actions
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
@@ -753,7 +754,7 @@ def _run_batch(
         return False
 
     max_files = _batch_max_files()
-    deadline = activity_ingestion_dispatch_service.pass_deadline()
+    deadline = core_sync_runner.pass_deadline() if activity_ingestion_dispatch_service.worker_retries() else None
 
     with tempfile.TemporaryDirectory(prefix="bulk-import-") as work_dir:
         archive_path = os.path.join(work_dir, "archive.zip")

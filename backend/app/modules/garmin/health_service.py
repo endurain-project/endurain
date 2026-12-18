@@ -1,9 +1,8 @@
 """Garmin Connect health sync: body composition, daily steps and sleep."""
 
-import time
 import uuid
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from enum import Enum
 from typing import Any, Protocol
 
@@ -13,6 +12,7 @@ from sqlalchemy.orm import Session
 import core.database as core_database
 import core.job_status as core_job_status
 import core.logger as core_logger
+import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
 import modules.garmin.client_service as garmin_client_service
 import modules.garmin.constants as garmin_constants
@@ -449,9 +449,9 @@ def _sync_days(
     rate_limits: garmin_rate_limit_store.GarminRateLimitStore,
     *,
     deadline: float | None,
-    on_chunk: Callable[[date], None] | None = None,
+    on_chunk: Callable[[date, bool], None] | None = None,
 ) -> core_sync_runner.SyncOutcome:
-    """Fetch and store a user's health data for whole days, in chunks of ``HEALTH_CHUNK_DAYS``, through one session.
+    """Fetch and store a user's health data for whole days, in windows of ``HEALTH_WINDOW``, through one session.
 
     No database session is open while Garmin Connect is being called; each record is stored in its own short one.
     An expired token unlinks the account and notifies the user. A rate limit is recorded for every process and
@@ -464,7 +464,8 @@ def _sync_days(
         rate_limits: The shared Garmin Connect rate-limit state.
         deadline: The ``time.monotonic()`` instant after which no further chunk starts, or ``None`` to fetch every
             chunk.
-        on_chunk: Called after each chunk with the first day still to fetch.
+        on_chunk: Called after each chunk but the last with the first day still to fetch and whether the pass ends
+            there.
 
     Returns:
         ``SYNCED`` when every chunk was fetched, ``MORE_LEFT`` when the deadline passed with chunks left, ``NOTHING``
@@ -481,25 +482,25 @@ def _sync_days(
             "Started Garmin Connect health processing for date range",
             extra=core_logger.context(user_id=user_id, start_date=first_day, end_date=last_day),
         )
-        chunk_start = first_day
+        client = session.client
         try:
-            while chunk_start <= last_day:
-                chunk_end = min(chunk_start + timedelta(days=garmin_constants.HEALTH_CHUNK_DAYS - 1), last_day)
-                _sync_chunk(session.client, chunk_start, chunk_end, user_id)
-                chunk_start = chunk_end + timedelta(days=1)
-                if on_chunk is not None:
-                    on_chunk(chunk_start)
-                if deadline is not None and time.monotonic() >= deadline:
-                    break
+            resume_at = core_sync_range.walk_days(
+                first_day,
+                last_day,
+                garmin_constants.HEALTH_WINDOW,
+                lambda chunk_first, chunk_last: _sync_chunk(client, chunk_first, chunk_last, user_id),
+                on_chunk=on_chunk,
+                deadline=deadline,
+            )
         except garmin_client_service.GarminAuthRejectedError as err:
             garmin_service.handle_rejected_token(user_id, session, err)
             return core_sync_runner.SyncOutcome.NOTHING
         except garmin_client_service.GarminRateLimitedError as err:
             raise garmin_service.rate_limit_error(err, user_id, rate_limits) from err
-    if chunk_start <= last_day:
+    if resume_at is not None:
         logger.info(
             "Garmin Connect health processing stopped at its pass budget",
-            extra=core_logger.context(user_id=user_id, cursor=chunk_start),
+            extra=core_logger.context(user_id=user_id, cursor=resume_at),
         )
         return core_sync_runner.SyncOutcome.MORE_LEFT
     logger.info("Garmin Connect health processing finished", extra=core_logger.context(user_id=user_id))
@@ -536,8 +537,8 @@ def sync_health_for_dates(
 ) -> core_sync_runner.SyncOutcome:
     """Run one pass of a user's health range sync, from where its last pass stopped.
 
-    The range and the cursor are read from the sync's state, and the cursor is recorded after each chunk, so a
-    pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched.
+    The range and the cursor are read from the sync's state, and the cursor is recorded after each chunk but the
+    last, so a pass that stops (at its deadline or on a rate limit) resumes at the first chunk not yet fetched.
 
     Args:
         user_id: The user to sync.
@@ -565,7 +566,7 @@ def sync_health_for_dates(
         state.end_date,
         rate_limits,
         deadline=deadline,
-        on_chunk=lambda cursor: states.set_status(
+        on_chunk=lambda cursor, _ends_pass: states.set_status(
             user_id, garmin_constants.SyncKind.HEALTH, core_job_status.JobState.RUNNING, job_id=job_id, cursor=cursor
         ),
     )

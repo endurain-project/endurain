@@ -1,5 +1,6 @@
 """Tests for the shared state machine of a queued provider sync."""
 
+import time
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
@@ -12,6 +13,7 @@ from jasil.jobs.registry import JobHandlerRegistry
 from jasil.providers import StateBackendUnavailableError
 
 import core.attempt_state as core_attempt_state
+import core.config as core_config
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
 import core.provider_rate_limit as core_provider_rate_limit
@@ -564,3 +566,13 @@ class TestRegisterSyncJob:
         registry.dead_letter_callback("feature.sync")(_event(3), "lease expired")
 
         assert close.calls == [(_Payload(user_id=MOCK_USER_ID),)]
+
+
+class TestPassDeadline:
+    def test_a_pass_ends_one_pass_budget_from_now(self, monkeypatch):
+        monkeypatch.setattr(core_config, "durable_pass_seconds", lambda: 60.0)
+        before = time.monotonic()
+
+        deadline = core_sync_runner.pass_deadline()
+
+        assert before + 60.0 <= deadline <= time.monotonic() + 60.0

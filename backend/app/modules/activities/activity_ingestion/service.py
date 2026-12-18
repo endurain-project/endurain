@@ -17,7 +17,6 @@ from a future CLI or scheduled trigger without constructing an HTTP response.
 """
 
 import contextlib
-import time
 import uuid
 from collections.abc import Callable, Collection, Generator, Iterable, Iterator
 from datetime import UTC, datetime, timedelta
@@ -36,6 +35,8 @@ import core.job_status as core_job_status
 import core.local_pool as core_local_pool
 import core.logger as core_logger
 import core.pagination as core_pagination
+import core.sync_range as core_sync_range
+import core.sync_runner as core_sync_runner
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 import modules.activities.activity_ingestion.crud as activity_ingestion_crud
@@ -489,10 +490,11 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
     own short sessions, so none is held here while a provider is being called. The row is read, marked
     processing and committed in one short session, and each checkpoint and the outcome are recorded in others.
 
-    The window is fetched ``REFRESH_CHUNK_DAYS`` days at a time. After each chunk the job records where the
-    next one starts (its ``cursor``), so a retry, a redispatch after a rate limit or a pass that ended at its
-    budget resumes there. A window the job did not name is the default one, a single chunk. Only that refresh
-    lists the activities it stored: the list of a long range would grow without bound.
+    The window is walked in chunks of ``REFRESH_WINDOW`` (``core.sync_range.walk_instants``). After each chunk
+    but the last the job records where the next one starts (its ``cursor``), so a retry, a redispatch after a rate
+    limit or a pass that ended at its budget resumes there. A window the job did not name is the default one, a
+    single chunk. Only that refresh lists the activities it stored: the list of a long range would grow without
+    bound.
 
     A provider that is rate limited defers the job instead: its row records when the limit
     clears and this returns, so a retry never runs into the limit. A refresh whose claim
@@ -532,8 +534,8 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
     # A job that names its window is a date-range sync; one that names none is the scheduled or manual refresh.
     named_window = window_start is not None
     start, end = activity_ingestion_refresh_entry_service.resolve_window(window_start, window_end)
-    chunk_start = datetime.fromisoformat(cursor) if cursor is not None else start
-    deadline = time.monotonic() + core_config.durable_pass_seconds()
+    walk_start = datetime.fromisoformat(cursor) if cursor is not None else start
+    deadline = core_sync_runner.pass_deadline()
 
     def touch() -> None:
         """Tell the job row the refresh is alive, so a long chunk keeps its claim; a lost claim is raised."""
@@ -550,33 +552,46 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
 
     with stop_on_lost_claim(job_id):
         activity_ids: list[uuid.UUID] = []
-        try:
-            while True:
-                chunk_end = min(chunk_start + timedelta(days=activity_ingestion_constants.REFRESH_CHUNK_DAYS), end)
-                activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
-                    owner, chunk_start, chunk_end, provider=provider, touch=touch
+
+        def sync_window(chunk_start: datetime, chunk_end: datetime) -> None:
+            """Fetch one chunk from the linked providers, keeping the ids a default-window refresh lists."""
+            activities = activity_ingestion_refresh_entry_service.sync_linked_providers(
+                owner, chunk_start, chunk_end, provider=provider, touch=touch
+            )
+            if not named_window:
+                activity_ids.extend(activity.id for activity in activities if activity.id is not None)
+
+        def checkpoint(next_start: datetime, ends_pass: bool) -> None:
+            """Record where the next chunk starts, releasing the job when the pass ends here."""
+            with core_database.SessionLocal() as db:
+                activity_ingestion_crud.record_refresh_progress(
+                    job_id,
+                    next_start.astimezone(UTC).isoformat(),
+                    db,
+                    claim_token=claim_token,
+                    release=ends_pass,
                 )
-                if not named_window:
-                    activity_ids.extend(activity.id for activity in activities if activity.id is not None)
-                if chunk_end >= end:
-                    break
-                chunk_start = chunk_end
-                out_of_time = deadline is not None and time.monotonic() >= deadline
-                with core_database.SessionLocal() as db:
-                    activity_ingestion_crud.record_refresh_progress(
-                        job_id,
-                        chunk_start.astimezone(UTC).isoformat(),
-                        db,
-                        claim_token=claim_token,
-                        release=out_of_time,
-                    )
-                    db.commit()
-                if out_of_time:
-                    logger.debug(
-                        "Refresh pass ended at its time budget with chunks left",
-                        extra=core_logger.context(user_id=owner, job_id=job_id),
-                    )
-                    return True
+                db.commit()
+            logger.debug(
+                "Refresh checkpoint recorded",
+                extra=core_logger.context(user_id=owner, job_id=job_id, cursor=next_start),
+            )
+
+        try:
+            resume_at = core_sync_range.walk_instants(
+                walk_start,
+                end,
+                activity_ingestion_constants.REFRESH_WINDOW,
+                sync_window,
+                on_chunk=checkpoint,
+                deadline=deadline,
+            )
+            if resume_at is not None:
+                logger.debug(
+                    "Refresh pass ended at its time budget with chunks left",
+                    extra=core_logger.context(user_id=owner, job_id=job_id),
+                )
+                return True
         except core_exceptions.JobClaimLostError:
             # The job is another worker's now: nothing here releases, fails or retries it.
             raise

@@ -7,6 +7,7 @@ the state a client polls records where it is. The provider-specific parts (what 
 claim, the durable job and the bookkeeping live here so a fix to them is made once.
 """
 
+import time
 import uuid
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -19,6 +20,7 @@ from jasil.events import Event
 from jasil.jobs.registry import JobHandlerRegistry
 
 import core.attempt_state as core_attempt_state
+import core.config as core_config
 import core.exceptions as core_exceptions
 import core.job_status as core_job_status
 import core.local_pool as core_local_pool
@@ -94,6 +96,16 @@ def validate_range(start_date: date, end_date: date, today: date) -> None:
         raise core_exceptions.InvalidInputError("end_date must not be in the future")
     if start_date < EARLIEST_SYNC_DATE:
         raise core_exceptions.InvalidInputError(f"start_date must not be before {EARLIEST_SYNC_DATE.isoformat()}")
+
+
+def pass_deadline() -> float:
+    """Return when a pass of long work must stop and hand over to the next pass of the same job.
+
+    Returns:
+        A ``time.monotonic()`` instant ``core.config.durable_pass_seconds()`` away, so a pass ends before its job
+        lease does and the next pass of the same job continues the work.
+    """
+    return time.monotonic() + core_config.durable_pass_seconds()
 
 
 class SyncOutcome(StrEnum):
