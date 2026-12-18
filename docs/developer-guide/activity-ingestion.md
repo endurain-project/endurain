@@ -35,7 +35,17 @@ flowchart LR
 
 On failure the entry points differ: an upload cleans up and re-raises, a Garmin Connect sync logs a file the pipeline refuses and moves on (a database or storage outage is raised, so the refresh job retries the window; an activity whose archive was not stored whole is marked in the platform state and its archive is ingested again, though some of its files are stored), and a bulk import counts the file as failed and keeps its bytes (an outage is raised, so the batch resumes from its cursor).
 
-On the local profile with one web worker the in-process pool is the only place a job runs, so startup submits every open upload and bulk import again (`resume_orphaned_local_jobs`). Re-running is safe because uploads and bulk-import members are deduplicated by content and a bulk import resumes after its cursor. A job with no staged blob, such as a folder import that was still being packed, is failed.
+On the local profile with one web worker the in-process pool is the only place a job runs, so startup submits every open upload and bulk import again (`resume_orphaned_local_jobs`). Re-running is safe because uploads and bulk-import members are deduplicated by content and a bulk import resumes after its cursor. A job with no staged blob, such as a folder import that was still being packed, is failed. A date-range refresh is submitted again too (a default-window refresh is failed instead, because the next hourly run does not cover its window): it stages no blob and continues from its `cursor`.
+
+## Refreshing a date range
+
+A provider refresh over a window the user named (`POST /garmin/activities`, `POST /strava/activities`) has no length cap, only a floor of 2000-01-01 and no end in the future (`core.sync_runner.validate_range`). `run_refresh_job` fetches it `REFRESH_CHUNK_DAYS` (30) days at a time and records the start of the next chunk on the job as its `cursor` after each one, so a retry, a redispatch or the next pass resumes there. A refresh with no named window is one chunk of the last day.
+
+- **Passes.** With durable jobs a pass ends at its time budget (`pass_deadline`, a fraction of the lease) once a chunk is done, releases the claim at the cursor and raises `ContinueJob`, so the same job runs the next pass, like a bulk import.
+- **Rate limits.** A provider limit defers the job (`RefreshDeferredError`, `defer_ingestion_job`) with the cursor at the unfinished chunk; `redispatch_deferred_refreshes` queues it again when the limit clears and it continues there.
+- **One open per provider.** A partial unique index allows one open refresh with a `window_start` per user and provider. `accept_refresh` answers a second request with a `409` naming the open job, and the index decides two requests that race. Migration `v0_23_0/11_one_open_range_refresh_per_provider` fails duplicates left by an earlier release.
+- **The job.** It carries `window_start` and `window_end`, and lists no `activity_ids`: a long range would grow the list without bound. A default refresh still lists them. The scheduled fan-out skips a user only while a default-window refresh is open (`get_user_ids_with_open_default_refresh`), so a long range sync never holds the hourly one back.
+- **Ending.** Every path that ends a range refresh publishes an event that becomes a `provider_sync_finished` notification for the user.
 
 ## Claiming a job
 

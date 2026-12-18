@@ -199,6 +199,7 @@ Recurring jobs are declared by each module and run by the scheduler of the API p
 | Remove staged ingestion blobs nothing reads | 24 h | yes | Cleanup |
 | Remove failed bulk-import files past `JOBS_RETENTION_DAYS` | 24 h | yes | Retention |
 | Pull the last day of Garmin Connect health data | 4 h | yes | One sync per linked user |
+| Queue again Garmin Connect health syncs whose rate limit cleared | 5 min | yes | Releases the health range syncs a rate limit deferred |
 | Delete the Strava data of users who revoked access on Strava | 60 min | yes | Deletes it once the 7-day grace period has passed without a relink |
 | Remove staged profile imports and exports | 6 h each | yes | Cleanup |
 | Queue again account deletions that never finished | 60 min | yes | Net for account deletion |
@@ -295,18 +296,18 @@ These are commands. Their state lives on an ingestion job row, which the client 
 | | |
 | --- | --- |
 | Local | After the job row is committed, the work runs on a 2-worker pool that holds up to 100 jobs. A full pool refuses the request with `503` before a job row exists |
-| Distributed | The job row and the outbox event commit together and a worker runs the job. A bulk import runs in bounded passes (a time and file budget) and continues itself as the same job, so large imports interleave with other work. A crash resumes from the saved position |
-| Fan-out | Every hour one refresh job is queued per user who linked Strava or Garmin Connect. A user whose previous refresh is still running is skipped |
-| After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Provider refreshes are failed instead, and the fan-out queued at startup queues them again right away |
+| Distributed | The job row and the outbox event commit together and a worker runs the job. A bulk import runs in bounded passes (a time and file budget) and continues itself as the same job, so large imports interleave with other work. A date-range provider refresh is fetched 30 days at a time and also ends a pass at its time budget and continues as the same job. A crash resumes from the saved position |
+| Fan-out | Every hour one refresh job is queued per user who linked Strava or Garmin Connect. A user whose previous refresh of the last 24 hours is still running is skipped; a running date-range sync does not count. A user has one open date-range sync per provider, and a second request is refused with `409` |
+| After a restart | Local with one web worker: at startup every open upload and bulk import is submitted to the pool again (a bulk import continues after its saved position), and a folder import that was still being packed is failed. Hourly provider refreshes are failed instead, and the fan-out queued at startup queues them again right away. A date-range provider refresh is resumed from the chunk its saved position names |
 | If dropped | A job that stops progressing is failed by the hourly reaper (after 24 hours without progress). A dead-lettered job is closed as failed. The user uploads or starts the import again. Re-running is safe: duplicate detection skips what was already imported |
 
 ### Garmin Connect
 
 | | |
 | --- | --- |
-| Linking | The login runs in the background on a pool of 4. The attempt's status (`queued`, `running`, `succeeded` or `failed`, with `mfa_required` while the login waits for a code) lives in the shared state, so any replica can answer the status poll. The MFA code is passed through the same shared state. A second attempt while one runs is refused with `409` |
-| Gear, health and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion |
-| Recurring | Every 4 hours, one health sync per linked user, under a lock, so replicas do not repeat it |
+| Linking | The login, or the exchange of a personal API key, runs in the background on a pool of 4. The attempt's status (`queued`, `running`, `succeeded` or `failed`, with `mfa_required` while the login waits for a code) lives in the shared state, so any replica can answer the status poll. The MFA code is passed through the same shared state. A second attempt while one runs is refused with `409` |
+| Gear, health and activity file syncs | Local: a 2-worker pool holding up to 50. Distributed: a durable job. Only one sync of a kind per user at a time (`409` otherwise). An activity file sync downloads one activity's original file again and hands it to ingestion. A health range sync is fetched 28 days at a time, and a rate limit defers it instead of failing it: the job stays `queued` and the five-minute redispatch queues it again from its saved position, failing it after 12 deferrals without progress. On a durable worker a pass ends at its time budget and the same job continues. Local, a restart loses a running health range sync and the user starts it again (with several web workers its claim stays up to 30 minutes). Gear, activity file and last-day syncs still fail on a rate limit. A key-linked account has no gear sync (`409`) |
+| Recurring | Every 4 hours, one health sync of its own kind (`garmin_sync_health_recent`) per linked user, under a lock, so replicas do not repeat it and a long range sync never blocks it. Every 5 minutes, a pass queues again the health range syncs whose rate limit cleared, under a lock |
 | If dropped | A failed sync is marked failed so another can be queued. A dead-lettered sync is closed the same way. The recurring pull covers the last day again |
 
 ### Profile import and export
@@ -406,9 +407,10 @@ Every job is on the `default` queue except two kinds. `activity_ingestion.bulk_i
 | `users.profile_import_requested` | `users.profile_import_requested` | Bus, then the profile transfer pool | The user starts again | Import state closed as failed |
 | `users.profile_export_requested` | `users.profile_export_requested` | Bus, then the profile transfer pool | The user starts again | Export state closed as failed |
 | `activity_ingestion.uploaded_file` | `activity.file_uploaded` | Ingestion command pool | The user uploads again | Job marked failed |
-| `activity_ingestion.refresh_requested` | `activity.refresh_requested` | Ingestion command pool | The hourly refresh fan-out, or the user | Job marked failed |
+| `activity_ingestion.refresh_requested` | `activity.refresh_requested` | Ingestion command pool | The hourly refresh fan-out, or the user. A date-range sync continues itself in bounded passes and resumes from its saved position; the stale-job reaper closes one that stops progressing | Job marked failed |
 | `activity_ingestion.bulk_import` | `activity.bulk_import_continue` | Ingestion command pool | Continues itself in bounded passes and resumes from its saved position. The stale-job reaper closes one that stops progressing | Job marked failed |
-| `garmin.sync_requested` | `garmin.sync_requested` | Garmin sync pool | The 4-hourly health pull, or the user | Sync state marked failed |
+| `activity_ingestion.notify_range_refresh_finished` | `activity.range_refresh_finished` | Bus | Nothing, by design | Nothing |
+| `garmin.sync_requested` | `garmin.sync_requested` | Garmin sync pool | The 4-hourly health pull, the 5-minute redispatch of a health sync waiting for a rate limit, or the user | Sync state marked failed |
 | `strava.sync_requested` | `strava.sync_requested` | Strava sync pool | The user queues it again | Sync state marked failed |
 | `gears.deletion_requested` | `gears.deletion_requested` | Gear deletion pool | The user deletes the gear again | Deletion state marked failed |
 | `activities.visibility_edit_requested` | `activities.visibility_edit_requested` | Bulk edit pool | The user edits again | Edit state marked failed |
