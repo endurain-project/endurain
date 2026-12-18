@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { onlineManager } from '@tanstack/vue-query'
+
 import { setTelemetryAdapter } from '@/composables/useTelemetry'
 import { queryClient, shouldReportError, shouldRetryQuery } from '@/plugins/vueQuery'
 import { HttpError } from '@/services/http'
@@ -91,5 +93,27 @@ describe('queryClient error reporting', () => {
     await runMutation(new HttpError(404, 'status'))
 
     expect(captureError).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('queryClient writes', () => {
+  afterEach(() => {
+    onlineManager.setOnline(true)
+    queryClient.clear()
+  })
+
+  it('tries a write offline and fails it, rather than holding it until the network is back', async () => {
+    onlineManager.setOnline(false)
+    const write = vi.fn<() => Promise<never>>(() =>
+      Promise.reject(new TypeError('Failed to fetch')),
+    )
+
+    const outcome = queryClient
+      .getMutationCache()
+      .build(queryClient, { mutationFn: write })
+      .execute(undefined)
+
+    await expect(outcome).rejects.toThrow('Failed to fetch')
+    expect(write).toHaveBeenCalledOnce()
   })
 })
