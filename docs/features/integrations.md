@@ -45,7 +45,7 @@ sequenceDiagram
     E-->>You: Connected
 ```
 
-- Endurain signs in through Garmin's unofficial login. Your password is relayed to Garmin once, for that sign-in, and is **never stored**. Endurain keeps the authentication tokens Garmin returns, encrypted, similar to the Strava integration. The login is sent from the browser to the server as plain text inside the request, so use HTTPS. Because it carries your Garmin password and MFA code, linking is limited to 10 attempts per minute, for the link request and for the MFA code alike. Linking with a personal API key counts toward the same limit.
+- Endurain signs in through Garmin's unofficial login. Your password is relayed to Garmin once, for that sign-in, and is **never stored**. Endurain keeps the authentication tokens Garmin returns, encrypted, similar to the Strava integration. The login is sent from the browser to the server as plain text inside the request, so use HTTPS. Because it carries your Garmin password and MFA code, linking is limited to 10 attempts per minute, counted separately for the link request, the MFA code and the personal API key link.
 - The login runs in the background, and the page follows its progress. Only one attempt per user can run at a time, with either method. A second one is refused until the first finishes.
 - A failed attempt says why: wrong credentials, wrong MFA code, a key Garmin refused, too many requests (wait a while) or an internal error.
 - If Garmin later rejects the stored tokens, Endurain unlinks the account, sends you a [notification](notifications.md) and you connect again. Your imported data is kept.
