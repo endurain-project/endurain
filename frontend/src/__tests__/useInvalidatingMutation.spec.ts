@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { mount } from '@vue/test-utils'
-import { QueryClient, QueryObserver, VueQueryPlugin } from '@tanstack/vue-query'
+import { onlineManager, QueryClient, QueryObserver, VueQueryPlugin } from '@tanstack/vue-query'
 import { defineComponent, h } from 'vue'
 
 import { invalidateExcept, useInvalidatingMutation } from '@/composables/useInvalidatingMutation'
@@ -56,6 +56,48 @@ describe('useInvalidatingMutation', () => {
 
     expect(seen).toEqual([2, 2])
   })
+
+  it('reports success without waiting for a refetch the network dropped', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { staleTime: Infinity, retry: 1, retryDelay: 0 } },
+    })
+    client.setQueryData(['own', 'list'], 1)
+    new QueryObserver(client, {
+      queryKey: ['own', 'list'],
+      queryFn: vi
+        .fn<() => Promise<number>>()
+        .mockImplementationOnce(() => {
+          onlineManager.setOnline(false)
+          return Promise.reject(new TypeError('Failed to fetch'))
+        })
+        .mockResolvedValue(2),
+    }).subscribe(() => {})
+    let mutation: ReturnType<typeof useInvalidatingMutation<string, void>> | undefined
+    mount(
+      defineComponent({
+        setup() {
+          mutation = useInvalidatingMutation<string, void>({
+            mutationKey: ['own'],
+            mutationFn: () => Promise.resolve('saved'),
+          })
+          return () => h('div')
+        },
+      }),
+      { global: { plugins: [[VueQueryPlugin, { queryClient: client }]] } },
+    )
+    const onSuccess = vi.fn<() => void>()
+
+    mutation?.mutate(undefined, { onSuccess })
+
+    await vi.waitFor(() =>
+      expect(client.getQueryState(['own', 'list'])?.fetchStatus).toBe('paused'),
+    )
+    await vi.waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
+  })
+})
+
+afterEach(() => {
+  onlineManager.setOnline(true)
 })
 
 describe('invalidateExcept', () => {
