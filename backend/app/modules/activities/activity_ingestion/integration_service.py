@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
 import core.logger as core_logger
+import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.contracts as activity_contracts
@@ -214,6 +215,8 @@ def register_activity_provider(
     name: str,
     fetch_window: activity_ingestion_contracts.FetchWindow,
     linked_user_ids: activity_ingestion_contracts.LinkedUserIds,
+    *,
+    window: core_sync_range.WindowLimit,
 ) -> None:
     """Register an external provider's activity-fetch implementation.
 
@@ -222,9 +225,11 @@ def register_activity_provider(
         fetch_window: Fetches and stores one user's window, calling its ``touch`` argument after each activity;
             synchronous and session-less, opening its own short sessions.
         linked_user_ids: Pages through the users who have linked the provider.
+        window: How many days one ``fetch_window`` call may cover, the strictest among the link methods that
+            register under ``name``; a range refresh is walked in chunks of it.
     """
     activity_ingestion_provider_registry.register(
-        activity_ingestion_provider_registry.ActivityProvider(name, fetch_window, linked_user_ids)
+        activity_ingestion_provider_registry.ActivityProvider(name, fetch_window, linked_user_ids, window)
     )
 
 

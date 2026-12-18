@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError, OperationalError
 
 import core.exceptions as core_exceptions
+import core.sync_range as core_sync_range
 import modules.activities.activity_ingestion.provider_registry as ingestion_provider_registry
 import modules.activities.activity_ingestion.refresh_entry_service as refresh_entry_service
 from tests._helpers import database as test_database
@@ -15,7 +16,12 @@ from tests._helpers import database as test_database
 _USER_ID = uuid.UUID("00000000-0000-4000-8000-0000000000d1")
 
 
-def _register(name: str, error: BaseException | None, asked: list[str]) -> None:
+def _register(
+    name: str,
+    error: BaseException | None,
+    asked: list[str],
+    window: core_sync_range.WindowLimit = core_sync_range.WindowLimit(None),
+) -> None:
     def fetch_window(user_id, window_start, window_end, touch):
         asked.append(name)
         if error is not None:
@@ -23,7 +29,7 @@ def _register(name: str, error: BaseException | None, asked: list[str]) -> None:
         return []
 
     ingestion_provider_registry.register(
-        ingestion_provider_registry.ActivityProvider(name, fetch_window, lambda *_args, **_kwargs: iter(()))
+        ingestion_provider_registry.ActivityProvider(name, fetch_window, lambda *_args, **_kwargs: iter(()), window)
     )
 
 
@@ -83,7 +89,9 @@ class TestALostClaim:
             return []
 
         ingestion_provider_registry.register(
-            ingestion_provider_registry.ActivityProvider("first", fetch_window, lambda *_args, **_kwargs: iter(()))
+            ingestion_provider_registry.ActivityProvider(
+                "first", fetch_window, lambda *_args, **_kwargs: iter(()), core_sync_range.WindowLimit(None)
+            )
         )
         _register("second", None, asked)
 
@@ -92,3 +100,32 @@ class TestALostClaim:
 
         assert asked == ["first"]
         assert _failures(app_log) == []
+
+
+class TestTheWindowLimit:
+    def test_a_named_provider_walks_by_its_own_limit(self, providers):
+        _register("weekly", None, [], core_sync_range.WindowLimit(7))
+        _register("open", None, [])
+
+        assert refresh_entry_service.window_limit(_USER_ID, "open") == core_sync_range.WindowLimit(None)
+        assert refresh_entry_service.window_limit(_USER_ID, "weekly") == core_sync_range.WindowLimit(7)
+
+    def test_with_no_provider_named_the_strictest_registered_limit_applies(self, providers):
+        _register("open", None, [])
+        _register("fortnight", None, [], core_sync_range.WindowLimit(14))
+        _register("weekly", None, [], core_sync_range.WindowLimit(7))
+
+        assert refresh_entry_service.window_limit(_USER_ID, None) == core_sync_range.WindowLimit(7)
+
+    def test_a_limit_longer_than_a_checkpoint_is_no_stricter_than_none(self, providers):
+        _register("open", None, [])
+        _register("long", None, [], core_sync_range.WindowLimit(90))
+
+        assert refresh_entry_service.window_limit(_USER_ID, None).chunk_days() == core_sync_range.CHECKPOINT_DAYS
+
+    def test_with_nothing_registered_the_walk_uses_checkpoint_sized_chunks(self, providers):
+        assert refresh_entry_service.window_limit(_USER_ID, None) == core_sync_range.WindowLimit(None)
+
+    def test_a_named_provider_missing_from_this_process_is_a_processing_error(self, providers):
+        with pytest.raises(core_exceptions.ProcessingError):
+            refresh_entry_service.window_limit(_USER_ID, "absent")

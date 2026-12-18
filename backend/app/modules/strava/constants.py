@@ -3,8 +3,13 @@
 from enum import StrEnum
 
 import core.job_status as core_job_status
+import core.sync_range as core_sync_range
 
 PROVIDER_NAME = "strava"
+
+#: How many days one activity list call may cover: Strava filters by ``after``/``before`` with no span cap, so a
+#: range is walked in checkpoint-sized chunks.
+ACTIVITY_WINDOW = core_sync_range.WindowLimit(None)
 
 #: The name the Strava export layout registers under with bulk import.
 BULK_IMPORT_FORMAT_NAME = "strava"

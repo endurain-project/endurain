@@ -21,6 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 import core.exceptions as core_exceptions
 import core.logger as core_logger
+import core.sync_range as core_sync_range
 import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.provider_registry as activity_ingestion_provider_registry
 
@@ -64,6 +65,58 @@ def resolve_window(window_start: datetime | None, window_end: datetime | None) -
     return window_start or end - _REFRESH_WINDOW, end
 
 
+def _select_providers(
+    user_id: uuid.UUID, provider: str | None
+) -> tuple[activity_ingestion_provider_registry.ActivityProvider, ...]:
+    """Return the providers a refresh asks: the one it names, or every registered one.
+
+    Args:
+        user_id: The user the refresh is for, named in the log.
+        provider: The provider the refresh names, or ``None`` for every registered one.
+
+    Returns:
+        The providers in registration order; empty when ``provider`` is ``None`` and none is registered.
+
+    Raises:
+        ProcessingError: When a named provider is not registered in this process.
+    """
+    if provider is not None:
+        selected = activity_ingestion_provider_registry.get(provider)
+        if selected is None:
+            logger.debug(
+                "Refresh asked for a provider that is not registered in this process",
+                extra=core_logger.context(user_id=user_id, provider=provider),
+            )
+            raise core_exceptions.ProcessingError()
+        return (selected,)
+    providers = activity_ingestion_provider_registry.registered()
+    if not providers:
+        logger.debug("Refresh requested with no providers registered", extra=core_logger.context(user_id=user_id))
+    return providers
+
+
+def window_limit(user_id: uuid.UUID, provider: str | None) -> core_sync_range.WindowLimit:
+    """Return the limit a refresh walks its window by: the named provider's, or the strictest registered one.
+
+    The strictest limit is the one with the fewest days per chunk, so with no provider named every provider is
+    asked for windows it accepts; among equal limits the first registered wins.
+
+    Args:
+        user_id: The user the refresh is for, named in the log.
+        provider: The provider the refresh names, or ``None`` for one that syncs every registered provider.
+
+    Returns:
+        The declared limit; ``WindowLimit(None)`` when no provider is named and none is registered.
+
+    Raises:
+        ProcessingError: When a named provider is not registered in this process.
+    """
+    providers = _select_providers(user_id, provider)
+    if not providers:
+        return core_sync_range.WindowLimit(None)
+    return min((candidate.window for candidate in providers), key=core_sync_range.WindowLimit.chunk_days)
+
+
 def sync_linked_providers(
     user_id: uuid.UUID,
     window_start: datetime | None = None,
@@ -105,23 +158,7 @@ def sync_linked_providers(
     """
     start, end = resolve_window(window_start, window_end)
 
-    providers: tuple[activity_ingestion_provider_registry.ActivityProvider, ...]
-    if provider is not None:
-        selected = activity_ingestion_provider_registry.get(provider)
-        if selected is None:
-            logger.debug(
-                "Refresh asked for a provider that is not registered in this process",
-                extra=core_logger.context(user_id=user_id, provider=provider),
-            )
-            raise core_exceptions.ProcessingError()
-        providers = (selected,)
-    else:
-        providers = activity_ingestion_provider_registry.registered()
-        if not providers:
-            logger.debug(
-                "Refresh requested with no providers registered",
-                extra=core_logger.context(user_id=user_id),
-            )
+    providers = _select_providers(user_id, provider)
 
     activities: list[activity_schema.ActivityRead] = []
     first_failure: Exception | None = None

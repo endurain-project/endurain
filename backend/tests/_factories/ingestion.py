@@ -24,6 +24,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 import core.database as core_database
+import core.sync_range as core_sync_range
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.crud as file_storage_crud
@@ -460,15 +461,20 @@ class StubProvider:
         on_fetch: When set, called at the start of every fetch, to observe the process from inside the provider call.
         calls: ``(user id, window start, window end)`` of every fetch.
         linked: The ids of the users who linked the provider.
+        window: The window limit it registers with.
     """
 
-    def __init__(self, name: str = "stub") -> None:
+    def __init__(
+        self, name: str = "stub", *, window: core_sync_range.WindowLimit = core_sync_range.WindowLimit(None)
+    ) -> None:
         """Build a provider nobody has linked.
 
         Args:
             name: The provider's name.
+            window: How many days one fetch may cover.
         """
         self.name = name
+        self.window = window
         self.files: dict[uuid.UUID, list[bytes]] = {}
         self.failure: Exception | None = None
         self.on_fetch: Callable[[], None] | None = None
@@ -539,7 +545,9 @@ class StubProvider:
         Returns:
             The provider.
         """
-        ingestion_integration.register_activity_provider(self.name, self.fetch_window, self.linked_user_ids)
+        ingestion_integration.register_activity_provider(
+            self.name, self.fetch_window, self.linked_user_ids, window=self.window
+        )
         return self
 
 

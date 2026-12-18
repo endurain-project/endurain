@@ -15,6 +15,7 @@ from sqlalchemy import func, update
 import core.config as core_config
 import core.exceptions as core_exceptions
 import core.local_pool as core_local_pool
+import core.sync_range as core_sync_range
 import core.sync_runner as core_sync_runner
 import modules.activities.activity_ingestion.background as ingestion_background
 import modules.activities.activity_ingestion.constants as ingestion_constants
@@ -447,20 +448,29 @@ _WINDOW_START = datetime(2026, 1, 1, tzinfo=UTC)
 _CHUNK = timedelta(days=30)
 
 
-def _stage_range(committed_sessions, user_id: uuid.UUID, days: int = 100, **job: object) -> uuid.UUID:
-    """Stage a refresh of one provider over ``days`` days from ``_WINDOW_START``."""
+def _stage_range(
+    committed_sessions, user_id: uuid.UUID, days: int = 100, provider: str | None = "stub", **job: object
+) -> uuid.UUID:
+    """Stage a refresh of ``provider`` (``None``: every provider) over ``days`` days from ``_WINDOW_START``."""
     with committed_sessions() as db:
         staged = stage_job(
             db,
             user_id,
             kind=_Kind.REFRESH,
-            provider="stub",
+            provider=provider,
             window_start=_WINDOW_START,
             window_end=_WINDOW_START + timedelta(days=days),
             **job,
         )
         db.commit()
     return staged.id
+
+
+_WEEKS_OF_TWENTY_DAYS = [
+    (_WINDOW_START, _WINDOW_START + timedelta(days=7)),
+    (_WINDOW_START + timedelta(days=7), _WINDOW_START + timedelta(days=14)),
+    (_WINDOW_START + timedelta(days=14), _WINDOW_START + timedelta(days=20)),
+]
 
 
 def _steal(sessions, job_id: uuid.UUID) -> None:
@@ -482,6 +492,31 @@ def _close(sessions, job_id: uuid.UUID) -> None:
 
 
 class TestARefreshInChunks:
+    def test_a_range_of_one_provider_is_walked_by_that_providers_window(
+        self, me, providers, committed_sessions, storage
+    ):
+        weekly = StubProvider("weekly", window=core_sync_range.WindowLimit(7)).register()
+        weekly.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id, days=20, provider="weekly")
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        assert [(start, stop) for _user, start, stop in weekly.calls] == _WEEKS_OF_TWENTY_DAYS
+        assert read_job(committed_sessions, job_id).status == "completed"
+
+    def test_a_range_of_every_provider_is_walked_by_the_strictest_window(
+        self, me, stub_provider, committed_sessions, storage
+    ):
+        weekly = StubProvider("weekly", window=core_sync_range.WindowLimit(7)).register()
+        stub_provider.link(me.user.id)
+        weekly.link(me.user.id)
+        job_id = _stage_range(committed_sessions, me.user.id, days=20, provider=None)
+
+        ingestion_service.run_refresh_job(job_id, storage)
+
+        assert [(start, stop) for _user, start, stop in stub_provider.calls] == _WEEKS_OF_TWENTY_DAYS
+        assert [(start, stop) for _user, start, stop in weekly.calls] == _WEEKS_OF_TWENTY_DAYS
+
     def test_a_long_window_is_fetched_in_contiguous_chunks_that_share_their_boundaries(
         self, me, stub_provider, committed_sessions, storage
     ):
@@ -755,7 +790,9 @@ class TestTheSignOfLifeOfARefresh:
 
     def _register(self, name: str, fetch) -> None:
         ingestion_provider_registry.register(
-            ingestion_provider_registry.ActivityProvider(name, fetch, lambda *_args, **_kwargs: iter(()))
+            ingestion_provider_registry.ActivityProvider(
+                name, fetch, lambda *_args, **_kwargs: iter(()), core_sync_range.WindowLimit(None)
+            )
         )
 
     def _stage(self, committed_sessions, user_id: uuid.UUID, **job: object) -> uuid.UUID:

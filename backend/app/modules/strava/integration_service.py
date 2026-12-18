@@ -61,7 +61,10 @@ def _fetch_window(
 def register_activity_provider() -> None:
     """Register Strava, and its export format, on the activities provider registry."""
     activity_ingestion_integration.register_activity_provider(
-        strava_constants.PROVIDER_NAME, _fetch_window, strava_service.linked_user_ids
+        strava_constants.PROVIDER_NAME,
+        _fetch_window,
+        strava_service.linked_user_ids,
+        window=strava_constants.ACTIVITY_WINDOW,
     )
     strava_bulk_import_service.register_bulk_import_format()
 

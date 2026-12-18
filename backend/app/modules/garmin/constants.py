@@ -7,6 +7,10 @@ import core.sync_range as core_sync_range
 
 PROVIDER_NAME = "garminconnect"
 
+#: How many days one activity list call may cover: both link methods list activities by date, paged, with no span
+#: cap, so a range is walked in checkpoint-sized chunks.
+ACTIVITY_WINDOW = core_sync_range.WindowLimit(None)
+
 #: The name the Garmin export layout registers under with bulk import.
 BULK_IMPORT_FORMAT_NAME = "garmin"
 

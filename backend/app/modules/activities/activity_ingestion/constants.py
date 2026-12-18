@@ -5,7 +5,6 @@ from enum import StrEnum
 from typing import Literal, Self
 
 import core.job_status as core_job_status
-import core.sync_range as core_sync_range
 
 #: Storage area holding the files a bulk import could not read, for the operator.
 BULK_IMPORT_ERROR_STORAGE_AREA = "bulk_import_errors"
@@ -41,10 +40,6 @@ def bulk_import_error_prefix(user_id: uuid.UUID) -> str:
 #: Seconds a scheduled fan-out waits for a free slot in the local pool before it fails a refresh. The pool
 #: holds far fewer jobs than a large install has linked users, so the overflow waits for the jobs ahead to finish.
 SCHEDULED_SLOT_WAIT_SECONDS = 300
-
-#: How many days of a refresh's window one provider call covers. A refresh over a longer window runs as several
-#: chunks, and the job records where the next one starts after each, so a pass can end and resume there.
-REFRESH_WINDOW = core_sync_range.WindowLimit(None)
 
 #: The most uploads one user may have open (pending, processing or deferred) at once.
 MAX_OPEN_UPLOADS_PER_USER = 10

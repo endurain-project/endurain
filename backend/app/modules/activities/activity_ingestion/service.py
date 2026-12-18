@@ -490,11 +490,12 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
     own short sessions, so none is held here while a provider is being called. The row is read, marked
     processing and committed in one short session, and each checkpoint and the outcome are recorded in others.
 
-    The window is walked in chunks of ``REFRESH_WINDOW`` (``core.sync_range.walk_instants``). After each chunk
-    but the last the job records where the next one starts (its ``cursor``), so a retry, a redispatch after a rate
-    limit or a pass that ended at its budget resumes there. A window the job did not name is the default one, a
-    single chunk. Only that refresh lists the activities it stored: the list of a long range would grow without
-    bound.
+    The window is walked in chunks of the provider's declared ``WindowLimit`` (with no provider named, the
+    strictest registered one: :func:`refresh_entry_service.window_limit`), at most
+    ``core.sync_range.CHECKPOINT_DAYS`` days each. After each chunk but the last the job records where the next
+    one starts (its ``cursor``), so a retry, a redispatch after a rate limit or a pass that ended at its budget
+    resumes there. A window the job did not name is the default one, a single chunk. Only that refresh lists the
+    activities it stored: the list of a long range would grow without bound.
 
     A provider that is rate limited defers the job instead: its row records when the limit
     clears and this returns, so a retry never runs into the limit. A refresh whose claim
@@ -578,10 +579,11 @@ def run_refresh_job(job_id: uuid.UUID, storage: platform_providers.StorageProvid
             )
 
         try:
+            limit = activity_ingestion_refresh_entry_service.window_limit(owner, provider)
             resume_at = core_sync_range.walk_instants(
                 walk_start,
                 end,
-                activity_ingestion_constants.REFRESH_WINDOW,
+                limit,
                 sync_window,
                 on_chunk=checkpoint,
                 deadline=deadline,

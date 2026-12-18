@@ -16,6 +16,7 @@ job runs wherever it is claimed.
 
 from dataclasses import dataclass
 
+import core.sync_range as core_sync_range
 import modules.activities.activity_ingestion.contracts as activity_ingestion_contracts
 
 
@@ -27,11 +28,14 @@ class ActivityProvider:
         name: Stable provider identifier, used for logging and de-duplication.
         fetch_window: Fetches one time window for one user.
         linked_user_ids: Pages through the users who linked this provider.
+        window: How many days one ``fetch_window`` call may cover: the strictest limit among the link methods
+            that share ``name``.
     """
 
     name: str
     fetch_window: activity_ingestion_contracts.FetchWindow
     linked_user_ids: activity_ingestion_contracts.LinkedUserIds
+    window: core_sync_range.WindowLimit
 
 
 _providers: dict[str, ActivityProvider] = {}
