@@ -10,6 +10,7 @@ import modules.activities.activity.schema as activity_schema
 from tests._factories.activities import make_activity
 from tests._factories.followers import make_follow
 from tests._factories.server_settings import edit_server_settings
+from tests._factories.training import make_threshold
 from tests._factories.users import make_user
 
 
@@ -17,7 +18,8 @@ from tests._factories.users import make_user
 def people(committed_sessions):
     """An owner, an accepted follower of the owner and a stranger, committed."""
     with committed_sessions() as db:
-        owner = make_user(db, timezone="UTC", max_heart_rate=200)
+        owner = make_user(db, timezone="UTC")
+        make_threshold(db, owner.id, value=200)
         follower = make_user(db, timezone="UTC")
         stranger = make_user(db, timezone="UTC")
         make_follow(db, follower.id, owner.id, accepted=True)

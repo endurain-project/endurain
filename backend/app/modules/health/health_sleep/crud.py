@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 import core.sync as core_sync
 import modules.health.computation as health_computation
 import modules.health.constants as health_constants
+import modules.health.health_sleep.contracts as health_sleep_contracts
 import modules.health.health_sleep.models as health_sleep_models
 import modules.health.health_sleep.schema as health_sleep_schema
 import modules.health.record_crud as health_record_crud
@@ -215,7 +216,7 @@ def get_health_sleep_by_date_and_user_id(
 
 
 def create_health_sleep(
-    user_id: uuid.UUID, health_sleep: health_sleep_schema.HealthSleepNew, db: Session
+    user_id: uuid.UUID, health_sleep: health_sleep_contracts.HealthSleepNew, db: Session
 ) -> health_sleep_schema.HealthSleepRead:
     """Stage a new sleep record for a user.
 
@@ -238,7 +239,7 @@ def create_health_sleep(
 def edit_health_sleep(
     user_id: uuid.UUID,
     health_sleep_id: uuid.UUID,
-    health_sleep: health_sleep_schema.HealthSleepChange,
+    health_sleep: health_sleep_contracts.HealthSleepChange,
     db: Session,
     *,
     if_match: str,
@@ -317,6 +318,40 @@ def _average_by_bucket(
         .order_by(day)
     )
     return [health_schema.HealthChartPoint(date=d, value=float(value)) for d, value in db.execute(stmt).all()]
+
+
+def get_resting_heart_rate_stats(
+    user_id: uuid.UUID, start_date: date_type, end_date: date_type, db: Session
+) -> health_sleep_contracts.RestingHeartRateStats | None:
+    """Summarize the resting heart rate of a user's nights in a date range.
+
+    Args:
+        user_id: The records' owner.
+        start_date: The first night counted.
+        end_date: The last night counted.
+        db: Database session.
+
+    Returns:
+        The median, the number of nights and the latest night's date, or ``None`` when no night in the range
+        has a resting heart rate.
+    """
+    model = health_sleep_models.HealthSleep
+    stmt = select(
+        func.percentile_cont(0.5).within_group(model.resting_heart_rate),
+        func.count(),
+        func.max(model.date),
+    ).where(
+        model.user_id == user_id,
+        model.date >= start_date,
+        model.date <= end_date,
+        model.resting_heart_rate.is_not(None),
+    )
+    median, nights, latest_date = db.execute(stmt).one()
+    if not nights:
+        return None
+    return health_sleep_contracts.RestingHeartRateStats(
+        median=float(median), nights=int(nights), latest_date=latest_date
+    )
 
 
 def get_health_sleep_chart(

@@ -1,8 +1,8 @@
 # Stage 0: Pin uv version
-FROM ghcr.io/astral-sh/uv:0.13.16@sha256:492bbd8e3e2c99944a4c1d7b27710e89394d969552b744997797029223094c09 AS uv-dist
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv-dist
 
 # Stage 1: Build Vue.js app
-FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS frontend-build
+FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS frontend-build
 
 # Set the working directory to /tmp/frontend
 WORKDIR /tmp/frontend
@@ -18,7 +18,7 @@ COPY frontend ./
 RUN npm run build
 
 # Stage 2: Install requirements
-FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS requirements-stage
+FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS requirements-stage
 
 # Optional project extras baked into the image. Empty by default so the image
 # stays lean for `local` deployments. Build with
@@ -39,7 +39,7 @@ COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv export --no-emit-project --no-dev ${PYTHON_EXTRAS:+--extra "$PYTHON_EXTRAS"} -o requirements.txt
 
 # Stage 3: Build the Python packages, compiling those without a wheel for this platform
-FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732 AS python-build
+FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23 AS python-build
 
 RUN apk add --no-cache \
     build-base \
@@ -57,7 +57,7 @@ COPY --from=requirements-stage /tmp/backend/requirements.txt /tmp/requirements.t
 RUN pip install --no-cache-dir --prefix=/install --require-hashes -r /tmp/requirements.txt
 
 # Stage 4: Build FastAPI app
-FROM python:3.15-alpine@sha256:f45f653bdb4fe612ace86462b88f185fbcd54d2a000bff80be87fc09e1605732
+FROM python:3.15-alpine@sha256:93eab76ffab2e66f6de1d23462282416ab6f0d99938f18d5f2d2ba4fc3845b23
 
 ARG UID=1000
 ARG GID=1000

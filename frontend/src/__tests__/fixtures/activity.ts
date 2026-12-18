@@ -44,7 +44,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     activityType: 'run',
     visibility: 'public',
     isHidden: false,
-    gearId: null,
+    gearIds: [],
     parentActivityId: null,
     startTime: '2024-05-01T07:00:00Z',
     timezone: 'Europe/Lisbon',

@@ -63,6 +63,20 @@ def _png_upload(name: str = "me.png"):
     return name, lambda: _PNG
 
 
+def _seed_legacy_jpeg(user_id, storage, db) -> str:
+    """Store a photo the way it was stored before photos became WebP: under its uploaded extension."""
+    key = f"{user_id}.jpg"
+    storage.save(_AREA, key, images.jpeg_with_exif(), "image/jpeg")
+    users_crud.replace_photo_key(user_id, key, db)
+    db.commit()
+    return key
+
+
+def _format_of(data: bytes) -> str | None:
+    with Image.open(io.BytesIO(data)) as image:
+        return image.format
+
+
 class TestSigning:
     def test_a_token_is_valid_for_the_user_it_was_minted_for(self):
         user_id = uuid.uuid4()
@@ -125,11 +139,11 @@ class TestStorePhoto:
     def test_the_blob_is_stored_and_the_key_recorded_on_the_row(self, db, user, storage):
         key = users_photo_service.store_photo(user.id, ".png", _PNG, storage, db)
 
-        assert key == f"{user.id}.png"
+        assert key == f"{user.id}.webp"
         assert users_crud.get_photo_key(user.id, db) == key
         assert storage.get(_AREA, key) is not None
 
-    def test_the_stored_photo_has_no_metadata_and_is_capped_at_512_pixels(self, db, user, storage):
+    def test_the_stored_photo_has_no_metadata_and_is_a_512_pixel_webp_square(self, db, user, storage):
         buffer = io.BytesIO()
         Image.new("RGB", (2000, 1000)).save(buffer, "JPEG", exif=images.exif_with_gps())
 
@@ -138,7 +152,8 @@ class TestStorePhoto:
         stored = storage.get(_AREA, key)
         assert not images.has_metadata(stored)
         with Image.open(io.BytesIO(stored)) as image:
-            assert image.size == (512, 256)
+            assert image.format == "WEBP"
+            assert image.size == (512, 512)
 
     def test_a_webp_is_stored_without_its_metadata_as_a_webp(self, db, user, storage):
         key = users_photo_service.store_photo(user.id, ".webp", images.webp_with_exif(), storage, db)
@@ -146,28 +161,30 @@ class TestStorePhoto:
         assert key.endswith(".webp")
         assert not images.has_metadata(storage.get(_AREA, key))
 
-    def test_the_blob_the_row_named_before_is_removed_and_the_new_one_kept(self, db, user, storage):
-        users_photo_service.store_photo(user.id, ".jpg", images.jpeg_with_exif(), storage, db)
+    def test_a_photo_stored_before_under_another_type_is_removed(self, db, user, storage):
+        _seed_legacy_jpeg(user.id, storage, db)
 
         users_photo_service.store_photo(user.id, ".png", _PNG, storage, db)
 
-        assert _keys(storage) == [f"{user.id}.png"]
+        assert _keys(storage) == [f"{user.id}.webp"]
 
-    def test_a_photo_replaced_under_the_same_extension_is_not_removed(self, db, user, storage):
-        users_photo_service.store_photo(user.id, ".png", _PNG, storage, db)
-
+    def test_a_replaced_photo_keeps_its_key_and_its_new_blob(self, db, user, storage):
         users_photo_service.store_photo(user.id, ".png", images.png_with_text(size=(16, 16)), storage, db)
 
-        assert _keys(storage) == [f"{user.id}.png"]
+        key = users_photo_service.store_photo(user.id, ".jpg", images.jpeg_with_exif((40, 20)), storage, db)
+
+        assert _keys(storage) == [f"{user.id}.webp"]
+        with Image.open(io.BytesIO(storage.get(_AREA, key))) as image:
+            assert image.size == (20, 20)
 
     def test_a_failed_cleanup_of_the_replaced_blob_does_not_fail_the_upload(self, db, user, storage):
-        users_photo_service.store_photo(user.id, ".jpg", images.jpeg_with_exif(), storage, db)
+        legacy = _seed_legacy_jpeg(user.id, storage, db)
         down = _Storage(storage, delete=platform_providers.StorageBackendUnavailableError("storage down"))
 
         key = users_photo_service.store_photo(user.id, ".webp", images.webp_with_exif(), down, db)
 
-        assert users_crud.get_photo_key(user.id, db) == key
-        assert _keys(storage) == sorted([f"{user.id}.jpg", key])
+        assert users_crud.get_photo_key(user.id, db) == key == f"{user.id}.webp"
+        assert _keys(storage) == sorted([legacy, key])
 
     def test_an_extension_that_is_not_an_image_stores_nothing(self, db, user, storage):
         with pytest.raises(core_exceptions.UnsupportedMediaTypeError):
@@ -198,12 +215,18 @@ class TestUploadPhoto:
 
         assert users_photo_service.upload_photo(user.id, name, read, storage, db) is False
         assert users_photo_service.upload_photo(user.id, name, read, storage, db) is True
-        assert _keys(storage) == [f"{user.id}.png"]
+        assert _keys(storage) == [f"{user.id}.webp"]
 
-    def test_the_extension_picks_the_stored_type_whatever_its_case(self, db, user, storage):
-        users_photo_service.upload_photo(user.id, "Me.PNG", lambda: _PNG, storage, db)
+    @pytest.mark.parametrize(
+        ("name", "data"),
+        [("Me.PNG", _PNG), ("me.jpg", images.jpeg_with_exif()), ("me.webp", images.webp_with_exif())],
+        ids=["png-upper-case", "jpeg", "webp"],
+    )
+    def test_every_accepted_type_is_stored_as_a_webp(self, db, user, storage, name, data):
+        users_photo_service.upload_photo(user.id, name, lambda: data, storage, db)
 
-        assert _keys(storage) == [f"{user.id}.png"]
+        assert _keys(storage) == [f"{user.id}.webp"]
+        assert _format_of(storage.get(_AREA, f"{user.id}.webp")) == "WEBP"
 
     def test_a_missing_user_is_not_found_and_the_upload_is_never_read(self, db, storage):
         read_calls = []
@@ -329,7 +352,16 @@ class TestReadPhoto:
 
         data, content_type = users_photo_service.read_photo(user.id, token, storage, db)
 
-        assert (data, content_type) == (storage.get(_AREA, key), "image/png")
+        assert (data, content_type) == (storage.get(_AREA, key), "image/webp")
+
+    def test_a_photo_stored_before_as_a_jpeg_is_still_served_as_a_jpeg(self, db, user, storage):
+        key = _seed_legacy_jpeg(user.id, storage, db)
+
+        data, content_type = users_photo_service.read_photo(
+            user.id, users_signing.sign_user_image_token(user.id), storage, db
+        )
+
+        assert (data, content_type) == (storage.get(_AREA, key), "image/jpeg")
 
     def test_a_blob_left_under_another_extension_is_never_served(self, db, user, storage):
         storage.save(_AREA, f"{user.id}.jpg", b"old", "image/jpeg")

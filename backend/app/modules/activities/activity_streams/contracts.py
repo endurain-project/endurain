@@ -4,10 +4,12 @@ Separate from ``schema.py`` (the client-facing stream payloads) because these
 never reach a client. They carry parser output into generic activity ingestion.
 """
 
+import uuid
 from dataclasses import dataclass
 
 import numpy as np
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity_streams.constants as activity_streams_constants
 
 
@@ -73,6 +75,30 @@ class ParsedSamples:
 
 
 @dataclass(frozen=True)
+class ActivityPeaks:
+    """The best efforts of an activity's samples, each the highest over its continuous stretches of recording.
+
+    A window never spans a pause, and a heart rate of 0 is a dropout that ends one. A peak is ``None`` when the channel
+    is absent or no stretch is as long as its window.
+
+    Attributes:
+        heart_rate_5s: Best mean heart rate over 5 seconds, in bpm.
+        heart_rate_20m: Best mean heart rate over 20 minutes, in bpm.
+        heart_rate_60m: Best mean heart rate over 60 minutes, in bpm.
+        power_20m: Best mean power over 20 minutes, in watts.
+        normalized_power_60m: Best normalized power over 60 minutes, in watts.
+        speed_45m: Best mean speed over 45 minutes, in m/s.
+    """
+
+    heart_rate_5s: float | None
+    heart_rate_20m: float | None
+    heart_rate_60m: float | None
+    power_20m: float | None
+    normalized_power_60m: float | None
+    speed_45m: float | None
+
+
+@dataclass(frozen=True)
 class HeatmapTrackGrid:
     """The cells an activity's route passes through in the heatmap grid of one zoom, each listed once.
 
@@ -131,3 +157,29 @@ class HeatmapViewport:
     south: float
     east: float
     north: float
+
+
+@dataclass(frozen=True)
+class TrackOverview:
+    """The simplified track of one activity's samples.
+
+    Attributes:
+        activity_id: The activity the track belongs to.
+        track: The simplified track as an encoded polyline.
+    """
+
+    activity_id: uuid.UUID
+    track: str
+
+
+@dataclass(frozen=True)
+class RouteLine:
+    """One line of an activity's route, in the sport it was recorded in.
+
+    Attributes:
+        activity_type: The sport of the activity or leg the line is from.
+        points: The ``(latitude, longitude)`` of its samples that have a position, in order.
+    """
+
+    activity_type: activity_constants.ActivityType
+    points: tuple[tuple[float, float], ...]

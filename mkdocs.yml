@@ -105,6 +105,7 @@ nav:
     - Health tracking: features/health.md
     - Gear and components: features/gear.md
     - Goals: features/goals.md
+    - Training thresholds: features/training.md
     - Notifications: features/notifications.md
     - Importing data: features/importing.md
     - Sharing, privacy and followers: features/sharing-and-privacy.md
@@ -127,8 +128,10 @@ nav:
     - Compatibility between releases: integrate/compatibility.md
     - Changes from v0.20 to v0.21: integrate/changes-v0.20-to-v0.21.md
     - Changes from v0.21 to v0.22: integrate/changes-v0.21-to-v0.22.md
+    - Changes from v0.22 to v0.23: integrate/changes-v0.22-to-v0.23.md
     - Public endpoints: integrate/public-endpoints.md
     - Health data and activity streams: integrate/health-and-streams.md
+    - Training thresholds: integrate/training.md
     - Data conventions: integrate/data-conventions.md
     - Background operations: integrate/background-operations.md
     - Keeping a local copy in sync: integrate/sync.md

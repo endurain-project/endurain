@@ -1,0 +1,121 @@
+"""The training thresholds surface other modules may call."""
+
+import uuid
+from collections.abc import Sequence
+from datetime import date
+
+from sqlalchemy.orm import Session
+
+import modules.training.training_thresholds.constants as training_thresholds_constants
+import modules.training.training_thresholds.contracts as training_thresholds_contracts
+import modules.training.training_thresholds.crud as training_thresholds_crud
+import modules.training.training_thresholds.estimates as training_thresholds_estimates
+import modules.training.training_thresholds.schema as training_thresholds_schema
+import modules.training.training_thresholds.service as training_thresholds_service
+import modules.users.users_profile.contracts as users_profile_contracts
+
+
+def effective_threshold(
+    user_id: uuid.UUID,
+    metric: training_thresholds_constants.ThresholdMetric,
+    sport: str | None,
+    on_date: date,
+    db: Session,
+) -> training_thresholds_contracts.ResolvedThreshold | None:
+    """Return a threshold in force on a date and where it came from: entered, detected, measured or estimated.
+
+    Args:
+        user_id: The athlete.
+        metric: The threshold.
+        sport: A sport of ``ACTIVITY_TYPES_BY_SPORT``, or ``None`` for the value for all sports.
+        on_date: The local date, such as the day of an activity.
+        db: Database session.
+
+    Returns:
+        The value and its source, or ``None`` when none is known.
+    """
+    return training_thresholds_service.effective_threshold(
+        user_id,
+        metric,
+        training_thresholds_constants.TrainingSport(sport) if sport is not None else None,
+        on_date,
+        db,
+    )
+
+
+def estimate_max_hr(birthdate: date, on_date: date) -> int:
+    """Return the ``220 - age`` max heart rate estimate on a date.
+
+    The threshold detection records a max heart rate only above it, so a first easy activity does not set one lower
+    than the estimate it would replace.
+
+    Args:
+        birthdate: The athlete's date of birth.
+        on_date: The date to take the age on.
+
+    Returns:
+        The estimated max heart rate, in bpm.
+    """
+    return training_thresholds_estimates.estimate_max_hr(birthdate, on_date)
+
+
+def lock_user_thresholds(user_id: uuid.UUID, db: Session) -> None:
+    """Lock the athlete's threshold values until the caller's transaction ends.
+
+    The detection takes it before it reads the entered values, so a value the athlete records meanwhile waits
+    for the detected values to be stored, and then deletes the ones it overrides.
+
+    Args:
+        user_id: The athlete.
+        db: Database session.
+    """
+    training_thresholds_crud.lock_user_thresholds(user_id, db)
+
+
+def list_entered_thresholds(user_id: uuid.UUID, db: Session) -> list[training_thresholds_schema.TrainingThresholdRead]:
+    """Return the threshold values the athlete entered, leaving out the detected ones.
+
+    Args:
+        user_id: The athlete.
+        db: Database session.
+
+    Returns:
+        The entered values.
+    """
+    return training_thresholds_crud.list_entered_thresholds(user_id, db)
+
+
+def replace_detected_thresholds(
+    user_id: uuid.UUID, detected: Sequence[training_thresholds_contracts.DetectedThreshold], db: Session
+) -> int:
+    """Stage the athlete's detected threshold values so they are exactly the given ones.
+
+    The caller commits.
+
+    Args:
+        user_id: The athlete.
+        detected: The detected values the athlete should have.
+        db: Database session.
+
+    Returns:
+        How many values were inserted, updated or deleted.
+
+    Raises:
+        ConflictError: If a detected value is on a date for which the athlete entered a value for the same
+            threshold and sport.
+    """
+    return training_thresholds_crud.replace_detected(user_id, detected, db)
+
+
+def profile_section() -> users_profile_contracts.ProfileArchiveSection:
+    """Return the training thresholds' section of a profile export and import.
+
+    Returns:
+        The section, which archives every threshold value and restores them, or the max heart rate of an
+        archive from before v0.23.
+    """
+    return users_profile_contracts.ProfileArchiveSection(
+        key=training_thresholds_constants.PROFILE_SECTION_KEY,
+        export=training_thresholds_service.export_profile_section,
+        restore=training_thresholds_service.restore_profile_section,
+    )

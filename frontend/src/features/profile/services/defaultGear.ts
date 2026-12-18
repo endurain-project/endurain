@@ -15,49 +15,25 @@ export function mapDefaultGear(dto: DefaultGearDto): DefaultGear {
     id: dto.id,
     userId: dto.user_id,
     version: rowVersion(dto.version),
-    runGearId: dto.run_gear_id ?? null,
-    trailRunGearId: dto.trail_run_gear_id ?? null,
-    virtualRunGearId: dto.virtual_run_gear_id ?? null,
-    walkGearId: dto.walk_gear_id ?? null,
-    hikeGearId: dto.hike_gear_id ?? null,
-    rideGearId: dto.ride_gear_id ?? null,
-    mtbRideGearId: dto.mtb_ride_gear_id ?? null,
-    gravelRideGearId: dto.gravel_ride_gear_id ?? null,
-    virtualRideGearId: dto.virtual_ride_gear_id ?? null,
-    owsGearId: dto.ows_gear_id ?? null,
-    tennisGearId: dto.tennis_gear_id ?? null,
-    alpineSkiGearId: dto.alpine_ski_gear_id ?? null,
-    nordicSkiGearId: dto.nordic_ski_gear_id ?? null,
-    snowboardGearId: dto.snowboard_gear_id ?? null,
-    windsurfGearId: dto.windsurf_gear_id ?? null,
+    assignments: Object.fromEntries(
+      (dto.assignments ?? []).map((assignment) => [assignment.activity_type, assignment.gear_ids]),
+    ),
   }
 }
 
 /**
- * Rebuilds the update wire payload from a {@link DefaultGear}. The backend
- * forbids extra fields and ties the record to the authenticated user, so the
- * body carries only the assignments.
+ * Builds the update wire payload from a {@link DefaultGear}. The backend replaces the default gear of each listed
+ * activity type and ties the record to the authenticated user, so the body carries only the assignments.
  *
- * @param gear - The default gear (already merged with any edits).
+ * @param gear - The default gear (already merged with any edits); an empty list clears a type's default.
  * @returns The snake-cased update body.
  */
 export function toDefaultGearWire(gear: DefaultGear): DefaultGearUpdateDto {
   return {
-    run_gear_id: gear.runGearId,
-    trail_run_gear_id: gear.trailRunGearId,
-    virtual_run_gear_id: gear.virtualRunGearId,
-    walk_gear_id: gear.walkGearId,
-    hike_gear_id: gear.hikeGearId,
-    ride_gear_id: gear.rideGearId,
-    mtb_ride_gear_id: gear.mtbRideGearId,
-    gravel_ride_gear_id: gear.gravelRideGearId,
-    virtual_ride_gear_id: gear.virtualRideGearId,
-    ows_gear_id: gear.owsGearId,
-    tennis_gear_id: gear.tennisGearId,
-    alpine_ski_gear_id: gear.alpineSkiGearId,
-    nordic_ski_gear_id: gear.nordicSkiGearId,
-    snowboard_gear_id: gear.snowboardGearId,
-    windsurf_gear_id: gear.windsurfGearId,
+    assignments: Object.entries(gear.assignments).map(([activityType, gearIds]) => ({
+      activity_type: activityType as DefaultGearUpdateDto['assignments'][number]['activity_type'],
+      gear_ids: gearIds ?? [],
+    })),
   }
 }
 

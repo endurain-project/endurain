@@ -6,7 +6,7 @@
  *
  * The pure {@link toLatLngs}, {@link boundsOf} and {@link toHeatLatLngs} helpers
  * are exported so the seam → Leaflet data translation can be unit-tested without
- * a real map.
+ * a real map. The overview map of many tracks lives in `leafletOverviewMap.ts`.
  */
 import leaflet, {
   circleMarker,
@@ -30,6 +30,8 @@ import type {
   HeatmapRenderOptions,
   HeatPoint,
   MapInstance,
+  MapOverviewInstance,
+  MapOverviewOptions,
   MapProvider,
   MapRenderOptions,
   MapTrack,
@@ -37,6 +39,7 @@ import type {
 
 import { DEFAULT_MAP_CONFIG } from '@/features/config/defaults'
 import { themeColor } from '@/lib/themeColor'
+import { mountLeafletOverview } from './leafletOverviewMap'
 
 /** A latitude/longitude pair in Leaflet's expected `[lat, lng]` order. */
 export type LatLngTuple = [number, number]
@@ -49,17 +52,19 @@ export interface LeafletMapProviderConfig {
   attribution?: string
   /** Maximum zoom level offered by the tile server. */
   maxZoom?: number
-  /** Polyline colour for the rendered track. */
-  trackColor?: string
 }
 
 const DEFAULT_MAX_ZOOM = 19
-/** Brand teal track colour, from the `--color-brand` design token. */
-const DEFAULT_TRACK_COLOR = themeColor('--color-brand')
 /** Start-marker fill — the `--color-goal` design token (green). */
 const START_MARKER_COLOR = themeColor('--color-goal')
 /** Finish-marker fill — the `--color-hr` design token (red). */
 const FINISH_MARKER_COLOR = themeColor('--color-hr')
+/** Line weight of a line of a single-activity map. */
+const TRACK_WEIGHT = 4
+/** Line weight of a muted line: the other legs on one leg's page. */
+const MUTED_TRACK_WEIGHT = 3
+/** Opacity of a muted line. */
+const MUTED_TRACK_OPACITY = 0.35
 /** Heatmap colour ramp, from rarely to most visited, built from the design tokens. */
 const HEAT_GRADIENT = {
   0.2: themeColor('--color-info'),
@@ -89,13 +94,15 @@ export function toLatLngs(points: readonly GeoPoint[]): LatLngTuple[] {
 }
 
 /**
- * Computes the bounding box covering a track's points and markers.
+ * Computes the bounding box a track's map is fitted to: the points of its lines that are not muted (of every line when
+ * all of them are muted) and its markers.
  *
  * @param track - The track to bound.
  * @returns `[[south, west], [north, east]]`, or `null` when the track is empty.
  */
 export function boundsOf(track: MapTrack): [LatLngTuple, LatLngTuple] | null {
-  const points = [...track.points]
+  const subject = track.lines.filter((line) => !line.muted)
+  const points = (subject.length > 0 ? subject : track.lines).flatMap((line) => line.points)
   if (track.start) {
     points.push(track.start)
   }
@@ -135,8 +142,9 @@ export function toHeatLatLngs(points: readonly HeatPoint[]): HeatLatLngTuple[] {
 }
 
 /**
- * Builds a circular emphasis marker with a white border and coloured fill,
- * used for the start (green) and finish (red) points.
+ * Builds a circular emphasis marker with a coloured fill, used for the start
+ * (green) and finish (red) points. Its border, in the theme's card colour, is
+ * read when the marker is built, so it follows the theme the viewer switched to.
  *
  * @param point - The marker location.
  * @param color - The fill colour.
@@ -145,7 +153,7 @@ export function toHeatLatLngs(points: readonly HeatPoint[]): HeatLatLngTuple[] {
 function emphasisMarker(point: GeoPoint, color: string): Layer {
   return circleMarker([point.lat, point.lng], {
     radius: 7,
-    color: '#ffffff',
+    color: themeColor('--card'),
     weight: 3,
     fillColor: color,
     fillOpacity: 1,
@@ -162,7 +170,16 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
   const tileUrl = config.tileUrl ?? DEFAULT_MAP_CONFIG.tileUrl
   const attribution = config.attribution ?? DEFAULT_MAP_CONFIG.attribution
   const maxZoom = config.maxZoom ?? DEFAULT_MAX_ZOOM
-  const trackColor = config.trackColor ?? DEFAULT_TRACK_COLOR
+
+  /** Adds the configured tile layer to a map. */
+  const addTiles = (map: LeafletMap): void => {
+    // The page sends no Referer; tile servers such as OpenStreetMap require one, so the tile images set their own.
+    tileLayer(tileUrl, {
+      attribution,
+      maxZoom,
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    }).addTo(map)
+  }
 
   /**
    * Creates a map with the configured tile layer.
@@ -179,13 +196,7 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
       scrollWheelZoom: interactive,
       keyboard: interactive,
     })
-
-    // The page sends no Referer; tile servers such as OpenStreetMap require one, so the tile images set their own.
-    tileLayer(tileUrl, {
-      attribution,
-      maxZoom,
-      referrerPolicy: 'strict-origin-when-cross-origin',
-    }).addTo(map)
+    addTiles(map)
     return map
   }
 
@@ -215,9 +226,23 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
         }
         overlays = []
 
-        const linePoints = toLatLngs(track.points)
-        if (linePoints.length > 0) {
-          overlays.push(polyline(linePoints, { color: trackColor, weight: 4 }).addTo(map))
+        // The muted lines are drawn first, so the subject lies on top of them.
+        const ordered = [
+          ...track.lines.filter((line) => line.muted),
+          ...track.lines.filter((line) => !line.muted),
+        ]
+        for (const line of ordered) {
+          const linePoints = toLatLngs(line.points)
+          if (linePoints.length === 0) {
+            continue
+          }
+          overlays.push(
+            polyline(linePoints, {
+              color: line.color,
+              weight: line.muted ? MUTED_TRACK_WEIGHT : TRACK_WEIGHT,
+              opacity: line.muted ? MUTED_TRACK_OPACITY : 1,
+            }).addTo(map),
+          )
         }
         if (track.start) {
           overlays.push(emphasisMarker(track.start, START_MARKER_COLOR).addTo(map))
@@ -299,6 +324,9 @@ export function createLeafletMapProvider(config: LeafletMapProviderConfig = {}):
           map.remove()
         },
       }
+    },
+    mountOverview(target: HTMLElement, options: MapOverviewOptions): MapOverviewInstance {
+      return mountLeafletOverview(target, options, addTiles)
     },
   }
 }

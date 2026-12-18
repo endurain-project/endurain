@@ -9,6 +9,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 
 import core.sync as core_sync
+import modules.health.health_steps.contracts as health_steps_contracts
 import modules.health.health_steps.crud as health_steps_crud
 import modules.health.health_steps.schema as health_steps_schema
 import modules.health.health_steps.service as health_steps_service
@@ -31,7 +32,7 @@ def get_health_steps_by_date(user_id: uuid.UUID, date: str, db: Session) -> heal
 
 
 def upsert_health_steps(
-    user_id: uuid.UUID, health_steps: health_steps_schema.HealthStepsImport, db: Session
+    user_id: uuid.UUID, health_steps: health_steps_contracts.HealthStepsImport, db: Session
 ) -> health_steps_schema.HealthStepsRead:
     """Stage a steps record for a user, or an update to their record for the same date.
 

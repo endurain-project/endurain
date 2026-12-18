@@ -1,6 +1,7 @@
 """CRUD operations for gear."""
 
 import uuid
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import Select, delete, func, select
@@ -127,6 +128,51 @@ def get_gear_user_by_id(user_id: uuid.UUID, gear_id: uuid.UUID, db: Session) -> 
     """
     db_gear = _find_gear_model(gear_id, user_id, db)
     return gears_serializers.to_read_schema(db_gear) if db_gear is not None else None
+
+
+def get_gear_types(
+    user_id: uuid.UUID, gear_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, gears_schema.GearType]:
+    """Return the type of each of a user's gears among some ids, holding each gear's type until the transaction ends.
+
+    The rows are read ``FOR KEY SHARE``, in id order, as the writer that assigns the gear will hold them: a gear type
+    change, which locks the gear ``FOR UPDATE``, waits for the assignment to commit and then counts it, or the
+    assignment waits for the type change and reads the new type.
+
+    Args:
+        user_id: Owner user ID.
+        gear_ids: The gear IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each gear the user owns, by gear id; an id the user does not own is left out.
+    """
+    if not gear_ids:
+        return {}
+    stmt = (
+        select(gears_models.Gear.id, gears_models.Gear.gear_type)
+        .where(gears_models.Gear.user_id == user_id, gears_models.Gear.id.in_(gear_ids))
+        .order_by(gears_models.Gear.id)
+        .with_for_update(read=True, key_share=True)
+    )
+    return {gear_id: gears_schema.GearType.from_stored(gear_type) for gear_id, gear_type in db.execute(stmt)}
+
+
+def get_gear_ids_of_type(user_id: uuid.UUID, gear_type: gears_schema.GearType, db: Session) -> list[uuid.UUID]:
+    """Return the ids of a user's gears of a type.
+
+    Args:
+        user_id: Owner user ID.
+        gear_type: The gear type.
+        db: Database session.
+
+    Returns:
+        The gear ids.
+    """
+    stmt = select(gears_models.Gear.id).where(
+        gears_models.Gear.user_id == user_id, gears_models.Gear.gear_type == gear_type.stored
+    )
+    return list(db.scalars(stmt))
 
 
 def _filter_gears[*Ts](

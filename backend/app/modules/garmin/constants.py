@@ -18,6 +18,13 @@ BULK_IMPORT_DIR_NAME = "garmin_import"
 #: Seconds an activity file's start may differ from its summary entry's start and still be that entry.
 BULK_IMPORT_START_TOLERANCE_SECONDS = 60
 
+#: The key of Garmin Connect's section of a profile archive, which holds the gear sync setting as ``data/<key>.json``.
+PROFILE_ARCHIVE_KEY = "garmin_integration"
+
+#: The field of the profile archive's shared integrations entry, from before Garmin Connect had its own section, that
+#: holds Garmin Connect's gear sync setting.
+LEGACY_PROFILE_SYNC_GEAR_FIELD = "garminconnect_sync_gear"
+
 #: The job kind of a link attempt.
 LINK_JOB = "garmin_link"
 

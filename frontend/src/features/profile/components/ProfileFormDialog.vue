@@ -15,14 +15,12 @@ import { Select } from '@/components/ui/select'
 import { useForm } from '@/composables/useForm'
 import { applyServerFieldErrors } from '@/services/fieldErrors'
 import { isStaleWrite } from '@/services/ifMatch'
-import { toNumberOrNull } from '@/utils/number'
 import { cmToFeetInches } from '@/utils/units'
 import { compose, maxLength, required } from '@/utils/validators'
 import {
   CURRENCY_OPTIONS,
   GENDER_OPTIONS,
   heightCmValidator,
-  maxHeartRateValidator,
   numberRange,
   resolveHeightCm,
   sortLanguageCodes,
@@ -63,7 +61,6 @@ interface ProfileFormValues {
   heightCm: number | null
   heightFeet: number | null
   heightInches: number | null
-  maxHeartRate: number | null
   preferredLanguage: Schemas['Language']
   firstDayOfWeek: Schemas['WeekDay']
   timezone: string
@@ -125,7 +122,6 @@ async function submitForm(values: ProfileFormValues): Promise<void> {
     height: resolveHeightCm(values, props.profile.height),
     // `v-model.number` leaves a stale '' in place instead of `null` when a
     // cleared field can't parse as a finite number.
-    maxHeartRate: toNumberOrNull(values.maxHeartRate ?? ''),
     preferredLanguage: values.preferredLanguage,
     firstDayOfWeek: values.firstDayOfWeek,
     timezone: values.timezone || null,
@@ -157,15 +153,7 @@ async function submitForm(values: ProfileFormValues): Promise<void> {
 // a circular reference TypeScript rejects.
 const activeUnits = ref<Schemas['Units']>('metric')
 
-const FORM_KEYS = [
-  'name',
-  'city',
-  'birthdate',
-  'heightCm',
-  'heightFeet',
-  'maxHeartRate',
-  'timezone',
-] as const
+const FORM_KEYS = ['name', 'city', 'birthdate', 'heightCm', 'heightFeet', 'timezone'] as const
 
 const {
   values,
@@ -190,7 +178,6 @@ const {
     heightCm: null,
     heightFeet: null,
     heightInches: null,
-    maxHeartRate: null,
     preferredLanguage: 'en',
     firstDayOfWeek: 'monday',
     timezone: '',
@@ -201,7 +188,6 @@ const {
       maxLength(TEXT_MAX, t('settings.users.form.nameTooLong')),
     ),
     heightCm: heightCmValidator(t('settings.users.form.heightInvalid')),
-    maxHeartRate: maxHeartRateValidator(t('settings.users.form.maxHeartRateInvalid')),
     // Height is captured per unit system and only the active system's inputs
     // are rendered. Skip the imperial validators in metric mode (and vice
     // versa) so a hidden field's seed value can't silently fail validation and
@@ -245,7 +231,6 @@ function populate(): void {
   values.weightUnits = profile.weightUnits ?? 'default'
   values.currency = profile.currency
   values.heightCm = profile.height
-  values.maxHeartRate = profile.maxHeartRate
   values.preferredLanguage = profile.preferredLanguage
   values.firstDayOfWeek = profile.firstDayOfWeek
   // An unset timezone stays empty so saving the form keeps it unset.
@@ -492,25 +477,6 @@ watch(open, (isOpen) => {
           </template>
         </FormField>
       </div>
-
-      <FormField :label="t('settings.users.form.maxHeartRate')" :error="errors.maxHeartRate">
-        <template #default="{ fieldId, describedBy, invalid }">
-          <input
-            :id="fieldId"
-            v-model.number="values.maxHeartRate"
-            :class="inputFieldClass"
-            :aria-describedby="describedBy"
-            :aria-invalid="invalid"
-            name="maxHeartRate"
-            type="number"
-            min="30"
-            max="250"
-            :placeholder="t('units.bpm')"
-            :disabled="isSubmitting"
-            @blur="handleBlur('maxHeartRate')"
-          />
-        </template>
-      </FormField>
     </div>
   </FormDialog>
 </template>

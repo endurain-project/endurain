@@ -9,11 +9,11 @@ import { Card } from '@/components/ui/card'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import {
   formatSummaryCalories,
-  formatSummaryDistance,
   formatSummaryDuration,
   formatSummaryElevation,
   type SummaryMetric,
 } from '@/features/summary/utils/summaryFormat'
+import { formatTotalDistance } from '@/utils/units'
 import { formatNumber } from '@/utils/formatNumber'
 
 const props = defineProps<{
@@ -37,7 +37,7 @@ const tiles = computed(() => [
   {
     key: 'distance',
     label: t('summary.metrics.distance'),
-    metric: formatSummaryDistance(props.totals.totalDistance, props.units),
+    metric: formatTotalDistance(props.totals.totalDistance, props.units),
   },
   {
     key: 'duration',

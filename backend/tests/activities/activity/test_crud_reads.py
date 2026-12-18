@@ -7,7 +7,7 @@ import pytest
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
-from tests._factories.activities import make_activity, make_activity_at, set_activity_created_at
+from tests._factories.activities import make_activity, make_activity_at, make_multisport, set_activity_created_at
 from tests._factories.gears import make_gear
 from tests._factories.users import make_user
 
@@ -143,10 +143,20 @@ class TestFilters:
     def test_a_gear_filter_keeps_only_that_gears_activities_and_counts_them(self, db, owner, viewer):
         mine = make_gear(db, owner.id, nickname="Mine")
         make_gear(db, viewer.id, nickname="Theirs")
-        on_gear = make_activity_at(db, owner.id, _DAY, gear_id=mine.id)
+        on_gear = make_activity_at(db, owner.id, _DAY, gear_ids=[mine.id])
         make_activity_at(db, owner.id, _DAY + timedelta(hours=3))
 
         assert _listed(db, owner.id, is_owner=True, gear_id=mine.id) == [on_gear.id]
+
+    def test_a_gear_filter_finds_an_activity_whatever_other_gear_it_carries(self, db, owner):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        both = make_activity_at(
+            db, owner.id, _DAY, activity_type=_Type.TREADMILL_RUN.stored, gear_ids=[shoes.id, treadmill.id]
+        )
+
+        assert _listed(db, owner.id, is_owner=True, gear_id=treadmill.id) == [both.id]
+        assert _listed(db, owner.id, is_owner=True, gear_id=shoes.id) == [both.id]
 
     def test_a_name_search_ignores_case_and_a_location_hidden_from_the_reader_is_not_searched(self, db, owner):
         named = make_activity_at(db, owner.id, _DAY, name="Evening Tempo", visibility=_Visibility.PUBLIC)
@@ -462,3 +472,54 @@ class TestFeeds:
         make_activity(db, owner.id, visibility=_Visibility.PUBLIC)
 
         assert activity_crud.get_following_feed_after([], None, 10, db) == []
+
+
+class TestDayRefs:
+    def test_leaf_activities_are_listed_and_a_multisport_parent_is_not(self, db, owner):
+        alone = make_activity(db, owner.id)
+        parent, legs = make_multisport(db, owner.id, start=_DAY + timedelta(days=1))
+
+        refs = activity_crud.list_day_refs(owner.id, db)
+
+        assert {ref.id for ref in refs} == {alone.id, *(leg.id for leg in legs)}
+        assert parent.id not in {ref.id for ref in refs}
+
+    def test_a_ref_carries_the_activity_type(self, db, owner):
+        ride = make_activity(db, owner.id, activity_type=_Type.RIDE.stored)
+
+        (ref,) = activity_crud.list_day_refs(owner.id, db)
+
+        assert (ref.id, ref.activity_type) == (ride.id, _Type.RIDE)
+
+    def test_only_the_given_users_activities_are_listed(self, db, owner, viewer):
+        mine = make_activity(db, owner.id)
+        make_activity(db, viewer.id)
+
+        assert [ref.id for ref in activity_crud.list_day_refs(owner.id, db)] == [mine.id]
+
+    def test_the_date_is_the_day_in_the_activitys_own_timezone(self, db, owner):
+        # 23:30 UTC on 15 July is 02:30 on 16 July in Athens (UTC+3 in summer).
+        make_activity_at(db, owner.id, datetime(2026, 7, 15, 23, 30, tzinfo=UTC), timezone="Europe/Athens")
+
+        (ref,) = activity_crud.list_day_refs(owner.id, db)
+
+        assert ref.local_date == date(2026, 7, 16)
+
+    def test_an_activity_without_a_timezone_falls_back_to_utc(self, db, owner):
+        make_activity_at(db, owner.id, datetime(2026, 7, 15, 23, 30, tzinfo=UTC), timezone=None)
+
+        (ref,) = activity_crud.list_day_refs(owner.id, db)
+
+        assert ref.local_date == date(2026, 7, 15)
+
+    def test_pages_follow_the_id_after_the_given_one(self, db, owner):
+        for hour in range(3):
+            make_activity_at(db, owner.id, _DAY + timedelta(hours=hour))
+        everything = [ref.id for ref in activity_crud.list_day_refs(owner.id, db)]
+
+        first = [ref.id for ref in activity_crud.list_day_refs(owner.id, db, limit=2)]
+        rest = [ref.id for ref in activity_crud.list_day_refs(owner.id, db, after_id=first[-1], limit=2)]
+
+        assert everything == sorted(everything)
+        assert first == everything[:2]
+        assert rest == everything[2:]

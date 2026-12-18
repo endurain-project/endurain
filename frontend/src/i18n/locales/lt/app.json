@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "Per daug bandymų. Bandykite dar kartą po {seconds} s.",
     "unavailable": "Autentifikavimas laikinai nepasiekiamas. Bandykite dar kartą po {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Apkarpyti nuotrauką",
+    "description": "Vilkite nuotrauką, kad pasirinktumėte, kas matysis apskritime, ir priartinkite slankikliu.",
+    "descriptionSquare": "Vilkite nuotrauką, kad pasirinktumėte, kas matysis, ir priartinkite slankikliu.",
+    "area": "Nuotraukos apkarpymo sritis. Nuotrauką perkelkite rodyklių klavišais, o priartinkite ar nutolinkite klavišais + ir -.",
+    "zoom": "Mastelis",
+    "save": "Išsaugoti nuotrauką",
+    "cancel": "Atšaukti",
+    "close": "Uždaryti",
+    "loadError": "Šio vaizdo nepavyko atidaryti. Pasirinkite JPEG, PNG arba WebP vaizdą.",
+    "exportError": "Nepavyko paruošti nuotraukos. Bandykite dar kartą.",
+    "tooSmall": "Ši nuotrauka per maža. Pasirinkite bent {size} × {size} pikselių nuotrauką."
   }
 }

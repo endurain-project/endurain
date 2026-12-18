@@ -65,6 +65,8 @@
     "recenter": "Pocentri zemljevid"
   },
   "heatmap": {
+    "title": "Toplotni zemljevid",
+    "subtitle": "Oglejte si, kam vas vaše dejavnosti vodijo najpogosteje.",
     "mapLabel": "Toplotni zemljevid poti vaših dejavnosti",
     "explanation": "Svetlejša območja so kraji, skozi katere poteka več vaših dejavnosti. Svoj toplotni zemljevid vidite samo vi.",
     "loading": "Nalaganje toplotnega zemljevida…",
@@ -122,8 +124,10 @@
     "basisDistance": "Razdalja",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Cone srčnega utripa",
+  "zones": {
+    "heartRate": "Cone srčnega utripa",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Cona"
   },
   "laps": {
@@ -219,9 +223,10 @@
     "remove": "Odstrani opremo",
     "addTitle": "Dodaj opremo",
     "changeTitle": "Zamenjaj opremo",
-    "selectLabel": "Oprema",
-    "selectPlaceholder": "Izberi opremo",
     "noGears": "Ni združljive opreme. Najprej dodaj opremo na strani za opremo.",
+    "optionsError": "Opreme ni bilo mogoče naložiti.",
+    "retry": "Poskusi znova",
+    "unfitDropped": "Shranjevanje odstrani opremo, ki je ta vrsta dejavnosti ne uporablja.",
     "save": "Shrani",
     "cancel": "Prekliči",
     "close": "Zapri",
@@ -423,5 +428,55 @@
     "hiit": "HIIT",
     "jumpRope": "Skakanje s kolebnico",
     "multisport": "Multišport"
+  },
+  "globalMap": {
+    "title": "Globalni zemljevid",
+    "subtitle": "Brskajte po sledeh svojih dejavnosti po tednih, mesecih ali letih.",
+    "label": "Zemljevid sledi tvojih aktivnosti",
+    "keyboardHint": "Zemljevid premikaj s puščicami, povečuj in pomanjšuj s plusom in minusom. Pritisni Enter za seznam aktivnosti v njegovem središču.",
+    "recenter": "Prilagodi zemljevid sledem",
+    "cluster": "{count} aktivnost tukaj | {count} aktivnosti tukaj | {count} aktivnosti tukaj | {count} aktivnosti tukaj",
+    "periodSize": "Združi po",
+    "periodSizes": {
+      "all": "Vsi",
+      "week": "Teden",
+      "month": "Mesec",
+      "year": "Leto"
+    },
+    "period": "Obdobje",
+    "previous": "Prejšnje obdobje z aktivnostmi",
+    "next": "Naslednje obdobje z aktivnostmi",
+    "allTime": "Vse skupaj",
+    "weekRange": "{start} – {end}",
+    "hint": "Klikni sled za seznam njenih aktivnosti. Mehurček šteje aktivnosti, ki so pri tej povečavi premajhne: klikni nanj za povečavo.",
+    "error": "Tvojih sledi ni bilo mogoče naložiti.",
+    "refreshError": "Tvojih sledi ni bilo mogoče osvežiti. Zemljevid jih prikazuje takšne, kot so bile nazadnje prebrane.",
+    "empty": {
+      "title": "Še ni sledi",
+      "description": "Aktivnosti, posnete z GPS, se prikažejo na tem zemljevidu."
+    },
+    "legend": {
+      "label": "Aktivnosti po športu",
+      "running": "Tek",
+      "cycling": "Kolesarjenje",
+      "swimming": "Plavanje",
+      "hiking": "Hoja in pohodi",
+      "multisport": "Multišport",
+      "other": "Drugo"
+    },
+    "panel": {
+      "label": "Podrobnosti zemljevida",
+      "show": "Prikaži",
+      "activities": "Aktivnosti",
+      "journeys": "Potovanja",
+      "noJourneys": "V tem obdobju ni potovanja. Potovanje sta dve ali več aktivnosti v več dneh, od katerih se vsaka začne tam, kjer se je prejšnja končala.",
+      "selection": "Izbrane aktivnosti",
+      "selected": "Izbrano: {count}",
+      "clear": "Počisti izbor",
+      "journey": "Potovanje",
+      "journeyActivities": "Aktivnosti: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Prikaži več"
+    }
   }
 }

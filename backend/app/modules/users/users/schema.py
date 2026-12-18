@@ -228,7 +228,6 @@ class UserBase(BaseModel):
         weight_units: Weight units override (metric - kg, imperial - lb);
             null follows units.
         height: User's height in centimeters (1-300).
-        max_heart_rate: Maximum heart rate in bpm (30-250).
         first_day_of_week: First day of the week.
         currency: User currency (euro, dollar, pound).
         timezone: IANA timezone the athlete lives in.
@@ -267,12 +266,6 @@ class UserBase(BaseModel):
         ge=1,
         le=300,
         description="Height in centimeters",
-    )
-    max_heart_rate: StrictInt | None = Field(
-        default=None,
-        ge=30,
-        le=250,
-        description="Maximum heart rate in bpm",
     )
     first_day_of_week: WeekDay = Field(
         default=WeekDay.MONDAY,
@@ -434,7 +427,6 @@ class UserMe(UserRead):
 
     Attributes:
         privacy_settings_version: Version of the privacy settings, for ``If-Match``.
-        integrations_version: Version of the integrations, for ``If-Match`` when the Strava client is set.
         is_strava_linked: Strava integration status.
         strava_revoked_at: When Strava refused the refresh token, ``None`` while access is intact.
         strava_data_deletion_at: When the user's Strava data is deleted unless they relink, ``None`` while
@@ -462,10 +454,6 @@ class UserMe(UserRead):
 
     privacy_settings_version: StrictInt | None = Field(
         default=None, description="Version of the privacy settings, sent back in If-Match when they are edited"
-    )
-    integrations_version: StrictInt | None = Field(
-        default=None,
-        description="Version of the integrations, sent back in If-Match when the Strava client is set",
     )
     is_strava_linked: StrictBool | None = Field(default=None, description="Whether Strava is linked")
     strava_revoked_at: datetime | None = Field(
@@ -778,7 +766,6 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
         units: Preferred unit system.
         weight_units: Preferred weight units, independent of units; null follows units.
         height: User's height in centimeters.
-        max_heart_rate: Maximum heart rate in bpm.
         first_day_of_week: First day of the week.
         currency: Preferred currency.
         timezone: IANA timezone the athlete lives in.
@@ -811,7 +798,6 @@ class ProfileUpdate(core_partial_update.NotClearable, BaseModel):
     units: server_settings_schema.Units | None = None
     weight_units: server_settings_schema.Units | None = None
     height: UserRequestHeight | None = None
-    max_heart_rate: StrictInt | None = Field(default=None, ge=30, le=250)
     first_day_of_week: WeekDay | None = None
     currency: server_settings_schema.Currency | None = None
     timezone: core_types.IanaTimezone | None = Field(default=None, max_length=250)

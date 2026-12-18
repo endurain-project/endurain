@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "Çok fazla deneme. {seconds} saniye sonra tekrar deneyin.",
     "unavailable": "Kimlik doğrulama geçici olarak kullanılamıyor. {seconds} saniye sonra tekrar deneyin."
+  },
+  "photoCrop": {
+    "title": "Fotoğrafı kırp",
+    "description": "Dairede neyin görüneceğini seçmek için fotoğrafı sürükleyin ve kaydırıcıyla yakınlaştırın.",
+    "descriptionSquare": "Neyin görüneceğini seçmek için fotoğrafı sürükleyin ve kaydırıcıyla yakınlaştırın.",
+    "area": "Fotoğraf kırpma alanı. Fotoğrafı taşımak için ok tuşlarını, yakınlaştırmak için + veya - tuşlarını kullanın.",
+    "zoom": "Yakınlaştırma",
+    "save": "Fotoğrafı kaydet",
+    "cancel": "İptal",
+    "close": "Kapat",
+    "loadError": "Bu görüntü açılamadı. JPEG, PNG veya WebP biçiminde bir görüntü seçin.",
+    "exportError": "Fotoğraf hazırlanamadı. Lütfen tekrar deneyin.",
+    "tooSmall": "Bu fotoğraf çok küçük. En az {size} × {size} piksel boyutunda bir fotoğraf seçin."
   }
 }

@@ -31,7 +31,7 @@ import os
 import shutil
 import tempfile
 import zipfile
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Generator, Iterable, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -670,6 +670,40 @@ _REWRITABLE_IMAGE_FORMATS: dict[str, dict[str, int]] = {
 }
 
 
+@contextlib.contextmanager
+def _open_upright_image(data: bytes) -> Generator[tuple[Image.Image, str, bytes | None]]:
+    """Decode an image, check it and turn it upright, keeping it open while the caller uses it.
+
+    Args:
+        data: The image bytes, already accepted by the byte-level validator.
+
+    Yields:
+        The decoded image with its EXIF orientation applied, its Pillow format name and its ICC profile, if any.
+
+    Raises:
+        UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
+        InvalidInputError: When the bytes cannot be decoded as an image.
+        PayloadTooLargeError: When the image would decode to more than the pixel cap.
+    """
+    with contextlib.ExitStack() as stack:
+        try:
+            image = stack.enter_context(Image.open(io.BytesIO(data)))
+            image_format = image.format
+            if image_format is None or image_format not in _REWRITABLE_IMAGE_FORMATS:
+                raise core_exceptions.UnsupportedMediaTypeError("The image must be a JPEG, PNG or WebP file")
+            if image.width * image.height > _MAX_IMAGE_PIXELS:
+                raise core_exceptions.PayloadTooLargeError("Image dimensions are too large")
+            icc_profile = image.info.get("icc_profile")
+            # Transposing in place decodes the image once and only builds a second pixel buffer when the
+            # orientation needs one. The image stays open until the caller is done, since closing it frees its pixels.
+            ImageOps.exif_transpose(image, in_place=True)
+        except Image.DecompressionBombError as err:
+            raise core_exceptions.PayloadTooLargeError("Image dimensions are too large") from err
+        except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as err:
+            raise core_exceptions.InvalidInputError("The image could not be read") from err
+        yield image, image_format, icc_profile
+
+
 def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> bytes:
     """Re-encode an image without its metadata.
 
@@ -690,23 +724,7 @@ def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> by
         InvalidInputError: When the bytes cannot be decoded as an image.
         PayloadTooLargeError: When the image would decode to more than the pixel cap.
     """
-    with contextlib.ExitStack() as stack:
-        try:
-            image = stack.enter_context(Image.open(io.BytesIO(data)))
-            image_format = image.format
-            if image_format not in _REWRITABLE_IMAGE_FORMATS:
-                raise core_exceptions.UnsupportedMediaTypeError("The image must be a JPEG, PNG or WebP file")
-            if image.width * image.height > _MAX_IMAGE_PIXELS:
-                raise core_exceptions.PayloadTooLargeError("Image dimensions are too large")
-            icc_profile = image.info.get("icc_profile")
-            # Transposing in place decodes the image once and only builds a second pixel buffer when the
-            # orientation needs one. The image stays open until it is encoded, since closing it frees its pixels.
-            ImageOps.exif_transpose(image, in_place=True)
-        except Image.DecompressionBombError as err:
-            raise core_exceptions.PayloadTooLargeError("Image dimensions are too large") from err
-        except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as err:
-            raise core_exceptions.InvalidInputError("The image could not be read") from err
-
+    with _open_upright_image(data) as (image, image_format, icc_profile):
         if max_dimension is not None:
             image.thumbnail((max_dimension, max_dimension))
         # Only what is named here is written: the decoded metadata in ``info`` never reaches the encoder.
@@ -718,6 +736,47 @@ def strip_image_metadata(data: bytes, *, max_dimension: int | None = None) -> by
         image.info = {}
         output = io.BytesIO()
         image.save(output, format=image_format, **options)
+    return output.getvalue()
+
+
+#: WebP quality of a re-encoded square photo: visually close to the source at a fraction of a JPEG's size.
+_SQUARE_WEBP_QUALITY = 85
+
+
+def encode_square_webp(data: bytes, *, max_side: int, min_side: int = 1) -> bytes:
+    """Crop an image to its centred square and re-encode it as WebP without its metadata.
+
+    The EXIF orientation is applied first, so the square is taken from the upright picture. The square is reduced
+    to at most ``max_side`` pixels a side and never enlarged. The ICC colour profile and transparency are kept;
+    EXIF, XMP, PNG text and comments are dropped.
+
+    Args:
+        data: The image bytes, already accepted by the byte-level validator.
+        max_side: The longest side, in pixels, the square may have.
+        min_side: The shortest side, in pixels, the image may have.
+
+    Returns:
+        The WebP bytes.
+
+    Raises:
+        UnsupportedMediaTypeError: When the image is not a JPEG, PNG or WebP.
+        InvalidInputError: When the bytes cannot be decoded as an image, or its shorter side is under ``min_side``.
+        PayloadTooLargeError: When the image would decode to more than the pixel cap.
+    """
+    with _open_upright_image(data) as (image, _, icc_profile):
+        if min(image.width, image.height) < min_side:
+            raise core_exceptions.InvalidInputError(f"The image must be at least {min_side} pixels on each side")
+        mode = "RGBA" if image.has_transparency_data else "RGB"
+        upright = image if image.mode == mode else image.convert(mode)
+        side = min(upright.width, upright.height, max_side)
+        square = ImageOps.fit(upright, (side, side), method=Image.Resampling.LANCZOS)
+        # Only what is named here is written: the decoded metadata in ``info`` never reaches the encoder.
+        square.info = {}
+        options: dict[str, object] = {"quality": _SQUARE_WEBP_QUALITY}
+        if icc_profile:
+            options["icc_profile"] = icc_profile
+        output = io.BytesIO()
+        square.save(output, format="WEBP", **options)
     return output.getvalue()
 
 

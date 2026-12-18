@@ -29,6 +29,7 @@ import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.activities.activity.contracts as activity_contracts
 import modules.activities.activity.integration_service as activity_integration
+import modules.activities.activity_streams.contracts as activity_streams_contracts
 import modules.activities.activity_streams.integration_service as activity_streams_integration
 import modules.activities.activity_thumbnail.constants as activity_thumbnail_constants
 import modules.activities.activity_thumbnail.event_publishers as activity_thumbnail_event_publishers
@@ -50,6 +51,18 @@ THUMBNAIL_RETRY_DELAY = timedelta(hours=6)
 #: time across replicas. Both take it themselves: a backfill that finds it held is skipped, because the next
 #: request asks again, while a regeneration that finds it held must be retried.
 BACKFILL_LOCK_NAME = "thumbnail_backfill"
+
+
+def _waypoint_count(lines: Sequence[activity_streams_contracts.RouteLine]) -> int:
+    """Return how many points a route has across its lines.
+
+    Args:
+        lines: The route's lines.
+
+    Returns:
+        The number of points.
+    """
+    return sum(len(line.points) for line in lines)
 
 
 class _ActivityPageFetcher(Protocol):
@@ -128,7 +141,7 @@ def resolve_tile_settings(db: Session) -> tuple[str, str, str | None]:
 
 def generate_and_store_thumbnail(
     activity_id: uuid.UUID,
-    route: Sequence[tuple[float, float]],
+    lines: Sequence[activity_streams_contracts.RouteLine],
     storage: platform_providers.StorageProvider,
     db: Session,
     *,
@@ -143,7 +156,7 @@ def generate_and_store_thumbnail(
 
     Args:
         activity_id: Target activity ID.
-        route: The route as ``(latitude, longitude)`` points.
+        lines: The route's lines, each in its sport.
         storage: The blob-storage provider.
         db: Database session used to persist the key.
         tile_url: Tile URL template.
@@ -158,7 +171,7 @@ def generate_and_store_thumbnail(
     db.commit()
     data = activity_thumbnail_render.render_activity_thumbnail(
         activity_id,
-        route,
+        lines,
         tile_url=tile_url,
         background_color=background_color,
         api_key=api_key,
@@ -228,8 +241,35 @@ def generate_thumbnail_for_activity(
             "Skipping thumbnail generation: already stored", extra=core_logger.context(activity_id=activity_id)
         )
         return existing_key
-    route = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id, [])
-    if len(route) < _MIN_WAYPOINTS:
+    return render_thumbnail(activity_id, user_id, storage, db)
+
+
+def render_thumbnail(
+    activity_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    storage: platform_providers.StorageProvider,
+    db: Session,
+) -> str | None:
+    """Render an activity's thumbnail from its current route and store it, replacing any stored one.
+
+    The storage key is the activity's, so a new render overwrites the old image in place and the activity never
+    shows no thumbnail in between.
+
+    Args:
+        activity_id: The activity.
+        user_id: The owning user when known, recorded when the render is skipped.
+        storage: The blob-storage provider.
+        db: Database session.
+
+    Returns:
+        The storage key, or ``None`` when the activity has fewer than two GPS waypoints or the render was skipped.
+
+    Raises:
+        ProcessingError: When the render was attempted and failed.
+    """
+    lines = activity_streams_integration.get_routes_for_activities([activity_id], db).get(activity_id, [])
+    waypoint_count = _waypoint_count(lines)
+    if waypoint_count < _MIN_WAYPOINTS:
         # Logged because "my activity has no thumbnail" is otherwise
         # indistinguishable from a failure.
         logger.debug(
@@ -237,7 +277,7 @@ def generate_thumbnail_for_activity(
             extra=core_logger.context(
                 activity_id=activity_id,
                 user_id=user_id,
-                waypoint_count=len(route),
+                waypoint_count=waypoint_count,
                 minimum_waypoints=_MIN_WAYPOINTS,
             ),
         )
@@ -245,7 +285,7 @@ def generate_thumbnail_for_activity(
     tile_url, background_color, api_key = resolve_tile_settings(db)
     return generate_and_store_thumbnail(
         activity_id,
-        route,
+        lines,
         storage,
         db,
         tile_url=tile_url,
@@ -486,7 +526,7 @@ def _run_missing_thumbnail_generation(
         tile_url, background_color, api_key = tile_settings
 
         # Batch-load the routes through the streams service (the ORM stays confined to that
-        # package) as an {activity_id: route} mapping; a multisport activity's is its legs'.
+        # package) as an {activity_id: lines} mapping; a multisport activity's is one line per leg.
         routes_by_activity_id = activity_streams_integration.get_routes_for_activities(
             [activity.id for activity in page],
             db,
@@ -497,9 +537,9 @@ def _run_missing_thumbnail_generation(
             if platform_jobs.lease_lost():
                 logger.warning("Thumbnail scheduler: lease lost; stopping the pass")
                 return
-            route = routes_by_activity_id.get(activity.id)
+            lines = routes_by_activity_id.get(activity.id)
 
-            if not route:
+            if not lines:
                 unrendered.append(activity.id)
                 continue
             if max_renders is not None and attempted >= max_renders:
@@ -509,7 +549,7 @@ def _run_missing_thumbnail_generation(
             try:
                 key = generate_and_store_thumbnail(
                     activity.id,
-                    route,
+                    lines,
                     storage,
                     db,
                     tile_url=tile_url,

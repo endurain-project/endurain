@@ -21,7 +21,11 @@ import core.mail as core_mail
 import core.scheduler as core_scheduler
 import migrations.activity_heatmap_tracks as migrations_activity_heatmap_tracks
 import migrations.activity_merge as migrations_activity_merge
+import migrations.activity_peaks as migrations_activity_peaks
 import migrations.activity_reprocess as migrations_activity_reprocess
+import migrations.threshold_detection as migrations_threshold_detection
+import migrations.thumbnail_colors as migrations_thumbnail_colors
+import migrations.track_overviews as migrations_track_overviews
 import migrations.upgrade_service as migrations_upgrade_service
 import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.integration_service as activity_integration
@@ -123,6 +127,10 @@ import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.integration_service as strava_integration
 import modules.strava.scheduled_jobs as strava_scheduled_jobs
 import modules.strava.subscriber_registry as strava_subscriber_registry
+import modules.training.training_threshold_detection.scheduled_jobs as threshold_detection_scheduled_jobs
+import modules.training.training_threshold_detection.subscriber_registry as threshold_detection_subscriber_registry
+import modules.training.training_thresholds.integration_service as training_thresholds_integration
+import modules.training.training_zones.integration_service as training_zones_integration
 import modules.users.contributor_registry as users_contributor_registry
 import modules.users.contributors as users_contributors
 import modules.users.users.audit_actions as users_audit_actions
@@ -131,7 +139,6 @@ import modules.users.users.integration_service as users_integration
 import modules.users.users.scheduled_jobs as users_scheduled_jobs
 import modules.users.users.subscriber_registry as users_subscriber_registry
 import modules.users.users_default_gear.integration_service as users_default_gear_integration
-import modules.users.users_integrations.scheduled_jobs as users_integrations_scheduled_jobs
 import modules.users.users_profile.audit_actions as users_profile_audit_actions
 import modules.users.users_profile.constants as users_profile_constants
 import modules.users.users_profile.contracts as users_profile_contracts
@@ -325,6 +332,13 @@ MODULES: tuple[RuntimeModule, ...] = (
                 activity_calories_scheduled_jobs.schedule_calorie_sweep,
             ),
         ),
+    ),
+    RuntimeModule(
+        name="training_threshold_detection",
+        register_bus=threshold_detection_subscriber_registry.register_bus_subscribers,
+        register_durable=threshold_detection_subscriber_registry.register_durable_handlers,
+        nets=threshold_detection_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=threshold_detection_scheduled_jobs.recurring_jobs,
     ),
     RuntimeModule(name="activity_export", audit_actions=activity_export_audit_actions.ACTIONS),
     RuntimeModule(
@@ -531,6 +545,12 @@ MODULES: tuple[RuntimeModule, ...] = (
                 "Scheduling the last day health stats pull from Garmin Connect",
                 garmin_scheduled_jobs.schedule_recent_health,
             ),
+            StartupTask(
+                "reencrypt_garmin_secrets",
+                "Re-encrypting Garmin Connect tokens under the first FERNET_KEY",
+                garmin_scheduled_jobs.reencrypt_stored_secrets,
+                lock_name=garmin_scheduled_jobs.REENCRYPT_LOCK_NAME,
+            ),
         ),
         audit_actions=garmin_audit_actions.ACTIONS,
         shutdown=garmin_integration.shutdown_pools,
@@ -540,6 +560,14 @@ MODULES: tuple[RuntimeModule, ...] = (
         register_durable=strava_subscriber_registry.register_durable_handlers,
         nets=strava_subscriber_registry.DURABLE_SUBSCRIBER_NETS,
         recurring_jobs=strava_scheduled_jobs.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "reencrypt_strava_secrets",
+                "Re-encrypting Strava clients and tokens under the first FERNET_KEY",
+                strava_scheduled_jobs.reencrypt_stored_secrets,
+                lock_name=strava_scheduled_jobs.REENCRYPT_LOCK_NAME,
+            ),
+        ),
         audit_actions=strava_audit_actions.ACTIONS,
         shutdown=strava_integration.shutdown_pools,
     ),
@@ -554,17 +582,6 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         audit_actions=server_settings_audit_actions.ACTIONS,
-    ),
-    RuntimeModule(
-        name="users_integrations",
-        startup_tasks=(
-            StartupTask(
-                "reencrypt_integration_secrets",
-                "Re-encrypting Strava and Garmin secrets under the first FERNET_KEY",
-                users_integrations_scheduled_jobs.reencrypt_stored_secrets,
-                lock_name=users_integrations_scheduled_jobs.REENCRYPT_LOCK_NAME,
-            ),
-        ),
     ),
     RuntimeModule(name="followers", audit_actions=followers_audit_actions.ACTIONS),
     RuntimeModule(name="activity_social", audit_actions=activity_social_audit_actions.ACTIONS),
@@ -609,6 +626,62 @@ MODULES: tuple[RuntimeModule, ...] = (
             ),
         ),
         shutdown=migrations_activity_heatmap_tracks.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_activity_peaks",
+        register_durable=migrations_activity_peaks.register_durable_handlers,
+        nets=migrations_activity_peaks.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_activity_peaks.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_activity_peaks",
+                "Requesting the computation of the peaks of the samples stored without them",
+                migrations_activity_peaks.request_activity_peaks,
+            ),
+        ),
+        shutdown=migrations_activity_peaks.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_threshold_detection",
+        register_durable=migrations_threshold_detection.register_durable_handlers,
+        nets=migrations_threshold_detection.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_threshold_detection.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_threshold_detection",
+                "Requesting the detection of the training thresholds of the activities stored before v0.23",
+                migrations_threshold_detection.request_threshold_detection,
+            ),
+        ),
+        shutdown=migrations_threshold_detection.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_track_overviews",
+        register_durable=migrations_track_overviews.register_durable_handlers,
+        nets=migrations_track_overviews.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_track_overviews.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_track_overviews",
+                "Requesting the track overviews of the samples stored before them",
+                migrations_track_overviews.request_track_overviews,
+            ),
+        ),
+        shutdown=migrations_track_overviews.shutdown_pool,
+    ),
+    RuntimeModule(
+        name="migrations_thumbnail_colors",
+        register_durable=migrations_thumbnail_colors.register_durable_handlers,
+        nets=migrations_thumbnail_colors.DURABLE_SUBSCRIBER_NETS,
+        recurring_jobs=migrations_thumbnail_colors.recurring_jobs,
+        startup_tasks=(
+            StartupTask(
+                "request_thumbnail_colors",
+                "Requesting the recolouring of the stored map thumbnails",
+                migrations_thumbnail_colors.request_thumbnail_colors,
+            ),
+        ),
+        shutdown=migrations_thumbnail_colors.shutdown_pool,
     ),
     RuntimeModule(name="migrations_upgrade", recurring_jobs=migrations_upgrade_service.recurring_jobs),
     RuntimeModule(
@@ -662,6 +735,8 @@ def configure_gear_contributors() -> None:
             usage_by_window=activity_integration.get_gear_usage_totals_by_window,
             components_cost=gear_components_integration.get_gear_components_total_cost,
             count_components_outside_type=gear_components_integration.count_components_outside_gear_type,
+            count_activities_refusing_type=activity_integration.count_activities_refusing_gear_type,
+            count_default_gear_refusing_type=users_default_gear_integration.count_default_gear_refusing_gear_type,
             clear_activities_gear=activity_integration.clear_activities_gear,
             clear_default_gear=users_default_gear_integration.clear_default_gears,
             record_component_deletions=gear_components_integration.record_gear_component_deletions,
@@ -724,12 +799,20 @@ def configure_user_contributors() -> None:
     )
     users_contributor_registry.register_lifecycle_hooks(
         users_contributors.UserLifecycleHooks(
-            stage_new_user=health_targets_integration.create_health_targets,
+            new_user_stagers=(
+                health_targets_integration.create_health_targets,
+                strava_integration.create_strava_rows,
+                garmin_integration.create_garmin_link,
+            ),
             stage_height_change=health_weight_integration.recalculate_bmi_for_user,
         )
     )
     users_contributor_registry.register_profile_readers(
-        users_contributors.ProfileReaders(follow_counts=followers_integration.get_profile_follow_counts)
+        users_contributors.ProfileReaders(
+            follow_counts=followers_integration.get_profile_follow_counts,
+            strava_status=strava_integration.get_profile_status,
+            is_garminconnect_linked=garmin_integration.is_linked,
+        )
     )
     # Sections run in this order on import, so a section follows the ones whose ids it reads.
     users_contributor_registry.register_profile_section(
@@ -756,6 +839,10 @@ def configure_user_contributors() -> None:
     users_contributor_registry.register_profile_section(health_water_integration.profile_section())
     users_contributor_registry.register_profile_section(health_fasting_integration.profile_section())
     users_contributor_registry.register_profile_section(health_poop_integration.profile_section())
+    users_contributor_registry.register_profile_section(strava_integration.profile_section())
+    users_contributor_registry.register_profile_section(garmin_integration.profile_section())
+    users_contributor_registry.register_profile_section(training_thresholds_integration.profile_section())
+    users_contributor_registry.register_profile_section(training_zones_integration.profile_section())
 
 
 def register_bus_subscribers(events: EventBusProvider) -> None:

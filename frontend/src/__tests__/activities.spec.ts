@@ -166,6 +166,8 @@ const SAMPLES_DTO: ActivitySamplesDto = {
   temperature: null,
   distance: [0, 3.5, null],
   heart_rate_zones: null,
+  power_zones: null,
+  pace_zones: null,
 }
 
 describe('mapActivityStreams', () => {
@@ -183,6 +185,8 @@ describe('mapActivityStreams', () => {
       temperature: null,
       distance: [0, 3.5, null],
       hrZones: null,
+      powerZones: null,
+      paceZones: null,
     })
   })
 
@@ -190,26 +194,62 @@ describe('mapActivityStreams', () => {
     const streams = mapActivityStreams({
       ...SAMPLES_DTO,
       heart_rate_zones: {
-        zone_1: { percent: 25, hr: '< 100', time_seconds: 900 },
-        zone_2: { percent: 30, hr: '100 - 129', time_seconds: 1200 },
-        zone_3: { percent: 25, hr: '130 - 149', time_seconds: 900 },
-        zone_4: { percent: 15, hr: '150 - 169', time_seconds: 540 },
-        zone_5: { percent: 5, hr: '>= 170', time_seconds: 180 },
+        method: 'percent_max_hr',
+        zones: [
+          { zone: 1, low: null, high: 100, percent: 25, time_seconds: 900 },
+          { zone: 2, low: 100, high: 130, percent: 30, time_seconds: 1200 },
+          { zone: 3, low: 130, high: 150, percent: 25, time_seconds: 900 },
+          { zone: 4, low: 150, high: 170, percent: 15, time_seconds: 540 },
+          { zone: 5, low: 170, high: null, percent: 5, time_seconds: 180 },
+        ],
       },
     })
     expect(streams.hrZones).toHaveLength(5)
     expect(streams.hrZones?.[0]).toEqual({
       zone: 1,
       percent: 25,
-      hrRange: '< 100',
+      low: null,
+      high: 100,
       timeSeconds: 900,
     })
     expect(streams.hrZones?.[4]).toEqual({
       zone: 5,
       percent: 5,
-      hrRange: '>= 170',
+      low: 170,
+      high: null,
       timeSeconds: 180,
     })
+    expect(streams.powerZones).toBeNull()
+    expect(streams.paceZones).toBeNull()
+  })
+
+  it('decodes the power_zones and pace_zones blocks the same way', () => {
+    const streams = mapActivityStreams({
+      ...SAMPLES_DTO,
+      power_zones: {
+        method: 'percent_ftp',
+        zones: [
+          { zone: 1, low: null, high: 140, percent: 60, time_seconds: 600 },
+          { zone: 2, low: 140, high: null, percent: 40, time_seconds: 400 },
+        ],
+      },
+      pace_zones: {
+        method: 'percent_threshold_pace',
+        zones: [
+          { zone: 1, low: null, high: 2.5, percent: 70, time_seconds: 700 },
+          { zone: 2, low: 2.5, high: null, percent: 30, time_seconds: 300 },
+        ],
+      },
+    })
+    expect(streams.powerZones).toEqual([
+      { zone: 1, percent: 60, low: null, high: 140, timeSeconds: 600 },
+      { zone: 2, percent: 40, low: 140, high: null, timeSeconds: 400 },
+    ])
+    expect(streams.paceZones).toEqual([
+      { zone: 1, percent: 70, low: null, high: 2.5, timeSeconds: 700 },
+      { zone: 2, percent: 30, low: 2.5, high: null, timeSeconds: 300 },
+    ])
+    expect(streams.hrZones).toBeNull()
   })
 })
 
@@ -550,41 +590,40 @@ describe('fetchActivityLegs', () => {
 })
 
 describe('setActivityGear', () => {
-  it('sends the required edit fields plus the gear id and maps the result', async () => {
+  it('sends the gear ids alone and maps the result', async () => {
+    const gearIds = ['00000000-0000-4000-8000-000000000042', '00000000-0000-4000-8000-000000000043']
     const activity = mapActivity(activityDto)
-    vi.mocked(apiFetch).mockResolvedValueOnce({
-      ...activityDto,
-      gear_id: '00000000-0000-4000-8000-000000000042',
-    })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_ids: gearIds })
 
-    const updated = await setActivityGear(activity, '00000000-0000-4000-8000-000000000042')
+    const updated = await setActivityGear(activity, gearIds)
 
     expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}`, {
       method: 'PATCH',
-      body: JSON.stringify({ gear_id: '00000000-0000-4000-8000-000000000042' }),
+      body: JSON.stringify({ gear_ids: gearIds }),
       headers: { 'If-Match': '"3"' },
     })
-    expect(updated.gearId).toBe('00000000-0000-4000-8000-000000000042')
+    expect(updated.gearIds).toEqual(gearIds)
   })
 
-  it('clears the association when the gear id is null', async () => {
+  it('clears every association with an empty list', async () => {
     const activity = mapActivity(activityDto)
-    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_id: null })
+    vi.mocked(apiFetch).mockResolvedValueOnce({ ...activityDto, gear_ids: [] })
 
-    await setActivityGear(activity, null)
+    const updated = await setActivityGear(activity, [])
 
     expect(apiFetch).toHaveBeenCalledWith(`/activities/${ACTIVITY_ID}`, {
       method: 'PATCH',
-      body: JSON.stringify({ gear_id: null }),
+      body: JSON.stringify({ gear_ids: [] }),
       headers: { 'If-Match': '"3"' },
     })
+    expect(updated.gearIds).toEqual([])
   })
 
   it('sends a version no stored row has when the copy carries none, so the backend refuses it', async () => {
     const activity = mapActivity({ ...activityDto, version: null })
     vi.mocked(apiFetch).mockResolvedValueOnce(activityDto)
 
-    await setActivityGear(activity, '00000000-0000-4000-8000-000000000042')
+    await setActivityGear(activity, ['00000000-0000-4000-8000-000000000042'])
 
     expect(vi.mocked(apiFetch).mock.lastCall?.[1]?.headers).toEqual({ 'If-Match': '"0"' })
   })

@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "For mange forsøk. Prøv igjen om {seconds} sekunder.",
     "unavailable": "Autentisering er midlertidig utilgjengelig. Prøv igjen om {seconds} sekunder."
+  },
+  "photoCrop": {
+    "title": "Beskjær bilde",
+    "description": "Dra i bildet for å velge hva som vises i sirkelen, og zoom med glidebryteren.",
+    "descriptionSquare": "Dra i bildet for å velge hva som vises, og zoom med glidebryteren.",
+    "area": "Område for beskjæring av bildet. Bruk piltastene for å flytte bildet og + eller - for å zoome.",
+    "zoom": "Zoom",
+    "save": "Lagre bilde",
+    "cancel": "Avbryt",
+    "close": "Lukk",
+    "loadError": "Bildet kunne ikke åpnes. Velg et JPEG-, PNG- eller WebP-bilde.",
+    "exportError": "Bildet kunne ikke klargjøres. Prøv igjen.",
+    "tooSmall": "Bildet er for lite. Velg et på minst {size} × {size} piksler."
   }
 }

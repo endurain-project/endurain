@@ -12,6 +12,7 @@ import sqlalchemy as sa
 
 import core.date_range as core_date_range
 import core.exceptions as core_exceptions
+import modules.health.health_fasting.contracts as fasting_contracts
 import modules.health.health_fasting.models as fasting_models
 import modules.health.health_fasting.schema as fasting_schema
 import modules.health.health_fasting.service as fasting_service
@@ -104,7 +105,9 @@ def test_a_writer_waits_for_the_one_holding_the_users_fasting_lock_and_then_sees
     with committed_sessions() as holder:
         fasting_service.stage_import_health_fasting(
             user.id,
-            fasting_schema.HealthFastingImport(fast_start_time=_hours(0), fast_end_time=_hours(10), status="completed"),
+            fasting_contracts.HealthFastingImport(
+                fast_start_time=_hours(0), fast_end_time=_hours(10), status="completed"
+            ),
             holder,
         )
         writer = threading.Thread(target=create_overlapping)

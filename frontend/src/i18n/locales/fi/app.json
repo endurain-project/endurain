@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "Liian monta yritystä. Yritä uudelleen {seconds} sekunnin kuluttua.",
     "unavailable": "Todennus ei ole tilapäisesti käytettävissä. Yritä uudelleen {seconds} sekunnin kuluttua."
+  },
+  "photoCrop": {
+    "title": "Rajaa kuva",
+    "description": "Vedä kuvaa valitaksesi, mitä ympyrässä näkyy, ja zoomaa liukusäätimellä.",
+    "descriptionSquare": "Vedä kuvaa valitaksesi, mitä näkyy, ja zoomaa liukusäätimellä.",
+    "area": "Kuvan rajausalue. Siirrä kuvaa nuolinäppäimillä ja zoomaa näppäimillä + tai -.",
+    "zoom": "Zoomaus",
+    "save": "Tallenna kuva",
+    "cancel": "Peruuta",
+    "close": "Sulje",
+    "loadError": "Tätä kuvaa ei voitu avata. Valitse JPEG-, PNG- tai WebP-kuva.",
+    "exportError": "Kuvan valmistelu epäonnistui. Yritä uudelleen.",
+    "tooSmall": "Kuva on liian pieni. Valitse kuva, joka on vähintään {size} × {size} pikseliä."
   }
 }

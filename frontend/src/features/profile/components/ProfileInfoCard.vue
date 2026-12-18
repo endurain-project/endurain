@@ -7,6 +7,7 @@ import type { ProfileDetails } from '@/features/profile/types'
 
 import ProfileFormDialog from '@/features/profile/components/ProfileFormDialog.vue'
 import { IMAGE_ACCEPTED_TYPES } from '@/lib/imageTypes'
+import PhotoCropDialog from '@/components/PhotoCropDialog.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -32,6 +33,8 @@ const deleteMutation = useDeleteProfilePhotoMutation()
 const fileInput = ref<HTMLInputElement | null>(null)
 const isEditOpen = ref(false)
 const isDeletePhotoOpen = ref(false)
+const cropFile = ref<File | null>(null)
+const isCropOpen = ref(false)
 
 /** Formatted height respecting the user's unit system, or `null` when unset. */
 const heightDisplay = computed<string | null>(() => {
@@ -81,10 +84,6 @@ const fields = computed<{ label: string; value: string | null }[]>(() => [
   },
   { label: t('settings.users.form.height'), value: heightDisplay.value },
   {
-    label: t('settings.users.form.maxHeartRate'),
-    value: props.profile.maxHeartRate ? `${props.profile.maxHeartRate} ${t('units.bpm')}` : null,
-  },
-  {
     label: t('settings.users.form.preferredLanguage'),
     value: t(`settings.users.form.languages.${props.profile.preferredLanguage}`),
   },
@@ -107,8 +106,8 @@ function pickPhoto(): void {
 }
 
 /**
- * Validates the chosen file is an image and uploads it as the new profile
- * photo. The input is always reset so re-selecting the same file fires again.
+ * Validates the chosen file is an image and opens the crop dialog on it. The
+ * input is always reset so re-selecting the same file fires again.
  *
  * @param event - The file input change event.
  */
@@ -123,8 +122,21 @@ function onPhotoChange(event: Event): void {
     toasts.error(t('settings.profile.photo.invalidType'))
     return
   }
+  cropFile.value = file
+  isCropOpen.value = true
+}
+
+/**
+ * Uploads the cropped photo and closes the crop dialog once it is saved.
+ *
+ * @param file - The square photo the crop dialog produced.
+ */
+function uploadCroppedPhoto(file: File): void {
   uploadMutation.mutate(file, {
-    onSuccess: () => toasts.success(t('settings.profile.photo.uploadSuccess')),
+    onSuccess: () => {
+      isCropOpen.value = false
+      toasts.success(t('settings.profile.photo.uploadSuccess'))
+    },
     onError: () => toasts.error(t('settings.profile.photo.uploadError')),
   })
 }
@@ -210,6 +222,13 @@ function confirmDeletePhoto(): void {
       :profile="profile"
       @success="(message) => toasts.success(message)"
       @error="(message) => toasts.error(message)"
+    />
+
+    <PhotoCropDialog
+      v-model:open="isCropOpen"
+      :file="cropFile"
+      :pending="uploadMutation.isPending.value"
+      @confirm="uploadCroppedPhoto"
     />
 
     <ConfirmDialog

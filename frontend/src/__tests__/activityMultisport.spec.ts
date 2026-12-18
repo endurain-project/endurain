@@ -4,8 +4,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { defineComponent, h, ref } from 'vue'
 
+import type { MapTrack } from '@/composables/useMapProvider'
 import type { ActivityType } from '@/features/activities/types'
 
+import { activityTrackColors } from '@/components/ui/activity-type-badge'
 import { apiFetch, HttpError } from '@/services/http'
 import i18n from '@/i18n'
 import ActivityDetailView from '@/features/activities/views/ActivityDetailView.vue'
@@ -14,11 +16,14 @@ import ActivityLegsTable from '@/features/activities/components/ActivityLegsTabl
 import ActivityActionsMenu from '@/features/activities/components/ActivityActionsMenu.vue'
 import ActivityListItem from '@/features/activities/components/ActivityListItem.vue'
 import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
-import { useActivityLegsTrack } from '@/features/activities/composables/useActivityDetail'
+import { useActivityLegsRoutes } from '@/features/activities/composables/useActivityDetail'
 import { ACTIVITY_METRIC_COLUMNS } from '@/features/activities/utils/activityListColumns'
 import { labelLegs } from '@/features/activities/utils/legs'
 import { buildActivityMetrics } from '@/features/activities/utils/metrics'
-import { presentActivityType } from '@/features/activities/utils/activityType'
+import {
+  activityBadgeCategory,
+  presentActivityType,
+} from '@/features/activities/utils/activityType'
 import { activityUuid, makeActivity, makeActivitySummary, userUuid } from './fixtures/activity'
 
 const { route, currentUser, auth } = vi.hoisted(() => ({
@@ -143,6 +148,8 @@ function samples(track: { lat: number; lon: number }[]) {
     pace: null,
     temperature: null,
     heart_rate_zones: null,
+    power_zones: null,
+    pace_zones: null,
   }
 }
 
@@ -175,8 +182,19 @@ function serve(overrides: Record<string, unknown> = {}) {
 }
 
 const MapStub = {
-  props: ['points'],
-  template: '<div data-testid="map" :data-points="JSON.stringify(points)" />',
+  props: ['track'],
+  template: '<div data-testid="map" :data-track="JSON.stringify(track)" />',
+}
+
+/** The track the page handed its map. */
+function drawnTrack(wrapper: ReturnType<typeof mount>): MapTrack {
+  return JSON.parse(wrapper.get('[data-testid="map"]').attributes('data-track') ?? 'null')
+}
+
+/** The colour a leg's line is drawn in. */
+function legColor(id: string): string {
+  const [, type] = LEG_TYPES.find(([legId]) => legId === id)!
+  return activityTrackColors()[activityBadgeCategory(type)]
 }
 
 async function mountView(id: string) {
@@ -429,13 +447,13 @@ describe('ActivityLegsTable', () => {
   })
 })
 
-describe('useActivityLegsTrack', () => {
-  async function trackOf(ids: string[], enabled = true) {
-    let points: ReturnType<typeof useActivityLegsTrack> | undefined
+describe('useActivityLegsRoutes', () => {
+  async function routesOf(ids: string[], enabled = true) {
+    let routes: ReturnType<typeof useActivityLegsRoutes> | undefined
     const wrapper = mount(
       defineComponent({
         setup() {
-          points = useActivityLegsTrack(ids, enabled)
+          routes = useActivityLegsRoutes(ids, enabled)
           return () => h('div')
         },
       }),
@@ -443,7 +461,7 @@ describe('useActivityLegsTrack', () => {
     )
     await flushPromises()
     wrapper.unmount()
-    return points?.value
+    return routes?.value
   }
 
   beforeEach(() => {
@@ -451,20 +469,26 @@ describe('useActivityLegsTrack', () => {
     serve()
   })
 
-  it('joins the legs tracks in leg order, skipping a leg without a track', async () => {
-    const points = await trackOf(LEG_TYPES.map(([id]) => id))
+  it('gives each leg its own route in leg order, empty for a leg without a track', async () => {
+    const routes = await routesOf(LEG_TYPES.map(([id]) => id))
 
-    expect(points).toEqual([
-      { lat: 1, lng: 1 },
-      { lat: 1, lng: 2 },
-      { lat: 3, lng: 1 },
-      { lat: 3, lng: 2 },
-      { lat: 5, lng: 1 },
+    expect(routes).toEqual([
+      [
+        { lat: 1, lng: 1 },
+        { lat: 1, lng: 2 },
+      ],
+      [],
+      [
+        { lat: 3, lng: 1 },
+        { lat: 3, lng: 2 },
+      ],
+      [],
+      [{ lat: 5, lng: 1 }],
     ])
   })
 
   it('reads nothing while disabled', async () => {
-    expect(await trackOf([SWIM_ID], false)).toEqual([])
+    expect(await routesOf([SWIM_ID], false)).toEqual([[]])
     expect(apiFetch).not.toHaveBeenCalled()
   })
 })
@@ -520,17 +544,33 @@ describe('ActivityDetailView on a multisport activity', () => {
     )
   })
 
-  it('draws one route made of the legs tracks in leg order', async () => {
+  it("draws each leg in its sport's colour, marked at the ends of the race", async () => {
     const wrapper = await mountView(PARENT_ID)
 
-    const map = wrapper.find('[data-testid="map"]')
-    expect(JSON.parse(map.attributes('data-points') ?? '[]')).toEqual([
-      { lat: 1, lng: 1 },
-      { lat: 1, lng: 2 },
-      { lat: 3, lng: 1 },
-      { lat: 3, lng: 2 },
-      { lat: 5, lng: 1 },
-    ])
+    expect(drawnTrack(wrapper)).toEqual({
+      lines: [
+        {
+          points: [
+            { lat: 1, lng: 1 },
+            { lat: 1, lng: 2 },
+          ],
+          color: legColor(SWIM_ID),
+          muted: false,
+        },
+        {
+          points: [
+            { lat: 3, lng: 1 },
+            { lat: 3, lng: 2 },
+          ],
+          color: legColor(BIKE_ID),
+          muted: false,
+        },
+        { points: [{ lat: 5, lng: 1 }], color: legColor(RUN_ID), muted: false },
+      ],
+      start: { lat: 1, lng: 1 },
+      finish: { lat: 5, lng: 1 },
+    })
+    expect(new Set([legColor(SWIM_ID), legColor(BIKE_ID), legColor(RUN_ID)]).size).toBe(3)
   })
 
   it('leaves out the map of a viewer the privacy hides it from, without reading the legs streams', async () => {
@@ -561,9 +601,7 @@ describe('ActivityDetailView on a multisport activity', () => {
 
       expect(wrapper.findAll('tbody tr')).toHaveLength(5)
       expect(wrapper.findAll('nav a')).toHaveLength(6)
-      expect(
-        JSON.parse(wrapper.get('[data-testid="map"]').attributes('data-points') ?? '[]'),
-      ).toHaveLength(5)
+      expect(drawnTrack(wrapper).lines.flatMap((line) => line.points)).toHaveLength(5)
       const paths = requestedPaths()
       expect(paths).toContain(`/public/activities/${PARENT_ID}/detail`)
       expect(paths).toContain(`/public/activities/${BIKE_ID}/streams`)
@@ -623,6 +661,47 @@ describe('ActivityDetailView on a leg', () => {
       undefined,
     ])
     expect(requestedPaths()).toContain(`/activities/${BIKE_ID}/streams`)
+  })
+
+  it("draws the whole race with the other legs muted, marked at this leg's ends", async () => {
+    const wrapper = await mountView(BIKE_ID)
+    const track = drawnTrack(wrapper)
+
+    expect(track.lines.map((line) => [line.color, line.muted])).toEqual([
+      [legColor(SWIM_ID), true],
+      [legColor(BIKE_ID), false],
+      [legColor(RUN_ID), true],
+    ])
+    expect(track.start).toEqual({ lat: 3, lng: 1 })
+    expect(track.finish).toEqual({ lat: 3, lng: 2 })
+    for (const [id] of LEG_TYPES) {
+      expect(requestedPaths()).toContain(`/activities/${id}/streams`)
+    }
+  })
+
+  it('draws only its own route when the viewer cannot read the multisport activity', async () => {
+    const answer = vi.mocked(apiFetch).getMockImplementation()!
+    vi.mocked(apiFetch).mockImplementation(((path: string, options?: unknown) =>
+      String(path).split('?')[0] === `/activities/${PARENT_ID}/detail`
+        ? Promise.reject(new HttpError(404, 'Not Found', null, 'urn:endurain:error:not-found'))
+        : answer(path, options as never)) as never)
+
+    const wrapper = await mountView(BIKE_ID)
+
+    expect(drawnTrack(wrapper)).toEqual({
+      lines: [
+        {
+          points: [
+            { lat: 3, lng: 1 },
+            { lat: 3, lng: 2 },
+          ],
+          color: legColor(BIKE_ID),
+        },
+      ],
+      start: { lat: 3, lng: 1 },
+      finish: { lat: 3, lng: 2 },
+    })
+    expect(requestedPaths()).not.toContain(`/activities/${SWIM_ID}/streams`)
   })
 
   it('reads no legs when the viewer cannot read the multisport activity', async () => {

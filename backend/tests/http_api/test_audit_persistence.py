@@ -252,20 +252,6 @@ class TestSuccessWritesOneRowWithTheChange:
         row = _only(committed_sessions, "auth.session.revoke")
         assert (row.actor_id, row.details) == (str(user.id), {"sessions_revoked": 1})
 
-    def test_storing_strava_client_credentials_is_audited_without_details(self, committed_sessions, sign_in):
-        user = _user(committed_sessions)
-        client = sign_in(user).client
-
-        response = client.put(
-            f"{_API}/strava/client",
-            json={"client_id": 4242, "client_secret": "strava-client-secret", **_STEP_UP},
-            headers={"If-Match": _etag(client, "/profile")},
-        )
-
-        assert response.status_code == 204, response.text
-        row = _only(committed_sessions, "strava.client.update")
-        assert (row.actor_id, row.target_owner_id, row.details) == (str(user.id), str(user.id), None)
-
     def test_unlinking_garmin_is_audited_for_the_owner(self, committed_sessions, sign_in):
         user = _user(committed_sessions)
 
@@ -562,10 +548,9 @@ class TestDetailsHoldNoValues:
             f"{_API}/profile/api-keys", json={"name": "ci-key-name-unique", "scopes": ["activities:read"], **_STEP_UP}
         )
         carry("a client secret", "strava-client-secret-5521")
-        client.put(
-            f"{_API}/strava/client",
+        client.post(
+            f"{_API}/strava/state",
             json={"client_id": 987654321, "client_secret": "strava-client-secret-5521", **_STEP_UP},
-            headers={"If-Match": _etag(client, "/profile")},
         )
         carry("a new address", "changed.address@example.org")
         client.post(f"{_API}/profile/email/change", json={"email": "changed.address@example.org", **_STEP_UP})
@@ -623,7 +608,6 @@ class TestDetailsHoldNoValues:
             "auth.api_key.create",
             "auth.step_up.verify",
             "auth.session.login",
-            "strava.client.update",
             "users.email.change_request",
             "users.username.change",
             "users.profile.update",

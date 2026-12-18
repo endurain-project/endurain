@@ -5,6 +5,7 @@ from sqlalchemy import delete
 import core.config as core_config
 import modules.server_settings.constants as server_settings_constants
 import modules.server_settings.models as server_settings_models
+from tests._factories.mail import configure_mail
 from tests._factories.server_settings import edit_server_settings
 
 _PUBLIC_URL = f"{core_config.ROOT_PATH}/public/server-settings"
@@ -54,6 +55,18 @@ class TestReadPublicServerSettings:
             db.commit()
 
         assert client.get(_PUBLIC_URL).status_code == 503
+
+    def test_without_a_mail_server_the_settings_say_mail_is_not_configured(self, client):
+        response = client.get(_PUBLIC_URL)
+
+        assert response.json()["mail_configured"] is False
+
+    def test_with_a_mail_server_the_settings_say_mail_is_configured(self, client, committed_sessions):
+        configure_mail(committed_sessions)
+
+        response = client.get(_PUBLIC_URL)
+
+        assert response.json()["mail_configured"] is True
 
 
 class TestListTileMapsTemplates:

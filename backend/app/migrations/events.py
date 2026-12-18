@@ -52,3 +52,68 @@ class ActivityHeatmapTracksRequestedPayload(VersionedPayload):
     model_config = ConfigDict(extra="ignore")
 
     SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while samples stored before the track overview may lack theirs, to queue
+# one pass of the walk that computes them for a worker.
+TRACK_OVERVIEWS_REQUESTED = "migrations.track_overviews_requested"
+
+
+class TrackOverviewsRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.track_overviews_requested`` event.
+
+    The request names no activity: the pass walks the samples from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start and every hour while the thumbnails stored before they were drawn in the colours of their
+# sports may be left, to queue one pass of the walk that draws them again for a worker.
+THUMBNAIL_COLORS_REQUESTED = "migrations.thumbnail_colors_requested"
+
+
+class ThumbnailColorsRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.thumbnail_colors_requested`` event.
+
+    The request names no activity: the pass walks the thumbnails from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start, every hour and when the peaks walk ends, while samples stored before the peaks may lack
+# theirs, to queue one pass of the walk that computes them for a worker.
+ACTIVITY_PEAKS_REQUESTED = "migrations.activity_peaks_requested"
+
+
+class ActivityPeaksRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.activity_peaks_requested`` event.
+
+    The request names no activity: the pass walks the samples that have no peaks from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+
+# Published at every API start, every hour and when the peaks walk ends, while the detected training thresholds of the
+# activities stored before v0.23 are not settled and no walk they read is pending, to queue one pass of the detection
+# for a worker.
+THRESHOLD_DETECTION_REQUESTED = "migrations.threshold_detection_requested"
+
+
+class ThresholdDetectionRequestedPayload(VersionedPayload):
+    """Validated payload for the ``migrations.threshold_detection_requested`` event.
+
+    The request names no user: the pass walks the users from where the walk stands.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    SCHEMA_VERSION: ClassVar[int] = 1

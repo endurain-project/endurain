@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "Too many attempts. Try again in {seconds} seconds.",
     "unavailable": "Authentication is temporarily unavailable. Try again in {seconds} seconds."
+  },
+  "photoCrop": {
+    "title": "Crop photo",
+    "description": "Drag the photo to choose what shows in the circle, and zoom with the slider.",
+    "descriptionSquare": "Drag the photo to choose what shows, and zoom with the slider.",
+    "area": "Photo crop area. Use the arrow keys to move the photo and + or - to zoom.",
+    "zoom": "Zoom",
+    "save": "Save photo",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loadError": "This image couldn't be opened. Choose a JPEG, PNG or WebP image.",
+    "exportError": "Couldn't prepare the photo. Please try again.",
+    "tooSmall": "This photo is too small. Choose one at least {size} × {size} pixels."
   }
 }

@@ -90,7 +90,7 @@ _OWNED = (
     "activity_type",
     "visibility",
     "is_hidden",
-    "gear_id",
+    "gear_ids",
     "hide_start_time",
     "hide_location",
     "hide_map",
@@ -965,7 +965,7 @@ class TestRegroupingLegacyLegs:
         assert parent.analysis_version == activities_computation.ANALYSIS_VERSION
         assert _sources_of(db, parent_id) == [("file", None, _SHA, False)]
         assert parent.map_thumbnail_path is None
-        assert parent.gear_id is None
+        assert parent.gear_ids == []
         assert _values(db, parent_id, _DERIVED) == _values(db, expected_id, _DERIVED)
         assert _children(db, parent_id) == _children(db, expected_id)
         for leg, expected_leg in zip(legs, expected_legs, strict=True):
@@ -1076,16 +1076,19 @@ class TestRegroupingLegacyLegs:
                 name=f"Leg {index}",
                 description=f"About {index}",
                 private_notes=f"Note {index}",
-                gear_id=gear.id if index == 1 else None,
             )
+        db.add(activity_models.ActivityGear(activity_id=legs[1], gear_id=gear.id))
+        db.commit()
         before = {
-            leg: _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_id")) for leg in legs
+            leg: _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_ids")) for leg in legs
         }
 
         migration_service.reprocess_activity(legs[0], storage, isolation)
 
         for leg in legs:
-            assert _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_id")) == before[leg]
+            assert (
+                _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_ids")) == before[leg]
+            )
 
     def test_the_parent_takes_the_name_and_description_the_legs_share(
         self, db, owner, storage, isolation, tmp_path, monkeypatch

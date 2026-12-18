@@ -412,6 +412,7 @@ describe('UserDetailView identity-provider return', () => {
         plugins: plugins(),
         stubs: {
           ...stubs,
+          PhotoCropDialog: true,
           UserDeleteDialog: {
             props: ['variant', 'resume'],
             template: '<i :data-variant="variant" />',
@@ -463,6 +464,7 @@ describe('UserDetailView identity-provider return', () => {
         plugins: plugins(),
         stubs: {
           ...stubs,
+          PhotoCropDialog: true,
           UserDeleteDialog: true,
           UserFormDialog: true,
           UserPasswordDialog: true,

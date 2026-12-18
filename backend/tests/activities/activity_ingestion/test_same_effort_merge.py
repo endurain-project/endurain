@@ -96,8 +96,10 @@ def _stored_before(db: Session, activity_id: uuid.UUID, created_at: datetime) ->
     db.flush()
 
 
-def _set(db: Session, activity_id: uuid.UUID, **values: object) -> None:
+def _set(db: Session, activity_id: uuid.UUID, *, gear_ids: list[uuid.UUID] | None = None, **values: object) -> None:
     db.execute(update(activity_models.Activity).where(activity_models.Activity.id == activity_id).values(**values))
+    if gear_ids is not None:
+        db.get_one(activity_models.Activity, activity_id).gear_ids = gear_ids
     db.flush()
 
 
@@ -300,8 +302,33 @@ class TestWhatIsNotMerged:
         assert any(record.levelname == "DEBUG" and "not merged" in record.message for record in caplog.records)
 
     def test_two_different_gears_leave_the_pair_apart(self, db, owner, storage):
-        _run(db, owner, _garmin(), gear_id=make_gear(db, owner.id, nickname="Road bike").id)
-        _run(db, owner, _gpx(), gear_id=make_gear(db, owner.id, nickname="Trail shoes").id)
+        _run(db, owner, _garmin(), gear_ids=[make_gear(db, owner.id, nickname="Road bike").id])
+        _run(db, owner, _gpx(), gear_ids=[make_gear(db, owner.id, nickname="Trail shoes").id])
+
+        counts = _merge(owner, storage)
+
+        assert counts.conflicts == 1
+        assert len(_activities(db, owner)) == 2
+
+    def test_the_same_gears_on_both_are_no_conflict(self, db, owner, storage):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        treadmill_run = activity_constants.ActivityType.TREADMILL_RUN.stored
+        _run(db, owner, _garmin(), activity_type=treadmill_run, gear_ids=[shoes.id, treadmill.id])
+        _run(db, owner, _gpx(), activity_type=treadmill_run, gear_ids=[treadmill.id, shoes.id])
+
+        counts = _merge(owner, storage)
+
+        assert counts.merged == 1
+        [row] = _activities(db, owner).values()
+        assert row.gear_ids == sorted([shoes.id, treadmill.id])
+
+    def test_gears_of_which_one_holds_more_leave_the_pair_apart(self, db, owner, storage):
+        shoes = make_gear(db, owner.id, nickname="Shoes", gear_type="shoes")
+        treadmill = make_gear(db, owner.id, nickname="Treadmill", gear_type="treadmill")
+        treadmill_run = activity_constants.ActivityType.TREADMILL_RUN.stored
+        _run(db, owner, _garmin(), activity_type=treadmill_run, gear_ids=[shoes.id])
+        _run(db, owner, _gpx(), activity_type=treadmill_run, gear_ids=[shoes.id, treadmill.id])
 
         counts = _merge(owner, storage)
 
@@ -357,14 +384,14 @@ class TestWhatTheKeptActivityTakes:
     def test_the_fields_the_owner_filled_only_on_the_merged_one_are_carried_over(self, db, owner, storage, published):
         gear = make_gear(db, owner.id)
         garmin = _run(db, owner, _garmin())
-        _run(db, owner, _gpx(), description="Race day", private_notes="Felt great", gear_id=gear.id)
+        _run(db, owner, _gpx(), description="Race day", private_notes="Felt great", gear_ids=[gear.id])
 
         _merge(owner, storage)
 
         row = _activities(db, owner)[garmin.id]
-        assert (row.description, row.private_notes, row.gear_id) == ("Race day", "Felt great", gear.id)
+        assert (row.description, row.private_notes, row.gear_ids) == ("Race day", "Felt great", [gear.id])
         [updated] = published[activity_events.ACTIVITY_UPDATED]
-        assert set(updated.payload["changed_fields"]) == {"description", "private_notes", "gear_id"}
+        assert set(updated.payload["changed_fields"]) == {"description", "private_notes", "gear_ids"}
 
     def test_the_kept_activitys_own_fields_stay(self, db, owner, storage):
         garmin = _run(db, owner, _garmin(), description="Race day")
@@ -577,7 +604,7 @@ class TestTheLegsOfTwoMultisportActivities:
     def test_a_leg_takes_the_fields_it_lacks_in_one_event(self, db, owner, storage, published, pair):
         kept, kept_legs, _, merged_legs = pair
         gear = make_gear(db, owner.id)
-        _set(db, merged_legs[0].id, description="Choppy", private_notes="Cold water", gear_id=gear.id)
+        _set(db, merged_legs[0].id, description="Choppy", private_notes="Cold water", gear_ids=[gear.id])
         version = _activities(db, owner)[kept_legs[0].id].version
 
         counts = _merge(owner, storage)
@@ -586,22 +613,22 @@ class TestTheLegsOfTwoMultisportActivities:
         leg = rows[kept_legs[0].id]
         assert counts.merged == 1
         assert set(rows) == {kept.id, *(leg.id for leg in kept_legs)}
-        assert (leg.description, leg.private_notes, leg.gear_id) == ("Choppy", "Cold water", gear.id)
+        assert (leg.description, leg.private_notes, leg.gear_ids) == ("Choppy", "Cold water", [gear.id])
         assert leg.version > version
         [updated] = published[activity_events.ACTIVITY_UPDATED]
         assert updated.payload["activity_id"] == str(leg.id)
-        assert set(updated.payload["changed_fields"]) == {"description", "private_notes", "gear_id"}
+        assert set(updated.payload["changed_fields"]) == {"description", "private_notes", "gear_ids"}
 
     def test_different_texts_are_both_kept_and_the_kept_leg_keeps_its_gear(self, db, owner, storage, pair):
         _, kept_legs, _, merged_legs = pair
         own, other = make_gear(db, owner.id, nickname="Shoes X"), make_gear(db, owner.id, nickname="Shoes Y")
-        _set(db, kept_legs[0].id, description="Same", private_notes="First", gear_id=own.id)
-        _set(db, merged_legs[0].id, description="Same", private_notes="Second", gear_id=other.id)
+        _set(db, kept_legs[0].id, description="Same", private_notes="First", gear_ids=[own.id])
+        _set(db, merged_legs[0].id, description="Same", private_notes="Second", gear_ids=[other.id])
 
         _merge(owner, storage)
 
         leg = _activities(db, owner)[kept_legs[0].id]
-        assert (leg.description, leg.private_notes, leg.gear_id) == ("Same", "First\n\nSecond", own.id)
+        assert (leg.description, leg.private_notes, leg.gear_ids) == ("Same", "First\n\nSecond", [own.id])
 
     def test_the_photos_of_a_leg_move_and_one_the_kept_leg_has_is_not_doubled(self, db, owner, storage, pair):
         _, kept_legs, _, merged_legs = pair
@@ -628,7 +655,7 @@ class TestTheLegsOfTwoMultisportActivities:
         merged, merged_legs = make_multisport(db, owner.id, start=_START)
         _stored_before(db, kept.id, _START - timedelta(days=1))
         _set(db, merged.id, private_notes="Race")
-        _set(db, merged_legs[1].id, private_notes="Windy", gear_id=gear.id)
+        _set(db, merged_legs[1].id, private_notes="Windy", gear_ids=[gear.id])
         _set(db, merged_legs[2].id, private_notes="Cramps")
         _photo(db, storage, merged_legs[1].id, "a.jpg", b"one")
         _photo(db, storage, merged_legs[2].id, "a.jpg", b"two")
@@ -638,7 +665,7 @@ class TestTheLegsOfTwoMultisportActivities:
         rows = _activities(db, owner)
         assert counts.merged == 1
         assert set(rows) == {kept.id, kept_legs[0].id}
-        assert (rows[kept.id].private_notes, rows[kept.id].gear_id) == ("Race\n\nWindy\n\nCramps", None)
+        assert (rows[kept.id].private_notes, rows[kept.id].gear_ids) == ("Race\n\nWindy\n\nCramps", [])
         assert _photos(db, storage) == [(kept.id, b"one"), (kept.id, b"two")]
 
     def test_texts_too_long_to_keep_together_leave_the_pair_apart(self, db, owner, storage, pair):

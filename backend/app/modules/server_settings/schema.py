@@ -576,6 +576,8 @@ class ServerSettingsReadPublic(ServerSettingsBase):
         allowed_redirect_uris: Exact redirect addresses (ALLOWED_REDIRECT_URIS) that
             SSO redirects may target, so the frontend validates the same allow-list
             as the backend.
+        mail_configured: Whether a mail server is set, so the sign-in page offers a
+            password reset only when one can be sent.
     """
 
     login_photo_set: StrictBool = Field(..., description="Is login photo set (true - yes, false - no)")
@@ -586,6 +588,10 @@ class ServerSettingsReadPublic(ServerSettingsBase):
     allowed_redirect_uris: list[str] = Field(
         ...,
         description="Exact addresses SSO redirects may target",
+    )
+    mail_configured: StrictBool = Field(
+        ...,
+        description="Is a mail server set, so password reset emails can be sent (true - yes, false - no)",
     )
 
 

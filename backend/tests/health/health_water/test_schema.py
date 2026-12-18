@@ -3,6 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
+import modules.health.health_water.contracts as health_water_contracts
 import modules.health.health_water.schema as health_water_schema
 
 
@@ -39,6 +40,6 @@ class TestWrites:
                 health_water_schema.HealthWaterCreate(amount_ml=1, date=day)
 
     def test_an_import_without_a_source_is_manual_and_a_source_must_be_known(self):
-        assert health_water_schema.HealthWaterImport(amount_ml=1).source == "manual"
+        assert health_water_contracts.HealthWaterImport(amount_ml=1).source == "manual"
         with pytest.raises(ValidationError):
-            health_water_schema.HealthWaterImport(amount_ml=1, source="invalid")
+            health_water_contracts.HealthWaterImport(amount_ml=1, source="invalid")

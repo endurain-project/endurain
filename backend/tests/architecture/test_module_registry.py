@@ -26,6 +26,7 @@ from tests._factories.users import make_user
 
 _EXPECTED_CREATED_SUBSCRIBERS = {
     "activity_calories.settle_created",
+    "training_threshold_detection.settle_created",
     "activity_thumbnail.generate",
     "activity.notify_created",
     "activity_geocoding.reverse_geocode",
@@ -50,10 +51,15 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_thumbnail.generate",
     "activity_thumbnail.settings_changed",
     "activity_thumbnail.backfill",
+    "activity_thumbnail.sport_changed",
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
     "migrations.activity_merge",
     "migrations.activity_heatmap_tracks",
+    "migrations.activity_peaks",
+    "migrations.threshold_detection",
+    "migrations.track_overviews",
+    "migrations.thumbnail_colors",
 }
 
 
@@ -161,7 +167,7 @@ class TestRuntimeModuleRegistry:
         events = MagicMock()
         runtime_module_registry.register_bus_subscribers(events)
         event_types = [call.args[0] for call in events.subscribe.call_args_list]
-        assert event_types.count(activity_events.ACTIVITY_CREATED) == 4
+        assert event_types.count(activity_events.ACTIVITY_CREATED) == 5
         assert event_types.count(activity_events.ACTIVITY_DELETED) == 3
 
     def test_registers_every_activity_durable_handler(self):
@@ -192,6 +198,7 @@ class TestRuntimeModuleRegistry:
                 exempt.add(subscriber_id)
         assert healed == {
             "activity_calories.settle_created",
+            "training_threshold_detection.settle_created",
             "activity_thumbnail.generate",
             "activity_geocoding.reverse_geocode",
         }
@@ -265,6 +272,10 @@ class TestConfigureApplication:
             "health_water",
             "health_fasting",
             "health_poop",
+            "strava_integration",
+            "garmin_integration",
+            "training_thresholds",
+            "training_zone_sets",
         ]
         assert {provider.name for provider in activity_ingestion_provider_registry.registered()} == {
             strava_constants.PROVIDER_NAME,
@@ -296,10 +307,16 @@ class TestConfigureUserContributors:
 
         assert users_contributor_registry.erasers() is not None
         hooks = users_contributor_registry.lifecycle_hooks()
-        assert hooks.stage_new_user is runtime_module_registry.health_targets_integration.create_health_targets
+        assert hooks.new_user_stagers == (
+            runtime_module_registry.health_targets_integration.create_health_targets,
+            runtime_module_registry.strava_integration.create_strava_rows,
+            runtime_module_registry.garmin_integration.create_garmin_link,
+        )
         assert hooks.stage_height_change is runtime_module_registry.health_weight_integration.recalculate_bmi_for_user
         readers = users_contributor_registry.profile_readers()
         assert readers.follow_counts is runtime_module_registry.followers_integration.get_profile_follow_counts
+        assert readers.strava_status is runtime_module_registry.strava_integration.get_profile_status
+        assert readers.is_garminconnect_linked is runtime_module_registry.garmin_integration.is_linked
 
     def test_registers_the_profile_sections_in_import_order(self):
         import modules.users.contributor_registry as users_contributor_registry
@@ -321,6 +338,10 @@ class TestConfigureUserContributors:
             "health_water",
             "health_fasting",
             "health_poop",
+            "strava_integration",
+            "garmin_integration",
+            "training_thresholds",
+            "training_zone_sets",
         ]
         assert len({section.key for section in sections}) == len(sections)
 

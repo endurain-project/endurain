@@ -343,11 +343,11 @@ class TestMergeOfALiveStravaCopy:
         gear = make_gear(db, owner.id)
 
         plan, merged, kept = self._merge_pair(
-            db, owner, description="From Strava", private_notes="Felt great", gear_id=gear.id
+            db, owner, description="From Strava", private_notes="Felt great", gear_ids=[gear.id]
         )
 
         assert (plan.conflicts, merged) == ((), True)
-        assert (kept.description, kept.private_notes, kept.gear_id) == (None, "Felt great", gear.id)
+        assert (kept.description, kept.private_notes, kept.gear_ids) == (None, "Felt great", [gear.id])
 
     def test_a_strava_description_unlike_the_kept_ones_is_no_conflict_and_the_kept_one_stays(self, db):
         owner = make_user(db, timezone="UTC")

@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "Trop de tentatives. Réessayez dans {seconds} secondes.",
     "unavailable": "L'authentification est temporairement indisponible. Réessayez dans {seconds} secondes."
+  },
+  "photoCrop": {
+    "title": "Recadrer la photo",
+    "description": "Faites glisser la photo pour choisir ce qui apparaît dans le cercle, et zoomez avec le curseur.",
+    "descriptionSquare": "Faites glisser la photo pour choisir ce qui apparaît, et zoomez avec le curseur.",
+    "area": "Zone de recadrage de la photo. Utilisez les flèches pour déplacer la photo et + ou - pour zoomer.",
+    "zoom": "Zoom",
+    "save": "Enregistrer la photo",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "loadError": "Impossible d'ouvrir cette image. Choisissez une image JPEG, PNG ou WebP.",
+    "exportError": "Impossible de préparer la photo. Veuillez réessayer.",
+    "tooSmall": "Cette photo est trop petite. Choisissez-en une d'au moins {size} × {size} pixels."
   }
 }

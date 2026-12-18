@@ -17,6 +17,7 @@ import enSearch from './locales/en/search.json'
 import enUserProfile from './locales/en/userProfile.json'
 import enSummary from './locales/en/summary.json'
 import enHealth from './locales/en/health.json'
+import enTraining from './locales/en/training.json'
 import enUnits from './locales/en/units.json'
 
 /**
@@ -41,6 +42,7 @@ const en = {
   userProfile: enUserProfile,
   summary: enSummary,
   health: enHealth,
+  training: enTraining,
   units: enUnits,
 }
 

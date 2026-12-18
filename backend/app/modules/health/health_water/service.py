@@ -14,6 +14,7 @@ import core.date_range as core_date_range
 import core.logger as core_logger
 import core.pagination as core_pagination
 import modules.health.constants as health_constants
+import modules.health.health_water.contracts as health_water_contracts
 import modules.health.health_water.crud as health_water_crud
 import modules.health.health_water.schema as health_water_schema
 import modules.health.record_service as health_record_service
@@ -89,7 +90,7 @@ def stage_edit_health_water(
 
 
 def stage_upsert_health_water(
-    user_id: uuid.UUID, health_water: health_water_schema.HealthWaterImport, db: Session
+    user_id: uuid.UUID, health_water: health_water_contracts.HealthWaterImport, db: Session
 ) -> health_water_schema.HealthWaterRead:
     """Stage a water record, or replace the amount of the user's record for the same date.
 
@@ -112,7 +113,7 @@ def stage_upsert_health_water(
     return health_record_service.upsert_dated(
         user_id,
         health_water,
-        health_water_schema.HealthWaterImportUpdate,
+        health_water_contracts.HealthWaterImportUpdate,
         lambda day: health_water_crud.get_health_water_by_date_and_user_id(user_id, day, db),
         lambda record: health_water_crud.create_health_water(user_id, record, db),
         lambda record_id, update: stage_edit_health_water(user_id, record_id, update, db, if_match="*"),
@@ -269,7 +270,7 @@ def restore_profile_records(
     """
     return health_record_service.restore_archived_records(
         records,
-        health_water_schema.HealthWaterImport,
+        health_water_contracts.HealthWaterImport,
         stage_upsert_health_water,
         user_id,
         db,

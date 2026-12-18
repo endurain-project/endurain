@@ -9,13 +9,16 @@ from typing import Any
 from sqlalchemy import (
     Row,
     Select,
+    Uuid,
     and_,
     case,
+    exists,
     func,
     literal,
     or_,
     select,
     tuple_,
+    type_coerce,
 )
 from sqlalchemy import (
     delete as sa_delete,
@@ -23,6 +26,7 @@ from sqlalchemy import (
 from sqlalchemy import (
     update as sa_update,
 )
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session, aliased
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -42,6 +46,7 @@ import modules.activities.activity.schema as activity_schema
 import modules.activities.activity.serializers as activity_serializers
 import modules.activities.activity.source_crud as activity_source_crud
 import modules.gears.contracts as gears_contracts
+import modules.gears.gear.schema as gears_schema
 
 logger = core_logger.get_logger(__name__)
 
@@ -198,6 +203,21 @@ def _apply_activity_visibility_filter[*Ts](
     return stmt.where(_visible_to_requester_condition(followee_ids))
 
 
+def _uses_gear(gear_id: uuid.UUID) -> ColumnElement[bool]:
+    """Return the condition that an activity was done with a gear.
+
+    Args:
+        gear_id: The gear.
+
+    Returns:
+        The condition, over ``activities``.
+    """
+    return exists().where(
+        activity_models.ActivityGear.activity_id == activity_models.Activity.id,
+        activity_models.ActivityGear.gear_id == gear_id,
+    )
+
+
 def _apply_user_activity_filters[*Ts](
     stmt: Select[*Ts],
     *,
@@ -235,7 +255,7 @@ def _apply_user_activity_filters[*Ts](
     if not include_legs and gear_id is None:
         stmt = stmt.where(activity_query.is_top_level())
     if gear_id is not None:
-        stmt = stmt.where(activity_models.Activity.gear_id == gear_id)
+        stmt = stmt.where(_uses_gear(gear_id))
     if activity_types:
         stmt = stmt.where(activity_models.Activity.activity_type.in_([t.stored for t in activity_types]))
     # Date filters are evaluated in each activity's own timezone, so a
@@ -305,7 +325,7 @@ def get_garminconnect_gear_activity_refs(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
 ) -> list[activity_contracts.ActivityGarminGearRef]:
-    """Return one bounded page of a user's activities that carry a Garmin gear id.
+    """Return one bounded page of a user's activities that carry Garmin gear ids.
 
     Ordered by id and paged via ``after_id``, so assigning gear walks the user's
     history in bounded batches of two columns instead of loading every activity.
@@ -317,17 +337,17 @@ def get_garminconnect_gear_activity_refs(
         limit: Maximum number of rows to return.
 
     Returns:
-        The activity id and Garmin gear id of each matching row, empty when there are none.
+        The activity id and Garmin gear ids of each matching row, empty when there are none.
     """
-    stmt = select(activity_models.Activity.id, activity_models.Activity.garminconnect_gear_id).where(
+    stmt = select(activity_models.Activity.id, activity_models.Activity.garminconnect_gear_ids).where(
         activity_models.Activity.user_id == user_id,
-        activity_models.Activity.garminconnect_gear_id.isnot(None),
+        func.cardinality(activity_models.Activity.garminconnect_gear_ids) > 0,
     )
     if after_id is not None:
         stmt = stmt.where(activity_models.Activity.id > after_id)
     stmt = stmt.order_by(activity_models.Activity.id).limit(limit)
     return [
-        activity_contracts.ActivityGarminGearRef(id=row.id, garminconnect_gear_id=row.garminconnect_gear_id)
+        activity_contracts.ActivityGarminGearRef(id=row.id, garminconnect_gear_ids=tuple(row.garminconnect_gear_ids))
         for row in db.execute(stmt)
     ]
 
@@ -400,6 +420,69 @@ def get_user_activities_with_pagination(
         requester_user_id=user_id if user_is_owner else None,
         force_non_owner=not user_is_owner,
     )
+
+
+def count_activities_refusing_gear_type(
+    gear_id: uuid.UUID,
+    user_id: uuid.UUID,
+    gear_type: gears_schema.GearType,
+    same_type_gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> int:
+    """Count a user's activities holding a gear that would not take it as another gear type.
+
+    Such an activity's type does not take the gear type, or it already holds another gear of that type.
+
+    Args:
+        gear_id: The gear.
+        user_id: Owner user ID.
+        gear_type: The gear type the gear would become.
+        same_type_gear_ids: The user's other gears of that type.
+        db: Database session.
+
+    Returns:
+        How many of the activities holding the gear would not take it.
+    """
+    taking = [activity_type.stored for activity_type in activity_constants.activity_types_taking_gear_type(gear_type)]
+    other = aliased(activity_models.ActivityGear)
+    holds_same_type = exists().where(
+        other.activity_id == activity_models.ActivityGear.activity_id, other.gear_id.in_(same_type_gear_ids)
+    )
+    stmt = (
+        select(func.count())
+        .select_from(activity_models.ActivityGear)
+        .join(activity_models.Activity, activity_models.Activity.id == activity_models.ActivityGear.activity_id)
+        .where(
+            activity_models.ActivityGear.gear_id == gear_id,
+            activity_models.Activity.user_id == user_id,
+            or_(activity_models.Activity.activity_type.not_in(taking), holds_same_type),
+        )
+    )
+    return db.scalar(stmt) or 0
+
+
+def get_activity_types(
+    user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Return the type of each of a user's activities among some ids.
+
+    Args:
+        user_id: Owner user ID.
+        activity_ids: The activity IDs to look up.
+        db: Database session.
+
+    Returns:
+        The type of each activity the user owns, by activity id; an id the user does not own is left out.
+    """
+    if not activity_ids:
+        return {}
+    stmt = select(activity_models.Activity.id, activity_models.Activity.activity_type).where(
+        activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(activity_ids)
+    )
+    return {
+        activity_id: activity_constants.ActivityType.from_stored(activity_type)
+        for activity_id, activity_type in db.execute(stmt)
+    }
 
 
 def get_distinct_activity_types_for_user(user_id: uuid.UUID, db: Session) -> list[activity_constants.ActivityType]:
@@ -669,16 +752,17 @@ def sum_gear_usage(
         return {}
     stmt = (
         select(
-            activity_models.Activity.gear_id,
+            activity_models.ActivityGear.gear_id,
             func.coalesce(func.sum(activity_models.Activity.distance), 0),
             func.coalesce(func.sum(activity_models.Activity.total_timer_time), 0),
         )
+        .join(activity_models.Activity, activity_models.Activity.id == activity_models.ActivityGear.activity_id)
         .where(
-            activity_models.Activity.gear_id.in_(gear_ids),
+            activity_models.ActivityGear.gear_id.in_(gear_ids),
             activity_models.Activity.user_id == user_id,
             activity_query.is_leaf(),
         )
-        .group_by(activity_models.Activity.gear_id)
+        .group_by(activity_models.ActivityGear.gear_id)
     )
     recorded = {
         gear_id: gears_contracts.UsageTotals(distance=float(distance), time=float(moving_time))
@@ -729,7 +813,7 @@ def sum_gear_usage_by_window(
         )
 
     stmt = select(*columns).where(
-        activity_models.Activity.gear_id == gear_id,
+        _uses_gear(gear_id),
         activity_models.Activity.user_id == user_id,
         activity_query.is_leaf(),
     )
@@ -1041,6 +1125,29 @@ def get_leg_ids_by_parent(
         if parent_id is not None:
             legs.setdefault(parent_id, []).append(leg_id)
     return legs
+
+
+def get_types_of_activities(
+    activity_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, activity_constants.ActivityType]:
+    """Get the sport of several activities, with one query that reads only the id and type.
+
+    Args:
+        activity_ids: IDs of the activities.
+        db: Database session.
+
+    Returns:
+        The type by activity ID; an activity that does not exist is absent.
+    """
+    if not activity_ids:
+        return {}
+    stmt = select(activity_models.Activity.id, activity_models.Activity.activity_type).where(
+        activity_models.Activity.id.in_(activity_ids)
+    )
+    return {
+        activity_id: activity_constants.ActivityType.from_stored(activity_type)
+        for activity_id, activity_type in db.execute(stmt)
+    }
 
 
 def get_standalone_activities_starting_between(
@@ -1703,6 +1810,23 @@ def list_effort_candidates(
     ]
 
 
+def _gear_ids_expression() -> ColumnElement[Sequence[uuid.UUID]]:
+    """Return the ids of an activity's gear, in id order, as an array; empty when it has none.
+
+    Returns:
+        The expression, over ``activities``.
+    """
+    return type_coerce(
+        func.array(
+            select(activity_models.ActivityGear.gear_id)
+            .where(activity_models.ActivityGear.activity_id == activity_models.Activity.id)
+            .order_by(activity_models.ActivityGear.gear_id)
+            .scalar_subquery()
+        ),
+        postgresql.ARRAY(Uuid[uuid.UUID]()),
+    )
+
+
 def _merge_candidates_query(user_id: uuid.UUID, condition: ColumnElement[bool]) -> Select[*tuple[Any, ...]]:
     """Build the query of a user's activities as merge candidates, with the precedence of each one's best source.
 
@@ -1733,7 +1857,7 @@ def _merge_candidates_query(user_id: uuid.UUID, condition: ColumnElement[bool]) 
             best.c.precedence,
             activity_models.Activity.description,
             activity_models.Activity.private_notes,
-            activity_models.Activity.gear_id,
+            _gear_ids_expression().label("gear_ids"),
             activity_query.is_live_strava_data().label("is_live_strava"),
         )
         .join(best, best.c.activity_id == activity_models.Activity.id)
@@ -1752,7 +1876,7 @@ def _to_merge_candidate(row: Row[*tuple[Any, ...]]) -> activity_contracts.MergeC
         row.precedence,
         row.description,
         row.private_notes,
-        row.gear_id,
+        tuple(row.gear_ids),
         row.is_live_strava,
     )
 
@@ -2173,6 +2297,22 @@ def get_activities_with_thumbnail(
     ]
 
 
+def count_activities_with_thumbnail_after(after_id: uuid.UUID | None, db: Session) -> int:
+    """Count the activities that have a map thumbnail, after a position in id order.
+
+    Args:
+        after_id: Count only activities with ``id`` greater than this; ``None`` counts from the first row.
+        db: Database session.
+
+    Returns:
+        The number of such activities.
+    """
+    stmt = select(func.count()).where(activity_models.Activity.map_thumbnail_path.isnot(None))
+    if after_id is not None:
+        stmt = stmt.where(activity_models.Activity.id > after_id)
+    return db.scalar(stmt) or 0
+
+
 def get_activity_thumbnail_keys(db: Session) -> list[tuple[uuid.UUID, str]]:
     """Return the id and stored thumbnail key of every activity that has one.
 
@@ -2311,7 +2451,7 @@ def edit_activity(
         raise core_exceptions.ConflictError("The privacy of a leg is set on its multisport activity")
     if db_activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored and {
         "activity_type",
-        "gear_id",
+        "gear_ids",
     }.intersection(values):
         raise core_exceptions.ConflictError("The type and gear of a multisport activity are those of its legs")
 
@@ -2405,6 +2545,20 @@ def write_leg_values(
     return [_write_leg(leg, values_by_leg[leg.id], db) for leg in legs]
 
 
+def lock_activities(user_id: uuid.UUID, activity_ids: Sequence[uuid.UUID], db: Session) -> None:
+    """Row-lock some of a user's activities in :data:`_LOCK_ORDER` until the transaction ends.
+
+    A writer that checks an activity's type or gear before it changes them locks the activity first, so a concurrent
+    change of either is committed before the check reads it.
+
+    Args:
+        user_id: Owner user ID.
+        activity_ids: The activities to lock; another user's are left alone.
+        db: Database session.
+    """
+    _lock_user_activities(user_id, db, activity_ids)
+
+
 def _lock_user_activities(user_id: uuid.UUID, db: Session, activity_ids: Sequence[uuid.UUID] | None = None) -> None:
     """Row-lock a user's activities in :data:`_LOCK_ORDER` before a multi-row ``UPDATE``.
 
@@ -2480,48 +2634,61 @@ def edit_user_activities_visibility_batch(
     return [row_id for (row_id,) in db.execute(stmt).all()]
 
 
-def bulk_set_activities_gear_id(
+def assign_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID | None],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
+    replaced_gear_ids: Mapping[uuid.UUID, Collection[uuid.UUID]],
     db: Session,
 ) -> list[uuid.UUID]:
-    """Stage a bulk ``gear_id`` update for many activities owned by a user.
+    """Stage giving many of a user's activities gear, each gear in place of the gear it replaces.
 
-    Assignments are grouped by target ``gear_id`` so the database
-    only sees one ``UPDATE`` per distinct gear value, regardless
-    of how many activities are being updated. Ownership is enforced
-    in the ``WHERE`` clause so activities belonging to other users
-    are silently ignored.
+    Each activity's ``version`` moves. Ownership is enforced in the ``WHERE`` clause, so another user's activities are
+    silently ignored.
 
     Args:
         user_id: Owner user ID.
-        gear_assignments: Mapping of ``activity_id`` -> ``gear_id``
-            (use ``None`` to clear the gear assignment).
+        gear_assignments: The gear each activity takes, at most one of each gear type, by activity id.
+        replaced_gear_ids: For each assigned gear, the gear an activity that takes it no longer carries.
         db: Database session.
 
     Returns:
-        The IDs of the activities actually updated — a subset of the requested
-        keys, since the ownership predicate silently drops another user's ids.
+        The IDs of the activities given gear: a subset of the requested keys, since the ownership predicate drops
+        another user's ids.
     """
     if not gear_assignments:
         return []
     _lock_user_activities(user_id, db, list(gear_assignments))
-    by_gear: dict[uuid.UUID | None, list[uuid.UUID]] = defaultdict(list)
-    for activity_id, gear_id in gear_assignments.items():
-        by_gear[gear_id].append(activity_id)
-
-    updated_ids: list[uuid.UUID] = []
-    for gear_id, activity_ids in by_gear.items():
-        stmt = (
+    updated_ids = list(
+        db.scalars(
             sa_update(activity_models.Activity)
             .where(
                 activity_models.Activity.user_id == user_id,
-                activity_models.Activity.id.in_(activity_ids),
+                activity_models.Activity.id.in_(list(gear_assignments)),
             )
-            .values(gear_id=gear_id, version=activity_models.Activity.version + 1)
+            # Core UPDATEs bypass the ORM version bump, so an ETag would survive a
+            # change it should have invalidated.
+            .values(version=activity_models.Activity.version + 1)
             .returning(activity_models.Activity.id)
+        ).all()
+    )
+    by_gear: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for activity_id in updated_ids:
+        for gear_id in gear_assignments[activity_id]:
+            by_gear[gear_id].append(activity_id)
+    for gear_id, activity_ids in by_gear.items():
+        replaced = set(replaced_gear_ids.get(gear_id, ())) - {gear_id}
+        if replaced:
+            db.execute(
+                sa_delete(activity_models.ActivityGear).where(
+                    activity_models.ActivityGear.activity_id.in_(activity_ids),
+                    activity_models.ActivityGear.gear_id.in_(replaced),
+                )
+            )
+        db.execute(
+            postgresql.insert(activity_models.ActivityGear)
+            .values([{"activity_id": activity_id, "gear_id": gear_id} for activity_id in activity_ids])
+            .on_conflict_do_nothing()
         )
-        updated_ids.extend(row_id for (row_id,) in db.execute(stmt).all())
     return updated_ids
 
 
@@ -2544,7 +2711,7 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
     ids = list(
         db.scalars(
             select(activity_models.Activity.id)
-            .where(activity_models.Activity.user_id == user_id, activity_models.Activity.gear_id == gear_id)
+            .where(activity_models.Activity.user_id == user_id, _uses_gear(gear_id))
             .order_by(*_LOCK_ORDER)
             .limit(limit)
             .with_for_update()
@@ -2552,12 +2719,17 @@ def clear_gear_from_activities(gear_id: uuid.UUID, user_id: uuid.UUID, limit: in
     )
     if not ids:
         return []
+    db.execute(
+        sa_delete(activity_models.ActivityGear).where(
+            activity_models.ActivityGear.gear_id == gear_id, activity_models.ActivityGear.activity_id.in_(ids)
+        )
+    )
     stmt = (
         sa_update(activity_models.Activity)
         .where(activity_models.Activity.user_id == user_id, activity_models.Activity.id.in_(ids))
         # Core UPDATEs bypass the ORM version bump, so an ETag would survive a
         # change it should have invalidated.
-        .values(gear_id=None, version=activity_models.Activity.version + 1)
+        .values(version=activity_models.Activity.version + 1)
         .returning(activity_models.Activity.id)
     )
     return sorted(row_id for (row_id,) in db.execute(stmt).all())
@@ -2929,6 +3101,45 @@ def list_calorie_inputs(
     ]
 
 
+def list_day_refs(
+    user_id: uuid.UUID,
+    db: Session,
+    *,
+    after_id: uuid.UUID | None = None,
+    limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+) -> list[activity_contracts.ActivityDayRef]:
+    """Return one id-ordered page of a user's activities with the day each started on, multisport ones excepted.
+
+    Args:
+        user_id: The owner.
+        db: Database session.
+        after_id: Return only activities with an id greater than this.
+        limit: Maximum number of rows to return.
+
+    Returns:
+        Each activity's id, type and local start date.
+    """
+    activity = activity_models.Activity
+    stmt = select(
+        activity.id,
+        activity.activity_type,
+        func.date(activity_query.local_start_time_expression()),
+    ).where(
+        activity.user_id == user_id,
+        activity_query.is_leaf(),
+    )
+    if after_id is not None:
+        stmt = stmt.where(activity.id > after_id)
+    return [
+        activity_contracts.ActivityDayRef(
+            id=row[0],
+            activity_type=activity_constants.ActivityType.from_stored(row[1]),
+            local_date=row[2],
+        )
+        for row in db.execute(stmt.order_by(activity.id).limit(limit))
+    ]
+
+
 def write_calories(
     user_id: uuid.UUID,
     values: Mapping[uuid.UUID, tuple[int | None, activity_constants.CaloriesMethod | None]],
@@ -3016,3 +3227,101 @@ def list_activity_owner_ids(
     if after_id is not None:
         stmt = stmt.where(owner > after_id)
     return [user_id for user_id in db.scalars(stmt.order_by(owner).limit(limit)) if user_id is not None]
+
+
+def get_track_refs_after(
+    user_id: uuid.UUID,
+    after: tuple[datetime, uuid.UUID] | None,
+    limit: int,
+    db: Session,
+) -> list[activity_contracts.ActivityTrackRef]:
+    """Return one keyset slice of the user's activities that may carry a track on the global map, newest first.
+
+    Lists the activities a reader lists: a multisport activity, with its legs, which hold its samples, and no leg on
+    its own. Leaves out the virtual activities and legs, whose positions describe a platform's synthetic route rather
+    than where the athlete was. The owner reads their own map, so the activities they hide from everyone else are
+    listed. Whether an activity has a GPS track at all is for the streams module to answer.
+
+    Ordered by ``(start_time DESC, id DESC)``: the id breaks the tie between activities that start at the same
+    instant, which would otherwise straddle a slice boundary and be skipped or repeated.
+
+    Args:
+        user_id: The owning user id.
+        after: The ``(start_time, id)`` position to resume strictly after, or ``None`` for the first slice.
+        limit: Maximum number of references to return.
+        db: Database session.
+
+    Returns:
+        The references, newest first, with their name, distance, moving time, start and end instants, local dates and
+        legs.
+    """
+    activity = activity_models.Activity
+    stmt = select(
+        activity.id,
+        activity.activity_type,
+        activity.name,
+        activity.distance,
+        activity.total_timer_time,
+        activity.start_time,
+        activity.end_time,
+        func.date(activity_query.local_time_expression(activity.start_time)).label("start_date"),
+        func.date(activity_query.local_time_expression(activity.end_time)).label("end_date"),
+    ).where(
+        activity.user_id == user_id,
+        activity_query.is_top_level(),
+        activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
+    )
+    if after is not None:
+        last_start_time, last_id = after
+        stmt = stmt.where(tuple_(activity.start_time, activity.id) < tuple_(literal(last_start_time), literal(last_id)))
+    stmt = stmt.order_by(activity.start_time.desc(), activity.id.desc()).limit(limit)
+    rows = db.execute(stmt).all()
+    legs = _track_legs_by_parent(user_id, [row.id for row in rows], db)
+    return [
+        activity_contracts.ActivityTrackRef(
+            id=row.id,
+            activity_type=row.activity_type,
+            name=row.name,
+            distance=row.distance,
+            total_timer_time=float(row.total_timer_time),
+            start_time=core_timezone.to_utc_aware(row.start_time),
+            end_time=core_timezone.to_utc_aware(row.end_time),
+            start_date=row.start_date,
+            end_date=row.end_date,
+            legs=legs.get(row.id, ()),
+        )
+        for row in rows
+    ]
+
+
+def _track_legs_by_parent(
+    user_id: uuid.UUID, parent_ids: Sequence[uuid.UUID], db: Session
+) -> dict[uuid.UUID, tuple[activity_contracts.ActivityTrackLeg, ...]]:
+    """Return the legs that may carry a track of the multisport activities among some of a user's activities.
+
+    Args:
+        user_id: The owning user id.
+        parent_ids: The activities to look the legs of up.
+        db: Database session.
+
+    Returns:
+        The legs by multisport activity, earliest start first, virtual legs left out; an activity without legs is
+        absent.
+    """
+    if not parent_ids:
+        return {}
+    activity = activity_models.Activity
+    stmt = (
+        select(activity.parent_activity_id, activity.id, activity.activity_type)
+        .where(
+            activity.user_id == user_id,
+            activity.parent_activity_id.in_(parent_ids),
+            activity.activity_type.not_in(activity_constants.VIRTUAL_ACTIVITY_TYPES),
+        )
+        .order_by(activity.start_time, activity.id)
+    )
+    legs: dict[uuid.UUID, list[activity_contracts.ActivityTrackLeg]] = {}
+    for parent_id, leg_id, activity_type in db.execute(stmt).all():
+        if parent_id is not None:
+            legs.setdefault(parent_id, []).append(activity_contracts.ActivityTrackLeg(leg_id, activity_type))
+    return {parent_id: tuple(found) for parent_id, found in legs.items()}

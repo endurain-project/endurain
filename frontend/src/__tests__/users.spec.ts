@@ -48,7 +48,6 @@ function makeUserDto(overrides: Partial<UserDto> = {}): UserDto {
     city: 'London',
     birthdate: '1815-12-10',
     height: 170,
-    max_heart_rate: 190,
     photo_path: '/api/v1/users/00000000-0000-4000-8000-000000000007/photo?t=sig',
     ...overrides,
   }
@@ -211,7 +210,6 @@ describe('users service requests', () => {
       city: 'Lisbon',
       birthdate: '1990-01-01',
       height: 180,
-      maxHeartRate: 190,
     })
 
     expect(apiFetch).toHaveBeenCalledWith('/users', {
@@ -234,7 +232,6 @@ describe('users service requests', () => {
         city: 'Lisbon',
         birthdate: '1990-01-01',
         height: 180,
-        max_heart_rate: 190,
       }),
     })
   })
@@ -258,7 +255,6 @@ describe('users service requests', () => {
       city: 'Lisbon',
       birthdate: '1990-01-01',
       height: 180,
-      maxHeartRate: 190,
     }
 
     await createUser(

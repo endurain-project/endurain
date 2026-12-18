@@ -201,6 +201,28 @@ _VERSIONED = [
         deletable=True,
     ),
     Versioned(
+        "training threshold",
+        "/training/thresholds",
+        lambda c: _created(
+            c.client, "/training/thresholds", {"metric": "max_hr", "value": 190, "effective_from": _DAY}
+        ),
+        "PATCH",
+        lambda c: {"value": 191},
+        deletable=True,
+    ),
+    Versioned(
+        "training zone set",
+        "/training/zone-sets",
+        lambda c: _created(
+            c.client,
+            "/training/zone-sets",
+            {"kind": "heart_rate", "method": "percent_max_hr", "edges_percent": [60, 70, 80, 90]},
+        ),
+        "PUT",
+        lambda c: {"method": "percent_hrr", "edges_percent": [50, 60]},
+        deletable=True,
+    ),
+    Versioned(
         "goal",
         "/profile/goals",
         lambda c: _created(c.client, "/profile/goals", _GOAL),
@@ -250,7 +272,7 @@ _VERSIONED = [
         "/profile/default-gear",
         lambda c: "/profile/default-gear",
         "PATCH",
-        lambda c: {"run_gear_id": _gear(c.client)[1]},
+        lambda c: {"assignments": [{"activity_type": "ride", "gear_ids": [_gear(c.client)[1]]}]},
     ),
     Versioned(
         "mail settings",
@@ -380,10 +402,6 @@ def _resource_of(path: str) -> str:
     return "/" + "/".join(s for s in segments if s not in {"delete", "complete"})
 
 
-#: Versioned resources whose route is exercised by a dedicated test below instead of the table.
-_ELSEWHERE = {"/strava/client": "it has no item of its own; its version is the profile's integrations_version"}
-
-
 class TestEveryVersionedRouteIsCovered:
     def test_every_route_that_requires_if_match_belongs_to_a_resource_this_file_exercises(self, app):
         required = {
@@ -395,37 +413,7 @@ class TestEveryVersionedRouteIsCovered:
 
         resources = {_resource_of(path) for _, path in required}
 
-        assert resources - {case.resource for case in _VERSIONED} == set(_ELSEWHERE)
-
-
-_STRAVA_CLIENT = {"client_id": 4242, "client_secret": "secret-value", **_STEP_UP}
-
-
-class TestVersionedWritesToTheProfilesIntegrations:
-    """``PUT /strava/client`` is versioned by the ``integrations_version`` of ``GET /profile``."""
-
-    def _integrations_version(self, ctx) -> int:
-        return ctx.client.get(f"{_API}/profile").json()["integrations_version"]
-
-    @pytest.mark.parametrize(
-        ("header", "status"),
-        [(None, 428), ('"999"', 412), ("*", 400), ("1", 400)],
-        ids=["missing", "stale", "wildcard", "unquoted"],
-    )
-    def test_a_refused_write_changes_nothing(self, ctx, header, status):
-        response = ctx.client.put(
-            f"{_API}/strava/client", json=_STRAVA_CLIENT, headers={} if header is None else {"If-Match": header}
-        )
-
-        assert response.status_code == status, response.text
-        assert self._integrations_version(ctx) == 1
-
-    def test_an_accepted_write_moves_the_version_on_and_answers_the_new_etag(self, ctx):
-        response = ctx.client.put(f"{_API}/strava/client", json=_STRAVA_CLIENT, headers={"If-Match": '"1"'})
-
-        assert response.status_code == 204, response.text
-        assert response.headers["ETag"] == '"2"'
-        assert self._integrations_version(ctx) == 2
+        assert resources - {case.resource for case in _VERSIONED} == set()
 
 
 _ACTIONS = {

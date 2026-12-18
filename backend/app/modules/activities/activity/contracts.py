@@ -111,16 +111,31 @@ class CaloriesInputs:
 
 
 @dataclass(frozen=True)
+class ActivityDayRef:
+    """Which day a stand-alone activity or a leg took place on, and what kind it was.
+
+    Attributes:
+        id: The activity's ID.
+        activity_type: Its type.
+        local_date: The day it started on, in its own timezone.
+    """
+
+    id: uuid.UUID
+    activity_type: activity_constants.ActivityType
+    local_date: date
+
+
+@dataclass(frozen=True)
 class ActivityGarminGearRef:
     """Lightweight activity reference for assigning gear from Garmin Connect.
 
     Attributes:
         id: The activity id.
-        garminconnect_gear_id: The Garmin Connect gear UUID the activity carries.
+        garminconnect_gear_ids: The Garmin Connect gear UUIDs the activity was recorded with, in Garmin's order.
     """
 
     id: uuid.UUID
-    garminconnect_gear_id: str
+    garminconnect_gear_ids: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -134,6 +149,51 @@ class ActivityThumbnailRef:
 
     id: uuid.UUID
     map_thumbnail_path: str | None = None
+
+
+@dataclass(frozen=True)
+class ActivityTrackLeg:
+    """A leg of a multisport activity on the global map, whose track is drawn in its own sport.
+
+    Attributes:
+        id: The leg's activity id.
+        activity_type: The leg's activity type code.
+    """
+
+    id: uuid.UUID
+    activity_type: int
+
+
+@dataclass(frozen=True)
+class ActivityTrackRef:
+    """Lightweight activity reference for the global map.
+
+    Carries what the map needs besides the track itself: the type for colouring, the name, distance and moving time
+    for listing, the instants for ordering activities into journeys and the local dates for bucketing.
+
+    Attributes:
+        id: The activity id.
+        activity_type: The activity type code.
+        name: The activity name.
+        distance: The distance in metres.
+        total_timer_time: The moving time in seconds.
+        start_time: When the activity started, in UTC.
+        end_time: When the activity ended, in UTC.
+        start_date: The local date the activity started on, in its own timezone.
+        end_date: The local date the activity ended on, in its own timezone.
+        legs: The legs of a multisport activity, which hold its tracks, in start order; empty for any other activity.
+    """
+
+    id: uuid.UUID
+    activity_type: int
+    name: str
+    distance: int
+    total_timer_time: float
+    start_time: datetime
+    end_time: datetime
+    start_date: date
+    end_date: date
+    legs: tuple[ActivityTrackLeg, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -402,7 +462,7 @@ class MergeCandidate(EffortCandidate):
         precedence: The precedence of its best source.
         description: Its description.
         private_notes: Its private notes.
-        gear_id: Its gear.
+        gear_ids: Its gear, in id order.
         is_live_strava: Whether its data is live Strava API data, which only its owner may see: it has a Strava source
             and no other.
     """
@@ -411,7 +471,7 @@ class MergeCandidate(EffortCandidate):
     precedence: int
     description: str | None
     private_notes: str | None
-    gear_id: uuid.UUID | None
+    gear_ids: tuple[uuid.UUID, ...]
     is_live_strava: bool
 
 

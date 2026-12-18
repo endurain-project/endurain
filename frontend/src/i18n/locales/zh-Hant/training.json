@@ -1,0 +1,236 @@
+{
+  "title": "訓練閾值",
+  "subtitle": "Endurain 用於心率區間以及日後訓練負荷的數值。",
+  "buttonAdd": "新增數值",
+  "allSports": "所有運動",
+  "metric": {
+    "max_hr": {
+      "name": "最高心率",
+      "description": "您能達到的最高心率。心率區間以此為基礎。"
+    },
+    "resting_hr": {
+      "name": "靜止心率",
+      "description": "您靜止時的心率，即夜間降到的最低值。"
+    },
+    "threshold_hr": {
+      "name": "閾值心率",
+      "description": "您以最高穩定強度可維持約一小時的心率。"
+    },
+    "ftp": {
+      "name": "功能性閾值功率",
+      "description": "您可維持約一小時的功率，單位為瓦。"
+    },
+    "threshold_pace": {
+      "name": "閾值配速",
+      "description": "您以最高穩定強度可維持約一小時的配速。"
+    },
+    "css": {
+      "name": "臨界游泳速度",
+      "description": "您不易疲勞即可維持的游泳配速，以每 100 公尺或 100 yd 計。"
+    }
+  },
+  "sports": {
+    "run": "跑步",
+    "bike": "自行車",
+    "swim": "游泳",
+    "walk": "步行",
+    "hike": "健行",
+    "rowing": "划船",
+    "snow_ski": "滑雪",
+    "snowboard": "滑雪板",
+    "windsurf": "帆板",
+    "stand_up_paddling": "立槳衝浪",
+    "surf": "衝浪",
+    "kayaking": "獨木舟",
+    "sailing": "帆船",
+    "snow_shoeing": "雪地健行",
+    "inline_skating": "直排輪"
+  },
+  "source": {
+    "entered": "手動輸入",
+    "detected": "根據你的活動偵測得出",
+    "measured": "根據睡眠測得",
+    "estimated": "根據您的年齡估算"
+  },
+  "card": {
+    "inUse": "目前使用中",
+    "notSet": "未設定",
+    "enteredSince": "自 {date} 起",
+    "measuredOn": "於 {date}",
+    "detectedSince": "於 {date} 偵測到",
+    "maxHrHint": "在個人檔案中新增出生日期即可取得估算值。",
+    "restingHrHint": "最近 14 晚中有 3 晚的睡眠記錄包含靜止心率時，即可得到測量值。",
+    "recorded": "已記錄的數值",
+    "noValues": "尚未記錄任何數值",
+    "since": "自 {date} 起",
+    "showHistory": "顯示 {scope} 的歷史記錄",
+    "hideHistory": "隱藏 {scope} 的歷史記錄",
+    "add": "新增",
+    "addFor": "為 {metric} 新增數值",
+    "edit": "編輯 {date} 的數值",
+    "delete": "刪除 {date} 的數值",
+    "openActivity": "開啟 {date} 的活動"
+  },
+  "error": {
+    "title": "無法載入閾值",
+    "description": "載入訓練閾值時發生錯誤。您可以再試一次。",
+    "retry": "再試一次"
+  },
+  "delete": {
+    "title": "刪除數值",
+    "body": "確定要刪除此數值嗎？此操作無法復原。",
+    "confirm": "刪除",
+    "cancel": "取消",
+    "close": "關閉",
+    "success": "已刪除數值",
+    "error": "無法刪除數值。請再試一次。"
+  },
+  "form": {
+    "addTitle": "新增數值",
+    "editTitle": "編輯數值",
+    "description": "數值自其日期起生效，直到被更新的數值取代。",
+    "create": "新增數值",
+    "save": "儲存變更",
+    "cancel": "取消",
+    "close": "關閉",
+    "metric": "閾值",
+    "sport": "運動",
+    "value": "數值",
+    "effectiveFrom": "生效日期",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "請使用分鐘與秒，例如 4:05。",
+    "valueInvalid": "請輸入介於 {min} 與 {max} 之間的數值。",
+    "paceInvalid": "請輸入介於 {min} 與 {max} 之間的配速，例如 4:05。",
+    "dateInvalid": "請輸入不晚於今天的日期。",
+    "createSuccess": "已新增數值",
+    "updateSuccess": "已更新數值",
+    "saveError": "無法儲存數值。請再試一次。",
+    "duplicate": "您在該日期已有此閾值與運動的數值。"
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  }
+}

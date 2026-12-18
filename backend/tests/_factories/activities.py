@@ -188,7 +188,7 @@ def make_multisport(
         user_id: The activities' owner.
         start: Where the first leg and the parent start.
         legs: One mapping per leg: ``activity_type``, ``distance`` and ``minutes`` of duration, and any other
-            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_id`` ...) to set on the leg.
+            field of :func:`make_activity` (``calories``, ``elevation_gain``, ``gear_ids`` ...) to set on the leg.
         **overrides: Field values as for :func:`make_activity`, set on the parent and on every leg.
 
     Returns:
@@ -437,8 +437,8 @@ def make_samples(
 ) -> activity_streams_models.ActivitySamples:
     """Stage the columnar samples of an activity through the module's create function (flushed, not committed).
 
-    Positioned samples also get their heatmap track, as every stored samples row does, and set the activity's start
-    point, and its multisport parent's when that has none yet, as an import does.
+    Every samples row also gets its peaks and a positioned one its heatmap track, as stored samples do. Positioned
+    samples set the activity's start point, and its multisport parent's when that has none yet, as an import does.
 
     Args:
         db: Database session.

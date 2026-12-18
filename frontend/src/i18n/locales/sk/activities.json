@@ -65,6 +65,8 @@
     "recenter": "Vycentrovať mapu"
   },
   "heatmap": {
+    "title": "Teplotná mapa",
+    "subtitle": "Pozrite sa, kadiaľ vedú vaše aktivity najčastejšie.",
     "mapLabel": "Teplotná mapa trás vašich aktivít",
     "explanation": "Svetlejšie oblasti sú miesta, cez ktoré prechádza viac vašich aktivít. Svoju teplotnú mapu vidíte iba vy.",
     "loading": "Načítava sa teplotná mapa…",
@@ -122,8 +124,10 @@
     "basisDistance": "Vzdialenosť",
     "basisTime": "Čas"
   },
-  "hrZones": {
-    "title": "Zóny tepovej frekvencie",
+  "zones": {
+    "heartRate": "Zóny tepovej frekvencie",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zóna"
   },
   "laps": {
@@ -219,9 +223,10 @@
     "remove": "Odstrániť vybavenie",
     "addTitle": "Pridať vybavenie",
     "changeTitle": "Zmeniť vybavenie",
-    "selectLabel": "Vybavenie",
-    "selectPlaceholder": "Vyberte vybavenie",
     "noGears": "Nenašlo sa žiadne kompatibilné vybavenie. Najprv pridajte vybavenie na stránke vybavenia.",
+    "optionsError": "Vybavenie sa nepodarilo načítať.",
+    "retry": "Skúsiť znova",
+    "unfitDropped": "Uložením sa odstráni vybavenie, ktoré tento typ aktivity nepoužíva.",
     "save": "Uložiť",
     "cancel": "Zrušiť",
     "close": "Zavrieť",
@@ -423,5 +428,55 @@
     "hiit": "HIIT",
     "jumpRope": "Skakanie cez lanom",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globálna mapa",
+    "subtitle": "Prechádzajte trasy svojich aktivít po týždňoch, mesiacoch alebo rokoch.",
+    "label": "Mapa trás vašich aktivít",
+    "keyboardHint": "Mapu posúvajte šípkami a približujte klávesmi plus a mínus. Stlačením Enter zobrazíte zoznam aktivít v jej strede.",
+    "recenter": "Prispôsobiť mapu trasám",
+    "cluster": "{count} aktivita tu | {count} aktivity tu | {count} aktivít tu",
+    "periodSize": "Zoskupiť podľa",
+    "periodSizes": {
+      "all": "Všetko",
+      "week": "Týždeň",
+      "month": "Mesiac",
+      "year": "Rok"
+    },
+    "period": "Obdobie",
+    "previous": "Predchádzajúce obdobie s aktivitami",
+    "next": "Nasledujúce obdobie s aktivitami",
+    "allTime": "Celé obdobie",
+    "weekRange": "{start} – {end}",
+    "hint": "Kliknutím na trasu zobrazíte zoznam jej aktivít. Bublina počíta aktivity, ktoré sú pri tomto priblížení príliš malé: kliknite na ňu a mapa sa priblíži.",
+    "error": "Vaše trasy sa nepodarilo načítať.",
+    "refreshError": "Vaše trasy sa nepodarilo obnoviť. Mapa ich zobrazuje tak, ako boli naposledy načítané.",
+    "empty": {
+      "title": "Zatiaľ žiadne trasy",
+      "description": "Aktivity zaznamenané s GPS sa zobrazia na tejto mape."
+    },
+    "legend": {
+      "label": "Aktivity podľa športu",
+      "running": "Beh",
+      "cycling": "Jazda",
+      "swimming": "Plávanie",
+      "hiking": "Chôdza a turistika",
+      "multisport": "Multisport",
+      "other": "Ostatné"
+    },
+    "panel": {
+      "label": "Podrobnosti mapy",
+      "show": "Zobraziť",
+      "activities": "Aktivity",
+      "journeys": "Výpravy",
+      "noJourneys": "V tomto období nie je žiadna výprava. Výprava sú dve alebo viac aktivít počas niekoľkých dní, z ktorých každá začína tam, kde skončila predchádzajúca.",
+      "selection": "Vybrané aktivity",
+      "selected": "Vybrané: {count}",
+      "clear": "Zrušiť výber",
+      "journey": "Výprava",
+      "journeyActivities": "Aktivity: {count}",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Zobraziť viac"
+    }
   }
 }

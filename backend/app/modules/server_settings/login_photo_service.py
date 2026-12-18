@@ -24,8 +24,8 @@ def upload_login_photo(
     The blob is written before the settings row is locked, so storage latency never
     holds the lock. A blob without the flag is invisible, whereas a flag without a
     blob would point the login page at nothing, so the flag is committed last. The
-    stored content type is the one detected from the bytes, not the one the client
-    claimed. The image is re-encoded without its metadata.
+    image is cropped to its centred square, reduced to ``LOGIN_PHOTO_SIZE`` pixels a
+    side and re-encoded as WebP without its metadata.
 
     Args:
         data: The image bytes, already read and validated by the router.
@@ -38,25 +38,41 @@ def upload_login_photo(
     Raises:
         PayloadTooLargeError: If the image exceeds the login-photo size cap.
         UnsupportedMediaTypeError: If the bytes are not a JPEG, PNG or WebP image.
-        InvalidInputError: If the image cannot be decoded for the metadata strip.
+        InvalidInputError: If the image cannot be decoded, or its shorter side is under ``LOGIN_PHOTO_SIZE``.
         ServiceUnavailableError: If the settings row does not exist.
     """
     if len(data) > server_settings_constants.LOGIN_PHOTO_MAX_BYTES:
         raise core_exceptions.PayloadTooLargeError("Login photo is too large")
-    media_type = core_file_uploads.sniff_image_type(data)
-    if media_type is None:
+    if core_file_uploads.sniff_image_type(data) is None:
         raise core_exceptions.UnsupportedMediaTypeError("Login photo must be a JPEG, PNG or WebP image")
-    storage.save(
-        server_settings_constants.LOGIN_PHOTO_STORAGE_AREA,
-        server_settings_constants.LOGIN_PHOTO_STORAGE_KEY,
-        core_file_uploads.strip_image_metadata(data),
-        media_type,
+    store_login_photo_blob(
+        core_file_uploads.encode_square_webp(
+            data,
+            max_side=server_settings_constants.LOGIN_PHOTO_SIZE,
+            min_side=server_settings_constants.LOGIN_PHOTO_SIZE,
+        ),
+        storage,
     )
     version, replaced = server_settings_crud.set_login_photo(True, db)
     jasil_audit.stage(db, server_settings_audit_actions.LOGIN_PHOTO_UPDATE)
     db.commit()
     logger.info("Login photo uploaded")
     return server_settings_schema.LoginPhotoRead(version=version), replaced
+
+
+def store_login_photo_blob(webp: bytes, storage: platform_providers.StorageProvider) -> None:
+    """Write the login photo blob, without touching the flag.
+
+    Args:
+        webp: The photo, already encoded as WebP.
+        storage: The platform storage provider.
+    """
+    storage.save(
+        server_settings_constants.LOGIN_PHOTO_STORAGE_AREA,
+        server_settings_constants.LOGIN_PHOTO_STORAGE_KEY,
+        webp,
+        core_file_uploads.IMAGE_CONTENT_TYPES[".webp"],
+    )
 
 
 def delete_login_photo(storage: platform_providers.StorageProvider, db: Session) -> None:
@@ -114,12 +130,11 @@ def read_login_photo(storage: platform_providers.StorageProvider) -> tuple[bytes
         storage: The platform storage provider.
 
     Returns:
-        The image bytes and their media type, or None when no photo is stored.
+        The WebP bytes and their media type, or None when no photo is stored.
     """
     data = storage.get(
         server_settings_constants.LOGIN_PHOTO_STORAGE_AREA, server_settings_constants.LOGIN_PHOTO_STORAGE_KEY
     )
     if data is None:
         return None
-    # Bytes whose type cannot be detected are served as PNG.
-    return data, core_file_uploads.sniff_image_type(data) or "image/png"
+    return data, core_file_uploads.IMAGE_CONTENT_TYPES[".webp"]

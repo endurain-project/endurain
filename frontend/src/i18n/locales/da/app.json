@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "For mange forsøg. Prøv igen om {seconds} sekunder.",
     "unavailable": "Godkendelse er midlertidigt utilgængelig. Prøv igen om {seconds} sekunder."
+  },
+  "photoCrop": {
+    "title": "Beskær billede",
+    "description": "Træk i billedet for at vælge, hvad der vises i cirklen, og zoom med skyderen.",
+    "descriptionSquare": "Træk i billedet for at vælge, hvad der vises, og zoom med skyderen.",
+    "area": "Område til beskæring af billedet. Brug piletasterne til at flytte billedet og + eller - til at zoome.",
+    "zoom": "Zoom",
+    "save": "Gem billede",
+    "cancel": "Annullér",
+    "close": "Luk",
+    "loadError": "Billedet kunne ikke åbnes. Vælg et JPEG-, PNG- eller WebP-billede.",
+    "exportError": "Billedet kunne ikke klargøres. Prøv igen.",
+    "tooSmall": "Billedet er for lille. Vælg et på mindst {size} × {size} pixels."
   }
 }

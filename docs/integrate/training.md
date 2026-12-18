@@ -1,0 +1,348 @@
+# Training thresholds
+
+How to read and write an athlete's training thresholds and zones, and how Endurain picks the value in force on a day. All paths are under `/api/v1`. The exact schemas are in the [API reference](api-reference.md).
+
+## What a threshold is
+
+A threshold is a physiological value that marks a limit of the athlete's effort, recorded per sport and dated. Endurain keeps six. The athlete enters them, and Endurain also detects four of them from the athlete's activities (see [Detected values](#detected-values)).
+
+| `metric` | Meaning | Unit | `sport` it allows |
+| -------- | ------- | ---- | ----------------- |
+| `max_hr` | Maximum heart rate | bpm | `null` (all sports) or any sport |
+| `resting_hr` | Resting heart rate | bpm | `null` only |
+| `threshold_hr` | Lactate threshold heart rate | bpm | `null` or any sport |
+| `ftp` | Functional threshold power | watts | `bike` or `run`; `null` is refused |
+| `threshold_pace` | Threshold pace | seconds per kilometer | `run` only; `null` is refused |
+| `css` | Critical swim speed, as a pace | seconds per 100 meters | `swim` only |
+
+- **Values are whole numbers.** Convert a pace given in miles to seconds per kilometer and round it to the nearest second.
+- **`sport` is one of** `run`, `bike`, `swim`, `walk`, `hike`, `rowing`, `snow_ski`, `snowboard`, `windsurf`, `stand_up_paddling`, `surf`, `kayaking`, `sailing`, `snow_shoeing` and `inline_skating`. `null` means all sports.
+- **A `metric` recorded for a `sport` it does not allow is `422`.** For example `ftp` for `swim` or `rowing`, and `threshold_pace` for `bike`.
+- **A value has a start date.** `effective_from` is the first day the value applies, as a local date `YYYY-MM-DD`. It is not in the future: a date after the athlete's own today is `400`, on create and on a `PATCH` that moves it. A date before 1900 or more than a day ahead of UTC is `422`.
+- **One value per day.** An athlete has one value for each `metric`, `sport` and `effective_from`. A second one is `409`.
+
+| `metric` | Lowest | Highest |
+| -------- | ------ | ------- |
+| `max_hr` | 30 | 250 |
+| `resting_hr` | 20 | 150 |
+| `threshold_hr` | 30 | 250 |
+| `ftp` | 1 | 2500 |
+| `threshold_pace` | 60 (1:00 per km) | 1800 (30:00 per km) |
+| `css` | 30 (0:30 per 100 m) | 600 (10:00 per 100 m) |
+
+## Routes
+
+All routes act on the signed-in athlete's own values. They need `training:read` to read and `training:write` to change; see [Scopes](#scopes).
+
+| Method and path | Purpose | Success |
+| --------------- | ------- | ------- |
+| `GET /training/thresholds` | List the recorded values, a page at a time. `metric` keeps one metric. | `200` |
+| `POST /training/thresholds` | Record a value. Takes an [`Idempotency-Key`](idempotency.md). | `201` |
+| `GET /training/thresholds/{threshold_id}` | Read one value. | `200` |
+| `PATCH /training/thresholds/{threshold_id}` | Change `value` or `effective_from`. Needs `If-Match`. | `200` |
+| `DELETE /training/thresholds/{threshold_id}` | Delete a value. Needs `If-Match`. | `204` |
+| `GET /training/thresholds/effective` | The value in force for each metric, and where it came from. | `200` |
+
+A detected value is listed and read like an entered one, but it cannot be changed or deleted; see [Detected values](#detected-values). Another athlete's value is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
+
+### List
+
+`GET /training/thresholds?metric=ftp` answers a page, as other collections do (see [Data conventions](data-conventions.md)). The values are ordered by metric, then by sport with all sports first, then newest `effective_from` first. An unknown `metric` is `422`.
+
+Each value carries two members that say where it came from.
+
+| Member | Meaning |
+| ------ | ------- |
+| `source` | `entered` for a value the athlete recorded, `detected` for a value Endurain detected from an activity. |
+| `activity_id` | The activity a detected value came from, or `null` for an entered value. |
+
+```json
+{
+  "items": [
+    {
+      "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "user_id": "0b1f4c52-8a3e-4d6b-9f2a-1c5d7e9a3b64",
+      "metric": "ftp",
+      "sport": "bike",
+      "value": 250,
+      "effective_from": "2026-03-01",
+      "source": "entered",
+      "activity_id": null,
+      "version": 1
+    }
+  ],
+  "total": 1,
+  "page": 1,
+  "num_records": 25,
+  "next": null
+}
+```
+
+### Create
+
+```http
+POST /api/v1/training/thresholds
+Content-Type: application/json
+```
+
+```json
+{
+  "metric": "ftp",
+  "sport": "bike",
+  "value": 250,
+  "effective_from": "2026-03-01"
+}
+```
+
+The answer is `201` with the value as in the list, a `Location` header and an `ETag`. `sport` may be left out, which means all sports.
+
+- **An invalid create is `422`.** That covers a sport the metric does not allow, a value outside its bounds, an unknown metric or sport, a non-integer value and a field the request may not carry.
+- **A date in the future is `400`.**
+- **A value already recorded** for the same `metric`, `sport` and `effective_from` is `409`. Change that one with `PATCH`.
+- **The body does not accept `source` or `activity_id`.** A value created through the API is always `entered`; either member in a request is `422`.
+
+### Change
+
+`PATCH` changes `value`, `effective_from` or both. The metric and the sport cannot change, because that is a different threshold: delete the value and record a new one. Send the `ETag` you read as `If-Match`.
+
+```http
+PATCH /api/v1/training/thresholds/7c9e6679-7425-40de-944b-e07fc1f90ae7
+If-Match: "1"
+Content-Type: application/json
+```
+
+```json
+{ "value": 255 }
+```
+
+The answer is `200` with the value, its new `version` and the new `ETag`.
+
+- **A missing `If-Match` is `428`.** A stale one is `412`. `*` is never accepted. See [Errors, concurrency and rate limits](errors-and-limits.md).
+- **A value outside the bounds of the stored metric is `400`.** The body has no `metric`, so the server checks the value against the one stored.
+- **A date in the future is `400`.** A new date that another value of the same metric and sport already has is `409`.
+- **A field set to `null` is `422`.** Leave a field out to keep it.
+- **A detected value is `409`.** Only entered values can be changed.
+
+`DELETE` also needs `If-Match`: missing is `428` and stale is `412`. A detected value is `409`.
+
+### Effective values
+
+`GET /training/thresholds/effective` answers the value in force for every metric on a date and sport. It takes two optional query parameters.
+
+| Parameter | Meaning |
+| --------- | ------- |
+| `sport` | The sport to look up. Without it, the values for all sports. |
+| `date` | The local date, as `YYYY-MM-DD`. Without it, the athlete's today. A date after today is `400`. |
+
+```json
+{
+  "date": "2026-04-12",
+  "sport": "bike",
+  "max_hr": { "value": 188.0, "source": "entered", "as_of": "2026-01-10" },
+  "resting_hr": { "value": 51.5, "source": "measured", "as_of": "2026-04-11" },
+  "threshold_hr": { "value": 171.0, "source": "detected", "as_of": "2026-04-02" },
+  "ftp": { "value": 250.0, "source": "entered", "as_of": "2026-03-01" },
+  "threshold_pace": null,
+  "css": null
+}
+```
+
+A metric with no known value is `null`. `value` is a number that can have a fraction, because a measured resting heart rate can end in `.5`. This route has a rate limit of its own; see [Errors, concurrency and rate limits](errors-and-limits.md).
+
+## How the value in force is chosen
+
+Endurain tries three steps in order and returns the first value it finds.
+
+1. **Recorded.** The value the athlete entered or Endurain detected. `source` is `entered` or `detected` and `as_of` is its `effective_from`.
+2. **Measured.** Only for `resting_hr`. The median resting heart rate of the athlete's sleep records from the 14 days up to and including the date, counting only the nights that have one. It needs at least 3 such nights. `source` is `measured` and `as_of` is the latest night counted. The median is not rounded: 50 and 53 give 51.5.
+3. **Estimated.** Only for `max_hr`. 220 minus the athlete's age in completed years on the date asked, not today. It needs a birthdate. `source` is `estimated` and `as_of` is the date asked.
+
+`threshold_hr`, `ftp`, `threshold_pace` and `css` stop after step 1. A recorded value always wins. The measured or estimated value applies only while the athlete has no recorded value, entered or detected, in scope.
+
+### Which recorded value applies
+
+For a metric, sport and date, the first of these that has a value applies. Entered and detected values count alike, with one exception below. When no sport is given, only the values for all sports count, so only steps 2 and 4 apply.
+
+1. **In force for the sport.** The value for the sport with the latest `effective_from` on or before the date.
+2. **In force for all sports.** The value for all sports with the latest `effective_from` on or before the date.
+3. **Before the first value for the sport.** The value for the sport with the earliest `effective_from`.
+4. **Before the first value for all sports.** The value for all sports with the earliest `effective_from`. A value entered today then still holds for older activities.
+
+A value for a sport never changes the value that was in force on dates before it. If there is no recorded value at all, the measured or estimated value above follows.
+
+**Entered wins.** A detected value for a sport does not count on a date once the athlete has an entered value for all sports in force on that date (an `effective_from` on or before it). Take a detected `threshold_hr` for `run` from March and an entered `threshold_hr` for all sports from June: a run in June uses the entered value, and a run in April still uses the detected one.
+
+## Detected values
+
+Endurain detects a value from the athlete's activities in the background and records it with `source` `detected` and the `activity_id` of the activity that set it. This is what it detects.
+
+| `metric` | `sport` | Rule |
+| -------- | ------- | ---- |
+| `max_hr` | `null` | The best mean heart rate over 5 seconds, from every activity except a multisport transition, recorded only above the `220 - age` estimate on its day when the athlete has a birthdate |
+| `threshold_hr` | `run`, `bike` | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
+| `ftp` | `bike`, `run` | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
+| `threshold_pace` | `run` | The best 45-minute mean pace |
+
+- **A value only goes up by itself.** A new detected value is recorded only when it beats the value in force on its day, entered or detected; for `threshold_pace`, when it is faster. There is one detected value per metric, sport and day. A window never spans a pause, a heart rate of 0 is a dropout, and a value outside the bounds above is ignored. `resting_hr` and `css` are never detected.
+- **A client cannot change a detected value.** `PATCH` and `DELETE` answer `409` with `urn:endurain:error:conflict`. Record an entered value instead.
+- **An entered value resets the baseline.** The value in force on a day is resolved as for `/effective`: the sport's latest value, entered or detected, else the latest entered value for all sports. An activity after an entered value gives a detected value only when it beats it, so an athlete who enters a lower value sees their progression from it detected. No detected value is recorded on the date of an entered value of the same metric and sport. Recording an entered value, or moving its `effective_from`, deletes the detected values on or after its date (for an entered value for all sports, those of every sport), and detection runs again in the background whenever the athlete records, changes or deletes an entered value, which can record detected values after it again. A list read before the change can therefore hold rows that no longer exist.
+- **Detection is asynchronous.** It runs shortly after an activity is created or changes sport, and a daily pass catches what that missed. A new detected value is not in the answer of the request that imported the activity.
+
+A detected value can be replaced or deleted as the activities change, so keep its `id` only for as long as it is in a list.
+
+## Zones
+
+A set of zones is the athlete's choice of a method and the edges between the zones, for one kind of zones and one sport. The edges are whole percentages of a threshold, so the zones follow the thresholds in force on each day. The time an activity spent in its zones is in its [streams](health-and-streams.md#zones).
+
+| `kind` | `method` | Edges are a percentage of | `sport` it allows | Edge bounds |
+| ------ | -------- | ------------------------- | ----------------- | ----------- |
+| `heart_rate` | `percent_max_hr` | `max_hr` | `null` or any sport | 1 to 100 |
+| `heart_rate` | `percent_hrr` | heart-rate reserve: `resting_hr` plus that share of (`max_hr` minus `resting_hr`) | `null` or any sport | 1 to 100 |
+| `heart_rate` | `percent_threshold_hr` | `threshold_hr` | `null` or any sport | 1 to 300 |
+| `power` | `percent_ftp` | `ftp` | `null`, `bike` or `run` | 1 to 300 |
+| `pace` | `percent_threshold_pace` | `threshold_pace`, as a time per kilometer | `run` only; `null` is refused | 1 to 300 |
+| `pace` | `percent_css` | `css`, as a time per 100 meters | `swim` only | 1 to 300 |
+
+- **An athlete has one set per `kind` and `sport`.** `sport` is `null` for all sports.
+- **`edges_percent` has 2 to 9 whole numbers**, so 3 to 10 zones. The edges of the heart-rate and power methods strictly increase. The edges of the pace methods strictly decrease, because they are percentages of a pace (a time): a harder zone has a smaller percentage, so zone 1 is always the easiest. X % of a pace is not X % of a speed.
+- **A value on an edge goes to the harder zone.** An edge is the easiest whole percentage of the harder zone.
+- **Which set applies to a sport.** The set for the sport, else for heart rate and power the set for all sports, else the default for the sport. A pace set never falls back to all sports. Without a set:
+
+| `kind` | Default | `edges_percent` | `sport` it applies to | Source |
+| ------ | ------- | --------------- | --------------------- | ------ |
+| `heart_rate` | `percent_max_hr` | 60, 70, 80, 90 | `null` and every sport | Garmin and Polar |
+| `power` | `percent_ftp` | 56, 76, 91, 106, 121, 151 | `bike` only | Coggan |
+| `power` | `percent_ftp` | 80, 90, 100, 115 | `run` only | Stryd |
+| `pace` | `percent_threshold_pace` | 129, 113, 105, 100, 96, 89 | `run` only | Friel |
+
+There is no default power for `swim`, the other sports or `null`, and no default pace for `swim`, the other sports or `null`. The `run` power default is read from the athlete's `run` FTP, so a run FTP of 300 W gives `edges` 240, 270, 300 and 345.
+
+- **A method whose threshold is unknown on the day gives no zones.** Endurain never falls back to another method. For `percent_hrr` the resting heart rate is the one in force, else the one measured from sleep in the 14 nights before (see [How the value in force is chosen](#how-the-value-in-force-is-chosen)), so an activity older than the athlete's sleep data can have no heart-rate reserve zones until a resting heart rate is entered.
+
+### Zone routes
+
+All routes act on the signed-in athlete's own sets and need `training:read` to read and `training:write` to change; see [Scopes](#scopes).
+
+| Method and path | Purpose | Success |
+| --------------- | ------- | ------- |
+| `GET /training/zone-sets` | List the sets, a page at a time. `kind` keeps one kind. | `200` |
+| `POST /training/zone-sets` | Save a set. Takes an [`Idempotency-Key`](idempotency.md). | `201` |
+| `GET /training/zone-sets/{zone_set_id}` | Read one set. | `200` |
+| `PUT /training/zone-sets/{zone_set_id}` | Replace `method` and `edges_percent`. Needs `If-Match`. | `200` |
+| `DELETE /training/zone-sets/{zone_set_id}` | Delete a set, so the next one in force applies: the set for all sports, else the default, when there is one. Needs `If-Match`. | `204` |
+| `GET /training/zone-sets/effective` | The zones in force for a sport and date. | `200` |
+
+The sets are ordered by `kind`, then by sport with all sports first. An unknown `kind` is `422`. Another athlete's set is `404`. A body field the server owns (`id`, `user_id`, `version`) is `422`.
+
+A set is versioned: a read answers an `ETag`, and `PUT` and `DELETE` need it as `If-Match`. A missing `If-Match` is `428` and a stale one is `412`; `*` is never accepted. See [Errors, concurrency and rate limits](errors-and-limits.md).
+
+```json
+{
+  "id": "5b0f6c1e-3a77-4a9e-8d14-0e6f2c9b7a31",
+  "user_id": "0b1f4c52-8a3e-4d6b-9f2a-1c5d7e9a3b64",
+  "kind": "heart_rate",
+  "sport": "run",
+  "method": "percent_threshold_hr",
+  "edges_percent": [85, 90, 95, 100, 103, 107],
+  "version": 1
+}
+```
+
+### Save a set
+
+```http
+POST /api/v1/training/zone-sets
+Content-Type: application/json
+```
+
+```json
+{
+  "kind": "heart_rate",
+  "sport": "run",
+  "method": "percent_threshold_hr",
+  "edges_percent": [85, 90, 95, 100, 103, 107]
+}
+```
+
+The answer is `201` with the set, a `Location` header and an `ETag`. `sport` may be left out, which means all sports.
+
+- **An invalid body is `422`.** That covers a method that is not of the kind, a sport the method does not allow, fewer than 2 or more than 9 edges, an edge outside the bounds of the method, edges that do not strictly increase (decrease for a pace method), an edge that is not an integer, an unknown kind, method or sport, and a field the request may not carry.
+- **A second set for the same `kind` and `sport` is `409`.** Change the first one with `PUT`.
+
+### Replace a set
+
+`PUT` takes `method` and `edges_percent`, both required, and replaces what the set holds. The `kind` and the `sport` cannot change, because that is a different set: delete it and save a new one. A body with either is `422`. Send the `ETag` you read as `If-Match`.
+
+```http
+PUT /api/v1/training/zone-sets/5b0f6c1e-3a77-4a9e-8d14-0e6f2c9b7a31
+If-Match: "1"
+Content-Type: application/json
+```
+
+```json
+{
+  "method": "percent_threshold_hr",
+  "edges_percent": [85, 90, 95, 100, 103, 106]
+}
+```
+
+The answer is `200` with the set, its new `version` and the new `ETag`.
+
+- **The precondition is checked before the stored `kind` and `sport`.** A stale `If-Match` is `412` whatever method and edges a well-formed body holds. A body that is not well formed is `422` before the precondition is read.
+- **A method or edges that do not fit the stored `kind` and `sport` are `400`.** The body has no `kind` or `sport`, so the server checks the same rules against the stored ones. A body that is not well formed (a missing field, an edge that is not an integer, more than 9 edges, an edge outside 1 to 300) is `422`.
+- **A field set to `null` is `422`.** Both fields are required.
+
+### Effective zones
+
+`GET /training/zone-sets/effective` answers the zones in force for every kind on a date and sport, as absolute edges. It takes two optional query parameters and has a rate limit of its own; see [Errors, concurrency and rate limits](errors-and-limits.md).
+
+| Parameter | Meaning |
+| --------- | ------- |
+| `sport` | The sport to look up. Without it, the zones for all sports. An unknown sport is `422`. |
+| `date` | The local date, as `YYYY-MM-DD`. Without it, the athlete's today. A date after today is `400`. |
+
+```json
+{
+  "date": "2026-04-12",
+  "sport": "bike",
+  "heart_rate": {
+    "method": "percent_max_hr",
+    "edges_percent": [60, 70, 80, 90],
+    "is_default": true,
+    "zone_set_id": null,
+    "edges": [112.8, 131.6, 150.4, 169.2]
+  },
+  "power": {
+    "method": "percent_ftp",
+    "edges_percent": [56, 76, 91, 106, 121, 151],
+    "is_default": true,
+    "zone_set_id": null,
+    "edges": [140.0, 190.0, 227.5, 265.0, 302.5, 377.5]
+  },
+  "pace": null
+}
+```
+
+| Member | Meaning |
+| ------ | ------- |
+| `method`, `edges_percent` | The set in force, or the default. |
+| `is_default` | `true` when the athlete has no set in scope and the default applies. |
+| `zone_set_id` | The set in force, or `null` for a default. |
+| `edges` | The edges between neighbouring zones, ascending, in beats per minute (`heart_rate`), watts (`power`) or meters per second (`pace`). |
+
+- **`edges` is `null`** when a threshold the method needs is unknown on the date: no recorded value and no measured or estimated one. For `run`, an athlete with no threshold pace gets the default `percent_threshold_pace` with `edges` `null`. The `edges_percent` are still returned. A saved `power` set for all sports has `edges` `null` without a `sport`, because an FTP is always for a sport.
+- **A kind is `null`** when neither a set nor a default applies: `power` for any sport but `bike` and `run`, and `pace` for any sport but `run`, while the athlete has no set in scope, and both without a `sport`. A saved `power` set for all sports applies to `bike` and `run`.
+- **Pace edges are speeds.** The percentages are of a pace, and `edges` is converted to meters per second, so it ascends whatever the method. A pace in seconds per meter is `1 / speed`.
+
+## Scopes
+
+| Scope | Allows |
+| ----- | ------ |
+| `training:read` | Read the thresholds, the effective values, the zone sets and the effective zones |
+| `training:write` | Create, change and delete thresholds and zone sets |
+
+Every user holds both. An [API key](api-keys.md) holds them only when it was created with them.
+
+## Where thresholds are used
+
+The thresholds in force on an activity's day and sport set the boundaries of its zones, through the athlete's [zones](#zones): the maximum heart rate for the default heart-rate zones, the FTP for the power zones and the threshold pace for the pace zones. See [Health data and activity streams](health-and-streams.md#zones). A [profile export](../features/export-import.md) carries the thresholds, detected ones too, and the zone sets. An import detects the thresholds again from the activities.

@@ -11,6 +11,7 @@ import core.etag as core_etag
 import core.exceptions as core_exceptions
 import core.timezone as core_timezone
 import modules.health.constants as health_constants
+import modules.health.health_water.contracts as health_water_contracts
 import modules.health.health_water.crud as health_water_crud
 import modules.health.health_water.models as health_water_models
 import modules.health.health_water.schema as health_water_schema
@@ -291,7 +292,7 @@ class TestRestoreProfileRecords:
 
 class TestUpsert:
     def _upsert(self, db, user, **fields):
-        record = health_water_schema.HealthWaterImport(**{"date": _DAY, "amount_ml": 500.0, **fields})
+        record = health_water_contracts.HealthWaterImport(**{"date": _DAY, "amount_ml": 500.0, **fields})
         return health_water_service.stage_upsert_health_water(user.id, record, db)
 
     def test_a_new_day_is_created_with_the_source_it_came_from(self, db, user):

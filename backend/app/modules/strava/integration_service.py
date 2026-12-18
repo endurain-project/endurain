@@ -1,15 +1,17 @@
-"""The operation other modules may call on Strava: registering it as an activity provider.
+"""The operations other modules may call on Strava: registering it as an activity provider, and what users asks of it.
 
 The direction that keeps activities extractable: Strava depends on activities,
 never the reverse. Ingestion's refresh path asks the registry what is available
-instead of importing this module.
+instead of importing this module. Users asks for a new user's Strava rows, the profile's Strava status and the
+Strava section of a profile archive through the callbacks composition installs.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import jasil.runtime as platform_runtime
 from jasil.providers import StateProvider
+from sqlalchemy.orm import Session
 
 import core.job_status as core_job_status
 import modules.activities.activity.schema as activity_schema
@@ -17,12 +19,16 @@ import modules.activities.activity_ingestion.integration_service as activity_ing
 import modules.strava.activity_service as strava_activity_service
 import modules.strava.bulk_import_service as strava_bulk_import_service
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
+import modules.strava.crud as strava_crud
 import modules.strava.link_service as strava_link_service
 import modules.strava.rate_limit_store as strava_rate_limit_store
 import modules.strava.schema as strava_schema
 import modules.strava.service as strava_service
 import modules.strava.sync_service as strava_sync_service
 import modules.strava.sync_state_store as strava_sync_state_store
+import modules.users.users_profile.constants as users_profile_constants
+import modules.users.users_profile.contracts as users_profile_contracts
 
 
 def _fetch_window(
@@ -77,3 +83,58 @@ def read_sync_job(job: core_job_status.JobRef, state: StateProvider) -> strava_s
         return None
     current, sync_state = found
     return strava_schema.StravaSyncStatus.model_validate({**current.envelope(), "status": sync_state.status})
+
+
+def create_strava_rows(user_id: uuid.UUID, db: Session) -> None:
+    """Stage a new user's empty Strava application and link.
+
+    Args:
+        user_id: The new user.
+        db: Database session.
+
+    Raises:
+        ConflictError: If the user already has Strava rows.
+    """
+    strava_crud.create_strava_rows(user_id, db)
+
+
+def get_profile_status(user_id: uuid.UUID, db: Session) -> strava_contracts.StravaProfileStatus:
+    """Return what a user's profile shows of their Strava link.
+
+    Args:
+        user_id: The user.
+        db: Database session.
+
+    Returns:
+        Whether Strava is linked, and when access was revoked and the data is deleted.
+
+    Raises:
+        NotFoundError: If the user has no Strava rows.
+    """
+    integration = strava_crud.require_strava_integration(user_id, db)
+    revoked_at = integration.revoked_at
+    return strava_contracts.StravaProfileStatus(
+        is_linked=bool(integration.access_token),
+        revoked_at=revoked_at,
+        data_deletion_at=(
+            revoked_at + timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS) if revoked_at is not None else None
+        ),
+    )
+
+
+def profile_section() -> users_profile_contracts.ProfileRecordsSection:
+    """Return Strava's section of a profile export and import.
+
+    Returns:
+        The section, which carries the gear sync setting and never a token or credential, and reads the setting from
+        the shared integrations entry of an archive written before the section had its own.
+    """
+    return users_profile_contracts.ProfileRecordsSection(
+        key=strava_constants.PROFILE_ARCHIVE_KEY,
+        export=strava_service.export_profile_records,
+        restore=strava_service.restore_profile_records,
+        legacy=users_profile_contracts.ProfileLegacyRecords(
+            entry=users_profile_constants.LEGACY_INTEGRATIONS_ARCHIVE_ENTRY,
+            fields={"sync_gear": strava_constants.LEGACY_PROFILE_SYNC_GEAR_FIELD},
+        ),
+    )

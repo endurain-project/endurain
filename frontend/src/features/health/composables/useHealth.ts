@@ -204,11 +204,13 @@ export function useHealthChartQuery(
 function useCreateHealthEntryMutation<Entry, Input>(
   mutationKey: readonly unknown[],
   createEntry: (input: Input) => Promise<Entry>,
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>,
 ) {
   return useInvalidatingMutation<Entry, Input>({
     mutationKey,
     mutationFn: (input) => createEntry(input),
     invalidateKey: queryKeys.health.all(),
+    alsoInvalidate,
   })
 }
 
@@ -216,11 +218,13 @@ function useCreateHealthEntryMutation<Entry, Input>(
 function useUpdateHealthEntryMutation<Entry, Input>(
   mutationKey: readonly unknown[],
   updateEntry: (id: string, input: Input, version: number) => Promise<Entry>,
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>,
 ) {
   return useInvalidatingMutation<Entry, UpdateEntryVariables<Input>>({
     mutationKey,
     mutationFn: ({ id, input, version }) => updateEntry(id, input, version),
     invalidateKey: queryKeys.health.all(),
+    alsoInvalidate,
   })
 }
 
@@ -228,11 +232,13 @@ function useUpdateHealthEntryMutation<Entry, Input>(
 function useDeleteHealthEntryMutation(
   mutationKey: readonly unknown[],
   deleteEntry: (id: string, version: number) => Promise<void>,
+  alsoInvalidate?: ReadonlyArray<readonly unknown[]>,
 ) {
   return useInvalidatingMutation<void, DeleteEntryVariables>({
     mutationKey,
     mutationFn: ({ id, version }) => deleteEntry(id, version),
     invalidateKey: queryKeys.health.all(),
+    alsoInvalidate,
   })
 }
 
@@ -697,7 +703,8 @@ export function useSleepEntryQuery(
 
 /**
  * Create-sleep mutation. Invalidates the health domain on settle so the sleep
- * history, dashboard, and RHR zone refetch the server-authoritative state.
+ * history, dashboard, and RHR zone refetch the server-authoritative state, and the
+ * training values, whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for creating a sleep entry.
  */
@@ -705,11 +712,13 @@ export function useCreateSleepEntryMutation() {
   return useCreateHealthEntryMutation<SleepEntry, SleepEntryInput>(
     queryKeys.health.sleepLists(),
     createSleepEntry,
+    [queryKeys.training.all()],
   )
 }
 
 /**
- * Update-sleep mutation. Invalidates the health domain on settle.
+ * Update-sleep mutation. Invalidates the health domain on settle, and the training values,
+ * whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for updating a sleep entry.
  */
@@ -717,16 +726,20 @@ export function useUpdateSleepEntryMutation() {
   return useUpdateHealthEntryMutation<SleepEntry, SleepEntryInput>(
     queryKeys.health.sleepLists(),
     updateSleepEntry,
+    [queryKeys.training.all()],
   )
 }
 
 /**
- * Delete-sleep mutation. Invalidates the health domain on settle.
+ * Delete-sleep mutation. Invalidates the health domain on settle, and the training values,
+ * whose measured resting heart rate derives from sleep.
  *
  * @returns The TanStack Query mutation for deleting a sleep entry.
  */
 export function useDeleteSleepEntryMutation() {
-  return useDeleteHealthEntryMutation(queryKeys.health.sleepLists(), deleteSleepEntry)
+  return useDeleteHealthEntryMutation(queryKeys.health.sleepLists(), deleteSleepEntry, [
+    queryKeys.training.all(),
+  ])
 }
 
 /**

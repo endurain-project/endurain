@@ -14,10 +14,10 @@ import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.schema as auth_schema
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
+import modules.garmin.models as garmin_models
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
 import modules.garmin.service as garmin_service
 import modules.notifications.constants as notifications_constants
-import modules.users.users_integrations.models as user_integrations_models
 from tests._factories import garmin as garmin_factories
 from tests._factories.tokens import audit_rows
 from tests._factories.users import make_user
@@ -40,23 +40,23 @@ def _session(
     return garmin_service.GarminSession(client, token)
 
 
-class TestLinkedIntegrations:
-    def test_a_user_without_integrations_is_not_found(self, db):
+class TestLinkedGarminLink:
+    def test_a_user_without_a_link_row_is_not_found(self, db):
         with pytest.raises(core_exceptions.NotFoundError):
-            garmin_service.get_linked_user_integrations(uuid.uuid4(), db)
+            garmin_service.get_linked_garmin_link(uuid.uuid4(), db)
 
-    def test_an_unlinked_user_has_no_integrations_to_use(self, db):
+    def test_an_unlinked_user_has_no_link_to_use(self, db):
         user = make_user(db)
 
-        assert garmin_service.get_linked_user_integrations(user.id, db) is None
+        assert garmin_service.get_linked_garmin_link(user.id, db) is None
 
     def test_a_linked_user_is_returned_with_the_stored_token(self, db):
         user = make_user(db)
         token = garmin_factories.link_garmin(db, user.id)
 
-        found = garmin_service.get_linked_user_integrations(user.id, db)
+        found = garmin_service.get_linked_garmin_link(user.id, db)
 
-        assert found is not None and found.garminconnect_token == token
+        assert found is not None and found.token == token
 
 
 class TestRestoreSession:
@@ -110,9 +110,9 @@ class TestRestoreSession:
         with committed_sessions() as db:
             token = {**stored_token(committed_sessions, linked.id), "di_token": foreign}
             db.execute(
-                update(user_integrations_models.UsersIntegrations)
-                .where(user_integrations_models.UsersIntegrations.user_id == linked.id)
-                .values(garminconnect_token=token)
+                update(garmin_models.GarminLinks)
+                .where(garmin_models.GarminLinks.user_id == linked.id)
+                .values(token=token)
             )
             db.commit()
 
@@ -132,9 +132,9 @@ class TestUnlinkAccount:
 
         assert stored_token(committed_sessions, user.id) is None
         with committed_sessions() as db:
-            assert garmin_service.get_linked_user_integrations(user.id, db) is None
-            row = db.scalars(select(user_integrations_models.UsersIntegrations).filter_by(user_id=user.id)).one()
-            assert row.garminconnect_sync_gear is False
+            assert garmin_service.get_linked_garmin_link(user.id, db) is None
+            row = db.scalars(select(garmin_models.GarminLinks).filter_by(user_id=user.id)).one()
+            assert row.sync_gear is False
         [row] = audit_rows(committed_sessions, garmin_audit_actions.ACCOUNT_UNLINK)
         assert (row.target_type, row.target_id, row.target_owner_id, row.details) == (
             "user",

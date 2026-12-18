@@ -96,6 +96,8 @@ import modules.server_settings.logs_router as server_settings_logs_router
 import modules.server_settings.public_router as server_settings_public_router
 import modules.server_settings.router as server_settings_router
 import modules.strava.router as strava_router
+import modules.training.training_thresholds.router as training_thresholds_router
+import modules.training.training_zones.router as training_zones_router
 import modules.users.users.photo_router as users_photo_router
 import modules.users.users.router as users_router
 import modules.users.users_default_gear.router as users_default_gear_router
@@ -280,7 +282,6 @@ _TIERED_ENDPOINTS = [
     ),
     pytest.param(strava_router.import_gear_from_strava_export, core_rate_limit.UPLOAD, id="strava-import-gear"),
     pytest.param(strava_router.strava_link, core_rate_limit.WRITE, id="strava-link"),
-    pytest.param(strava_router.strava_set_user_client, core_rate_limit.WRITE, id="strava-set-client"),
     pytest.param(strava_router.strava_begin_state, core_rate_limit.WRITE, id="strava-begin-state"),
     pytest.param(strava_router.strava_retrieve_gear, core_rate_limit.PROVIDER_SYNC, id="strava-retrieve-gear"),
     pytest.param(strava_router.strava_unlink, core_rate_limit.WRITE, id="strava-unlink"),
@@ -340,6 +341,20 @@ _TIERED_ENDPOINTS = [
     pytest.param(health_steps_router.edit_health_steps, core_rate_limit.WRITE, id="health-steps-edit"),
     pytest.param(health_steps_router.delete_health_steps, core_rate_limit.WRITE, id="health-steps-delete"),
     pytest.param(health_targets_router.update_health_targets, core_rate_limit.WRITE, id="health-targets-update"),
+    pytest.param(
+        training_thresholds_router.create_training_threshold, core_rate_limit.WRITE, id="training-threshold-create"
+    ),
+    pytest.param(
+        training_thresholds_router.edit_training_threshold, core_rate_limit.WRITE, id="training-threshold-edit"
+    ),
+    pytest.param(
+        training_thresholds_router.delete_training_threshold, core_rate_limit.WRITE, id="training-threshold-delete"
+    ),
+    pytest.param(training_zones_router.create_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-create"),
+    pytest.param(
+        training_zones_router.replace_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-replace"
+    ),
+    pytest.param(training_zones_router.delete_training_zone_set, core_rate_limit.WRITE, id="training-zone-set-delete"),
     pytest.param(health_water_router.create_health_water, core_rate_limit.WRITE, id="health-water-create"),
     pytest.param(health_water_router.edit_health_water, core_rate_limit.WRITE, id="health-water-edit"),
     pytest.param(health_water_router.delete_health_water, core_rate_limit.WRITE, id="health-water-delete"),
@@ -396,6 +411,16 @@ _TIERED_ENDPOINTS = [
         health_weight_router.read_health_weight_chart, core_rate_limit.EXPENSIVE_READ, id="health-weight-chart"
     ),
     pytest.param(users_goals_router.get_user_goals_results, core_rate_limit.EXPENSIVE_READ, id="goals-results"),
+    pytest.param(
+        training_thresholds_router.get_effective_training_thresholds,
+        core_rate_limit.EXPENSIVE_READ,
+        id="training-thresholds-effective",
+    ),
+    pytest.param(
+        training_zones_router.get_effective_training_zones,
+        core_rate_limit.EXPENSIVE_READ,
+        id="training-zones-effective",
+    ),
     pytest.param(activity_public_router.read_public_activity, core_rate_limit.PUBLIC_READ, id="public-activity"),
     pytest.param(activity_laps_public_router.list_public_activity_laps, core_rate_limit.PUBLIC_READ, id="public-laps"),
     pytest.param(activity_public_router.list_public_activity_legs, core_rate_limit.PUBLIC_READ, id="public-legs"),
@@ -693,6 +718,19 @@ def test_job_polling_has_its_own_tier(enabled_limiter, me):
     statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/jobs/{uuid.uuid4()}", cap + 1)
 
     assert 429 not in statuses[:cap]
+    assert statuses[cap] == 429
+
+
+def test_the_global_map_reads_its_tracks_on_the_default_tier(enabled_limiter, me):
+    """A slice of ``GET /activities/tracks`` is one index range and its tracks, so the route keeps the default tier.
+
+    The global map reads every slice in one load: 120 slices a minute, about 24,000 activities, are served.
+    """
+    cap = parse_limit(core_rate_limit.DEFAULT).amount
+
+    statuses = _statuses(me.client, f"{core_config.ROOT_PATH}/activities/tracks?num_records=200", cap + 1)
+
+    assert statuses[:cap] == [200] * cap
     assert statuses[cap] == 429
 
 

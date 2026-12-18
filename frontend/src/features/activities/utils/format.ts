@@ -25,9 +25,9 @@ const MS_TO_MPH = 2.23694
 /** Metres-per-second to knots. */
 const MS_TO_KNOTS = 1.94384
 /** Metres in one mile. */
-const METERS_PER_MILE = 1609.34
+export const METERS_PER_MILE = 1609.34
 /** Metres in one yard. */
-const METERS_PER_YARD = 0.9144
+export const METERS_PER_YARD = 0.9144
 /** Metres to feet. */
 const METERS_TO_FEET = 3.28084
 

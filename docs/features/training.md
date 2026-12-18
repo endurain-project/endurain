@@ -1,0 +1,133 @@
+# Training thresholds
+
+A threshold is a value that marks a limit of your effort, such as the heart rate you can hold for an hour or the power you can sustain. Endurain stores them on the **Training** page, in the main menu. The values give your activities their heart-rate, power and pace [zones](#zones).
+
+## What you can record
+
+| Threshold | Meaning | Unit | Sports |
+| --------- | ------- | ---- | ------ |
+| Maximum heart rate | The highest heart rate you reach | bpm | All sports, or one |
+| Resting heart rate | Your heart rate at rest | bpm | All sports |
+| Threshold heart rate | Lactate threshold heart rate (LTHR) | bpm | All sports, or one |
+| FTP | Functional threshold power | W | Cycling or running (running power) |
+| Threshold pace | The pace you hold at threshold | per km or per mile | Running |
+| CSS | Critical swim speed | per 100 m or per 100 yd | Swimming |
+
+Power is a cycling threshold, and also a running one for athletes with a running power meter. Pace is a running threshold, and swimming has its own, CSS. Other sports have heart-rate thresholds only. This is how Strava, Polar and TrainingPeaks split them. An FTP, a threshold pace or a CSS is never for all sports, and Endurain refuses one for any other sport. For running, enter the critical power (CP) your running power meter, such as Stryd, reports.
+
+A value for all sports applies to every sport on the days when that sport has no value of its own in force. A value for one sport applies to that sport only, from its start date.
+
+A value you enter for all sports also overrides the values Endurain detected for one sport, from its start date on: once your threshold heart rate for all sports is in force, a detected running threshold heart rate no longer applies to your runs. The detected values before that date still apply.
+
+## Values are dated
+
+Each value has a start date. It applies from that day until you record a newer one. Recording a new FTP today does not change the FTP your older activities were measured against, because they fall before the new start date. A value cannot start in the future.
+
+If no value was in force on the day of an activity, the value with the earliest start date is used for it. A single maximum heart rate for all sports that you enter once therefore applies to all your activities.
+
+## Zones
+
+Zones split an effort into bands, from the easiest (zone 1) to the hardest. Endurain has three kinds: **heart rate**, **power** and **pace**. Each activity shows the time you spent in each zone; see [Activities](activities.md#zones). Zones have their own page, **Training → Zones** in the menu, with one card per kind. Each card shows the zones in force today for the sport you pick, in your units and with the zone colours. A **Default** badge marks zones you have not set yourself. When the method's threshold is unknown, the card names the threshold it needs in place of the zones.
+
+You choose a **method** and the **edges** between the zones. The edges are whole percentages of a threshold from [above](#what-you-can-record), so the zones follow your thresholds: each activity uses the thresholds in force on its own day and for its own sport. Recording a new FTP changes the power zones of the activities from its start date on, and leaves older ones as they were.
+
+| Kind | Method | Edges are a percentage of | Sports |
+| ---- | ------ | ------------------------- | ------ |
+| Heart rate | `percent_max_hr` | Maximum heart rate | All sports, or one |
+| Heart rate | `percent_hrr` | Heart-rate reserve: resting heart rate plus that share of (maximum minus resting) | All sports, or one |
+| Heart rate | `percent_threshold_hr` | Threshold heart rate | All sports, or one |
+| Power | `percent_ftp` | FTP | All sports, cycling or running |
+| Pace | `percent_threshold_pace` | Threshold pace, as a time per km | Running |
+| Pace | `percent_css` | CSS, as a time per 100 m | Swimming |
+
+A set has 2 to 9 edges, so 3 to 10 zones, and zones are numbered 1 to n. Edges go from 1 % up to 100 % for maximum heart rate and heart-rate reserve, and up to 300 % for the other methods. Heart-rate and power edges increase with the zone number. Pace edges are percentages of a *pace*, so a harder zone has a smaller percentage and the edges decrease: 110 % of your threshold pace is slower than your threshold pace, not faster. X % of a pace is not X % of a speed.
+
+### Changing zones
+
+Pick a sport on a card and choose **Edit zones**. Heart-rate cards offer **All sports** as well as each sport; power cards offer **All sports**, Bike and Run; pace cards offer Run and Swim, starting on Run. In the form you pick the method the sport allows and type the edges, adding or removing edges between 2 and 9. The form refuses edges that are not whole numbers, are out of bounds for the method, or do not increase (decrease, for pace). A preview shows the zones in your units from the thresholds in force today for the sport.
+
+Saving creates the set for that kind and sport, or replaces the one you already saved. If the set changed elsewhere in the meantime, nothing is saved and the current zones are loaded. **Reset** deletes your set for the selected sport, after you confirm, so the next setting in [Which setting applies](#which-setting-applies) takes over. It appears only when you saved a set for that exact sport.
+
+### Which setting applies
+
+For an activity of a sport, Endurain uses the first of these:
+
+1. The set you saved for that sport.
+2. For heart rate and power, the set you saved for all sports.
+3. The default below.
+
+Pace zones are always set for one sport, since the pace thresholds are never for all sports, so a pace set never carries over to another sport.
+
+### Defaults
+
+When you saved nothing, these apply:
+
+| Kind | Method | Edges | Applies to | Source |
+| ---- | ------ | ----- | ---------- | ------ |
+| Heart rate | Maximum heart rate | 60, 70, 80, 90 % | Every sport | [Garmin](https://www.garmin.com/en-SG/blog/fitness/train-by-heart-rate-zones-using-garmin/) and [Polar](https://www.polar.com/en/guide/heart-rate-zones) |
+| Power | FTP | 56, 76, 91, 106, 121, 151 % | Cycling | [Coggan power levels](https://www.trainingpeaks.com/learn/articles/power-training-levels/) |
+| Power | FTP | 80, 90, 100, 115 % | Running | [Stryd running power zones](https://the5krunner.com/wp-content/uploads/2018/08/stryd-power-manual-3.pdf) |
+| Pace | Threshold pace | 129, 113, 105, 100, 96, 89 % | Running | [Friel's run pace zones](https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones/) |
+
+- **Only cycling and running have default power zones, and only running has default pace zones.** Coggan's levels are a cycling standard, Stryd's zones a running power standard and Friel's pace zones a running standard. Stryd bases its zones on critical power, and Endurain reads them from your running FTP. Swimming has no default pace zones, and a set for all sports is never a default, so those zones appear once you save your own set. Every other sport has heart-rate zones only.
+- **The cycling power default and the pace default have seven zones, the running power default and the heart-rate default five.** Friel's zones 5a, 5b and 5c are numbered 5, 6 and 7 outside the Training zones page.
+- **Zone names show on the Training zones page** for Coggan, Stryd and the standard maximum heart-rate zones, for example "Zone 1 · Active Recovery". Friel's zones are numbered 1 to 4, 5a, 5b and 5c there. Custom edges show plain zone numbers.
+- **Zones show their model name.** A default shows as, for example, "Default: Coggan", and a set you saved shows the name of the preset its edges match, or "Custom" when they match none.
+- **A zone edge belongs to the harder zone.** A value exactly on an edge counts in the zone above it. Published tables are in whole percentages with gaps between them (Friel gives 85-89 % and 90-94 %). The edge is the easiest whole percentage of the harder zone, so a value between two published ranges, such as 89.5 %, goes to the easier zone.
+
+### Presets
+
+The zones dialog offers named presets for the selected method. Choosing one fills the edges:
+
+- **Heart rate, % of maximum heart rate and % of heart-rate reserve:** "Standard", 5 zones.
+- **Heart rate, % of threshold heart rate:** "Friel (run)" and "Friel (bike)", 7 zones each (cycling 81, 90, 94, 100, 103, 107 %, running 85, 90, 95, 100, 103, 107 %).
+- **Power, % of FTP:** "Coggan", 7 zones, and "Stryd", 5 zones.
+- **Pace, % of threshold pace:** "Friel", 7 zones.
+- **Pace, % of critical swim speed:** no preset, so you start from an empty list.
+
+Edges that match no preset show as "Custom".
+
+There is no published default for heart-rate reserve. Its preset reuses the maximum heart rate edges, 60, 70, 80 and 90 %, which on a reserve are not the same effort, so check them against the zones you want.
+
+### When a threshold is unknown
+
+A method whose threshold is unknown on the day of an activity gives that kind no zones for the activity. Endurain never switches to another method to fill the gap.
+
+- **Heart-rate reserve needs two values.** A resting heart rate you enter, or else one measured from your sleep in the 14 nights before the activity (see [When you enter nothing](#when-you-enter-nothing)), together with a maximum heart rate. Activities older than your sleep data therefore have no heart-rate reserve zones. Enter a resting heart rate with an early start date to fix them.
+- **Power zones need an FTP for the activity's sport**, cycling or running. An FTP has no fallback, so a set for all sports gives power zones only to the activities of a sport with an FTP.
+- **Pace zones need a threshold pace for running**, or a CSS for swimming.
+
+## When you enter nothing
+
+Endurain fills in what it can, and the Training page shows where each value came from: entered, detected, measured or estimated.
+
+- **Detected** values come from your activities (see [Detected from your activities](#detected-from-your-activities)).
+- **Resting heart rate** is the median of the resting heart rate from your [sleep](health.md) over the last 14 days. It needs at least 3 nights with one.
+- **Maximum heart rate** is 220 minus your age on the day it is used. It needs your birthdate in your profile.
+
+Critical swim speed (CSS) has no fallback: it stays manual only. A value you enter always wins. Delete your entries to go back to the detected, measured or estimated value.
+
+## Detected from your activities
+
+Endurain reads your activities and records the best value they show for these thresholds. You do not have to do anything.
+
+| Threshold | Sports | Detected as |
+| --------- | ------ | ----------- |
+| Maximum heart rate | All sports | The best mean heart rate over 5 seconds, from every activity except a multisport transition, once it is above the 220 minus age estimate on that day (when your birthdate is set) |
+| Threshold heart rate | Running and cycling | The higher of the best 60-minute mean heart rate and 95 % of the best 20-minute one |
+| FTP | Cycling and running | The higher of the best 60-minute normalized power and 95 % of the best 20-minute mean power |
+| Threshold pace | Running | The best 45-minute mean pace |
+
+- **A value only goes up by itself.** An activity records a value only when it beats the value in use on its day. For threshold pace that means a faster pace. Each increase starts on the day of the activity. If several activities on one day improve the value, the best one is kept.
+- **Pauses and dropouts are left out.** A window never runs across a pause, and a heart rate of 0 counts as a lost reading, not as a value. A value outside the accepted range (see the bounds in [Training thresholds](../integrate/training.md#what-a-threshold-is)) is ignored.
+- **Your own value resets the baseline.** A value you enter is in use from its date, higher or lower than the detected one, and later activities raise it again only when they beat it. Enter a lower value after a break, and your progression from there is detected. A value for a sport is the baseline of that sport; a value for all sports is the baseline of a sport that has no value of its own. On the day you enter a value, yours counts and that day's activities do not. Recording or moving a value you enter deletes the detected values on or after its date, and detection runs again in the background when you record, change or delete one of your values.
+- **You cannot edit or delete a detected value.** Record your own value instead, with the date from which it should apply.
+- **The history shows what set each increase.** Each detected value in the history on the Training page links to the activity that set it.
+
+### Limits
+
+- A false high stays. If a sensor gave a wrong reading, for example an optical sensor that locked on your cadence, the detected value stays high and later activities cannot lower it. Record your own value from that date to correct it.
+- Detection runs in the background. It starts shortly after an activity is imported or you change your birthdate, and a daily pass catches what that missed, so a new value can take a little while to appear.
+- After you upgrade to v0.23, Endurain analyses your existing activities in the background, so detected values for your past activities appear gradually.
+
+Your thresholds and zones are part of your [data export](export-import.md). For the API, see [Training thresholds and zones](../integrate/training.md).

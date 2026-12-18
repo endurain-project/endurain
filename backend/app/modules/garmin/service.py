@@ -16,21 +16,25 @@ import garminconnect
 import jasil.audit as jasil_audit
 import jasil.providers as platform_providers
 import sqlalchemy.exc
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
+import core.key_rotation as core_key_rotation
 import core.logger as core_logger
 import modules.auth.identity_providers.constants as identity_providers_constants
 import modules.auth.identity_providers.contracts as identity_providers_contracts
 import modules.auth.schema as auth_schema
 import modules.garmin.audit_actions as garmin_audit_actions
 import modules.garmin.constants as garmin_constants
+import modules.garmin.contracts as garmin_contracts
+import modules.garmin.crud as garmin_crud
 import modules.garmin.rate_limit_store as garmin_rate_limit_store
+import modules.garmin.schema as garmin_schema
 import modules.garmin.token_utils as garmin_token_utils
 import modules.notifications.integration_service as notifications_integration
-import modules.users.users_integrations.integration_service as user_integrations_integration
-import modules.users.users_integrations.schema as user_integrations_schema
+import modules.users.users_profile.contracts as users_profile_contracts
 
 logger = core_logger.get_logger(__name__)
 
@@ -55,7 +59,7 @@ def unlink_account(
         StepUpFailedError: If the step-up does not verify.
     """
     verify_step_up(step_up, identity_providers_constants.StepUpAction.GARMIN_UNLINK)
-    user_integrations_integration.unlink_garminconnect_account(user_id, db)
+    garmin_crud.unlink_garminconnect_account(user_id, db)
     jasil_audit.stage(
         db,
         garmin_audit_actions.ACCOUNT_UNLINK,
@@ -70,30 +74,23 @@ def unlink_account(
     )
 
 
-def get_linked_user_integrations(
-    user_id: uuid.UUID, db: Session
-) -> user_integrations_schema.UserIntegrationsRead | None:
-    """Return a user's integrations when Garmin Connect is linked.
+def get_linked_garmin_link(user_id: uuid.UUID, db: Session) -> garmin_contracts.GarminLink | None:
+    """Return a user's Garmin Connect link when Garmin Connect is linked.
 
     Args:
         user_id: The user to look up.
         db: Database session.
 
     Returns:
-        The user's integrations, or ``None`` when Garmin Connect is not linked.
+        The link, or ``None`` when Garmin Connect is not linked.
 
     Raises:
-        NotFoundError: When the user has no integrations record.
+        NotFoundError: When the user has no Garmin Connect link row.
     """
-    user_integrations = user_integrations_integration.get_user_integrations(user_id, db)
-
-    if user_integrations is None:
-        raise core_exceptions.NotFoundError("User information not found")
-
-    if user_integrations.garminconnect_token is None:
-        return None
-
-    return user_integrations
+    link = garmin_crud.get_garmin_link(user_id, db)
+    if link is None:
+        raise core_exceptions.NotFoundError("Garmin Connect link not found")
+    return link if link.token is not None else None
 
 
 class GarminSession(NamedTuple):
@@ -124,12 +121,12 @@ def get_user_garminconnect_session(user_id: uuid.UUID, db: Session) -> GarminSes
             account stays linked: the fault is the key, not the token.
     """
     try:
-        user_integrations = get_linked_user_integrations(user_id, db)
+        link = get_linked_garmin_link(user_id, db)
     except core_exceptions.NotFoundError:
-        logger.debug("Garmin Connect user has no integrations record", extra=core_logger.context(user_id=user_id))
+        logger.debug("Garmin Connect user has no link row", extra=core_logger.context(user_id=user_id))
         return None
 
-    token = user_integrations.garminconnect_token if user_integrations is not None else None
+    token = link.token if link is not None else None
     if token is None:
         logger.debug(
             "Garmin Connect not linked",
@@ -301,7 +298,7 @@ def save_refreshed_token(user_id: uuid.UUID, session: GarminSession) -> None:
         if token is None:
             return
         with core_database.SessionLocal() as db:
-            if user_integrations_integration.replace_garminconnect_token_if_token(user_id, session.token, token, db):
+            if garmin_crud.replace_garminconnect_token_if_token(user_id, session.token, token, db):
                 db.commit()
                 logger.debug("Garmin Connect token refreshed", extra=core_logger.context(user_id=user_id))
     except (sqlalchemy.exc.SQLAlchemyError, core_exceptions.CryptographyError) as err:
@@ -323,7 +320,7 @@ def linked_user_ids(after_id: uuid.UUID | None, limit: int) -> list[uuid.UUID]:
         The linked user ids, ascending.
     """
     with core_database.SessionLocal() as db:
-        return user_integrations_integration.list_user_ids_with_garminconnect_linked(after_id, limit, db)
+        return garmin_crud.list_user_ids_with_garminconnect_linked(after_id, limit, db)
 
 
 def rate_limit_error(
@@ -399,7 +396,7 @@ def unlink_expired_account(user_id: uuid.UUID, token: dict[str, Any], db: Sessio
         token: The stored token that Garmin Connect rejected.
         db: The caller's session, which this commits.
     """
-    if not user_integrations_integration.unlink_garminconnect_account_if_token(user_id, token, db):
+    if not garmin_crud.unlink_garminconnect_account_if_token(user_id, token, db):
         db.rollback()
         logger.info(
             "Garmin Connect token changed since it expired; account left linked",
@@ -420,3 +417,67 @@ def unlink_expired_account(user_id: uuid.UUID, token: dict[str, Any], db: Sessio
         "Expired Garmin Connect account unlinked",
         extra=core_logger.context(user_id=user_id),
     )
+
+
+def reencrypt_stored_secrets(db: Session) -> None:
+    """Re-encrypt the secrets in the stored Garmin Connect tokens under the first FERNET_KEY.
+
+    Does nothing while one key is configured.
+
+    Args:
+        db: SQLAlchemy database session.
+    """
+    core_key_rotation.reencrypt_in_batches(
+        "garmin_links",
+        lambda after_id, limit: garmin_crud.stage_reencrypt_batch_garmin(after_id, limit, db),
+        db,
+    )
+
+
+def export_profile_records(user_id: uuid.UUID, db: Session) -> list[garmin_schema.GarminProfileSettings]:
+    """List the user's Garmin Connect settings for a profile export: the gear sync setting, never the token.
+
+    Args:
+        user_id: The exporting user.
+        db: Database session.
+
+    Returns:
+        The one settings record, or none when the user has no Garmin Connect rows.
+    """
+    link = garmin_crud.get_garmin_link(user_id, db)
+    return [garmin_schema.GarminProfileSettings(sync_gear=link.sync_gear)] if link is not None else []
+
+
+def restore_profile_records(
+    records: list[dict[str, Any]], user_id: uuid.UUID, ids: users_profile_contracts.ProfileIdMaps, db: Session
+) -> int:
+    """Stage the Garmin Connect gear sync setting a profile archive carries for the importing user.
+
+    Only the setting is read: the token belongs to the account that linked it, so a crafted archive cannot plant it
+    on the importing account.
+    The setting lives with the link, which an unlink clears with it, so an account that is not linked takes none.
+
+    Args:
+        records: The archived settings records.
+        user_id: The importing user.
+        ids: The ids restored by earlier sections; the settings read none.
+        db: Database session.
+
+    Returns:
+        1 when the setting was staged, 0 when the archive holds none or an invalid one, or Garmin Connect is not linked.
+
+    Raises:
+        NotFoundError: If the user has no Garmin Connect link row.
+    """
+    value = records[0].get("sync_gear") if records else None
+    if value is None:
+        return 0
+    try:
+        settings = garmin_schema.GarminProfileSettings(sync_gear=value)
+    except ValidationError:
+        logger.warning("Skipped invalid Garmin Connect settings in a profile import")
+        return 0
+    if not garmin_crud.set_garminconnect_sync_gear_if_linked(user_id, settings.sync_gear, db):
+        logger.info("Skipped the Garmin Connect gear sync setting of a profile import: Garmin Connect is not linked")
+        return 0
+    return 1

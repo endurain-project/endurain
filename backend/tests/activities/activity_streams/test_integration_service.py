@@ -7,6 +7,7 @@ import pydantic
 import pytest
 import sqlalchemy as sa
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity_streams.constants as stream_constants
 import modules.activities.activity_streams.contracts as stream_contracts
@@ -18,6 +19,11 @@ from tests._factories.users import make_user
 
 _HR = stream_constants.STREAM_TYPE_HR
 _MAP = stream_constants.STREAM_TYPE_MAP
+_TYPE = activity_constants.ActivityType
+
+
+def _line(activity_type, *points):
+    return stream_contracts.RouteLine(activity_type=activity_type, points=tuple(points))
 
 
 @pytest.fixture
@@ -165,13 +171,13 @@ class TestRoutesFromOldStreams:
 
         found = streams_integration.get_routes_for_reprocess([activity.id, uuid.uuid4()], db)
 
-        assert found == {activity.id: [(1.0, 3.0), (2.0, 4.0)]}
+        assert found == {activity.id: [_line(_TYPE.RUN, (1.0, 3.0), (2.0, 4.0))]}
 
     def test_an_activity_without_samples_has_its_route_from_its_old_map_stream(self, db, activity):
         _old_map(db, activity, [(1.0, 2.0), (1.5, 2.5)])
 
         assert streams_integration.get_routes_for_reprocess([activity.id], db) == {
-            activity.id: [(1.0, 2.0), (1.5, 2.5)]
+            activity.id: [_line(_TYPE.RUN, (1.0, 2.0), (1.5, 2.5))]
         }
 
     def test_the_route_before_and_after_a_reprocess_that_changes_nothing_is_the_same(self, db, activity):
@@ -182,14 +188,16 @@ class TestRoutesFromOldStreams:
 
         assert streams_integration.get_routes_for_reprocess([activity.id], db) == before
 
-    def test_a_multisport_activity_has_its_legs_routes_old_and_new_in_start_order(self, db, activity):
+    def test_a_multisport_activity_has_one_line_per_leg_old_and_new_in_start_order(self, db, activity):
         parent, legs = make_multisport(db, activity.user_id)
         _old_map(db, legs[0], [(1.0, 1.0), (1.5, 1.5)])
         make_samples(db, legs[2], [0], latitude=[3.0], longitude=[3.0])
 
         found = streams_integration.get_routes_for_reprocess([parent.id], db)
 
-        assert found == {parent.id: [(1.0, 1.0), (1.5, 1.5), (3.0, 3.0)]}
+        assert found == {
+            parent.id: [_line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0), (1.5, 1.5)), _line(_TYPE.RIDE, (3.0, 3.0))]
+        }
 
     def test_no_activities_have_no_routes(self, db):
         assert streams_integration.get_routes_for_reprocess([], db) == {}
@@ -203,14 +211,16 @@ class TestRoutesFromSamples:
 
         found = streams_integration.get_routes_for_activities([activity.id, uuid.uuid4()], db)
 
-        assert found == {activity.id: [(1.0, 3.0), (2.0, 4.0)]}
+        assert found == {activity.id: [_line(_TYPE.RUN, (1.0, 3.0), (2.0, 4.0))]}
 
     def test_samples_without_a_position_have_no_route(self, db, activity):
         make_samples(db, activity, [0, 1000], heart_rate=[120.0, 121.0])
 
         assert streams_integration.get_routes_for_activities([activity.id], db) == {}
 
-    def test_a_multisport_activity_has_its_legs_routes_in_start_order_and_a_leg_its_own(self, db, activity):
+    def test_a_multisport_activity_has_one_line_per_leg_in_its_sport_and_start_order_and_a_leg_its_own(
+        self, db, activity
+    ):
         parent, legs = make_multisport(db, activity.user_id)
         make_samples(db, legs[4], [0], latitude=[5.0], longitude=[5.0])
         make_samples(db, legs[0], [0, 1000], latitude=[1.0, 1.5], longitude=[1.0, 1.5])
@@ -218,7 +228,14 @@ class TestRoutesFromSamples:
 
         found = streams_integration.get_routes_for_activities([parent.id, legs[4].id], db)
 
-        assert found == {parent.id: [(1.0, 1.0), (1.5, 1.5), (3.0, 3.0), (5.0, 5.0)], legs[4].id: [(5.0, 5.0)]}
+        assert found == {
+            parent.id: [
+                _line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0), (1.5, 1.5)),
+                _line(_TYPE.RIDE, (3.0, 3.0)),
+                _line(_TYPE.RUN, (5.0, 5.0)),
+            ],
+            legs[4].id: [_line(_TYPE.RUN, (5.0, 5.0))],
+        }
 
     def test_a_multisport_route_leaves_out_a_leg_that_is_live_strava_data_whose_own_route_stays(self, db, activity):
         # The parent's thumbnail is shown to whoever may see the parent; a live Strava leg is its owner's only.
@@ -230,8 +247,11 @@ class TestRoutesFromSamples:
         found = streams_integration.get_routes_for_activities([parent.id, legs[2].id], db)
         before_reprocess = streams_integration.get_routes_for_reprocess([parent.id], db)
 
-        assert found == {parent.id: [(1.0, 1.0)], legs[2].id: [(3.0, 3.0)]}
-        assert before_reprocess == {parent.id: [(1.0, 1.0)]}
+        assert found == {
+            parent.id: [_line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0))],
+            legs[2].id: [_line(_TYPE.RIDE, (3.0, 3.0))],
+        }
+        assert before_reprocess == {parent.id: [_line(_TYPE.OPEN_WATER_SWIMMING, (1.0, 1.0))]}
 
     def test_a_multisport_activity_whose_legs_have_no_position_has_no_route(self, db, activity):
         parent, _legs = make_multisport(db, activity.user_id)
@@ -334,3 +354,16 @@ class TestHeatmapTrackIsStoredWithTheSamples:
         db.expire_all()
 
         assert _track(db, activity.id) is None
+
+
+class TestGetPeaks:
+    def test_the_peaks_are_returned_by_activity_and_an_activity_without_samples_is_absent(self, db, activity):
+        without = make_activity(db, activity.user_id)
+        make_samples(db, activity, list(range(0, 11000, 1000)), heart_rate=[150.0] * 11)
+
+        found = streams_integration.get_peaks([activity.id, without.id], db)
+
+        assert found == {activity.id: stream_contracts.ActivityPeaks(150.0, None, None, None, None, None)}
+
+    def test_no_activities_give_no_peaks(self, db):
+        assert streams_integration.get_peaks([], db) == {}

@@ -78,5 +78,18 @@
   "retryAfter": {
     "tooManyAttempts": "Preveč poskusov. Poskusite znova čez {seconds} s.",
     "unavailable": "Overjanje je začasno nedosegljivo. Poskusite znova čez {seconds} s."
+  },
+  "photoCrop": {
+    "title": "Obreži fotografijo",
+    "description": "Povlecite fotografijo, da izberete, kaj bo vidno v krogu, in jo povečajte z drsnikom.",
+    "descriptionSquare": "Povlecite fotografijo, da izberete, kaj bo vidno, in jo povečajte z drsnikom.",
+    "area": "Območje obrezovanja fotografije. S puščicami premaknete fotografijo, s tipkama + in - pa jo povečate ali pomanjšate.",
+    "zoom": "Povečava",
+    "save": "Shrani fotografijo",
+    "cancel": "Prekliči",
+    "close": "Zapri",
+    "loadError": "Te slike ni bilo mogoče odpreti. Izberite sliko JPEG, PNG ali WebP.",
+    "exportError": "Fotografije ni bilo mogoče pripraviti. Poskusite znova.",
+    "tooSmall": "Ta fotografija je premajhna. Izberite fotografijo velikosti vsaj {size} × {size} slikovnih pik."
   }
 }

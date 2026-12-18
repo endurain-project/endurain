@@ -1,0 +1,236 @@
+{
+  "title": "Limiares de treino",
+  "subtitle": "Os valores que o Endurain usa para as zonas de frequência cardíaca e, mais tarde, para a carga de treino.",
+  "buttonAdd": "Adicionar valor",
+  "allSports": "Todos os desportos",
+  "metric": {
+    "max_hr": {
+      "name": "FC máxima",
+      "description": "A frequência cardíaca mais alta que consegues atingir. As zonas de frequência cardíaca baseiam-se nela."
+    },
+    "resting_hr": {
+      "name": "FC em repouso",
+      "description": "A tua frequência cardíaca em repouso, a mais baixa a que chega durante a noite."
+    },
+    "threshold_hr": {
+      "name": "FC de limiar",
+      "description": "A frequência cardíaca que consegues manter durante cerca de uma hora no teu esforço estável mais intenso."
+    },
+    "ftp": {
+      "name": "Potência funcional de limiar",
+      "description": "A potência que consegues manter durante cerca de uma hora, em watts."
+    },
+    "threshold_pace": {
+      "name": "Ritmo de limiar",
+      "description": "O ritmo que consegues manter durante cerca de uma hora no teu esforço estável mais intenso."
+    },
+    "css": {
+      "name": "Velocidade crítica de natação",
+      "description": "O ritmo de natação que consegues manter sem te cansares rapidamente, por 100 m ou 100 yd."
+    }
+  },
+  "sports": {
+    "run": "Corrida",
+    "bike": "Ciclismo",
+    "swim": "Natação",
+    "walk": "Caminhada",
+    "hike": "Montanhismo",
+    "rowing": "Remo",
+    "snow_ski": "Esqui",
+    "snowboard": "Snowboard",
+    "windsurf": "Windsurf",
+    "stand_up_paddling": "Stand-up paddle",
+    "surf": "Surf",
+    "kayaking": "Canoagem",
+    "sailing": "Vela",
+    "snow_shoeing": "Raquetes de neve",
+    "inline_skating": "Patinagem em linha"
+  },
+  "source": {
+    "entered": "Introduzido",
+    "detected": "Detetado a partir das suas atividades",
+    "measured": "Medido a partir do sono",
+    "estimated": "Estimado pela tua idade"
+  },
+  "card": {
+    "inUse": "Em uso hoje",
+    "notSet": "Não definido",
+    "enteredSince": "Desde {date}",
+    "measuredOn": "A {date}",
+    "detectedSince": "Detetado a {date}",
+    "maxHrHint": "Adiciona a tua data de nascimento no perfil para obteres uma estimativa.",
+    "restingHrHint": "Registos de sono com FC em repouso em 3 das últimas 14 noites dão um valor medido.",
+    "recorded": "Valores registados",
+    "noValues": "Ainda não há valores registados",
+    "since": "Desde {date}",
+    "showHistory": "Mostrar o histórico de {scope}",
+    "hideHistory": "Ocultar o histórico de {scope}",
+    "add": "Adicionar",
+    "addFor": "Adicionar um valor para {metric}",
+    "edit": "Editar o valor de {date}",
+    "delete": "Eliminar o valor de {date}",
+    "openActivity": "Abrir a atividade de {date}"
+  },
+  "error": {
+    "title": "Não foi possível carregar os teus limiares",
+    "description": "Ocorreu um erro ao carregar os teus limiares de treino. Podes tentar novamente.",
+    "retry": "Tentar novamente"
+  },
+  "delete": {
+    "title": "Eliminar valor",
+    "body": "Tens a certeza de que queres eliminar este valor? Esta ação não pode ser desfeita.",
+    "confirm": "Eliminar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "success": "Valor eliminado",
+    "error": "Não foi possível eliminar o valor. Tenta novamente."
+  },
+  "form": {
+    "addTitle": "Adicionar valor",
+    "editTitle": "Editar valor",
+    "description": "Um valor aplica-se desde a sua data até ser substituído por um posterior.",
+    "create": "Adicionar valor",
+    "save": "Guardar alterações",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "metric": "Limiar",
+    "sport": "Desporto",
+    "value": "Valor",
+    "effectiveFrom": "Em vigor desde",
+    "criticalPowerHint": "For running, enter the critical power (CP) your running power meter, such as Stryd, reports.",
+    "paceFormat": "Usa minutos e segundos, como 4:05.",
+    "valueInvalid": "Introduz um valor entre {min} e {max}.",
+    "paceInvalid": "Introduz um ritmo entre {min} e {max}, como 4:05.",
+    "dateInvalid": "Introduz uma data que não seja futura.",
+    "createSuccess": "Valor adicionado",
+    "updateSuccess": "Valor atualizado",
+    "saveError": "Não foi possível guardar o valor. Tenta novamente.",
+    "duplicate": "Já tens um valor para este limiar e desporto nessa data."
+  },
+  "zones": {
+    "title": "Training zones",
+    "subtitle": "Choose how Endurain splits heart rate, power and pace into zones. Each activity uses the thresholds in force on its day.",
+    "zone": "Zone {zone}",
+    "zoneName": {
+      "standard_max_hr": {
+        "1": "Very Light",
+        "2": "Light",
+        "3": "Moderate",
+        "4": "Hard",
+        "5": "Maximum"
+      },
+      "coggan": {
+        "1": "Active Recovery",
+        "2": "Endurance",
+        "3": "Tempo",
+        "4": "Lactate Threshold",
+        "5": "VO2 Max",
+        "6": "Anaerobic Capacity",
+        "7": "Neuromuscular Power"
+      },
+      "stryd": {
+        "1": "Easy",
+        "2": "Moderate",
+        "3": "Threshold",
+        "4": "Interval",
+        "5": "Repetition"
+      }
+    },
+    "default": "Default",
+    "defaultPreset": "Default: {name}",
+    "preset": {
+      "custom": "Custom",
+      "standard_max_hr": "Standard",
+      "standard_hrr": "Standard",
+      "friel_run_hr": "Friel (run)",
+      "friel_bike_hr": "Friel (bike)",
+      "coggan": "Coggan",
+      "stryd": "Stryd",
+      "friel_pace": "Friel"
+    },
+    "sportFor": "Sport for {kind}",
+    "kind": {
+      "heart_rate": {
+        "name": "Heart-rate zones",
+        "description": "Where each heart-rate zone starts and ends."
+      },
+      "power": {
+        "name": "Power zones",
+        "description": "Where each power zone starts and ends."
+      },
+      "pace": {
+        "name": "Pace zones",
+        "description": "Where each pace zone starts and ends. Choose a sport; swim zones have no default."
+      }
+    },
+    "method": {
+      "percent_max_hr": "% of max heart rate",
+      "percent_hrr": "% of heart-rate reserve",
+      "percent_threshold_hr": "% of threshold heart rate",
+      "percent_ftp": "% of functional threshold power",
+      "percent_threshold_pace": "% of threshold pace",
+      "percent_css": "% of critical swim speed"
+    },
+    "allSportsFtp": "Power zones for all sports use each sport's own FTP. Pick a sport to see them in watts.",
+    "missing": {
+      "percent_max_hr": "These zones need your max heart rate. Add one on the Thresholds page.",
+      "percent_hrr": "These zones need your max heart rate and resting heart rate, with the max above the resting rate. Add them on the Thresholds page.",
+      "percent_threshold_hr": "These zones need your threshold heart rate for this sport. Add one on the Thresholds page.",
+      "percent_ftp": "These zones need your functional threshold power for this sport. Add one on the Thresholds page.",
+      "percent_threshold_pace": "These zones need your threshold pace for this sport. Add one on the Thresholds page.",
+      "percent_css": "These zones need your critical swim speed. Add one on the Thresholds page."
+    },
+    "card": {
+      "method": "Zone edges as {method}",
+      "empty": "No zones are set here yet. Set them to see your zones.",
+      "inherited": "These are your zones for all sports. Edit them to set zones for this sport only.",
+      "edit": "Edit zones",
+      "editFor": "Edit {kind}",
+      "reset": "Reset",
+      "resetFor": "Reset {kind}"
+    },
+    "error": {
+      "title": "Couldn't load your zones",
+      "description": "Something went wrong while loading your training zones. You can try again.",
+      "retry": "Try again"
+    },
+    "reset": {
+      "title": "Reset zones",
+      "bodySport": "Delete your zones for {sport}? Your zones for all sports then apply to it, or the default zones where there are any. This can't be undone.",
+      "bodyAll": "Delete your zones for all sports? Each sport without zones of its own then uses the default zones, where there are any. This can't be undone.",
+      "confirm": "Reset",
+      "cancel": "Cancel",
+      "close": "Close",
+      "success": "Zones reset",
+      "error": "Couldn't reset the zones. Please try again."
+    },
+    "form": {
+      "addTitle": "Set zones",
+      "editTitle": "Edit zones",
+      "description": "{kind} for {sport}. Each edge is where one zone ends and the next begins.",
+      "method": "Method",
+      "hrrHint": "Heart-rate reserve also needs your resting heart rate. Without one you entered, it is measured from your sleep once at least 3 of the last 14 nights have a reading.",
+      "edges": "Zone edges (%)",
+      "edgesIncreasingHint": "Whole percentages, each higher than the one before.",
+      "edgesDecreasingHint": "Whole percentages, each lower than the one before. A pace is a time, so a higher percentage is slower.",
+      "edgeLabel": "Zone {from} {'|'} Zone {to}",
+      "edgesCount": "{edges} edges make {zones} zones.",
+      "addEdge": "Add edge",
+      "removeEdge": "Remove edge {n}",
+      "preset": "Preset",
+      "presetOption": "{name}: {n} zones",
+      "edgesBounds": "Enter whole numbers between {min} and {max}.",
+      "edgesIncreasing": "Each edge must be higher than the one before it.",
+      "edgesDecreasing": "Each edge must be lower than the one before it.",
+      "preview": "Preview",
+      "create": "Save zones",
+      "save": "Save zones",
+      "cancel": "Cancel",
+      "close": "Close",
+      "createSuccess": "Zones saved",
+      "updateSuccess": "Zones updated",
+      "saveError": "Couldn't save the zones. Please try again.",
+      "duplicate": "Zones for this sport already exist. The current ones have been loaded."
+    }
+  }
+}

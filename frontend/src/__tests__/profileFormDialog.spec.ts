@@ -30,14 +30,12 @@ const profile: ProfileDetails = {
   weightUnits: null,
   currency: 'euro',
   height: 172,
-  maxHeartRate: null,
   preferredLanguage: 'en',
   firstDayOfWeek: 'monday',
   timezone: 'UTC',
   accessType: 'regular',
   hasLocalPassword: true,
   mfaEnabled: false,
-  integrationsVersion: 1,
   stravaLinked: false,
   stravaRevokedAt: null,
   stravaDataDeletionAt: null,
@@ -162,24 +160,12 @@ describe('ProfileFormDialog number validation', () => {
     expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.heightInvalid'))
   })
 
-  it('rejects a maximum heart rate outside 30-250 bpm', async () => {
-    const wrapper = await mountDialog()
-    const heartRate = wrapper.find('input[name="maxHeartRate"]')
-
-    await heartRate.setValue('20')
-    await heartRate.trigger('blur')
-
-    expect(wrapper.text()).toContain(i18n.global.t('settings.users.form.maxHeartRateInvalid'))
-  })
-
   it('accepts values on the limits', async () => {
     const wrapper = await mountDialog()
 
     await wrapper.find('input[name="heightCm"]').setValue('272')
-    await wrapper.find('input[name="maxHeartRate"]').setValue('30')
-    await wrapper.find('input[name="maxHeartRate"]').trigger('blur')
 
-    expect(wrapper.text()).not.toContain(i18n.global.t('settings.users.form.maxHeartRateInvalid'))
+    expect(wrapper.text()).not.toContain(i18n.global.t('settings.users.form.heightInvalid'))
     expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
 })

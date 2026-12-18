@@ -65,6 +65,8 @@
     "recenter": "Centrér kort igen"
   },
   "heatmap": {
+    "title": "Heatmap",
+    "subtitle": "Se, hvor dine aktiviteter oftest fører dig hen.",
     "mapLabel": "Heatmap over dine aktivitetsruter",
     "explanation": "Lysere områder er steder, hvor flere af dine aktiviteter kommer forbi. Kun du kan se dit heatmap.",
     "loading": "Indlæser heatmap…",
@@ -122,8 +124,10 @@
     "basisDistance": "Distance",
     "basisTime": "Tid"
   },
-  "hrZones": {
-    "title": "Pulszoner",
+  "zones": {
+    "heartRate": "Pulszoner",
+    "power": "Power zones",
+    "pace": "Pace zones",
     "zone": "Zone"
   },
   "laps": {
@@ -219,9 +223,10 @@
     "remove": "Fjern udstyr",
     "addTitle": "Tilføj udstyr",
     "changeTitle": "Skift udstyr",
-    "selectLabel": "Udstyr",
-    "selectPlaceholder": "Vælg udstyr",
     "noGears": "Intet kompatibelt udstyr fundet. Tilføj udstyr fra udstyrssiden først.",
+    "optionsError": "Dit udstyr kunne ikke indlæses.",
+    "retry": "Prøv igen",
+    "unfitDropped": "Når du gemmer, fjernes det udstyr, som denne aktivitetstype ikke bruger.",
     "save": "Gem",
     "cancel": "Annullér",
     "close": "Luk",
@@ -423,5 +428,55 @@
     "hiit": "HIIT",
     "jumpRope": "Sjipning",
     "multisport": "Multisport"
+  },
+  "globalMap": {
+    "title": "Globalt kort",
+    "subtitle": "Gennemse dine aktivitetsspor efter uge, måned eller år.",
+    "label": "Kort over dine aktiviteters ruter",
+    "keyboardHint": "Flyt kortet med piletasterne, og zoom med plus og minus. Tryk på Enter for at se aktiviteterne i midten.",
+    "recenter": "Tilpas kortet til ruterne",
+    "cluster": "{count} aktivitet her | {count} aktiviteter her",
+    "periodSize": "Gruppér efter",
+    "periodSizes": {
+      "all": "Alle",
+      "week": "Uge",
+      "month": "Måned",
+      "year": "År"
+    },
+    "period": "Periode",
+    "previous": "Forrige periode med aktiviteter",
+    "next": "Næste periode med aktiviteter",
+    "allTime": "Hele perioden",
+    "weekRange": "{start} – {end}",
+    "hint": "Klik på en rute for at se dens aktiviteter. En boble tæller de aktiviteter, der er for små til at ses ved denne zoom: klik på den for at zoome ind.",
+    "error": "Dine ruter kunne ikke indlæses.",
+    "refreshError": "Dine ruter kunne ikke opdateres. Kortet viser dem, som de sidst blev læst.",
+    "empty": {
+      "title": "Ingen ruter endnu",
+      "description": "Aktiviteter optaget med GPS vises på dette kort."
+    },
+    "legend": {
+      "label": "Aktiviteter pr. sport",
+      "running": "Løb",
+      "cycling": "Cykling",
+      "swimming": "Svømning",
+      "hiking": "Gåtur og vandring",
+      "multisport": "Multisport",
+      "other": "Andre"
+    },
+    "panel": {
+      "label": "Kortdetaljer",
+      "show": "Vis",
+      "activities": "Aktiviteter",
+      "journeys": "Rejser",
+      "noJourneys": "Ingen rejse i denne periode. En rejse er to eller flere aktiviteter over flere dage, der hver starter, hvor den forrige sluttede.",
+      "selection": "Valgte aktiviteter",
+      "selected": "{count} valgt",
+      "clear": "Ryd valg",
+      "journey": "Rejse",
+      "journeyActivities": "{count} aktiviteter",
+      "journeyDates": "{start} – {end}",
+      "showMore": "Vis flere"
+    }
   }
 }

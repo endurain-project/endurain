@@ -18,6 +18,8 @@
     "snowboard": "Lumelaud",
     "windsurf": "Purjelaud",
     "waterSportsBoard": "Veespordilaud",
+    "treadmill": "Jooksulint",
+    "bikeTrainer": "Rattatrenažöör",
     "unknown": "Varustus"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Hüüdnimi tohib olla kuni 250 tähemärki",
     "nicknameTaken": "Sul on juba selle hüüdnimega varustus",
     "componentsOutsideType": "Eemalda esmalt komponendid, mis uude varustuse tüüpi ei sobi.",
+    "gearTypeInUse": "Seda varustust kasutavad tegevused või vaikevarustus ei sobi uue tüübiga või neil on juba seda tüüpi varustus.",
     "gearType": "Tüüp",
     "brand": "Bränd",
     "brandTooLong": "Bränd tohib olla kuni 250 tähemärki",

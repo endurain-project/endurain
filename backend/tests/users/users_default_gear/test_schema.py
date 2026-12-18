@@ -1,94 +1,77 @@
-"""
-Tests for users.users_default_gear.schema module.
-
-This module tests Pydantic schemas for user default gear validation.
-"""
+"""The default gear schemas: assignments by activity type, UUID gear ids and no identity fields in an edit."""
 
 import uuid
 
 import pytest
 from pydantic import ValidationError
 
-import modules.users.users_default_gear.schema as user_default_gear_schema
+import modules.activities.activity.constants as activity_constants
+import modules.users.users_default_gear.schema as schema
 from tests._helpers.auth import OTHER_USER_ID
 
 _GEAR_A = uuid.uuid4()
 _GEAR_B = uuid.uuid4()
-_GEAR_C = uuid.uuid4()
 
 
-class TestUserDefaultGearBase:
-    """Test suite for UserDefaultGearBase schema."""
+class TestDefaultGearAssignment:
+    def test_an_activity_type_takes_its_gear_by_key(self):
+        assignment = schema.DefaultGearAssignment(activity_type="treadmill_run", gear_ids=[str(_GEAR_A), _GEAR_B])
 
-    def test_user_default_gear_base_all_fields(self):
-        """Test schema accepts all valid fields."""
-        # Act
-        gear = user_default_gear_schema.UserDefaultGearBase(
-            run_gear_id=_GEAR_A,
-            ride_gear_id=_GEAR_B,
-            trail_run_gear_id=_GEAR_C,
-        )
+        assert assignment.activity_type is activity_constants.ActivityType.TREADMILL_RUN
+        assert assignment.gear_ids == [_GEAR_A, _GEAR_B]
 
-        # Assert
-        assert gear.run_gear_id == _GEAR_A
-        assert gear.ride_gear_id == _GEAR_B
-        assert gear.trail_run_gear_id == _GEAR_C
+    @pytest.mark.parametrize("value", [1, "1", "not-a-uuid"])
+    def test_a_non_uuid_gear_id_is_rejected(self, value):
+        with pytest.raises(ValidationError, match="gear_ids"):
+            schema.DefaultGearAssignment(activity_type="run", gear_ids=[value])
 
-    def test_user_default_gear_base_optional_fields(self):
-        """Test all fields are optional."""
-        # Act
-        gear = user_default_gear_schema.UserDefaultGearBase()
+    def test_an_unknown_activity_type_is_rejected(self):
+        with pytest.raises(ValidationError, match="activity_type"):
+            schema.DefaultGearAssignment(activity_type="unicycle", gear_ids=[])
 
-        # Assert
-        assert gear.run_gear_id is None
-        assert gear.ride_gear_id is None
-
-    def test_user_default_gear_base_invalid_value(self):
-        """Test schema rejects invalid gear ID."""
-        # Act & Assert
-        with pytest.raises(ValidationError):
-            user_default_gear_schema.UserDefaultGearBase(run_gear_id="not-a-uuid")
+    def test_more_gear_than_any_activity_type_takes_is_rejected(self):
+        with pytest.raises(ValidationError, match="gear_ids"):
+            schema.DefaultGearAssignment(
+                activity_type="run",
+                gear_ids=[uuid.uuid4() for _ in range(activity_constants.MAX_GEARS_PER_ACTIVITY + 1)],
+            )
 
 
 class TestUserDefaultGearRead:
-    """Test suite for UserDefaultGearRead schema."""
-
-    def test_user_default_gear_read_required_fields(self):
-        """Test schema requires id and user_id."""
+    def test_the_settings_carry_their_assignments_and_version(self):
         record_id = uuid.uuid4()
-        # Act
-        gear = user_default_gear_schema.UserDefaultGearRead(
+
+        settings = schema.UserDefaultGearRead(
             id=record_id,
             user_id=OTHER_USER_ID,
-            run_gear_id=_GEAR_C,
+            assignments=[{"activity_type": "run", "gear_ids": [_GEAR_A]}],
+            version=3,
         )
 
-        # Assert
-        assert gear.id == record_id
-        assert gear.user_id == OTHER_USER_ID
-        assert gear.run_gear_id == _GEAR_C
+        assert (settings.id, settings.user_id, settings.version) == (record_id, OTHER_USER_ID, 3)
+        assert settings.assignments == [schema.DefaultGearAssignment(activity_type="run", gear_ids=[_GEAR_A])]
 
 
 class TestUserDefaultGearUpdate:
-    """Test suite for UserDefaultGearUpdate schema."""
+    def test_an_edit_carries_only_the_assignments(self):
+        update = schema.UserDefaultGearUpdate(assignments=[{"activity_type": "ride", "gear_ids": [_GEAR_B]}])
 
-    def test_update_carries_only_the_gear_assignments(self):
-        gear = user_default_gear_schema.UserDefaultGearUpdate(run_gear_id=_GEAR_C)
+        assert update.assignments == [schema.DefaultGearAssignment(activity_type="ride", gear_ids=[_GEAR_B])]
 
-        assert gear.run_gear_id == _GEAR_C
-        assert not hasattr(gear, "user_id")
+    @pytest.mark.parametrize("field", ["id", "user_id", "version", "run_gear_id"])
+    def test_an_edit_refuses_any_other_field(self, field):
+        with pytest.raises(ValidationError, match=field):
+            schema.UserDefaultGearUpdate(assignments=[], **{field: str(uuid.uuid4())})
 
-    @pytest.mark.parametrize("field", ["id", "user_id"])
-    def test_update_refuses_identity_fields(self, field):
-        with pytest.raises(ValidationError):
-            user_default_gear_schema.UserDefaultGearUpdate(**{field: 1})
+    def test_an_activity_type_listed_twice_is_rejected(self):
+        with pytest.raises(ValidationError, match="at most once"):
+            schema.UserDefaultGearUpdate(
+                assignments=[
+                    {"activity_type": "run", "gear_ids": [_GEAR_A]},
+                    {"activity_type": "run", "gear_ids": [_GEAR_B]},
+                ]
+            )
 
-
-class TestDefaultGearIdsAreUuids:
-    """A gear id that is not a UUID is refused before it reaches PostgreSQL."""
-
-    @pytest.mark.parametrize("field", list(user_default_gear_schema.UserDefaultGearBase.model_fields))
-    @pytest.mark.parametrize("value", [1, "1", "not-a-uuid"])
-    def test_a_non_uuid_id_is_rejected(self, field, value):
-        with pytest.raises(ValidationError):
-            user_default_gear_schema.UserDefaultGearBase(**{field: value})
+    def test_an_edit_lists_its_assignments(self):
+        with pytest.raises(ValidationError, match="assignments"):
+            schema.UserDefaultGearUpdate()

@@ -34,6 +34,8 @@ class GearType(StoredStrEnum):
         SNOWBOARD: Snowboard.
         WINDSURF: Windsurf board.
         WATER_SPORTS_BOARD: Water sports board.
+        TREADMILL: Treadmill.
+        BIKE_TRAINER: Indoor bike trainer.
     """
 
     BIKE = ("bike", 1)
@@ -44,6 +46,8 @@ class GearType(StoredStrEnum):
     SNOWBOARD = ("snowboard", 6)
     WINDSURF = ("windsurf", 7)
     WATER_SPORTS_BOARD = ("water_sports_board", 8)
+    TREADMILL = ("treadmill", 9)
+    BIKE_TRAINER = ("bike_trainer", 10)
 
 
 #: The gear type of a stored row or an internal producer, which hand over the stored integer. A request

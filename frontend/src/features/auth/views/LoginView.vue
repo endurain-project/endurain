@@ -489,6 +489,7 @@ onMounted(async () => {
                 {{ t('login.password') }}
               </Label>
               <button
+                v-if="serverSettings.mail_configured"
                 type="button"
                 class="text-meta text-muted-foreground hover:text-foreground"
                 @click="isForgotPasswordOpen = true"

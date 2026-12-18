@@ -15,17 +15,17 @@ flowchart LR
     N --> D[Thumbnail, location and notifications follow in the background]
 ```
 
-Whatever the source, an activity goes through the same steps, so duplicates are caught the same way: the same effort recorded twice becomes one activity, with each recording kept as a source (see [Duplicate detection](importing.md#duplicate-detection)). The thumbnail, the reverse-geocoded location and notifications arrive a little later, because they are produced in the background (see [Background work and failure handling](../getting-started/background-work-by-module.md)).
+Whatever the source, an activity goes through the same steps, so duplicates are caught the same way: the same effort recorded twice becomes one activity, with each recording kept as a source (see [Duplicate detection](importing.md#duplicate-detection)). The thumbnail, the reverse-geocoded location and notifications arrive a little later, because they are produced in the background (see [Background work and failure handling](../getting-started/background-work-by-module.md)). The thumbnail draws the route in the colour of its sport, and a multisport activity's one line per leg in the colour of the leg's sport; changing an activity's type draws it again.
 
 ## The activity page
 
 | Section | What it shows |
 | ------- | ------------- |
 | Header | Name, type, start time, location, owner and, for you, the actions menu |
-| Map | The route, when the activity has GPS and its map is not hidden |
+| Map | The route, drawn in the colour of its sport as on the global map, when the activity has GPS and its map is not hidden |
 | Metrics | Distance, time, pace or speed, elevation gain and loss, calories, heart rate, power and cadence when recorded |
 | Charts | One chart per recorded stream: heart rate, power, cadence, elevation, speed, pace and temperature, against distance or time. One switch changes every chart, is remembered on the device and shows when the activity has both; an activity whose distance along the way is not known is charted against time |
-| Heart-rate zones | Time spent in each zone |
+| Zones | Time spent in each heart-rate, power and pace zone |
 | Laps | A table of laps |
 | Workout sets and steps | Sets, and the steps of a structured workout |
 | Gear | The gear used, linking to its page |
@@ -52,15 +52,24 @@ Activities that recorded no calories, including those imported before v0.22, get
 
 A workout step shows the name you gave it on your device when its file carries one; otherwise Endurain shows the exercise name from the FIT exercise profile, and the exercise category when only that is known. A set shows the name of the step with the same exercise, or the profile name when there is none. A custom step name is part of the activity: it follows the activity's visibility and the Hide workout sets and steps setting, and it is included in your own profile export only.
 
-### Heart-rate zones
+### Zones
 
-Zones are computed when you open the activity, not stored, so changing your maximum heart rate updates old activities too. A zone holds the time spent in it, not a count of samples. The boundaries are 60, 70, 80 and 90 % of your maximum heart rate. The maximum is the value in your profile; without one, Endurain uses 220 minus your age from your birthdate. Without either there are no zones.
+An activity shows the time spent in each heart-rate, power and pace zone, for each of these it recorded. Zones are computed when you open the activity, not stored, so recording a threshold with an earlier start date, or changing your zones, updates old activities too. A zone holds the time spent in it, not a count of samples, and the zones count every sample, however the charts are reduced.
+
+The edges come from your [zones](training.md#zones): the set you saved for the activity's sport, else, for heart rate and power, the set you saved for all sports, else the default for the sport (cycling and running have default power zones and running has default pace zones, other sports have heart-rate zones only; pace zones never use a set for all sports), applied to the thresholds in force on the activity's day. By default the heart-rate zones are 60, 70, 80 and 90 % of your maximum heart rate, which without a recorded one is 220 minus your age on that day. A kind with no zones for the activity, because a threshold it needs is unknown, shows none, and so does a kind the activity has no recording for.
+
+- **Heart rate.** A heart rate of 0 is a dropout: it adds no time to any zone.
+- **Power.** A power of 0 counts, as coasting is real zero power, and lands in zone 1.
+- **Pace.** The zones bin the recorded speed, and a speed of 0 adds no time, as the pace chart has no value there. A run recorded with GPS jitter while standing still can put small speeds in zone 1.
+- **Pauses.** Each sample counts the time until the next one, at most the pause threshold of its recording, so a pause does not inflate a zone.
+- **Hidden details.** The zones follow the hide settings of the data they are made from. When you hide the heart rate from others, they see no heart-rate zones; the same for power. Hiding the speed or the pace hides the pace zones, since each gives the other away. You always see your own.
+- **Bounds stay private.** Other people, including anyone with a public link, see the time in each zone but not where the zone starts and ends, as the bounds would reveal your thresholds (maximum heart rate, FTP, threshold pace). You always see the bounds of your own activities.
 
 ## Multisport activities
 
 A multisport .fit file (a Garmin triathlon, duathlon or brick workout, recorded as the FIT activity type `auto_multi_sport`) becomes one **multisport** activity made of its **legs**, one per sport. The transitions between sports are legs too.
 
-- **The parent page** shows the totals of the whole effort, one map that joins the routes of the legs, a table of the legs and a switcher to open each leg. A leg's page has the usual sections for its own sport and links back to the parent.
+- **The parent page** shows the totals of the whole effort, one map that draws each leg in the colour of its sport, a table of the legs and a switcher to open each leg. A leg's page has the usual sections for its own sport and links back to the parent; its map shows the whole race with that leg highlighted and the other legs faded.
 - **Privacy is set on the parent** and applies to every leg. A leg's visibility and hide switches cannot be edited on their own.
 - **Deleting.** A leg cannot be deleted on its own; deleting the parent deletes all of its legs.
 - **Lists and feeds** show the multisport activity once, not its legs.

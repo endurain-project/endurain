@@ -4,9 +4,16 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeft, Route } from '@lucide/vue'
 
-import type { ActivityDownloads, ActivityOwner, HrZoneBucket } from '@/features/activities/types'
+import type { MapTrack } from '@/composables/useMapProvider'
+import type {
+  ActivityDownloads,
+  ActivityOwner,
+  StreamMetric,
+  ZoneBucket,
+} from '@/features/activities/types'
 import type { StreamChart } from '@/features/activities/utils/streams'
 
+import { activityTrackColors } from '@/components/ui/activity-type-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ErrorState } from '@/components/ui/error-state'
@@ -17,7 +24,6 @@ import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import ActivityDetailHeader from '@/features/activities/components/ActivityDetailHeader.vue'
 import ActivityGallery from '@/features/activities/components/ActivityGallery.vue'
 import ActivityGearCard from '@/features/activities/components/ActivityGearCard.vue'
-import ActivityHrZones from '@/features/activities/components/ActivityHrZones.vue'
 import ActivityLegSwitcher from '@/features/activities/components/ActivityLegSwitcher.vue'
 import ActivityLegsTable from '@/features/activities/components/ActivityLegsTable.vue'
 import ActivityLapsTable from '@/features/activities/components/ActivityLapsTable.vue'
@@ -25,12 +31,13 @@ import ActivityMetricsGrid from '@/features/activities/components/ActivityMetric
 import ActivityPrivacyAlerts from '@/features/activities/components/ActivityPrivacyAlerts.vue'
 import ActivityStreamChart from '@/features/activities/components/ActivityStreamChart.vue'
 import ActivityWorkoutSets from '@/features/activities/components/ActivityWorkoutSets.vue'
+import ActivityZones from '@/features/activities/components/ActivityZones.vue'
 import ActivitySocialBar from '@/features/activitySocial/components/ActivitySocialBar.vue'
 import { useStreamChartBasis } from '@/features/activities/composables/useStreamChartBasis'
 import {
   useActivityLapsQuery,
   useActivityLegsQuery,
-  useActivityLegsTrack,
+  useActivityLegsRoutes,
   useActivityOriginalFileQuery,
   useActivityOwnerQuery,
   useActivityQuery,
@@ -39,6 +46,7 @@ import {
   useActivityWorkoutStepsQuery,
   useDisplayUnits,
 } from '@/features/activities/composables/useActivityDetail'
+import { legsRouteTrack, singleRouteTrack } from '@/features/activities/utils/activityMap'
 import { activityTypeIsMultisport } from '@/features/activities/utils/activityType'
 import {
   buildMetricVisibility,
@@ -52,6 +60,7 @@ import {
   chartBases,
   extractTrackPoints,
 } from '@/features/activities/utils/streams'
+import { formatPaceRange, formatWholeRange } from '@/features/activities/utils/zones'
 import { isUuid } from '@/utils/validation'
 
 const route = useRoute()
@@ -69,7 +78,7 @@ const activityId = computed(() => {
 const { data: activity, isLoading, isError, refetch } = useActivityQuery(activityId)
 
 const activityLoaded = computed(() => !!activity.value)
-// A multisport activity has no streams of its own: its map is its legs' and the rest is its legs'.
+// A multisport activity has no streams of its own: its map draws its legs and the rest is its legs'.
 const isMultisport = computed(
   () => !!activity.value && activityTypeIsMultisport(activity.value.activityType),
 )
@@ -125,19 +134,44 @@ const showLegsCard = computed(
 const canViewMap = computed(
   () => !!activity.value && canViewField(activity.value, 'hideMap', currentUserId.value),
 )
-const legsTrackPoints = useActivityLegsTrack(
+/** The track colour of each activity category, from the same tokens as the activity badges. */
+const trackColors = activityTrackColors()
+
+// The legs' routes are read on the multisport activity's page and on each leg's page, which shows the whole race.
+const legRoutes = useActivityLegsRoutes(
   () => legs.value.map((leg) => leg.id),
-  () => isMultisport.value && canViewMap.value,
+  () => hasLegsContext.value && canViewMap.value,
 )
-const trackPoints = computed(() =>
-  isMultisport.value ? legsTrackPoints.value : extractTrackPoints(streams.value),
-)
-const showMap = computed(() => canViewMap.value && trackPoints.value.length > 0)
+const ownPoints = computed(() => extractTrackPoints(streams.value))
+
+const mapTrack = computed<MapTrack | null>(() => {
+  if (!activity.value || !canViewMap.value) {
+    return null
+  }
+  if (hasLegsContext.value && legs.value.length > 0) {
+    return legsRouteTrack(
+      legs.value.map((leg, index) => ({
+        id: leg.id,
+        activityType: leg.activityType,
+        points: legRoutes.value[index] ?? [],
+      })),
+      isMultisport.value ? null : activity.value.id,
+      trackColors,
+    )
+  }
+  // A leg whose multisport activity this viewer cannot read, or whose legs are still loading, shows its own route.
+  return isMultisport.value
+    ? null
+    : singleRouteTrack(activity.value.activityType, ownPoints.value, trackColors)
+})
+
+/** The points a GPX export holds: the activity's own, or a multisport activity's legs' joined. */
+const exportPoints = computed(() => (isMultisport.value ? legRoutes.value.flat() : ownPoints.value))
 
 const { data: originalFileFormat } = useActivityOriginalFileQuery(activityId)
 const downloads = computed<ActivityDownloads>(() => ({
   originalFormat: originalFileFormat.value ?? null,
-  canExportGpx: trackPoints.value.length > 0,
+  canExportGpx: exportPoints.value.length > 0,
   canRefetchFromGarmin:
     !!activity.value?.garminActivityId &&
     activity.value.parentActivityId === null &&
@@ -197,39 +231,85 @@ const showWorkout = computed(
 // Active tab when both laps and workout sets are available.
 const splitsTab = ref('laps')
 
-// HR zones come with the streams; gate them by the same HR visibility as the
-// HR chart so a privacy-restricted viewer never sees them.
-const hrZones = computed(() => streams.value?.hrZones ?? null)
-const showHrZones = computed(
-  () =>
-    !!activity.value &&
-    canViewField(activity.value, 'hideHr', currentUserId.value) &&
-    (hrZones.value?.length ?? 0) > 0,
-)
+// One chart-grid panel: either a metric chart or a zones card. Each chart with a
+// zones card comes first, directly followed by its card, so the two share a row
+// of the two-column grid; the charts without zones fill the rows after them.
+interface ZonesPanel {
+  kind: 'zones'
+  key: string
+  /** Metric whose chart the card follows. */
+  after: StreamMetric
+  titleKey: string
+  /** Colour of the dot before the title: the channel's chart colour. */
+  dotClass: string
+  zones: ZoneBucket[]
+  formatRange: (zone: ZoneBucket) => string
+}
+type ChartGridPanel = { kind: 'chart'; key: string; chart: StreamChart } | ZonesPanel
 
-// One chart-grid panel: either a metric chart or the HR-zones card. The HR
-// zones are inserted immediately after the HR chart so they sit side by side
-// in the two-column grid.
-type ChartGridPanel =
-  | { kind: 'chart'; key: string; chart: StreamChart }
-  | { kind: 'hr-zones'; key: string; zones: HrZoneBucket[] }
-
-const chartPanels = computed<ChartGridPanel[]>(() => {
-  const panels: ChartGridPanel[] = []
-  const zones = showHrZones.value ? hrZones.value : null
-  let zonesInserted = false
-  for (const chart of streamCharts.value) {
-    panels.push({ kind: 'chart', key: chart.metric, chart })
-    if (chart.metric === 'hr' && zones) {
-      panels.push({ kind: 'hr-zones', key: 'hr-zones', zones })
-      zonesInserted = true
-    }
+// Zones come with the streams; each is gated by the privacy fields of its
+// channel, as its chart is, so a privacy-restricted viewer never sees them.
+const zonesPanels = computed<ZonesPanel[]>(() => {
+  const current = activity.value
+  const loaded = streams.value
+  if (!current || !loaded) {
+    return []
   }
-  // HR zones present but no HR chart (unlikely) — still surface them.
-  if (zones && !zonesInserted) {
-    panels.push({ kind: 'hr-zones', key: 'hr-zones', zones })
+  const canView = (field: Parameters<typeof canViewField>[1]) =>
+    canViewField(current, field, currentUserId.value)
+  const panels: ZonesPanel[] = []
+  if (loaded.hrZones?.length && canView('hideHr')) {
+    panels.push({
+      kind: 'zones',
+      key: 'hr-zones',
+      after: 'hr',
+      titleKey: 'activities.zones.heartRate',
+      dotClass: 'bg-hr',
+      zones: loaded.hrZones,
+      formatRange: formatWholeRange,
+    })
+  }
+  if (loaded.powerZones?.length && canView('hidePower')) {
+    panels.push({
+      kind: 'zones',
+      key: 'power-zones',
+      after: 'power',
+      titleKey: 'activities.zones.power',
+      dotClass: 'bg-effort',
+      zones: loaded.powerZones,
+      formatRange: formatWholeRange,
+    })
+  }
+  if (loaded.paceZones?.length && canView('hidePace') && canView('hideSpeed')) {
+    panels.push({
+      kind: 'zones',
+      key: 'pace-zones',
+      after: streamCharts.value.some((chart) => chart.metric === 'pace') ? 'pace' : 'velocity',
+      titleKey: 'activities.zones.pace',
+      dotClass: 'bg-brand',
+      zones: loaded.paceZones,
+      formatRange: (zone) => formatPaceRange(zone, current.activityType, units.value),
+    })
   }
   return panels
+})
+
+const chartPanels = computed<ChartGridPanel[]>(() => {
+  const paired: ChartGridPanel[] = []
+  const unpaired: ChartGridPanel[] = []
+  const placed = new Set<string>()
+  for (const chart of streamCharts.value) {
+    const zones = zonesPanels.value.find((panel) => panel.after === chart.metric)
+    if (zones) {
+      paired.push({ kind: 'chart', key: chart.metric, chart }, zones)
+      placed.add(zones.key)
+    } else {
+      unpaired.push({ kind: 'chart', key: chart.metric, chart })
+    }
+  }
+  // Zones with no chart to follow still surface, at the end.
+  const orphanZones = zonesPanels.value.filter((zones) => !placed.has(zones.key))
+  return [...paired, ...unpaired, ...orphanZones]
 })
 
 // `data` is `null` (not `undefined`) once a fetch resolves to a missing or
@@ -381,11 +461,7 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
 
       <ActivityPrivacyAlerts :activity="activity" :current-user-id="currentUserId" />
 
-      <ActivityGallery
-        :points="showMap ? trackPoints : []"
-        :activity-id="activity.id"
-        :is-owner="isOwner"
-      />
+      <ActivityGallery :track="mapTrack" :activity-id="activity.id" :is-owner="isOwner" />
 
       <Card v-if="showLegsCard" class="flex flex-col gap-3">
         <h2 class="text-card-heading">{{ t('activities.multisport.legs') }}</h2>
@@ -432,11 +508,15 @@ const notFound = computed(() => !isLoading.value && !isError.value && !activity.
             />
             <Card v-else class="flex min-w-0 flex-col gap-3">
               <div class="flex items-center gap-2">
-                <span class="bg-hr size-2.5 rounded-full" aria-hidden="true" />
-                <h3 class="text-card-heading">{{ t('activities.hrZones.title') }}</h3>
+                <span :class="[panel.dotClass, 'size-2.5 rounded-full']" aria-hidden="true" />
+                <h3 class="text-card-heading">{{ t(panel.titleKey) }}</h3>
               </div>
               <div class="flex flex-1 items-center">
-                <ActivityHrZones :zones="panel.zones" class="w-full" />
+                <ActivityZones
+                  :zones="panel.zones"
+                  :format-range="panel.formatRange"
+                  class="w-full"
+                />
               </div>
             </Card>
           </template>

@@ -73,6 +73,7 @@ export interface AppConfig {
  * @property tileserver_url - URL template used by frontend maps to request tiles.
  * @property tileserver_attribution - Attribution shown on frontend maps.
  * @property allowed_redirect_uris - Exact addresses SSO redirects may target.
+ * @property mail_configured - Whether a mail server is set, so a password reset can be emailed.
  */
 export type PublicServerSettings = Pick<
   Schemas['ServerSettingsReadPublic'],
@@ -90,4 +91,5 @@ export type PublicServerSettings = Pick<
   | 'tileserver_url'
   | 'tileserver_attribution'
   | 'allowed_redirect_uris'
+  | 'mail_configured'
 >

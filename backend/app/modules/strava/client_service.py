@@ -22,10 +22,9 @@ import core.logger as core_logger
 import modules.notifications.integration_service as notifications_integration
 import modules.strava.audit_actions as strava_audit_actions
 import modules.strava.constants as strava_constants
+import modules.strava.contracts as strava_contracts
+import modules.strava.crud as strava_crud
 import modules.strava.rate_limit_store as strava_rate_limit_store
-import modules.users.users_integrations.constants as user_integrations_constants
-import modules.users.users_integrations.integration_service as user_integrations_integration
-import modules.users.users_integrations.schema as user_integrations_schema
 
 if TYPE_CHECKING:
     from requests.cookies import RequestsCookieJar
@@ -56,14 +55,14 @@ class StravaTokenRejectedError(core_exceptions.DependencyFailedError):
     """Raised when Strava rejected the user's token and the account was unlinked, so a sync must stop."""
 
 
-def get_client_id(user_integrations: user_integrations_schema.UserIntegrationsRead) -> str:
-    """Get the Strava application (client ID) a user's integration belongs to.
+def get_client_id(integration: strava_contracts.StravaIntegration) -> str:
+    """Get the Strava application (client ID) a user's link belongs to.
 
     It is the scope of Strava's rate limits, so every call that checks or records
     one needs it.
 
     Args:
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
 
     Returns:
         The decrypted client ID.
@@ -71,18 +70,18 @@ def get_client_id(user_integrations: user_integrations_schema.UserIntegrationsRe
     Raises:
         DependencyFailedError: When the user has no Strava client ID stored.
     """
-    if user_integrations.strava_client_id is None:
+    if integration.client_id is None:
         raise core_exceptions.DependencyFailedError(
             "Strava client ID not configured. Please reconnect your Strava account."
         )
-    return core_cryptography.decrypt_token_fernet(user_integrations.strava_client_id)
+    return core_cryptography.decrypt_token_fernet(integration.client_id)
 
 
-def get_client_secret(user_integrations: user_integrations_schema.UserIntegrationsRead) -> str:
-    """Get the secret of the Strava application a user's integration belongs to.
+def get_client_secret(integration: strava_contracts.StravaIntegration) -> str:
+    """Get the secret of the Strava application a user's link belongs to.
 
     Args:
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
 
     Returns:
         The decrypted client secret.
@@ -90,11 +89,11 @@ def get_client_secret(user_integrations: user_integrations_schema.UserIntegratio
     Raises:
         DependencyFailedError: When the user has no Strava client secret stored.
     """
-    if user_integrations.strava_client_secret is None:
+    if integration.client_secret is None:
         raise core_exceptions.DependencyFailedError(
             "Strava client secret not configured. Please reconnect your Strava account."
         )
-    return core_cryptography.decrypt_token_fernet(user_integrations.strava_client_secret)
+    return core_cryptography.decrypt_token_fernet(integration.client_secret)
 
 
 def _fault_status(err: Exception) -> int | None:
@@ -231,15 +230,9 @@ def handle_rejected_token(
     if refresh_token is None:
         return
     revoked_at = datetime.now(UTC) if revoked else None
-    delete_on = (
-        (revoked_at + timedelta(days=user_integrations_constants.STRAVA_REVOKED_DATA_GRACE_DAYS)).date()
-        if revoked_at
-        else None
-    )
+    delete_on = (revoked_at + timedelta(days=strava_constants.REVOKED_DATA_GRACE_DAYS)).date() if revoked_at else None
     with core_database.SessionLocal() as db:
-        if not user_integrations_integration.unlink_strava_tokens_if_refresh_token(
-            user_id, refresh_token, db, revoked_at=revoked_at
-        ):
+        if not strava_crud.unlink_strava_tokens_if_refresh_token(user_id, refresh_token, db, revoked_at=revoked_at):
             db.rollback()
             logger.info(
                 "Strava token changed since it was rejected; account left linked",
@@ -265,7 +258,7 @@ def call_strava[T](
     call: Callable[[StravaClient], T],
     strava_client: StravaClient,
     user_id: uuid.UUID,
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
     rate_limits: strava_rate_limit_store.StravaRateLimitStore,
 ) -> T:
     """Make one Strava call, confirming a 401 with the token endpoint instead of trusting it.
@@ -280,7 +273,7 @@ def call_strava[T](
         call: Makes the Strava call with the client it is given.
         strava_client: A client authenticated as the user.
         user_id: The user the call is for.
-        user_integrations: The integration settings ``strava_client`` was built from.
+        integration: The Strava application and link ``strava_client`` was built from.
         rate_limits: The shared Strava rate-limit state.
 
     Returns:
@@ -301,11 +294,11 @@ def call_strava[T](
             "Strava answered 401, confirming it with a token refresh", extra=core_logger.context(user_id=user_id)
         )
 
-    if user_integrations.strava_refresh_token is None:
+    if integration.refresh_token is None:
         raise StravaTokenRejectedError("Strava is not linked. Please reconnect your Strava account.")
-    refresh_user_strava_token(user_id, rate_limits, rejected_refresh_token=user_integrations.strava_refresh_token)
+    refresh_user_strava_token(user_id, rate_limits, rejected_refresh_token=integration.refresh_token)
     with core_database.SessionLocal() as db:
-        refreshed = fetch_user_integrations_and_validate_token(user_id, db)
+        refreshed = fetch_integration_and_validate_token(user_id, db)
     if refreshed is None:
         raise StravaTokenRejectedError("Strava is not linked. Please reconnect your Strava account.")
     try:
@@ -313,7 +306,7 @@ def call_strava[T](
     except Exception as err:
         if not is_strava_unauthorized_error(err):
             raise
-        handle_rejected_token(user_id, refreshed.strava_refresh_token, err, revoked=True)
+        handle_rejected_token(user_id, refreshed.refresh_token, err, revoked=True)
         raise StravaTokenRejectedError("Strava authentication failed. Please reconnect your Strava account.") from err
 
 
@@ -469,37 +462,35 @@ class _LinkedToken(NamedTuple):
     """A user's linked Strava token, with the stored values its refresh needs.
 
     Attributes:
-        integrations: The user's integration settings, with every Strava credential stored.
+        integration: The user's Strava application and link, with every Strava credential stored.
         refresh_token: The stored (encrypted) refresh token.
         expires_at: When the access token expires.
     """
 
-    integrations: user_integrations_schema.UserIntegrationsRead
+    integration: strava_contracts.StravaIntegration
     refresh_token: str
     expires_at: datetime
 
 
-def _linked_token(user_integrations: user_integrations_schema.UserIntegrationsRead | None) -> _LinkedToken | None:
+def _linked_token(integration: strava_contracts.StravaIntegration | None) -> _LinkedToken | None:
     """Return a user's Strava token when it is linked.
 
     Args:
-        user_integrations: The user's integration settings, or ``None``.
+        integration: The user's Strava application and link, or ``None``.
 
     Returns:
         The linked token, or ``None`` when a token, its expiry or an application credential is not stored.
     """
     if (
-        user_integrations is None
-        or user_integrations.strava_token is None
-        or user_integrations.strava_refresh_token is None
-        or user_integrations.strava_token_expires_at is None
-        or user_integrations.strava_client_id is None
-        or user_integrations.strava_client_secret is None
+        integration is None
+        or integration.access_token is None
+        or integration.refresh_token is None
+        or integration.token_expires_at is None
+        or integration.client_id is None
+        or integration.client_secret is None
     ):
         return None
-    return _LinkedToken(
-        user_integrations, user_integrations.strava_refresh_token, user_integrations.strava_token_expires_at
-    )
+    return _LinkedToken(integration, integration.refresh_token, integration.token_expires_at)
 
 
 def _token_refresh_due(token: _LinkedToken) -> bool:
@@ -569,13 +560,13 @@ def refresh_user_strava_token(
     """
     forced = rejected_refresh_token is not None
     with core_database.SessionLocal() as db:
-        linked = _linked_token(user_integrations_integration.get_user_integrations(user_id, db))
+        linked = _linked_token(strava_crud.get_strava_integration(user_id, db))
 
     if linked is None or not _refresh_wanted(linked, rejected_refresh_token):
         logger.debug("No Strava token refresh due", extra=core_logger.context(user_id=user_id))
         return
 
-    client_id = get_client_id(linked.integrations)
+    client_id = get_client_id(linked.integration)
     if rate_limits.is_rate_limited(client_id):
         logger.debug("Strava rate limit active, skipping token refresh", extra=core_logger.context(user_id=user_id))
         if forced or _token_expired(linked):
@@ -643,15 +634,15 @@ def _refresh_under_claim(
     """
     forced = rejected_refresh_token is not None
     with core_database.SessionLocal() as db:
-        linked = _linked_token(user_integrations_integration.get_user_integrations(user_id, db))
+        linked = _linked_token(strava_crud.get_strava_integration(user_id, db))
     if linked is None or not _refresh_wanted(linked, rejected_refresh_token):
         return
 
     try:
-        tokens = create_strava_client(linked.integrations).refresh_access_token(
+        tokens = create_strava_client(linked.integration).refresh_access_token(
             # Stored from the positive integer the credentials form accepts.
             client_id=int(client_id),
-            client_secret=get_client_secret(linked.integrations),
+            client_secret=get_client_secret(linked.integration),
             refresh_token=core_cryptography.decrypt_token_fernet(linked.refresh_token),
         )
     except Exception as err:
@@ -678,9 +669,7 @@ def _refresh_under_claim(
 
     try:
         with core_database.SessionLocal() as db:
-            if not user_integrations_integration.replace_strava_tokens_if_refresh_token(
-                user_id, linked.refresh_token, tokens, db
-            ):
+            if not strava_crud.replace_strava_tokens_if_refresh_token(user_id, linked.refresh_token, tokens, db):
                 db.rollback()
                 logger.warning(
                     "Strava tokens changed during the refresh; the refreshed ones were discarded",
@@ -702,29 +691,27 @@ def _refresh_under_claim(
     logger.debug("Strava tokens refreshed", extra=core_logger.context(user_id=user_id))
 
 
-def fetch_user_integrations_and_validate_token(
-    user_id: uuid.UUID, db: Session
-) -> user_integrations_schema.UserIntegrationsRead | None:
-    """Return a user's integrations when Strava is linked.
+def fetch_integration_and_validate_token(user_id: uuid.UUID, db: Session) -> strava_contracts.StravaIntegration | None:
+    """Return a user's Strava application and link when Strava is linked.
 
     Args:
         user_id: The user to look up.
         db: Database session.
 
     Returns:
-        The user's integrations, or ``None`` when Strava is not linked.
+        The application and link, or ``None`` when Strava is not linked.
 
     Raises:
-        NotFoundError: When the user has no integrations row.
+        NotFoundError: When the user has no Strava rows.
     """
-    user_integrations = user_integrations_integration.require_user_integrations(user_id, db)
-    if user_integrations.strava_token_expires_at is None:
+    integration = strava_crud.require_strava_integration(user_id, db)
+    if integration.token_expires_at is None:
         return None
-    return user_integrations
+    return integration
 
 
 def create_strava_client(
-    user_integrations: user_integrations_schema.UserIntegrationsRead,
+    integration: strava_contracts.StravaIntegration,
 ) -> StravaClient:
     """Build a Strava client from a user's stored tokens.
 
@@ -733,7 +720,7 @@ def create_strava_client(
     instead.
 
     Args:
-        user_integrations: The user's integration settings.
+        integration: The user's Strava application and link.
 
     Returns:
         A client authenticated as the user.
@@ -741,22 +728,14 @@ def create_strava_client(
     Raises:
         UndecryptableError: When a stored token cannot be decrypted with the configured key.
     """
-    epoch_time = (
-        calendar.timegm(user_integrations.strava_token_expires_at.utctimetuple())
-        if user_integrations.strava_token_expires_at
-        else None
-    )
+    epoch_time = calendar.timegm(integration.token_expires_at.utctimetuple()) if integration.token_expires_at else None
 
     client = StravaClient(
         access_token=(
-            core_cryptography.decrypt_token_fernet(user_integrations.strava_token)
-            if user_integrations.strava_token
-            else None
+            core_cryptography.decrypt_token_fernet(integration.access_token) if integration.access_token else None
         ),
         refresh_token=(
-            core_cryptography.decrypt_token_fernet(user_integrations.strava_refresh_token)
-            if user_integrations.strava_refresh_token
-            else None
+            core_cryptography.decrypt_token_fernet(integration.refresh_token) if integration.refresh_token else None
         ),
         token_expires=epoch_time,
         rate_limit_requests=False,

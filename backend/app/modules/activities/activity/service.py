@@ -45,6 +45,7 @@ import modules.activities.activity.stats as activity_stats
 import modules.activities.computation as activities_computation
 import modules.activities.contributor_registry as activities_contributor_registry
 import modules.gears.gear.integration_service as gears_integration
+import modules.gears.gear.schema as gears_schema
 import modules.server_settings.integration_service as server_settings_integration
 import modules.users.users.integration_service as users_integration
 
@@ -985,7 +986,7 @@ def regroup_legs(
             "name": _shared([leg.name for leg in legs]) or parent.activity.name,
             "description": description if description is not None else parent.activity.description,
             "garminconnect_activity_id": _shared([leg.garminconnect_activity_id for leg in legs]),
-            "gear_id": None,
+            "gear_ids": [],
         }
     )
     parent_source = activity_ingestion_service.parent_source(dataclasses.replace(parent, activity=activity))
@@ -1181,6 +1182,132 @@ def add_file_source_if_absent(activity_id: uuid.UUID, extension: str, sha256: st
     return True
 
 
+def fitting_gear_ids(
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    gear_types: Mapping[uuid.UUID, gears_schema.GearType],
+) -> list[uuid.UUID]:
+    """Return the gear an activity of a type can carry, out of gear offered in order of preference.
+
+    A gear is kept when it is the user's (listed in ``gear_types``), its type is one the activity type takes, and no
+    gear before it is of its type. So gear a provider recorded wins over a default gear of its type listed after it,
+    and gear the activity type does not take is dropped.
+
+    Args:
+        activity_type: The type of the activity; ``None`` or a type that takes no gear keeps none.
+        gear_ids: The gear offered, the preferred first.
+        gear_types: The type of each of the user's gear, by gear id.
+
+    Returns:
+        The gear kept, in the order offered.
+    """
+    allowed = (
+        activity_constants.GEAR_TYPES_BY_ACTIVITY_TYPE.get(activity_type, frozenset()) if activity_type else frozenset()
+    )
+    kept: dict[gears_schema.GearType, uuid.UUID] = {}
+    for gear_id in gear_ids:
+        gear_type = gear_types.get(gear_id)
+        if gear_type is not None and gear_type in allowed and gear_type not in kept:
+            kept[gear_type] = gear_id
+    return list(kept.values())
+
+
+def resolve_fitting_gear_ids(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType | None,
+    gear_ids: Sequence[uuid.UUID],
+    db: Session,
+) -> list[uuid.UUID]:
+    """Return the gear an activity of a type can carry, out of a user's gear offered in order of preference.
+
+    Args:
+        user_id: The user whose gear is offered; another user's gear is dropped.
+        activity_type: The type of the activity.
+        gear_ids: The gear offered, the preferred first.
+        db: Database session.
+
+    Returns:
+        The gear kept (:func:`fitting_gear_ids`), in the order offered.
+    """
+    return fitting_gear_ids(activity_type, gear_ids, gears_integration.get_gear_types(user_id, gear_ids, db))
+
+
+def require_gear_fits(
+    user_id: uuid.UUID,
+    activity_type: activity_constants.ActivityType,
+    gear_ids: Collection[uuid.UUID],
+    db: Session,
+) -> None:
+    """Require gear to be the user's and to fit an activity type: a gear type it may use, one gear of each.
+
+    Args:
+        user_id: The user who must own the gear.
+        activity_type: The type of the activity the gear is for.
+        gear_ids: The gear.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If a gear does not exist or is not the user's.
+        InvalidInputError: If a gear's type does not fit the activity type, or two gears are of one type.
+    """
+    gear_types = gears_integration.get_owned_gear_types(user_id, gear_ids, db)
+    allowed = activity_constants.GEAR_TYPES_BY_ACTIVITY_TYPE.get(activity_type, frozenset())
+    if not allowed.issuperset(gear_types.values()):
+        raise core_exceptions.InvalidInputError(f"A gear does not fit the activity type {activity_type}")
+    if len(set(gear_types.values())) != len(gear_types):
+        raise core_exceptions.InvalidInputError("An activity takes at most one gear of each type")
+
+
+def _require_edited_gear_fits(
+    activity_id: uuid.UUID, user_id: uuid.UUID, activity_attributes: activity_schema.ActivityEdit, db: Session
+) -> None:
+    """Require the gear an edit sets to fit the type the activity has after it.
+
+    A multisport activity is left to the edit, which refuses its gear.
+
+    Args:
+        activity_id: The edited activity.
+        user_id: Its owner.
+        activity_attributes: The edit, which sets ``gear_ids``.
+        db: Database session.
+
+    Raises:
+        NotFoundError: If the activity or a gear is not the user's.
+        InvalidInputError: If the gear does not fit the activity type.
+    """
+    activity_type = activity_attributes.activity_type
+    if activity_type is None:
+        current = activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+        if current is None:
+            raise core_exceptions.NotFoundError(f"Activity {activity_id} not found")
+        activity_type = current.activity_type
+    if activity_type is not activity_constants.ActivityType.MULTISPORT:
+        require_gear_fits(user_id, activity_type, activity_attributes.gear_ids or [], db)
+
+
+def _without_unfitting_gear(
+    activity_id: uuid.UUID, user_id: uuid.UUID, activity_attributes: activity_schema.ActivityEdit, db: Session
+) -> activity_schema.ActivityEdit:
+    """Add to an edit that changes the activity type, and not its gear, dropping the gear the new type does not take.
+
+    Args:
+        activity_id: The edited activity.
+        user_id: Its owner.
+        activity_attributes: The edit, which sets ``activity_type`` and not ``gear_ids``.
+        db: Database session.
+
+    Returns:
+        The edit, setting ``gear_ids`` too when the activity carries gear the new type does not take.
+    """
+    current = activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+    if current is None:
+        return activity_attributes
+    fitting = resolve_fitting_gear_ids(user_id, activity_attributes.activity_type, current.gear_ids, db)
+    if len(fitting) == len(current.gear_ids):
+        return activity_attributes
+    return activity_attributes.model_copy(update={"gear_ids": fitting})
+
+
 def edit_activity(
     activity_id: uuid.UUID,
     user_id: uuid.UUID,
@@ -1210,9 +1337,6 @@ def edit_activity(
         "Editing an activity",
         extra=core_logger.context(activity_id=activity_id, user_id=user_id),
     )
-    gears_integration.require_owned_gears(user_id, [activity_attributes.gear_id], db)
-    # Only the fields the client actually sent; the CRUD applies the same set.
-    changed_fields = [field for field in activity_attributes.model_dump(exclude_unset=True) if field != "id"]
     with core_etag.refuse_stale_write(
         db,
         "activity",
@@ -1220,20 +1344,35 @@ def edit_activity(
         f"Activity {activity_id} not found",
     ):
         try:
+            if activity_attributes.gear_ids is not None or activity_attributes.activity_type is not None:
+                # Its type and gear are read under the lock, so a bulk gear assignment cannot change them meanwhile.
+                activity_crud.lock_activities(user_id, [activity_id], db)
+            if activity_attributes.gear_ids is not None:
+                _require_edited_gear_fits(activity_id, user_id, activity_attributes, db)
+            elif activity_attributes.activity_type is not None:
+                activity_attributes = _without_unfitting_gear(activity_id, user_id, activity_attributes, db)
+            # The fields the client sent, and the gear a type change drops; the CRUD applies the same set.
+            changed_fields = [field for field in activity_attributes.model_dump(exclude_unset=True) if field != "id"]
             visibility_fields = [
                 field for field in changed_fields if activity_privacy_service.is_visibility_field(field)
             ]
             before = (
-                activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db) if visibility_fields else None
+                activity_crud.get_activity_by_id_from_user_id(activity_id, user_id, db)
+                if visibility_fields or "activity_type" in changed_fields
+                else None
             )
             updated = activity_crud.edit_activity(user_id, activity_id, activity_attributes, db, if_match=if_match)
-            if before is not None:
+            if before is not None and visibility_fields:
                 activity_privacy_service.stage_visibility_update(
                     activity_id, user_id, before, updated, visibility_fields, db
                 )
             activity_event_publishers.publish_activity_updated(
                 activity_id, user_id, db, changed_fields=changed_fields, source="api:edit_activity"
             )
+            if before is not None and before.activity_type != updated.activity_type:
+                activity_event_publishers.publish_activity_sport_changed(
+                    activity_id, user_id, updated.parent_activity_id, db, source="api:edit_activity"
+                )
             privacy_fields = [field for field in changed_fields if field in activity_constants.PRIVACY_FIELDS]
             if privacy_fields and updated.activity_type is activity_constants.ActivityType.MULTISPORT:
                 _apply_privacy_to_legs(activity_id, user_id, activity_attributes, privacy_fields, db)
@@ -1241,7 +1380,7 @@ def edit_activity(
         except IntegrityError:
             # A gear deleted after the ownership check above fails the foreign key; report it as not found.
             db.rollback()
-            gears_integration.require_owned_gears(user_id, [activity_attributes.gear_id], db)
+            gears_integration.get_owned_gear_types(user_id, activity_attributes.gear_ids or [], db)
             raise
     logger.info(
         "Edited an activity",
@@ -1321,14 +1460,17 @@ def delete_activity(activity_id: uuid.UUID, user_id: uuid.UUID, db: Session, *, 
     )
 
 
-def bulk_set_activities_gear(
+def assign_gear(
     user_id: uuid.UUID,
-    gear_assignments: Mapping[uuid.UUID, uuid.UUID | None],
+    gear_assignments: Mapping[uuid.UUID, Sequence[uuid.UUID]],
     db: Session,
     *,
     source: str,
 ) -> int:
-    """Assign gear to many of a user's activities at once.
+    """Give many of a user's activities gear, each in place of the gear of its type they carry.
+
+    Each activity takes the first gear of each type its activity type takes; one that takes none of its gear is left
+    as it is.
 
     Publishes one ``activity.updated`` per changed row, staged with the updates.
     A provider re-syncing gear mutates activities from outside the activities
@@ -1337,19 +1479,39 @@ def bulk_set_activities_gear(
 
     Args:
         user_id: The owning user id (ownership is enforced by the update).
-        gear_assignments: Map of activity id -> gear id (or ``None`` to clear).
+        gear_assignments: The gear each activity takes, in order of preference, by activity id; every gear is the
+            user's.
         db: Database session.
         source: The caller recorded on the published events.
 
     Returns:
         The number of activities updated.
     """
-    updated_ids = activity_crud.bulk_set_activities_gear_id(user_id, gear_assignments, db)
+    if not gear_assignments:
+        return 0
+    # The activities, then every gear of the user, are locked before their types are read: an activity keeps the gear
+    # of the other types it carries, so a type change of any of them waits for this assignment, or it for the change.
+    activity_crud.lock_activities(user_id, list(gear_assignments), db)
+    activity_types = activity_crud.get_activity_types(user_id, list(gear_assignments), db)
+    gear_types = gears_integration.get_gear_types(
+        user_id, [gear.id for gear in gears_integration.get_gear_user(user_id, db)], db
+    )
+    fitting = {
+        activity_id: fitting_gear_ids(activity_types.get(activity_id), gear_ids, gear_types)
+        for activity_id, gear_ids in gear_assignments.items()
+    }
+    gear_assignments = {activity_id: gear_ids for activity_id, gear_ids in fitting.items() if gear_ids}
+    replaced_gear_ids = {
+        gear_id: [other_id for other_id, gear_type in gear_types.items() if gear_type == gear_types.get(gear_id)]
+        for gear_ids in gear_assignments.values()
+        for gear_id in gear_ids
+    }
+    updated_ids = activity_crud.assign_gear(user_id, gear_assignments, replaced_gear_ids, db)
     activity_event_publishers.publish_activities_updated(
         updated_ids,
         user_id,
         db,
-        changed_fields=["gear_id"],
+        changed_fields=["gear_ids"],
         source=source,
     )
     logger.info(
@@ -1362,7 +1524,7 @@ def bulk_set_activities_gear(
 def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db: Session, *, source: str) -> int:
     """Unassign a gear from up to ``limit`` of a user's activities that carry it.
 
-    Used when the gear is deleted: the foreign key would null the column silently, so
+    Used when the gear is deleted: the foreign key would drop the link silently, so
     this does it explicitly and publishes one ``activity.updated`` per row, staged with
     the update. The caller commits and repeats until fewer than ``limit`` are updated.
 
@@ -1378,7 +1540,7 @@ def clear_activities_gear(gear_id: uuid.UUID, user_id: uuid.UUID, limit: int, db
     """
     updated_ids = activity_crud.clear_gear_from_activities(gear_id, user_id, limit, db)
     activity_event_publishers.publish_activities_updated(
-        updated_ids, user_id, db, changed_fields=["gear_id"], source=source
+        updated_ids, user_id, db, changed_fields=["gear_ids"], source=source
     )
     return len(updated_ids)
 

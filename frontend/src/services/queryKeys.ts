@@ -168,6 +168,8 @@ export const queryKeys = {
      */
     list: (filters: Record<string, unknown> = {}) => ['activities', 'list', filters] as const,
     details: () => ['activities', 'detail'] as const,
+    /** Every simplified track of the viewer's own activities, drawn by the global map. */
+    tracks: () => ['activities', 'tracks'] as const,
     /**
      * @param id - Activity identifier.
      * @returns A detail query key for a single activity.
@@ -500,6 +502,32 @@ export const queryKeys = {
     list: (filters: Record<string, unknown> = {}) => ['goals', 'list', filters] as const,
     /** Per-goal progress for the current interval (home dashboard panel). */
     results: () => ['goals', 'results'] as const,
+  },
+
+  /**
+   * The authenticated user's training thresholds (Training page). `all()` is the broad prefix every threshold
+   * mutation invalidates, so the history and the effective values both refetch.
+   */
+  training: {
+    /** Broad prefix; invalidating this cascades to every training query. */
+    all: () => ['training'] as const,
+    /** Every recorded threshold value. */
+    thresholds: () => ['training', 'thresholds'] as const,
+    /**
+     * The values in force today, with their source.
+     *
+     * @param sport - The sport the values are for; all sports when absent or `null`.
+     */
+    effective: (sport?: string | null) => ['training', 'effective', sport ?? 'all'] as const,
+    /** Every saved zone set. */
+    zoneSets: () => ['training', 'zone-sets'] as const,
+    /**
+     * The zones in force today for a sport.
+     *
+     * @param sport - The sport, `null` for all sports.
+     */
+    zonesEffective: (sport: string | null) =>
+      ['training', 'zones-effective', sport ?? 'all'] as const,
   },
 
   /**

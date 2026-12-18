@@ -967,8 +967,8 @@ def restore_match(
 
 
 def _holds(value: object) -> bool:
-    """Return whether an owner-filled field holds a value: an empty text holds none."""
-    return value is not None and value != ""
+    """Return whether an owner-filled field holds a value: an empty text or gear list holds none."""
+    return value not in (None, "", ())
 
 
 def _carried_fields(
@@ -1074,7 +1074,7 @@ def _add_leg_texts(
     """
     for field in _carried_fields(into, leg):
         text = getattr(leg, field)
-        if field == "gear_id" or not _holds(text):
+        if field == "gear_ids" or not _holds(text):
             continue
         held = values.get(field, getattr(into, field))
         if held != text:

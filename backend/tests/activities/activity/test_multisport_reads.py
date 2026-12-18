@@ -3,7 +3,6 @@
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
-from sqlalchemy import update
 
 import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.crud as activity_crud
@@ -84,7 +83,7 @@ class TestTopLevelReaders:
             owner.id,
             legs=[
                 {"activity_type": _Type.OPEN_WATER_SWIMMING.stored, "distance": 1500, "minutes": 30},
-                {"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_id": gear.id},
+                {"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_ids": [gear.id]},
             ],
         )
 
@@ -197,11 +196,9 @@ class TestSums:
             db,
             owner.id,
             start=_START,
-            legs=[{"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_id": gear.id}],
+            legs=[{"activity_type": _Type.RIDE.stored, "distance": 40000, "minutes": 60, "gear_ids": [gear.id]}],
         )
-        db.execute(
-            update(activity_models.Activity).where(activity_models.Activity.id == parent.id).values(gear_id=gear.id)
-        )
+        db.add(activity_models.ActivityGear(activity_id=parent.id, gear_id=gear.id))
         db.flush()
 
         usage = activity_crud.sum_gear_usage([gear.id], owner.id, db)

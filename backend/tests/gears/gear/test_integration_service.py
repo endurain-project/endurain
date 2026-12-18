@@ -49,8 +49,8 @@ def test_restoring_gears_stages_them_and_publishes_the_ids(db, user):
     assert ids == {"gears": {archived_id: integration.get_gear_user(user.id, db)[0].id}}
 
 
-def test_require_owned_gears_refuses_a_foreign_gear(db, user, other):
+def test_get_owned_gear_types_refuses_a_foreign_gear(db, user, other):
     foreign = make_gear(db, other.id)
 
     with pytest.raises(core_exceptions.NotFoundError):
-        integration.require_owned_gears(user.id, [foreign.id], db)
+        integration.get_owned_gear_types(user.id, [foreign.id], db)

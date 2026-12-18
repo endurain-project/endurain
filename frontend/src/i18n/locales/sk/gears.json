@@ -18,6 +18,8 @@
     "snowboard": "Snowboard",
     "windsurf": "Windsurfingová doska",
     "waterSportsBoard": "Doska na vodné športy",
+    "treadmill": "Bežecký pás",
+    "bikeTrainer": "Cyklotrenažér",
     "unknown": "Vybavenie"
   },
   "actions": {
@@ -34,6 +36,7 @@
     "nicknameTooLong": "Prezývka musí mať najviac 250 znakov",
     "nicknameTaken": "Už máte vybavenie s touto prezývkou",
     "componentsOutsideType": "Najprv odstráňte komponenty, ktoré nepasujú k novému typu vybavenia.",
+    "gearTypeInUse": "Aktivity alebo predvolené vybavenie s týmto vybavením nový typ neprijímajú, alebo už vybavenie tohto typu majú.",
     "gearType": "Typ",
     "brand": "Značka",
     "brandTooLong": "Značka musí mať najviac 250 znakov",
