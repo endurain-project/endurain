@@ -228,8 +228,8 @@ def _candidates(
     seconds = inputs.active_seconds or 0.0
     candidates: list[_Candidate] = []
     power = inputs.normalized_power
-    # FTP is entered per sport only, so an activity without a sport has no power method.
-    if sport is not None and power is not None and power > 0 and seconds > 0:
+    # A method applies only to the sports its threshold is recorded for, so it never names one the athlete cannot enter.
+    if sport in thresholds_constants.ALLOWED_SPORTS[_METRIC.FTP] and power is not None and power > 0 and seconds > 0:
         candidates.append(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.POWER,
@@ -237,7 +237,7 @@ def _candidates(
                 lambda values: training_load_maths.power_load(seconds, power, values[_METRIC.FTP]),
             )
         )
-    if sport is thresholds_constants.TrainingSport.SWIM and inputs.distance > 0:
+    if sport in thresholds_constants.ALLOWED_SPORTS[_METRIC.CSS] and inputs.distance > 0:
         candidates.append(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.SWIM,
@@ -245,8 +245,8 @@ def _candidates(
                 lambda values: training_load_maths.swim_load(seconds, inputs.distance, values[_METRIC.CSS]),
             )
         )
-    speed = _speed_of(inputs, effort, sport)
-    if sport not in (None, thresholds_constants.TrainingSport.SWIM) and speed is not None and seconds > 0:
+    speed = _speed_of(inputs, effort)
+    if sport in thresholds_constants.ALLOWED_SPORTS[_METRIC.THRESHOLD_PACE] and speed is not None and seconds > 0:
         candidates.append(
             _Candidate(
                 training_load_constants.TrainingLoadMethod.PACE,
@@ -263,10 +263,9 @@ def _candidates(
 def _speed_of(
     inputs: activity_contracts.TrainingLoadInputs,
     effort: activity_streams_contracts.TrainingEffort | None,
-    sport: thresholds_constants.TrainingSport | None,
 ) -> float | None:
-    """Return the speed a pace load measures: the grade-adjusted one on foot, else distance over active time."""
-    if sport in training_load_constants.GRADED_SPORTS and effort is not None and effort.graded_speed is not None:
+    """Return the speed a pace load measures: the grade-adjusted one of the samples, else distance over active time."""
+    if effort is not None and effort.graded_speed is not None:
         return effort.graded_speed
     seconds = inputs.active_seconds or 0.0
     return inputs.distance / seconds if inputs.distance > 0 and seconds > 0 else None

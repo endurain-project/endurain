@@ -162,29 +162,15 @@ class TestSwim:
 
 
 class TestPaceSpeed:
-    _TIMELINE = _timeline(
-        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN),
-        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.WALK),
-        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.HIKE),
-        _row(_METRIC.THRESHOLD_PACE, 240, _SPORT.BIKE),
-    )
+    _TIMELINE = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN))
     _AT_THRESHOLD = 1000 / 240
 
-    @pytest.mark.parametrize("activity_type", [_TYPE.RUN, _TYPE.WALK, _TYPE.HIKE])
-    def test_graded_speed_is_used_for_run_walk_and_hike(self, activity_type):
+    def test_graded_speed_is_used_for_a_run(self):
         result = service._load_of(
-            _inputs(activity_type, distance=1000), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K
+            _inputs(_TYPE.RUN, distance=1000), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K
         )
 
         assert (result.method, result.load) == (_METHOD.PACE, pytest.approx(100.0))
-
-    def test_graded_speed_is_not_used_for_another_sport(self):
-        # 3 m/s over the hour is slower than the threshold pace, whatever the graded speed says.
-        result = service._load_of(
-            _inputs(_TYPE.RIDE, distance=10800), _effort(graded_speed=self._AT_THRESHOLD), self._TIMELINE, _K
-        )
-
-        assert result.intensity == pytest.approx(3.0 / self._AT_THRESHOLD)
 
     def test_a_run_without_a_graded_speed_uses_distance_over_time(self):
         for effort in (None, _effort(hr_min_bpm=100, hr_seconds=(1.0,))):
@@ -350,6 +336,19 @@ class TestMissingThresholds:
         result = service._load_of(_inputs(seconds=None), _HOUR_AT_170, _timeline(), _K)
 
         assert result.missing == (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+    def test_a_sport_without_an_ftp_or_a_threshold_pace_names_neither(self):
+        inputs = _inputs(_TYPE.ROWING, distance=2000, normalized_power=200, average_hr=150)
+
+        result = service._load_of(inputs, None, _timeline(), _K)
+
+        assert result.missing == (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+    @pytest.mark.parametrize("activity_type", [_TYPE.RIDE, _TYPE.WALK, _TYPE.HIKE])
+    def test_only_a_run_names_a_threshold_pace(self, activity_type):
+        result = service._load_of(_inputs(activity_type, distance=5000), _effort(graded_speed=3.0), _timeline(), _K)
+
+        assert result.missing == ()
 
     def test_a_load_that_applies_leaves_nothing_missing(self):
         timeline = _timeline(_row(_METRIC.THRESHOLD_PACE, 240, _SPORT.RUN))

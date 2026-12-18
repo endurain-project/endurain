@@ -3,8 +3,6 @@
 from enum import StrEnum
 from typing import Final
 
-from modules.training.training_thresholds.constants import TrainingSport
-
 #: Version of the algorithm that derives a training effort from an activity's samples. An effort below it is not
 #: current, so a settle recomputes it; the scheduled net only tops up a bounded number per pass, so raising it needs a
 #: data migration that walks the efforts again, as migration 24 does.
@@ -33,9 +31,6 @@ class TrainingLoadMethod(StrEnum):
 #: Time constants, in days, of the fitness and fatigue exponential averages.
 FITNESS_DAYS: Final[int] = 42
 FATIGUE_DAYS: Final[int] = 7
-
-#: The sports whose pace load uses the grade-adjusted speed of the effort.
-GRADED_SPORTS: Final[frozenset[TrainingSport]] = frozenset({TrainingSport.RUN, TrainingSport.WALK, TrainingSport.HIKE})
 
 #: Exponent of the heart rate stress score weight ``x * e^(k * x)``, for men (and unspecified) and for women.
 HRSS_K_MALE: Final[float] = 1.92
