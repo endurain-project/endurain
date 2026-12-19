@@ -553,26 +553,27 @@ class ActivityGear(Base):
 
 
 class ActivitySource(Base):
-    """One source an activity was recorded or imported from: a provider activity id, a file's content, or unknown.
+    """One source an activity was recorded or imported from: a provider activity id, a file's content, or none.
 
     An activity has one source per identity that reached it, and at least one: an activity nothing identifies holds
-    one ``unknown`` source, which has no identity. Re-importing a known identity is a no-op.
+    one ``unknown`` source, and one the athlete entered by hand one ``manual`` source; neither has an identity.
+    Re-importing a known identity is a no-op.
 
     Attributes:
         id: Primary key, a random UUID.
         activity_id: The activity the source belongs to; the row goes with it.
         user_id: Owner of the activity, so the unique indexes are per user.
-        kind: ``file``, ``garmin``, ``strava`` or ``unknown``.
+        kind: ``file``, ``garmin``, ``strava``, ``unknown`` or ``manual``.
         external_id: The provider's activity id as text; set for ``garmin`` and ``strava``.
         file_sha256: Hex SHA-256 of the file; set for ``file``. Copied, not referenced, so the identity outlives the
             retained file.
         session_start: The start of the recording, whole seconds. A multi-activity file shares one hash and one Garmin
             id between its activities, so the start tells them apart. Null for a whole file (a multisport activity),
-            for a Strava activity and for an unknown source.
+            for a Strava activity, an unknown source and a manual one.
         precedence: How much the source's data is trusted: 2 a device file or an unknown source, 1 a generic file, 0 the
-            Strava API.
-        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync`` or ``garmin_sync``;
-            ``None`` when it is not known.
+            Strava API, -1 a manual entry.
+        channel: How the source reached the activity: ``upload``, ``bulk_import``, ``strava_sync``, ``garmin_sync`` or
+            ``manual``; ``None`` when it is not known.
         received_at: When the source reached the activity.
     """
 
@@ -599,17 +600,25 @@ class ActivitySource(Base):
             postgresql_nulls_not_distinct=True,
             postgresql_where=text("file_sha256 IS NOT NULL"),
         ),
-        # An unknown source has no identity, so the indexes above leave it out; this one keeps it one per activity.
+        # An unknown or a manual source has no identity, so the indexes above leave it out; these keep each one per
+        # activity. They are separate indexes because a profile restore stores the unknown source before the archived
+        # ones.
         Index(
             "uq_activity_sources_unknown",
             "activity_id",
             unique=True,
             postgresql_where=text("kind = 'unknown'"),
         ),
+        Index(
+            "uq_activity_sources_manual",
+            "activity_id",
+            unique=True,
+            postgresql_where=text("kind = 'manual'"),
+        ),
         Index("ix_activity_sources_activity_id_kind", "activity_id", "kind"),
         CheckConstraint(f"kind IN {activity_constants.SOURCE_KINDS}", name="ck_activity_sources_kind"),
         CheckConstraint(
-            "num_nonnulls(external_id, file_sha256) = CASE WHEN kind = 'unknown' THEN 0 ELSE 1 END",
+            "num_nonnulls(external_id, file_sha256) = CASE WHEN kind IN ('unknown', 'manual') THEN 0 ELSE 1 END",
             name="ck_activity_sources_one_identity",
         ),
         CheckConstraint(f"channel IN {activity_constants.SOURCE_CHANNELS}", name="ck_activity_sources_channel"),
@@ -626,7 +635,7 @@ class ActivitySource(Base):
         nullable=False,
         comment="User ID that owns the activity",
     )
-    kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin, strava or unknown")
+    kind: Mapped[str] = mapped_column(String(16), nullable=False, comment="file, garmin, strava, unknown or manual")
     external_id: Mapped[str | None] = mapped_column(
         String(64), nullable=True, comment="Provider activity ID as text, for a garmin or strava source"
     )
@@ -637,19 +646,21 @@ class ActivitySource(Base):
         DateTime(timezone=True),
         nullable=True,
         comment=(
-            "Start of the recording in whole seconds; null for a whole file, a Strava activity and an unknown source"
+            "Start of the recording in whole seconds; null for a whole file, a Strava activity, an unknown source and "
+            "a manual one"
         ),
     )
     precedence: Mapped[int] = mapped_column(
         SmallInteger,
         nullable=False,
-        comment="2 device file or unknown, 1 generic file, 0 Strava API; the higher is the better record",
+        comment="2 device file or unknown, 1 generic file, 0 Strava API, -1 manual; the higher is the better record",
     )
     channel: Mapped[str | None] = mapped_column(
         String(16),
         nullable=True,
         comment=(
-            "How the source reached the activity: upload, bulk_import, strava_sync or garmin_sync; null when not known"
+            "How the source reached the activity: upload, bulk_import, strava_sync, garmin_sync or manual; "
+            "null when not known"
         ),
     )
     received_at: Mapped[datetime] = mapped_column(

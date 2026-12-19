@@ -6,13 +6,12 @@ import { Pencil, Plus, Trash2 } from '@lucide/vue'
 import type { Activity } from '@/features/activities/types'
 import type { GearType } from '@/features/gears/types'
 
+import ActivityGearFields from '@/features/activities/components/ActivityGearFields.vue'
 import ActivityGearLink from '@/features/activities/components/ActivityGearLink.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { FormDialog } from '@/components/ui/form-dialog'
-import { FormField } from '@/components/ui/form-field'
-import { Select } from '@/components/ui/select'
 import { useToasts } from '@/composables/useToasts'
 import { isStaleWrite } from '@/services/ifMatch'
 import {
@@ -20,7 +19,6 @@ import {
   useSetActivityGearMutation,
 } from '@/features/activities/composables/useActivityDetail'
 import { activityTypeGearTypes } from '@/features/activities/utils/activityType'
-import { presentGearType } from '@/features/gears/utils/gearType'
 
 const props = defineProps<{
   /** The activity whose gear associations are shown and (owner-only) edited. */
@@ -38,9 +36,6 @@ const options = useActivityGearOptionsQuery(gearTypes)
 const gearsByType = computed(() => options.value.gearsByType)
 /** Whether every gear list the picker needs has loaded; until then nothing can be seeded or saved. */
 const optionsReady = computed(() => !options.value.isPending && !options.value.isError)
-const hasOptions = computed(() =>
-  gearTypes.value.some((type) => (gearsByType.value[type] ?? []).length > 0),
-)
 
 /** The gear type of each carried gear the options know; gear of a type the activity does not take is missing. */
 const carriedGearTypes = computed(
@@ -183,32 +178,15 @@ async function removeGear(): Promise<void> {
       :can-submit="canSubmit"
       @submit="submitGear"
     >
-      <p v-if="options.isPending" class="text-hint">{{ t('activities.gear.loading') }}</p>
-      <div v-else-if="options.isError" class="flex flex-col items-start gap-2">
-        <p class="text-hint">{{ t('activities.gear.optionsError') }}</p>
-        <Button type="button" variant="outline" size="sm" @click="options.refetch()">
-          {{ t('activities.gear.retry') }}
-        </Button>
-      </div>
-      <template v-else>
-        <FormField v-for="type in gearTypes" :key="type" :label="t(presentGearType(type).labelKey)">
-          <template #default="{ fieldId }">
-            <Select
-              :id="fieldId"
-              :model-value="selected[type] ?? null"
-              :disabled="isSaving"
-              @update:model-value="(gearId: string | null) => (selected[type] = gearId)"
-            >
-              <option :value="null">{{ t('activities.gear.notSet') }}</option>
-              <option v-for="gear in gearsByType[type] ?? []" :key="gear.id" :value="gear.id">
-                {{ gear.nickname }}
-              </option>
-            </Select>
-          </template>
-        </FormField>
-        <p v-if="!hasOptions" class="text-hint">{{ t('activities.gear.noGears') }}</p>
-        <p v-if="carriesUnfitGear" class="text-hint">{{ t('activities.gear.unfitDropped') }}</p>
-      </template>
+      <ActivityGearFields
+        v-model="selected"
+        :gear-types="gearTypes"
+        :options="options"
+        :disabled="isSaving"
+      />
+      <p v-if="carriesUnfitGear" class="text-hint">
+        {{ t('activities.gear.unfitDropped') }}
+      </p>
     </FormDialog>
 
     <!-- Remove gear -->

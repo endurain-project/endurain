@@ -521,6 +521,25 @@ describe('RFC 9457 problem documents', () => {
     })
   })
 
+  it('carries the activity a same-effort 409 names as activityId, and null when it names none', async () => {
+    const refusal = (body: object) =>
+      new Response(JSON.stringify({ type: 'urn:endurain:error:same-effort-exists', ...body }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/problem+json' },
+      }) as Response
+    vi.mocked(fetch).mockResolvedValueOnce(
+      refusal({ activity_id: '00000000-0000-4000-8000-0000000000b1' }),
+    )
+    await expect(apiFetch('/activities', { method: 'POST' })).rejects.toMatchObject({
+      activityId: '00000000-0000-4000-8000-0000000000b1',
+    })
+
+    vi.mocked(fetch).mockResolvedValueOnce(refusal({}))
+    await expect(apiFetch('/activities', { method: 'POST' })).rejects.toMatchObject({
+      activityId: null,
+    })
+  })
+
   it('tolerates a non-conforming error body', async () => {
     // A gateway or proxy error page must not become an unhandled parse failure.
     vi.mocked(fetch).mockResolvedValueOnce(

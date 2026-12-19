@@ -1,5 +1,9 @@
 {
   "addActivity": "Afegeix activitat",
+  "addActivityMenu": {
+    "upload": "Puja un fitxer",
+    "manual": "Entrada manual"
+  },
   "upload": {
     "uploading": "Pujant…",
     "success": "Activitat pujada correctament",

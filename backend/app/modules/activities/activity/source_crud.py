@@ -88,9 +88,10 @@ def get_activity_id_by_source(
         db: Database session.
 
     Returns:
-        The activity's id, or ``None`` when the user has no such source; an unknown source identifies no activity.
+        The activity's id, or ``None`` when the user has no such source; an unknown or a manual source identifies
+        no activity.
     """
-    if source.kind == activity_constants.SOURCE_KIND_UNKNOWN:
+    if source.kind in activity_constants.IDENTITYLESS_SOURCE_KINDS:
         return None
     return db.scalars(
         select(activity_models.ActivitySource.activity_id).where(*_identity(user_id, source)).limit(1)
@@ -193,8 +194,8 @@ def add_source_if_absent(
         db: Database session; the caller commits.
 
     Returns:
-        ``True`` when the row was stored, ``False`` when the identity existed, or for an unknown source when the
-        activity holds one already.
+        ``True`` when the row was stored, ``False`` when the identity existed, or for an unknown or a manual source
+        when the activity holds one already.
     """
     result = db.execute(
         pg_insert(activity_models.ActivitySource)

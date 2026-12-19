@@ -375,6 +375,57 @@ class TestAnActivityOfUnknownOrigin:
             make_source(db, mine, kind="unknown")
 
 
+class TestAManualSource:
+    def test_it_stores_with_no_identity_and_identifies_nothing(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+        other = make_activity_at(db, owner.id, _LATER, source=activity_contracts.MANUAL_SOURCE)
+
+        row = db.scalars(
+            select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == mine.id)
+        ).one()
+        assert (row.kind, row.external_id, row.file_sha256, row.session_start, row.precedence, row.channel) == (
+            "manual",
+            None,
+            None,
+            None,
+            activity_constants.SOURCE_PRECEDENCE_MANUAL,
+            activity_constants.SOURCE_CHANNEL_MANUAL,
+        )
+        assert _kinds(db, other.id) == [("manual", -1)]
+        assert activity_source_crud.get_activity_id_by_source(owner.id, activity_contracts.MANUAL_SOURCE, db) is None
+
+    def test_an_activity_has_at_most_one_manual_source(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="manual", precedence=-1, channel="manual")
+
+    @pytest.mark.parametrize("identity", [{"external_id": "7"}, {"file_sha256": _SHA}], ids=["external_id", "file"])
+    def test_an_identity_is_refused(self, db, owner, identity):
+        mine = make_activity_at(db, owner.id, DEFAULT_START)
+
+        with pytest.raises(sa_exc.IntegrityError):
+            make_source(db, mine, kind="manual", precedence=-1, channel="manual", **identity)
+
+    def test_it_is_a_known_source_so_a_restored_file_is_not_adopted_onto_the_activity(self, db, owner):
+        mine = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+
+        assert activity_source_crud.has_known_source(mine.id, db) is True
+
+    def test_a_merge_does_not_move_it_to_the_kept_activity(self, db, owner):
+        kept = make_activity_at(
+            db, owner.id, DEFAULT_START, source=activity_contracts.NewSource("file", None, _SHA, DEFAULT_START, 2)
+        )
+        merged = make_activity_at(db, owner.id, DEFAULT_START, source=activity_contracts.MANUAL_SOURCE)
+        db.commit()
+        [plan] = ingestion_service.plan_merges(owner.id, db)
+        assert (plan.kept_id, plan.merged_id) == (kept.id, merged.id)
+
+        assert ingestion_service.merge(plan, owner.id, db, source="test")
+
+        assert _kinds(db, kept.id) == [("file", 2)]
+
+
 class TestRegroupingLegs:
     def _legacy_legs(self, db, owner):
         legs = []

@@ -1,5 +1,9 @@
 {
   "addActivity": "Ajouter une activité",
+  "addActivityMenu": {
+    "upload": "Téléverser un fichier",
+    "manual": "Saisie manuelle"
+  },
   "upload": {
     "uploading": "Téléversement…",
     "success": "Activité téléversée avec succès",

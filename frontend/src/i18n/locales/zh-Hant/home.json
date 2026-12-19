@@ -1,5 +1,9 @@
 {
   "addActivity": "新增活動",
+  "addActivityMenu": {
+    "upload": "上傳檔案",
+    "manual": "手動輸入"
+  },
   "upload": {
     "uploading": "上傳中…",
     "success": "活動已成功上傳",

@@ -1,5 +1,9 @@
 {
   "addActivity": "Dodaj aktywność",
+  "addActivityMenu": {
+    "upload": "Prześlij plik",
+    "manual": "Wpis ręczny"
+  },
   "upload": {
     "uploading": "Przesyłanie…",
     "success": "Pomyślnie przesłano aktywność",

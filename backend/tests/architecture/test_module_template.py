@@ -89,8 +89,9 @@ _NO_CROSS_MODULE_SURFACE: dict[str, str] = {
         "and serves the job routes. Nothing calls it."
     ),
     "activity_calories": (
-        "Purely reactive: it settles calories on the activity.created event and on its owner's body changing "
-        "(subscribers) and reconciles on a schedule (scheduled_jobs), both wired by app/module_registry.py. "
+        "Purely reactive: it settles calories on the activity.created and activity.updated events and on its "
+        "owner's body changing (subscribers) and reconciles on a schedule (scheduled_jobs), both wired by "
+        "app/module_registry.py. "
         "Nothing outside the package calls it."
     ),
     "activity_geocoding": (

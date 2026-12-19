@@ -1,5 +1,9 @@
 {
   "addActivity": "Aktivität hinzufügen",
+  "addActivityMenu": {
+    "upload": "Datei hochladen",
+    "manual": "Manueller Eintrag"
+  },
   "upload": {
     "uploading": "Wird hochgeladen…",
     "success": "Aktivität erfolgreich hochgeladen",
