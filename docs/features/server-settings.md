@@ -114,6 +114,8 @@ Reverse geocoding turns an activity's coordinates into a city and country.
 
 The public Nominatim and Photon servers expect about one request per second, so keep the rate limit at 1 if you use them, however many replicas and workers you run. When the service answers that it is busy, every process waits for the time it asks. Locations that could not be looked up, for example during a big import, are filled in later by a job that runs every hour.
 
+To keep coordinates on your own network, run a Nominatim or Photon instance, or a server that answers in the same format, such as [GridPin](https://gridpin.dev/reverse-geocoding), which covers one country from a single file. Enter its `host:port` in **Host**, turn off **Use HTTPS** if it serves plain HTTP, and list the host in [`SSRF_ALLOWED_HOSTS`](../getting-started/advanced-setup.md). Endurain does not call a host on a private network that is not listed there.
+
 ### Login photo
 
 The image shown on the login page. Upload an image of up to 5 MB, ideally square. The settings page accepts PNG files; the API also accepts JPEG and WebP. Removing it restores the default. The photo is public because the login page needs it before anyone is signed in. See [Image personalization](../getting-started/advanced-setup.md#image-personalization).
