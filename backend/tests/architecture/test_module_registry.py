@@ -55,6 +55,7 @@ _ENRICHMENT_SUBSCRIBERS = {
     "activity_geocoding.reverse_geocode",
     "migrations.activity_reprocess",
     "migrations.activity_merge",
+    "migrations.activity_file_compression",
     "migrations.activity_heatmap_tracks",
     "migrations.activity_peaks",
     "migrations.threshold_detection",

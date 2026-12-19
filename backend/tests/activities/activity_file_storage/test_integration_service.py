@@ -12,7 +12,7 @@ import modules.activities.activity_file_storage.files as activity_file_storage_f
 import modules.activities.activity_file_storage.integration_service as file_storage
 import modules.activities.activity_file_storage.models as file_models
 from tests._factories.activities import make_activity
-from tests._factories.ingestion import retain_file, store_legacy_file
+from tests._factories.ingestion import retain_file, store_legacy_file, stored_bytes
 from tests._factories.users import make_user
 
 AREA = activity_file_storage_constants.ACTIVITY_FILE_STORAGE_AREA
@@ -42,8 +42,8 @@ class TestStageFile:
         staged = file_storage.stage_file(user.id, _sha(b"fit"), ".FIT", b"fit", storage)
 
         assert staged.created is True
-        assert staged.ref.storage_key == f"files/{staged.ref.file_id}.fit"
-        assert storage.get(AREA, staged.ref.storage_key) == b"fit"
+        assert staged.ref.storage_key == f"files/{staged.ref.file_id}.fit.gz"
+        assert stored_bytes(storage, staged.ref.storage_key) == b"fit"
         (row,) = _rows(committed_sessions)
         assert (row.user_id, row.sha256, row.extension, row.size_bytes, row.state) == (
             user.id,
@@ -85,12 +85,12 @@ class TestStageFile:
             activity = make_activity(db, user.id)
             db.commit()
         file_id = retain_file(user.id, activity.id, b"fit", storage)
-        storage.delete(AREA, f"files/{file_id}.fit")
+        storage.delete(AREA, f"files/{file_id}.fit.gz")
 
         staged = file_storage.stage_file(user.id, _sha(b"fit"), ".fit", b"fit", storage)
 
         assert staged.ref.file_id == file_id
-        assert storage.get(AREA, staged.ref.storage_key) == b"fit"
+        assert stored_bytes(storage, staged.ref.storage_key) == b"fit"
 
     def test_the_same_bytes_of_another_user_get_their_own_row(self, storage, committed_sessions):
         first_user, second_user = _user(committed_sessions), None
@@ -187,7 +187,7 @@ class TestRelease:
 
         file_storage.release_unattached(staged.ref.file_id, storage)
 
-        assert storage.get(AREA, staged.ref.storage_key) is None
+        assert stored_bytes(storage, staged.ref.storage_key) is None
         assert _rows(committed_sessions) == []
 
     def test_an_attached_row_is_not_released_as_unattached(self, storage, committed_sessions):
@@ -199,7 +199,7 @@ class TestRelease:
 
         file_storage.release_unattached(file_id, storage)
 
-        assert storage.get(AREA, f"files/{file_id}.fit") == b"x"
+        assert stored_bytes(storage, f"files/{file_id}.fit.gz") == b"x"
         assert _rows(committed_sessions)[0].state == _State.ATTACHED
 
     def test_deletes_the_file_an_activity_without_a_row_stored(self, storage):
@@ -243,13 +243,13 @@ class TestEraseUserFiles:
 
         assert file_storage.erase_user_files(user.id, storage, None) is False
 
-        assert storage.get(AREA, pending.ref.storage_key) is None
-        assert storage.get(AREA, deleting.ref.storage_key) is None
-        assert storage.get(AREA, kept.ref.storage_key) == b"a"
+        assert stored_bytes(storage, pending.ref.storage_key) is None
+        assert stored_bytes(storage, deleting.ref.storage_key) is None
+        assert stored_bytes(storage, kept.ref.storage_key) == b"a"
         assert [row.id for row in _rows(committed_sessions)] == [kept.ref.file_id]
 
 
 def test_the_legacy_key_parser_ignores_the_keys_of_files_with_a_row():
     file_id = uuid.uuid4()
-    assert activity_file_storage_files.activity_id_of_processed_key(f"files/{file_id}.fit") is None
+    assert activity_file_storage_files.activity_id_of_processed_key(f"files/{file_id}.fit.gz") is None
     assert activity_file_storage_files.activity_id_of_processed_key(f"processed/{file_id}.fit") == file_id

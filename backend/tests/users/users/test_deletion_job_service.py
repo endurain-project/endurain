@@ -31,7 +31,7 @@ import modules.users.users.models as users_models
 import modules.users.users.photo_service as users_photo_service
 import modules.users.users.subscribers as users_subscribers
 from tests._factories.activities import make_activity
-from tests._factories.ingestion import file_rows, retain_file
+from tests._factories.ingestion import file_rows, retain_file, stored_bytes
 from tests._factories.server_settings import edit_mail_settings
 from tests._factories.tokens import make_sign_up_token
 from tests._factories.users import PASSWORD, make_admin, make_user
@@ -392,9 +392,9 @@ class TestRunDeletion:
 
         assert states.get(user.id, _Kind, job_id=job.id).status == _Status.SUCCEEDED
         assert _row(committed_sessions, user.id) is None
-        assert platform.storage.get("activity_files", f"files/{attached}.fit") is None
-        assert platform.storage.get("activity_files", crashed.ref.storage_key) is None
-        assert platform.storage.get("activity_files", f"files/{kept}.fit") == b"kept"
+        assert stored_bytes(platform.storage, f"files/{attached}.fit.gz") is None
+        assert stored_bytes(platform.storage, crashed.ref.storage_key) is None
+        assert stored_bytes(platform.storage, f"files/{kept}.fit.gz") == b"kept"
         assert [row.id for row in file_rows(committed_sessions)] == [kept]
 
     def test_a_file_storage_failure_keeps_the_user_row_so_the_deletion_runs_again(

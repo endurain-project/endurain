@@ -27,6 +27,7 @@ import core.exceptions as core_exceptions
 import core.job_queues as core_job_queues
 import core.local_pool as core_local_pool
 import core.scheduler as core_scheduler
+import migrations.activity_file_compression as migrations_activity_file_compression
 import migrations.activity_reprocess as reprocess_job
 import migrations.events as migrations_events
 import migrations.models as migrations_models
@@ -164,6 +165,19 @@ class TestRunningABatch:
         assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
 
         assert merge_requests == [None]
+
+    def test_a_walk_that_ends_requests_the_file_compression_once(self, db, tmp_path, storage, isolation, monkeypatch):
+        compression_requests: list[None] = []
+        monkeypatch.setattr(
+            migrations_activity_file_compression,
+            "request_activity_file_compression",
+            lambda: compression_requests.append(None),
+        )
+        _old_activities(db, tmp_path, storage, users=1)
+
+        assert reprocess_job.run_batch(storage, isolation, _state(), None) is False
+
+        assert compression_requests == [None]
 
     def test_a_pass_with_work_left_requests_no_merge(self, db, tmp_path, storage, isolation, merge_requests):
         _old_activities(db, tmp_path, storage, users=1)

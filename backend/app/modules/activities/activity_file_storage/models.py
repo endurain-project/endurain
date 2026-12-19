@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM model for retained activity source files."""
+"""SQLAlchemy ORM models for retained activity source files and the blobs a compression replaced."""
 
 import uuid
 from datetime import datetime
@@ -83,4 +83,38 @@ class ActivityFile(Base):
         server_default=func.now(),
         nullable=False,
         comment="When the row last changed state or was taken again by an upload",
+    )
+
+
+class ActivityFileReplacedBlob(Base):
+    """The key of an old blob that a compressed copy replaced, kept until the blob is deleted.
+
+    The compression records the key in the transaction that repoints the file's row, so a crash never forgets an old
+    blob. No foreign key: the file's row may be deleted before the blob is, and the blob is deleted regardless.
+
+    Attributes:
+        id: Primary key.
+        storage_key: The old blob's key in the activity-files storage area.
+        replaced_at: When the compressed copy replaced it.
+    """
+
+    __tablename__ = "activity_file_replaced_blobs"
+
+    __table_args__ = (
+        # The compression walk lists the blobs replaced before a cutoff, oldest first.
+        Index("ix_activity_file_replaced_blobs_replaced_at", "replaced_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    storage_key: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+        unique=True,
+        comment=(
+            "Key of an old blob in the activity-files storage area that a compressed copy replaced, "
+            "deleted once no reader holds it"
+        ),
+    )
+    replaced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, comment="When the compressed copy replaced the blob"
     )
