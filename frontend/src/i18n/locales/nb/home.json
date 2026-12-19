@@ -1,5 +1,9 @@
 {
   "addActivity": "Legg til aktivitet",
+  "addActivityMenu": {
+    "upload": "Last opp fil",
+    "manual": "Manuell registrering"
+  },
   "upload": {
     "uploading": "Laster opp…",
     "success": "Aktiviteten ble lastet opp",

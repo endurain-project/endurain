@@ -1,5 +1,9 @@
 {
   "addActivity": "Tevékenység hozzáadása",
+  "addActivityMenu": {
+    "upload": "Fájl feltöltése",
+    "manual": "Kézi rögzítés"
+  },
   "upload": {
     "uploading": "Feltöltés…",
     "success": "A tevékenység sikeresen feltöltve",

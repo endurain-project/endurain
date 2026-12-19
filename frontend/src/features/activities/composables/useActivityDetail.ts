@@ -17,12 +17,16 @@ import type {
   ActivityMedia,
   ActivityOwner,
   ActivitySummary,
+  ManualActivityInput,
 } from '@/features/activities/types'
 import type { Gear, GearType } from '@/features/gears/types'
 import type { Units } from '@/features/activities/utils/format'
 
 import { ACTIVITY_ROW_INDEPENDENT_KEYS, queryKeys } from '@/services/queryKeys'
-import { invalidateActivityData } from '@/composables/useInvalidatingMutation'
+import {
+  invalidateActivityData,
+  useInvalidatingMutation,
+} from '@/composables/useInvalidatingMutation'
 import { isProblem } from '@/services/problems'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import {
@@ -33,6 +37,7 @@ import { useAuthStore } from '@/features/auth/stores/auth'
 import { fetchGearsByType } from '@/features/gears/services/gears'
 import { unpinActivity } from '@/features/upload/composables/usePinnedActivities'
 import {
+  createManualActivity,
   deleteActivity,
   downloadActivityFile,
   editActivity,
@@ -570,6 +575,27 @@ export function useEditActivityMutation() {
     },
     onError: (_error, { id }) => refetchActivity(client, id),
     onSettled: () => invalidateActivityAggregates(client),
+  })
+}
+
+/**
+ * Creates an activity from what the athlete entered by hand. On settle it marks everything derived from
+ * activity rows stale, so the new activity reaches the feeds, lists, stats and calendar, along with the
+ * goal results that count it and the gear totals of the gear it was given. An activity's own detail and
+ * the owners' identities cannot have changed and keep their cache.
+ *
+ * @returns The TanStack mutation; it resolves with the created activity.
+ */
+export function useCreateManualActivityMutation() {
+  return useInvalidatingMutation<Activity, ManualActivityInput>({
+    mutationKey: queryKeys.activities.all(),
+    mutationFn: (input) => createManualActivity(input),
+    excludeKeys: ACTIVITY_ROW_INDEPENDENT_KEYS,
+    alsoInvalidate: [
+      queryKeys.goals.results(),
+      queryKeys.gears.details(),
+      queryKeys.gears.activitiesLists(),
+    ],
   })
 }
 

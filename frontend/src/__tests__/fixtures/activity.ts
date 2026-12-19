@@ -41,6 +41,7 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
     name: 'Morning run',
     description: null,
     privateNotes: null,
+    sourceKinds: [],
     activityType: 'run',
     visibility: 'public',
     isHidden: false,
@@ -87,6 +88,10 @@ export function makeActivity(overrides: Partial<Activity> = {}): Activity {
  * @returns A complete {@link ActivitySummary}.
  */
 export function makeActivitySummary(overrides: Partial<ActivitySummary> = {}): ActivitySummary {
-  const { privateNotes: _privateNotes, ...summary } = makeActivity(overrides)
+  const {
+    privateNotes: _privateNotes,
+    sourceKinds: _sourceKinds,
+    ...summary
+  } = makeActivity(overrides)
   return summary
 }

@@ -1,5 +1,9 @@
 {
   "addActivity": "Dodaj aktivnost",
+  "addActivityMenu": {
+    "upload": "Otpremi datoteku",
+    "manual": "Ručni unos"
+  },
   "upload": {
     "uploading": "Otpremanje…",
     "success": "Aktivnost je uspešno otpremljena",

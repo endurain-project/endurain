@@ -6,6 +6,8 @@ error, a bare HTTPException, and a request
 validation failure — not just the happy one.
 """
 
+import uuid
+
 import pytest
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.testclient import TestClient
@@ -183,6 +185,33 @@ class TestErrorCodesAreStable:
         instance = error()
         assert core_problem_details.problem_type(instance.code) == expected_type
         assert instance.status_code == expected_status
+
+
+class TestSameEffortExistsError:
+    """A refused manual entry names the activity that already records the effort."""
+
+    def test_renders_a_409_problem_with_the_activity_id_member(self):
+        activity_id = uuid.uuid4()
+        app = FastAPI()
+        core_exceptions.register_exception_handlers(app)
+
+        @app.get("/raises")
+        def _raises():
+            raise core_exceptions.SameEffortExistsError(activity_id=activity_id)
+
+        response = TestClient(app).get("/raises")
+
+        assert response.status_code == 409
+        assert response.headers["content-type"].startswith(core_problem_details.PROBLEM_CONTENT_TYPE)
+        body = response.json()
+        assert body["type"] == "urn:endurain:error:same-effort-exists"
+        assert body["activity_id"] == str(activity_id)
+
+    def test_is_a_conflict_with_a_stable_code(self):
+        error = core_exceptions.SameEffortExistsError(activity_id=uuid.uuid4())
+
+        assert isinstance(error, core_exceptions.ConflictError)
+        assert (error.status_code, error.code) == (409, "same-effort-exists")
 
 
 def _request(path: str) -> Request:

@@ -1,8 +1,8 @@
 """Settle activities' calories: estimate those their source did not record and add up the multisport activities.
 
-Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, a
-change to its owner's birthdate, sex or weight, and the daily sweep that catches what an event missed. An activity
-whose estimate did not change is not written.
+Settling is idempotent and reads only stored values, so every trigger runs the same work: a created activity, an edit
+of its time, a change to its owner's birthdate, sex or weight, and the daily sweep that catches what an event missed.
+An activity whose estimate did not change is not written.
 """
 
 import uuid
@@ -104,10 +104,10 @@ def _changed_calories(
 def settle_activity(
     activity_id: uuid.UUID, user_id: uuid.UUID, parent_activity_id: uuid.UUID | None, db: Session
 ) -> None:
-    """Settle the calories of a created activity and of the multisport activity it is a leg of.
+    """Settle the calories of a created or an edited activity and of the multisport activity it is a leg of.
 
     Args:
-        activity_id: The created activity.
+        activity_id: The created or edited activity.
         user_id: Its owner.
         parent_activity_id: The multisport activity it is a leg of, ``None`` when it is none.
         db: Database session.

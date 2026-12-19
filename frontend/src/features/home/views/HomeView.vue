@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Activity as ActivityIcon, Plus, RefreshCw, Users as UsersIcon } from '@lucide/vue'
+import {
+  Activity as ActivityIcon,
+  ChevronDown,
+  PencilLine,
+  Plus,
+  RefreshCw,
+  Upload,
+  Users as UsersIcon,
+} from '@lucide/vue'
 import type { LucideIcon } from '@lucide/vue'
 
+import ActivityCreateDialog from '@/features/activities/components/ActivityCreateDialog.vue'
 import HomeProfileCard from '@/features/home/components/HomeProfileCard.vue'
 import UserDistanceStats from '@/features/home/components/UserDistanceStats.vue'
 import UserGoalResults from '@/features/home/components/UserGoalResults.vue'
@@ -11,6 +20,12 @@ import HomeActivityCard from '@/features/home/components/HomeActivityCard.vue'
 import HomeActivityCardSkeleton from '@/features/home/components/HomeActivityCardSkeleton.vue'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -126,7 +141,10 @@ useInfiniteScroll(sentinel, () => fetchNextPage(), {
   enabled: () => hasNextPage.value && !isFetchingNextPage.value,
 })
 
-// --- Add activity (file upload) ---
+// --- Add activity (file upload or manual entry) ---
+const isCreateOpen = ref(false)
+/** Whether the manual-entry dialog was opened once; it mounts then, so a visit that adds none never reads the profile. */
+const isCreateMounted = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploadMutation = useUploadActivityFileMutation()
 const acceptedFileTypes = ACTIVITY_FILE_ACCEPT
@@ -139,6 +157,12 @@ const acceptedFileTypes = ACTIVITY_FILE_ACCEPT
 const showUploadPlaceholder = computed(
   () => scope.value === 'mine' && uploadMutation.isPending.value,
 )
+
+/** Opens the manual-entry dialog. */
+function openCreateDialog(): void {
+  isCreateMounted.value = true
+  isCreateOpen.value = true
+}
 
 /** Opens the hidden file picker. */
 function pickFile(): void {
@@ -192,10 +216,27 @@ function onRefresh(): void {
 
       <!-- Actions -->
       <Card class="flex flex-col gap-2">
-        <Button :disabled="uploadMutation.isPending.value" @click="pickFile">
-          <Plus class="size-4" aria-hidden="true" />
-          {{ uploadMutation.isPending.value ? t('home.upload.uploading') : t('home.addActivity') }}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button>
+              <Plus class="size-4" aria-hidden="true" />
+              {{
+                uploadMutation.isPending.value ? t('home.upload.uploading') : t('home.addActivity')
+              }}
+              <ChevronDown class="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem :disabled="uploadMutation.isPending.value" @select="pickFile">
+              <Upload class="size-4" aria-hidden="true" />
+              <span>{{ t('home.addActivityMenu.upload') }}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem @select="openCreateDialog">
+              <PencilLine class="size-4" aria-hidden="true" />
+              <span>{{ t('home.addActivityMenu.manual') }}</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button
           v-if="canRefresh"
           variant="outline"
@@ -217,6 +258,7 @@ function onRefresh(): void {
           :accept="acceptedFileTypes"
           @change="onFileChange"
         />
+        <ActivityCreateDialog v-if="isCreateMounted" v-model:open="isCreateOpen" />
       </Card>
 
       <!-- Distance stats — hidden on small screens. -->

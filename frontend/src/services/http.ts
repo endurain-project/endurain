@@ -67,6 +67,8 @@ export class HttpError extends Error {
    *   sent with a 429 or 503); `null` when absent or unusable.
    * @param jobId - The running job a `409` conflict names (`job_id`), so a client can follow it;
    *   `null` when the response names none.
+   * @param activityId - The activity a `409` same-effort refusal names (`activity_id`), so a client can
+   *   link to it; `null` when the response names none.
    */
   constructor(
     readonly status: number,
@@ -77,6 +79,7 @@ export class HttpError extends Error {
     readonly errors: readonly Schemas['FieldError'][] = [],
     readonly retryAfterSeconds: number | null = null,
     readonly jobId: string | null = null,
+    readonly activityId: string | null = null,
   ) {
     super(getErrorMessage(status, statusText, detail))
     this.name = 'HttpError'
@@ -90,6 +93,7 @@ interface ProblemDocument {
   request_id?: unknown
   errors?: unknown
   job_id?: unknown
+  activity_id?: unknown
 }
 
 /** The parsed pieces of a failed response the client keeps. */
@@ -99,6 +103,7 @@ interface ParsedError {
   requestId: string | null
   errors: Schemas['FieldError'][]
   jobId: string | null
+  activityId: string | null
 }
 
 /**
@@ -127,7 +132,14 @@ function getErrorMessage(status: number, statusText: string, detail: unknown): s
  * @returns The problem type, detail and request id, as far as they are present.
  */
 async function parseError(response: Response): Promise<ParsedError> {
-  const empty: ParsedError = { detail: null, type: null, requestId: null, errors: [], jobId: null }
+  const empty: ParsedError = {
+    detail: null,
+    type: null,
+    requestId: null,
+    errors: [],
+    jobId: null,
+    activityId: null,
+  }
   const text = await response.text()
   if (!text) {
     return empty
@@ -140,6 +152,7 @@ async function parseError(response: Response): Promise<ParsedError> {
       requestId: typeof parsed.request_id === 'string' ? parsed.request_id : null,
       errors: Array.isArray(parsed.errors) ? (parsed.errors as Schemas['FieldError'][]) : [],
       jobId: typeof parsed.job_id === 'string' ? parsed.job_id : null,
+      activityId: typeof parsed.activity_id === 'string' ? parsed.activity_id : null,
     }
   } catch {
     return { ...empty, detail: text }
@@ -326,6 +339,7 @@ async function rawApiFetch<T>(path: string, init: ApiFetchOptions = {}): Promise
       parsed.errors,
       parseRetryAfter(response.headers.get('Retry-After')),
       parsed.jobId,
+      parsed.activityId,
     )
   }
 

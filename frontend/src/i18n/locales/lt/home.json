@@ -1,5 +1,9 @@
 {
   "addActivity": "Pridėti veiklą",
+  "addActivityMenu": {
+    "upload": "Įkelti failą",
+    "manual": "Rankinis įvedimas"
+  },
   "upload": {
     "uploading": "Įkeliama…",
     "success": "Veikla sėkmingai įkelta",

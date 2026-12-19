@@ -3,9 +3,12 @@
 import uuid
 from datetime import datetime
 
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 import core.job_status as core_job_status
+import core.types as core_types
+import modules.activities.activity.constants as activity_constants
+import modules.activities.activity.schema as activity_schema
 import modules.activities.activity_ingestion.constants as activity_ingestion_constants
 
 
@@ -52,3 +55,106 @@ class ActivityIngestionJobRead(core_job_status.JobStatus):
     activity_ids: list[uuid.UUID] = Field(default=[])
     created_at: datetime
     updated_at: datetime
+
+
+class ManualActivityCreate(BaseModel):
+    """An activity the athlete enters by hand, with no recording.
+
+    The server derives the end time, the average speed and the pace from the start, the duration and the distance, and
+    takes the privacy flags from the owner's defaults. Unknown and server-owned fields are rejected.
+
+    Attributes:
+        name: Activity name.
+        activity_type: The sport type; not multisport, which is its legs.
+        start_time: When the activity started, with an offset.
+        timezone: The IANA timezone the athlete was in, in which clients show the start time.
+        duration_seconds: How long the activity lasted, in seconds; at most one week.
+        distance: Total distance in meters; ``0`` for an activity with none.
+        elevation_gain: Total elevation gain in meters.
+        calories: Energy burned in kilocalories; estimated from the sport when omitted.
+        workout_rpe: Rate of perceived exertion, from 10 to 100.
+        workout_feeling: Subjective feeling, from 0 to 100.
+        description: Public activity description.
+        private_notes: Private notes, visible to the owner only.
+        visibility: Who may see the activity; the owner's default when omitted.
+        gear_ids: The gear the activity was done with; the owner's default gear for the sport when omitted.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: activity_schema.ActivityName
+    activity_type: activity_constants.ActivityType
+    start_time: core_types.RecordInstant
+    timezone: core_types.IanaTimezone
+    duration_seconds: int = Field(
+        ge=1,
+        le=int(activity_constants.EFFORT_LOOKBACK.total_seconds()),
+        description="How long the activity lasted, in seconds; at most one week",
+    )
+    distance: int = Field(
+        default=0,
+        ge=0,
+        le=activity_constants.MAX_WHOLE,
+        description="Total distance in meters; 0 for an activity with none",
+    )
+    elevation_gain: int | None = Field(
+        default=None, ge=0, le=activity_constants.MAX_WHOLE, description="Total elevation gain in meters"
+    )
+    calories: int | None = Field(
+        default=None,
+        ge=0,
+        le=activity_constants.MAX_WHOLE,
+        description="Energy burned in kilocalories; estimated from the sport when omitted",
+    )
+    workout_rpe: int | None = Field(
+        default=None, ge=10, le=100, description="Rate of perceived exertion score from 10 to 100"
+    )
+    workout_feeling: int | None = Field(
+        default=None, ge=0, le=100, description="Subjective feeling score from 0 to 100"
+    )
+    description: activity_schema.LongText | None = None
+    private_notes: activity_schema.LongText | None = None
+    visibility: activity_constants.ActivityVisibility | None = None
+    gear_ids: list[uuid.UUID] | None = Field(default=None, max_length=activity_constants.MAX_GEARS_PER_ACTIVITY)
+
+    @field_validator("activity_type")
+    @classmethod
+    def _refuse_multisport(cls, value: activity_constants.ActivityType) -> activity_constants.ActivityType:
+        """Refuse the multisport type, which the server gives an activity that has legs.
+
+        Args:
+            value: The requested type.
+
+        Returns:
+            The type, unchanged.
+
+        Raises:
+            ValueError: When the type is multisport.
+        """
+        if value is activity_constants.ActivityType.MULTISPORT:
+            raise ValueError("The multisport type cannot be entered by hand")
+        return value
+
+
+class ManualActivityRead(activity_schema.ActivityRead):
+    """The activity a manual entry created, as the create answers it.
+
+    The same as :class:`~modules.activities.activity.schema.ActivityRead`, with the bounds a new manual activity
+    has: its one ``manual`` source, no photo and no Garmin gear. They bound the response the replay of an
+    ``Idempotency-Key`` stores.
+
+    Attributes:
+        media: Always empty: a new activity has no photo.
+        sources: The activity's one manual source.
+        garminconnect_gear_ids: Always empty: a manual entry has no Garmin gear.
+    """
+
+    media: list[activity_schema.ActivityMediaEmbedded] = Field(
+        default_factory=list, max_length=0, description="Always empty: a new activity has no photo"
+    )
+    sources: list[activity_schema.ActivitySourceRead] = Field(
+        default_factory=list, max_length=1, description="The activity's one manual source"
+    )
+    garminconnect_gear_ids: list[str] = Field(
+        default_factory=list, max_length=0, description="Always empty: a manual entry has no Garmin gear"
+    )
