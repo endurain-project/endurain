@@ -44,6 +44,7 @@ Back up the database and the `data` folder first.
 - **`GET /training/thresholds/effective` can answer `source: detected`.** A threshold in force can now be a value detected from the athlete's activities, for `max_hr`, `threshold_hr`, `ftp` (`bike` and `run`) and `threshold_pace` (`run`).
 - **`PATCH` and `DELETE` of a detected threshold are `409`** with `urn:endurain:error:conflict`. Recording or moving an entered value deletes the detected values it overrides, and detection runs again when an entered value is recorded, changed or deleted, measuring the activities after it against it.
 - **Thresholds are detected in the background after the upgrade.** Detection analyses each user's existing activities in the background after the upgrade, so detected values appear over time and a threshold list can change while it runs.
+- **Retained activity files are compressed in the background after the upgrade.** The original `.gpx`, `.tcx` and `.fit` files in `activity_files` are stored gzip-compressed, as `files/<file id><ext>.gz`, and the API does not change: downloads, the profile export and reprocessing still use the original file. A background pass compresses the files stored before, with the API open, and removes each old file about an hour after its compressed copy replaces it, so the storage area shrinks as the pass goes. See [Opening a stored activity file](../getting-started/storage-and-backups.md#opening-a-stored-activity-file).
 
 ## Profile archive
 
