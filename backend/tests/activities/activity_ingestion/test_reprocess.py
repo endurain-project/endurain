@@ -79,6 +79,7 @@ _DERIVED = (
     "calories",
     "tracker_manufacturer",
     "tracker_model",
+    "heart_rate_source",
     "total_cycles",
     "start_latitude",
     "start_longitude",
@@ -240,6 +241,7 @@ class TestReprocessingOneActivity:
 
         assert outcome is migration_service.ReprocessOutcome.REPROCESSED
         assert _values(db, activity_id, _DERIVED) == _values(db, expected, _DERIVED)
+        assert _row(db, activity_id).heart_rate_source == activity_constants.HeartRateSource.WRIST.stored
 
     def test_replaces_streams_laps_sets_and_steps_exactly_once(self, db, owner, other, storage, isolation, tmp_path):
         [activity_id] = import_fixture(db, owner.id, STRENGTH, tmp_path, storage)

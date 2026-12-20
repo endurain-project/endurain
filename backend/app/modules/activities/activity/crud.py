@@ -2027,6 +2027,85 @@ def list_owner_ids_after(after: uuid.UUID | None, limit: int, db: Session) -> li
     return list(db.scalars(stmt.order_by(activity_models.Activity.user_id).limit(limit)).all())
 
 
+def _lacks_heart_rate_source(after: uuid.UUID | None) -> ColumnElement[bool]:
+    """Match the activities after an id that reference a retained file and have no heart-rate source."""
+    activity = activity_models.Activity
+    lacks = and_(activity.file_id.is_not(None), activity.heart_rate_source.is_(None))
+    return lacks if after is None else and_(lacks, activity.id > after)
+
+
+def count_without_heart_rate_source_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities that reference a retained file and have no heart-rate source, after a position.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return db.scalar(select(func.count()).where(_lacks_heart_rate_source(after))) or 0
+
+
+def list_ids_without_heart_rate_source_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities that reference a retained file and have no heart-rate source, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    activity = activity_models.Activity
+    stmt = select(activity.id).where(_lacks_heart_rate_source(after)).order_by(activity.id).limit(limit)
+    return list(db.scalars(stmt))
+
+
+def fill_heart_rate_source(
+    activity_id: uuid.UUID, file_id: uuid.UUID, source: activity_constants.HeartRateSource, db: Session
+) -> int:
+    """Stage the heart-rate source a retained file names on the activities it serves that have none.
+
+    Those are the activity that references the file and its legs without a file of their own; one without an average
+    heart rate, or with a source already, is left as it is. A Core ``UPDATE`` of that one column: ``version`` stays,
+    as the source is not the owner's to edit, and ``updated_at`` moves, so a syncing client refetches. The
+    activities are locked first, so none takes another file between the check and the write.
+
+    Args:
+        activity_id: The activity whose file was read.
+        file_id: The file row that was read; nothing is written when the activity references another since.
+        source: The source the file names.
+        db: Database session.
+
+    Returns:
+        How many activities took the source.
+    """
+    activity = activity_models.Activity
+    locked = db.execute(
+        select(activity.id, activity.file_id)
+        .where(or_(activity.id == activity_id, activity.parent_activity_id == activity_id))
+        .order_by(*_LOCK_ORDER)
+        .with_for_update()
+    ).all()
+    if not any(row.id == activity_id and row.file_id == file_id for row in locked):
+        return 0
+    served = [row.id for row in locked if row.id == activity_id or row.file_id is None]
+    filled = core_database.rowcount(
+        db,
+        sa_update(activity)
+        .where(
+            activity.id.in_(served),
+            activity.heart_rate_source.is_(None),
+            activity.average_hr.is_not(None),
+        )
+        .values(heart_rate_source=source.stored),
+    )
+    db.flush()
+    return filled
+
+
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:
     """Count the activities whose analysis version is below the given one, legs included.
 

@@ -6230,6 +6230,8 @@ export interface components {
              * @description The gear the activity was done with, at most one of each gear type, in id order
              */
             gear_ids?: string[];
+            /** @description The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when the file does not say */
+            heart_rate_source?: components["schemas"]["HeartRateSource"] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -6740,6 +6742,8 @@ export interface components {
              * @description The gear the activity was done with, at most one of each gear type, in id order
              */
             gear_ids?: string[];
+            /** @description The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when the file does not say */
+            heart_rate_source?: components["schemas"]["HeartRateSource"] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */
@@ -10512,6 +10516,19 @@ export interface components {
             weight_kg?: number | null;
         };
         /**
+         * HeartRateSource
+         * @description The heart-rate sensors an activity file says were in use; ``stored`` is the integer the database keeps.
+         *
+         *     It tells which sensors were connected, not which one each heartbeat was read from.
+         *
+         *     Attributes:
+         *         EXTERNAL: A sensor paired with the recording device.
+         *         WRIST: The recording device's own optical sensor alone.
+         *         MIXED: An external sensor for part of the file and the device's own sensor alone for another part.
+         * @enum {string}
+         */
+        HeartRateSource: "external" | "wrist" | "mixed";
+        /**
          * HeatmapBounds
          * @description A box in degrees.
          *
@@ -12028,6 +12045,8 @@ export interface components {
              * @description The gear the activity was done with, at most one of each gear type, in id order
              */
             gear_ids?: string[];
+            /** @description The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when the file does not say */
+            heart_rate_source?: components["schemas"]["HeartRateSource"] | null;
             /** Hide Cadence */
             hide_cadence?: boolean | null;
             /** Hide Calories */

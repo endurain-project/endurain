@@ -85,6 +85,12 @@ An activity's `calories` are kilocalories, and `calories_method` says where they
 
 `hide_calories` hides `calories` and `calories_method` from everyone but the owner, in the activity, its laps (`total_calories`), the list sort and the stats of the owner's profile. The owner's default for new activities is `hide_activity_calories` in `/profile/privacy`; it is `false`.
 
+## Heart-rate source
+
+An activity's `heart_rate_source` says which heart-rate sensors its FIT file names: `external` (a sensor paired with the recording device), `wrist` (the device's own optical sensor alone) or `mixed` (an external sensor for part of the file and the device's own sensor alone for another part). It is what the file names, not where each heartbeat was read from: a file that names a paired sensor throughout is `external`, even when it also names the device's own sensor. It is `null` when the activity has no heart rate, when the file names no heart-rate sensor, and when the source cannot say, such as a TCX or GPX file or Strava; `null` means unknown, never `wrist`. The value is that of the whole file, so a multisport activity and the legs its file creates carry the same one when they have a heart rate; a leg that was already stored on its own can keep the one it had. `hide_hr` hides it from everyone but the owner, with `average_hr` and `max_hr`. It is read-only: an edit that names it is refused, and only the restore of a profile archive brings a stored one back.
+
+Activities stored before v0.23 start with `null`. A background step that runs after the first start of v0.23, with the API open, reads each original FIT file the server kept and stores the source it names, on its activity and on the legs of a multisport activity that have no file of their own. `updated_at` moves and `version` stays, as for any value the server computes, so `GET /sync` returns the activity again. An activity with no original FIT file kept, or whose file cannot be read or names no heart-rate sensor, stays `null`, with its `updated_at` unchanged.
+
 ## Units and money
 
 - **A measurement states its unit** in the field description of the OpenAPI document: meters for distance and elevation, seconds for time, meters per second for speed, seconds per meter for pace, watts for power, beats per minute for heart rate. Where the name can carry the unit it does (`weight_kg`, `amount_ml`, `total_sleep_seconds`, `body_fat_percent`).

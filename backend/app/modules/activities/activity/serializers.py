@@ -106,6 +106,7 @@ def apply_visibility_mask(
     if schema.hide_hr:
         schema.average_hr = None
         schema.max_hr = None
+        schema.heart_rate_source = None
     if schema.hide_calories:
         schema.calories = None
         schema.calories_method = None
@@ -297,6 +298,7 @@ def to_orm(
         hide_gear=activity.hide_gear,
         tracker_manufacturer=activity.tracker_manufacturer,
         tracker_model=activity.tracker_model,
+        heart_rate_source=activity.heart_rate_source.stored if activity.heart_rate_source is not None else None,
         total_cycles=activity.total_cycles,
     )
 
@@ -315,7 +317,9 @@ def to_derived_values(activity: activity_contracts.ActivityCore) -> dict[str, ob
         The value of each column in :data:`~modules.activities.activity.constants.DERIVED_FIELDS`, and the method of
         the calories.
     """
-    values: dict[str, object] = {field: getattr(activity, field) for field in activity_constants.DERIVED_FIELDS}
+    values: dict[str, object] = core_stored_enum.to_stored(
+        {field: getattr(activity, field) for field in activity_constants.DERIVED_FIELDS}
+    )
     values["end_time"] = core_timezone.to_utc_aware(activity.end_time)
     values["calories_method"] = _calories_method(activity)
     if activity.total_timer_time is None:

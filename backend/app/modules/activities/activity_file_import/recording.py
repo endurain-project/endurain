@@ -727,6 +727,7 @@ class Recording:
             type is ``auto_multi_sport``); its sessions are the legs.
         timer_time: Timed seconds of the whole file as the FIT ``activity`` message gives it, ``None`` when it gives
             none.
+        heart_rate_source: The heart-rate sensors the FIT ``device_info`` messages name, ``None`` when none names one.
     """
 
     format: FileFormat
@@ -739,6 +740,7 @@ class Recording:
     device_time_offset: int | None = None
     multisport: bool = False
     timer_time: float | None = None
+    heart_rate_source: activity_constants.HeartRateSource | None = None
 
 
 def samples_between(samples: Samples, start: datetime, end: datetime | None, *, end_inclusive: bool = False) -> Samples:

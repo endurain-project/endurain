@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import modules.activities.activity.constants as activity_constants
 import modules.activities.activity.events as activity_events
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
@@ -141,6 +142,28 @@ class TestRestoreProfile:
         assert restored.counts["activity_media"] == 2
         lap_owners = db.scalars(select(laps_models.ActivityLaps.activity_id)).all()
         assert {activity.id for activity in rows} <= set(lap_owners)
+
+    @pytest.mark.parametrize("source", activity_constants.HeartRateSource)
+    def test_the_heart_rate_source_is_exported_by_its_name_and_restored(
+        self, db: Session, storage, source: activity_constants.HeartRateSource
+    ) -> None:
+        exporting = make_user(db)
+        make_activity(db, exporting.id, average_hr=150, heart_rate_source=source)
+        target = make_user(db)
+
+        exported = support.export_activities(db, exporting.id, storage)
+        support.import_activities(db, target.id, storage, exported.entries)
+
+        assert [row["heart_rate_source"] for row in exported.json("data/activities.json")] == [source.value]
+        assert [activity.heart_rate_source for activity in _restored(db, target.id)] == [source]
+
+    def test_an_archive_without_a_heart_rate_source_is_restored_with_none(self, db: Session, storage) -> None:
+        target = make_user(db)
+
+        support.import_activities(db, target.id, storage, {"data/activities.json": [_activity_row(average_hr=150)]})
+
+        [activity] = _restored(db, target.id)
+        assert (activity.average_hr, activity.heart_rate_source) == (150, None)
 
     def test_workout_step_names_are_restored_and_an_older_archive_without_them_still_imports(
         self, db: Session, storage

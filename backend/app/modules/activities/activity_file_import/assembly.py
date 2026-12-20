@@ -1382,6 +1382,21 @@ def _name(
     return default
 
 
+def _heart_rate_source(
+    recording: activity_file_import_recording.Recording, average_hr: int | None
+) -> activity_constants.HeartRateSource | None:
+    """Return the heart-rate source of an activity of a recording.
+
+    Args:
+        recording: The recording the activity comes from.
+        average_hr: The activity's average heart rate.
+
+    Returns:
+        The recording's source; ``None`` for an activity without a heart rate, whatever sensors the file names.
+    """
+    return None if average_hr is None else recording.heart_rate_source
+
+
 def _assemble_session(
     recording: activity_file_import_recording.Recording,
     session: activity_file_import_recording.Session,
@@ -1462,6 +1477,7 @@ def _assemble_session(
         calories=summary.calories,
         tracker_manufacturer=_cut(recording.manufacturer, _MAX_TEXT_LENGTH),
         tracker_model=_cut(recording.product, _MAX_TEXT_LENGTH),
+        heart_rate_source=_heart_rate_source(recording, avg_hr),
         total_cycles=summary.total_cycles,
         start_latitude=streams.start_position[0] if streams.start_position else None,
         start_longitude=streams.start_position[1] if streams.start_position else None,
@@ -1554,6 +1570,7 @@ def _assemble_parent(
     # A FIT session starts on a whole second, so back-to-back legs overlap by a fraction of one and their span can
     # fall short of the timer; the elapsed time is never less than the time the device timed.
     elapsed = max((end - start).total_seconds(), timer)
+    average_hr = _timer_weighted_average(activities, "average_hr")
     activity = activity_contracts.ActivityCore(
         user_id=user_id,
         name=_name(recording, activity_name, _MULTISPORT_NAME),
@@ -1569,11 +1586,12 @@ def _assemble_parent(
         elevation_loss=_sum_or_none(leg.elevation_loss for leg in activities),
         average_power=_timer_weighted_average(activities, "average_power"),
         max_power=_max_or_none(leg.max_power for leg in activities),
-        average_hr=_timer_weighted_average(activities, "average_hr"),
+        average_hr=average_hr,
         max_hr=_max_or_none(leg.max_hr for leg in activities),
         calories=_sum_or_none(leg.calories for leg in activities),
         tracker_manufacturer=_cut(recording.manufacturer, _MAX_TEXT_LENGTH),
         tracker_model=_cut(recording.product, _MAX_TEXT_LENGTH),
+        heart_rate_source=_heart_rate_source(recording, average_hr),
         start_latitude=start_point.start_latitude,
         start_longitude=start_point.start_longitude,
     )

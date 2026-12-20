@@ -30,6 +30,7 @@ from tests._helpers.auth import MOCK_USER_ID
 _ENUMS = [
     activity_constants.ActivityType,
     activity_constants.ActivityVisibility,
+    activity_constants.HeartRateSource,
     activity_constants.MediaType,
     ActivityStreamType,
     gear_schema.GearType,

@@ -38,6 +38,7 @@ _DERIVED = (
     "max_hr",
     "calories",
     "tracker_manufacturer",
+    "heart_rate_source",
     "elevation_gain",
     "analysis_version",
 )
@@ -291,10 +292,12 @@ class TestABetterSourceArrivingLater:
         db.commit()
         _edit(db, strava.id, visibility=2, hide_map=True)
         version_before = _row(db, strava.id).version
+        assert _row(db, strava.id).heart_rate_source is None
 
         [merged] = _import(db, owner.id, RUN, tmp_path, storage)
 
         assert merged.id == strava.id
+        assert _row(db, strava.id).heart_rate_source == activity_constants.HeartRateSource.WRIST.stored
         assert _count(db) == 2
         row = _row(db, strava.id)
         assert (row.name, row.description) == (expected_row.name, expected_row.description)

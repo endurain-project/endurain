@@ -45,6 +45,10 @@ StoredActivityVisibility = Annotated[
 StoredCaloriesMethod = Annotated[
     activity_constants.CaloriesMethod, BeforeValidator(activity_constants.CaloriesMethod.accept_stored)
 ]
+#: The heart-rate sensors of a stored row or a restored activity, which hand over the stored integer.
+StoredHeartRateSource = Annotated[
+    activity_constants.HeartRateSource, BeforeValidator(activity_constants.HeartRateSource.accept_stored)
+]
 
 
 def _fits_once_sanitized(text: str) -> str:
@@ -146,6 +150,8 @@ class ActivityFields(BaseModel):
         hide_gear: Hide gear information from others.
         tracker_manufacturer: Device manufacturer name.
         tracker_model: Device model name.
+        heart_rate_source: The heart-rate sensors the file says were in use; ``None`` without an average heart rate or
+            when the file does not say.
         total_cycles: Total number of cycles (e.g., pedal strokes) recorded.
     """
 
@@ -225,6 +231,14 @@ class ActivityFields(BaseModel):
     hide_gear: bool | None = None
     tracker_manufacturer: str | None = Field(default=None, max_length=250)
     tracker_model: str | None = Field(default=None, max_length=250)
+    heart_rate_source: StoredHeartRateSource | None = Field(
+        default=None,
+        description=(
+            "The heart-rate sensors the activity's file says were in use: external (a paired sensor), wrist (the "
+            "device's own optical sensor alone) or mixed (each for part of the file); null without heart rate or when "
+            "the file does not say"
+        ),
+    )
     total_cycles: int | None = Field(
         default=None, ge=0, description="Number of cycles recorded, such as pedal strokes or strides"
     )

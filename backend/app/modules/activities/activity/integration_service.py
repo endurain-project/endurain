@@ -1018,6 +1018,53 @@ def apply_reprocessed_analysis(
     return activity_service.apply_reprocessed_analysis(activity_id, parsed, analysis_version, expected_file_id, db)
 
 
+def count_without_heart_rate_source_after(after: uuid.UUID | None, db: Session) -> int:
+    """Count the activities that reference a retained file and have no heart-rate source, after a position.
+
+    Args:
+        after: Count the activities after this id; ``None`` from the first.
+        db: Database session.
+
+    Returns:
+        How many there are.
+    """
+    return activity_crud.count_without_heart_rate_source_after(after, db)
+
+
+def list_ids_without_heart_rate_source_after(after: uuid.UUID | None, limit: int, db: Session) -> list[uuid.UUID]:
+    """List the activities that reference a retained file and have no heart-rate source, in id order after a position.
+
+    Args:
+        after: List the activities after this id; ``None`` from the first.
+        limit: Maximum number of ids to return.
+        db: Database session.
+
+    Returns:
+        Up to ``limit`` ids.
+    """
+    return activity_crud.list_ids_without_heart_rate_source_after(after, limit, db)
+
+
+def fill_heart_rate_source(
+    activity_id: uuid.UUID, file_id: uuid.UUID, source: activity_constants.HeartRateSource, db: Session
+) -> int:
+    """Stage the heart-rate source a retained file names on the activity that references it and its legs without a file.
+
+    Only those with an average heart rate and no source take it. ``version`` does not change, ``updated_at`` moves and
+    no event is published. The caller commits.
+
+    Args:
+        activity_id: The activity whose file was read.
+        file_id: The file row that was read; nothing is written when the activity references another since.
+        source: The source the file names.
+        db: Database session.
+
+    Returns:
+        How many activities took the source.
+    """
+    return activity_crud.fill_heart_rate_source(activity_id, file_id, source, db)
+
+
 def count_below_analysis_version(analysis_version: int, db: Session) -> int:
     """Count the activities whose analysis version is below the given one, legs included.
 
