@@ -1,7 +1,7 @@
 """Who may see an activity: the audit row of a change and the privacy a group of activities shares.
 
-An edit, the reprocess walk that regroups legs stored on their own, an import that regroups them all and a merge of
-two activities of one effort change who can see an activity. The rules they share are here once: the strictest
+An edit, a file restore that regroups legs synced on their own, an import that regroups them all and a merge of two
+activities of one effort change who can see an activity. The rules they share are here once: the strictest
 privacy of several activities, and the audit row a change of visibility stages. Making activities legs is here too,
 with the likes and comments they carry moving to the multisport activity. A source that ends an activity being its
 owner's alone is attached here, with its audit row. Nothing here commits or publishes.

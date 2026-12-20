@@ -1,24 +1,19 @@
 """Reprocessing one activity in place from its retained file: what it recomputes, what it must never touch."""
 
-import concurrent.futures
-import hashlib
 import json
-import time
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import jasil.publisher as platform_publisher
 import pytest
-from sqlalchemy import delete, func, select, text, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 import core.database as core_database
 import core.exceptions as core_exceptions
-import modules.activities.activity.audit_actions as activity_audit_actions
 import modules.activities.activity.constants as activity_constants
-import modules.activities.activity.crud as activity_crud
 import modules.activities.activity.integration_service as activity_integration
 import modules.activities.activity.models as activity_models
 import modules.activities.activity_file_storage.constants as file_storage_constants
@@ -29,15 +24,11 @@ import modules.activities.activity_ingestion.migration_service as migration_serv
 import modules.activities.activity_ingestion.pipeline_service as pipeline_service
 import modules.activities.activity_laps.models as lap_models
 import modules.activities.activity_sets.models as set_models
-import modules.activities.activity_social.models as social_models
 import modules.activities.activity_streams.models as stream_models
 import modules.activities.activity_workout_steps.models as step_models
 import modules.activities.computation as activities_computation
-import modules.activities.contributor_registry as activities_contributor_registry
 import modules.users.users.models as user_models
-from tests._factories.activities import make_activity, make_comment, make_like
-from tests._factories.gears import make_gear
-from tests._factories.ingestion import ConnectionProbe, fit_file, retain_file, retained_file
+from tests._factories.ingestion import ConnectionProbe, fit_file, retained_file
 from tests._factories.reprocess import (
     BOGUS_DERIVED,
     OLD,
@@ -48,9 +39,8 @@ from tests._factories.reprocess import (
     degrade,
     import_fixture,
     import_legacy_legs,
-    start_ordered,
 )
-from tests._factories.users import audit_rows_of, make_user
+from tests._factories.users import make_user
 
 #: Written independently of ``activity_constants.DERIVED_FIELDS``, so a column the code forgets shows as a failure.
 _DERIVED = (
@@ -573,7 +563,7 @@ class TestWhenNothingCanBeReprocessed:
 
 
 class TestAMultiSessionFile:
-    def test_a_legacy_leg_whose_siblings_are_missing_is_reprocessed_alone_from_its_session(
+    def test_a_standalone_activity_whose_file_holds_several_sessions_is_reprocessed_alone_from_its_session(
         self, db, owner, other, storage, isolation, tmp_path, monkeypatch
     ):
         legacy = import_legacy_legs(db, owner.id, TRIATHLON, tmp_path, storage, monkeypatch)
@@ -725,10 +715,6 @@ class TestAMultiSessionFile:
         assert (_values(db, parent_id, _DERIVED), _children(db, parent_id)) == before
 
 
-_VISIBILITY = activity_constants.ActivityVisibility
-_HIDE_FLAGS = ("hide_hr", "hide_map", "hide_gear")
-
-
 def _legs_of(db: Session, parent_id: uuid.UUID) -> list[uuid.UUID]:
     """Return a parent's legs in start order."""
     db.expire_all()
@@ -741,479 +727,15 @@ def _legs_of(db: Session, parent_id: uuid.UUID) -> list[uuid.UUID]:
     )
 
 
-def _legacy_group(db: Session, user_id: uuid.UUID, tmp_path: Path, storage, monkeypatch) -> list[uuid.UUID]:
-    """Return the five legacy legs of the triathlon, in start order."""
-    return start_ordered(db, import_legacy_legs(db, user_id, TRIATHLON, tmp_path, storage, monkeypatch))
-
-
-def _parent_of(db: Session, leg_id: uuid.UUID) -> uuid.UUID | None:
-    return _row(db, leg_id).parent_activity_id
-
-
-def _set(db: Session, activity_ids: list[uuid.UUID], **values: object) -> None:
-    db.execute(update(activity_models.Activity).where(activity_models.Activity.id.in_(activity_ids)).values(**values))
-    db.commit()
-
-
-def _sources_of(db: Session, activity_id: uuid.UUID) -> list[tuple[str, int | None, str | None, bool]]:
-    """Return an activity's sources as ``(kind, provider id, file hash, has a start)``."""
-    rows = db.scalars(
-        select(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == activity_id)
-    ).all()
-    return sorted((row.kind, row.external_id, row.file_sha256, row.session_start is not None) for row in rows)
-
-
-def _replace_sources(db: Session, activity_id: uuid.UUID, user_id: uuid.UUID, *sources: dict[str, object]) -> None:
-    """Give an activity exactly the given sources."""
-    db.execute(delete(activity_models.ActivitySource).where(activity_models.ActivitySource.activity_id == activity_id))
-    for source in sources:
-        db.add(activity_models.ActivitySource(activity_id=activity_id, user_id=user_id, precedence=2, **source))
-    db.commit()
-
-
-def _all_columns(db: Session, activity_id: uuid.UUID) -> dict[str, object]:
-    row = _row(db, activity_id)
-    return {column.key: getattr(row, column.key) for column in activity_models.Activity.__table__.columns}
-
-
-_SHA = hashlib.sha256(TRIATHLON.read_bytes()).hexdigest()
-_LIKED = datetime(2026, 1, 5, 12, tzinfo=UTC)
-
-
-class TestRegroupingLegacyLegs:
-    def test_the_legs_end_under_one_multisport_parent_with_a_fresh_imports_totals(
-        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        [expected_id] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
-        expected_legs = _legs_of(db, expected_id)
-        assert len(legs) == len(expected_legs) > 1
-
-        outcome = migration_service.reprocess_activity(legs[2], storage, isolation)
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        assert {_parent_of(db, leg) for leg in legs} == {parent_id}
-        parent = _row(db, parent_id)
-        assert parent.parent_activity_id is None
-        assert parent.activity_type == activity_constants.ActivityType.MULTISPORT.stored
-        assert parent.user_id == owner.id
-        assert parent.analysis_version == activities_computation.ANALYSIS_VERSION
-        assert _sources_of(db, parent_id) == [("file", None, _SHA, False)]
-        assert parent.map_thumbnail_path is None
-        assert parent.gear_ids == []
-        assert _values(db, parent_id, _DERIVED) == _values(db, expected_id, _DERIVED)
-        assert _children(db, parent_id) == _children(db, expected_id)
-        for leg, expected_leg in zip(legs, expected_legs, strict=True):
-            assert _values(db, leg, _DERIVED) == _values(db, expected_leg, _DERIVED)
-            assert _children(db, leg) == _children(db, expected_leg)
-            assert _row(db, leg).analysis_version == activities_computation.ANALYSIS_VERSION
-            assert _sources_of(db, leg) == [("file", None, _SHA, True)]
-
-    def test_the_list_shows_the_parent_and_not_the_legs(self, db, owner, storage, isolation, tmp_path, monkeypatch):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        listed = activity_crud.get_user_activities_with_pagination(owner.id, db, user_is_owner=True)
-        assert [activity.id for activity in listed] == [_parent_of(db, legs[0])]
-        with_legs = activity_crud.get_user_activities_with_pagination(
-            owner.id, db, user_is_owner=True, include_legs=True
-        )
-        assert {activity.id for activity in with_legs} == {_parent_of(db, legs[0]), *legs}
-
-    def test_the_most_private_combination_is_applied_to_the_parent_and_every_leg(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        _set(db, [legs[0]], visibility=_VISIBILITY.PUBLIC.stored, hide_hr=True)
-        _set(db, [legs[1]], visibility=_VISIBILITY.FOLLOWERS.stored, hide_map=True)
-        _set(db, [legs[2]], visibility=_VISIBILITY.PUBLIC.stored, is_hidden=True)
-        _set(db, [legs[3]], visibility=_VISIBILITY.PUBLIC.stored, hide_gear=True)
-        _set(db, [legs[4]], visibility=_VISIBILITY.PUBLIC.stored)
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        for activity_id in (parent_id, *legs):
-            row = _row(db, activity_id)
-            assert row.visibility == _VISIBILITY.FOLLOWERS.stored
-            assert row.is_hidden is True
-            assert {flag for flag in activity_constants.PRIVACY_FIELDS if getattr(row, flag) is True} == {
-                "is_hidden",
-                *_HIDE_FLAGS,
-            }
-
-    def test_the_likes_and_comments_on_the_legs_move_to_the_parent_with_one_like_per_person(
-        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        rows = {leg: activity_crud.get_activity_by_id(leg, db) for leg in legs}
-        earliest = make_like(db, rows[legs[0]], other.id, created_at=_LIKED)
-        make_like(db, rows[legs[2]], other.id, created_at=_LIKED + timedelta(minutes=5))
-        comments = {make_comment(db, rows[leg], other.id).id for leg in (legs[1], legs[4])}
-        db.commit()
-
-        migration_service.reprocess_activity(legs[2], storage, isolation)
-
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        likes = db.scalars(select(social_models.ActivityLike)).all()
-        assert [(like.id, like.activity_id, like.created_at) for like in likes] == [(earliest.id, parent_id, _LIKED)]
-        moved = db.scalars(select(social_models.ActivityComment)).all()
-        assert {comment.id for comment in moved} == comments
-        assert {comment.activity_id for comment in moved} == {parent_id}
-        parent = activity_crud.get_activity_by_id(parent_id, db)
-        [summary] = activities_contributor_registry.resolve_social([parent], owner.id, db).values()
-        assert (summary.like_count, summary.comment_count) == (1, 2)
-
-    def test_each_leg_whose_visibility_changed_gets_one_audit_row_without_values(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        _set(db, legs, visibility=_VISIBILITY.PRIVATE.stored)
-        _set(db, [legs[1]], visibility=_VISIBILITY.PUBLIC.stored, hide_hr=True)
-        _set(db, [legs[3]], hide_map=True)
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        rows = audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id)
-        details = {row.target_id: sorted(row.details["changed_fields"]) for row in rows}
-        assert len(rows) == len(details)
-        assert details == {
-            str(legs[0]): ["hide_hr", "hide_map"],
-            str(legs[1]): ["hide_map", "visibility"],
-            str(legs[2]): ["hide_hr", "hide_map"],
-            str(legs[3]): ["hide_hr"],
-            str(legs[4]): ["hide_hr", "hide_map"],
-        }
-        assert {row.target_owner_id for row in rows} == {str(owner.id)}
-        assert {row.target_type for row in rows} == {"activity"}
-
-    def test_a_leg_with_nothing_to_change_in_privacy_has_no_audit_row(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        _set(db, legs, visibility=_VISIBILITY.FOLLOWERS.stored)
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        assert audit_rows_of(db, activity_audit_actions.VISIBILITY_UPDATE.id) == []
-
-    def test_leg_names_notes_types_and_gear_are_kept(self, db, owner, storage, isolation, tmp_path, monkeypatch):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        gear = make_gear(db, owner.id)
-        db.commit()
-        for index, leg in enumerate(legs):
-            _set(
-                db,
-                [leg],
-                name=f"Leg {index}",
-                description=f"About {index}",
-                private_notes=f"Note {index}",
-            )
-        db.add(activity_models.ActivityGear(activity_id=legs[1], gear_id=gear.id))
-        db.commit()
-        before = {
-            leg: _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_ids")) for leg in legs
-        }
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        for leg in legs:
-            assert (
-                _values(db, leg, ("name", "description", "private_notes", "activity_type", "gear_ids")) == before[leg]
-            )
-
-    def test_the_parent_takes_the_name_and_description_the_legs_share(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        _set(db, legs, name="Race day", description="Sunny")
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        parent = _row(db, _parent_of(db, legs[0]))
-        assert (parent.name, parent.description) == ("Race day", "Sunny")
-
-    def test_the_parent_takes_the_files_name_when_the_legs_differ(
-        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        [expected_id] = import_fixture(db, other.id, TRIATHLON, tmp_path, storage)
-        _set(db, [legs[0]], name="First", description="One")
-        _set(db, [legs[1]], name="Second", description="Two")
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        parent = _row(db, _parent_of(db, legs[0]))
-        expected = _row(db, expected_id)
-        assert (parent.name, parent.description) == (expected.name, expected.description)
-
-    def test_a_leg_changed_in_parent_or_privacy_has_its_version_bumped_and_updated_at_stamped(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        _set(db, legs, updated_at=OLD)
-        versions = {leg: _row(db, leg).version for leg in legs}
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        for leg in legs:
-            assert _row(db, leg).version > versions[leg]
-            assert _row(db, leg).updated_at > OLD
-
-    def test_the_file_is_kept_once_under_the_parent(self, db, owner, storage, isolation, tmp_path, monkeypatch):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        assert all(retained_file(leg, storage) is not None for leg in legs)
-
-        migration_service.reprocess_activity(legs[3], storage, isolation)
-
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        stored = retained_file(parent_id, storage)
-        assert stored is not None
-        assert stored[0] == ".fit"
-        assert stored[1] == TRIATHLON.read_bytes()
-        assert all(retained_file(leg, storage) is None for leg in legs)
-
-    def test_the_parent_file_is_staged_before_the_group_commits_and_attached_with_it(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        real = file_storage.stage_file
-        seen: list[int] = []
-
-        def recording(*args, **kwargs):
-            db.expire_all()
-            parents = db.execute(
-                select(activity_models.Activity.id).where(
-                    activity_models.Activity.activity_type == activity_constants.ActivityType.MULTISPORT.stored
-                )
-            ).all()
-            seen.append(len(parents))
-            return real(*args, **kwargs)
-
-        monkeypatch.setattr(file_storage, "stage_file", recording)
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        assert seen == [0]
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        [row] = _file_rows(db)
-        assert (_row(db, parent_id).file_id, row.state) == (row.id, file_storage_constants.ActivityFileState.ATTACHED)
-
-    def test_a_transaction_that_raises_leaves_no_parent_and_the_legs_file_as_it_was(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-
-        def boom(*args, **kwargs):
-            raise RuntimeError("database is down")
-
-        monkeypatch.setattr(activity_integration, "regroup_legs", boom)
-
-        with pytest.raises(RuntimeError, match="database is down"):
-            migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        [row] = _file_rows(db)
-        assert {_row(db, leg).file_id for leg in legs} == {row.id}
-        assert {_parent_of(db, leg) for leg in legs} == {None}
-        assert all(retained_file(leg, storage) is not None for leg in legs)
-
-    def test_a_regroup_that_stages_nothing_leaves_the_legs_file_as_it_was(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        taken = make_activity(db, owner.id, start_time=OLD, end_time=OLD + timedelta(hours=1))
-        _replace_sources(db, taken.id, owner.id, {"kind": "file", "file_sha256": _SHA})
-
-        outcome = migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        # No parent was stored: the leg was reprocessed alone, and every leg still references the one file row.
-        [row] = _file_rows(db)
-        assert {_row(db, leg).file_id for leg in legs} == {row.id}
-        assert all(retained_file(leg, storage) is not None for leg in legs)
-
-    def test_a_second_run_changes_nothing_on_a_leg_or_the_parent(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        everything = (parent_id, *legs)
-        before = {activity_id: _all_columns(db, activity_id) for activity_id in everything}
-        children = {activity_id: _children(db, activity_id) for activity_id in everything}
-        ids_before = set(db.execute(select(activity_models.Activity.id)).scalars())
-        _below_version(db, *everything)
-
-        for leg in legs:
-            migration_service.reprocess_activity(leg, storage, isolation)
-        parent_outcome = migration_service.reprocess_activity(parent_id, storage, isolation)
-
-        assert parent_outcome is migration_service.ReprocessOutcome.REPROCESSED
-        after = {activity_id: _all_columns(db, activity_id) for activity_id in everything}
-        for activity_id in everything:
-            assert {k: v for k, v in after[activity_id].items() if k != "updated_at"} == {
-                k: v for k, v in before[activity_id].items() if k != "updated_at"
-            }
-            assert _children(db, activity_id) == children[activity_id]
-        assert set(db.execute(select(activity_models.Activity.id)).scalars()) == ids_before
-
-    def test_profile_restored_legs_without_a_source_regroup_by_the_file_hash(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        for leg in legs:
-            _replace_sources(db, leg, owner.id)
-
-        outcome = migration_service.reprocess_activity(legs[1], storage, isolation)
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        assert {_parent_of(db, leg) for leg in legs} == {parent_id}
-        assert _sources_of(db, parent_id) == [("file", None, _SHA, False)]
-
-    def test_the_legs_file_row_passes_to_the_parent(self, db, owner, storage, isolation, tmp_path, monkeypatch):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        [shared] = _file_rows(db)
-        data = TRIATHLON.read_bytes()
-
-        outcome = migration_service.reprocess_activity(legs[1], storage, isolation)
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        parent_id = _parent_of(db, legs[0])
-        assert parent_id is not None
-        assert {_parent_of(db, leg) for leg in legs} == {parent_id}
-        assert _row(db, parent_id).file_id == shared.id
-        assert {_row(db, leg).file_id for leg in legs} == {None}
-        assert {_row(db, leg).analysis_version for leg in legs} == {activities_computation.ANALYSIS_VERSION}
-        [row] = _file_rows(db)
-        assert (row.id, row.state) == (shared.id, file_storage_constants.ActivityFileState.ATTACHED)
-        assert retained_file(parent_id, storage) == (".fit", data)
-
-    def test_a_garmin_legacy_group_gets_the_garmin_source_and_id(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        for leg in legs:
-            _replace_sources(
-                db,
-                leg,
-                owner.id,
-                {"kind": "garmin", "external_id": "987654321", "session_start": _row(db, leg).start_time},
-            )
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        parent = _row(db, _parent_of(db, legs[0]))
-        assert _sources_of(db, parent.id) == [("garmin", "987654321", None, False)]
-        assert parent.garminconnect_activity_id == 987654321
-
-    def test_a_different_file_with_the_same_start_times_is_not_grouped(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        db.execute(update(activity_models.Activity).where(activity_models.Activity.id == legs[3]).values(file_id=None))
-        db.commit()
-        retain_file(owner.id, legs[3], b"another recording", storage)
-
-        outcome = migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        assert {_parent_of(db, leg) for leg in legs} == {None}
-        assert all(retained_file(leg, storage) is not None for leg in legs)
-
-    def test_another_users_activity_with_the_same_file_is_not_a_sibling(
-        self, db, owner, other, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        others = _legacy_group(db, other.id, tmp_path, storage, monkeypatch)
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        parent_id = _parent_of(db, legs[0])
-        assert {_parent_of(db, leg) for leg in legs} == {parent_id}
-        assert {_parent_of(db, leg) for leg in others} == {None}
-
-    def test_a_parent_key_that_is_already_stored_means_no_regroup(
-        self, db, owner, storage, isolation, tmp_path, monkeypatch
-    ):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        taken = make_activity(db, owner.id, start_time=OLD, end_time=OLD + timedelta(hours=1))
-        _replace_sources(db, taken.id, owner.id, {"kind": "file", "file_sha256": _SHA})
-
-        outcome = migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        assert {_parent_of(db, leg) for leg in legs} == {None}
-
-    def test_a_concurrent_import_of_the_file_holding_the_matching_lock_is_seen_and_nothing_is_regrouped(
-        self, committed_sessions, storage, isolation, tmp_path, monkeypatch
-    ):
-        with committed_sessions() as db:
-            user = make_user(db, timezone="Europe/Lisbon")
-            db.commit()
-            legs = _legacy_group(db, user.id, tmp_path, storage, monkeypatch)
-        # An upload of the same file, mid-transaction: it holds the owner's matching lock and has staged its parent's
-        # source, which commits only once the reprocess is waiting.
-        importer = committed_sessions()
-        try:
-            activity_integration.lock_user_matching(user.id, importer)
-            uploaded = make_activity(importer, user.id, start_time=OLD, end_time=OLD + timedelta(hours=1))
-            importer.add(
-                activity_models.ActivitySource(
-                    activity_id=uploaded.id, user_id=user.id, kind="file", file_sha256=_SHA, precedence=2
-                )
-            )
-            importer.flush()
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-                reprocessed = executor.submit(migration_service.reprocess_activity, legs[0], storage, isolation)
-                with committed_sessions() as watcher:
-                    deadline = time.monotonic() + 30
-                    while not watcher.scalar(
-                        select(func.count()).select_from(text("pg_locks")).where(text("NOT granted"))
-                    ):
-                        assert time.monotonic() < deadline, "the reprocess never waited for the import"
-                        watcher.rollback()
-                importer.commit()
-                outcome = reprocessed.result(timeout=60)
-        finally:
-            importer.close()
-
-        assert outcome is migration_service.ReprocessOutcome.REPROCESSED
-        with committed_sessions() as db:
-            assert {_parent_of(db, leg) for leg in legs} == {None}
-            assert _row(db, legs[0]).file_id is not None
-
-    def test_publishes_no_event(self, db, owner, storage, isolation, tmp_path, monkeypatch, published):
-        legs = _legacy_group(db, owner.id, tmp_path, storage, monkeypatch)
-        published.reset_mock()
-
-        migration_service.reprocess_activity(legs[0], storage, isolation)
-
-        published.assert_not_called()
-
-
-def test_no_database_session_is_open_across_a_storage_call(
-    committed_sessions, storage, isolation, tmp_path, monkeypatch
-):
+def test_no_database_session_is_open_across_a_storage_call(committed_sessions, storage, isolation, tmp_path):
     with committed_sessions() as db:
         user = make_user(db, timezone="Europe/Lisbon")
         db.commit()
         [activity_id] = import_fixture(db, user.id, RUN, tmp_path, storage)
         degrade(db, activity_id)
-        legs = _legacy_group(db, user.id, tmp_path, storage, monkeypatch)
     probe = ConnectionProbe(storage, ("get", "save", "delete", "stat"))
 
     migration_service.reprocess_activity(activity_id, probe, isolation)
-    migration_service.reprocess_activity(legs[0], probe, isolation)
 
-    assert len(probe.open_during_calls) >= 2
+    assert probe.open_during_calls
     assert set(probe.open_during_calls) == {0}

@@ -38,9 +38,9 @@ def _channel(source: activity_contracts.ImportSource | None) -> str | None:
         source: The recording's provenance, or ``None``.
 
     Returns:
-        The channel the provenance names, or ``None`` for a file read again and for a recording with no provenance.
+        The channel the provenance names, or ``None`` for a recording with no provenance.
     """
-    return source.channel if source is not None and source.channel in activity_constants.SOURCE_CHANNELS else None
+    return source.channel if source is not None else None
 
 
 def _identity(

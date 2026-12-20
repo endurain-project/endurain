@@ -425,7 +425,7 @@ class TestRegroupingLegs:
     def _parent(owner_id, **source):
         return make_parsed_activity(
             owner_id,
-            source=activity_contracts.ImportSource(channel="reprocess", **source),
+            source=activity_contracts.ImportSource(channel="garmin_sync", **source),
             activity_type=activity_constants.ActivityType.MULTISPORT.stored,
         )
 

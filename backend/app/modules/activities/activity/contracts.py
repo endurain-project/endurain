@@ -297,8 +297,7 @@ class ImportSource:
     """Provenance of a parsed activity: what identifies it and how far its data is trusted.
 
     Attributes:
-        channel: How the activity arrived: one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records,
-            or ``"reprocess"`` for a file read again, which records none. It is logged either way.
+        channel: How the activity arrived, one of the ``SOURCE_CHANNEL_*`` constants, which the stored source records.
         content_hash: SHA-256 of the parsed file's contents, set by the file ingestion path for sources that carry no
             provider id (upload, bulk import). The ingestion service turns it into the activity's file source, so
             importing the same file again is a no-op. ``None`` for provider syncs, which are identified by their id.

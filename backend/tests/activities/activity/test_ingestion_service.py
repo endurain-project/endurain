@@ -197,18 +197,12 @@ class TestReimport:
                 activity_contracts.ImportSource(channel="garmin_sync"),
                 ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
             ),
-            (
-                {"garminconnect_activity_id": 8},
-                activity_contracts.ImportSource(channel="reprocess"),
-                ("garmin", "8", None, DEFAULT_START.replace(microsecond=0), 2, "garmin_sync"),
-            ),
             ({}, activity_contracts.ImportSource(channel="upload"), ("unknown", None, None, None, 2, "upload")),
             (
                 {},
                 activity_contracts.ImportSource(channel="bulk_import"),
                 ("unknown", None, None, None, 2, "bulk_import"),
             ),
-            ({}, activity_contracts.ImportSource(channel="reprocess"), ("unknown", None, None, None, 2, None)),
             ({}, None, ("unknown", None, None, None, 2, None)),
         ],
     )

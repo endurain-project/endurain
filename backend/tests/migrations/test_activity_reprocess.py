@@ -285,7 +285,7 @@ class TestRunningABatch:
     @pytest.mark.parametrize(
         "error",
         [RuntimeError("boom"), IntegrityError("INSERT", {}, Exception("duplicate key"))],
-        ids=["a bug", "a regroup parent key taken by a concurrent import"],
+        ids=["a bug", "a key taken by a concurrent import"],
     )
     def test_an_exception_in_one_activity_is_isolated_logged_and_the_activity_stamped(
         self, db, tmp_path, storage, isolation, monkeypatch, caplog, error
