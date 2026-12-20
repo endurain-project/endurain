@@ -201,6 +201,9 @@ class TrainingEffort:
         hr_moving_seconds: The seconds ``hr_graded_meters`` were covered in, ``None`` together with it. The speed at a
             bpm is its meters over these, never over ``hr_seconds``, which also counts the samples left out here: those
             below the moving speed minimum or without a speed.
+        recorded_seconds: The time the samples hold whatever their channels, each pause capped at its threshold: the
+            time the cleaning measures the share of usable heart rate over. ``None`` without ``hr_seconds``, and for an
+            effort stored by a version that did not keep it.
         hr_rejected: Whether the samples hold heart-rate readings that the cleaning refused as too little usable time;
             such an effort has no ``hr_seconds``, and its heart rate counts as absent.
         samples_stored_at: When the samples it was computed from were stored; ``None`` for samples converted from
@@ -212,5 +215,6 @@ class TrainingEffort:
     graded_speed: float | None
     hr_graded_meters: tuple[float, ...] | None = None
     hr_moving_seconds: tuple[float, ...] | None = None
+    recorded_seconds: float | None = None
     hr_rejected: bool = False
     samples_stored_at: datetime | None = None

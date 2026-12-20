@@ -83,6 +83,17 @@ class TestSettleEffort:
         assert effort.hr_min_bpm == 150
         assert effort.hr_seconds is not None and sum(effort.hr_seconds) == pytest.approx(4.0)
 
+    def test_it_stores_the_recorded_time_of_samples_with_a_gap_in_the_heart_rate(self, db, user):
+        activity = make_activity(db, user.id)
+        heart_rate = [150.0] * 60 + [0.0] * 40 + [150.0] * 100
+        make_samples(db, activity, [1000 * i for i in range(200)], heart_rate=heart_rate)
+
+        assert service.settle_effort(activity.id, db) is True
+
+        effort = crud.get_efforts([activity.id], db)[activity.id]
+        assert effort.hr_seconds == (159.0,)
+        assert effort.recorded_seconds == 199.0
+
     def test_it_replaces_an_effort_that_no_longer_matches_the_samples(self, db, user):
         activity = make_activity(db, user.id)
         make_samples(db, activity, [0, 1000, 2000], heart_rate=[150.0] * 3)
@@ -174,14 +185,51 @@ class TestActivityLoad:
         assert result.threshold_value == pytest.approx(163.74, abs=0.01)
         assert result.load == pytest.approx(91.64, abs=0.01)
 
-    def test_the_seconds_above_an_entered_max_and_its_margin_do_not_count(self, db, user):
+    def test_the_route_and_the_series_count_the_heart_rate_over_the_recorded_time(self, db, user):
+        _heart_rates(db, user.id)
+        activity = _activity(db, user.id, _TYPE.RUN, distance=0)
+        make_effort(db, activity, hr_min_bpm=170, hr_seconds=(2400.0,), recorded_seconds=3600.0, graded_speed=None)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert (result.method, result.load) == (constants.TrainingLoadMethod.HEART_RATE, pytest.approx(100.0))
+        assert _series(db, user.id, _DAY, _DAY)[0].load == result.load
+
+    def test_each_leg_of_a_multisport_activity_counts_over_its_own_recorded_time(self, db, user):
+        _heart_rates(db, user.id)
+        parent, legs = make_multisport(
+            db,
+            user.id,
+            legs=(
+                {"activity_type": _TYPE.RIDE.stored, "distance": 0, "minutes": 60},
+                {"activity_type": _TYPE.RUN.stored, "distance": 0, "minutes": 30},
+            ),
+        )
+        for leg, held, recorded in zip(legs, (2400.0, 1500.0), (3600.0, 1800.0), strict=True):
+            make_effort(db, leg, hr_min_bpm=170, hr_seconds=(held,), recorded_seconds=recorded, graded_speed=None)
+
+        loads = [service.activity_load(user.id, leg.id, db).load for leg in legs]
+
+        assert loads == [pytest.approx(100.0), pytest.approx(50.0)]
+        assert service.activity_load(user.id, parent.id, db).load == pytest.approx(150.0)
+
+    def test_an_effort_without_a_histogram_is_measured_by_the_average(self, db, user):
+        _heart_rates(db, user.id)
+        activity = _activity(db, user.id, _TYPE.RUN, distance=0, average_hr=170)
+        make_effort(db, activity, hr_min_bpm=None, hr_seconds=None)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert (result.method, result.load) == (constants.TrainingLoadMethod.HEART_RATE, pytest.approx(100.0))
+
+    def test_the_seconds_above_an_entered_max_and_its_margin_count_at_the_rate_of_the_rest(self, db, user):
         _heart_rates(db, user.id)
         activity = make_activity(db, user.id, distance=0)
         make_effort(db, activity, hr_min_bpm=170, hr_seconds=(3000.0, *[0.0] * 28, 600.0), graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
-        assert (result.method, result.load) == (constants.TrainingLoadMethod.HEART_RATE, pytest.approx(83.3333))
+        assert (result.method, result.load) == (constants.TrainingLoadMethod.HEART_RATE, pytest.approx(100.0))
 
     @pytest.mark.parametrize(
         ("bpm", "method", "load"),
@@ -522,12 +570,13 @@ class TestEstimatedLoad:
         assert (estimated.method, estimated.load) == (constants.TrainingLoadMethod.USUAL, pytest.approx(100.0))
         assert [entry.load for entry in series] == [result.load for result in measured] + [estimated.load]
 
-    @pytest.mark.parametrize("hr_seconds", [(1800.0, 1800.0), (0.0, 3600.0)])
+    # The last holds 70 % of the hour, a fifth of it above the bound: 56 % of the hour counts.
+    @pytest.mark.parametrize("hr_seconds", [(1800.0, 1800.0), (0.0, 3600.0), (2016.0, 504.0)])
     def test_a_heart_rate_too_little_of_which_counts_leaves_the_load_to_the_estimate(self, db, user, hr_seconds):
         _heart_rates(db, user.id)
         # The summary's average of 150 bpm is under the bound and would give a load of 63.
         activity = _activity(db, user.id, _TYPE.RUN, distance=0, average_hr=150)
-        make_effort(db, activity, hr_min_bpm=198, hr_seconds=hr_seconds, graded_speed=None)
+        make_effort(db, activity, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, graded_speed=None)
 
         result = service.activity_load(user.id, activity.id, db)
 
@@ -554,16 +603,17 @@ class TestEstimatedLoad:
     def test_the_series_bounds_the_heart_rate_as_the_route_does(self, db, user):
         _heart_rates(db, user.id)
         runs = []
-        # All at 198 bpm, then 60 % of it, then a second less, the rest one bpm above the bound.
-        for n, hr_seconds in enumerate(((3600.0, 0.0), (2160.0, 1440.0), (2159.0, 1441.0))):
+        # An hour recorded: all at 198 bpm, then 60 % of it, then a second less, the rest one bpm above the bound, then
+        # 56 % with 14 % above the bound.
+        for n, hr_seconds in enumerate(((3600.0, 0.0), (2160.0, 1440.0), (2159.0, 1441.0), (2016.0, 504.0))):
             run = _activity(db, user.id, _TYPE.RUN, _DAY + timedelta(days=n), distance=0, average_hr=150)
-            make_effort(db, run, hr_min_bpm=198, hr_seconds=hr_seconds, graded_speed=None)
+            make_effort(db, run, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, graded_speed=None)
             runs.append(run)
 
         alone = [service.activity_load(user.id, run.id, db).load for run in runs]
-        series = _series(db, user.id, _DAY, _DAY + timedelta(days=2))
+        series = _series(db, user.id, _DAY, _DAY + timedelta(days=3))
 
-        assert alone == [pytest.approx(153.4856), pytest.approx(92.0913), pytest.approx(50.0)]
+        assert alone == [pytest.approx(load) for load in (153.4856, 153.4856, 50.0, 50.0)]
         assert [entry.load for entry in series] == alone
 
     @pytest.mark.parametrize(
@@ -768,14 +818,17 @@ class TestRpeEstimate:
         assert (by_pace.method, by_pace.load) == ("rpe", pytest.approx(150.0))
         assert by_heart_rate == by_pace
 
-    @pytest.mark.parametrize(("hr_seconds", "method"), [((3600.0, 0.0), "rpe"), ((1800.0, 1800.0), "usual")])
+    @pytest.mark.parametrize(
+        ("hr_seconds", "method"),
+        [((3600.0, 0.0), "rpe"), ((1800.0, 1800.0), "usual"), ((2016.0, 504.0), "usual")],
+    )
     def test_a_heart_rate_too_little_of_which_counts_does_not_calibrate(self, db, user, hr_seconds, method):
         _heart_rates(db, user.id)
         make_threshold(db, user.id, metric="threshold_pace", sport="run", value=300)
         self._rated(db, user.id, self._LINE[:-1])
         # The tenth rated run is measured by its pace, so only the calibration reads its heart rate.
         tenth = _activity(db, user.id, _TYPE.RUN, _DAY - timedelta(days=10), workout_rpe=80)
-        make_effort(db, tenth, hr_min_bpm=198, hr_seconds=hr_seconds, graded_speed=3.0)
+        make_effort(db, tenth, hr_min_bpm=198, hr_seconds=hr_seconds, recorded_seconds=3600.0, graded_speed=3.0)
         activity = _activity(db, user.id, _TYPE.RUN, distance=0, workout_rpe=80)
 
         assert service.activity_load(user.id, tenth.id, db).method == "pace"

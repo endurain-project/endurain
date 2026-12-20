@@ -247,8 +247,9 @@ def effort_of(
     Returns:
         The effort; its fields are ``None`` for what the samples do not hold, all of them when they hold neither
         enough usable heart rate nor a moving speed. A heart rate the cleaning refused leaves no histogram and marks
-        the effort ``hr_rejected``; one without any reading does not. The meters and moving seconds at each heart rate
-        are counted on foot only, where a speed adjusted for the grade tells the effort.
+        the effort ``hr_rejected``; one without any reading does not. The recorded time goes with the histogram. The
+        meters and moving seconds at each heart rate are counted on foot only, where a speed adjusted for the grade
+        tells the effort.
     """
     cleaned = _usable_heart_rate(samples, on_foot)
     histogram = None if cleaned is None else heart_rate_histogram(cleaned)
@@ -259,5 +260,8 @@ def effort_of(
         graded_speed=graded_speed(samples),
         hr_graded_meters=None if paced is None else tuple(paced[0]),
         hr_moving_seconds=None if paced is None else tuple(paced[1]),
+        recorded_seconds=(
+            None if histogram is None else activity_streams_heart_rate_quality.recorded_seconds(samples.offsets_ms)
+        ),
         hr_rejected=cleaned is None,
     )

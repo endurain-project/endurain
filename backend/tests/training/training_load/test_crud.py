@@ -77,6 +77,24 @@ class TestUpsertEffort:
 
         assert crud.get_efforts([activity.id], db) == {activity.id: _EFFORT}
 
+    def test_stores_the_recorded_time(self, db, user):
+        activity = make_activity(db, user.id)
+        recorded = dataclasses.replace(_EFFORT, recorded_seconds=45.5)
+
+        crud.upsert_effort(activity.id, user.id, recorded, db)
+
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        assert row.recorded_seconds == 45.5
+        assert crud.get_efforts([activity.id], db) == {activity.id: recorded}
+
+    def test_a_recorded_time_without_a_histogram_is_refused(self, db, user):
+        activity = make_activity(db, user.id)
+        recorded_only = dataclasses.replace(_EFFORT, hr_min_bpm=None, hr_seconds=None, recorded_seconds=45.5)
+
+        with pytest.raises(IntegrityError, match="ck_training_activity_efforts_recorded_with_histogram"):
+            crud.upsert_effort(activity.id, user.id, recorded_only, db)
+
     def test_stores_a_rejected_heart_rate(self, db, user):
         activity = make_activity(db, user.id)
         rejected = activity_streams_contracts.TrainingEffort(
@@ -104,6 +122,18 @@ class TestGetEfforts:
         crud.upsert_effort(with_effort.id, user.id, _EFFORT, db)
 
         assert crud.get_efforts([with_effort.id, without.id], db) == {with_effort.id: _EFFORT}
+
+    def test_an_effort_of_version_3_is_read_with_its_histogram_and_no_recorded_time(self, db, user):
+        activity = make_activity(db, user.id)
+        crud.upsert_effort(activity.id, user.id, _EFFORT, db)
+        row = db.get(models.TrainingActivityEffort, activity.id)
+        assert row is not None
+        row.effort_version = 3
+        db.flush()
+
+        stored = crud.get_efforts([activity.id], db)[activity.id]
+
+        assert (stored.hr_seconds, stored.recorded_seconds) == ((10.0, 20.5), None)
 
     def test_no_ids_read_nothing(self, db):
         assert crud.get_efforts([], db) == {}
@@ -158,13 +188,15 @@ class TestListCurrentEffortIds:
 
         assert crud.list_current_effort_ids({**stamps, missing.id: _stamp(db, current)}, db) == {current.id}
 
-    def test_an_effort_of_version_2_which_has_no_meters_at_each_heart_rate_is_not_current(self, db, user):
+    # Version 2 has no meters at each heart rate, version 3 no recorded time.
+    @pytest.mark.parametrize("version", [2, 3])
+    def test_an_effort_of_a_version_that_lacks_a_value_is_not_current(self, db, user, version):
         activity = make_activity(db, user.id)
         make_samples(db, activity, [0, 1000], heart_rate=[120.0, 120.0])
         make_effort(db, activity)
         row = db.get(models.TrainingActivityEffort, activity.id)
         assert row is not None
-        row.effort_version = 2
+        row.effort_version = version
         db.flush()
 
         assert crud.list_current_effort_ids({activity.id: _stamp(db, activity)}, db) == set()
