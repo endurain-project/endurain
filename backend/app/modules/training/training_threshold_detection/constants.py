@@ -24,7 +24,20 @@ DETECTED_SPORTS: Final[dict[training_thresholds_constants.ThresholdMetric, froze
 }
 
 #: The activity types no threshold is detected from. A multisport transition is a few minutes of changing kit, when a
-#: wrist or chest sensor loses contact and reads spikes no effort explains, and a detected value is never lowered.
+#: wrist or chest sensor loses contact and reads spikes no effort explains.
 UNDETECTED_ACTIVITY_TYPES: Final[frozenset[activity_constants.ActivityType]] = frozenset(
     {activity_constants.ActivityType.TRANSITION}
 )
+
+#: More types left out, by metric: the threshold heart rate for running is the one held on the road, not on a trail.
+UNDETECTED_TYPES_BY_METRIC: Final[
+    dict[training_thresholds_constants.ThresholdMetric, frozenset[activity_constants.ActivityType]]
+] = {_METRIC.THRESHOLD_HR: frozenset({activity_constants.ActivityType.TRAIL_RUN})}
+
+#: How far apart two activities may be for one to confirm the other. A chosen value: two hard days may differ, but a
+#: spike no other activity comes near is left out.
+CONFIRMATION_MARGIN_BPM: Final[int] = 3
+
+#: The share of a value from another source that a confirmed external-sensor measure must reach to replace it. A chosen
+#: value: a wrist reading that was too high can come down, but not to a clearly easier activity.
+EXTERNAL_REPLACEMENT_SHARE: Final[float] = 0.90

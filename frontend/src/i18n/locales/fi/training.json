@@ -58,6 +58,7 @@
     "enteredSince": "Alkaen {date}",
     "measuredOn": "Päivänä {date}",
     "detectedSince": "Havaittu päivänä {date}",
+    "agedToday": "Käytössä tänään: {value}. Endurain laskee havaittua sykettä hieman iän myötä.",
     "maxHrHint": "Lisää syntymäaikasi profiiliisi saadaksesi arvion.",
     "restingHrHint": "Unitallenteet, joissa on leposyke 3 viimeisen 14 yön aikana, antavat mitatun arvon.",
     "recorded": "Tallennetut arvot",

@@ -94,6 +94,9 @@ VALUE_BOUNDS: Final[dict[ThresholdMetric, tuple[int, int]]] = {
     ThresholdMetric.CSS: (30, 600),
 }
 
+#: The metrics whose detected value declines with age when it is read on a later date.
+AGED_METRICS: Final[frozenset[ThresholdMetric]] = frozenset({ThresholdMetric.MAX_HR, ThresholdMetric.THRESHOLD_HR})
+
 #: How many nights, ending on the date asked, a measured resting heart rate is taken from. Two weeks covers a
 #: watch left charging or a trip without it, while staying close to current fitness.
 MEASURED_RESTING_HR_WINDOW_DAYS: Final[int] = 14

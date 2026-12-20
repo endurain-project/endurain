@@ -58,6 +58,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Na dan {date}",
     "detectedSince": "Otkriveno na dan {date}",
+    "agedToday": "Danas u uporabi: {value}. Endurain s godinama malo snižava otkrivene otkucaje srca.",
     "maxHrHint": "Dodajte datum rođenja u profil kako biste dobili procjenu.",
     "restingHrHint": "Zapisi sna s otkucajima u mirovanju u 3 od posljednjih 14 noći daju izmjerenu vrijednost.",
     "recorded": "Zabilježene vrijednosti",

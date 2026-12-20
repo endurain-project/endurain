@@ -1,7 +1,10 @@
 """Read the heart-rate source of the activities stored before it from their retained files, as a resumable job.
 
 The data migration the ``migrations`` table tracks as row 26, walked in bounded passes (:mod:`migrations.walk`), with
-the API open: an activity whose source is not stored yet shows none, as one whose file names no sensor does.
+the API open: an activity whose source is not stored yet shows none, as one whose file names no sensor does. The data
+migration that detects the training thresholds of the stored activities (:mod:`migrations.threshold_detection`) reads
+the sources, so it waits for this walk, which requests it when it ends; the detection that runs as activities are
+stored and every day does not wait.
 
 The walk visits the activities that reference a retained file and have no source in id order, one at a time, each in
 its own transaction, so a pass checks its time budget after each. The legs of a multisport activity that have no file
@@ -32,6 +35,7 @@ import core.scheduler as core_scheduler
 import migrations.crud as migrations_crud
 import migrations.events as migrations_events
 import migrations.outages as migrations_outages
+import migrations.threshold_detection as migrations_threshold_detection
 import migrations.walk as migrations_walk
 import modules.activities.activity_ingestion.migration_service as activity_ingestion_migration
 
@@ -113,8 +117,8 @@ def run_batch(
         time_budget: Seconds after which to stop, or ``None`` to run to the end.
 
     Returns:
-        True when activities may be left and the caller must run it again; False when none are, and the migration is
-        executed.
+        True when activities may be left and the caller must run it again; False when none are, the migration is
+        executed and the threshold detection is requested.
 
     Raises:
         Exception: A dependency out of reach or busy (:func:`migrations.outages.is_retried`); the activity it hit is
@@ -156,6 +160,7 @@ def run_batch(
             "Heart-rate source reading finished with activities whose file could not be read",
             extra=core_logger.context(failed=summary["failed"], migration=MIGRATION_ID, console=True),
         )
+    migrations_threshold_detection.request_threshold_detection()
     return False
 
 

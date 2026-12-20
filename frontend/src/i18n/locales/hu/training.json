@@ -58,6 +58,7 @@
     "enteredSince": "{date} óta",
     "measuredOn": "{date} napján",
     "detectedSince": "Észlelve: {date}",
+    "agedToday": "Ma használatban: {value}. Az Endurain az életkor előrehaladtával kissé csökkenti az észlelt pulzust.",
     "maxHrHint": "Add meg a születési dátumodat a profilodban, hogy becslést kapj.",
     "restingHrHint": "Ha az elmúlt 14 éjszakából 3-ban van nyugalmi pulzust tartalmazó alvásrekord, mért értéket kapsz.",
     "recorded": "Rögzített értékek",

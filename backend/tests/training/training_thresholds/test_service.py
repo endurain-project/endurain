@@ -211,7 +211,7 @@ class TestDetectedValues:
     def test_a_detected_value_is_the_effective_one_and_says_so(self, db, user):
         make_detected_threshold(db, user.id, value=170, effective_from=date(2025, 3, 1))
 
-        resolved = service.effective_threshold(user.id, _METRIC.THRESHOLD_HR, _SPORT.RUN, _ON, db)
+        resolved = service.effective_threshold(user.id, _METRIC.THRESHOLD_HR, _SPORT.RUN, date(2025, 3, 1), db)
 
         assert resolved is not None
         assert (resolved.value, resolved.source, resolved.as_of) == (170.0, "detected", date(2025, 3, 1))

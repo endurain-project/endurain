@@ -16,7 +16,7 @@ import modules.training.training_load.service as service
 import modules.training.training_thresholds.constants as thresholds_constants
 import modules.users.users.integration_service as users_integration
 from tests._factories.activities import make_activity, make_multisport, make_samples
-from tests._factories.training import make_effort, make_threshold
+from tests._factories.training import make_detected_threshold, make_effort, make_threshold
 from tests._factories.users import make_user
 
 _TYPE = activity_constants.ActivityType
@@ -144,6 +144,28 @@ class TestActivityLoad:
 
         assert result.load == pytest.approx(100.0)
         assert result.method is constants.TrainingLoadMethod.HEART_RATE
+
+    def test_a_heart_rate_load_is_measured_against_detected_values_aged_to_the_activitys_day(self, db, user):
+        # Ten years on, 190 bpm is worth 183.0 and 170 bpm is worth 163.7.
+        make_threshold(db, user.id, metric="resting_hr", value=50)
+        measured_on = date(2015, 3, 10)
+        for metric, sport, value in (("max_hr", None, 190), ("threshold_hr", "run", 170)):
+            make_detected_threshold(
+                db,
+                user.id,
+                metric=thresholds_constants.ThresholdMetric(metric),
+                sport=sport,
+                value=value,
+                effective_from=measured_on,
+            )
+        activity = _activity(db, user.id, _TYPE.RUN, _DAY)
+        make_effort(db, activity, hr_min_bpm=160, hr_seconds=(3600.0,), graded_speed=None)
+
+        result = service.activity_load(user.id, activity.id, db)
+
+        assert result.method is constants.TrainingLoadMethod.HEART_RATE
+        assert result.threshold_value == pytest.approx(163.74, abs=0.01)
+        assert result.load == pytest.approx(91.64, abs=0.01)
 
     def test_a_woman_gets_the_womens_exponent(self, db):
         woman = make_user(db, timezone="UTC", gender="female")

@@ -29,6 +29,8 @@ const props = defineProps<{
   rows: Threshold[]
   /** The value in use today, or `null` when none is known. */
   effective: EffectiveThreshold | null
+  /** The value in use today of each sport it was read for. */
+  effectiveBySport: Partial<Record<TrainingSport, EffectiveThreshold | null>>
   /** The viewer's measurement system, used for the pace display. */
   units: Schemas['Units']
 }>()
@@ -56,6 +58,8 @@ interface Scope {
   sport: TrainingSport | null
   label: string
   current: Threshold
+  /** What the current value is worth today when it is a detected heart rate lowered with age, else `null`. */
+  agedText: string | null
   /** Every row of the scope, newest first. */
   history: Threshold[]
 }
@@ -75,6 +79,7 @@ const scopes = computed<Scope[]>(() => {
         sport,
         label: sport ? t(`training.sports.${sport}`) : t('training.allSports'),
         current,
+        agedText: agedText(current),
         history: [...scopeRows].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom)),
       })
     }
@@ -87,8 +92,8 @@ const metricName = computed(() => t(`training.metric.${props.metric}.name`))
 /**
  * Whether the card shows the value in use today. That value is read for all sports, so a metric recorded only per
  * sport (FTP, threshold pace, CSS) has none, and neither has one whose values are all per sport, such as a threshold
- * heart rate detected for running and cycling: each sport's current value below is its value in use. "Not set" shows
- * only when no sport has a value either.
+ * heart rate detected for running and cycling: each sport shows its own below, with what a detected heart rate is worth
+ * today. "Not set" shows only when no sport has a value either.
  */
 const showsValueInUse = computed(
   () =>
@@ -130,6 +135,24 @@ const emptyHint = computed(() => {
 function valueText(row: Threshold): string {
   const { value, unit } = formatThresholdValue(row.metric, row.value, props.units)
   return withUnit(value, unit)
+}
+
+/**
+ * What a detected value is worth today, or `null` when that reads the same. The value in force can be another one,
+ * such as a value entered for all sports, even of the same day, so it counts only when it is this very measure. An
+ * entered row is never aged, whatever an older answer still in the cache says of its day.
+ */
+function agedText(row: Threshold): string | null {
+  const inForce = row.sport ? props.effectiveBySport[row.sport] : props.effective
+  if (
+    row.source !== 'detected' ||
+    inForce?.source !== 'detected' ||
+    inForce.asOf !== row.effectiveFrom
+  ) {
+    return null
+  }
+  const text = valueText({ ...row, value: inForce.value })
+  return text === valueText(row) ? null : text
 }
 
 const expanded = ref<ReadonlySet<string>>(new Set())
@@ -197,6 +220,9 @@ const actionButtonClass =
                     date: formatMediumDate(scope.current.effectiveFrom, locale),
                   })
                 }}
+              </p>
+              <p v-if="scope.agedText" class="text-hint">
+                {{ t('training.card.agedToday', { value: scope.agedText }) }}
               </p>
             </div>
             <button

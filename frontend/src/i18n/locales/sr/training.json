@@ -58,6 +58,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dana {date}",
     "detectedSince": "Otkriveno dana {date}",
+    "agedToday": "Danas u upotrebi: {value}. Endurain sa godinama malo snižava otkriveni puls.",
     "maxHrHint": "Dodajte datum rođenja u profil da biste dobili procenu.",
     "restingHrHint": "Zapisi sna sa pulsom u mirovanju u 3 od poslednjih 14 noći daju izmerenu vrednost.",
     "recorded": "Zabeležene vrednosti",

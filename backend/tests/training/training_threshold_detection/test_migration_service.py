@@ -11,9 +11,10 @@ from tests._factories.users import make_user
 
 def _owner(db):
     user = make_user(db, timezone="UTC")
-    run = make_activity_at(db, user.id, datetime(2024, 3, 4, 8, tzinfo=UTC))
     offsets = list(range(0, 3_600_001, 60_000))
-    make_samples(db, run, offsets, heart_rate=[150.0] * len(offsets))
+    for start in (datetime(2024, 2, 26, 8, tzinfo=UTC), datetime(2024, 3, 4, 8, tzinfo=UTC)):
+        run = make_activity_at(db, user.id, start)
+        make_samples(db, run, offsets, heart_rate=[150.0] * len(offsets))
     return user
 
 

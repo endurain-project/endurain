@@ -58,6 +58,7 @@
     "enteredSince": "Since {date}",
     "measuredOn": "On {date}",
     "detectedSince": "Detected on {date}",
+    "agedToday": "In use today: {value}. Endurain lowers a detected heart rate a little as you age.",
     "maxHrHint": "Add your birthdate in your profile to get an estimate.",
     "restingHrHint": "Sleep records with a resting heart rate on 3 of the last 14 nights give a measured value.",
     "recorded": "Recorded values",

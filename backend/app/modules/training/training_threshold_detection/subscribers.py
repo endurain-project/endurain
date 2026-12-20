@@ -1,7 +1,7 @@
 """Event subscribers detecting training thresholds off the ingestion path.
 
 They settle the user when an activity is created or changes sport, when the athlete's entered values change, and when
-their birthdate changes, which sets the age estimate a max heart rate must exceed.
+their birthdate changes, which sets the age estimate a first max heart rate must exceed.
 
 A durable ``*_for_event`` core **raises** so the durable-job runner can retry and eventually dead-letter, and an
 ``on_*`` bus subscriber **swallows** so a failed detection never breaks activity import. The daily sweep
@@ -82,7 +82,7 @@ def settle_entered_changed_for_event(event: Event) -> None:
 def settle_body_profile_changed_for_event(event: Event) -> None:
     """Settle the detected thresholds of a user whose birthdate or gender changed; raises on failure.
 
-    A max heart rate is detected only above the age estimate, which the birthdate sets.
+    With no value in force, a max heart rate is detected only above the age estimate, which the birthdate sets.
 
     Args:
         event: The ``users.body_profile_changed`` event.

@@ -58,6 +58,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dňa {date}",
     "detectedSince": "Zistené dňa {date}",
+    "agedToday": "Dnes sa používa: {value}. Endurain zistenú tepovú frekvenciu s vekom mierne znižuje.",
     "maxHrHint": "Pridajte do profilu dátum narodenia, aby ste získali odhad.",
     "restingHrHint": "Záznamy spánku s pokojovou tepovou frekvenciou v 3 z posledných 14 nocí poskytnú nameranú hodnotu.",
     "recorded": "Zaznamenané hodnoty",

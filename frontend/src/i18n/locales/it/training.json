@@ -58,6 +58,7 @@
     "enteredSince": "Dal {date}",
     "measuredOn": "Il {date}",
     "detectedSince": "Rilevato il {date}",
+    "agedToday": "In uso oggi: {value}. Con l'età, Endurain riduce leggermente la frequenza cardiaca rilevata.",
     "maxHrHint": "Aggiungi la tua data di nascita nel profilo per ottenere una stima.",
     "restingHrHint": "I record del sonno con una FC a riposo in 3 delle ultime 14 notti forniscono un valore misurato.",
     "recorded": "Valori registrati",

@@ -58,6 +58,7 @@
     "enteredSince": "Od {date}",
     "measuredOn": "Dnia {date}",
     "detectedSince": "Wykryto dnia {date}",
+    "agedToday": "Używane dzisiaj: {value}. Wraz z wiekiem Endurain nieco obniża wykryte tętno.",
     "maxHrHint": "Dodaj datę urodzenia w profilu, aby uzyskać oszacowanie.",
     "restingHrHint": "Zapisy snu z tętnem spoczynkowym z 3 z ostatnich 14 nocy dają zmierzoną wartość.",
     "recorded": "Zapisane wartości",

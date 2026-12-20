@@ -58,6 +58,7 @@
     "enteredSince": "Alates {date}",
     "measuredOn": "Kuupäeval {date}",
     "detectedSince": "Tuvastatud kuupäeval {date}",
+    "agedToday": "Täna kasutusel: {value}. Vanuse kasvades vähendab Endurain tuvastatud pulssi veidi.",
     "maxHrHint": "Hinnangu saamiseks lisa oma profiili sünnikuupäev.",
     "restingHrHint": "Unekirjed puhkeoleku pulsiga 3 viimasest 14 ööst annavad mõõdetud väärtuse.",
     "recorded": "Salvestatud väärtused",

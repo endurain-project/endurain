@@ -3,7 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from '@lucide/vue'
 
-import type { Threshold, ThresholdMetric } from '@/features/training/types'
+import type {
+  EffectiveThreshold,
+  Threshold,
+  ThresholdMetric,
+  TrainingSport,
+} from '@/features/training/types'
 
 import TrainingLoadChart from '@/features/training/components/TrainingLoadChart.vue'
 import TrainingLoadSettingsCard from '@/features/training/components/TrainingLoadSettingsCard.vue'
@@ -22,6 +27,7 @@ import { todayIsoDate } from '@/utils/datetime'
 import { isStaleWrite } from '@/services/ifMatch'
 import { useCurrentUser } from '@/features/auth/composables/useCurrentUser'
 import { THRESHOLD_METRICS } from '@/features/training/constants'
+import { currentThreshold } from '@/features/training/utils/thresholdFormat'
 import { LOAD_RANGES, loadRangeFor, type LoadRangeKey } from '@/features/training/utils/loadRange'
 import { useTrainingLoadQuery } from '@/features/training/composables/useTrainingLoad'
 import {
@@ -55,6 +61,10 @@ function selectRange(value: string | number): void {
 
 const thresholdsQuery = useThresholdsQuery()
 const effectiveQuery = useEffectiveThresholdsQuery()
+// The sports a threshold heart rate is detected for. Their reads only add a line to the card, so neither their
+// loading nor their failure counts for the page.
+const runEffectiveQuery = useEffectiveThresholdsQuery('run', () => hasDetectedThresholdHr('run'))
+const bikeEffectiveQuery = useEffectiveThresholdsQuery('bike', () => hasDetectedThresholdHr('bike'))
 const deleteMutation = useDeleteThresholdMutation()
 
 const isLoading = computed(() => thresholdsQuery.isPending.value || effectiveQuery.isPending.value)
@@ -78,6 +88,32 @@ function retry(): void {
  */
 function rowsFor(metric: ThresholdMetric): Threshold[] {
   return (thresholdsQuery.data.value ?? []).filter((row) => row.metric === metric)
+}
+
+/**
+ * Whether a sport's current threshold heart rate was detected.
+ *
+ * @param sport - The sport.
+ * @returns True when it was.
+ */
+function hasDetectedThresholdHr(sport: TrainingSport): boolean {
+  const rows = rowsFor('threshold_hr').filter((row) => row.sport === sport)
+  return currentThreshold(rows, today)?.source === 'detected'
+}
+
+/**
+ * The value in use today of one metric in each sport it was read for.
+ *
+ * @param metric - The threshold metric.
+ * @returns The values by sport.
+ */
+function effectiveBySport(
+  metric: ThresholdMetric,
+): Partial<Record<TrainingSport, EffectiveThreshold | null>> {
+  return {
+    run: runEffectiveQuery.data.value?.[metric] ?? null,
+    bike: bikeEffectiveQuery.data.value?.[metric] ?? null,
+  }
 }
 
 // Add/edit dialog state. A `null` threshold means "add".
@@ -218,6 +254,7 @@ function confirmDelete(): void {
         :metric="metric"
         :rows="rowsFor(metric)"
         :effective="effectiveQuery.data.value?.[metric] ?? null"
+        :effective-by-sport="effectiveBySport(metric)"
         :units="units"
         @add="openAdd"
         @edit="openEdit"
