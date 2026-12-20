@@ -1,7 +1,8 @@
 """Pure training load formulas; every method gives 100 for one hour at threshold."""
 
 import math
-from collections.abc import Mapping, Sequence
+import statistics
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, timedelta
 
 from modules.training.training_load import constants
@@ -137,6 +138,52 @@ def hrss_from_average(
         return None
     trimp = active_seconds * _hr_weight(average_hr, resting_hr, max_hr, k)
     return _hrss(trimp, resting_hr, max_hr, threshold_hr, k)
+
+
+def usual_rate(hourly_loads: Collection[float]) -> float | None:
+    """Compute the usual hourly load of a sport: the median of the hourly loads of its measured activities.
+
+    Args:
+        hourly_loads: The hourly load of each measured activity of the sport in the ``USUAL_WINDOW_DAYS`` days before
+            the day it is computed for.
+
+    Returns:
+        The load per hour, or None with fewer than ``USUAL_MIN_ACTIVITIES`` activities.
+    """
+    return statistics.median(hourly_loads) if len(hourly_loads) >= constants.USUAL_MIN_ACTIVITIES else None
+
+
+def rpe_rate(rpes: Sequence[int], hourly_loads: Sequence[float], rpe: int) -> float | None:
+    """Compute the hourly load that goes with a perceived exertion, on the athlete's least-squares line.
+
+    The line is ``hourly load = intercept + slope * rpe``, fitted over the activities that have both.
+
+    Args:
+        rpes: The perceived exertion of each activity of the ``USUAL_WINDOW_DAYS`` days before the day it is computed
+            for that has one and a heart rate load from its samples.
+        hourly_loads: The hourly heart rate load of each of them, in the same order.
+        rpe: The perceived exertion to read the line at.
+
+    Returns:
+        The load per hour, or None with fewer than ``RPE_MIN_ACTIVITIES`` activities, with a single level of perceived
+        exertion, with a slope that is not positive, or when the line is not above zero at ``rpe``.
+    """
+    # With a single level of perceived exertion there is no line: linear_regression would raise StatisticsError.
+    if len(rpes) < constants.RPE_MIN_ACTIVITIES or len(set(rpes)) < 2:
+        return None
+    slope, intercept = statistics.linear_regression(rpes, hourly_loads)
+    rate = intercept + slope * rpe
+    return rate if slope > 0 and rate > 0 else None
+
+
+def hourly_load(load: float, active_seconds: float) -> float:
+    """Return the load per hour of an activity that lasted ``active_seconds``, which must be positive."""
+    return load * _SECONDS_PER_HOUR / active_seconds
+
+
+def load_at_rate(rate: float, active_seconds: float) -> float:
+    """Return the load of ``active_seconds`` at a load per hour."""
+    return rate * active_seconds / _SECONDS_PER_HOUR
 
 
 def daily_series(daily_loads: Mapping[date, float], first_day: date, start: date, end: date) -> list[DayValues]:

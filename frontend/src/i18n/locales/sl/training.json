@@ -253,7 +253,7 @@
     "dailyTitle": "Dnevna obremenitev",
     "empty": {
       "title": "Še ni trenažne obremenitve",
-      "description": "Spodaj dodaj svoje pragove, aktivnosti pa nato dobijo trenažno obremenitev na njihovi podlagi."
+      "description": "Beleži aktivnosti in njihova trenažna obremenitev se bo prikazala tukaj. Spodaj dodaj svoje pragove, da bo izmerjena."
     },
     "error": {
       "title": "Trenažne obremenitve ni bilo mogoče naložiti",
@@ -267,7 +267,10 @@
       "power": "Moč",
       "swim": "Tempo plavanja",
       "pace": "Tempo",
-      "heart_rate": "Srčni utrip"
+      "heart_rate": "Srčni utrip",
+      "rpe": "Zaznani napor",
+      "usual": "Običajno za šport",
+      "assumed": "Približna vrednost"
     },
     "metricShort": {
       "max_hr": "največji srčni utrip",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Iz {metric} {value}, {source}",
     "missing": "Za to aktivnost ni trenažne obremenitve. Za izračun dodaj vrednost za {thresholds}.",
+    "estimate": "Ta obremenitev je ocena.",
+    "estimated": "Ta obremenitev je ocena. Dodaj vrednost za {thresholds}, da bo izmerjena.",
     "missingLink": "Pojdi na trenažne pragove",
     "settings": {
       "title": "Najprej srčni utrip",

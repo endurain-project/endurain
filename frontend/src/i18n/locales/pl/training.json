@@ -253,7 +253,7 @@
     "dailyTitle": "Dzienne obciążenie",
     "empty": {
       "title": "Brak jeszcze obciążenia treningowego",
-      "description": "Dodaj progi poniżej, a Twoje aktywności otrzymają na ich podstawie obciążenie treningowe."
+      "description": "Zapisuj aktywności, a ich obciążenie treningowe pojawi się tutaj. Dodaj progi poniżej, aby zostało zmierzone."
     },
     "error": {
       "title": "Nie udało się wczytać obciążenia treningowego",
@@ -267,7 +267,10 @@
       "power": "Moc",
       "swim": "Tempo pływania",
       "pace": "Tempo",
-      "heart_rate": "Tętno"
+      "heart_rate": "Tętno",
+      "rpe": "Odczuwany wysiłek",
+      "usual": "Typowe dla sportu",
+      "assumed": "Wartość przybliżona"
     },
     "metricShort": {
       "max_hr": "tętno maksymalne",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Z {metric} {value}, {source}",
     "missing": "Brak obciążenia treningowego dla tej aktywności. Dodaj wartość dla {thresholds}, aby je otrzymać.",
+    "estimate": "To obciążenie jest szacunkowe.",
+    "estimated": "To obciążenie jest szacunkowe. Dodaj wartość dla {thresholds}, aby zostało zmierzone.",
     "missingLink": "Przejdź do progów treningowych",
     "settings": {
       "title": "Najpierw tętno",

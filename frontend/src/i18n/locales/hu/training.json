@@ -253,7 +253,7 @@
     "dailyTitle": "Napi terhelés",
     "empty": {
       "title": "Még nincs edzésterhelés",
-      "description": "Add meg lent a küszöbértékeidet, és a tevékenységeid ezek alapján edzésterhelést kapnak."
+      "description": "Rögzíts tevékenységeket, és az edzésterhelésük itt jelenik meg. Add meg lent a küszöbértékeidet, hogy mérhető legyen."
     },
     "error": {
       "title": "Nem sikerült betölteni az edzésterhelést",
@@ -267,7 +267,10 @@
       "power": "Teljesítmény",
       "swim": "Úszótempó",
       "pace": "Tempó",
-      "heart_rate": "Pulzus"
+      "heart_rate": "Pulzus",
+      "rpe": "Észlelt erőfeszítés",
+      "usual": "A sportágban szokásos",
+      "assumed": "Hozzávetőleges érték"
     },
     "metricShort": {
       "max_hr": "max. pulzus",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Ettől: {metric} {value}, {source}",
     "missing": "Ehhez a tevékenységhez nincs edzésterhelés. Adj meg értéket ezekhez: {thresholds}, hogy legyen.",
+    "estimate": "Ez a terhelés becslés.",
+    "estimated": "Ez a terhelés becslés. Adj meg értéket ezekhez: {thresholds}, hogy mérhető legyen.",
     "missingLink": "Ugrás az edzésküszöbökre",
     "settings": {
       "title": "Először a pulzus",

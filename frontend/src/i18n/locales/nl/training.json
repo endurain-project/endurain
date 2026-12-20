@@ -253,7 +253,7 @@
     "dailyTitle": "Dagelijkse belasting",
     "empty": {
       "title": "Nog geen trainingsbelasting",
-      "description": "Voeg hieronder je drempels toe, dan krijgen je activiteiten er een trainingsbelasting van."
+      "description": "Leg activiteiten vast en hun trainingsbelasting verschijnt hier. Voeg hieronder je drempels toe om ze te laten meten."
     },
     "error": {
       "title": "Je trainingsbelasting kon niet worden geladen",
@@ -267,7 +267,10 @@
       "power": "Vermogen",
       "swim": "Zwemtempo",
       "pace": "Tempo",
-      "heart_rate": "Hartslag"
+      "heart_rate": "Hartslag",
+      "rpe": "Ervaren inspanning",
+      "usual": "Gebruikelijk voor de sport",
+      "assumed": "Geschatte waarde"
     },
     "metricShort": {
       "max_hr": "maximale hartslag",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "Vanaf {metric} {value}, {source}",
     "missing": "Geen trainingsbelasting voor deze activiteit. Voeg een waarde toe voor {thresholds} om die te krijgen.",
+    "estimate": "Deze belasting is een schatting.",
+    "estimated": "Deze belasting is een schatting. Voeg een waarde toe voor {thresholds} om ze te laten meten.",
     "missingLink": "Ga naar trainingsdrempels",
     "settings": {
       "title": "Hartslag eerst",

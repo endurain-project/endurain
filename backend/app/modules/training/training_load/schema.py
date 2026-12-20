@@ -64,13 +64,13 @@ class ActivityTrainingLoadRead(BaseModel):
 
     Attributes:
         activity_id: The activity.
-        load: Training load, or ``None`` when no method applies.
-        intensity_factor: Intensity factor of the method, or ``None`` for heart rate or when there is no load.
+        load: Training load, or ``None`` when no method applies and the activity has no active time.
+        intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
         method: The method that gave the load.
-        threshold_metric: The threshold the load was measured against.
+        threshold_metric: The threshold the load was measured against, or ``None`` for an estimated load.
         threshold_value: The value of that threshold.
         threshold_source: Where that threshold came from.
-        missing_thresholds: Thresholds that would give the activity a load, in method order.
+        missing_thresholds: Thresholds that would give the activity a measured load, in method order.
     """
 
     activity_id: uuid.UUID = Field(..., description="Unique identifier of the activity")
@@ -79,13 +79,21 @@ class ActivityTrainingLoadRead(BaseModel):
     )
     intensity_factor: float | None = Field(
         default=None,
-        description="Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate or no load",
+        description=(
+            "Intensity as a fraction of the threshold, 1.0 = at threshold; "
+            "null for heart rate, an estimated load or no load"
+        ),
     )
     method: training_load_constants.TrainingLoadMethod | None = Field(
-        default=None, description="Method that gave the load; null when it has none"
+        default=None,
+        description=(
+            "Method that gave the load; `rpe` (the hourly heart rate load of the athlete's perceived exertion), "
+            "`usual` (the athlete's median hourly load in the sport) and `assumed` (a fixed hourly load) estimate it "
+            "when no method can measure it; null when it has none"
+        ),
     )
     threshold_metric: training_thresholds_constants.ThresholdMetric | None = Field(
-        default=None, description="Threshold the load was measured against; null when it has none"
+        default=None, description="Threshold the load was measured against; null when it is estimated or has none"
     )
     threshold_value: float | None = Field(
         default=None, description="Value of that threshold in the metric's unit: bpm, watts, s/km or s/100 m"
@@ -94,7 +102,7 @@ class ActivityTrainingLoadRead(BaseModel):
         default=None, description="Where that threshold came from"
     )
     missing_thresholds: list[training_thresholds_constants.ThresholdMetric] = Field(
-        ..., description="Thresholds that would give the activity a load, in method order"
+        ..., description="Thresholds that would give the activity a measured load, in method order"
     )
 
     @field_serializer("load")

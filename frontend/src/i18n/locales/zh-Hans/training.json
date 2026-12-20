@@ -253,7 +253,7 @@
     "dailyTitle": "每日负荷",
     "empty": {
       "title": "暂无训练负荷",
-      "description": "在下方添加阈值后，您的活动将据此获得训练负荷。"
+      "description": "记录活动后，其训练负荷将显示在此处。在下方添加阈值即可对其进行测量。"
     },
     "error": {
       "title": "无法加载训练负荷",
@@ -267,7 +267,10 @@
       "power": "功率",
       "swim": "游泳配速",
       "pace": "配速",
-      "heart_rate": "心率"
+      "heart_rate": "心率",
+      "rpe": "主观用力程度",
+      "usual": "该运动的惯常负荷",
+      "assumed": "近似值"
     },
     "metricShort": {
       "max_hr": "最大心率",
@@ -286,6 +289,8 @@
     "listSeparator": "、",
     "thresholdLine": "来自 {metric} {value}，{source}",
     "missing": "此活动没有训练负荷。请添加 {thresholds} 的数值以获得训练负荷。",
+    "estimate": "此负荷为估算值。",
+    "estimated": "此负荷为估算值。请添加 {thresholds} 的数值以进行测量。",
     "missingLink": "前往训练阈值",
     "settings": {
       "title": "心率优先",

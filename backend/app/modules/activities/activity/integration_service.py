@@ -1668,6 +1668,7 @@ def list_training_load_inputs(
     after_id: uuid.UUID | None = None,
     limit: int = core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
     activity_ids: Collection[uuid.UUID] | None = None,
+    start_date: date | None = None,
     end_date: date | None = None,
 ) -> list[activity_contracts.TrainingLoadInputs]:
     """Return one id-ordered page of a user's activities with what their training load reads, multisport ones excepted.
@@ -1678,13 +1679,20 @@ def list_training_load_inputs(
         after_id: Return only activities with an id greater than this.
         limit: Maximum number of rows to return.
         activity_ids: Return only these activities.
+        start_date: Return only activities that started on or after this local date.
         end_date: Return only activities that started on or before this local date.
 
     Returns:
         What each activity's training load reads of it.
     """
     return activity_crud.list_training_load_inputs(
-        user_id, db, after_id=after_id, limit=limit, activity_ids=activity_ids, end_date=end_date
+        user_id,
+        db,
+        after_id=after_id,
+        limit=limit,
+        activity_ids=activity_ids,
+        start_date=start_date,
+        end_date=end_date,
     )
 
 

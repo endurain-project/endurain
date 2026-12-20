@@ -253,7 +253,7 @@
     "dailyTitle": "Päivittäinen kuormitus",
     "empty": {
       "title": "Harjoituskuormaa ei ole vielä",
-      "description": "Lisää kynnysarvot alle, niin aktiviteeteillesi lasketaan niiden perusteella harjoituskuorma."
+      "description": "Tallenna aktiviteetteja, niin niiden harjoituskuorma näkyy tässä. Lisää kynnysarvot alle, niin se mitataan."
     },
     "error": {
       "title": "Harjoituskuormaa ei voitu ladata",
@@ -267,7 +267,10 @@
       "power": "Teho",
       "swim": "Uintivauhti",
       "pace": "Vauhti",
-      "heart_rate": "Syke"
+      "heart_rate": "Syke",
+      "rpe": "Koettu rasitus",
+      "usual": "Lajille tavallinen",
+      "assumed": "Likimääräinen arvo"
     },
     "metricShort": {
       "max_hr": "maksimisyke",
@@ -286,6 +289,8 @@
     "listSeparator": ", ",
     "thresholdLine": "{metric} {value}, {source}",
     "missing": "Tälle aktiviteetille ei ole harjoituskuormaa. Lisää arvo kohteelle {thresholds}, niin sitä lasketaan.",
+    "estimate": "Tämä kuorma on arvio.",
+    "estimated": "Tämä kuorma on arvio. Lisää arvo kohteelle {thresholds}, niin se mitataan.",
     "missingLink": "Siirry harjoittelun kynnysarvoihin",
     "settings": {
       "title": "Syke ensin",

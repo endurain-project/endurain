@@ -2,12 +2,18 @@
 
 Only what depends on the activity alone, its effort, is stored. A load is computed when read, from the effort, the
 activity's summary and the thresholds in force on the activity's day, so back-dating a threshold changes the loads it
-covers.
+covers. An activity that no method measures gets an estimated load from its active time.
+
+The perceived exertion is calibrated against heart rate loads computed from the samples only, which the stored effort
+holds. Until an activity's effort is computed, as after a bulk import, its heart rate load comes from its average heart
+rate, so it calibrates nothing; an estimate of a later activity may then move to another method once the effort is
+written.
 """
 
+import bisect
 import uuid
-from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Any
 
@@ -46,6 +52,11 @@ type _HeartRateFirst = Collection[thresholds_constants.TrainingSport]
 #: A method's result: the load and the intensity factor, ``None`` when its inputs cannot give a load.
 type _Result = tuple[float, float | None] | None
 
+type _Measurement = tuple[activity_contracts.TrainingLoadInputs, training_load_contracts.ActivityLoad, _Rated | None]
+
+#: What the usual load is told apart by: the sport, or the type itself without one, so that yoga skips tennis's load.
+type _SportKey = thresholds_constants.TrainingSport | activity_constants.ActivityType
+
 
 @dataclass(frozen=True)
 class _Candidate:
@@ -60,6 +71,98 @@ class _Candidate:
     method: training_load_constants.TrainingLoadMethod
     metrics: tuple[_METRIC, ...]
     compute: Callable[[Mapping[_METRIC, float]], _Result]
+
+
+@dataclass(frozen=True)
+class _Measured:
+    """What a measured activity lends to the estimates of the activities after it.
+
+    Attributes:
+        day: Its local date.
+        hourly_load: Its measured load per hour of active time.
+    """
+
+    day: date
+    hourly_load: float
+
+
+@dataclass(frozen=True)
+class _Rated:
+    """What an activity with a perceived exertion and a heart rate load from its samples lends to the calibration.
+
+    Attributes:
+        day: Its local date.
+        rpe: Its perceived exertion.
+        hourly_load: Its heart rate load per hour of active time.
+    """
+
+    day: date
+    rpe: int
+    hourly_load: float
+
+
+def _day_of(entry: _Measured | _Rated) -> date:
+    return entry.day
+
+
+def _window[E: (_Measured, _Rated)](entries: Sequence[E], day: date) -> Sequence[E]:
+    """Return the entries of the ``USUAL_WINDOW_DAYS`` days before a day, that day excluded; ``entries`` are by day."""
+    first_day = day - timedelta(days=training_load_constants.USUAL_WINDOW_DAYS)
+    first = bisect.bisect_left(entries, first_day, key=_day_of)
+    return entries[first : bisect.bisect_left(entries, day, key=_day_of)]
+
+
+class _History:
+    """The measured activities of an athlete, that an estimate reads over the days before its activity.
+
+    Only measured activities are added: an estimate fed back would make the usual load and the calibration of the
+    perceived exertion feed on themselves.
+    """
+
+    def __init__(self) -> None:
+        self._by_sport: dict[_SportKey, list[_Measured]] = {}
+        self._rated: list[_Rated] = []
+        self._sorted = True
+
+    def add(self, inputs: activity_contracts.TrainingLoadInputs, load: float) -> None:
+        """Record the measured load of an activity; one without active time has no hourly load and is left out."""
+        seconds = inputs.active_seconds or 0.0
+        if seconds > 0:
+            measured = _Measured(inputs.local_date, training_load_maths.hourly_load(load, seconds))
+            self._by_sport.setdefault(_sport_key(inputs), []).append(measured)
+            self._sorted = False
+
+    def add_rated(self, rated: _Rated) -> None:
+        """Record what a measured activity lends to the calibration of the perceived exertion, all sports together."""
+        self._rated.append(rated)
+        self._sorted = False
+
+    def _sort(self) -> None:
+        if not self._sorted:
+            # Activities arrive in id order, which is not the order they took place in.
+            for measured in self._by_sport.values():
+                measured.sort(key=_day_of)
+            self._rated.sort(key=_day_of)
+            self._sorted = True
+
+    def before(self, inputs: activity_contracts.TrainingLoadInputs) -> Sequence[_Measured]:
+        """Return the measured activities of an activity's sport over the ``USUAL_WINDOW_DAYS`` days before its day."""
+        self._sort()
+        return _window(self._by_sport.get(_sport_key(inputs), []), inputs.local_date)
+
+    def rpe_rate(self, rpe: int, day: date) -> float | None:
+        """Return the hourly load of a perceived exertion, calibrated over the ``USUAL_WINDOW_DAYS`` days before a day.
+
+        Args:
+            rpe: The perceived exertion.
+            day: The day of the activity it is read for, which is left out of the calibration.
+
+        Returns:
+            The load per hour, or ``None`` without a calibration that gives a positive one.
+        """
+        self._sort()
+        rated = _window(self._rated, day)
+        return training_load_maths.rpe_rate([entry.rpe for entry in rated], [entry.hourly_load for entry in rated], rpe)
 
 
 def settle_effort(activity_id: uuid.UUID, db: Session) -> bool:
@@ -101,7 +204,7 @@ def activity_load(user_id: uuid.UUID, activity_id: uuid.UUID, db: Session) -> tr
         db: Database session.
 
     Returns:
-        The load, the method and threshold that gave it, and the thresholds whose absence leaves it without one.
+        The load, the method and threshold that gave it, and the thresholds whose absence leaves it unmeasured.
 
     Raises:
         NotFoundError: If the activity does not exist or belongs to someone else.
@@ -237,19 +340,44 @@ def load_series(
     timeline = thresholds_integration.threshold_timeline(user_id, None, end, db)
     k = _hrss_exponent(user_id, db)
     heart_rate_first = training_load_crud.get_settings(user_id, db).heart_rate_first_sports
-    daily: dict[date, float] = {}
-    for page in core_pagination.iter_keyset_pages(
-        lambda after_id: activity_integration.list_training_load_inputs(user_id, db, after_id=after_id, end_date=end),
-        lambda inputs: inputs.id,
-        page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
-    ):
-        efforts = training_load_crud.get_efforts([inputs.id for inputs in page], db)
-        for inputs in page:
-            load = _load_of(inputs, efforts.get(inputs.id), timeline, k, heart_rate_first).load
-            if load is not None:
-                daily[inputs.local_date] = daily.get(inputs.local_date, 0.0) + load
+    daily = _daily_loads(list(_measure_each(user_id, None, end, timeline, k, heart_rate_first, db)))
     first_day = min((day for day, load in daily.items() if load > 0), default=start)
     return training_load_maths.daily_series(daily, first_day, start, end)
+
+
+def _daily_loads(measured: Sequence[_Measurement]) -> dict[date, float]:
+    """Add up the load of each day, measured or estimated, in the order of ``measured``.
+
+    Args:
+        measured: Each activity of the athlete's history with what measuring it gave, in id order.
+
+    Returns:
+        The total load by local date.
+    """
+    history = _History()
+    for inputs, load, rated in measured:
+        _record(history, inputs, load, rated)
+    daily: dict[date, float] = {}
+    # Added in id order, measured and estimated loads alike, so that a day's floating-point total does not depend on
+    # which of its loads are estimates.
+    for inputs, load, _ in measured:
+        value = _with_estimate(inputs, load, history).load
+        if value is not None:
+            daily[inputs.local_date] = daily.get(inputs.local_date, 0.0) + value
+    return daily
+
+
+def _record(
+    history: _History,
+    inputs: activity_contracts.TrainingLoadInputs,
+    measured: training_load_contracts.ActivityLoad,
+    rated: _Rated | None,
+) -> None:
+    """Add a measured activity to the history; an activity without a measured load is left out."""
+    if measured.load is not None:
+        history.add(inputs, measured.load)
+        if rated is not None:
+            history.add_rated(rated)
 
 
 def _hrss_exponent(user_id: uuid.UUID, db: Session) -> float:
@@ -267,7 +395,10 @@ def _hrss_exponent(user_id: uuid.UUID, db: Session) -> float:
 def _loads_of(
     user_id: uuid.UUID, activity_ids: Collection[uuid.UUID], db: Session
 ) -> list[training_load_contracts.ActivityLoad]:
-    """Compute the loads of stand-alone activities or legs, in the order they started on.
+    """Compute the loads of stand-alone activities or legs.
+
+    The history of the ``USUAL_WINDOW_DAYS`` days before them is read only when one of them is not measured and has
+    active time to estimate a load from.
 
     Args:
         user_id: The owner.
@@ -275,17 +406,149 @@ def _loads_of(
         db: Database session.
 
     Returns:
-        The load of each activity found.
+        The load of each activity found, in id order.
     """
     inputs = activity_integration.list_training_load_inputs(user_id, db, activity_ids=activity_ids)
     if not inputs:
         return []
     efforts = training_load_crud.get_efforts([found.id for found in inputs], db)
     days = [found.local_date for found in inputs]
-    timeline = thresholds_integration.threshold_timeline(user_id, min(days), max(days), db)
+    first_day = min(days) - timedelta(days=training_load_constants.USUAL_WINDOW_DAYS)
+    last_day = max(days)
+    timeline = thresholds_integration.threshold_timeline(user_id, first_day, last_day, db)
     k = _hrss_exponent(user_id, db)
     heart_rate_first = training_load_crud.get_settings(user_id, db).heart_rate_first_sports
-    return [_load_of(found, efforts.get(found.id), timeline, k, heart_rate_first) for found in inputs]
+    loads = [(found, _load_of(found, efforts.get(found.id), timeline, k, heart_rate_first)) for found in inputs]
+    if all(measured.load is not None or (found.active_seconds or 0.0) <= 0 for found, measured in loads):
+        return [measured for _, measured in loads]
+    history = _History()
+    for earlier, measured, rated in _measure_each(user_id, first_day, last_day, timeline, k, heart_rate_first, db):
+        _record(history, earlier, measured, rated)
+    return [_with_estimate(found, measured, history) for found, measured in loads]
+
+
+def _measure_each(
+    user_id: uuid.UUID,
+    first_day: date | None,
+    last_day: date,
+    timeline: thresholds_contracts.ThresholdTimeline,
+    k: float,
+    heart_rate_first: _HeartRateFirst,
+    db: Session,
+) -> Iterator[_Measurement]:
+    """Measure every stand-alone activity and leg of a user between two local dates, both included, page by page.
+
+    Args:
+        user_id: The owner.
+        first_day: The first date, or ``None`` for the whole history up to ``last_day``.
+        last_day: The last date.
+        timeline: The athlete's thresholds, loaded for these dates.
+        k: The heart rate stress exponent of the athlete.
+        heart_rate_first: The sports the athlete measures by heart rate first.
+        db: Database session.
+
+    Yields:
+        Each activity with its measured load and what it lends to the calibration of the perceived exertion, in id
+        order, which is not the order they took place in.
+    """
+    for page in core_pagination.iter_keyset_pages(
+        lambda after_id: activity_integration.list_training_load_inputs(
+            user_id, db, after_id=after_id, start_date=first_day, end_date=last_day
+        ),
+        lambda inputs: inputs.id,
+        page_size=core_pagination.DEFAULT_MAINTENANCE_BATCH_SIZE,
+    ):
+        efforts = training_load_crud.get_efforts([inputs.id for inputs in page], db)
+        for inputs in page:
+            effort = efforts.get(inputs.id)
+            yield (
+                inputs,
+                _load_of(inputs, effort, timeline, k, heart_rate_first),
+                _rated(inputs, effort, timeline, k),
+            )
+
+
+def _sport_key(inputs: activity_contracts.TrainingLoadInputs) -> _SportKey:
+    """Return what an activity shares its usual load with: its sport, or its type when it has no sport."""
+    return _sport_of(inputs.activity_type) or inputs.activity_type
+
+
+def _with_estimate(
+    inputs: activity_contracts.TrainingLoadInputs,
+    measured: training_load_contracts.ActivityLoad,
+    history: _History,
+) -> training_load_contracts.ActivityLoad:
+    """Estimate the load of an activity that no method measured; a measured load is returned as it is.
+
+    Args:
+        inputs: What the activity's summary says.
+        measured: Its measured load.
+        history: The measured activities of its athlete; only those of the days before it are read, of its sport
+            for the usual load.
+
+    Returns:
+        The measured load; else the load of its perceived exertion, the usual load of the sport, or an assumed one,
+        over the active time, with the thresholds that would measure it still named; or no load without active time.
+    """
+    seconds = inputs.active_seconds or 0.0
+    if measured.load is not None or seconds <= 0:
+        return measured
+    method = training_load_constants.TrainingLoadMethod.RPE
+    rpe = _usable_rpe(inputs)
+    rate = None if rpe is None else history.rpe_rate(rpe, inputs.local_date)
+    if rate is None:
+        method = training_load_constants.TrainingLoadMethod.USUAL
+        rate = training_load_maths.usual_rate([earlier.hourly_load for earlier in history.before(inputs)])
+    if rate is None:
+        method = training_load_constants.TrainingLoadMethod.ASSUMED
+        rate = (
+            training_load_constants.ASSUMED_LOAD_PER_HOUR_ENDURANCE
+            if _sport_of(inputs.activity_type) in training_load_constants.ENDURANCE_SPORTS
+            else training_load_constants.ASSUMED_LOAD_PER_HOUR_OTHER
+        )
+    return replace(measured, load=training_load_maths.load_at_rate(rate, seconds), method=method)
+
+
+def _usable_rpe(inputs: activity_contracts.TrainingLoadInputs) -> int | None:
+    """Return the perceived exertion of an activity, ``None`` when it has none or one off the scale."""
+    rpe = inputs.workout_rpe
+    if rpe is None or not training_load_constants.RPE_LOWEST <= rpe <= training_load_constants.RPE_HIGHEST:
+        return None
+    return rpe
+
+
+def _rated(
+    inputs: activity_contracts.TrainingLoadInputs,
+    effort: activity_streams_contracts.TrainingEffort | None,
+    timeline: thresholds_contracts.ThresholdTimeline,
+    k: float,
+) -> _Rated | None:
+    """Return what an activity lends to the calibration of the perceived exertion.
+
+    That is its heart rate load from the samples against the thresholds of its day, whatever method measures it and
+    whether or not its sport is measured by heart rate first.
+
+    Args:
+        inputs: What the activity's summary says.
+        effort: What its samples say, ``None`` when they say nothing.
+        timeline: The athlete's thresholds.
+        k: The heart rate stress exponent of the athlete.
+
+    Returns:
+        The calibration point, or ``None`` without a perceived exertion on the scale, active time, a heart-rate
+        histogram, or a positive heart rate load from it.
+    """
+    rpe = _usable_rpe(inputs)
+    seconds = inputs.active_seconds or 0.0
+    if rpe is None or seconds <= 0:
+        return None
+    candidate = _histogram_method(effort, k)
+    if candidate is None:
+        return None
+    load, _ = _apply(candidate, inputs, _sport_of(inputs.activity_type), timeline)
+    if load is None or load.load is None or load.load <= 0:
+        return None
+    return _Rated(inputs.local_date, rpe, training_load_maths.hourly_load(load.load, seconds))
 
 
 def _sport_of(activity_type: activity_constants.ActivityType) -> thresholds_constants.TrainingSport | None:
@@ -361,6 +624,29 @@ def _speed_of(
     return inputs.distance / seconds if inputs.distance > 0 and seconds > 0 else None
 
 
+#: The thresholds of the heart rate method, the one its load is measured against first.
+_HEART_RATES = (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
+
+
+def _histogram_method(effort: activity_streams_contracts.TrainingEffort | None, k: float) -> _Candidate | None:
+    """Return the heart rate method from the samples' heart-rate histogram, ``None`` when the effort has none."""
+    if effort is None or effort.hr_min_bpm is None or effort.hr_seconds is None:
+        return None
+    hr_min_bpm, hr_seconds = effort.hr_min_bpm, effort.hr_seconds
+    return _Candidate(
+        training_load_constants.TrainingLoadMethod.HEART_RATE,
+        _HEART_RATES,
+        lambda values: training_load_maths.hrss_from_histogram(
+            hr_min_bpm,
+            hr_seconds,
+            values[_METRIC.RESTING_HR],
+            values[_METRIC.MAX_HR],
+            values[_METRIC.THRESHOLD_HR],
+            k,
+        ),
+    )
+
+
 def _heart_rate_method(
     inputs: activity_contracts.TrainingLoadInputs,
     effort: activity_streams_contracts.TrainingEffort | None,
@@ -368,27 +654,14 @@ def _heart_rate_method(
     k: float,
 ) -> _Candidate | None:
     """Return the heart rate method when the activity has a heart-rate histogram, or an average with active time."""
-    metrics = (_METRIC.THRESHOLD_HR, _METRIC.RESTING_HR, _METRIC.MAX_HR)
-    method = training_load_constants.TrainingLoadMethod.HEART_RATE
-    if effort is not None and effort.hr_min_bpm is not None and effort.hr_seconds is not None:
-        hr_min_bpm, hr_seconds = effort.hr_min_bpm, effort.hr_seconds
-        return _Candidate(
-            method,
-            metrics,
-            lambda values: training_load_maths.hrss_from_histogram(
-                hr_min_bpm,
-                hr_seconds,
-                values[_METRIC.RESTING_HR],
-                values[_METRIC.MAX_HR],
-                values[_METRIC.THRESHOLD_HR],
-                k,
-            ),
-        )
+    histogram = _histogram_method(effort, k)
+    if histogram is not None:
+        return histogram
     average_hr = inputs.average_hr
     if average_hr is not None and seconds > 0:
         return _Candidate(
-            method,
-            metrics,
+            training_load_constants.TrainingLoadMethod.HEART_RATE,
+            _HEART_RATES,
             lambda values: training_load_maths.hrss_from_average(
                 seconds,
                 average_hr,
@@ -406,9 +679,9 @@ def _load_of(
     effort: activity_streams_contracts.TrainingEffort | None,
     timeline: thresholds_contracts.ThresholdTimeline,
     k: float,
-    heart_rate_first: _HeartRateFirst = (),
+    heart_rate_first: _HeartRateFirst,
 ) -> training_load_contracts.ActivityLoad:
-    """Compute the load of a stand-alone activity or a leg by the first method whose data and thresholds exist.
+    """Measure the load of a stand-alone activity or a leg by the first method whose data and thresholds exist.
 
     The methods run in the order of :func:`_candidates`. When none applies, the load is ``None`` and
     ``missing`` names the thresholds that the methods with data lacked, in method order; a threshold that resolves
@@ -427,26 +700,50 @@ def _load_of(
     sport = _sport_of(inputs.activity_type)
     missing: list[_METRIC] = []
     for candidate in _candidates(inputs, effort, sport, k, heart_rate_first):
-        resolved = {
-            metric: found
-            for metric in candidate.metrics
-            if (found := timeline.resolve(metric, sport, inputs.local_date)) is not None
-        }
-        lacking = [metric for metric in candidate.metrics if metric not in resolved]
-        if lacking:
-            missing.extend(metric for metric in lacking if metric not in missing)
-            continue
-        result = candidate.compute({metric: found.value for metric, found in resolved.items()})
-        if result is None:
-            continue
-        threshold = resolved[candidate.metrics[0]]
-        return training_load_contracts.ActivityLoad(
-            load=result[0],
-            intensity=result[1],
-            method=candidate.method,
-            threshold_metric=candidate.metrics[0],
-            threshold_value=threshold.value,
-            threshold_source=threshold.source,
-            missing=(),
-        )
+        load, lacking = _apply(candidate, inputs, sport, timeline)
+        if load is not None:
+            return load
+        missing.extend(metric for metric in lacking if metric not in missing)
     return training_load_contracts.ActivityLoad(None, None, None, None, None, None, tuple(missing))
+
+
+def _apply(
+    candidate: _Candidate,
+    inputs: activity_contracts.TrainingLoadInputs,
+    sport: thresholds_constants.TrainingSport | None,
+    timeline: thresholds_contracts.ThresholdTimeline,
+) -> tuple[training_load_contracts.ActivityLoad | None, list[_METRIC]]:
+    """Measure an activity by one method, against the thresholds of its day.
+
+    Args:
+        candidate: The method.
+        inputs: What the activity's summary says.
+        sport: Its sport.
+        timeline: The athlete's thresholds.
+
+    Returns:
+        The load and no threshold; or no load and the thresholds that do not resolve, none when they resolve but cannot
+        be used.
+    """
+    resolved = {
+        metric: found
+        for metric in candidate.metrics
+        if (found := timeline.resolve(metric, sport, inputs.local_date)) is not None
+    }
+    lacking = [metric for metric in candidate.metrics if metric not in resolved]
+    if lacking:
+        return None, lacking
+    result = candidate.compute({metric: found.value for metric, found in resolved.items()})
+    if result is None:
+        return None, []
+    threshold = resolved[candidate.metrics[0]]
+    load = training_load_contracts.ActivityLoad(
+        load=result[0],
+        intensity=result[1],
+        method=candidate.method,
+        threshold_metric=candidate.metrics[0],
+        threshold_value=threshold.value,
+        threshold_source=threshold.source,
+        missing=(),
+    )
+    return load, []

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { MetricPill } from '@/components/ui/metric-pill'
 import { useUnitFormat } from '@/composables/useUnitFormat'
 import { formatFixed, formatNumber } from '@/utils/formatNumber'
+import { ESTIMATED_LOAD_METHODS } from '@/features/training/constants'
 import { formatThresholdValue } from '@/features/training/utils/thresholdFormat'
 
 const props = defineProps<{
@@ -23,8 +24,12 @@ const { t } = useI18n()
 const { formatMetric } = useUnitFormat()
 
 const hasLoad = computed(() => props.load.load !== null)
-const missing = computed(() => !hasLoad.value && props.load.missingThresholds.length > 0)
+const missing = computed(() => props.load.missingThresholds.length > 0)
 const isVisible = computed(() => hasLoad.value || missing.value)
+const isEstimate = computed(() => {
+  const method = props.load.method
+  return method !== null && ESTIMATED_LOAD_METHODS.includes(method)
+})
 
 /** The threshold the load was measured against, e.g. "From FTP 250 W, entered". */
 const thresholdLine = computed(() => {
@@ -39,7 +44,7 @@ const thresholdLine = computed(() => {
   })
 })
 
-/** The thresholds that would give the activity a load, joined by the locale's separator. */
+/** The thresholds that would give the activity a measured load, joined by the locale's separator. */
 const missingList = computed(() =>
   props.load.missingThresholds
     .map((metric) => t(`training.load.metricShort.${metric}`))
@@ -72,11 +77,18 @@ const missingList = computed(() =>
         {{ thresholdLine }}
       </p>
     </template>
-    <p v-else class="text-body" data-testid="training-load-missing">
-      {{ t('training.load.missing', { thresholds: missingList }) }}
+    <p v-if="missing" class="text-body" data-testid="training-load-missing">
+      {{
+        t(hasLoad ? 'training.load.estimated' : 'training.load.missing', {
+          thresholds: missingList,
+        })
+      }}
       <RouterLink :to="{ name: 'training' }" class="font-medium text-foreground underline">
         {{ t('training.load.missingLink') }}
       </RouterLink>
+    </p>
+    <p v-else-if="isEstimate" class="text-body" data-testid="training-load-estimate">
+      {{ t('training.load.estimate') }}
     </p>
   </Card>
 </template>

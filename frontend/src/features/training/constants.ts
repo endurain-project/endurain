@@ -1,5 +1,6 @@
 import type {
   ThresholdMetric,
+  TrainingLoadMethod,
   TrainingSport,
   ZoneKind,
   ZoneMethod,
@@ -197,3 +198,6 @@ export const ZONE_PRESETS: readonly ZonePreset[] = [
     zoneLabels: FRIEL_ZONE_LABELS,
   },
 ]
+
+/** The methods that estimate a load: the last three of the backend `TrainingLoadMethod`. */
+export const ESTIMATED_LOAD_METHODS: readonly TrainingLoadMethod[] = ['rpe', 'usual', 'assumed']

@@ -4337,7 +4337,8 @@ export interface paths {
          * Get Activity Training Load
          * @description Retrieve the training load of one of the authenticated user's activities and how it was computed.
          *
-         *     The thresholds that are missing are listed when the activity has no load.
+         *     When no method measures the activity, the thresholds that would measure it are listed, whether its load is then
+         *     estimated or there is none.
          */
         get: operations["get_activity_training_load"];
         put?: never;
@@ -6871,13 +6872,13 @@ export interface components {
          *
          *     Attributes:
          *         activity_id: The activity.
-         *         load: Training load, or ``None`` when no method applies.
-         *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate or when there is no load.
+         *         load: Training load, or ``None`` when no method applies and the activity has no active time.
+         *         intensity_factor: Intensity factor of the method, or ``None`` for heart rate, an estimated load or no load.
          *         method: The method that gave the load.
-         *         threshold_metric: The threshold the load was measured against.
+         *         threshold_metric: The threshold the load was measured against, or ``None`` for an estimated load.
          *         threshold_value: The value of that threshold.
          *         threshold_source: Where that threshold came from.
-         *         missing_thresholds: Thresholds that would give the activity a load, in method order.
+         *         missing_thresholds: Thresholds that would give the activity a measured load, in method order.
          */
         ActivityTrainingLoadRead: {
             /**
@@ -6888,7 +6889,7 @@ export interface components {
             activity_id: string;
             /**
              * Intensity Factor
-             * @description Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate or no load
+             * @description Intensity as a fraction of the threshold, 1.0 = at threshold; null for heart rate, an estimated load or no load
              */
             intensity_factor?: number | null;
             /**
@@ -6896,14 +6897,14 @@ export interface components {
              * @description Training load of the activity, 100 = one hour at threshold; null when it has none
              */
             load?: number | null;
-            /** @description Method that gave the load; null when it has none */
+            /** @description Method that gave the load; `rpe` (the hourly heart rate load of the athlete's perceived exertion), `usual` (the athlete's median hourly load in the sport) and `assumed` (a fixed hourly load) estimate it when no method can measure it; null when it has none */
             method?: components["schemas"]["TrainingLoadMethod"] | null;
             /**
              * Missing Thresholds
-             * @description Thresholds that would give the activity a load, in method order
+             * @description Thresholds that would give the activity a measured load, in method order
              */
             missing_thresholds: components["schemas"]["ThresholdMetric"][];
-            /** @description Threshold the load was measured against; null when it has none */
+            /** @description Threshold the load was measured against; null when it is estimated or has none */
             threshold_metric?: components["schemas"]["ThresholdMetric"] | null;
             /** @description Where that threshold came from */
             threshold_source?: components["schemas"]["ThresholdSource"] | null;
@@ -14438,14 +14439,19 @@ export interface components {
          * TrainingLoadMethod
          * @description The method that gave an activity's load, in the standard order.
          *
+         *     The last three estimate it instead of measuring it.
+         *
          *     Attributes:
          *         POWER: Normalized power against functional threshold power.
          *         SWIM: Swim speed against critical swim speed.
          *         PACE: Speed against threshold pace.
          *         HEART_RATE: Heart rate stress score against threshold heart rate.
+         *         RPE: The hourly heart rate load the athlete's perceived exertion goes with, times the active time.
+         *         USUAL: The athlete's usual hourly load in the sport, times the active time.
+         *         ASSUMED: A fixed hourly load, times the active time.
          * @enum {string}
          */
-        TrainingLoadMethod: "power" | "swim" | "pace" | "heart_rate";
+        TrainingLoadMethod: "power" | "swim" | "pace" | "heart_rate" | "rpe" | "usual" | "assumed";
         /**
          * TrainingLoadSeriesRead
          * @description The daily training load numbers of a window.
